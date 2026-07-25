@@ -147,3 +147,10 @@ test('Dashboard workspace and denial semantics remain explicit', () => {
     'Analytics is not available for this account.',
   );
 });
+
+test('Analytics reports an expired session as expiry, not as a permission denial', () => {
+  assert.equal(
+    policy.analyticsFailureMessage({ code: 'HTTP_401', retryable: false }),
+    'Your session has expired. Sign in again to continue.',
+  );
+});

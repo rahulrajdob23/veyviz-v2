@@ -1,5 +1,13 @@
-import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import type { ComponentProps, ReactNode } from 'react';
+import { MaterialIcons } from '@expo/vector-icons';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import type { MobileDashboardResponse, MobileLiveTarget } from '@veyviz/mobile-runtime';
 import { LiveVideoSurface } from '../../features/live/LiveVideoSurface';
 import {
@@ -7,11 +15,28 @@ import {
   dashboardTotalLabel,
 } from '../../features/dashboard/dashboardPolicy';
 import { ActionButton } from '../ActionButton';
-import { ScreenCard } from '../ScreenPrimitives';
+import {
+  MetricTile,
+  OutlinedCard,
+  SectionHeader,
+  StatusBadge,
+  StatusStrip,
+  type OperationalTone,
+} from '../OperationalPrimitives';
 import { VeyvizText } from '../VeyvizText';
 import { colors, dimensions, radii, spacing } from '../theme';
 
 type DashboardSection = MobileDashboardResponse['cameras'];
+type IconName = ComponentProps<typeof MaterialIcons>['name'];
+
+/** Semantic accent colours for the few places an icon needs a raw tone colour. */
+const toneIconColor: Record<OperationalTone, string> = {
+  neutral: colors.onSurfaceVariant,
+  info: colors.primaryContainer,
+  success: colors.success,
+  warning: colors.warning,
+  critical: colors.critical,
+};
 
 export interface DashboardWorkspaceProps {
   readonly data: MobileDashboardResponse;
@@ -30,11 +55,13 @@ export interface DashboardWorkspaceProps {
 export function DashboardWorkspace(props: DashboardWorkspaceProps) {
   const { width, fontScale } = useWindowDimensions();
   const compact = width < 600 || fontScale >= 1.2;
+  const incidentSection = props.data.incidents ?? props.data.alerts;
   const incidentTotal = props.data.incidents?.total;
+  const incidentTone: OperationalTone =
+    incidentTotal === undefined ? 'warning' : incidentTotal > 0 ? 'critical' : 'success';
   return (
     <View style={styles.screen}>
       <DashboardHeader
-        compact={compact}
         onOpenNotifications={props.onOpenNotifications}
         onOpenSettings={props.onOpenSettings}
         siteLabel={props.siteLabel}
@@ -44,44 +71,59 @@ export function DashboardWorkspace(props: DashboardWorkspaceProps) {
         showsVerticalScrollIndicator={false}
         style={styles.scroll}
       >
-        <StatusStrip data={props.data} />
+        <SnapshotStatus data={props.data} />
 
-        {incidentTotal === undefined || incidentTotal > 0 ? (
-          <DashboardSectionHeading
+        <View style={styles.section}>
+          <HeadingRow
             title="Critical Now"
             trailing={
-              <VeyvizText
-                variant="label"
-                tone={incidentTotal === undefined ? 'warning' : 'critical'}
-              >
-                {incidentTotal === undefined ? 'TOTAL UNAVAILABLE' : `${incidentTotal} ACTIVE`}
-              </VeyvizText>
+              <StatusBadge
+                label={
+                  incidentTotal === undefined ? 'TOTAL UNAVAILABLE' : `${incidentTotal} ACTIVE`
+                }
+                solid={incidentTotal !== undefined && incidentTotal > 0}
+                tone={incidentTone}
+              />
             }
           />
-        ) : null}
-        {incidentTotal === undefined || incidentTotal > 0 ? (
-          <ScreenCard accent={incidentTotal === undefined ? 'warning' : 'critical'}>
-            <VeyvizText variant="title">
-              {incidentTotal === undefined
-                ? 'Incident status is incomplete'
-                : `${incidentTotal} active ${incidentTotal === 1 ? 'incident' : 'incidents'}`}
+          <OutlinedCard accent={incidentTone} style={styles.stackedCard}>
+            <View style={styles.cardHeader}>
+              <MaterialIcons
+                color={toneIconColor[incidentTone]}
+                name={incidentTone === 'success' ? 'verified-user' : 'warning-amber'}
+                size={20}
+              />
+              <VeyvizText numberOfLines={2} style={styles.cardHeaderTitle} variant="subtitle">
+                {incidentTotal === undefined
+                  ? 'Incident status is incomplete'
+                  : incidentTotal > 0
+                    ? `${incidentTotal} active ${incidentTotal === 1 ? 'incident' : 'incidents'}`
+                    : 'No active incidents'}
+              </VeyvizText>
+            </View>
+            <VeyvizText tone="secondary" variant="label">
+              {dashboardSectionSummary(incidentSection)}
             </VeyvizText>
-            <VeyvizText tone="secondary">
-              {dashboardSectionSummary(props.data.incidents ?? props.data.alerts)}
-            </VeyvizText>
-            <ActionButton label="Review active incidents" onPress={props.onOpenIncidents} />
-          </ScreenCard>
-        ) : null}
+            {incidentTotal === 0 ? null : (
+              <ActionButton
+                label="Review active incidents"
+                onPress={props.onOpenIncidents}
+                variant={incidentTotal === undefined ? 'secondary' : 'danger'}
+              />
+            )}
+          </OutlinedCard>
+        </View>
 
         <DashboardMetricGrid
           compact={compact}
           items={[
-            { label: 'Cameras', section: props.data.cameras },
+            { label: 'Cameras', section: props.data.cameras, tone: 'neutral' },
             ...(props.data.onlineCameras
               ? [
                   {
                     label: 'Online',
                     section: props.data.onlineCameras,
+                    tone: 'success' as const,
                     onPress: props.onOpenOnlineCameras,
                   },
                 ]
@@ -91,85 +133,86 @@ export function DashboardWorkspace(props: DashboardWorkspaceProps) {
                   {
                     label: 'Needs Attention',
                     section: props.data.needsAttention,
+                    tone: 'warning' as const,
                     onPress: props.onOpenAttentionCameras,
                   },
                 ]
               : []),
-            { label: 'Alerts', section: props.data.alerts, onPress: props.onOpenIncidents },
+            {
+              label: 'Alerts',
+              section: props.data.alerts,
+              tone: 'neutral',
+              onPress: props.onOpenIncidents,
+            },
             {
               label: 'Recordings',
               section: props.data.recordings,
+              tone: 'neutral',
               onPress: props.onOpenRecordings,
             },
           ]}
         />
 
-        <DashboardSectionHeading
-          title="Active Feeds"
-          trailing={
-            props.data.onlineCameras ? (
-              <HeaderLink label="View all" onPress={props.onOpenOnlineCameras} />
-            ) : undefined
-          }
-        />
-        {props.preview ? (
-          <DashboardCameraPreview camera={props.preview} onOpen={props.onOpenLivePreview} />
-        ) : (
-          <ScreenCard>
-            <VeyvizText variant="title">No eligible preview</VeyvizText>
-            <VeyvizText tone="secondary">
-              The current owner response did not include a camera that can open Live preview.
-            </VeyvizText>
-            <ActionButton
-              label="Open Live grid"
-              onPress={props.onOpenOnlineCameras}
-              variant="secondary"
+        <View style={styles.section}>
+          {props.data.onlineCameras ? (
+            <SectionHeader
+              actionLabel="View all"
+              onPressAction={props.onOpenOnlineCameras}
+              title="Active Feeds"
             />
-          </ScreenCard>
-        )}
+          ) : (
+            <SectionHeader title="Active Feeds" />
+          )}
+          {props.preview ? (
+            <DashboardCameraPreview camera={props.preview} onOpen={props.onOpenLivePreview} />
+          ) : (
+            <OutlinedCard style={styles.stackedCard}>
+              <View style={styles.cardHeader}>
+                <MaterialIcons color={colors.warning} name="videocam-off" size={20} />
+                <VeyvizText style={styles.cardHeaderTitle} variant="subtitle">
+                  No eligible preview
+                </VeyvizText>
+              </View>
+              <VeyvizText tone="secondary">
+                The current owner response did not include a camera that can open Live preview.
+              </VeyvizText>
+              <ActionButton
+                label="Open Live grid"
+                onPress={props.onOpenOnlineCameras}
+                variant="secondary"
+              />
+            </OutlinedCard>
+          )}
+        </View>
 
-        <ScreenCard>
-          <DashboardSectionHeading
+        <OutlinedCard style={styles.stackedCard}>
+          <HeadingRow
+            icon="list-alt"
             title="Active Incidents"
-            trailing={
-              <VeyvizText variant="label" tone="secondary">
-                {dashboardTotalLabel(props.data.incidents ?? props.data.alerts)}
-              </VeyvizText>
-            }
+            trailing={<StatusBadge label={dashboardTotalLabel(incidentSection)} tone="neutral" />}
           />
-          <VeyvizText tone="secondary">
-            {dashboardSectionSummary(props.data.incidents ?? props.data.alerts)}
-          </VeyvizText>
+          <VeyvizText tone="secondary">{dashboardSectionSummary(incidentSection)}</VeyvizText>
           <ActionButton label="Open Alerts" onPress={props.onOpenIncidents} variant="secondary" />
-        </ScreenCard>
+        </OutlinedCard>
 
-        <View style={styles.analyticsSection}>
-          <VeyvizText variant="label" tone="secondary" style={styles.sectionKicker}>
-            OPERATIONAL ANALYTICS
-          </VeyvizText>
-          <Pressable
+        <View style={styles.section}>
+          <SectionHeader title="OPERATIONAL ANALYTICS" />
+          <OutlinedCard
             accessibilityLabel="Open Analytics overview"
-            accessibilityRole="button"
             onPress={props.onOpenAnalytics}
-            style={({ pressed }) => [styles.analyticsCard, pressed && styles.pressed]}
+            style={styles.analyticsCard}
           >
-            <View style={styles.analyticsMark}>
-              <VeyvizText variant="title" tone="accent">
-                A
-              </VeyvizText>
-            </View>
+            <MaterialIcons color={colors.primaryContainer} name="insights" size={24} />
             <View style={styles.analyticsCopy}>
-              <VeyvizText variant="bodyLarge" style={styles.analyticsTitle}>
+              <VeyvizText style={styles.analyticsTitle} variant="bodyLarge">
                 Overview
               </VeyvizText>
-              <VeyvizText tone="secondary">
+              <VeyvizText tone="secondary" variant="label">
                 Owner-backed operational sections and time windows
               </VeyvizText>
             </View>
-            <VeyvizText variant="label" tone="accent">
-              OPEN
-            </VeyvizText>
-          </Pressable>
+            <MaterialIcons color={colors.primaryContainer} name="chevron-right" size={20} />
+          </OutlinedCard>
         </View>
       </ScrollView>
     </View>
@@ -179,15 +222,15 @@ export function DashboardWorkspace(props: DashboardWorkspaceProps) {
 export function DashboardLoadingState() {
   return (
     <View accessibilityLabel="Loading Dashboard" style={styles.stateCanvas}>
-      <ScreenCard accent="primary" style={styles.stateCard}>
-        <View style={styles.loadingMark} />
-        <VeyvizText variant="title" style={styles.centerText}>
+      <OutlinedCard style={styles.stateCard}>
+        <ActivityIndicator color={colors.primaryContainer} size="large" />
+        <VeyvizText style={styles.centerText} variant="title">
           Loading Dashboard
         </VeyvizText>
-        <VeyvizText tone="secondary" style={styles.centerText}>
+        <VeyvizText style={styles.centerText} tone="secondary">
           Loading the current owner-backed operational snapshot.
         </VeyvizText>
-      </ScreenCard>
+      </OutlinedCard>
     </View>
   );
 }
@@ -201,64 +244,61 @@ export function DashboardErrorState({
 }) {
   return (
     <View accessibilityLabel="Dashboard unavailable" style={styles.stateCanvas}>
-      <ScreenCard accent="critical" style={styles.stateCard}>
+      <OutlinedCard accent="critical" style={styles.stateCard}>
+        <MaterialIcons
+          color={colors.critical}
+          name="error-outline"
+          size={28}
+          style={styles.centerText}
+        />
         <VeyvizText
           accessibilityLiveRegion="assertive"
           accessibilityRole="alert"
-          variant="title"
           style={styles.centerText}
+          variant="title"
         >
           Dashboard unavailable
         </VeyvizText>
-        <VeyvizText tone="secondary" style={styles.centerText}>
+        <VeyvizText style={styles.centerText} tone="secondary">
           {message}
         </VeyvizText>
         <ActionButton label="Retry Dashboard" onPress={onRetry} />
-      </ScreenCard>
+      </OutlinedCard>
     </View>
   );
 }
 
 function DashboardHeader({
-  compact,
   siteLabel,
   onOpenNotifications,
   onOpenSettings,
 }: {
-  readonly compact: boolean;
   readonly siteLabel: string;
   readonly onOpenNotifications: () => void;
   readonly onOpenSettings: () => void;
 }) {
   return (
-    <View style={[styles.header, compact && styles.headerCompact]}>
-      <View style={styles.headerCopy}>
-        <VeyvizText variant="label" tone="accent" style={styles.sectionKicker}>
-          OPERATIONS
-        </VeyvizText>
-        <VeyvizText variant="title" numberOfLines={2}>
-          {siteLabel}
-        </VeyvizText>
-      </View>
-      <View style={[styles.headerActions, compact && styles.headerActionsCompact]}>
-        <HeaderLink label="Notifications" onPress={onOpenNotifications} />
-        <HeaderLink label="Settings" onPress={onOpenSettings} />
-      </View>
+    <View style={styles.header}>
+      <MaterialIcons color={colors.primary} name="shield" size={22} />
+      <VeyvizText numberOfLines={2} style={styles.headerTitle} tone="accent" variant="title">
+        {siteLabel}
+      </VeyvizText>
+      <IconAction icon="notifications" label="Notifications" onPress={onOpenNotifications} />
+      <IconAction icon="settings" label="Settings" onPress={onOpenSettings} />
     </View>
   );
 }
 
-function StatusStrip({ data }: { readonly data: MobileDashboardResponse }) {
+function SnapshotStatus({ data }: { readonly data: MobileDashboardResponse }) {
   const current = data.cameras.completeness === 'complete';
   return (
-    <View accessibilityLabel="Dashboard snapshot status" style={styles.statusStrip}>
-      <View style={[styles.statusDot, !current && styles.statusDotWarning]} />
-      <VeyvizText variant="label" tone={current ? 'success' : 'warning'} style={styles.statusCopy}>
-        OWNER SNAPSHOT: {current ? 'CURRENT' : data.cameras.completeness.toUpperCase()}
-      </VeyvizText>
-      <VeyvizText variant="label" tone="secondary">
-        UPDATED {new Date(data.generatedAt).toLocaleString().toUpperCase()}
-      </VeyvizText>
+    <View accessibilityLabel="Dashboard snapshot status">
+      <StatusStrip
+        detail={`UPDATED ${new Date(data.generatedAt).toLocaleTimeString().toUpperCase()}`}
+        icon="sensors"
+        label={current ? 'ALL DATA CURRENT' : 'SOME DATA MISSING'}
+        tone={current ? 'success' : 'warning'}
+      />
     </View>
   );
 }
@@ -271,38 +311,28 @@ function DashboardMetricGrid({
   readonly items: readonly {
     readonly label: string;
     readonly section: DashboardSection;
+    readonly tone: OperationalTone;
     readonly onPress?: () => void;
   }[];
 }) {
   return (
     <View accessibilityLabel="Operational totals" style={styles.metricGrid}>
       {items.map((item) => {
-        const content = (
-          <>
-            <VeyvizText variant="headline">{dashboardTotalLabel(item.section)}</VeyvizText>
-            <VeyvizText variant="label" tone="secondary" style={styles.metricLabel}>
-              {item.label}
-            </VeyvizText>
-            <VeyvizText tone="secondary">{dashboardSectionSummary(item.section)}</VeyvizText>
-          </>
-        );
-        return item.onPress ? (
-          <Pressable
-            accessibilityLabel={`${item.label}. ${dashboardTotalLabel(item.section)}. ${dashboardSectionSummary(item.section)}`}
-            accessibilityRole="button"
-            key={item.label}
-            onPress={item.onPress}
-            style={({ pressed }) => [
-              styles.metricCard,
-              compact && styles.metricCardCompact,
-              pressed && styles.pressed,
-            ]}
-          >
-            {content}
-          </Pressable>
-        ) : (
-          <View key={item.label} style={[styles.metricCard, compact && styles.metricCardCompact]}>
-            {content}
+        const total = dashboardTotalLabel(item.section);
+        const summary = dashboardSectionSummary(item.section);
+        const tone = item.section.total === undefined ? 'warning' : item.tone;
+        return (
+          <View key={item.label} style={[styles.metricCell, compact && styles.metricCellCompact]}>
+            <OutlinedCard
+              accessibilityLabel={`${item.label}. ${total}. ${summary}`}
+              onPress={item.onPress}
+              style={styles.metricCard}
+            >
+              <MetricTile caption={item.label} tone={tone} value={total} />
+              <VeyvizText style={styles.metricSummary} tone="secondary" variant="label">
+                {summary}
+              </VeyvizText>
+            </OutlinedCard>
           </View>
         );
       })}
@@ -321,60 +351,82 @@ function DashboardCameraPreview({
     .filter(Boolean)
     .join(' / ');
   return (
-    <ScreenCard style={styles.previewCard}>
-      <View style={styles.previewHeader}>
+    <OutlinedCard style={styles.previewCard}>
+      <View style={styles.previewFrame}>
+        <LiveVideoSurface
+          cameraName={camera.location.cameraName}
+          cameraResourceId={camera.identity.resourceId}
+          style={styles.previewVideo}
+        />
+        <View style={styles.previewOverlay}>
+          <StatusBadge label="LIVE CAMERA" tone="success" />
+        </View>
+      </View>
+      <View style={styles.previewFooter}>
         <View style={styles.previewCopy}>
-          <VeyvizText variant="label" tone="success">
-            LIVE CAMERA
-          </VeyvizText>
-          <VeyvizText variant="title" numberOfLines={2}>
+          <VeyvizText numberOfLines={2} variant="subtitle">
             {camera.location.cameraName}
           </VeyvizText>
           {location ? (
-            <VeyvizText tone="secondary" numberOfLines={2}>
+            <VeyvizText numberOfLines={2} tone="secondary" variant="label">
               {location}
             </VeyvizText>
           ) : null}
         </View>
-        <HeaderLink label="Open Live" onPress={onOpen} />
+        <Pressable
+          accessibilityLabel="Open Live"
+          accessibilityRole="button"
+          onPress={onOpen}
+          style={({ pressed }) => [styles.previewAction, pressed && styles.pressed]}
+        >
+          <VeyvizText tone="accent" variant="label">
+            OPEN LIVE
+          </VeyvizText>
+          <MaterialIcons color={colors.primaryContainer} name="chevron-right" size={16} />
+        </Pressable>
       </View>
-      <LiveVideoSurface
-        cameraName={camera.location.cameraName}
-        cameraResourceId={camera.identity.resourceId}
-        style={styles.previewVideo}
-      />
-    </ScreenCard>
+    </OutlinedCard>
   );
 }
 
-function DashboardSectionHeading({
+/** Section label with a trailing status chip; `SectionHeader` alone has no chip slot. */
+function HeadingRow({
+  icon,
   title,
   trailing,
 }: {
+  readonly icon?: IconName;
   readonly title: string;
   readonly trailing?: ReactNode;
 }) {
   return (
-    <View style={styles.sectionHeading}>
-      <VeyvizText variant="title" style={styles.sectionTitle}>
-        {title}
-      </VeyvizText>
+    <View style={styles.headingRow}>
+      {icon ? <MaterialIcons color={colors.textSecondary} name={icon} size={18} /> : null}
+      <View style={styles.headingMain}>
+        <SectionHeader title={title} />
+      </View>
       {trailing}
     </View>
   );
 }
 
-function HeaderLink({ label, onPress }: { readonly label: string; readonly onPress: () => void }) {
+function IconAction({
+  icon,
+  label,
+  onPress,
+}: {
+  readonly icon: IconName;
+  readonly label: string;
+  readonly onPress: () => void;
+}) {
   return (
     <Pressable
       accessibilityLabel={label}
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.headerLink, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.iconAction, pressed && styles.pressed]}
     >
-      <VeyvizText variant="label" tone="accent">
-        {label.toUpperCase()}
-      </VeyvizText>
+      <MaterialIcons color={colors.onSurfaceVariant} name={icon} size={22} />
     </Pressable>
   );
 }
@@ -384,7 +436,7 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   content: {
     alignSelf: 'center',
-    gap: spacing.md,
+    gap: spacing.lg,
     maxWidth: 980,
     padding: spacing.md,
     paddingBottom: spacing.xl,
@@ -396,91 +448,63 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.outlineVariant,
     borderBottomWidth: 1,
     flexDirection: 'row',
-    gap: spacing.md,
-    justifyContent: 'space-between',
-    minHeight: 64,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  headerCompact: { alignItems: 'flex-start', flexDirection: 'column' },
-  headerCopy: { flex: 1, gap: 2, minWidth: 0 },
-  headerActions: { flexDirection: 'row', gap: spacing.sm },
-  headerActionsCompact: { alignSelf: 'stretch', flexWrap: 'wrap' },
-  headerLink: {
-    alignItems: 'center',
-    borderColor: colors.borderMuted,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    justifyContent: 'center',
-    minHeight: dimensions.minimumTouchTarget,
-    paddingHorizontal: spacing.sm,
-  },
-  sectionKicker: { letterSpacing: 1, textTransform: 'uppercase' },
-  statusStrip: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: spacing.sm,
+    minHeight: 56,
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
   },
-  statusDot: { backgroundColor: colors.success, borderRadius: radii.circle, height: 8, width: 8 },
-  statusDotWarning: { backgroundColor: colors.warning },
-  statusCopy: { flexGrow: 1 },
-  sectionHeading: {
+  headerTitle: { flex: 1, minWidth: 0 },
+  iconAction: {
     alignItems: 'center',
-    flexDirection: 'row',
-    gap: spacing.sm,
-    justifyContent: 'space-between',
-    minHeight: dimensions.minimumTouchTarget,
-  },
-  sectionTitle: { flex: 1 },
-  metricGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  metricCard: {
-    backgroundColor: colors.surfaceContainerLow,
-    borderColor: colors.borderMuted,
-    borderRadius: radii.xl,
-    borderWidth: 1,
-    flexBasis: '30%',
-    flexGrow: 1,
-    gap: spacing.xs,
-    minHeight: 132,
-    minWidth: 180,
-    padding: spacing.md,
-  },
-  metricCardCompact: { flexBasis: '46%', minWidth: 140 },
-  metricLabel: { letterSpacing: 0.7, textTransform: 'uppercase' },
-  previewCard: { overflow: 'hidden', padding: 0 },
-  previewHeader: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: spacing.sm,
-    justifyContent: 'space-between',
-    padding: spacing.md,
-  },
-  previewCopy: { flex: 1, gap: spacing.xs, minWidth: 0 },
-  previewVideo: { aspectRatio: 16 / 9, minHeight: 0 },
-  analyticsSection: { gap: spacing.sm },
-  analyticsCard: {
-    alignItems: 'center',
-    backgroundColor: colors.surfaceContainer,
-    borderColor: colors.outlineVariant,
-    borderRadius: radii.xl,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: spacing.md,
-    minHeight: 76,
-    padding: spacing.md,
-  },
-  analyticsMark: {
-    alignItems: 'center',
-    borderColor: colors.primary,
     borderRadius: radii.lg,
-    borderWidth: 1,
     height: dimensions.minimumTouchTarget,
     justifyContent: 'center',
     width: dimensions.minimumTouchTarget,
   },
-  analyticsCopy: { flex: 1, gap: spacing.xs, minWidth: 0 },
+  section: { gap: spacing.sm },
+  headingRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.sm,
+    minHeight: 24,
+  },
+  headingMain: { flex: 1, minWidth: 0 },
+  stackedCard: { gap: spacing.sm, padding: spacing.md },
+  cardHeader: { alignItems: 'center', flexDirection: 'row', gap: spacing.sm },
+  cardHeaderTitle: { flex: 1, minWidth: 0 },
+  metricGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  metricCell: { flexBasis: '30%', flexGrow: 1, minWidth: 150 },
+  metricCard: { minHeight: 116, paddingBottom: spacing.sm },
+  metricSummary: { textAlign: 'center' },
+  metricCellCompact: { flexBasis: '46%', minWidth: 132 },
+  previewCard: { padding: 0 },
+  previewFrame: { position: 'relative' },
+  previewVideo: { aspectRatio: 16 / 9, minHeight: 0 },
+  previewOverlay: { left: spacing.sm, position: 'absolute', top: spacing.sm },
+  previewFooter: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.sm,
+    padding: spacing.sm,
+  },
+  previewCopy: { flex: 1, gap: 2, minWidth: 0 },
+  previewAction: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 2,
+    justifyContent: 'center',
+    minHeight: dimensions.minimumTouchTarget,
+    minWidth: dimensions.minimumTouchTarget,
+    paddingHorizontal: spacing.xs,
+  },
+  analyticsCard: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.md,
+    minHeight: 72,
+    padding: spacing.md,
+  },
+  analyticsCopy: { flex: 1, gap: 2, minWidth: 0 },
   analyticsTitle: { fontWeight: '600' },
   stateCanvas: {
     backgroundColor: colors.surfaceContainerLowest,
@@ -489,19 +513,12 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   stateCard: {
-    alignItems: 'stretch',
     alignSelf: 'center',
-    maxWidth: 560,
-    paddingVertical: spacing.lg,
+    gap: spacing.md,
+    maxWidth: dimensions.contentMaxWidth,
+    padding: spacing.lg,
     width: '100%',
   },
   centerText: { textAlign: 'center' },
-  loadingMark: {
-    alignSelf: 'center',
-    backgroundColor: colors.primary,
-    borderRadius: radii.circle,
-    height: 12,
-    width: 12,
-  },
   pressed: { opacity: 0.82 },
 });

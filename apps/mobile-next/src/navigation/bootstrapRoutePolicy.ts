@@ -20,7 +20,10 @@ export function resolveBootstrapRoute(
   session: SessionRouteState,
   scope: ScopeRouteState,
 ): BootstrapRouteDecision {
-  if (session.status === 'loading' || (session.status === 'authenticated' && scope.status === 'loading')) {
+  if (
+    session.status === 'loading' ||
+    (session.status === 'authenticated' && scope.status === 'loading')
+  ) {
     return { kind: 'loading' };
   }
   if (session.status === 'signed-out') return { kind: 'redirect', href: '/login' };

@@ -42,6 +42,13 @@ test('Dashboard distinguishes retryable failure from denied access', () => {
   );
 });
 
+test('Dashboard reports an expired session as expiry, not as a permission denial', () => {
+  assert.equal(
+    policy.dashboardFailureMessage({ code: 'HTTP_401', retryable: false }),
+    'Your session has expired. Sign in again to continue.',
+  );
+});
+
 test('Dashboard actions carry exact typed destinations instead of search-field guessing', () => {
   assert.equal(
     JSON.stringify(policy.dashboardDestination('analytics')),

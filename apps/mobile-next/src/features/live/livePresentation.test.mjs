@@ -85,3 +85,10 @@ test('uses canonical fullscreen route and user-safe failure text', () => {
     'Live cameras are not available for this account.',
   );
 });
+
+test('Live reports an expired session as expiry, not as a permission denial', () => {
+  assert.equal(
+    policy.liveFailureMessage({ code: 'HTTP_401', retryable: false }),
+    'Your session has expired. Sign in again to continue.',
+  );
+});

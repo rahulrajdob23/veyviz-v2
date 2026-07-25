@@ -1,8 +1,11 @@
 import React from 'react';
+import { MaterialIcons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { MobileLiveTarget } from '@veyviz/mobile-runtime';
 import { liveAvailabilityLabel, liveSourceStatusLabel } from '../../features/live/livePresentation';
+import { StatusBadge } from '../OperationalPrimitives';
+import { liveSourceTone } from './LiveGridPresentation';
 import { colors, dimensions, radii, spacing, typography } from '../theme';
 
 export function LiveFullscreenPresentation({
@@ -18,9 +21,9 @@ export function LiveFullscreenPresentation({
 }) {
   const insets = useSafeAreaInsets();
   const live = camera.sourceStatus === 'online';
-  const location = [camera.location.floorName, camera.location.zoneName]
+  const location = [camera.location.siteName, camera.location.floorName, camera.location.zoneName]
     .filter(Boolean)
-    .join(' / ');
+    .join(' > ');
   return (
     <View accessibilityLabel={`Live view ${camera.location.cameraName}`} style={styles.container}>
       <View style={styles.videoCanvas}>{children}</View>
@@ -33,7 +36,7 @@ export function LiveFullscreenPresentation({
           onPress={onBack}
           style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
         >
-          <Text style={styles.backGlyph}>Back</Text>
+          <MaterialIcons color={colors.textPrimary} name="arrow-back" size={24} />
         </Pressable>
         <View style={styles.identity}>
           <Text numberOfLines={1} style={styles.cameraName}>
@@ -45,18 +48,16 @@ export function LiveFullscreenPresentation({
             </Text>
           ) : null}
         </View>
-        <View style={styles.liveBadge}>
-          <View style={[styles.statusDot, live ? styles.statusOnline : styles.statusMuted]} />
-          <Text style={live ? styles.liveText : styles.mutedText}>
-            {live ? 'LIVE' : liveSourceStatusLabel(camera).toUpperCase()}
-          </Text>
-        </View>
+        <StatusBadge
+          label={live ? 'LIVE' : liveSourceStatusLabel(camera).toUpperCase()}
+          tone={liveSourceTone(camera)}
+        />
       </View>
       <View style={[styles.bottomOverlay, { bottom: insets.bottom + spacing.md }]}>
         <View style={styles.statusPanel}>
           <View style={styles.statusCopy}>
             <Text style={styles.statusLabel}>LIVE STATUS</Text>
-            <Text style={styles.statusValue}>
+            <Text numberOfLines={2} style={styles.statusValue}>
               {liveSourceStatusLabel(camera)} / {liveAvailabilityLabel(camera)}
             </Text>
           </View>
@@ -68,6 +69,7 @@ export function LiveFullscreenPresentation({
               onPress={onOpenRecordings}
               style={({ pressed }) => [styles.recordingsButton, pressed && styles.pressed]}
             >
+              <MaterialIcons color={colors.onPrimaryContainer} name="history" size={18} />
               <Text style={styles.recordingsText}>Recordings</Text>
             </Pressable>
           ) : null}
@@ -78,8 +80,14 @@ export function LiveFullscreenPresentation({
 }
 
 export function LiveFullscreenUnavailable({ camera }: { camera: MobileLiveTarget }) {
+  const offline = camera.sourceStatus === 'offline';
   return (
     <View style={styles.unavailable}>
+      <MaterialIcons
+        color={offline ? colors.critical : colors.textSecondary}
+        name={offline ? 'videocam-off' : 'help-outline'}
+        size={40}
+      />
       <Text style={styles.unavailableTitle}>{liveSourceStatusLabel(camera)}</Text>
       <Text style={styles.unavailableMessage}>{liveAvailabilityLabel(camera)}</Text>
     </View>
@@ -90,18 +98,20 @@ const styles = StyleSheet.create({
   container: { backgroundColor: colors.surfaceContainerLowest, flex: 1 },
   videoCanvas: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.surfaceContainerLowest },
   topShade: {
-    backgroundColor: 'rgba(0, 0, 0, 0.58)',
+    backgroundColor: colors.surfaceContainerLowest,
     height: 126,
     left: 0,
+    opacity: 0.72,
     position: 'absolute',
     right: 0,
     top: 0,
   },
   bottomShade: {
-    backgroundColor: 'rgba(0, 0, 0, 0.68)',
+    backgroundColor: colors.surfaceContainerLowest,
     bottom: 0,
     height: 148,
     left: 0,
+    opacity: 0.82,
     position: 'absolute',
     right: 0,
   },
@@ -115,36 +125,18 @@ const styles = StyleSheet.create({
   },
   backButton: {
     alignItems: 'center',
-    backgroundColor: 'rgba(29, 32, 35, 0.82)',
+    backgroundColor: colors.surfaceContainer,
     borderColor: colors.borderMuted,
-    borderRadius: radii.circle,
+    borderRadius: radii.lg,
     borderWidth: 1,
+    height: dimensions.minimumTouchTarget,
     justifyContent: 'center',
-    minHeight: dimensions.minimumTouchTarget,
-    minWidth: 64,
-    paddingHorizontal: spacing.sm,
+    width: dimensions.minimumTouchTarget,
   },
-  backGlyph: { ...typography.label, color: colors.onSurface },
   pressed: { opacity: 0.72 },
   identity: { flex: 1, marginHorizontal: spacing.sm },
-  cameraName: { ...typography.title, color: colors.onSurface },
-  location: { ...typography.label, color: colors.onSurfaceVariant, marginTop: 2 },
-  liveBadge: {
-    alignItems: 'center',
-    backgroundColor: 'rgba(29, 32, 35, 0.82)',
-    borderColor: colors.borderMuted,
-    borderRadius: radii.circle,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-  },
-  statusDot: { borderRadius: radii.circle, height: 8, width: 8 },
-  statusOnline: { backgroundColor: colors.success },
-  statusMuted: { backgroundColor: colors.outline },
-  liveText: { ...typography.label, color: colors.success },
-  mutedText: { ...typography.label, color: colors.onSurfaceVariant },
+  cameraName: { ...typography.title, color: colors.textPrimary },
+  location: { ...typography.label, color: colors.textSecondary, marginTop: 2 },
   bottomOverlay: {
     bottom: spacing.lg,
     left: spacing.md,
@@ -153,38 +145,40 @@ const styles = StyleSheet.create({
   },
   statusPanel: {
     alignItems: 'center',
-    backgroundColor: 'rgba(29, 32, 35, 0.9)',
+    backgroundColor: colors.surfaceContainer,
     borderColor: colors.borderMuted,
-    borderRadius: radii.xl,
+    borderRadius: radii.lg,
     borderWidth: 1,
     flexDirection: 'row',
     gap: spacing.sm,
     padding: spacing.sm,
   },
   statusCopy: { flex: 1 },
-  statusLabel: { ...typography.label, color: colors.onSurfaceVariant },
-  statusValue: { ...typography.body, color: colors.onSurface, marginTop: 2 },
+  statusLabel: { ...typography.sectionLabel, color: colors.textSecondary },
+  statusValue: { ...typography.body, color: colors.textPrimary, marginTop: 2 },
   recordingsButton: {
     alignItems: 'center',
     backgroundColor: colors.primaryContainer,
-    borderRadius: radii.circle,
+    borderRadius: radii.lg,
+    flexDirection: 'row',
+    gap: spacing.xs,
     justifyContent: 'center',
     minHeight: dimensions.minimumTouchTarget,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.sm,
   },
   recordingsText: { ...typography.label, color: colors.onPrimaryContainer },
   unavailable: {
     alignItems: 'center',
     backgroundColor: colors.surfaceContainerLowest,
     flex: 1,
+    gap: spacing.xs,
     justifyContent: 'center',
     padding: spacing.lg,
   },
-  unavailableTitle: { ...typography.title, color: colors.onSurface },
+  unavailableTitle: { ...typography.title, color: colors.textPrimary },
   unavailableMessage: {
     ...typography.body,
-    color: colors.onSurfaceVariant,
-    marginTop: spacing.xs,
+    color: colors.textSecondary,
     textAlign: 'center',
   },
 });

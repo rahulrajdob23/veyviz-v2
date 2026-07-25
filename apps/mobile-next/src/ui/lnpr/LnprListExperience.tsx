@@ -32,6 +32,7 @@ import {
   type LnprFilterState,
   type LnprVisitPresentation,
 } from '../../features/lnpr/lnprPolicy';
+import { StatusBadge, type OperationalTone } from '../OperationalPrimitives';
 import { colors, dimensions, radii, spacing, typography } from '../theme';
 
 type References = {
@@ -317,16 +318,11 @@ export function VisitCard({
     >
       <View style={[styles.cardTop, compact && styles.stack]}>
         <View style={styles.plateColumn}>
-          <Text
-            style={[
-              styles.disposition,
-              tone === 'critical' && styles.critical,
-              tone === 'warning' && styles.warning,
-            ]}
-          >
-            {humanizeLnpr(item.disposition ?? item.status, 'VISIT RECORDED').toUpperCase()}
-          </Text>
-          <View style={styles.plateBox}>
+          <StatusBadge
+            label={humanizeLnpr(item.disposition ?? item.status, 'VISIT RECORDED').toUpperCase()}
+            tone={tone}
+          />
+          <View style={[styles.plateBox, tone === 'critical' && styles.plateBoxCritical]}>
             <Text style={[styles.plate, !item.plateAvailable && styles.plateUnavailable]}>
               {item.plate}
             </Text>
@@ -553,11 +549,16 @@ function Choice({
   );
 }
 
-function dispositionTone(value?: string) {
+/**
+ * Red is reserved for watchlist hits and active threats, amber for anything
+ * pending review, blue for an ordinary verified visit. A standard visit must
+ * never read as a hit.
+ */
+function dispositionTone(value?: string): OperationalTone {
   const normalized = value?.toLowerCase() ?? '';
   if (normalized.includes('restricted') || normalized.includes('denied')) return 'critical';
   if (normalized.includes('watch') || normalized.includes('escalat')) return 'warning';
-  return 'neutral';
+  return 'info';
 }
 
 function distinctVisits(rows: LnprVisitPresentation[]) {
@@ -693,6 +694,7 @@ const styles = StyleSheet.create({
     borderColor: colors.borderMuted,
     borderLeftColor: colors.primaryContainer,
     borderLeftWidth: 4,
+    borderRadius: radii.xl,
     borderWidth: 1,
     gap: spacing.md,
     padding: spacing.md,
@@ -707,26 +709,36 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   stack: { flexDirection: 'column' },
-  plateColumn: { flex: 1, gap: spacing.xs },
-  disposition: { ...typography.label, color: colors.primary, fontWeight: '700' },
-  critical: { color: colors.critical },
-  warning: { color: colors.warning },
+  plateColumn: { alignItems: 'flex-start', flex: 1, gap: spacing.xs },
   plateBox: {
     alignSelf: 'flex-start',
     backgroundColor: colors.surfaceContainerLowest,
     borderColor: colors.borderMuted,
+    borderRadius: radii.lg,
     borderWidth: 1,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
+  plateBoxCritical: { borderColor: colors.critical },
+  /**
+   * Plates are operational metadata: monospaced so characters align vertically
+   * when an operator scans a column of them. The theme's mono face is the
+   * platform's own, because no font file is bundled.
+   */
   plate: {
     color: colors.onSurface,
-    fontFamily: 'JetBrains Mono',
+    fontFamily: typography.metadata.fontFamily,
     fontSize: 24,
     fontWeight: '700',
     letterSpacing: 1.6,
+    lineHeight: 30,
   },
-  plateUnavailable: { color: colors.outline, fontSize: 15, letterSpacing: 0 },
+  plateUnavailable: {
+    ...typography.body,
+    color: colors.outline,
+    fontStyle: 'italic',
+    letterSpacing: 0,
+  },
   cameraPill: {
     alignItems: 'center',
     backgroundColor: colors.surfaceContainerHigh,
@@ -773,13 +785,13 @@ const styles = StyleSheet.create({
   retryText: { ...typography.label, color: colors.primary },
   loadMore: { alignItems: 'center', minHeight: dimensions.minimumTouchTarget, padding: spacing.md },
   loadMoreText: { ...typography.label, color: colors.primary },
-  sheetBackdrop: { backgroundColor: 'rgba(0,0,0,0.66)', flex: 1, justifyContent: 'flex-end' },
+  sheetBackdrop: { backgroundColor: colors.scrimStrong, flex: 1, justifyContent: 'flex-end' },
   sheetDismiss: { flex: 1 },
   sheet: {
     backgroundColor: colors.surfaceContainerLow,
     borderColor: colors.outlineVariant,
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 18,
+    borderTopLeftRadius: radii.xl,
+    borderTopRightRadius: radii.xl,
     borderWidth: 1,
     maxHeight: '82%',
     paddingBottom: spacing.md,
@@ -813,7 +825,7 @@ const styles = StyleSheet.create({
   choiceRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   choice: {
     borderColor: colors.borderMuted,
-    borderRadius: radii.circle,
+    borderRadius: radii.lg,
     borderWidth: 1,
     minHeight: dimensions.minimumTouchTarget,
     justifyContent: 'center',

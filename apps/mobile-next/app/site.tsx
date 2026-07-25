@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { MaterialIcons } from '@expo/vector-icons';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { useMobileSession } from '../src/providers/SessionProvider';
@@ -9,15 +11,21 @@ import {
   ScreenCard,
   SelectionCard,
   StateScreen,
+  StatusDot,
+  TextField,
   VeyvizText,
   colors,
   spacing,
 } from '../src/ui';
 
+/** Above this many sites, scrolling stops being the fastest way to find one. */
+const SEARCH_THRESHOLD = 8;
+
 export default function SiteScreen() {
   const router = useRouter();
   const session = useMobileSession();
   const scope = useSelectedScope();
+  const [query, setQuery] = useState('');
   if (session.status !== 'authenticated') return <Redirect href="/login" />;
   if (scope.status === 'loading') {
     return (
@@ -36,8 +44,11 @@ export default function SiteScreen() {
           ['Site access', 'Could not be confirmed'],
         ]}
         contextTitle="Scope status"
+        icon="cloud-off"
         message={scope.error}
-        primaryAction={<ActionButton label="Retry" onPress={() => void scope.refresh()} />}
+        primaryAction={
+          <ActionButton icon="refresh" label="Retry" onPress={() => void scope.refresh()} />
+        }
         title="Sites unavailable"
       />
     );
@@ -51,13 +62,23 @@ export default function SiteScreen() {
           ['Authorized sites', 'None returned'],
         ]}
         contextTitle="Scope status"
+        icon="location-off"
         message="No sites are available for this account. Contact your Veyviz administrator if you need access."
-        primaryAction={<ActionButton label="Check again" onPress={() => void scope.refresh()} />}
+        primaryAction={
+          <ActionButton icon="refresh" label="Check again" onPress={() => void scope.refresh()} />
+        }
         title="No authorized sites"
         tone="warning"
       />
     );
   }
+
+  const searchable = scope.sites.length > SEARCH_THRESHOLD;
+  const needle = query.trim().toLowerCase();
+  const visibleSites =
+    searchable && needle
+      ? scope.sites.filter((site) => (site.name ?? '').toLowerCase().includes(needle))
+      : scope.sites;
 
   return (
     <ContentScreen>
@@ -71,13 +92,36 @@ export default function SiteScreen() {
             Only sites returned for your signed-in account are shown.
           </VeyvizText>
         </View>
+        {searchable ? (
+          <TextField
+            accessibilityLabel="Search sites"
+            autoCapitalize="none"
+            autoCorrect={false}
+            clearButtonMode="while-editing"
+            icon="search"
+            label="Search sites"
+            onChangeText={setQuery}
+            placeholder="Site name"
+            returnKeyType="search"
+            value={query}
+          />
+        ) : null}
         <ScreenCard style={styles.listCard}>
           <FlatList
             contentContainerStyle={styles.list}
-            data={scope.sites}
+            data={visibleSites}
             keyExtractor={(site) => site.id}
+            ListEmptyComponent={
+              <View style={styles.noMatches}>
+                <MaterialIcons color={colors.textSecondary} name="search-off" size={22} />
+                <VeyvizText tone="secondary" style={styles.noMatchesCopy}>
+                  No site name matches this search.
+                </VeyvizText>
+              </View>
+            }
             renderItem={({ item }) => (
               <SelectionCard
+                icon="apartment"
                 onPress={() => {
                   void scope.selectSite(item.id).then((selected) => {
                     if (selected) router.replace('/(tabs)/dashboard');
@@ -92,7 +136,7 @@ export default function SiteScreen() {
           />
         </ScreenCard>
         <View accessibilityLabel="Tenant safe site selection" style={styles.scopeNote}>
-          <View style={styles.statusDot} />
+          <StatusDot tone="success" />
           <VeyvizText variant="label" tone="secondary" style={styles.scopeCopy}>
             SITE ACCESS IS LIMITED TO THE ACTIVE ACCOUNT
           </VeyvizText>
@@ -121,6 +165,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     justifyContent: 'center',
   },
-  statusDot: { backgroundColor: colors.success, borderRadius: 999, height: 8, width: 8 },
   scopeCopy: { flexShrink: 1, textAlign: 'center' },
+  noMatches: { alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.lg },
+  noMatchesCopy: { textAlign: 'center' },
 });

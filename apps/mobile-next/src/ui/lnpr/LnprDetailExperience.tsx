@@ -26,6 +26,7 @@ import {
   type LnprVisitDetailPresentation,
   type LnprVisitPresentation,
 } from '../../features/lnpr/lnprPolicy';
+import { SectionHeader, StatusBadge, type OperationalTone } from '../OperationalPrimitives';
 import { colors, dimensions, radii, spacing, typography } from '../theme';
 
 type Decision =
@@ -208,15 +209,13 @@ export function LnprDetailExperience() {
               </Text>
             </View>
             <View style={styles.heroStatus}>
-              <Text
-                style={[
-                  styles.status,
-                  tone === 'critical' && styles.critical,
-                  tone === 'warning' && styles.warning,
-                ]}
-              >
-                {humanizeLnpr(detail.disposition ?? detail.status, 'VISIT RECORDED').toUpperCase()}
-              </Text>
+              <StatusBadge
+                label={humanizeLnpr(
+                  detail.disposition ?? detail.status,
+                  'VISIT RECORDED',
+                ).toUpperCase()}
+                tone={tone}
+              />
               <Text style={styles.location}>{locationLabel(detail)}</Text>
             </View>
           </View>
@@ -358,7 +357,7 @@ export function LnprDetailExperience() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title}</Text>
+      <SectionHeader title={title} />
       {children}
     </View>
   );
@@ -556,11 +555,12 @@ function snapshotState(value: string) {
         : 'Not available';
 }
 
-function dispositionTone(value?: string) {
+/** Same semantics as the visit list: red for a hit, amber pending, blue standard. */
+function dispositionTone(value?: string): OperationalTone {
   const normalized = value?.toLowerCase() ?? '';
   if (normalized.includes('restricted') || normalized.includes('denied')) return 'critical';
   if (normalized.includes('watch') || normalized.includes('escalat')) return 'warning';
-  return 'neutral';
+  return 'info';
 }
 
 const styles = StyleSheet.create({
@@ -601,6 +601,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceContainer,
     borderColor: colors.primaryContainer,
     borderLeftWidth: 4,
+    borderRadius: radii.xl,
     borderWidth: 1,
     padding: spacing.md,
   },
@@ -614,18 +615,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
+  /** Monospaced so plate characters align vertically during forensic scanning. */
   plate: {
     color: colors.surfaceDim,
-    fontFamily: 'JetBrains Mono',
+    fontFamily: typography.metadata.fontFamily,
     fontSize: 27,
     fontWeight: '700',
     letterSpacing: 1.5,
+    lineHeight: 34,
   },
-  plateUnavailable: { fontSize: 15, letterSpacing: 0 },
-  heroStatus: { flex: 1, gap: spacing.xs },
-  status: { ...typography.label, color: colors.primary, fontWeight: '700' },
-  critical: { color: colors.critical },
-  warning: { color: colors.warning },
+  plateUnavailable: { fontSize: 15, fontStyle: 'italic', letterSpacing: 0, lineHeight: 20 },
+  heroStatus: { alignItems: 'flex-start', flex: 1, gap: spacing.xs },
   location: { ...typography.body, color: colors.onSurfaceVariant },
   section: {
     backgroundColor: colors.surfaceContainerLow,
@@ -635,7 +635,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     padding: spacing.md,
   },
-  sectionTitle: { ...typography.label, color: colors.onSurfaceVariant, letterSpacing: 1.2 },
   detailGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   field: { flexGrow: 1, minWidth: 140 },
   fieldLabel: { ...typography.label, color: colors.outline, fontSize: 10 },
@@ -721,7 +720,7 @@ const styles = StyleSheet.create({
   },
   retryText: { ...typography.label, color: colors.primary },
   modalBackdrop: {
-    backgroundColor: 'rgba(0,0,0,0.75)',
+    backgroundColor: colors.scrimStrong,
     flex: 1,
     justifyContent: 'center',
     padding: spacing.lg,
@@ -730,7 +729,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     backgroundColor: colors.surfaceContainerLow,
     borderColor: colors.outlineVariant,
-    borderRadius: 16,
+    borderRadius: radii.xl,
     borderWidth: 1,
     gap: spacing.md,
     maxWidth: 520,

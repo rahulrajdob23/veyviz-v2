@@ -81,12 +81,13 @@ export function RecordingDetailPresentation({
               Recording information
             </Text>
             <Info label="Camera" value={detail.location.cameraName} />
-            <Info label="Started" value={formatDate(detail.startedAt)} />
+            <Info metadata label="Started" value={formatDate(detail.startedAt)} />
             <Info
+              metadata
               label="Ended"
               value={detail.endedAt ? formatDate(detail.endedAt) : 'In progress'}
             />
-            <Info label="Duration" value={duration(detail)} />
+            <Info metadata label="Duration" value={duration(detail)} />
             <Info label="Media" value={status.detail} last />
           </View>
 
@@ -95,7 +96,7 @@ export function RecordingDetailPresentation({
               Related context
             </Text>
             <Text style={styles.contextText}>
-              Open the exact camera or owner-linked alert for this recording.
+              Jump to the camera this clip came from, or to the alert it was captured for.
             </Text>
             <Pressable
               accessibilityLabel={`Open camera ${detail.location.cameraName}`}
@@ -186,11 +187,22 @@ export function RecordingDetailState({
   );
 }
 
-function Info({ label, value, last = false }: { label: string; value: string; last?: boolean }) {
+/** `metadata` switches the value to the monospaced face used for times and durations. */
+function Info({
+  label,
+  value,
+  last = false,
+  metadata = false,
+}: {
+  label: string;
+  value: string;
+  last?: boolean;
+  metadata?: boolean;
+}) {
   return (
     <View style={[styles.info, last && styles.infoLast]}>
       <Text style={styles.infoLabel}>{label}</Text>
-      <Text numberOfLines={3} style={styles.infoValue}>
+      <Text numberOfLines={3} style={[styles.infoValue, metadata && styles.infoValueMetadata]}>
         {value}
       </Text>
     </View>
@@ -237,7 +249,7 @@ const styles = StyleSheet.create({
   iconButton: {
     alignItems: 'center',
     borderColor: colors.borderMuted,
-    borderRadius: 24,
+    borderRadius: radii.lg,
     borderWidth: 1,
     height: 48,
     justifyContent: 'center',
@@ -314,6 +326,7 @@ const styles = StyleSheet.create({
   },
   infoLast: { borderBottomWidth: 0 },
   infoLabel: { ...typography.body, color: colors.onSurfaceVariant },
+  infoValueMetadata: { ...typography.metadata, fontWeight: '700' },
   infoValue: {
     ...typography.body,
     color: colors.onSurface,

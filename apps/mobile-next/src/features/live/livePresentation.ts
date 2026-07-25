@@ -35,9 +35,8 @@ export function groupCamerasByZone(cameras: readonly MobileLiveTarget[]): LiveCa
 }
 
 export function liveFailureMessage(error: LiveFailure) {
-  if (error.code === 'HTTP_401' || error.code === 'HTTP_403') {
-    return 'Live cameras are not available for this account.';
-  }
+  if (error.code === 'HTTP_401') return 'Your session has expired. Sign in again to continue.';
+  if (error.code === 'HTTP_403') return 'Live cameras are not available for this account.';
   if (error.code === 'NETWORK_ERROR' || error.code === 'MOBILE_UPSTREAM_UNAVAILABLE') {
     return 'Live cameras could not be loaded. Check your connection and retry.';
   }

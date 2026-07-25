@@ -13,6 +13,7 @@ import {
   LiveFullscreenUnavailable,
 } from '../../src/ui/live/LiveFullscreenPresentation';
 import { liveRecordingDestination } from '../../src/ui/live/liveControlPolicy';
+import { colors, dimensions, radii, spacing, typography } from '../../src/ui/theme';
 
 type FullscreenState =
   | { status: 'loading' }
@@ -76,7 +77,7 @@ export default function LiveCameraScreen() {
   if (state.status === 'loading') {
     return (
       <View accessibilityLabel="Loading Live camera" style={styles.centered}>
-        <ActivityIndicator size="large" />
+        <ActivityIndicator color={colors.primary} size="large" />
         <Text style={styles.stateText}>Loading the selected camera.</Text>
       </View>
     );
@@ -130,22 +131,30 @@ export default function LiveCameraScreen() {
 const styles = StyleSheet.create({
   centered: {
     alignItems: 'center',
-    backgroundColor: '#0b0e11',
+    backgroundColor: colors.surfaceContainerLowest,
     flex: 1,
     justifyContent: 'center',
-    padding: 24,
+    padding: spacing.lg,
   },
-  stateText: { color: '#c0c7d4', marginTop: 10 },
-  errorText: { color: '#f85149', fontSize: 16, textAlign: 'center' },
+  stateText: { ...typography.body, color: colors.onSurfaceVariant, marginTop: spacing.sm },
+  errorText: { ...typography.bodyLarge, color: colors.critical, textAlign: 'center' },
   player: { flex: 1 },
   primaryButton: {
-    backgroundColor: '#58a6ff',
-    borderRadius: 8,
-    marginTop: 16,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
+    alignItems: 'center',
+    backgroundColor: colors.primaryContainer,
+    borderRadius: radii.lg,
+    justifyContent: 'center',
+    marginTop: spacing.md,
+    minHeight: dimensions.minimumTouchTarget,
+    paddingHorizontal: spacing.lg,
   },
-  primaryButtonText: { color: '#003a6b', fontWeight: '700' },
-  secondaryButton: { marginTop: 10, paddingHorizontal: 20, paddingVertical: 10 },
-  secondaryButtonText: { color: '#a2c9ff', fontWeight: '600' },
+  primaryButtonText: { ...typography.label, color: colors.onPrimary, letterSpacing: 0.8 },
+  secondaryButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: spacing.xs,
+    minHeight: dimensions.minimumTouchTarget,
+    paddingHorizontal: spacing.lg,
+  },
+  secondaryButtonText: { ...typography.label, color: colors.primary, letterSpacing: 0.8 },
 });

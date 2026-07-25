@@ -1,4 +1,4 @@
-import type { TextStyle, ViewStyle } from 'react-native';
+import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 
 export const colors = {
   surface: '#111417',
@@ -7,18 +7,41 @@ export const colors = {
   surfaceContainerLow: '#191c1f',
   surfaceContainer: '#1d2023',
   surfaceContainerHigh: '#272a2e',
+  surfaceContainerHighest: '#323538',
   onSurface: '#e1e2e7',
   onSurfaceVariant: '#c0c7d4',
   outline: '#8b919d',
   outlineVariant: '#414752',
   primary: '#a2c9ff',
+  onPrimary: '#00315c',
   primaryContainer: '#58a6ff',
   onPrimaryContainer: '#003a6b',
+  tertiary: '#ffba42',
+  onTertiary: '#432c00',
+  error: '#ffb4ab',
+  onError: '#690005',
+  errorContainer: '#93000a',
+  onErrorContainer: '#ffdad6',
   critical: '#f85149',
   warning: '#e3b341',
   success: '#3fb950',
   borderMuted: '#30363d',
+  textPrimary: '#f0f6fc',
+  textSecondary: '#8b949e',
   transparent: 'transparent',
+  /** Translucent surfaceContainerLowest, for chips and state layers over video. */
+  scrim: 'rgba(11, 14, 17, 0.75)',
+  scrimStrong: 'rgba(11, 14, 17, 0.88)',
+} as const;
+
+/**
+ * Tonal layers from the Vigilant Guard spec. Depth comes from these plus a 1px
+ * outline, never from drop shadows.
+ */
+export const elevation = {
+  base: colors.surfaceContainerLowest,
+  surface: colors.surfaceContainer,
+  overlay: colors.surfaceContainerHigh,
 } as const;
 
 export const spacing = {
@@ -36,6 +59,15 @@ export const radii = {
   circle: 9999,
 } as const;
 
+/**
+ * The design system splits UI narrative (sans) from operational metadata
+ * (mono): timestamps, camera IDs, plate numbers and job IDs are monospaced so
+ * alphanumeric strings align vertically when scanning. No font files are
+ * bundled, so we use the platform's own monospace face rather than shipping
+ * JetBrains Mono — the vertical-alignment property is what the spec is after.
+ */
+const monoFamily = Platform.select({ android: 'monospace', ios: 'Menlo', default: 'monospace' });
+
 export const typography = {
   headline: {
     fontFamily: 'Inter',
@@ -48,6 +80,12 @@ export const typography = {
     fontSize: 20,
     fontWeight: '700',
     lineHeight: 28,
+  } satisfies TextStyle,
+  subtitle: {
+    fontFamily: 'Inter',
+    fontSize: 16,
+    fontWeight: '600',
+    lineHeight: 22,
   } satisfies TextStyle,
   body: {
     fontFamily: 'Inter',
@@ -62,10 +100,33 @@ export const typography = {
     lineHeight: 24,
   } satisfies TextStyle,
   label: {
-    fontFamily: 'JetBrains Mono',
+    fontFamily: monoFamily,
     fontSize: 12,
     fontWeight: '500',
     lineHeight: 16,
+    letterSpacing: 0.4,
+  } satisfies TextStyle,
+  /** Section headers: mono, tracked out, used above each dashboard block. */
+  sectionLabel: {
+    fontFamily: monoFamily,
+    fontSize: 12,
+    fontWeight: '700',
+    lineHeight: 16,
+    letterSpacing: 1.2,
+  } satisfies TextStyle,
+  /** Operational metadata inline with body copy. */
+  metadata: {
+    fontFamily: monoFamily,
+    fontSize: 14,
+    fontWeight: '500',
+    lineHeight: 20,
+  } satisfies TextStyle,
+  /** Large-format numerals on status tiles. */
+  metric: {
+    fontFamily: 'Inter',
+    fontSize: 28,
+    fontWeight: '700',
+    lineHeight: 34,
   } satisfies TextStyle,
 } as const;
 

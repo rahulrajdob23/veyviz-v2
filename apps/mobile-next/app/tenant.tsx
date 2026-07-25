@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { MaterialIcons } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { useMobileSession } from '../src/providers/SessionProvider';
@@ -49,6 +50,7 @@ export default function TenantScreen() {
           autoCorrect={false}
           editable={!loading}
           errorMessage={error ?? undefined}
+          icon="alternate-email"
           importantForAutofill="noExcludeDescendants"
           keyboardType="email-address"
           label="Work email"
@@ -59,7 +61,12 @@ export default function TenantScreen() {
           textContentType="none"
           value={email}
         />
-        <ActionButton label="Continue" loading={loading} onPress={() => void discover(email)} />
+        <ActionButton
+          icon="arrow-forward"
+          label="Continue"
+          loading={loading}
+          onPress={() => void discover(email)}
+        />
       </ScreenCard>
 
       {tenants.length > 0 ? (
@@ -75,6 +82,7 @@ export default function TenantScreen() {
           <View accessibilityLabel="Authorized workspaces" style={styles.workspaceList}>
             {tenants.map((tenant) => (
               <SelectionCard
+                icon="business"
                 key={tenant.tenantId}
                 onPress={() => selectTenant(tenant.tenantId)}
                 selected={selectedTenantId === tenant.tenantId}
@@ -87,6 +95,7 @@ export default function TenantScreen() {
           </View>
           <ActionButton
             disabled={!selectedTenantId}
+            icon="arrow-forward"
             label="Continue to secure sign-in"
             onPress={continueToSignIn}
           />
@@ -94,10 +103,9 @@ export default function TenantScreen() {
       ) : null}
 
       <View style={styles.privacy}>
-        <View style={styles.lockMark} />
+        <MaterialIcons color={colors.primary} name="lock" size={16} style={styles.lockMark} />
         <VeyvizText tone="secondary" style={styles.privacyCopy}>
-          Your email is used only to locate the Veyviz account authority that can verify your
-          sign-in.
+          Your email is used only to find the workspaces you are allowed to sign in to.
         </VeyvizText>
       </View>
     </EntryScreen>
@@ -114,12 +122,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: spacing.sm,
   },
-  lockMark: {
-    backgroundColor: colors.primary,
-    borderRadius: 2,
-    height: 16,
-    marginTop: 2,
-    width: 12,
-  },
+  lockMark: { marginTop: 2 },
   privacyCopy: { flex: 1 },
 });

@@ -99,16 +99,15 @@ export function displayMetrics(
 
 export function analyticsSectionMessage(section: MobileAnalyticsSection): string | undefined {
   if (section.status === 'partial') {
-    return 'Some analytics data is temporarily unavailable. Available owner data is shown.';
+    return 'Some analytics data is temporarily unavailable. What is shown below is complete.';
   }
   if (!hasSectionData(section)) return 'No analytics data is available for this period.';
   return undefined;
 }
 
 export function analyticsFailureMessage(error: { code: string; retryable: boolean }): string {
-  if (error.code === 'HTTP_401' || error.code === 'HTTP_403') {
-    return 'Analytics is not available for this account.';
-  }
+  if (error.code === 'HTTP_401') return 'Your session has expired. Sign in again to continue.';
+  if (error.code === 'HTTP_403') return 'Analytics is not available for this account.';
   return error.retryable
     ? 'Analytics could not be loaded. Check your connection and retry.'
     : 'Analytics is currently unavailable.';

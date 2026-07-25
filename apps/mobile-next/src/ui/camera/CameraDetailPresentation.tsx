@@ -16,6 +16,8 @@ import type {
   CameraRecentAlert,
   CameraRecentRecording,
 } from '../../features/camera/cameraRelatedItems';
+import { StatusDot } from '../OperationalPrimitives';
+import { colors, dimensions, radii, spacing, typography } from '../theme';
 
 export type CameraRelatedState<T> =
   | { status: 'available'; rows: T[] }
@@ -58,7 +60,7 @@ export function CameraDetailPresentation({
 }: CameraDetailPresentationProps) {
   const { width } = useWindowDimensions();
   const wide = width >= 700;
-  const location = locationLabels.filter(isPresent).join('  ?  ');
+  const location = locationLabels.filter(isPresent).join(' > ');
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -73,7 +75,7 @@ export function CameraDetailPresentation({
             onPress={onBack}
             style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
           >
-            <MaterialIcons color={palette.primary} name="arrow-back" size={24} />
+            <MaterialIcons color={colors.primary} name="arrow-back" size={24} />
           </Pressable>
           <View style={styles.headerTitle}>
             <Text style={styles.eyebrow}>CAMERA DETAIL</Text>
@@ -86,7 +88,7 @@ export function CameraDetailPresentation({
 
         {location ? (
           <View accessibilityLabel={`Camera location ${location}`} style={styles.breadcrumb}>
-            <MaterialIcons color={palette.primary} name="domain" size={18} />
+            <MaterialIcons color={colors.primary} name="domain" size={18} />
             <Text numberOfLines={2} style={styles.breadcrumbText}>
               {location}
             </Text>
@@ -96,7 +98,7 @@ export function CameraDetailPresentation({
         <View style={[styles.hero, wide && styles.heroWide]}>
           <View style={styles.heroIdentity}>
             <View style={styles.cameraGlyph}>
-              <MaterialIcons color={palette.primary} name="videocam" size={34} />
+              <MaterialIcons color={colors.primary} name="videocam" size={34} />
             </View>
             <View style={styles.heroCopy}>
               <Text style={styles.heroLabel}>SECURE LIVE VIEW</Text>
@@ -115,7 +117,7 @@ export function CameraDetailPresentation({
               onPress={onOpenLive}
               style={({ pressed }) => [styles.liveButton, pressed && styles.pressed]}
             >
-              <MaterialIcons color={palette.onPrimary} name="fullscreen" size={22} />
+              <MaterialIcons color={colors.onPrimaryContainer} name="fullscreen" size={22} />
               <Text style={styles.liveButtonText}>{openLiveLabel}</Text>
             </Pressable>
           ) : null}
@@ -187,9 +189,9 @@ export function CameraDetailStateView({
       style={styles.stateView}
     >
       {kind === 'loading' ? (
-        <ActivityIndicator color={palette.primary} size="large" />
+        <ActivityIndicator color={colors.primary} size="large" />
       ) : (
-        <MaterialIcons color={palette.warning} name="videocam-off" size={34} />
+        <MaterialIcons color={colors.warning} name="videocam-off" size={34} />
       )}
       <Text
         accessibilityLiveRegion="polite"
@@ -212,10 +214,11 @@ export function CameraDetailStateView({
 }
 
 function StatusPill({ label, tone }: { label: string; tone: CameraHealthRow['tone'] }) {
+  const warning = tone === 'warning';
   return (
     <View accessibilityLabel={`Camera status ${label}`} style={styles.statusPill}>
-      <View style={[styles.statusDot, tone === 'warning' && styles.statusDotWarning]} />
-      <Text numberOfLines={1} style={tone === 'warning' ? styles.statusWarning : styles.statusText}>
+      <StatusDot tone={warning ? 'warning' : 'success'} />
+      <Text numberOfLines={1} style={warning ? styles.statusWarning : styles.statusText}>
         {label.toUpperCase()}
       </Text>
     </View>
@@ -238,7 +241,7 @@ function ContextAction({
       onPress={onPress}
       style={({ pressed }) => [styles.contextAction, pressed && styles.pressed]}
     >
-      <MaterialIcons color={palette.primary} name={icon} size={20} />
+      <MaterialIcons color={colors.primary} name={icon} size={20} />
       <Text style={styles.contextActionText}>{label}</Text>
     </Pressable>
   );
@@ -261,7 +264,7 @@ function Section({
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
         <View style={styles.sectionTitleRow}>
-          <MaterialIcons color={palette.primary} name={icon} size={20} />
+          <MaterialIcons color={colors.textSecondary} name={icon} size={16} />
           <Text accessibilityRole="header" style={styles.sectionTitle}>
             {title}
           </Text>
@@ -269,6 +272,7 @@ function Section({
         {actionLabel && onAction ? (
           <Pressable accessibilityRole="button" onPress={onAction} style={styles.sectionAction}>
             <Text style={styles.sectionActionText}>{actionLabel}</Text>
+            <MaterialIcons color={colors.primaryContainer} name="chevron-right" size={16} />
           </Pressable>
         ) : null}
       </View>
@@ -311,7 +315,7 @@ function RelatedAlerts({
           <Text style={[styles.relatedBadge, { color: severityColor(alert.severity) }]}>
             {alert.severity.toUpperCase()}
           </Text>
-          <MaterialIcons color={palette.muted} name="chevron-right" size={22} />
+          <MaterialIcons color={colors.textSecondary} name="chevron-right" size={22} />
         </Pressable>
       ))}
     </View>
@@ -337,7 +341,7 @@ function RelatedRecordings({
           style={({ pressed }) => [styles.recordingCard, pressed && styles.pressed]}
         >
           <View style={styles.relatedIcon}>
-            <MaterialIcons color={palette.primary} name="movie" size={23} />
+            <MaterialIcons color={colors.primary} name="movie" size={23} />
           </View>
           <View style={styles.relatedCopy}>
             <Text style={styles.relatedTitle}>Camera recording</Text>
@@ -346,7 +350,7 @@ function RelatedRecordings({
           <Text style={styles.recordingAvailability}>
             {recording.availability === 'available' ? 'AVAILABLE' : 'PROCESSING'}
           </Text>
-          <MaterialIcons color={palette.muted} name="chevron-right" size={22} />
+          <MaterialIcons color={colors.textSecondary} name="chevron-right" size={22} />
         </Pressable>
       ))}
     </View>
@@ -380,210 +384,214 @@ function sentenceCase(value: string): string {
 
 function severityColor(severity: string): string {
   const normalized = severity.toLowerCase();
-  if (normalized === 'critical') return palette.critical;
-  if (normalized === 'high') return palette.high;
-  if (normalized === 'medium') return palette.warning;
-  return palette.primary;
+  if (normalized === 'critical') return colors.critical;
+  if (normalized === 'high') return colors.tertiary;
+  if (normalized === 'medium') return colors.warning;
+  return colors.primaryContainer;
 }
 
 function isPresent(value: string | undefined): value is string {
   return Boolean(value?.trim());
 }
 
-const palette = {
-  background: '#080C10',
-  surface: '#121820',
-  surfaceHigh: '#18212B',
-  border: '#273440',
-  primary: '#77B5FF',
-  onPrimary: '#07111D',
-  text: '#F1F5F9',
-  muted: '#94A3B8',
-  success: '#45E08D',
-  warning: '#F9B44D',
-  high: '#FB923C',
-  critical: '#F87171',
-};
-
 const styles = StyleSheet.create({
-  safeArea: { backgroundColor: palette.background, flex: 1 },
-  screen: { backgroundColor: palette.background, flex: 1 },
-  content: { alignSelf: 'center', gap: 16, padding: 16, paddingBottom: 40, width: '100%' },
-  contentWide: { maxWidth: 760, paddingHorizontal: 24 },
-  header: { alignItems: 'center', flexDirection: 'row', gap: 12, minHeight: 58 },
+  safeArea: { backgroundColor: colors.surfaceContainerLowest, flex: 1 },
+  screen: { backgroundColor: colors.surfaceContainerLowest, flex: 1 },
+  content: {
+    alignSelf: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+    paddingBottom: spacing.xl,
+    width: '100%',
+  },
+  contentWide: { maxWidth: 760, paddingHorizontal: spacing.lg },
+  header: { alignItems: 'center', flexDirection: 'row', gap: spacing.sm, minHeight: 58 },
   iconButton: {
     alignItems: 'center',
-    borderColor: palette.border,
-    borderRadius: 24,
+    backgroundColor: colors.surfaceContainer,
+    borderColor: colors.borderMuted,
+    borderRadius: radii.lg,
     borderWidth: 1,
-    height: 48,
+    height: dimensions.minimumTouchTarget,
     justifyContent: 'center',
-    width: 48,
+    width: dimensions.minimumTouchTarget,
   },
   headerTitle: { flex: 1 },
-  eyebrow: { color: palette.primary, fontSize: 10, fontWeight: '800', letterSpacing: 1.4 },
-  title: { color: palette.text, fontSize: 24, fontWeight: '800', lineHeight: 30, marginTop: 2 },
+  eyebrow: { ...typography.sectionLabel, color: colors.primary },
+  title: { ...typography.headline, color: colors.textPrimary, marginTop: 2 },
   statusPill: {
     alignItems: 'center',
-    backgroundColor: palette.surfaceHigh,
-    borderColor: palette.border,
-    borderRadius: 16,
+    backgroundColor: colors.surfaceContainerHigh,
+    borderColor: colors.borderMuted,
+    borderRadius: radii.default,
     borderWidth: 1,
     flexDirection: 'row',
-    gap: 7,
+    gap: spacing.xs,
     maxWidth: 132,
-    minHeight: 32,
-    paddingHorizontal: 10,
+    minHeight: 28,
+    paddingHorizontal: spacing.xs,
   },
-  statusDot: { backgroundColor: palette.success, borderRadius: 4, height: 8, width: 8 },
-  statusDotWarning: { backgroundColor: palette.warning },
-  statusText: { color: palette.success, flexShrink: 1, fontSize: 9, fontWeight: '800' },
-  statusWarning: { color: palette.warning, flexShrink: 1, fontSize: 9, fontWeight: '800' },
+  statusText: { ...typography.label, color: colors.success, flexShrink: 1 },
+  statusWarning: { ...typography.label, color: colors.warning, flexShrink: 1 },
   breadcrumb: {
     alignItems: 'center',
     alignSelf: 'flex-start',
-    backgroundColor: palette.surface,
-    borderColor: palette.border,
-    borderRadius: 10,
+    backgroundColor: colors.surfaceContainer,
+    borderColor: colors.borderMuted,
+    borderRadius: radii.lg,
     borderWidth: 1,
     flexDirection: 'row',
-    gap: 8,
-    minHeight: 44,
-    paddingHorizontal: 12,
+    gap: spacing.xs,
+    minHeight: dimensions.minimumTouchTarget,
+    paddingHorizontal: spacing.sm,
   },
-  breadcrumbText: { color: palette.muted, flexShrink: 1, fontSize: 12, fontWeight: '700' },
+  breadcrumbText: { ...typography.label, color: colors.onSurfaceVariant, flexShrink: 1 },
   hero: {
-    backgroundColor: palette.surface,
-    borderColor: palette.border,
-    borderRadius: 16,
+    backgroundColor: colors.surfaceContainer,
+    borderColor: colors.borderMuted,
+    borderRadius: radii.xl,
     borderWidth: 1,
-    gap: 18,
-    minHeight: 190,
-    padding: 18,
+    gap: spacing.md,
+    padding: spacing.md,
   },
   heroWide: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  heroIdentity: { alignItems: 'center', flexDirection: 'row', flex: 1, gap: 16 },
+  heroIdentity: { alignItems: 'center', flexDirection: 'row', flex: 1, gap: spacing.md },
   cameraGlyph: {
     alignItems: 'center',
-    backgroundColor: '#10243A',
-    borderColor: '#244A70',
-    borderRadius: 38,
+    backgroundColor: colors.surfaceContainerHigh,
+    borderColor: colors.borderMuted,
+    borderRadius: radii.lg,
     borderWidth: 1,
-    height: 76,
+    height: 72,
     justifyContent: 'center',
-    width: 76,
+    width: 72,
   },
   heroCopy: { flex: 1 },
-  heroLabel: { color: palette.primary, fontSize: 10, fontWeight: '800', letterSpacing: 1.2 },
-  heroTitle: { color: palette.text, fontSize: 20, fontWeight: '800', marginTop: 5 },
-  heroDescription: { color: palette.muted, fontSize: 13, lineHeight: 19, marginTop: 6 },
+  heroLabel: { ...typography.sectionLabel, color: colors.primary },
+  heroTitle: { ...typography.title, color: colors.textPrimary, marginTop: 4 },
+  heroDescription: { ...typography.body, color: colors.textSecondary, marginTop: 6 },
   liveButton: {
     alignItems: 'center',
     alignSelf: 'stretch',
-    backgroundColor: palette.primary,
-    borderRadius: 12,
+    backgroundColor: colors.primaryContainer,
+    borderRadius: radii.lg,
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing.xs,
     justifyContent: 'center',
-    minHeight: 50,
-    paddingHorizontal: 18,
+    minHeight: dimensions.actionHeight,
+    paddingHorizontal: spacing.md,
   },
-  liveButtonText: { color: palette.onPrimary, fontSize: 15, fontWeight: '800' },
-  contextActions: { flexDirection: 'row', gap: 10 },
+  liveButtonText: { ...typography.subtitle, color: colors.onPrimaryContainer },
+  contextActions: { flexDirection: 'row', gap: spacing.sm },
   contextAction: {
     alignItems: 'center',
-    backgroundColor: palette.surface,
-    borderColor: palette.border,
-    borderRadius: 12,
+    backgroundColor: colors.surfaceContainer,
+    borderColor: colors.borderMuted,
+    borderRadius: radii.lg,
     borderWidth: 1,
     flex: 1,
     flexDirection: 'row',
-    gap: 9,
+    gap: spacing.xs,
     justifyContent: 'center',
-    minHeight: 50,
-    paddingHorizontal: 12,
+    minHeight: dimensions.actionHeight,
+    paddingHorizontal: spacing.sm,
   },
-  contextActionText: { color: palette.text, fontSize: 13, fontWeight: '800' },
-  section: { gap: 10 },
-  sectionHeader: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  sectionTitleRow: { alignItems: 'center', flexDirection: 'row', gap: 8 },
-  sectionTitle: { color: palette.text, fontSize: 16, fontWeight: '800' },
-  sectionAction: { justifyContent: 'center', minHeight: 44, paddingHorizontal: 8 },
-  sectionActionText: { color: palette.primary, fontSize: 13, fontWeight: '800' },
+  contextActionText: { ...typography.subtitle, color: colors.textPrimary },
+  section: { gap: spacing.sm },
+  sectionHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    minHeight: 24,
+  },
+  sectionTitleRow: { alignItems: 'center', flexDirection: 'row', gap: spacing.xs },
+  sectionTitle: { ...typography.sectionLabel, color: colors.textSecondary },
+  sectionAction: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    minHeight: dimensions.minimumTouchTarget,
+    paddingHorizontal: spacing.xs,
+  },
+  sectionActionText: { ...typography.label, color: colors.primaryContainer },
   healthCard: {
-    backgroundColor: palette.surface,
-    borderColor: palette.border,
-    borderRadius: 14,
+    backgroundColor: colors.surfaceContainer,
+    borderColor: colors.borderMuted,
+    borderRadius: radii.xl,
     borderWidth: 1,
-    paddingHorizontal: 15,
+    paddingHorizontal: spacing.sm,
   },
   healthRow: {
     alignItems: 'center',
-    borderBottomColor: palette.border,
-    borderBottomWidth: 1,
+    borderBottomColor: colors.borderMuted,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    minHeight: 50,
+    minHeight: 48,
   },
   lastRow: { borderBottomWidth: 0 },
-  rowLabel: { color: palette.muted, fontSize: 13 },
-  rowValue: { color: palette.text, fontSize: 13, fontWeight: '800' },
-  warningValue: { color: palette.warning, fontSize: 13, fontWeight: '800' },
-  relatedList: { gap: 10 },
+  rowLabel: { ...typography.body, color: colors.textSecondary },
+  rowValue: { ...typography.metadata, color: colors.textPrimary },
+  warningValue: { ...typography.metadata, color: colors.warning },
+  relatedList: { gap: spacing.sm },
   relatedCard: {
     alignItems: 'center',
-    backgroundColor: palette.surface,
-    borderColor: palette.border,
+    backgroundColor: colors.surfaceContainer,
+    borderColor: colors.borderMuted,
     borderLeftWidth: 4,
-    borderRadius: 12,
+    borderRadius: radii.xl,
     borderWidth: 1,
     flexDirection: 'row',
     minHeight: 72,
-    padding: 12,
+    padding: spacing.sm,
   },
   recordingCard: {
     alignItems: 'center',
-    backgroundColor: palette.surface,
-    borderColor: palette.border,
-    borderRadius: 12,
+    backgroundColor: colors.surfaceContainer,
+    borderColor: colors.borderMuted,
+    borderRadius: radii.xl,
     borderWidth: 1,
     flexDirection: 'row',
     minHeight: 72,
-    padding: 12,
+    padding: spacing.sm,
   },
   relatedIcon: {
     alignItems: 'center',
-    backgroundColor: palette.surfaceHigh,
-    borderRadius: 9,
-    height: 44,
+    backgroundColor: colors.surfaceContainerHigh,
+    borderRadius: radii.lg,
+    height: dimensions.minimumTouchTarget,
     justifyContent: 'center',
-    width: 44,
+    width: dimensions.minimumTouchTarget,
   },
-  relatedCopy: { flex: 1, paddingHorizontal: 11 },
-  relatedTitle: { color: palette.text, fontSize: 14, fontWeight: '800' },
-  relatedMeta: { color: palette.muted, fontSize: 11, marginTop: 5 },
-  relatedBadge: { fontSize: 9, fontWeight: '900' },
-  recordingAvailability: { color: palette.primary, fontSize: 9, fontWeight: '900' },
+  relatedCopy: { flex: 1, paddingHorizontal: spacing.sm },
+  relatedTitle: { ...typography.subtitle, color: colors.textPrimary },
+  relatedMeta: { ...typography.label, color: colors.textSecondary, marginTop: 4 },
+  relatedBadge: { ...typography.label, fontSize: 10 },
+  recordingAvailability: { ...typography.label, color: colors.primaryContainer, fontSize: 10 },
   relatedMessage: {
-    backgroundColor: palette.surface,
-    borderColor: palette.border,
-    borderRadius: 12,
+    ...typography.body,
+    backgroundColor: colors.surfaceContainer,
+    borderColor: colors.borderMuted,
+    borderRadius: radii.xl,
     borderWidth: 1,
-    color: palette.muted,
-    lineHeight: 20,
-    padding: 16,
+    color: colors.textSecondary,
+    padding: spacing.md,
   },
   pressed: { opacity: 0.76 },
   stateView: {
     alignItems: 'center',
-    backgroundColor: palette.background,
+    backgroundColor: colors.surfaceContainerLowest,
     flex: 1,
-    gap: 14,
+    gap: spacing.sm,
     justifyContent: 'center',
-    padding: 28,
+    padding: spacing.lg,
   },
-  stateMessage: { color: palette.muted, lineHeight: 22, textAlign: 'center' },
-  stateError: { color: '#FCA5A5', lineHeight: 22, textAlign: 'center' },
-  stateBack: { justifyContent: 'center', minHeight: 48, paddingHorizontal: 20 },
-  stateBackText: { color: palette.primary, fontWeight: '800' },
+  stateMessage: { ...typography.body, color: colors.textSecondary, textAlign: 'center' },
+  stateError: { ...typography.body, color: colors.error, textAlign: 'center' },
+  stateBack: {
+    justifyContent: 'center',
+    minHeight: dimensions.minimumTouchTarget,
+    paddingHorizontal: spacing.md,
+  },
+  stateBackText: { ...typography.subtitle, color: colors.primary },
 });

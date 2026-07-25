@@ -80,7 +80,8 @@ export function ScopeProvider({ children }: { children: React.ReactNode }) {
     async (siteId: string) => {
       if (session.status !== 'authenticated') return false;
       const normalizedSiteId = siteId.trim();
-      if (!normalizedSiteId || !state.sites.some((site) => site.id === normalizedSiteId)) return false;
+      if (!normalizedSiteId || !state.sites.some((site) => site.id === normalizedSiteId))
+        return false;
 
       const result = await api.selectSite(session.session, normalizedSiteId);
       if (!result.ok || result.data.selectedSiteId !== normalizedSiteId) {
@@ -106,7 +107,11 @@ export function ScopeProvider({ children }: { children: React.ReactNode }) {
     [session, state.sites],
   );
 
-  return <ScopeContext.Provider value={{ ...state, refresh, selectSite, clear }}>{children}</ScopeContext.Provider>;
+  return (
+    <ScopeContext.Provider value={{ ...state, refresh, selectSite, clear }}>
+      {children}
+    </ScopeContext.Provider>
+  );
 }
 
 export function useSelectedScope() {

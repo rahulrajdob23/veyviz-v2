@@ -8,6 +8,7 @@ import {
   View,
   type ViewToken,
 } from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import type { MobileLiveTarget } from '@veyviz/mobile-runtime';
 import { api, liveCoordinator } from '../runtime';
@@ -28,6 +29,7 @@ import {
   LiveUnavailableSurface,
   LiveZoneHeader,
 } from '../../src/ui/live/LiveGridPresentation';
+import { colors, dimensions, radii, spacing, typography } from '../../src/ui/theme';
 
 type LiveInventoryState =
   | { status: 'loading' }
@@ -187,38 +189,76 @@ function StateView({
 }) {
   return (
     <View accessibilityLabel={label} style={styles.centered}>
-      {loading ? <ActivityIndicator size="large" /> : null}
-      {title ? <Text style={styles.title}>{title}</Text> : null}
-      <Text style={loading || title ? styles.stateText : styles.errorText}>{message}</Text>
-      {onRetry ? (
-        <Pressable accessibilityRole="button" onPress={() => void onRetry()} style={styles.button}>
-          <Text style={styles.buttonText}>{retryLabel}</Text>
-        </Pressable>
-      ) : null}
+      <View style={styles.stateCard}>
+        {loading ? (
+          <ActivityIndicator color={colors.primaryContainer} size="large" />
+        ) : (
+          <MaterialIcons
+            color={title ? colors.textSecondary : colors.critical}
+            name={title ? 'videocam-off' : 'error-outline'}
+            size={32}
+          />
+        )}
+        {title ? <Text style={styles.title}>{title}</Text> : null}
+        <Text
+          accessibilityLiveRegion="polite"
+          style={loading || title ? styles.stateText : styles.errorText}
+        >
+          {message}
+        </Text>
+        {onRetry ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => void onRetry()}
+            style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+          >
+            <Text style={styles.buttonText}>{retryLabel}</Text>
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { backgroundColor: '#111417', flex: 1 },
-  content: { padding: 16, paddingBottom: 32 },
+  container: { backgroundColor: colors.surfaceContainerLowest, flex: 1 },
+  content: {
+    alignSelf: 'center',
+    maxWidth: dimensions.contentMaxWidth,
+    padding: spacing.md,
+    paddingBottom: spacing.xl,
+    width: '100%',
+  },
   centered: {
     alignItems: 'center',
-    backgroundColor: '#111417',
+    backgroundColor: colors.surfaceContainerLowest,
     flex: 1,
     justifyContent: 'center',
-    padding: 24,
+    padding: spacing.lg,
   },
-  stateText: { color: '#c0c7d4', marginTop: 10, textAlign: 'center' },
-  errorText: { color: '#f85149', fontSize: 16, textAlign: 'center' },
-  title: { color: '#e1e2e7', fontSize: 20, fontWeight: '700' },
+  stateCard: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceContainer,
+    borderColor: colors.borderMuted,
+    borderRadius: radii.xl,
+    borderWidth: 1,
+    gap: spacing.sm,
+    maxWidth: dimensions.contentMaxWidth,
+    padding: spacing.lg,
+    width: '100%',
+  },
+  stateText: { ...typography.body, color: colors.textSecondary, textAlign: 'center' },
+  errorText: { ...typography.bodyLarge, color: colors.critical, textAlign: 'center' },
+  title: { ...typography.title, color: colors.textPrimary },
   button: {
-    backgroundColor: '#58a6ff',
-    borderRadius: 8,
-    marginTop: 16,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
+    alignItems: 'center',
+    backgroundColor: colors.primaryContainer,
+    borderRadius: radii.lg,
+    justifyContent: 'center',
+    minHeight: dimensions.minimumTouchTarget,
+    paddingHorizontal: spacing.md,
   },
-  buttonText: { color: '#003a6b', fontWeight: '700' },
+  buttonText: { ...typography.label, color: colors.onPrimaryContainer },
+  pressed: { opacity: 0.72 },
   preview: { flex: 1 },
 });

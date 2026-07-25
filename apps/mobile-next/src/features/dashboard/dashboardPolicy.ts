@@ -41,9 +41,8 @@ export function dashboardSectionSummary(section: DashboardSection) {
 }
 
 export function dashboardFailureMessage(error: DashboardFailure) {
-  if (error.code === 'HTTP_401' || error.code === 'HTTP_403') {
-    return 'Dashboard data is not available for this account.';
-  }
+  if (error.code === 'HTTP_401') return 'Your session has expired. Sign in again to continue.';
+  if (error.code === 'HTTP_403') return 'Dashboard data is not available for this account.';
   return error.retryable
     ? 'Dashboard data could not be loaded. Try again.'
     : 'Dashboard data is currently unavailable.';

@@ -1,6 +1,7 @@
 import React from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { MaterialIcons } from '@expo/vector-icons';
 import type {
   MobileAnalyticsResponse,
   MobileAnalyticsSection,
@@ -10,7 +11,6 @@ import { api } from '../runtime';
 import { useMobileSession } from '../../src/providers/SessionProvider';
 import { useSelectedScope } from '../../src/providers/ScopeProvider';
 import {
-  ANALYTICS_OWNER_SOURCE,
   ANALYTICS_SECTION_LABEL,
   ANALYTICS_WINDOWS,
   alertBuckets,
@@ -25,6 +25,14 @@ import {
   visibleAnalyticsSections,
   type AnalyticsSectionId,
 } from '../../src/features/analytics/analyticsPolicy';
+import {
+  MetricTile,
+  OutlinedCard,
+  SectionHeader,
+  StatusBadge,
+  type OperationalTone,
+} from '../../src/ui/OperationalPrimitives';
+import { colors, dimensions, radii, spacing, typography } from '../../src/ui/theme';
 
 type AnalyticsState =
   | { status: 'loading' }
@@ -89,12 +97,14 @@ export default function AnalyticsWorkspace() {
           accessibilityRole="button"
           accessibilityState={{ selected: true }}
           onPress={() => router.replace('/(tabs)/dashboard')}
-          style={styles.dashboardContext}
+          style={({ pressed }) => [styles.dashboardContext, pressed && styles.pressed]}
         >
-          <Text style={styles.backMark}>‹</Text>
+          <MaterialIcons color={colors.primary} name="chevron-left" size={26} />
           <Text style={styles.dashboardContextText}>Dashboard</Text>
         </Pressable>
-        <Text style={styles.headerTitle}>Analytics</Text>
+        <Text accessibilityRole="header" style={styles.headerTitle}>
+          Analytics
+        </Text>
         <View style={styles.headerSpacer} />
       </View>
 
@@ -140,22 +150,27 @@ function AnalyticsContent({
   onWindowChange(window: MobileAnalyticsWindow): void;
   onRefresh(): Promise<void>;
 }) {
-  const owner = data.sections[section];
+  const sectionData = data.sections[section];
   return (
     <ScrollView contentContainerStyle={styles.content} style={styles.container}>
       <View style={styles.summaryRow}>
-        <View>
-          <Text style={styles.title}>{ANALYTICS_SECTION_LABEL[section]}</Text>
+        <View style={styles.summaryCopy}>
+          <Text style={styles.eyebrow}>SITE ANALYTICS</Text>
+          <Text accessibilityRole="header" style={styles.title}>
+            {ANALYTICS_SECTION_LABEL[section]}
+          </Text>
           <Text style={styles.freshness}>
             Updated {new Date(data.generatedAt).toLocaleString()}
           </Text>
         </View>
         <Pressable
+          accessibilityLabel="Refresh Analytics"
           accessibilityRole="button"
           onPress={() => void onRefresh()}
-          style={styles.refresh}
+          style={({ pressed }) => [styles.refresh, pressed && styles.pressed]}
         >
-          <Text style={styles.refreshText}>Refresh</Text>
+          <MaterialIcons color={colors.primary} name="refresh" size={18} />
+          <Text style={styles.refreshText}>REFRESH</Text>
         </Pressable>
       </View>
 
@@ -167,18 +182,18 @@ function AnalyticsContent({
       />
       <Selector
         accessibilityLabel="Analytics period"
-        items={ANALYTICS_WINDOWS.map((id) => ({ id, label: id }))}
+        items={ANALYTICS_WINDOWS.map((id) => ({ id, label: id.toUpperCase() }))}
         selected={window}
         onSelect={(id) => onWindowChange(id as MobileAnalyticsWindow)}
       />
 
-      <Text style={styles.owner}>Source: {ANALYTICS_OWNER_SOURCE[section]}</Text>
-      {owner.status === 'partial' ? (
+      {sectionData.status === 'partial' ? (
         <View accessibilityLabel="Partial Analytics data" style={styles.notice}>
-          <Text style={styles.noticeText}>{analyticsSectionMessage(owner)}</Text>
+          <MaterialIcons color={colors.warning} name="info-outline" size={18} />
+          <Text style={styles.noticeText}>{analyticsSectionMessage(sectionData)}</Text>
         </View>
       ) : null}
-      <SectionContent owner={owner} section={section} />
+      <SectionContent section={section} sectionData={sectionData} />
     </ScrollView>
   );
 }
@@ -209,7 +224,11 @@ function Selector({
             accessibilityState={{ selected: active }}
             key={item.id}
             onPress={() => onSelect(item.id)}
-            style={[styles.selectorItem, active ? styles.selectorItemActive : null]}
+            style={({ pressed }) => [
+              styles.selectorItem,
+              active ? styles.selectorItemActive : null,
+              pressed && styles.pressed,
+            ]}
           >
             <Text style={[styles.selectorText, active ? styles.selectorTextActive : null]}>
               {item.label}
@@ -222,72 +241,92 @@ function Selector({
 }
 
 function SectionContent({
-  owner,
   section,
+  sectionData,
 }: {
-  owner: MobileAnalyticsSection;
   section: AnalyticsSectionId;
+  sectionData: MobileAnalyticsSection;
 }) {
-  const metrics = displayMetrics(section, owner.metrics);
-  const message = analyticsSectionMessage(owner);
-  const cameras = section === 'cameras' ? displayNamedCameras(owner) : [];
-  const trends = trendRows(section, owner);
-  const buckets = section === 'alerts' ? alertBuckets(owner) : [];
+  const metrics = displayMetrics(section, sectionData.metrics);
+  const message = analyticsSectionMessage(sectionData);
+  const cameras = section === 'cameras' ? displayNamedCameras(sectionData) : [];
+  const trends = trendRows(section, sectionData);
+  const buckets = section === 'alerts' ? alertBuckets(sectionData) : [];
   const hasVisibleData =
     metrics.length > 0 || cameras.length > 0 || trends.length > 0 || buckets.length > 0;
+  const bucketPeak = buckets.reduce((peak, bucket) => Math.max(peak, bucket.value), 0);
 
   return (
-    <View>
+    <View style={styles.sections}>
       {metrics.length > 0 ? (
         <View style={styles.metricGrid}>
           {metrics.map((metric) => (
-            <View key={metric.key} style={styles.metricCard}>
-              <Text style={styles.metricValue}>{metric.value}</Text>
-              <Text style={styles.metricLabel}>{metric.label}</Text>
-            </View>
+            <OutlinedCard key={metric.key} style={styles.metricCard}>
+              <MetricTile caption={metric.label.toUpperCase()} value={metric.value} />
+            </OutlinedCard>
           ))}
         </View>
       ) : null}
 
       {trends.length > 0 ? (
-        <DataCard title="Trend">
+        <DataCard title="TREND">
           {trends.map((row) => (
             <View key={row.key} style={styles.dataRow}>
               <Text style={styles.dataKey}>{readableBucketLabel(row.key)}</Text>
-              <Text style={styles.dataValue}>
-                {row.values.map((value) => `${value.label} ${value.value}`).join('  ·  ')}
-              </Text>
+              <View style={styles.trendValues}>
+                {row.values.map((value) => (
+                  <Text key={value.key} style={styles.dataValue}>
+                    {value.label} <Text style={styles.dataNumber}>{value.value}</Text>
+                  </Text>
+                ))}
+              </View>
             </View>
           ))}
         </DataCard>
       ) : null}
 
       {buckets.length > 0 ? (
-        <DataCard title="Alert breakdown">
+        <DataCard title="ALERT BREAKDOWN">
           {buckets.map((bucket, index) => (
-            <View key={`${bucket.category}-${bucket.key}-${index}`} style={styles.dataRow}>
+            <View key={`${bucket.category}-${bucket.key}-${index}`} style={styles.bucketRow}>
               <View style={styles.dataName}>
-                <Text style={styles.dataKey}>{readableBucketLabel(bucket.key)}</Text>
+                <Text numberOfLines={1} style={styles.dataKey}>
+                  {readableBucketLabel(bucket.key)}
+                </Text>
                 <Text style={styles.dataCategory}>
                   {readableBucketLabel(bucket.category ?? '')}
                 </Text>
               </View>
-              <Text style={styles.dataNumber}>{bucket.value}</Text>
+              <View style={styles.bucketMeasure}>
+                <View style={styles.bucketTrack}>
+                  <View
+                    style={[
+                      styles.bucketFill,
+                      {
+                        backgroundColor: bucketTone(bucket.key),
+                        width: bucketPeak > 0 ? `${(bucket.value / bucketPeak) * 100}%` : '0%',
+                      },
+                    ]}
+                  />
+                </View>
+                <Text style={styles.dataNumber}>{bucket.value}</Text>
+              </View>
             </View>
           ))}
         </DataCard>
       ) : null}
 
       {cameras.length > 0 ? (
-        <DataCard title="Camera availability">
+        <DataCard title="CAMERA AVAILABILITY">
           {cameras.map((camera) => (
             <View key={camera.id} style={styles.dataRow}>
               <Text numberOfLines={1} style={styles.dataKey}>
                 {camera.name}
               </Text>
-              <Text style={camera.status === 'online' ? styles.online : styles.dataValue}>
-                {cameraStatusLabel(camera.status)}
-              </Text>
+              <StatusBadge
+                label={cameraStatusLabel(camera.status).toUpperCase()}
+                tone={cameraTone(camera.status)}
+              />
             </View>
           ))}
         </DataCard>
@@ -295,9 +334,10 @@ function SectionContent({
 
       {!hasVisibleData ? (
         <View accessibilityLabel="Analytics data unavailable" style={styles.emptyCard}>
+          <MaterialIcons color={colors.outline} name="insights" size={30} />
           <Text style={styles.emptyText}>
-            {section === 'cameras' && owner.cameras.length > 0
-              ? 'Camera analytics is available, but camera display names were not provided.'
+            {section === 'cameras' && sectionData.cameras.length > 0
+              ? 'Camera analytics is available, but these cameras have no display name yet. Name them in camera settings to see them here.'
               : (message ?? 'No supported analytics data is available for this period.')}
           </Text>
         </View>
@@ -308,10 +348,10 @@ function SectionContent({
 
 function DataCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <View style={styles.dataCard}>
-      <Text style={styles.cardTitle}>{title}</Text>
+    <OutlinedCard style={styles.dataCard}>
+      <SectionHeader title={title} />
       {children}
-    </View>
+    </OutlinedCard>
   );
 }
 
@@ -331,114 +371,184 @@ function StateView({
       accessibilityLabel={loading ? 'Loading Analytics' : 'Analytics unavailable'}
       style={styles.centered}
     >
-      {loading ? <ActivityIndicator size="large" /> : null}
+      {loading ? (
+        <ActivityIndicator color={colors.primary} size="large" />
+      ) : (
+        <View style={styles.stateIcon}>
+          <MaterialIcons color={colors.warning} name="query-stats" size={30} />
+        </View>
+      )}
       <Text style={loading ? styles.stateText : styles.errorText}>{message}</Text>
       {onRetry ? (
         <Pressable
           accessibilityRole="button"
           onPress={() => void onRetry()}
-          style={styles.retryButton}
+          style={({ pressed }) => [styles.retryButton, pressed && styles.pressed]}
         >
-          <Text style={styles.retryButtonText}>{retryLabel}</Text>
+          <Text style={styles.retryButtonText}>{retryLabel.toUpperCase()}</Text>
         </Pressable>
       ) : null}
     </View>
   );
 }
 
+/** Severity words earn a semantic bar; everything else stays neutral. */
+function bucketTone(key: string) {
+  const normalized = key.toLowerCase();
+  if (normalized.includes('critical') || normalized.includes('high')) return colors.critical;
+  if (normalized.includes('warning') || normalized.includes('medium')) return colors.warning;
+  return colors.primaryContainer;
+}
+
+function cameraTone(status: string): OperationalTone {
+  if (status === 'online') return 'success';
+  if (status === 'offline') return 'critical';
+  if (status === 'degraded') return 'warning';
+  return 'neutral';
+}
+
 const styles = StyleSheet.create({
-  container: { backgroundColor: '#0b1220', flex: 1 },
+  container: { backgroundColor: colors.surfaceContainerLowest, flex: 1 },
   workspaceHeader: {
     alignItems: 'center',
-    backgroundColor: '#0b1220',
-    borderBottomColor: '#1e293b',
+    backgroundColor: colors.surfaceContainer,
+    borderBottomColor: colors.borderMuted,
     borderBottomWidth: 1,
     flexDirection: 'row',
     minHeight: 58,
-    paddingHorizontal: 14,
+    paddingHorizontal: spacing.sm,
   },
-  dashboardContext: { alignItems: 'center', flex: 1, flexDirection: 'row' },
-  dashboardContextText: { color: '#60a5fa', fontSize: 15, fontWeight: '700' },
-  backMark: { color: '#60a5fa', fontSize: 30, lineHeight: 30, marginRight: 5 },
-  headerTitle: { color: '#f8fafc', fontSize: 17, fontWeight: '700' },
-  headerSpacer: { flex: 1 },
-  content: { padding: 16, paddingBottom: 36 },
-  summaryRow: {
+  dashboardContext: {
     alignItems: 'center',
+    flex: 1,
     flexDirection: 'row',
+    minHeight: dimensions.minimumTouchTarget,
+  },
+  dashboardContextText: { ...typography.subtitle, color: colors.primary },
+  headerTitle: { ...typography.subtitle, color: colors.onSurface },
+  headerSpacer: { flex: 1 },
+  content: { gap: spacing.sm, padding: spacing.md, paddingBottom: spacing.xl },
+  summaryRow: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    gap: spacing.sm,
     justifyContent: 'space-between',
-    marginBottom: 14,
   },
-  title: { color: '#f8fafc', fontSize: 27, fontWeight: '800' },
-  freshness: { color: '#94a3b8', fontSize: 12, marginTop: 3 },
+  summaryCopy: { flex: 1 },
+  eyebrow: { ...typography.label, color: colors.primary, fontSize: 10, letterSpacing: 1.3 },
+  title: { ...typography.headline, color: colors.onSurface },
+  freshness: { ...typography.label, color: colors.textSecondary, marginTop: 2 },
   refresh: {
-    borderColor: '#3b82f6',
-    borderRadius: 18,
+    alignItems: 'center',
+    borderColor: colors.borderMuted,
+    borderRadius: radii.lg,
     borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    flexDirection: 'row',
+    gap: spacing.xs,
+    justifyContent: 'center',
+    minHeight: dimensions.minimumTouchTarget,
+    paddingHorizontal: spacing.sm,
   },
-  refreshText: { color: '#93c5fd', fontWeight: '700' },
-  selector: { gap: 8, paddingBottom: 12 },
+  refreshText: { ...typography.label, color: colors.primary, fontWeight: '700' },
+  selector: { gap: spacing.xs, paddingVertical: spacing.xs },
   selectorItem: {
-    backgroundColor: '#111c2f',
-    borderColor: '#334155',
-    borderRadius: 18,
+    alignItems: 'center',
+    backgroundColor: colors.surfaceContainer,
+    borderColor: colors.borderMuted,
+    borderRadius: radii.lg,
     borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
+    justifyContent: 'center',
+    minHeight: dimensions.minimumTouchTarget,
+    paddingHorizontal: spacing.sm,
   },
-  selectorItemActive: { backgroundColor: '#2563eb', borderColor: '#60a5fa' },
-  selectorText: { color: '#cbd5e1', fontSize: 13, fontWeight: '600' },
-  selectorTextActive: { color: '#ffffff' },
-  owner: { color: '#64748b', fontSize: 12, marginBottom: 14 },
-  notice: { backgroundColor: '#172554', borderRadius: 10, marginBottom: 12, padding: 12 },
-  noticeText: { color: '#bfdbfe', lineHeight: 19 },
-  metricGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 4 },
-  metricCard: {
-    backgroundColor: '#111c2f',
-    borderColor: '#23314b',
-    borderRadius: 13,
-    borderWidth: 1,
-    minWidth: '46%',
-    padding: 15,
+  selectorItemActive: {
+    backgroundColor: colors.surfaceContainerHigh,
+    borderColor: colors.primaryContainer,
   },
-  metricValue: { color: '#f8fafc', fontSize: 25, fontWeight: '800' },
-  metricLabel: { color: '#94a3b8', fontSize: 13, marginTop: 5 },
-  dataCard: {
-    backgroundColor: '#111c2f',
-    borderColor: '#23314b',
-    borderRadius: 13,
-    borderWidth: 1,
-    marginTop: 12,
-    padding: 15,
+  selectorText: { ...typography.label, color: colors.onSurfaceVariant },
+  selectorTextActive: { color: colors.primary, fontWeight: '700' },
+  notice: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceContainer,
+    borderColor: colors.warning,
+    borderLeftWidth: 4,
+    borderRadius: radii.lg,
+    flexDirection: 'row',
+    gap: spacing.sm,
+    padding: spacing.sm,
   },
-  cardTitle: { color: '#e2e8f0', fontSize: 16, fontWeight: '700', marginBottom: 6 },
+  noticeText: { ...typography.body, color: colors.onSurfaceVariant, flex: 1 },
+  sections: { gap: spacing.sm },
+  metricGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  metricCard: { flexGrow: 1, minWidth: '46%', padding: 0 },
+  dataCard: { gap: spacing.xs },
   dataRow: {
     alignItems: 'center',
-    borderBottomColor: '#1e293b',
-    borderBottomWidth: 1,
+    borderTopColor: colors.borderMuted,
+    borderTopWidth: 1,
     flexDirection: 'row',
+    gap: spacing.sm,
     justifyContent: 'space-between',
-    minHeight: 46,
+    minHeight: dimensions.minimumTouchTarget,
+    paddingVertical: spacing.xs,
+  },
+  bucketRow: {
+    borderTopColor: colors.borderMuted,
+    borderTopWidth: 1,
+    gap: spacing.xs,
+    minHeight: dimensions.minimumTouchTarget,
+    paddingVertical: spacing.xs,
   },
   dataName: { flex: 1 },
-  dataKey: { color: '#e2e8f0', flex: 1, marginRight: 12 },
-  dataCategory: { color: '#64748b', fontSize: 11, marginTop: 2 },
-  dataValue: { color: '#cbd5e1', fontSize: 12, textAlign: 'right' },
-  dataNumber: { color: '#f8fafc', fontSize: 17, fontWeight: '700' },
-  online: { color: '#86efac', fontSize: 12, fontWeight: '700' },
-  emptyCard: { backgroundColor: '#111c2f', borderRadius: 13, marginTop: 12, padding: 18 },
-  emptyText: { color: '#94a3b8', lineHeight: 20, textAlign: 'center' },
-  centered: { alignItems: 'center', flex: 1, justifyContent: 'center', padding: 24 },
-  stateText: { color: '#94a3b8', marginTop: 12, textAlign: 'center' },
-  errorText: { color: '#fca5a5', fontSize: 16, textAlign: 'center' },
-  retryButton: {
-    backgroundColor: '#2563eb',
-    borderRadius: 9,
-    marginTop: 16,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
+  dataKey: { ...typography.body, color: colors.onSurface, flexShrink: 1 },
+  dataCategory: { ...typography.label, color: colors.textSecondary, fontSize: 10, marginTop: 2 },
+  trendValues: { alignItems: 'flex-end', gap: 2 },
+  dataValue: { ...typography.label, color: colors.onSurfaceVariant, textAlign: 'right' },
+  dataNumber: { ...typography.metadata, color: colors.onSurface, fontWeight: '700' },
+  bucketMeasure: { alignItems: 'center', flexDirection: 'row', gap: spacing.sm },
+  bucketTrack: {
+    backgroundColor: colors.surfaceContainerHigh,
+    borderRadius: radii.default,
+    flex: 1,
+    height: 6,
+    overflow: 'hidden',
   },
-  retryButtonText: { color: '#ffffff', fontWeight: '700' },
+  bucketFill: { borderRadius: radii.default, height: '100%' },
+  emptyCard: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceContainer,
+    borderColor: colors.borderMuted,
+    borderRadius: radii.xl,
+    borderWidth: 1,
+    gap: spacing.sm,
+    padding: spacing.lg,
+  },
+  emptyText: { ...typography.body, color: colors.onSurfaceVariant, textAlign: 'center' },
+  centered: {
+    alignItems: 'center',
+    flex: 1,
+    gap: spacing.sm,
+    justifyContent: 'center',
+    padding: spacing.lg,
+  },
+  stateIcon: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceContainerHigh,
+    borderRadius: radii.xl,
+    height: 58,
+    justifyContent: 'center',
+    width: 58,
+  },
+  stateText: { ...typography.body, color: colors.onSurfaceVariant, textAlign: 'center' },
+  errorText: { ...typography.bodyLarge, color: colors.onSurface, textAlign: 'center' },
+  retryButton: {
+    alignItems: 'center',
+    backgroundColor: colors.primaryContainer,
+    borderRadius: radii.lg,
+    justifyContent: 'center',
+    minHeight: dimensions.actionHeight,
+    paddingHorizontal: spacing.md,
+  },
+  retryButtonText: { ...typography.label, color: colors.onPrimaryContainer, fontWeight: '700' },
+  pressed: { opacity: 0.76 },
 });

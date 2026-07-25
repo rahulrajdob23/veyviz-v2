@@ -1,15 +1,30 @@
 import React from 'react';
+import { MaterialIcons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { MobileLiveTarget } from '@veyviz/mobile-runtime';
 import { liveAvailabilityLabel, liveSourceStatusLabel } from '../../features/live/livePresentation';
+import { StatusBadge, type OperationalTone } from '../OperationalPrimitives';
 import { colors, dimensions, radii, spacing, typography } from '../theme';
+
+/**
+ * Source status maps to a tone in exactly one place. `unknown` is deliberately
+ * neutral: a camera the owner cannot vouch for must never be painted as
+ * offline, because an operator would then stop looking at it.
+ */
+export function liveSourceTone(camera: MobileLiveTarget): OperationalTone {
+  if (camera.sourceStatus === 'online') return 'success';
+  if (camera.sourceStatus === 'offline') return 'critical';
+  return 'neutral';
+}
 
 export function LiveGridHeader({ onRefresh }: { onRefresh(): void }) {
   return (
     <View style={styles.headingRow}>
       <View style={styles.headingCopy}>
         <Text style={styles.eyebrow}>SURVEILLANCE</Text>
-        <Text style={styles.header}>Live View</Text>
+        <Text accessibilityRole="header" style={styles.header}>
+          Live View
+        </Text>
         <Text style={styles.subtitle}>Cameras for the selected site</Text>
       </View>
       <Pressable
@@ -18,6 +33,7 @@ export function LiveGridHeader({ onRefresh }: { onRefresh(): void }) {
         onPress={onRefresh}
         style={({ pressed }) => [styles.refresh, pressed && styles.pressed]}
       >
+        <MaterialIcons color={colors.primary} name="refresh" size={18} />
         <Text style={styles.refreshText}>Refresh</Text>
       </Pressable>
     </View>
@@ -34,23 +50,22 @@ export function LiveZoneHeader({
   zoneName?: string;
 }) {
   const onlineCount = cameras.filter((camera) => camera.sourceStatus === 'online').length;
-  const unavailableCount = cameras.length - onlineCount;
+  const offlineCount = cameras.filter((camera) => camera.sourceStatus === 'offline').length;
+  const unknownCount = cameras.length - onlineCount - offlineCount;
   return (
     <View style={styles.zoneHeading}>
       <View style={styles.zoneCopy}>
-        <Text style={styles.zoneTitle}>Zone: {zoneName || 'Unassigned'}</Text>
+        <Text accessibilityRole="header" style={styles.zoneTitle}>
+          Zone: {zoneName || 'Unassigned'}
+        </Text>
         {floorName ? <Text style={styles.zoneSubtitle}>{floorName}</Text> : null}
       </View>
       <View style={styles.zoneStatus}>
-        <View
-          style={[
-            styles.statusDot,
-            unavailableCount > 0 ? styles.statusDotWarning : styles.statusDotOnline,
-          ]}
-        />
-        <Text style={unavailableCount > 0 ? styles.zoneWarning : styles.zoneOnline}>
-          {unavailableCount > 0 ? `${unavailableCount} UNAVAILABLE` : `${onlineCount} ONLINE`}
-        </Text>
+        {onlineCount > 0 ? <StatusBadge label={`${onlineCount} ONLINE`} tone="success" /> : null}
+        {offlineCount > 0 ? (
+          <StatusBadge label={`${offlineCount} OFFLINE`} tone="critical" />
+        ) : null}
+        {unknownCount > 0 ? <StatusBadge label={`${unknownCount} UNKNOWN`} tone="neutral" /> : null}
       </View>
     </View>
   );
@@ -65,7 +80,6 @@ export function LiveCameraTile({
   children: React.ReactNode;
   onOpen?: () => void;
 }) {
-  const online = camera.sourceStatus === 'online';
   const location = [camera.location.floorName, camera.location.zoneName]
     .filter(Boolean)
     .join(' / ');
@@ -73,17 +87,20 @@ export function LiveCameraTile({
     <View accessibilityLabel={`Live camera ${camera.location.cameraName}`} style={styles.card}>
       <View style={styles.previewFrame}>
         {children}
+        {/* Top-right: what the owner reports about the source. Top-left stays
+            clear for the video surface's own LIVE tag, which reports whether
+            the stream is actually playing. Two different facts, so this one
+            never says "LIVE" — that would duplicate the playback tag and hide
+            the case where an online camera is not rendering. */}
+        <View pointerEvents="none" style={styles.statusOverlay}>
+          <StatusBadge
+            label={liveSourceStatusLabel(camera).toUpperCase()}
+            tone={liveSourceTone(camera)}
+          />
+        </View>
         <View pointerEvents="none" style={styles.cameraBadge}>
           <Text numberOfLines={1} style={styles.cameraBadgeText}>
             {camera.location.cameraName}
-          </Text>
-        </View>
-        <View pointerEvents="none" style={styles.liveBadge}>
-          <View
-            style={[styles.statusDot, online ? styles.statusDotOnline : styles.statusDotMuted]}
-          />
-          <Text style={online ? styles.liveBadgeOnline : styles.liveBadgeMuted}>
-            {online ? 'LIVE' : liveSourceStatusLabel(camera).toUpperCase()}
           </Text>
         </View>
       </View>
@@ -105,6 +122,7 @@ export function LiveCameraTile({
             onPress={onOpen}
             style={({ pressed }) => [styles.openButton, pressed && styles.pressed]}
           >
+            <MaterialIcons color={colors.onPrimaryContainer} name="fullscreen" size={18} />
             <Text style={styles.openButtonText}>Open Live</Text>
           </Pressable>
         ) : null}
@@ -114,8 +132,14 @@ export function LiveCameraTile({
 }
 
 export function LiveUnavailableSurface({ camera }: { camera: MobileLiveTarget }) {
+  const offline = camera.sourceStatus === 'offline';
   return (
     <View style={styles.unavailableSurface}>
+      <MaterialIcons
+        color={offline ? colors.critical : colors.textSecondary}
+        name={offline ? 'videocam-off' : 'help-outline'}
+        size={32}
+      />
       <Text style={styles.unavailableTitle}>{liveSourceStatusLabel(camera)}</Text>
       <Text style={styles.unavailableMessage}>{liveAvailabilityLabel(camera)}</Text>
     </View>
@@ -124,23 +148,26 @@ export function LiveUnavailableSurface({ camera }: { camera: MobileLiveTarget })
 
 const styles = StyleSheet.create({
   headingRow: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     flexDirection: 'row',
     justifyContent: 'space-between',
     marginBottom: spacing.lg,
   },
   headingCopy: { flex: 1, paddingRight: spacing.sm },
-  eyebrow: { ...typography.label, color: colors.primary, letterSpacing: 1.2 },
-  header: { ...typography.headline, color: colors.onSurface, marginTop: 2 },
-  subtitle: { ...typography.body, color: colors.onSurfaceVariant, marginTop: 2 },
+  eyebrow: { ...typography.sectionLabel, color: colors.primary },
+  header: { ...typography.headline, color: colors.textPrimary, marginTop: 2 },
+  subtitle: { ...typography.body, color: colors.textSecondary, marginTop: 2 },
   refresh: {
     alignItems: 'center',
+    backgroundColor: colors.surfaceContainerHigh,
     borderColor: colors.borderMuted,
-    borderRadius: radii.xl,
+    borderRadius: radii.lg,
     borderWidth: 1,
+    flexDirection: 'row',
+    gap: spacing.xs,
     justifyContent: 'center',
     minHeight: dimensions.minimumTouchTarget,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.sm,
   },
   refreshText: { ...typography.label, color: colors.primary },
   pressed: { opacity: 0.72 },
@@ -154,51 +181,44 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
   },
   zoneCopy: { flex: 1, paddingRight: spacing.sm },
-  zoneTitle: { ...typography.title, color: colors.onSurface, fontSize: 18, lineHeight: 24 },
-  zoneSubtitle: { ...typography.body, color: colors.onSurfaceVariant, marginTop: 2 },
-  zoneStatus: { alignItems: 'center', flexDirection: 'row', gap: spacing.xs },
-  zoneOnline: { ...typography.label, color: colors.success },
-  zoneWarning: { ...typography.label, color: colors.warning },
-  statusDot: { borderRadius: radii.circle, height: 8, width: 8 },
-  statusDotOnline: { backgroundColor: colors.success },
-  statusDotWarning: { backgroundColor: colors.warning },
-  statusDotMuted: { backgroundColor: colors.outline },
+  zoneTitle: { ...typography.subtitle, color: colors.textPrimary },
+  zoneSubtitle: { ...typography.body, color: colors.textSecondary, marginTop: 2 },
+  zoneStatus: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    flexShrink: 0,
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+    justifyContent: 'flex-end',
+  },
   card: {
-    backgroundColor: colors.surfaceContainerLow,
+    backgroundColor: colors.surfaceContainer,
     borderColor: colors.borderMuted,
-    borderRadius: radii.xl,
+    // Media keeps the sharp 4px radius so the usable frame stays maximal.
+    borderRadius: radii.lg,
     borderWidth: 1,
     marginBottom: spacing.md,
     overflow: 'hidden',
   },
   previewFrame: { aspectRatio: 16 / 9, backgroundColor: colors.surfaceContainerLowest },
   cameraBadge: {
-    backgroundColor: 'rgba(11, 14, 17, 0.82)',
-    borderRadius: radii.lg,
-    left: spacing.sm,
-    maxWidth: '62%',
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
+    backgroundColor: colors.surfaceContainerLowest,
+    borderColor: colors.borderMuted,
+    borderRadius: radii.default,
+    borderWidth: StyleSheet.hairlineWidth,
+    bottom: spacing.xs,
+    left: spacing.xs,
+    maxWidth: '72%',
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 3,
     position: 'absolute',
-    top: spacing.sm,
   },
-  cameraBadgeText: { ...typography.label, color: colors.onSurface },
-  liveBadge: {
-    alignItems: 'center',
-    backgroundColor: 'rgba(11, 14, 17, 0.82)',
-    borderRadius: radii.circle,
-    flexDirection: 'row',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    position: 'absolute',
-    right: spacing.sm,
-    top: spacing.sm,
-  },
-  liveBadgeOnline: { ...typography.label, color: colors.success },
-  liveBadgeMuted: { ...typography.label, color: colors.onSurfaceVariant },
+  cameraBadgeText: { ...typography.label, color: colors.textPrimary },
+  statusOverlay: { position: 'absolute', right: spacing.xs, top: spacing.xs },
   cardFooter: {
     alignItems: 'center',
+    borderTopColor: colors.borderMuted,
+    borderTopWidth: StyleSheet.hairlineWidth,
     flexDirection: 'row',
     gap: spacing.sm,
     minHeight: 64,
@@ -206,28 +226,30 @@ const styles = StyleSheet.create({
   },
   cardCopy: { flex: 1 },
   location: { ...typography.body, color: colors.onSurface },
-  availability: { ...typography.label, color: colors.onSurfaceVariant, marginTop: 2 },
+  availability: { ...typography.label, color: colors.textSecondary, marginTop: 2 },
   openButton: {
     alignItems: 'center',
     backgroundColor: colors.primaryContainer,
-    borderRadius: radii.xl,
+    borderRadius: radii.lg,
+    flexDirection: 'row',
+    gap: spacing.xs,
     justifyContent: 'center',
     minHeight: dimensions.minimumTouchTarget,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.sm,
   },
   openButtonText: { ...typography.label, color: colors.onPrimaryContainer },
   unavailableSurface: {
     alignItems: 'center',
     backgroundColor: colors.surfaceContainerLowest,
     flex: 1,
+    gap: spacing.xs,
     justifyContent: 'center',
-    padding: spacing.lg,
+    padding: spacing.md,
   },
-  unavailableTitle: { ...typography.title, color: colors.onSurface },
+  unavailableTitle: { ...typography.subtitle, color: colors.textPrimary },
   unavailableMessage: {
     ...typography.body,
-    color: colors.onSurfaceVariant,
-    marginTop: spacing.xs,
+    color: colors.textSecondary,
     textAlign: 'center',
   },
 });

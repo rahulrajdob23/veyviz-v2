@@ -20,8 +20,8 @@ import {
   AlertMediaMessage,
   AlertSection,
   AlertTopBar,
-  alertPalette,
 } from '../../src/ui/alerts/AlertPresentationPrimitives';
+import { colors, dimensions, radii, spacing, typography } from '../../src/ui/theme';
 
 type EvidenceState =
   | { status: 'loading' }
@@ -83,16 +83,20 @@ export default function EvidenceScreen() {
 
   if (state.status === 'loading')
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator color="#60a5fa" />
+      <View accessibilityLabel="Authorizing evidence" style={styles.centered}>
+        <ActivityIndicator color={colors.primary} size="large" />
         <Text style={styles.muted}>Authorizing protected evidence.</Text>
       </View>
     );
   if (state.status === 'error')
     return (
-      <View style={styles.centered}>
+      <View accessibilityLabel="Evidence unavailable" style={styles.centered}>
         <Text style={styles.error}>{state.message}</Text>
-        <Pressable accessibilityRole="button" onPress={() => void load()} style={styles.button}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => void load()}
+          style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+        >
           <Text style={styles.buttonText}>Retry</Text>
         </Pressable>
       </View>
@@ -125,7 +129,11 @@ export default function EvidenceScreen() {
       {state.clipError ? (
         <View style={styles.stateCard}>
           <Text style={styles.error}>{state.clipError}</Text>
-          <Pressable accessibilityRole="button" onPress={() => void load()} style={styles.button}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => void load()}
+            style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+          >
             <Text style={styles.buttonText}>Retry clip</Text>
           </Pressable>
         </View>
@@ -144,36 +152,43 @@ export default function EvidenceScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { backgroundColor: alertPalette.background, flex: 1 },
-  content: { gap: 18, paddingBottom: 30 },
+  container: { backgroundColor: colors.surfaceContainerLowest, flex: 1 },
+  content: { gap: spacing.md, paddingBottom: spacing.xl },
   centered: {
     alignItems: 'center',
-    backgroundColor: '#050a13',
+    backgroundColor: colors.surfaceContainerLowest,
     flex: 1,
-    gap: 14,
+    gap: spacing.sm,
     justifyContent: 'center',
-    padding: 24,
+    padding: spacing.lg,
   },
-  nav: { alignItems: 'center', flexDirection: 'row', gap: 16 },
-  link: { color: '#60a5fa', fontWeight: '700' },
-  title: { color: '#f8fafc', fontSize: 22, fontWeight: '800' },
-  subtitle: { color: '#94a3b8', marginTop: 2 },
-  sectionTitle: { color: '#e2e8f0', fontSize: 16, fontWeight: '700', marginBottom: 9 },
   stateCard: {
     alignItems: 'center',
-    backgroundColor: '#111827',
-    borderRadius: 10,
-    gap: 10,
-    padding: 18,
+    backgroundColor: colors.surfaceContainer,
+    borderColor: colors.borderMuted,
+    borderRadius: radii.xl,
+    borderWidth: 1,
+    gap: spacing.sm,
+    marginHorizontal: spacing.md,
+    padding: spacing.md,
   },
   button: {
-    backgroundColor: '#2563eb',
-    borderRadius: 9,
-    paddingHorizontal: 16,
-    paddingVertical: 11,
+    alignItems: 'center',
+    backgroundColor: colors.primaryContainer,
+    borderRadius: radii.lg,
+    justifyContent: 'center',
+    minHeight: dimensions.actionHeight,
+    minWidth: dimensions.minimumTouchTarget * 2,
+    paddingHorizontal: spacing.md,
   },
-  buttonText: { color: '#fff', fontWeight: '800' },
-  muted: { color: '#94a3b8', textAlign: 'center' },
-  error: { color: '#fca5a5', textAlign: 'center' },
-  privacy: { color: '#64748b', fontSize: 12, lineHeight: 17, textAlign: 'center' },
+  buttonText: { ...typography.label, color: colors.onPrimaryContainer, fontWeight: '700' },
+  muted: { ...typography.body, color: colors.textSecondary, textAlign: 'center' },
+  error: { ...typography.bodyLarge, color: colors.error, textAlign: 'center' },
+  privacy: {
+    ...typography.label,
+    color: colors.textSecondary,
+    paddingHorizontal: spacing.md,
+    textAlign: 'center',
+  },
+  pressed: { opacity: 0.76 },
 });

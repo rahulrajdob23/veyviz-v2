@@ -27,9 +27,15 @@ export default function SessionExpiredScreen() {
         ['Private local data', 'Cleared before sign-in'],
       ]}
       contextTitle="Session protection"
+      icon="lock-outline"
       message={error ?? 'Your session is no longer valid. Private local data will be cleared.'}
       primaryAction={
-        <ActionButton label="Sign in again" loading={busy} onPress={() => void signInAgain()} />
+        <ActionButton
+          icon="login"
+          label="Sign in again"
+          loading={busy}
+          onPress={() => void signInAgain()}
+        />
       }
       title="Session expired"
     />

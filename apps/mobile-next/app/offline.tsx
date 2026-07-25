@@ -33,13 +33,16 @@ export default function OfflineScreen() {
       code="NETWORK_OFFLINE"
       contextRows={[
         ['Live feeds', 'Unavailable'],
+        ['Alerts', 'Not updating'],
         ['Session check', 'Waiting for connection'],
       ]}
       contextTitle="Connection status"
-      message="Veyviz could not confirm your session or site access. Reconnect and try again."
+      icon="wifi-off"
+      message="Veyviz could not reach the network to confirm your sign-in or your site access. Nothing shown here is live. Reconnect and try again."
       primaryAction={
         <ActionButton
           disabled={Boolean(busy)}
+          icon="refresh"
           label="Retry connection"
           loading={busy === 'retry'}
           onPress={() => void retry()}

@@ -11,6 +11,7 @@ import {
 import { RTCView } from 'react-native-webrtc';
 import type { LiveLifecycleSnapshot } from '@veyviz/mobile-runtime';
 import { liveCoordinator } from '../../../app/runtime';
+import { colors, dimensions, radii, spacing, typography } from '../../ui/theme';
 import { presentLiveSurface } from './liveSurfacePresentation';
 import { getLiveStream, subscribeLiveStream } from './liveStreamStore';
 
@@ -74,7 +75,7 @@ export function LiveVideoSurface({
       {!streamUrl || snapshot?.state !== 'playing' ? (
         <View accessibilityLiveRegion="polite" style={styles.stateLayer}>
           {presentation.busy || retrying ? (
-            <ActivityIndicator color="#93c5fd" size="small" />
+            <ActivityIndicator color={colors.primary} size="small" />
           ) : null}
           <Text style={styles.stateTitle}>
             {retrying ? 'Retrying live view' : presentation.title}
@@ -102,7 +103,7 @@ export function LiveVideoSurface({
 const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
-    backgroundColor: '#050a13',
+    backgroundColor: colors.surfaceContainerLowest,
     justifyContent: 'center',
     minHeight: 160,
     overflow: 'hidden',
@@ -110,32 +111,45 @@ const styles = StyleSheet.create({
   video: { ...StyleSheet.absoluteFillObject },
   stateLayer: {
     alignItems: 'center',
-    backgroundColor: 'rgba(5, 10, 19, 0.78)',
+    backgroundColor: colors.scrimStrong,
     justifyContent: 'center',
     ...StyleSheet.absoluteFillObject,
-    padding: 20,
+    padding: spacing.md,
   },
-  stateTitle: { color: '#f8fafc', fontSize: 15, fontWeight: '700', marginTop: 8 },
-  stateDetail: { color: '#cbd5e1', fontSize: 13, marginTop: 6, textAlign: 'center' },
+  stateTitle: { ...typography.subtitle, color: colors.textPrimary, marginTop: spacing.xs },
+  stateDetail: {
+    ...typography.body,
+    color: colors.textSecondary,
+    marginTop: spacing.xs,
+    textAlign: 'center',
+  },
   retry: {
-    backgroundColor: '#2563eb',
-    borderRadius: 8,
-    marginTop: 12,
-    paddingHorizontal: 18,
-    paddingVertical: 9,
+    alignItems: 'center',
+    backgroundColor: colors.primaryContainer,
+    borderRadius: radii.lg,
+    justifyContent: 'center',
+    marginTop: spacing.sm,
+    minHeight: dimensions.minimumTouchTarget,
+    minWidth: dimensions.minimumTouchTarget,
+    paddingHorizontal: spacing.md,
   },
-  retryText: { color: '#fff', fontWeight: '700' },
+  retryText: { ...typography.label, color: colors.onPrimary, letterSpacing: 0.8 },
   liveBadge: {
     alignItems: 'center',
-    backgroundColor: 'rgba(5, 10, 19, 0.75)',
-    borderRadius: 12,
+    backgroundColor: colors.scrim,
+    borderColor: colors.borderMuted,
+    borderRadius: radii.lg,
+    borderWidth: 1,
     flexDirection: 'row',
-    left: 10,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
+    gap: spacing.xs,
+    left: spacing.sm,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 4,
     position: 'absolute',
-    top: 10,
+    top: spacing.sm,
   },
-  liveDot: { backgroundColor: '#ef4444', borderRadius: 4, height: 8, marginRight: 6, width: 8 },
-  liveText: { color: '#fff', fontSize: 11, fontWeight: '800', letterSpacing: 0.6 },
+  // Green per the design system: the LIVE tag means "playing", not "alarm".
+  // Red is reserved for active threats and high-severity alerts.
+  liveDot: { backgroundColor: colors.success, borderRadius: radii.circle, height: 8, width: 8 },
+  liveText: { ...typography.label, color: colors.textPrimary, letterSpacing: 1.2 },
 });

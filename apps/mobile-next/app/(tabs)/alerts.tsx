@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   Pressable,
   RefreshControl,
@@ -9,6 +8,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { MobileAlertListItem } from '@veyviz/contracts';
 import { api } from '../runtime';
@@ -22,8 +23,6 @@ import {
   alertDestination,
   alertFailureMessage,
   filtersForStableSeverityFacets,
-  formatAlertTime,
-  locationLabel,
   toOwnerAlertFilters,
   updateFilterText,
   updateFilterTime,
@@ -35,11 +34,13 @@ import {
   type AlertFilterReferences,
 } from '../../src/features/alerts/alertFilterReferences';
 import {
+  AlertCard,
+  AlertListState,
+  AlertNotice,
   AlertTopBar,
-  SeverityBadge,
   SeveritySummary,
-  alertPalette,
 } from '../../src/ui/alerts/AlertPresentationPrimitives';
+import { colors, dimensions, radii, spacing, typography } from '../../src/ui/theme';
 
 type ScreenState =
   | { status: 'loading'; alerts: MobileAlertListItem[] }
@@ -155,7 +156,7 @@ export default function AlertsScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={styles.container}>
       <AlertTopBar
         filtersOpen={filtersOpen}
         onFilters={() => {
@@ -168,17 +169,21 @@ export default function AlertsScreen() {
         title="Alerts"
       />
 
-      <TextInput
-        accessibilityLabel="Search alerts"
-        onChangeText={(value) =>
-          setFilters((current) => updateFilterText(current, 'search', value))
-        }
-        placeholder="Search alerts"
-        placeholderTextColor="#64748b"
-        returnKeyType="search"
-        style={styles.search}
-        value={filters.search ?? ''}
-      />
+      <View style={styles.searchRow}>
+        <MaterialIcons color={colors.textSecondary} name="search" size={18} />
+        <TextInput
+          accessibilityLabel="Search alerts"
+          onChangeText={(value) =>
+            setFilters((current) => updateFilterText(current, 'search', value))
+          }
+          placeholder="Search alerts"
+          placeholderTextColor={colors.outline}
+          returnKeyType="search"
+          selectionColor={colors.primary}
+          style={styles.search}
+          value={filters.search ?? ''}
+        />
+      </View>
 
       <SeveritySummary
         onSelect={(severity) => setFilters((current) => ({ ...current, severity }))}
@@ -194,6 +199,7 @@ export default function AlertsScreen() {
               <Pressable
                 key={status}
                 accessibilityRole="button"
+                accessibilityState={{ selected: draft.status === status }}
                 onPress={() =>
                   setDraft((current) => ({
                     ...current,
@@ -202,7 +208,9 @@ export default function AlertsScreen() {
                 }
                 style={[styles.choice, draft.status === status && styles.choiceSelected]}
               >
-                <Text style={styles.choiceText}>{humanize(status)}</Text>
+                <Text style={[styles.choiceText, draft.status === status && styles.choiceTextOn]}>
+                  {humanize(status)}
+                </Text>
               </Pressable>
             ))}
           </View>
@@ -298,19 +306,17 @@ export default function AlertsScreen() {
 
       {state.status === 'loading' && state.alerts.length === 0 ? (
         <View style={styles.centered}>
-          <ActivityIndicator color="#2563eb" />
-          <Text style={styles.stateText}>Loading alerts.</Text>
+          <AlertListState kind="loading" message="Loading alerts." title="Live queue" />
         </View>
       ) : state.status === 'error' ? (
         <View style={styles.centered}>
-          <Text style={styles.errorText}>{state.message}</Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => void load()}
-            style={styles.applyButton}
-          >
-            <Text style={styles.applyText}>Retry</Text>
-          </Pressable>
+          <AlertListState
+            kind="error"
+            message={state.message}
+            onRetry={() => void load()}
+            retryLabel="Retry"
+            title="Alerts unavailable"
+          />
         </View>
       ) : (
         <FlatList
@@ -319,6 +325,7 @@ export default function AlertsScreen() {
           refreshControl={
             <RefreshControl
               refreshing={state.status === 'loading'}
+              tintColor={colors.primary}
               onRefresh={() => void load(true)}
             />
           }
@@ -326,70 +333,66 @@ export default function AlertsScreen() {
             <AlertCard
               alert={item}
               onPress={() => router.push(alertDestination(item.alertId))}
-              session={session.status === 'authenticated' ? session.session : null}
+              thumbnail={
+                <AlertThumbnail
+                  alert={item}
+                  session={session.status === 'authenticated' ? session.session : null}
+                />
+              }
             />
           )}
           ListEmptyComponent={
-            <View style={styles.centered}>
-              <Text style={styles.stateTitle}>No alerts found</Text>
-              <Text style={styles.stateText}>Try changing the current filters.</Text>
-            </View>
+            <AlertListState
+              kind="empty"
+              message="Try changing the current filters."
+              title="No alerts found"
+            />
           }
           ListHeaderComponent={
             state.status === 'ready' && state.rejected > 0 ? (
-              <Text style={styles.partialText}>Some alerts are temporarily unavailable.</Text>
+              <AlertNotice message="Some alerts are temporarily unavailable." />
             ) : null
           }
+          ItemSeparatorComponent={ListGap}
           contentContainerStyle={styles.listContent}
         />
       )}
-    </View>
+    </SafeAreaView>
   );
 }
 
-function AlertCard(props: {
+function ListGap() {
+  return <View style={styles.listGap} />;
+}
+
+function AlertThumbnail(props: {
   alert: MobileAlertListItem;
   session: import('@veyviz/mobile-runtime').AuthSession | null;
-  onPress(): void;
 }) {
   const preview = privatePreviewReference(props.alert);
+  if (preview && props.session) {
+    return (
+      <PrivateAlertImage
+        accessibilityLabel={`${props.alert.title} protected evidence thumbnail`}
+        alertId={props.alert.alertId}
+        path={preview.path}
+        session={props.session}
+        style={styles.thumbnail}
+      />
+    );
+  }
+  const processing = props.alert.evidence.state === 'processing';
   return (
-    <Pressable accessibilityRole="button" onPress={props.onPress} style={styles.card}>
-      {preview && props.session ? (
-        <PrivateAlertImage
-          accessibilityLabel={`${props.alert.title} protected evidence thumbnail`}
-          alertId={props.alert.alertId}
-          path={preview.path}
-          session={props.session}
-          style={styles.thumbnail}
-        />
-      ) : (
-        <View style={[styles.thumbnail, styles.noThumbnail]}>
-          <Text style={styles.noThumbnailText}>
-            {props.alert.evidence.state === 'processing'
-              ? 'Evidence processing'
-              : 'No still evidence'}
-          </Text>
-        </View>
-      )}
-      <View style={styles.cardBody}>
-        <View style={styles.cardTop}>
-          <Text numberOfLines={2} style={styles.title}>
-            {props.alert.title}
-          </Text>
-          <SeverityBadge severity={props.alert.severity} />
-        </View>
-        <Text style={styles.camera}>{props.alert.location.cameraName}</Text>
-        {locationLabel(props.alert) ? (
-          <Text numberOfLines={1} style={styles.metadata}>
-            {locationLabel(props.alert)}
-          </Text>
-        ) : null}
-        <Text style={styles.metadata}>
-          {formatAlertTime(props.alert.occurredAt)} / {humanize(props.alert.status)}
-        </Text>
-      </View>
-    </Pressable>
+    <View style={styles.noThumbnail}>
+      <MaterialIcons
+        color={colors.textSecondary}
+        name={processing ? 'hourglass-empty' : 'image-not-supported'}
+        size={20}
+      />
+      <Text numberOfLines={3} style={styles.noThumbnailText}>
+        {processing ? 'Evidence processing' : 'No still evidence'}
+      </Text>
+    </View>
   );
 }
 
@@ -400,14 +403,18 @@ function FilterInput(props: {
   onChange(value: string): void;
 }) {
   return (
-    <TextInput
-      accessibilityLabel={props.label}
-      onChangeText={props.onChange}
-      placeholder={props.placeholder ?? props.label}
-      placeholderTextColor="#64748b"
-      style={styles.filterInput}
-      value={props.value ?? ''}
-    />
+    <View style={styles.filterField}>
+      <Text style={styles.filterLabel}>{props.label.toUpperCase()}</Text>
+      <TextInput
+        accessibilityLabel={props.label}
+        onChangeText={props.onChange}
+        placeholder={props.placeholder ?? props.label}
+        placeholderTextColor={colors.outline}
+        selectionColor={colors.primary}
+        style={styles.filterInput}
+        value={props.value ?? ''}
+      />
+    </View>
   );
 }
 
@@ -420,7 +427,7 @@ function FilterChoices(props: {
   if (props.options.length === 0) return null;
   return (
     <View accessibilityLabel={`${props.label} filter`} style={styles.filterGroup}>
-      <Text style={styles.filterLabel}>{props.label}</Text>
+      <Text style={styles.filterLabel}>{props.label.toUpperCase()}</Text>
       <View style={styles.filterRow}>
         {props.options.map((option) => {
           const selected = option.id === props.value;
@@ -430,9 +437,13 @@ function FilterChoices(props: {
               accessibilityRole="button"
               accessibilityState={{ selected }}
               onPress={() => props.onSelect(selected ? undefined : option.id)}
-              style={[styles.choice, selected && styles.choiceSelected]}
+              style={({ pressed }) => [
+                styles.choice,
+                selected && styles.choiceSelected,
+                pressed && styles.pressed,
+              ]}
             >
-              <Text numberOfLines={1} style={styles.choiceText}>
+              <Text numberOfLines={1} style={[styles.choiceText, selected && styles.choiceTextOn]}>
                 {option.label}
               </Text>
             </Pressable>
@@ -457,112 +468,93 @@ function humanize(value: string) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: alertPalette.background },
-  headerRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  header: { color: '#0f172a', fontSize: 27, fontWeight: '800' },
-  scopeText: { color: '#64748b', marginTop: 2 },
-  filterButton: {
-    borderColor: '#cbd5e1',
-    borderRadius: 9,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-  },
-  filterButtonText: { color: '#1d4ed8', fontWeight: '700' },
-  search: {
-    backgroundColor: '#fff',
-    borderColor: '#cbd5e1',
-    borderRadius: 10,
-    borderWidth: 1,
-    marginTop: 14,
-    paddingHorizontal: 13,
-    paddingVertical: 11,
-  },
-  facets: { flexGrow: 0, marginVertical: 12 },
-  facet: {
-    backgroundColor: '#e2e8f0',
-    borderRadius: 18,
-    marginRight: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-  },
-  facetSelected: { backgroundColor: '#1d4ed8' },
-  facetText: { color: '#334155', fontWeight: '600' },
-  facetTextSelected: { color: '#fff' },
-  filterPanel: {
-    backgroundColor: '#fff',
-    borderColor: '#cbd5e1',
-    borderRadius: 12,
-    borderWidth: 1,
-    gap: 9,
-    marginBottom: 12,
-    padding: 12,
-  },
-  filterGroup: { gap: 6 },
-  filterLabel: { color: '#334155', fontSize: 12, fontWeight: '700' },
-  filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  timeRow: { flexDirection: 'row', gap: 8 },
-  choice: {
-    borderColor: '#cbd5e1',
-    borderRadius: 8,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-  choiceSelected: { backgroundColor: '#dbeafe', borderColor: '#2563eb' },
-  choiceText: { color: '#334155', fontWeight: '600' },
-  filterInput: {
-    borderColor: '#cbd5e1',
-    borderRadius: 8,
-    borderWidth: 1,
-    flex: 1,
-    paddingHorizontal: 11,
-    paddingVertical: 9,
-  },
   applyButton: {
-    backgroundColor: '#2563eb',
-    borderRadius: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-  },
-  applyText: { color: '#fff', fontWeight: '700' },
-  centered: { alignItems: 'center', justifyContent: 'center', minHeight: 180, padding: 24 },
-  stateTitle: { color: '#0f172a', fontSize: 18, fontWeight: '700' },
-  stateText: { color: '#64748b', marginTop: 8, textAlign: 'center' },
-  errorText: { color: '#b91c1c', marginBottom: 14, textAlign: 'center' },
-  partialText: { color: '#92400e', marginBottom: 10 },
-  listContent: { paddingBottom: 24 },
-  card: {
-    backgroundColor: '#fff',
-    borderColor: '#e2e8f0',
-    borderRadius: 12,
+    alignItems: 'center',
+    backgroundColor: colors.primaryContainer,
+    borderColor: colors.primaryContainer,
+    borderRadius: radii.lg,
     borderWidth: 1,
-    marginBottom: 12,
-    overflow: 'hidden',
+    justifyContent: 'center',
+    minHeight: dimensions.minimumTouchTarget,
+    paddingHorizontal: spacing.md,
   },
-  thumbnail: { borderRadius: 0 },
-  noThumbnail: { alignItems: 'center', justifyContent: 'center' },
-  noThumbnailText: { color: '#64748b' },
-  cardBody: { gap: 4, padding: 13 },
-  cardTop: {
-    alignItems: 'flex-start',
-    flexDirection: 'row',
-    gap: 10,
-    justifyContent: 'space-between',
+  applyText: { ...typography.label, color: colors.onPrimaryContainer, fontWeight: '700' },
+  centered: { justifyContent: 'center', padding: spacing.md },
+  choice: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceContainerLow,
+    borderColor: colors.borderMuted,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    justifyContent: 'center',
+    minHeight: dimensions.minimumTouchTarget,
+    paddingHorizontal: spacing.sm,
   },
-  title: { color: '#0f172a', flex: 1, fontSize: 17, fontWeight: '700' },
-  severity: {
-    borderRadius: 12,
+  choiceSelected: { backgroundColor: colors.surfaceContainerHigh, borderColor: colors.primary },
+  choiceText: { ...typography.label, color: colors.onSurfaceVariant },
+  choiceTextOn: { color: colors.primary, fontWeight: '700' },
+  container: { backgroundColor: colors.surfaceContainerLowest, flex: 1 },
+  errorText: { ...typography.body, color: colors.error },
+  filterField: { flex: 1, gap: spacing.xs, minWidth: 0 },
+  filterGroup: { gap: spacing.xs },
+  filterInput: {
+    ...typography.body,
+    backgroundColor: colors.surfaceContainerLowest,
+    borderColor: colors.borderMuted,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    color: colors.onSurface,
+    minHeight: dimensions.minimumTouchTarget,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  filterLabel: { ...typography.label, color: colors.textSecondary, fontSize: 10 },
+  filterPanel: {
+    backgroundColor: colors.surfaceContainer,
+    borderColor: colors.borderMuted,
+    borderRadius: radii.xl,
+    borderWidth: 1,
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
+    marginHorizontal: spacing.md,
+    padding: spacing.sm,
+  },
+  filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  listContent: { padding: spacing.md, paddingBottom: spacing.xl },
+  listGap: { height: spacing.sm },
+  noThumbnail: {
+    alignItems: 'center',
+    flex: 1,
+    gap: spacing.xs,
+    justifyContent: 'center',
+    padding: spacing.xs,
+  },
+  noThumbnailText: {
+    ...typography.label,
+    color: colors.textSecondary,
     fontSize: 10,
-    fontWeight: '800',
-    overflow: 'hidden',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    textAlign: 'center',
   },
-  critical: { backgroundColor: '#fee2e2', color: '#991b1b' },
-  high: { backgroundColor: '#ffedd5', color: '#9a3412' },
-  medium: { backgroundColor: '#fef3c7', color: '#92400e' },
-  low: { backgroundColor: '#e0f2fe', color: '#075985' },
-  camera: { color: '#334155', fontWeight: '600' },
-  metadata: { color: '#64748b', fontSize: 12 },
+  pressed: { opacity: 0.76 },
+  search: {
+    ...typography.body,
+    color: colors.onSurface,
+    flex: 1,
+    minHeight: dimensions.minimumTouchTarget,
+    padding: 0,
+  },
+  searchRow: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceContainerLow,
+    borderColor: colors.borderMuted,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: spacing.xs,
+    marginHorizontal: spacing.md,
+    marginTop: spacing.sm,
+    paddingHorizontal: spacing.sm,
+  },
+  thumbnail: { borderRadius: 0, height: '100%', width: '100%' },
+  timeRow: { flexDirection: 'row', gap: spacing.xs },
 });

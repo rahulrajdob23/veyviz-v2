@@ -1,16 +1,29 @@
 import React from 'react';
+import { MaterialIcons } from '@expo/vector-icons';
 import {
   ActivityIndicator,
   FlatList,
   Pressable,
   RefreshControl,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { api } from './runtime';
 import { useMobileSession } from '../src/providers/SessionProvider';
+import {
+  ActionButton,
+  ContentScreen,
+  OutlinedCard,
+  ScreenHeader,
+  StatusBadge,
+  StatusDot,
+  VeyvizText,
+  colors,
+  radii,
+  spacing,
+  type OperationalTone,
+} from '../src/ui';
 import {
   notificationDestination,
   notificationFailureMessage,
@@ -22,6 +35,16 @@ type InboxState =
   | { status: 'loading'; rows: MobileNotification[]; cursor?: string }
   | { status: 'ready'; rows: MobileNotification[]; cursor?: string }
   | { status: 'error'; rows: MobileNotification[]; message: string };
+
+/** Severity arrives as free text; anything unrecognised stays visually neutral. */
+const SEVERITY_TONE: Record<string, OperationalTone> = {
+  critical: 'critical',
+  high: 'critical',
+  medium: 'warning',
+  warning: 'warning',
+  low: 'info',
+  info: 'info',
+};
 
 export default function NotificationsScreen() {
   const router = useRouter();
@@ -65,7 +88,7 @@ export default function NotificationsScreen() {
   if (session.status !== 'authenticated') {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" />
+        <ActivityIndicator color={colors.primary} size="large" />
       </View>
     );
   }
@@ -126,67 +149,110 @@ export default function NotificationsScreen() {
   };
 
   const loading = state.status === 'loading';
+  const unreadCount = state.rows.filter((row) => !row.read).length;
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.back()}
-          style={styles.linkButton}
-        >
-          <Text style={styles.linkText}>Back</Text>
-        </Pressable>
-        <Text style={styles.title}>Notifications</Text>
-        <Pressable
-          accessibilityRole="button"
-          disabled={!state.rows.some((row) => !row.read)}
-          onPress={() => void markAllRead()}
-          style={styles.linkButton}
-        >
-          <Text style={styles.linkText}>Read all</Text>
-        </Pressable>
-      </View>
-      {state.status === 'error' ? (
-        <View style={styles.banner}>
-          <Text style={styles.errorText}>{state.message}</Text>
-          <Pressable accessibilityRole="button" onPress={() => void load(false)}>
-            <Text style={styles.retryText}>Retry</Text>
+    <ContentScreen>
+      <ScreenHeader
+        action={
+          <Pressable
+            accessibilityLabel="Read all"
+            accessibilityRole="button"
+            accessibilityState={{ disabled: unreadCount === 0 }}
+            disabled={unreadCount === 0}
+            hitSlop={8}
+            onPress={() => void markAllRead()}
+            style={({ pressed }) => [
+              styles.readAll,
+              pressed && styles.pressed,
+              unreadCount === 0 && styles.disabled,
+            ]}
+          >
+            <MaterialIcons color={colors.primaryContainer} name="done-all" size={18} />
+            <VeyvizText tone="accent" variant="label">
+              Read all
+            </VeyvizText>
           </Pressable>
+        }
+        onBack={() => router.back()}
+        subtitle={unreadCount > 0 ? `${unreadCount} UNREAD` : undefined}
+        title="Notifications"
+      />
+      {state.status === 'error' ? (
+        <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.banner}>
+          <MaterialIcons color={colors.critical} name="error-outline" size={18} />
+          <VeyvizText style={styles.errorText} tone="critical">
+            {state.message}
+          </VeyvizText>
+          <ActionButton label="Retry" onPress={() => void load(false)} variant="ghost" />
         </View>
       ) : null}
       <FlatList
+        contentContainerStyle={styles.list}
         data={state.rows}
+        style={styles.listBody}
         keyExtractor={(item) => item.id}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load(false)} />}
+        refreshControl={
+          <RefreshControl
+            colors={[colors.primaryContainer]}
+            onRefresh={() => void load(false)}
+            refreshing={loading}
+            tintColor={colors.primaryContainer}
+          />
+        }
         ListEmptyComponent={
           loading ? (
-            <ActivityIndicator size="large" style={styles.empty} />
+            <ActivityIndicator color={colors.primary} size="large" style={styles.empty} />
           ) : (
-            <Text style={styles.empty}>No current notifications.</Text>
+            <View style={styles.empty}>
+              <MaterialIcons color={colors.textSecondary} name="notifications-none" size={28} />
+              <VeyvizText style={styles.emptyCopy} tone="secondary" variant="bodyLarge">
+                No current notifications.
+              </VeyvizText>
+              <VeyvizText style={styles.emptyCopy} tone="secondary" variant="label">
+                Pull down to check again.
+              </VeyvizText>
+            </View>
           )
         }
         onEndReached={() => {
           if (state.status === 'ready' && state.cursor) void load(true);
         }}
-        renderItem={({ item }) => (
-          <Pressable
-            accessibilityRole="button"
-            disabled={busyId === item.id}
-            onPress={() => void open(item)}
-            style={[styles.row, !item.read && styles.unread]}
-          >
-            <View style={styles.rowHeader}>
-              <Text numberOfLines={2} style={styles.rowTitle}>
-                {item.title}
-              </Text>
-              {!item.read ? <View accessibilityLabel="Unread" style={styles.dot} /> : null}
-            </View>
-            <Text style={styles.message}>{item.message}</Text>
-            <Text style={styles.time}>{displayTime(item.occurredAt)}</Text>
-          </Pressable>
-        )}
+        renderItem={({ item }) => {
+          const tone = SEVERITY_TONE[item.severity?.toLowerCase() ?? ''] ?? 'neutral';
+          return (
+            <OutlinedCard
+              accent={tone === 'neutral' ? undefined : tone}
+              accessibilityLabel={item.title}
+              onPress={() => void open(item)}
+              style={[styles.row, !item.read && styles.unread] as object}
+            >
+              <View style={styles.rowHeader}>
+                {!item.read ? (
+                  <View accessibilityLabel="Unread">
+                    <StatusDot tone="info" />
+                  </View>
+                ) : null}
+                <VeyvizText numberOfLines={2} style={styles.rowTitle} variant="subtitle">
+                  {item.title}
+                </VeyvizText>
+                {busyId === item.id ? <ActivityIndicator color={colors.primary} /> : null}
+              </View>
+              <VeyvizText tone="secondary">{item.message}</VeyvizText>
+              <View style={styles.rowMeta}>
+                {item.severity?.trim() ? (
+                  <StatusBadge label={item.severity.trim().toUpperCase()} tone={tone} />
+                ) : null}
+                <View style={styles.metaSpacer} />
+                <MaterialIcons color={colors.textSecondary} name="schedule" size={14} />
+                <VeyvizText tone="secondary" variant="label">
+                  {displayTime(item.occurredAt)}
+                </VeyvizText>
+              </View>
+            </OutlinedCard>
+          );
+        }}
       />
-    </View>
+    </ContentScreen>
   );
 }
 
@@ -196,29 +262,34 @@ function displayTime(value?: string) {
 }
 
 const styles = StyleSheet.create({
-  container: { backgroundColor: '#0b0e11', flex: 1 },
-  centered: { alignItems: 'center', flex: 1, justifyContent: 'center' },
-  header: {
+  centered: {
     alignItems: 'center',
-    borderBottomColor: '#26303b',
+    backgroundColor: colors.surfaceContainerLowest,
+    flex: 1,
+    justifyContent: 'center',
+  },
+  readAll: { alignItems: 'center', flexDirection: 'row', gap: spacing.xs, paddingVertical: 4 },
+  pressed: { opacity: 0.6 },
+  disabled: { opacity: 0.3 },
+  banner: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceContainer,
+    borderBottomColor: colors.borderMuted,
     borderBottomWidth: 1,
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
   },
-  title: { color: '#f8fafc', fontSize: 21, fontWeight: '700' },
-  linkButton: { minWidth: 66, paddingVertical: 8 },
-  linkText: { color: '#69a9ff', fontWeight: '700' },
-  banner: { backgroundColor: '#401b22', gap: 6, padding: 12 },
-  errorText: { color: '#fecaca' },
-  retryText: { color: '#93c5fd', fontWeight: '700' },
-  row: { borderBottomColor: '#26303b', borderBottomWidth: 1, gap: 7, padding: 16 },
-  unread: { backgroundColor: '#101d2d' },
-  rowHeader: { alignItems: 'center', flexDirection: 'row', gap: 10 },
-  rowTitle: { color: '#f8fafc', flex: 1, fontSize: 16, fontWeight: '700' },
-  dot: { backgroundColor: '#3b82f6', borderRadius: 5, height: 10, width: 10 },
-  message: { color: '#cbd5e1', lineHeight: 20 },
-  time: { color: '#94a3b8', fontSize: 12 },
-  empty: { color: '#94a3b8', padding: 28, textAlign: 'center' },
+  errorText: { flex: 1 },
+  listBody: { flex: 1 },
+  list: { gap: spacing.sm, padding: spacing.md },
+  row: { borderRadius: radii.xl, gap: spacing.xs, padding: spacing.sm },
+  unread: { backgroundColor: colors.surfaceContainerHigh },
+  rowHeader: { alignItems: 'center', flexDirection: 'row', gap: spacing.xs },
+  rowTitle: { flex: 1 },
+  rowMeta: { alignItems: 'center', flexDirection: 'row', gap: spacing.xs },
+  metaSpacer: { flex: 1 },
+  empty: { alignItems: 'center', gap: spacing.xs, padding: spacing.xl },
+  emptyCopy: { textAlign: 'center' },
 });

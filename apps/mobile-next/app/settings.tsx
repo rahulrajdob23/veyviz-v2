@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { type ComponentProps } from 'react';
+import { MaterialIcons } from '@expo/vector-icons';
 import {
   ActivityIndicator,
   Alert,
@@ -6,7 +7,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
@@ -15,10 +15,23 @@ import * as Application from 'expo-application';
 import { useMobileSession } from '../src/providers/SessionProvider';
 import { useSelectedScope } from '../src/providers/ScopeProvider';
 import {
+  ActionButton,
+  ContentScreen,
+  OutlinedCard,
+  ScreenHeader,
+  StatusBadge,
+  VeyvizText,
+  colors,
+  dimensions,
+  spacing,
+} from '../src/ui';
+import {
   clearMobileApplicationCache,
   purgeMobilePrivateState,
 } from '../src/features/session/sessionPurge';
 import { approvedExternalUrl, buildInformation } from '../src/features/settings/settingsPolicy';
+
+type IconName = ComponentProps<typeof MaterialIcons>['name'];
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -31,7 +44,7 @@ export default function SettingsScreen() {
   if (session.status !== 'authenticated') {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" />
+        <ActivityIndicator color={colors.primary} size="large" />
       </View>
     );
   }
@@ -51,8 +64,8 @@ export default function SettingsScreen() {
       const result = await clearMobileApplicationCache();
       setStatus(
         result.complete
-          ? 'Private cached data was cleared.'
-          : 'Some cached data could not be cleared. Sign out before leaving the device unattended.',
+          ? 'Saved data on this device was cleared.'
+          : 'Some saved data could not be cleared. Sign out before leaving the device unattended.',
       );
     } finally {
       setBusy(undefined);
@@ -69,7 +82,7 @@ export default function SettingsScreen() {
   const confirmSignOut = () => {
     Alert.alert(
       'Sign out?',
-      'This removes this account and its private cached media from this device.',
+      'This removes this account and its private saved media from this device.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Sign out', style: 'destructive', onPress: () => void signOut() },
@@ -78,154 +91,199 @@ export default function SettingsScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.content} style={styles.container}>
-      <View style={styles.header}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.back()}
-          style={styles.headerButton}
-        >
-          <Text style={styles.linkText}>Back</Text>
-        </Pressable>
-        <Text style={styles.title}>Settings</Text>
-        <View style={styles.headerButton} />
-      </View>
-
-      <Section title="Account">
-        <SettingRow label="Status" value="Signed in" />
-        {selectedSite?.name?.trim() ? (
-          <SettingRow label="Selected site" value={selectedSite.name.trim()} />
-        ) : null}
-      </Section>
-
-      <Section title="Appearance">
-        <SettingRow label="Theme" value="Dark" />
-      </Section>
-
-      <Section title="Notifications">
-        <ActionRow label="Open notifications" onPress={() => router.push('/notifications')} />
-      </Section>
-
-      <Section title="Privacy and storage">
-        <ActionRow
-          label={busy === 'cache' ? 'Clearing private cache…' : 'Clear private cache'}
-          disabled={Boolean(busy)}
-          onPress={() => void clearCache()}
-        />
-        {privacyUrl ? (
-          <ActionRow label="Privacy policy" onPress={() => void Linking.openURL(privacyUrl)} />
-        ) : null}
-      </Section>
-
-      {supportUrl ? (
-        <Section title="Support">
-          <ActionRow label="Contact support" onPress={() => void Linking.openURL(supportUrl)} />
+    <ContentScreen>
+      <ScreenHeader
+        onBack={() => router.back()}
+        subtitle="OPERATOR CONFIGURATION AND PREFERENCES"
+        title="Settings"
+      />
+      <ScrollView contentContainerStyle={styles.content} style={styles.container}>
+        <Section icon="person" title="Account">
+          <InfoRow icon="verified-user" label="Status" value="Signed in" valueTone="success" />
+          {selectedSite?.name?.trim() ? (
+            <InfoRow icon="apartment" label="Selected site" value={selectedSite.name.trim()} />
+          ) : null}
         </Section>
-      ) : null}
 
-      <Section title="Application">
-        <SettingRow label="Version" value={build.version} />
-        <SettingRow label="Build" value={build.build} />
-      </Section>
+        <Section icon="notifications" title="Notifications">
+          <ActionRow
+            icon="inbox"
+            label="Open notifications"
+            onPress={() => router.push('/notifications')}
+          />
+        </Section>
 
-      {status ? <Text style={styles.status}>{status}</Text> : null}
-      <Pressable
-        accessibilityRole="button"
-        disabled={Boolean(busy)}
-        onPress={confirmSignOut}
-        style={styles.signOutButton}
-      >
-        <Text style={styles.signOutText}>{busy === 'logout' ? 'Signing out…' : 'Sign out'}</Text>
-      </Pressable>
-    </ScrollView>
+        <Section icon="shield" title="Privacy and storage">
+          <ActionRow
+            disabled={Boolean(busy)}
+            icon="delete-sweep"
+            label={busy === 'cache' ? 'Clearing saved data…' : 'Clear saved data on this device'}
+            onPress={() => void clearCache()}
+          />
+          {privacyUrl ? (
+            <ActionRow
+              icon="policy"
+              label="Privacy policy"
+              onPress={() => void Linking.openURL(privacyUrl)}
+              trailingIcon="open-in-new"
+            />
+          ) : null}
+        </Section>
+
+        {supportUrl ? (
+          <Section icon="support-agent" title="Support">
+            <ActionRow
+              icon="mail-outline"
+              label="Contact support"
+              onPress={() => void Linking.openURL(supportUrl)}
+              trailingIcon="open-in-new"
+            />
+          </Section>
+        ) : null}
+
+        <Section icon="info-outline" title="Application">
+          <InfoRow icon="tag" label="Version" value={build.version} />
+          <InfoRow icon="build" label="Build" value={build.build} />
+          <InfoRow icon="dark-mode" label="Theme" value="Dark" />
+        </Section>
+
+        {status ? (
+          <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.statusRow}>
+            <MaterialIcons color={colors.primaryContainer} name="info-outline" size={16} />
+            <VeyvizText style={styles.statusText} tone="secondary">
+              {status}
+            </VeyvizText>
+          </View>
+        ) : null}
+
+        <View style={styles.signOut}>
+          <ActionButton
+            disabled={Boolean(busy)}
+            icon="logout"
+            label={busy === 'logout' ? 'Signing out…' : 'Sign out'}
+            loading={busy === 'logout'}
+            onPress={confirmSignOut}
+            variant="danger"
+          />
+        </View>
+      </ScrollView>
+    </ContentScreen>
   );
 }
 
-function Section({ children, title }: { children: React.ReactNode; title: string }) {
+function Section({
+  children,
+  icon,
+  title,
+}: {
+  children: React.ReactNode;
+  icon: IconName;
+  title: string;
+}) {
   return (
-    <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title}</Text>
-      <View style={styles.card}>{children}</View>
-    </View>
+    <OutlinedCard style={styles.card}>
+      <View style={styles.cardHeader}>
+        <MaterialIcons color={colors.primaryContainer} name={icon} size={18} />
+        <VeyvizText accessibilityRole="header" variant="subtitle">
+          {title}
+        </VeyvizText>
+      </View>
+      {children}
+    </OutlinedCard>
   );
 }
 
-function SettingRow({ label, value }: { label: string; value: string }) {
+function InfoRow({
+  icon,
+  label,
+  value,
+  valueTone,
+}: {
+  icon: IconName;
+  label: string;
+  value: string;
+  valueTone?: 'success';
+}) {
   return (
     <View style={styles.row}>
-      <Text style={styles.rowLabel}>{label}</Text>
-      <Text numberOfLines={2} style={styles.rowValue}>
-        {value}
-      </Text>
+      <MaterialIcons color={colors.textSecondary} name={icon} size={18} />
+      <VeyvizText style={styles.rowLabel} variant="bodyLarge">
+        {label}
+      </VeyvizText>
+      {valueTone ? (
+        <StatusBadge label={value} tone={valueTone} />
+      ) : (
+        <VeyvizText numberOfLines={2} style={styles.rowValue} tone="secondary" variant="label">
+          {value}
+        </VeyvizText>
+      )}
     </View>
   );
 }
 
 function ActionRow({
   disabled,
+  icon,
   label,
   onPress,
+  trailingIcon = 'chevron-right',
 }: {
   disabled?: boolean;
+  icon: IconName;
   label: string;
   onPress(): void;
+  trailingIcon?: IconName;
 }) {
   return (
     <Pressable
+      accessibilityLabel={label}
       accessibilityRole="button"
+      accessibilityState={{ disabled: Boolean(disabled) }}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed, disabled && styles.disabled]}
     >
-      <Text style={styles.actionLabel}>{label}</Text>
-      <Text style={styles.chevron}>›</Text>
+      <MaterialIcons color={colors.textSecondary} name={icon} size={18} />
+      <VeyvizText style={styles.rowLabel} variant="bodyLarge">
+        {label}
+      </VeyvizText>
+      <MaterialIcons color={colors.primaryContainer} name={trailingIcon} size={20} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { backgroundColor: '#0b0e11', flex: 1 },
-  content: { paddingBottom: 40 },
-  centered: { alignItems: 'center', flex: 1, justifyContent: 'center' },
-  header: {
+  container: { backgroundColor: colors.surfaceContainerLowest, flex: 1 },
+  content: { gap: spacing.md, padding: spacing.md, paddingBottom: spacing.xl },
+  centered: {
     alignItems: 'center',
-    borderBottomColor: '#26303b',
-    borderBottomWidth: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    padding: 16,
+    backgroundColor: colors.surfaceContainerLowest,
+    flex: 1,
+    justifyContent: 'center',
   },
-  headerButton: { minWidth: 64 },
-  linkText: { color: '#69a9ff', fontWeight: '700' },
-  title: { color: '#f8fafc', fontSize: 22, fontWeight: '700' },
-  section: { gap: 8, marginTop: 22, paddingHorizontal: 16 },
-  sectionTitle: { color: '#94a3b8', fontSize: 13, fontWeight: '700', textTransform: 'uppercase' },
-  card: { backgroundColor: '#141a21', borderRadius: 12, overflow: 'hidden' },
+  card: { padding: 0 },
+  cardHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
+  },
   row: {
     alignItems: 'center',
-    borderBottomColor: '#26303b',
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.borderMuted,
+    borderTopWidth: StyleSheet.hairlineWidth,
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    minHeight: 54,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    gap: spacing.sm,
+    minHeight: dimensions.minimumTouchTarget,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
   },
-  rowLabel: { color: '#f1f5f9', fontSize: 16 },
-  rowValue: { color: '#94a3b8', flex: 1, marginLeft: 16, textAlign: 'right' },
-  actionLabel: { color: '#f1f5f9', fontSize: 16, fontWeight: '600' },
-  chevron: { color: '#94a3b8', fontSize: 26 },
-  pressed: { backgroundColor: '#1d2733' },
-  disabled: { opacity: 0.5 },
-  status: { color: '#cbd5e1', marginHorizontal: 16, marginTop: 18 },
-  signOutButton: {
-    alignItems: 'center',
-    borderColor: '#ef4444',
-    borderRadius: 10,
-    borderWidth: 1,
-    margin: 16,
-    marginTop: 28,
-    padding: 14,
-  },
-  signOutText: { color: '#f87171', fontSize: 16, fontWeight: '700' },
+  rowLabel: { flex: 1 },
+  rowValue: { flexShrink: 1, textAlign: 'right' },
+  pressed: { backgroundColor: colors.surfaceContainerHigh },
+  disabled: { opacity: 0.3 },
+  statusRow: { alignItems: 'flex-start', flexDirection: 'row', gap: spacing.xs },
+  statusText: { flex: 1 },
+  signOut: { paddingTop: spacing.sm },
 });
