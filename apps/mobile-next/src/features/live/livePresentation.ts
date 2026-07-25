@@ -72,14 +72,25 @@ export function liveCameraDestination(cameraResourceId: string) {
 }
 
 /**
- * The Live grid is a SectionList, which asks for row keys outside a plain
- * render pass — during a viewability update, for instance, where an index can
- * outlive the row it pointed at. The row is typed as always present and at that
- * moment it is not, so reading an identity straight through it took the whole
- * app down instead of dropping one tile.
+ * A SectionList runs its key extractor over section headers and footers as well
+ * as rows — see `VirtualizedSectionList._convertViewable`, which calls it for
+ * every viewable token. Headers arrive as the section itself, which has a `key`
+ * and no `identity`, so a key extractor typed as if it only ever sees a camera
+ * reads through a missing field and takes the whole app down instead of keying
+ * one header.
  */
-export function liveRowKey(target: MobileLiveTarget | undefined, index: number) {
-  return target?.identity.resourceId ?? `live-row-${index}`;
+export function liveRowKey(row: unknown, index: number) {
+  return isLiveTarget(row) ? row.identity.resourceId : (liveGroupKey(row) ?? `live-row-${index}`);
+}
+
+/** A row of the Live grid is a camera; anything else in the list is a section. */
+export function isLiveTarget(row: unknown): row is MobileLiveTarget {
+  return typeof (row as MobileLiveTarget | undefined)?.identity?.resourceId === 'string';
+}
+
+function liveGroupKey(row: unknown) {
+  const key = (row as LiveCameraGroup | undefined)?.key;
+  return typeof key === 'string' ? key : undefined;
 }
 
 function compareLiveTargets(left: MobileLiveTarget, right: MobileLiveTarget) {

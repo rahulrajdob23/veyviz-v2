@@ -17,6 +17,7 @@ import { useSelectedScope } from '../../src/providers/ScopeProvider';
 import {
   canOpenLive,
   groupCamerasByZone,
+  isLiveTarget,
   liveCameraDestination,
   liveFailureMessage,
   liveRowKey,
@@ -61,14 +62,13 @@ export default function LiveTab() {
 
   const onViewableItemsChanged = React.useRef(
     ({ viewableItems }: { viewableItems: Array<ViewToken<MobileLiveTarget>> }) => {
-      // Section headers and rows that have just been replaced both arrive here
-      // with no camera attached, so the list has to be filtered before anything
-      // reads an identity off it.
+      // Section headers and footers come through here too, carrying the section
+      // rather than a camera, so the list has to be filtered down to real
+      // cameras before anything reads an identity off it.
       visibleCameras.current = viewableItems
-        .map((entry) =>
-          entry.isViewable ? (entry.item as MobileLiveTarget | undefined) : undefined,
-        )
-        .filter((camera): camera is MobileLiveTarget => camera !== undefined);
+        .filter((entry) => entry.isViewable)
+        .map((entry) => entry.item)
+        .filter(isLiveTarget);
       if (focused.current) publishVisible(visibleCameras.current);
     },
   ).current;

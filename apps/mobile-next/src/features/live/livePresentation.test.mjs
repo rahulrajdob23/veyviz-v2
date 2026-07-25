@@ -93,10 +93,17 @@ test('Live reports an expired session as expiry, not as a permission denial', ()
   );
 });
 
-test('a row key survives a row that is no longer there', () => {
+test('a row key survives the section headers the list also asks about', () => {
   // Crashed the whole app on a Galaxy F22 the moment the Live tab became
   // reachable: "Cannot read property 'resourceId' of undefined" from the list's
-  // key extractor during a viewability update.
+  // key extractor during a viewability update. The row that arrives is not a
+  // missing camera, it is the section itself, so a first fix that only guarded
+  // against `undefined` left the crash exactly where it was.
   assert.equal(policy.liveRowKey(target(), 0), 'resource-1');
+  const [section] = policy.groupCamerasByZone([
+    target({ identity: { resourceId: 'r', zoneId: 'z' } }),
+  ]);
+  assert.equal(policy.liveRowKey(section, 0), 'zone:z');
   assert.equal(policy.liveRowKey(undefined, 3), 'live-row-3');
+  assert.equal(policy.liveRowKey({}, 4), 'live-row-4');
 });
