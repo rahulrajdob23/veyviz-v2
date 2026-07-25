@@ -150,4 +150,25 @@ describe('owner-stated reason codes', () => {
 
     expect(host.response.json.mock.calls[0][0].code).toBeUndefined();
   });
+
+  it('scrubs a transport error code on a 5xx the same way title/detail are already scrubbed', () => {
+    const filter = new ProblemDetailsFilter(appI18n);
+    const host = httpArgumentsHost({ url: '/api/mobile/v1/cameras' });
+
+    // Mirrors a raw Node socket error rethrown unwrapped from the internal
+    // RPC client (see internal-rpc-client.ts / rpc-http-error.ts) — a real
+    // `code` shape, but never an owner-stated reason.
+    filter.catch(
+      {
+        statusCode: 500,
+        code: 'ECONNREFUSED',
+        message: 'connect ECONNREFUSED',
+      },
+      host as never,
+    );
+
+    const problem = host.response.json.mock.calls[0][0];
+    expect(problem.status).toBe(500);
+    expect(problem.code).toBeUndefined();
+  });
 });

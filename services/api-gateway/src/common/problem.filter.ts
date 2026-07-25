@@ -143,6 +143,10 @@ export class ProblemDetailsFilter implements ExceptionFilter {
           'problem.detail.internalServerError',
           lang,
         );
+        // A 5xx here can be an unwrapped transport/driver error (e.g. a raw
+        // Node ECONNREFUSED from the internal RPC client). Its `.code` is not
+        // an owner-stated reason, so it gets the same scrub as title/detail.
+        delete rpcMapped.problem.code;
       } else {
         rpcMapped.problem.title = this.titleForStatus(rpcMapped.status, lang);
         rpcMapped.problem.detail =
