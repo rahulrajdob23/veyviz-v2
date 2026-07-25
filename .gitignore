@@ -135,3 +135,10 @@ apps/web/playwright-report/index.html
 apps/mobile/.expo/
 apps/mobile/android/
 apps/mobile/ios/
+
+# archex project state
+.archex/
+
+# archex generated graph artifact (36 MB, regenerate with:
+# archex graph export --output docs/handover/archex-architecture-graph.json)
+docs/handover/archex-architecture-graph.json
