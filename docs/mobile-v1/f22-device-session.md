@@ -16,9 +16,9 @@ argument and is gone when the command returns.
 |                           |                                                                                                  |
 | ------------------------- | ------------------------------------------------------------------------------------------------ |
 | Package                   | `ai.veyviz.mobile.next.preview`                                                                  |
-| Git SHA                   | `7815ca93dbdad7388d438613470c4fc08646760a`                                                       |
+| Git SHA                   | `0bc7c0fd`                                                                                       |
 | versionName / versionCode | `0.1.0` / `60`                                                                                   |
-| APK SHA-256               | `92AA2AFDC5B993A794EE1D948117D9FC3515E5211221E764CA8DE1E30E53AC68`                               |
+| APK SHA-256               | `B5354589BA70D20AD3B08905B43392DCCF18F4001C92998212DE401BEE5720AC`                               |
 | Signing cert SHA-256      | `fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c` (debug — internal proof only) |
 | Already installed on      | `RZ8RB02EZ6B` (SM-E225F, Android 13)                                                             |
 
