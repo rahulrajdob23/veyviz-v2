@@ -204,6 +204,9 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         ? statusCandidate
         : HttpStatus.INTERNAL_SERVER_ERROR;
 
+    const code =
+      this.readCode(nested.code) ?? this.readCode(raw.code) ?? undefined;
+
     return {
       status,
       problem: {
@@ -212,6 +215,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         status,
         detail: message ?? 'Unexpected error occurred.',
         instance,
+        ...(code ? { code } : {}),
       },
     };
   }
@@ -242,6 +246,16 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       if (list.length) return list.join('; ');
     }
     return undefined;
+  }
+
+  // Owner services state a machine-readable reason on their RpcException. It is
+  // the only thing the client can trust about *why* a request failed, so it must
+  // survive the hop. A non-string `code` is a Mongo driver artifact, never a
+  // reason — dropping it keeps a numeric error code out of the response body.
+  private readCode(value: unknown): string | undefined {
+    if (typeof value !== 'string') return undefined;
+    const trimmed = value.trim();
+    return /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(trimmed) ? trimmed : undefined;
   }
 
   private titleForStatus(status: number, lang?: string): string {
