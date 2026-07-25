@@ -7,6 +7,7 @@ import {
 } from '../src/providers/SessionProvider';
 import { TenantProvider } from '../src/providers/TenantProvider';
 import { LiveLifecycleBridge } from '../src/features/live/LiveLifecycleBridge';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Stack, useRouter, useSegments } from 'expo-router';
 
 type ProtectedRouteGuardDecision =
@@ -18,28 +19,36 @@ type ProtectedRouteGuardDecision =
 
 const PUBLIC_ROOT_SEGMENTS = new Set(['index', 'tenant', 'login', 'offline', 'session-expired']);
 
+/**
+ * `SafeAreaProvider` has to wrap everything. The tab bar and several screens
+ * read safe-area insets, and without a provider those reads return zero — which
+ * collapsed the bottom tab bar to no height at all on device, leaving the app
+ * with no way to change tabs.
+ */
 export default function RootLayout() {
   return (
-    <SessionProvider>
-      <TenantProvider>
-        <ScopeProvider>
-          <LiveLifecycleBridge />
-          <SessionRouteBoundary>
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="index" />
-              <Stack.Screen name="login" />
-              <Stack.Screen name="tenant" />
-              <Stack.Screen name="site" />
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen name="offline" />
-              <Stack.Screen name="session-expired" />
-              <Stack.Screen name="notifications" />
-              <Stack.Screen name="settings" />
-            </Stack>
-          </SessionRouteBoundary>
-        </ScopeProvider>
-      </TenantProvider>
-    </SessionProvider>
+    <SafeAreaProvider>
+      <SessionProvider>
+        <TenantProvider>
+          <ScopeProvider>
+            <LiveLifecycleBridge />
+            <SessionRouteBoundary>
+              <Stack screenOptions={{ headerShown: false }}>
+                <Stack.Screen name="index" />
+                <Stack.Screen name="login" />
+                <Stack.Screen name="tenant" />
+                <Stack.Screen name="site" />
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="offline" />
+                <Stack.Screen name="session-expired" />
+                <Stack.Screen name="notifications" />
+                <Stack.Screen name="settings" />
+              </Stack>
+            </SessionRouteBoundary>
+          </ScopeProvider>
+        </TenantProvider>
+      </SessionProvider>
+    </SafeAreaProvider>
   );
 }
 

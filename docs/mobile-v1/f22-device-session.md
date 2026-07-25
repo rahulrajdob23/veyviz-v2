@@ -1,7 +1,15 @@
 # Galaxy F22 device session — run sheet
 
-For the operator, with the phone in hand. Everything here needs a human because
-passwords must be typed on the device, never pushed through ADB.
+For whoever is driving the phone, in hand or over ADB.
+
+**Credential entry over ADB is permitted on this device.** The Product Owner
+authorised it on 2026-07-25 so the tenant passes are not gated on a human being
+present. It applies to this internal proof device only, with test accounts whose
+passwords are rotated after the session. It is not a change to how customer
+credentials are handled, and nothing here relaxes the standing rules: passwords
+are still never written to a file, a commit, a log, a URL or a query string.
+`adb shell input text` is the entry method — the value lives in one process
+argument and is gone when the command returns.
 
 **Build under test**
 
@@ -22,9 +30,17 @@ restart.
 ## Before you start — two things to confirm
 
 **1. Is in-app sign-in switched on for the tenants you want to test?**
-It is off by default and allowlisted to `kgf-studio` and `pukalakkatt-builders`.
-A Sparemate account will fail to sign in unless that allowlist was changed in the
-live deployment. Confirm before spending a session on it.
+**Answered — yes, for KGF and Sparemate both.** The production values file
+`deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml` sets
+`mobileApi.nativeCredentialLoginEnabled: true` and lists
+`nativeCredentialLoginAllowedTenants: [kgf-studio, pukalakkatt-builders,
+sparemate]`, with `sparemate` also present in `mobileApi.allowedTenants`. An
+earlier note in this repo said the allowlist was limited to `kgf-studio` and
+`pukalakkatt-builders`; that is stale. The two-tenant matrix is viable.
+
+This reflects committed source. If sign-in still fails for a tenant, the live
+release has drifted from the values file — check the running config before
+assuming an app defect.
 
 **2. What codec does each camera actually produce?**
 This decides whether Live is cheap or expensive, and it is the one number that
@@ -58,7 +74,8 @@ adb install artifacts/mobile-next/rollback/legacy-ai.veyviz.mobile.v1.apk
 
 ## Pass 1 — first tenant
 
-Type the password on the phone. Do not paste it, do not send it over ADB.
+Type the password on the phone, or send it with `adb shell input text` (see the
+note at the top of this sheet).
 
 **Sign in and session**
 
