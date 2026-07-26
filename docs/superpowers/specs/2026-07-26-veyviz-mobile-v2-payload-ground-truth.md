@@ -35,10 +35,11 @@ Hedges are ordered by preference, taken from v1's production readers.
 | Value | Real field(s) | Notes |
 | --- | --- | --- |
 | Identity | `cameraId`, `id` | |
-| Agent | `agentId`, `agent` | **Required** to open a WHEP session or an SD preview |
+| Resource | **the row's `id`** | v1 passes `resourceId: camera.id` to the playback pool (`NativeApp.tsx:633`). There is no separate `resourceId` field — do **not** fall back to `cameraId`. |
+| Agent | `agentId`, `agent` | **Required** to open a WHEP session or an SD preview. A camera without one is not streamable. |
 | Health | **`status`, `state` — a STRING** | `NativeApp.tsx:4605` |
 | Site / floor / zone | `siteId`, `floorId`, `zoneId` | **Identifiers, not names** |
-| Name | **none** | Cameras carry no name field |
+| Name | **none** | Neither `getLiveGroups` nor `getCameras` returns a name in the repo's fixtures (`veyvizPorts.contract.test.mjs:175-178`, `:187-198`) |
 
 **There is no boolean `online` field.** `veyvizPorts.contract.test.mjs:187-198` returns
 `{ id, cameraId, agentId, siteId, status: 'online' }`. v1 normalises at `NativeApp.tsx:4605-4610`:
@@ -140,6 +141,24 @@ Required v2 approach:
 3. When a name cannot be resolved, **omit that level of the location chain**. If nothing resolves,
    omit the location line entirely rather than showing an identifier.
 4. Never fall back to an id.
+
+### Location chains versus primary labels
+
+Rule 3 applies to a **location chain**, where dropping a level still leaves something meaningful.
+It does **not** work for an entity's **primary label** — omitting the name of a camera tile leaves a
+tile with nothing on it, which is worse than an honest placeholder.
+
+So:
+
+- **Location chain** (site · zone · floor): omit any level that cannot be named. Omit the whole line
+  if none resolve.
+- **Primary label** (the camera tile's title, a visit's plate, a site card's heading): render a
+  plain-language placeholder — `Unnamed camera` — never the identifier, and never blank.
+
+Note the consequence: several unnamed cameras in one zone are distinguishable only by their location
+line. That is a real product limitation, not a bug to code around, and it argues for the backend
+supplying camera names. Do not invent a disambiguator such as `Unnamed camera 2` — a number the user
+cannot map to anything is an identifier by another name.
 
 This is a new foundation requirement. The original plans assumed `cameraName`, `siteName` and
 `zoneName` arrived on every row; they do not.
