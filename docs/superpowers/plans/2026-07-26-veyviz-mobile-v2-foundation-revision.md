@@ -915,6 +915,16 @@ export function AppTabs() {
   `AppTabs.tsx` and `RedesignV2App.tsx` are written once, here, and are off-limits to Batch 2
   thereafter. This is what actually makes the five plans parallel-safe.
 
+- [ ] **Step 2c: Mount the account switcher once, at the root**
+
+  `Services` exposes `onOpenAccount`, so `RedesignV2App` owns the sheet it opens. Mount
+  `AccountSwitcherSheet` there — beside `AppTabs`, not inside any tab — holding its `visible` state
+  and supplying `workspaces`, `activeWorkspaceId`, `onSelect` and `onSignOut` from the same values it
+  already provides through the context.
+
+  Mounting it inside a tab navigator instead would mean five independent sheets, only one of which
+  the top-bar button could ever open. `onOpenAccount` simply sets `visible` to true.
+
 - [ ] **Step 3: Remove props from every navigator**
 
   Each feature navigator calls `useServices()` and takes at most `{}`. Strike the "thread these props
@@ -940,9 +950,13 @@ git commit -m "feat(mobile): add the v2 services seam and a collision-free tab r
 ## Task R7: Chrome — title, back, and cross-tab navigation
 
 **Files:**
-- Modify: `apps/mobile/src/redesign-v2/design-system/components/TopBar.tsx`, `AppShell.tsx`
 - Modify: `apps/mobile/src/redesign-v2/navigation/routes.ts`, `linking.ts`
 - Test: `apps/mobile/tests/render/v2/shell.render.test.tsx`
+
+**Ordering note.** `TopBar.tsx` and `AppShell.tsx` do not exist yet — the shell/home plan creates
+them, and Batch 2 runs after R8. So Step 1 is not a modification here; it is the **required end
+state** that the shell/home plan must produce when it creates those files. Steps 2–4 act on
+`routes.ts` and `linking.ts`, which the foundation plan already created, and do apply now.
 
 - [ ] **Step 1: Render the title and a back control**
 
