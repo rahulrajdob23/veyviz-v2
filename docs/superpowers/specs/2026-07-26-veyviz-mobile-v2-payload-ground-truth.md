@@ -94,7 +94,7 @@ Watchlist Activity screen will be permanently empty.
 | Vehicle | `vehicleLabel`, `vehicleType`, and nested `make`, `model`, `color` |
 | Location | `cameraId`, `siteId`, `floorId`, `zoneId` |
 
-**A visit carries no hit id.** See §4 on triage.
+**Triage takes the visit id**, despite the port naming its parameter `hitId`. See §4.
 
 ### Site — `listSites`
 
@@ -150,8 +150,9 @@ tile with nothing on it, which is worse than an honest placeholder.
 
 So:
 
-- **Location chain** (site · zone · floor): omit any level that cannot be named. Omit the whole line
-  if none resolve.
+- **Location chain** (site · zone): omit any level that cannot be named. Omit the whole line if
+  none resolve. **Floor is never resolvable** — there is no `listFloors` port in `VeyvizApiPorts`,
+  so `floorId` has no name source and is always omitted.
 - **Primary label** (the camera tile's title, a visit's plate, a site card's heading): render a
   plain-language placeholder — `Unnamed camera` — never the identifier, and never blank.
 
@@ -202,13 +203,33 @@ the user's unlock gesture, or the app prompts during Splash.
 ### `triageLnprHit` throws before any network call
 
 `veyvizPorts.ts:734` calls `requireIdempotencyKey(input.idempotencyKey)`, which **throws** for
-anything under 16 characters including `undefined` (`:1149-1155`). And `hitId` is a hit id, not a
-visit id — a visit carries no hit id.
+anything under 16 characters including `undefined` (`:1149-1155`). So never call the port directly.
 
-Use `NativeMobileLnprTriageRuntime.triage(session, hitId, input)`
+Use `NativeMobileLnprTriageRuntime.triage(session, visit.id, input)`
 (`mobileLnprTriageRuntime.ts:41-61`), which owns durable key generation, replay and de-duplication —
-the same pattern the alerts plan already uses correctly for acknowledgement. Resolve the real hit id;
-if there isn't one, do not render triage controls.
+the same pattern the alerts plan uses for acknowledgement.
+
+**Pass the visit id.** The port names its parameter `hitId` only because the route path is
+`/lpr/hits/{id}/triage`. The runtime is the intended caller and its contract is a visit id, on four
+independent pieces of evidence:
+
+- `mobileLnprTriageRuntime.ts:41-51` declares the parameter `visitId` and normalises it as
+  `normalizedVisitId`.
+- `:53` uses it as the in-flight de-duplication scope key.
+- `:112-117` rejects the receipt unless `result.data.visitId` equals that same argument.
+- `veyvizPorts.contract.test.mjs:439` calls `triageLnprHit(session, 'visit-1', …)` and `:337-345`
+  returns `{ visitId: 'visit-1' }`. `NativeApp.tsx:2341` passes its route id straight through.
+
+**Do not hunt for a hit id.** No payload in this repository carries one — `CanonicalLprRelationRefs`
+is `{ alertRef?, recordingRef?, evidenceRef? }`. A hedge on field names that do not exist resolves to
+`null` for every visit, which hides the triage controls from every user and ships the Insights tab
+read-only. An earlier revision of this document claimed the opposite; it was wrong, and this
+paragraph replaces it.
+
+One thing to verify on device rather than assume: the receipt check at `:112-117`. If the server ever
+returns something other than the posted id in `visitId`, every triage reports a failure for a
+decision it actually recorded. The idempotency key prevents double-recording, but the message would
+be false — escalate rather than work around it, since `src/services/` is out of scope.
 
 ### `startPlayback` does not return a URI
 
@@ -276,7 +297,7 @@ Every wrong assumption in the seven plans, and the truth.
 | live | camera row has `name` | it does not; resolve from `getCameras` map |
 | home, alerts, live | rows carry `siteName` / `zoneName` / `cameraName` | they carry `siteId` / `zoneId`; resolve via maps |
 | foundation | `createExpoSecureSessionStorage` honours `requireAuthentication` | it discards it |
-| insights | `triageLnprHit(session, visit.id, { decision })` | needs a hit id and a durable idempotency key; use the runtime |
+| insights | `triageLnprHit(session, visit.id, { decision })` called directly | correct id, but the port throws without a durable idempotency key — go through `NativeMobileLnprTriageRuntime.triage` |
 | more | `startPlayback(...).data.uri` | returns `{ recordingId, status }`; source arrives via `onSource` |
 | more | `NativeRecordingVideoSurface source={{uri}}` | requires full `PrivateRecordingVideoSource` + `onClose` + `onPlaybackError` |
 | live | `PreviewFeedStatus` has 3 members | it has 5, starting at `idle` |

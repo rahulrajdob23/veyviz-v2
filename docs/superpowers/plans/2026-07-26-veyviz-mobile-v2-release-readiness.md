@@ -174,15 +174,12 @@ const PARAGRAPHS = [
   'Video and pictures are fetched only when you open them, are kept privately on this device for a short time, and are removed when you leave the screen.',
 ];
 
-export function PrivacyScreen({
-  sites, onOpenAccount,
-}: {
-  sites: Array<{ id: string; name: string }>;
-  onOpenAccount: () => void;
-}) {
+// AppShell reads sites and the account action from useServices() after R6, and every
+// pushed screen supplies onBack after R7.
+export function PrivacyScreen({ onBack }: { onBack: () => void }) {
   const theme = useTheme();
   return (
-    <AppShell title="Privacy" sites={sites} onOpenAccount={onOpenAccount}>
+    <AppShell title="Privacy" onBack={onBack}>
       <ScrollView contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.sm }}>
         <SectionHeader title="How Veyviz handles your information" />
         {PARAGRAPHS.map((paragraph) => (
@@ -231,8 +228,9 @@ export function PrivacyScreen({
   onOpenSupport={() => navigation.navigate('Help')}
 ```
 
-  `MoreNavigator` gains a `sessions: NativeMobileSessionRuntime` prop, threaded from
-  `RedesignV2App`. Pass `cacheMessage` into `SettingsScreen` and render it beneath the
+  `MoreNavigator` reads `sessions` from `useServices()` — it is already a member of `Services`
+  (R6 Step 1). **No prop is added**, and neither `AppTabs.tsx` nor `RedesignV2App.tsx` is touched;
+  both are off-limits after R6. Pass `cacheMessage` into `SettingsScreen` and render it beneath the
   Clear row so the outcome is visible.
 
   Also wire `onCopyReference` on `HelpScreen` to `expo-clipboard`'s `setStringAsync`, and add
@@ -571,8 +569,11 @@ git diff --stat veyviz-v2-baseline -- \
   apps/mobile/src/native apps/mobile/src/services apps/mobile/src/stitch
 ```
 
-  Expected: no changes. `App.tsx`, `package.json`, `src/env.d.ts` and `tools/` are the only files
-  outside `redesign-v2/` that this work was allowed to modify.
+  Expected: no changes. `App.tsx`, `package.json`, `src/env.d.ts`, `tools/`, `jest.config.cjs`, `jest.setup.ts`,
+  `index.js` and `babel.config.js` are the only files outside `redesign-v2/` that this work was
+  allowed to modify. The last four are required by R8 Steps 3, 5 and 6 — the `@react-navigation`
+  transform whitelist and the gesture-handler wiring. Do **not** revert them as boundary
+  violations; five render suites depend on them.
 
 - [ ] **Step 3: Confirm nothing outside the boundary moved**
 
@@ -657,8 +658,11 @@ git commit -m "docs(mobile): propose v2 cutover sequence for product owner decis
 - Every task in every v2 plan is complete and its tests pass.
 - `pnpm --filter @veyviz/mobile run test:all` passes, including all pre-existing v1 tests.
 - No file outside `apps/mobile/src/redesign-v2/`, `apps/mobile/App.tsx`,
-  `apps/mobile/package.json`, `apps/mobile/src/env.d.ts`, `apps/mobile/tools/` and
-  `apps/mobile/tests/render/v2/` has been modified.
+  `apps/mobile/package.json`, `apps/mobile/src/env.d.ts`, `apps/mobile/tools/`,
+  `apps/mobile/tests/render/v2/`, `apps/mobile/jest.config.cjs`, `apps/mobile/jest.setup.ts`,
+  `apps/mobile/index.js` and `apps/mobile/babel.config.js` has been modified. The last four are
+  required by R8 — the `@react-navigation` transform whitelist and gesture-handler wiring — and are
+  not boundary violations.
 - Every primary screen works at 360×800 and font scale 2.0.
 - The accessibility checklist and design review are written and honest.
 - The cutover proposal is with the product owner, and v1 still runs by default.

@@ -47,7 +47,7 @@ this revision exists to remove.
   plans append to it, guaranteeing line-level conflicts whose likely resolution silently drops a test
   registration — invisible, because the suite still goes green.
 
-  Node 20+ supports glob patterns for `--test`. Replace the file list with:
+  Glob patterns in `node --test` positional arguments require **Node 22+**. `package.json` declares `engines.node: ">=20.10.0"` and there is no `.nvmrc`, so on Node 20 the quoted pattern is treated as a literal path and the whole suite errors. Bump `engines.node` to `>=22` and add a `.nvmrc`, or use `node --test src plugins tools` which works on 20. Replace the file list with:
 
 ```json
 "test": "node tools/checkV2Tokens.mjs && node --test \"src/**/*.contract.test.mjs\" \"plugins/*.contract.test.mjs\" \"tools/*.contract.test.mjs\" && tsc --noEmit --lib \"ES2022,DOM\""
@@ -56,8 +56,17 @@ this revision exists to remove.
 - [ ] **Step 2: Verify it discovers at least the previous set**
 
   Run: `cd apps/mobile && pnpm run test`
-  Expected: PASS, and the reported test-file count is **≥ 31**. If it is lower, the glob is wrong —
-  fix it before continuing; do not proceed on a smaller suite.
+  `node --test` reports tests, suites, pass and fail — not a file count — so count the files
+  directly first:
+
+```bash
+node -e "const {globSync}=require('node:fs');console.log(globSync(['src/**/*.contract.test.mjs','plugins/*.contract.test.mjs','tools/*.contract.test.mjs']).length)"
+```
+
+  Expected: **≥ 31** files, then `pnpm run test` passes. The glob discovers five suites that were
+  never registered (`mobileAlertAcknowledgementRuntime`, `mobileLnprTriageRuntime`,
+  `mobileLnprPresentation`, `mobileReportDeliveryPresentation`, `SettingsFailureStitch`). If any of
+  them fails, fix or quarantine it in a separate commit — do not weaken the glob to hide it.
 
 - [ ] **Step 3: Strike the registration steps**
 
@@ -110,9 +119,150 @@ export function buildNameMaps(input: {
 export function resolveCameraName(maps: NameMaps, cameraId: string | null): string | null;
 
 export function resolveLocation(maps: NameMaps, row: unknown): string;
+
+// records.ts — created by Step 0, imported by every plan
+export function readString(record: unknown, ...keys: string[]): string | null;
+export function readNumber(record: unknown, ...keys: string[]): number | null;
+export function readBoolean(record: unknown, ...keys: string[]): boolean | null;
+export function readRows(record: unknown, ...keys: string[]): unknown[];
+export function readRecord(record: unknown, ...keys: string[]): Record<string, unknown> | null;
 ```
 
-`records.ts` is unchanged from the home plan's Task 1 — move the file and its test verbatim.
+- [ ] **Step 0: Write `records.ts` — the module every payload read depends on**
+
+  This is not a move. The home plan no longer contains it, so the body lives here. Canonical payloads
+  are open records, so every read is defensive and every absent value is `null`. Returning `0` or
+  `''` here would turn "we do not know" into "it is none", which the whole design forbids.
+
+```js
+// apps/mobile/src/redesign-v2/state/records.contract.test.mjs
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
+
+const r = loadServiceModule('../redesign-v2/state/records.ts');
+
+test('a missing value is null, never a substituted default', () => {
+  assert.equal(r.readString({}, 'name'), null);
+  assert.equal(r.readNumber({}, 'total'), null);
+  assert.equal(r.readBoolean({}, 'online'), null);
+  assert.equal(r.readRecord({}, 'nested'), null);
+});
+
+test('a non-record input never throws and yields nothing', () => {
+  assert.equal(r.readString(null, 'name'), null);
+  assert.equal(r.readString('text', 'name'), null);
+  assert.deepEqual(r.readRows(undefined, 'rows'), []);
+});
+
+test('the first key carrying a usable value wins', () => {
+  assert.equal(r.readString({ label: 'Warehouse' }, 'name', 'label'), 'Warehouse');
+  assert.equal(r.readString({ name: '  ', label: 'Warehouse' }, 'name', 'label'), 'Warehouse');
+});
+
+test('strings are trimmed and blank counts as absent', () => {
+  assert.equal(r.readString({ name: '  Main Gate  ' }, 'name'), 'Main Gate');
+  assert.equal(r.readString({ name: '   ' }, 'name'), null);
+});
+
+test('zero and false are real values and are preserved', () => {
+  assert.equal(r.readNumber({ total: 0 }, 'total'), 0);
+  assert.equal(r.readBoolean({ online: false }, 'online'), false);
+});
+
+test('a non-finite or non-numeric value is unknown, not zero', () => {
+  assert.equal(r.readNumber({ total: Number.NaN }, 'total'), null);
+  assert.equal(r.readNumber({ total: Number.POSITIVE_INFINITY }, 'total'), null);
+  assert.equal(r.readNumber({ total: '12' }, 'total'), null);
+});
+
+test('only real booleans count', () => {
+  assert.equal(r.readBoolean({ online: 'true' }, 'online'), null);
+});
+
+test('rows are always an array and non-arrays are empty', () => {
+  assert.deepEqual(r.readRows({ items: [1, 2] }, 'rows', 'items'), [1, 2]);
+  assert.deepEqual(r.readRows({ rows: 'nope' }, 'rows'), []);
+});
+```
+
+  Run: `cd apps/mobile && node --test src/redesign-v2/state/records.contract.test.mjs`
+  Expected: FAIL — module does not exist. Then write:
+
+```ts
+// apps/mobile/src/redesign-v2/state/records.ts
+
+// Canonical payloads are open records (`CanonicalRecord & { id: string }`), so a field
+// being in the type does not mean it arrives. Every read is defensive and every absent
+// value is null — returning 0 or '' would turn "unknown" into "none".
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+export function readString(record: unknown, ...keys: string[]): string | null {
+  const source = asRecord(record);
+  if (!source) return null;
+  for (const key of keys) {
+    const value = source[key];
+    if (typeof value === 'string' && value.trim()) return value.trim();
+  }
+  return null;
+}
+
+export function readNumber(record: unknown, ...keys: string[]): number | null {
+  const source = asRecord(record);
+  if (!source) return null;
+  for (const key of keys) {
+    const value = source[key];
+    // Number.isFinite rejects NaN and Infinity; a numeric string is not a number.
+    if (typeof value === 'number' && Number.isFinite(value)) return value;
+  }
+  return null;
+}
+
+export function readBoolean(record: unknown, ...keys: string[]): boolean | null {
+  const source = asRecord(record);
+  if (!source) return null;
+  for (const key of keys) {
+    const value = source[key];
+    if (typeof value === 'boolean') return value;
+  }
+  return null;
+}
+
+export function readRows(record: unknown, ...keys: string[]): unknown[] {
+  const source = asRecord(record);
+  if (!source) return [];
+  for (const key of keys) {
+    const value = source[key];
+    if (Array.isArray(value)) return value;
+  }
+  return [];
+}
+
+export function readRecord(record: unknown, ...keys: string[]): Record<string, unknown> | null {
+  const source = asRecord(record);
+  if (!source) return null;
+  for (const key of keys) {
+    const nested = asRecord(source[key]);
+    if (nested) return nested;
+  }
+  return null;
+}
+```
+
+  Run the test again. Expected: PASS — eight tests.
+
+**Note on the fixtures below.** They supply a camera `name` and a zone `name` so the resolution logic
+is testable. **The repo's mock server sends neither** — `getCameras` returns
+`{ id, siteId }` (`veyvizPorts.contract.test.mjs:174-186`) and `listZones` returns `{ id, siteId }`.
+So these maps are empty against the mock, and will be empty in production too unless the backend
+supplies names. Capture a real `getCameras` and `listZones` response from a live tenant and correct
+the key lists before relying on them. If names genuinely never arrive, that is a backend blocker to
+escalate, not a UI decision — see §2 of the ground truth on primary labels.
 
 - [ ] **Step 1: Write failing test**
 
@@ -737,7 +887,7 @@ export type LoaderResult<T> =
 export function useResource<T>(
   loader: (signal: AbortSignal) => Promise<LoaderResult<T>>,
   options?: { isEmpty?: (data: T) => boolean },
-): ResourceState<T> & { reload: () => void };
+): ResourceState<T> & { reload: () => void; refreshing: boolean };
 // No `deps` option. Step 1 removes it: every call site already wraps `loader`
 // in useCallback with the correct dependencies, and a caller-supplied array
 // gave the effect variable arity, which React rejects.

@@ -118,6 +118,37 @@ absence, or once a `HEAD`-style probe exists that does not cost a full transfer.
 
 ---
 
+## ⚠ Tab registration — authoritative, overrides anything later in this file
+
+Four incompatible tab-registration designs existed across the plan set. **This is the one that gets
+built** (foundation revision R6 Step 2). Any instruction later in this document that says otherwise —
+editing `RedesignV2App.tsx`, adding an entry to a `screens` map, or creating a `alertsTab.ts`
+re-export — is **void**.
+
+R6 Step 2 creates five placeholder entry files. `AppTabs.tsx` statically imports all five and is
+never edited again. To mount this tab, **replace the body of one file you alone own**:
+
+```tsx
+// apps/mobile/src/redesign-v2/navigation/tabs/AlertsTab.tsx
+export { default } from '../../alerts/AlertsNavigator';
+```
+
+Requirements:
+
+- `AlertsNavigator` must be a **default export** and take **no props** — it reads `useServices()`.
+- The file is `.tsx`, capitalised exactly `AlertsTab.tsx`. On Windows a `alertsTab.ts` resolves
+  differently from `AlertsTab.tsx` and is silently ignored by Metro: no error, no tab, green tests.
+- Add `Modify: apps/mobile/src/redesign-v2/navigation/tabs/AlertsTab.tsx` to that task's Files block.
+- **Do not edit `AppTabs.tsx` or `RedesignV2App.tsx`.** They are written once, in R6, and are
+  off-limits to every feature plan. Three plans previously edited `RedesignV2App.tsx` while asserting
+  in the same paragraph that they did not — that is the exact five-way collision R6 exists to remove.
+
+Why this matters more than it looks: navigator render tests mount navigators directly and never go
+through `AppTabs`, so a tab that was never wired still passes every test in this plan. The failure is
+silent — the app ships with a placeholder where this tab should be.
+
+---
+
 ## Task 1: Shared alert titles and alert projection
 
 Two modules land in one task because they are one defect. The category-title table was duplicated

@@ -135,6 +135,37 @@ apps/mobile/src/redesign-v2/
 
 ---
 
+## ⚠ Tab registration — authoritative, overrides anything later in this file
+
+Four incompatible tab-registration designs existed across the plan set. **This is the one that gets
+built** (foundation revision R6 Step 2). Any instruction later in this document that says otherwise —
+editing `RedesignV2App.tsx`, adding an entry to a `screens` map, or creating a `moreTab.ts`
+re-export — is **void**.
+
+R6 Step 2 creates five placeholder entry files. `AppTabs.tsx` statically imports all five and is
+never edited again. To mount this tab, **replace the body of one file you alone own**:
+
+```tsx
+// apps/mobile/src/redesign-v2/navigation/tabs/MoreTab.tsx
+export { default } from '../../more/MoreNavigator';
+```
+
+Requirements:
+
+- `MoreNavigator` must be a **default export** and take **no props** — it reads `useServices()`.
+- The file is `.tsx`, capitalised exactly `MoreTab.tsx`. On Windows a `moreTab.ts` resolves
+  differently from `MoreTab.tsx` and is silently ignored by Metro: no error, no tab, green tests.
+- Add `Modify: apps/mobile/src/redesign-v2/navigation/tabs/MoreTab.tsx` to that task's Files block.
+- **Do not edit `AppTabs.tsx` or `RedesignV2App.tsx`.** They are written once, in R6, and are
+  off-limits to every feature plan. Three plans previously edited `RedesignV2App.tsx` while asserting
+  in the same paragraph that they did not — that is the exact five-way collision R6 exists to remove.
+
+Why this matters more than it looks: navigator render tests mount navigators directly and never go
+through `AppTabs`, so a tab that was never wired still passes every test in this plan. The failure is
+silent — the app ships with a placeholder where this tab should be.
+
+---
+
 ## Task 1: Recording projection
 
 **Files:**

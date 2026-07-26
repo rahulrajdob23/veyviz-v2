@@ -22,7 +22,23 @@
 > | Task 13 — `BiometricSessionStore` | `createExpoSecureSessionStorage()` discards `requireAuthentication`, so the fingerprint gate does not exist | R4 |
 > | Task 16 — auth controller | the Unlock screen is unreachable, and the password fallback signs in with an empty tenant | R4 Steps 5–6 |
 >
-> Tasks 2, 3, 5, 10, 11, 12, 14, 15 and 17 stand as written.
+> **Task 2 — light theme contrast — CORRECTED IN PLACE.** All five light-theme status colours and
+> `text3` failed WCAG AA on their own backgrounds. Measured, not estimated — worst was warning at
+> 2.11:1, which is the "Camera unavailable" pill, effectively unreadable outdoors on the target
+> phone. The palette below now carries AA-passing values at the same hues: `healthy #0B7B4C` 4.72:1 ·
+> `warning #916307` 4.69:1 · `danger #CD1F24` 4.64:1 · `intel #6A47F7` 4.63:1 ·
+> `primary #2856FF` 4.69:1 · `text3 #666F80` 4.64:1.
+> **Task 2 Step 1 must add a contrast assertion over every foreground/background pair**, and R8 adds
+> `tools/checkV2Contrast.mjs`, so the spec's "light and dark themes pass contrast checks" gate is
+> enforced rather than asserted. Colour was the one design rule with a working guard (the raw-hex
+> lint); it needed the same mechanism.
+>
+> **Every `test`-script edit in this document is void.** Task 1 Step 4 (append
+> `designVersion.contract.test.mjs`) and Task 9 Step 3 (prepend `node tools/checkV2Tokens.mjs &&`)
+> are both superseded by R0, which discovers contract tests by glob. Re-enumerating a path partially
+> undoes R0.
+>
+> Tasks 3, 5, 10, 11, 12, 14, 15 and 17 stand as written.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: `superpowers:subagent-driven-development` (recommended)
 > or `superpowers:executing-plans` to implement this plan task-by-task. Steps use checkbox (`- [ ]`)
@@ -306,16 +322,16 @@ export const palette = {
     border: '#E4E8F0',
     text: '#151A23',
     text2: '#5A6472',
-    text3: '#8B94A3',
-    primary: '#2E5BFF',
+    text3: '#666F80',
+    primary: '#2856FF',
     primarySoft: '#E9EEFF',
-    healthy: '#0FA968',
+    healthy: '#0B7B4C',
     healthySoft: '#E2F6ED',
-    warning: '#E39A0B',
+    warning: '#916307',
     warningSoft: '#FCF1DA',
-    danger: '#E23D42',
+    danger: '#CD1F24',
     dangerSoft: '#FCE7E7',
-    intel: '#7A5AF8',
+    intel: '#6A47F7',
     intelSoft: '#EFEAFE',
     scrim: 'rgba(0,0,0,0.55)',
   },
