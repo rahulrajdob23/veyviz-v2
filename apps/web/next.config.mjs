@@ -7,6 +7,24 @@ const withNextIntl = createNextIntlPlugin('./i18n/request.ts');
 const nextConfig = {
   ...(isStandalone ? { output: 'standalone' } : {}),
   typedRoutes: true,
+  // `next/dist/server/next.js` statically references its dev pipeline, so the
+  // standalone file trace drags the whole build toolchain into the runtime image
+  // (~55 MB: swc, esbuild, typescript, webpack, terser). Production `server.js`
+  // runs with dev:false and never loads any of it.
+  // Next applies these globs to the server trace via the `next-server` key match
+  // in `next/dist/build/collect-build-traces.js`.
+  outputFileTracingExcludes: {
+    '*': [
+      '**/node_modules/@swc/**',
+      '**/node_modules/esbuild/**',
+      '**/node_modules/@esbuild/**',
+      '**/node_modules/typescript/**',
+      '**/node_modules/webpack/**',
+      '**/node_modules/terser/**',
+      '**/node_modules/uglify-js/**',
+      '**/node_modules/babel-plugin-react-compiler/**',
+    ],
+  },
   experimental: {
     // Next.js 15 devtools segment explorer is crashing this workspace during
     // app-router navigation in `next dev`, which blocks responsive regression tests.
