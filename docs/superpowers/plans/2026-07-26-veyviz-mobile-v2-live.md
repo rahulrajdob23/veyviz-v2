@@ -23,7 +23,7 @@ Tests: `node --test` contract tests plus `jest-expo` render tests.
 
 | Requirement | How it is met |
 | --- | --- |
-| Stream only while actively viewed | Grid tiles bind `active` to visible ∧ focused ∧ foregrounded. Fullscreen opens exactly one WHEP peer and tears it down on unmount. |
+| Stream only while actively viewed | Grid tiles bind `active` to streamable ∧ visible ∧ focused ∧ foregrounded, where visible comes from the `FlatList`'s own viewability reporting. Fullscreen opens exactly one WHEP peer and releases it whenever the screen loses focus — including when Camera detail is pushed on top of it — not only on unmount. |
 | Immediate playback | A tile shows a JPEG frame within one WebSocket round trip. Fullscreen shows the tile's last JPEG frame as a poster immediately and swaps to WebRTC on first frame. |
 | No HD | The gateway accepts `quality: 'auto' | 'sd'` only; HD cannot be requested. Never send `'hd'`. |
 | H.265 handling | Measured, not assumed — Task 1, using the same offer-inspection probe the web app uses. |
@@ -46,17 +46,60 @@ Every constraint in the foundation plan applies unchanged. In addition:
   server transcode.
 - Reuse `NativeLiveGridPlaybackPool`, `useNativeSdPreview` and `NativeLiveVideoSurface` from
   `src/native/`. They are working, tested, and out of scope to modify — import, do not fork.
+- **Never pass an inline arrow as `requestTicket`.** `useNativeSdPreview.ts:164` lists
+  `input.requestTicket` in its effect dependencies. A new function identity every render means:
+  effect reruns → socket closes → a fresh preview ticket is POSTed → `setState` → re-render →
+  forever. Six tiles turn that into a sustained ticket-request storm from every device on the
+  tenant. The callback must be `useCallback`-stable, keyed on `camera.cameraId` and `camera.agentId`
+  and nothing else.
+- Never call `readBoolean(row, 'online')`, never read `row.name`, never read `row.siteName` or
+  `row.zoneName`. None of those fields exist. Use `readCameraOnline`, `resolveCameraName` and
+  `resolveLocation`.
+- Every `pool.start(...)` needs a `.catch`. It is `async`, and `requestStreamToken` calls
+  `requireIdentifier` which **throws** synchronously on a blank id — an uncaught rejection leaves
+  the screen on "connecting" with no error and no retry.
+- A `sessionState` or `PreviewFeedStatus` value the UI does not recognise must never fall through to
+  a failure branch. `useNativeSdPreview` starts at `'idle'`, so a default-to-danger mapping paints
+  every tile red on its first frame.
 
 ## Interfaces consumed from existing runtime
 
 | Symbol | Module | Shape |
 | --- | --- | --- |
-| `useNativeSdPreview` | `src/native/hooks/useNativeSdPreview` | `({ active, agentId, apiBaseUrl, cameraId, requestTicket }) => { imageUri?: string; status: 'live' \| 'stale' \| 'unavailable'; lastFrameAt?: number }` |
-| `NativeLiveGridPlaybackPool` | `src/native/media/nativeLiveGridPlaybackPool` | `.start(camera, onRemoteStreamUrl)`, `.stop(camera)`, `.stopAll()` |
-| `NativeLiveVideoSurface` | `src/native/media/NativeLiveVideoSurface` | props include `streamUrl`, `onClose`, `cameraLabel`, `locationLabel`, `sessionState`, `onTeardown` |
-| `requestSdPreviewTicket` | `VeyvizApiPorts` | `(session, { agentId, cameraId }) => MobileApiResult<{ ticket: string; expiresInMs: number }>` |
-| `getLiveGroups` | `VeyvizApiPorts` | `(session, query?) => MobileApiResult<CanonicalCamera[]>` |
+| `useNativeSdPreview` | `src/native/hooks/useNativeSdPreview` | `({ active, agentId?, apiBaseUrl?, cameraId, requestTicket? }) => { imageUri?: string; status: 'idle' \| 'connecting' \| 'live' \| 'stale' \| 'unavailable'; lastFrameAt?: number }` — **five** status members, initial state `{ status: 'idle' }` (`useNativeSdPreview.ts:7`, `:31`) |
+| `NativeLiveGridPlaybackPool` | `src/native/media/nativeLiveGridPlaybackPool` | `.start(camera, onRemoteStreamUrl) => Promise<MobileApiResult<{ cameraId, status: 'connected' }>>`, `.stop(camera)`, `.stopAll()`. `camera` is `{ resourceId: string; cameraId: string; agentId?: string }` and **all three must be non-empty** or `gridKey` returns `undefined` (`:154-160`) |
+| `NativeLiveVideoSurface` | `src/native/media/NativeLiveVideoSurface` | `streamUrl: string` and `onClose: () => void` are required; `cameraLabel?`, `locationLabel?`, `sessionState?`, `onMore?`, `onTeardown?` are optional (`NativeLiveVideoSurface.tsx:22-38`) |
+| `requestSdPreviewTicket` | `VeyvizApiPorts` | `(session, { agentId, cameraId }) => MobileApiResult<{ ticket: string; expiresInMs: number }>` — **throws synchronously** via `requireIdentifier` when either id is blank (`veyvizPorts.ts:661-669`) |
+| `requestStreamToken` | `VeyvizApiPorts` (called by the pool) | requires `resourceId`, `agentId` and `cameraId`, each through `requireIdentifier`, which **throws** on a blank value (`veyvizPorts.ts:635-643`) |
+| `getLiveGroups` | `VeyvizApiPorts` | `(session, query?) => MobileApiResult<CanonicalCamera[]>` — bare array in `data` |
 | `getCameraDetail` | `VeyvizApiPorts` | `(session, cameraId) => MobileApiResult<CanonicalCamera>` |
+| `resolveCameraName` | `src/redesign-v2/state/nameResolution` (foundation R1) | `(maps: NameMaps, cameraId: string \| null) => string \| null` |
+| `resolveLocation` | `src/redesign-v2/state/nameResolution` (foundation R1) | `(maps: NameMaps, row: unknown) => string` — joins the resolvable levels with ` · `, omits what it cannot name, never substitutes an id |
+| `NameMaps` | `src/redesign-v2/state/nameResolution` (foundation R1) | `{ camera: ReadonlyMap<string, string>; site: ReadonlyMap<string, string>; zone: ReadonlyMap<string, string> }`, supplied by `useServices().names` |
+| `readCameraOnline` | `src/redesign-v2/state/cameraHealth` (foundation R2) | `(row: unknown) => boolean \| null` — reads the **string** `status`/`state`; anything unrecognised is `null`, never `false` |
+| `useServices` | `src/redesign-v2/state/ServicesContext` (foundation R6) | `() => { api, session, sessions, livePool, names, sites, onOpenAccount, … }` |
+
+## Payload ground truth this plan is built on
+
+Taken from `docs/superpowers/specs/2026-07-26-veyviz-mobile-v2-payload-ground-truth.md` and verified in
+source. A live-camera row from `GET /api/mobile/v1/live/cameras` is exactly
+(`apps/mobile/src/services/veyvizPorts.contract.test.mjs:187-198`):
+
+```json
+{ "id": "camera-1", "cameraId": "cam-01", "agentId": "agent-1", "siteId": "site-1", "status": "online" }
+```
+
+- **There is no `name`.** Cameras carry no name field. The tile label is resolved through
+  `resolveCameraName`, and falls back to a generic human label — never to an identifier.
+- **There is no boolean `online`.** Health is the string `status`/`state`; use `readCameraOnline`.
+- **There is no `siteName` / `zoneName`.** The row carries `siteId` / `zoneId`; resolve through
+  `resolveLocation` and omit any level that cannot be named.
+- **There is no `resourceId`.** v1's production reader passes the row's `id` as the pool's
+  `resourceId` (`NativeApp.tsx:633`), so v2 does the same and treats `id` as the resource identity.
+- **`agentId` is mandatory for playback.** `gridKey` returns `undefined` without it
+  (`nativeLiveGridPlaybackPool.ts:154-160`), and `requestSdPreviewTicket` throws on a blank one. A
+  camera with no `agentId` is not streamable by this client, and the UI must say so as a client-side
+  limitation rather than blaming the camera.
 
 ## File Structure
 
@@ -73,6 +116,8 @@ apps/mobile/src/redesign-v2/
     CameraDetailScreen.tsx
     LiveNavigator.tsx
     useLiveCameras.ts
+    useWhepSession.ts                   the one place a WHEP peer is opened
+    useRetainedFrame.ts                 keeps the last real frame when a feed drops
 ```
 
 ---
@@ -303,22 +348,33 @@ Decides when a tile is allowed to stream. Pure, so every combination is provable
 - Produces:
 
 ```ts
-export type PreviewReason = 'streaming' | 'offscreen' | 'screen-inactive' | 'app-background' | 'not-permitted';
+export type PreviewReason =
+  | 'streaming' | 'offscreen' | 'screen-inactive' | 'app-background' | 'not-permitted' | 'no-agent';
 
 export type PreviewDecision = { active: boolean; reason: PreviewReason };
+
+// The full status union of useNativeSdPreview (useNativeSdPreview.ts:7). Five members,
+// not three, and the hook starts at 'idle' (:31).
+export type PreviewFeedStatus = 'idle' | 'connecting' | 'live' | 'stale' | 'unavailable';
 
 export function decidePreview(input: {
   visible: boolean;
   screenFocused: boolean;
   appActive: boolean;
   liveEnabled: boolean;
+  streamable: boolean;
 }): PreviewDecision;
 
 export function previewStatusLabel(
   decision: PreviewDecision,
-  feedStatus: 'live' | 'stale' | 'unavailable',
+  feedStatus: PreviewFeedStatus,
 ): { label: string; tone: 'healthy' | 'warning' | 'danger' | 'neutral'; icon: string };
 ```
+
+`streamable` is `false` for a camera the client cannot open a socket for at all — in practice one
+with no `agentId`, since `requestSdPreviewTicket` throws on a blank agent id and the playback pool's
+`gridKey` returns `undefined` without one. That is a client-side gap, not a camera fault, so it gets
+its own reason and its own wording.
 
 - [ ] **Step 1: Write failing test**
 
@@ -333,7 +389,9 @@ const { decidePreview, previewStatusLabel } = loadServiceModule(
   '../redesign-v2/live/previewPolicy.ts',
 );
 
-const watching = { visible: true, screenFocused: true, appActive: true, liveEnabled: true };
+const watching = {
+  visible: true, screenFocused: true, appActive: true, liveEnabled: true, streamable: true,
+};
 
 test('a tile streams only while it is genuinely being watched', () => {
   assert.deepEqual(decidePreview(watching), { active: true, reason: 'streaming' });
@@ -344,6 +402,7 @@ test('every way of not watching stops the stream', () => {
   assert.equal(decidePreview({ ...watching, screenFocused: false }).active, false);
   assert.equal(decidePreview({ ...watching, appActive: false }).active, false);
   assert.equal(decidePreview({ ...watching, liveEnabled: false }).active, false);
+  assert.equal(decidePreview({ ...watching, streamable: false }).active, false);
 });
 
 test('the reason distinguishes offscreen from backgrounded, so the label can be honest', () => {
@@ -351,6 +410,7 @@ test('the reason distinguishes offscreen from backgrounded, so the label can be 
   assert.equal(decidePreview({ ...watching, screenFocused: false }).reason, 'screen-inactive');
   assert.equal(decidePreview({ ...watching, appActive: false }).reason, 'app-background');
   assert.equal(decidePreview({ ...watching, liveEnabled: false }).reason, 'not-permitted');
+  assert.equal(decidePreview({ ...watching, streamable: false }).reason, 'no-agent');
 });
 
 test('a stopped preview reads as paused and never as offline', () => {
@@ -359,13 +419,30 @@ test('a stopped preview reads as paused and never as offline', () => {
   assert.notEqual(label.tone, 'danger');
 });
 
+test('a camera this client cannot stream says so, and does not blame the camera', () => {
+  const label = previewStatusLabel({ active: false, reason: 'no-agent' }, 'idle');
+  assert.equal(label.label, 'Live view not available');
+  assert.notEqual(label.tone, 'danger');
+  assert.notEqual(label.label, 'Live view paused');
+});
+
 test('a genuinely failed camera reads as unavailable', () => {
   const label = previewStatusLabel({ active: true, reason: 'streaming' }, 'unavailable');
   assert.equal(label.label, 'Camera unavailable');
   assert.equal(label.tone, 'danger');
 });
 
-test('a running preview that has not painted yet reads as connecting', () => {
+test('the two states the hook actually starts in read as connecting, not as failure', () => {
+  // useNativeSdPreview.ts:31 initialises to { status: 'idle' }. A mapping that treats
+  // anything it does not recognise as failure paints every tile red on first frame.
+  for (const status of ['idle', 'connecting']) {
+    const label = previewStatusLabel({ active: true, reason: 'streaming' }, status);
+    assert.equal(label.label, 'Connecting', status);
+    assert.notEqual(label.tone, 'danger', status);
+  }
+});
+
+test('a running preview that has lost its frames reads as reconnecting', () => {
   const label = previewStatusLabel({ active: true, reason: 'streaming' }, 'stale');
   assert.equal(label.label, 'Reconnecting');
   assert.equal(label.tone, 'warning');
@@ -375,6 +452,14 @@ test('a healthy running preview reads as live', () => {
   const label = previewStatusLabel({ active: true, reason: 'streaming' }, 'live');
   assert.equal(label.label, 'Live');
   assert.equal(label.tone, 'healthy');
+});
+
+test('every member of the real status union has a label, so none can fall through', () => {
+  // The union is five members (useNativeSdPreview.ts:7), not three.
+  for (const status of ['idle', 'connecting', 'live', 'stale', 'unavailable']) {
+    const label = previewStatusLabel({ active: true, reason: 'streaming' }, status);
+    assert.ok(label.label.length > 0, status);
+  }
 });
 ```
 
@@ -388,21 +473,29 @@ test('a healthy running preview reads as live', () => {
 ```ts
 // apps/mobile/src/redesign-v2/live/previewPolicy.ts
 export type PreviewReason =
-  | 'streaming' | 'offscreen' | 'screen-inactive' | 'app-background' | 'not-permitted';
+  | 'streaming' | 'offscreen' | 'screen-inactive' | 'app-background' | 'not-permitted' | 'no-agent';
 
 export type PreviewDecision = { active: boolean; reason: PreviewReason };
 
-export type PreviewFeedStatus = 'live' | 'stale' | 'unavailable';
+// The complete status union of useNativeSdPreview (useNativeSdPreview.ts:7). It is five
+// members and it starts at 'idle' (:31) — treating an unrecognised member as failure
+// would paint every tile red before the first frame ever arrives.
+export type PreviewFeedStatus = 'idle' | 'connecting' | 'live' | 'stale' | 'unavailable';
 
-// A tile streams only while all four conditions hold. Anything else stops the socket,
+// A tile streams only while all five conditions hold. Anything else stops the socket,
 // which is what keeps unwatched cameras from costing bandwidth and server work.
 export function decidePreview(input: {
   visible: boolean;
   screenFocused: boolean;
   appActive: boolean;
   liveEnabled: boolean;
+  streamable: boolean;
 }): PreviewDecision {
   if (!input.liveEnabled) return { active: false, reason: 'not-permitted' };
+  // A camera with no agent id cannot be streamed by this client at all: the preview
+  // ticket call throws on a blank agent id and the playback pool cannot key a session.
+  // Attempting it anyway is how a client-side gap gets shown as a camera fault.
+  if (!input.streamable) return { active: false, reason: 'no-agent' };
   if (!input.appActive) return { active: false, reason: 'app-background' };
   if (!input.screenFocused) return { active: false, reason: 'screen-inactive' };
   if (!input.visible) return { active: false, reason: 'offscreen' };
@@ -413,12 +506,23 @@ export function previewStatusLabel(
   decision: PreviewDecision,
   feedStatus: PreviewFeedStatus,
 ): { label: string; tone: 'healthy' | 'warning' | 'danger' | 'neutral'; icon: string } {
+  // Not a pause we chose — this camera is missing the agent id the transport needs.
+  // Say that, rather than implying the user can fix it by scrolling back.
+  if (decision.reason === 'no-agent') {
+    return { label: 'Live view not available', tone: 'neutral', icon: 'videocam-off' };
+  }
   // A preview we chose to stop is paused. Calling it offline would blame the camera
   // for a decision the application made.
   if (!decision.active) {
     return { label: 'Live view paused', tone: 'neutral', icon: 'pause-circle-outline' };
   }
   if (feedStatus === 'live') return { label: 'Live', tone: 'healthy', icon: 'fiber-manual-record' };
+  // 'idle' and 'connecting' are the states the hook occupies before its first frame.
+  // They are progress, not failure, and are matched explicitly so that no future
+  // member of the union can silently fall through to the danger branch.
+  if (feedStatus === 'idle' || feedStatus === 'connecting') {
+    return { label: 'Connecting', tone: 'neutral', icon: 'hourglass-empty' };
+  }
   if (feedStatus === 'stale') return { label: 'Reconnecting', tone: 'warning', icon: 'sync' };
   return { label: 'Camera unavailable', tone: 'danger', icon: 'videocam-off' };
 }
@@ -427,7 +531,7 @@ export function previewStatusLabel(
 - [ ] **Step 4: Run test and verify it passes**
 
   Run: `cd apps/mobile && node --test src/redesign-v2/live/previewPolicy.contract.test.mjs`
-  Expected: PASS — seven tests.
+  Expected: PASS — nine tests.
 
 - [ ] **Step 5: Register the test and commit**
 
@@ -440,31 +544,54 @@ git commit -m "feat(mobile): stream live previews only while genuinely watched"
 
 ## Task 3: Live camera projection
 
+Turns the real `live/cameras` payload into something a tile can render. The payload carries no
+`name`, no boolean `online`, no `siteName`/`zoneName` and no `resourceId`, so every one of those is
+derived rather than read.
+
 **Files:**
 - Create: `apps/mobile/src/redesign-v2/live/liveProjection.ts`
 - Test: `apps/mobile/src/redesign-v2/live/liveProjection.contract.test.mjs`
 
 **Interfaces:**
-- Consumes: `readBoolean`, `readString` from `../state/records`.
+- Consumes: `readString` from `../state/records`; `readCameraOnline` from `../state/cameraHealth`
+  (`(row: unknown) => boolean | null`); `resolveCameraName`, `resolveLocation` and the `NameMaps`
+  type from `../state/nameResolution`
+  (`(maps: NameMaps, cameraId: string | null) => string | null` and
+  `(maps: NameMaps, row: unknown) => string`).
 - Produces:
 
 ```ts
 export type LiveCamera = {
-  id: string;
-  cameraId: string;
-  resourceId: string | null;
-  agentId: string | null;
-  name: string;
-  location: string;
-  online: boolean | null;
+  id: string;              // the row's own id; also what the playback pool takes as resourceId
+  cameraId: string;        // the transport camera id
+  resourceId: string;      // row.resourceId when present, otherwise row.id — never cameraId
+  agentId: string | null;  // null means this client cannot stream the camera at all
+  streamable: boolean;     // agentId is present, so a socket and a peer can actually be opened
+  name: string;            // resolved human name, or a generic label — never an identifier
+  location: string;        // resolved chain, '' when nothing resolves
+  zone: string | null;     // resolved zone name only, used for grouping
+  online: boolean | null;  // from the string status; null means unknown, not offline
+  lastSeenAt: string | null;
 };
 
 export type LiveGroup = { key: string; title: string; cameras: LiveCamera[] };
 
-export function projectLiveCameras(rows: unknown[]): LiveCamera[];
+export function projectLiveCameras(rows: unknown[], maps: NameMaps): LiveCamera[];
 export function groupLiveCameras(cameras: readonly LiveCamera[]): LiveGroup[];
 export function filterLiveCameras(cameras: readonly LiveCamera[], search: string): LiveCamera[];
 ```
+
+**Why a camera is never dropped for having no name.** Rows carry no `name` field
+(`veyvizPorts.contract.test.mjs:187-198`), and `buildNameMaps` deliberately indexes nothing for a
+camera whose `getCameras` row also lacks one. Dropping unnamed rows would empty the Live tab on any
+tenant whose cameras are unnamed. The spec forbids rendering an identifier as a label, so the
+fallback is the generic string `'Unnamed camera'`, disambiguated by the location line beneath it.
+The only reason to drop a row is a missing `cameraId`, which makes the row unaddressable.
+
+**`resourceId` is derived, not read.** The payload has no `resourceId`
+(ground truth §3: `live/sessions` carries none either). v1's production reader passes the row's `id`
+to the pool as `resourceId` (`NativeApp.tsx:633`), so v2 does the same. Falling back to `cameraId`
+would send a camera id where the gateway expects a resource id.
 
 - [ ] **Step 1: Write failing test**
 
@@ -476,56 +603,153 @@ import test from 'node:test';
 import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
 
 const m = loadServiceModule('../redesign-v2/live/liveProjection.ts');
+const { buildNameMaps } = loadServiceModule('../redesign-v2/state/nameResolution.ts');
 
-test('a camera without a name is dropped rather than shown as an identifier', () => {
-  assert.deepEqual(m.projectLiveCameras([{ cameraId: 'cam-uuid-1' }]), []);
+// The exact row the repo's own mock server returns for GET /api/mobile/v1/live/cameras
+// (veyvizPorts.contract.test.mjs:187-198). No name, no boolean online, no siteName,
+// no zoneName, no resourceId. Every fixture below starts from this shape.
+const LIVE_ROW = {
+  id: 'camera-1',
+  cameraId: 'cam-01',
+  agentId: 'agent-1',
+  siteId: 'site-1',
+  status: 'online',
+};
+
+// getCameras rows (veyvizPorts.contract.test.mjs:175-178) and listSites rows.
+const maps = buildNameMaps({
+  cameras: [{ id: 'camera-1', cameraId: 'cam-01', siteId: 'site-1', name: 'Main Gate' }],
+  sites: [{ id: 'site-1', name: 'HQ' }],
+  zones: [{ id: 'zone-1', name: 'Entrance' }],
 });
 
-test('a camera without a camera identifier cannot be streamed and is dropped', () => {
-  assert.deepEqual(m.projectLiveCameras([{ name: 'Main Gate' }]), []);
+const noNames = buildNameMaps({ cameras: [], sites: [], zones: [] });
+
+test('the real live-cameras row survives projection', () => {
+  // This is the regression that emptied the Live tab: requiring a name on a row that
+  // has never carried one dropped every camera and the grid always read "No cameras here".
+  const cameras = m.projectLiveCameras([LIVE_ROW], maps);
+  assert.equal(cameras.length, 1);
+  assert.equal(cameras[0].cameraId, 'cam-01');
+  assert.equal(cameras[0].agentId, 'agent-1');
+  assert.equal(cameras[0].streamable, true);
 });
 
-test('a usable camera carries what the preview socket needs', () => {
-  const [camera] = m.projectLiveCameras([{
-    id: 'row-1', cameraId: 'cam-1', resourceId: 'res-1', agentId: 'agent-1',
-    name: 'Main Gate', siteName: 'Warehouse', zoneName: 'Entrance', online: true,
-  }]);
-  assert.equal(camera.cameraId, 'cam-1');
-  assert.equal(camera.agentId, 'agent-1');
-  assert.equal(camera.resourceId, 'res-1');
-  assert.equal(camera.location, 'Warehouse · Entrance');
-  assert.equal(camera.online, true);
+test('the name is resolved from the camera list, never taken off the live row', () => {
+  const [camera] = m.projectLiveCameras([LIVE_ROW], maps);
+  assert.equal(camera.name, 'Main Gate');
 });
 
-test('unknown online state stays unknown and is not assumed offline', () => {
-  const [camera] = m.projectLiveCameras([{ cameraId: 'c1', name: 'Rear Door' }]);
-  assert.equal(camera.online, null);
+test('an unresolvable name becomes a generic label, never an identifier', () => {
+  const [camera] = m.projectLiveCameras([LIVE_ROW], noNames);
+  assert.equal(camera.name, 'Unnamed camera');
+  for (const id of ['camera-1', 'cam-01', 'agent-1', 'site-1']) {
+    assert.equal(camera.name.includes(id), false, id);
+  }
 });
 
-test('cameras group under their human zone, not an identifier', () => {
+test('health comes from the string status, and unknown is not offline', () => {
+  assert.equal(m.projectLiveCameras([LIVE_ROW], maps)[0].online, true);
+  assert.equal(m.projectLiveCameras([{ ...LIVE_ROW, status: 'offline' }], maps)[0].online, false);
+  assert.equal(m.projectLiveCameras([{ ...LIVE_ROW, status: 'degraded' }], maps)[0].online, null);
+  // The field this projection used to read does not exist on the payload.
+  const { status, ...withoutStatus } = LIVE_ROW;
+  assert.equal(m.projectLiveCameras([{ ...withoutStatus, online: true }], maps)[0].online, null);
+});
+
+test('the location chain is resolved from ids and omits what it cannot name', () => {
+  assert.equal(m.projectLiveCameras([LIVE_ROW], maps)[0].location, 'HQ');
+  assert.equal(
+    m.projectLiveCameras([{ ...LIVE_ROW, zoneId: 'zone-1' }], maps)[0].location,
+    'HQ · Entrance',
+  );
+  assert.equal(m.projectLiveCameras([LIVE_ROW], noNames)[0].location, '');
+});
+
+test('no identifier ever reaches a rendered field', () => {
+  const [camera] = m.projectLiveCameras([{ ...LIVE_ROW, zoneId: 'zone-nope' }], noNames);
+  for (const field of [camera.name, camera.location, camera.zone ?? '']) {
+    for (const id of ['camera-1', 'cam-01', 'agent-1', 'site-1', 'zone-nope']) {
+      assert.equal(field.includes(id), false, `${field} / ${id}`);
+    }
+  }
+});
+
+test('resourceId comes from the row id, because the payload has none', () => {
+  // NativeApp.tsx:633 passes camera.id to the pool as resourceId. Falling back to
+  // cameraId would send a camera id where the gateway expects a resource id.
+  assert.equal(m.projectLiveCameras([LIVE_ROW], maps)[0].resourceId, 'camera-1');
+  assert.equal(
+    m.projectLiveCameras([{ ...LIVE_ROW, resourceId: 'res-1' }], maps)[0].resourceId,
+    'res-1',
+  );
+});
+
+test('a camera with no agent id is kept but marked unstreamable', () => {
+  // gridKey returns undefined without an agentId (nativeLiveGridPlaybackPool.ts:154-160)
+  // and requestSdPreviewTicket throws on a blank one. The camera still belongs in the
+  // list; it simply cannot be played, and the tile must say so rather than fail silently.
+  const { agentId, ...withoutAgent } = LIVE_ROW;
+  const [camera] = m.projectLiveCameras([withoutAgent], maps);
+  assert.equal(camera.agentId, null);
+  assert.equal(camera.streamable, false);
+});
+
+test('a camera without a camera identifier is unaddressable and is dropped', () => {
+  const { cameraId, ...withoutCameraId } = LIVE_ROW;
+  assert.deepEqual(m.projectLiveCameras([{ ...withoutCameraId, id: undefined }], maps), []);
+});
+
+test('last seen is read with the hedges v1 uses in production', () => {
+  // NativeApp.tsx:4700
+  assert.equal(
+    m.projectLiveCameras([{ ...LIVE_ROW, lastSeenAt: '2026-07-26T10:00:00Z' }], maps)[0].lastSeenAt,
+    '2026-07-26T10:00:00Z',
+  );
+  assert.equal(
+    m.projectLiveCameras([{ ...LIVE_ROW, lastHeartbeatAt: '2026-07-26T09:00:00Z' }], maps)[0]
+      .lastSeenAt,
+    '2026-07-26T09:00:00Z',
+  );
+  assert.equal(m.projectLiveCameras([LIVE_ROW], maps)[0].lastSeenAt, null);
+});
+
+test('cameras group under their resolved zone, not an identifier', () => {
+  const zoned = buildNameMaps({
+    cameras: [
+      { cameraId: 'cam-01', name: 'Main Gate' },
+      { cameraId: 'cam-02', name: 'Bay 1' },
+      { cameraId: 'cam-03', name: 'Bay 2' },
+    ],
+    sites: [{ id: 'site-1', name: 'HQ' }],
+    zones: [{ id: 'zone-1', name: 'Entrance' }, { id: 'zone-2', name: 'Loading' }],
+  });
   const groups = m.groupLiveCameras(m.projectLiveCameras([
-    { cameraId: 'c1', name: 'Main Gate', siteName: 'Warehouse', zoneName: 'Entrance' },
-    { cameraId: 'c2', name: 'Bay 1', siteName: 'Warehouse', zoneName: 'Loading' },
-    { cameraId: 'c3', name: 'Bay 2', siteName: 'Warehouse', zoneName: 'Loading' },
-  ]));
+    { ...LIVE_ROW, cameraId: 'cam-01', zoneId: 'zone-1' },
+    { ...LIVE_ROW, id: 'camera-2', cameraId: 'cam-02', zoneId: 'zone-2' },
+    { ...LIVE_ROW, id: 'camera-3', cameraId: 'cam-03', zoneId: 'zone-2' },
+  ], zoned));
   assert.deepEqual(groups.map((g) => g.title), ['Entrance', 'Loading']);
   assert.equal(groups[1].cameras.length, 2);
 });
 
-test('cameras with no zone fall into a named catch-all, never a blank heading', () => {
-  const groups = m.groupLiveCameras(m.projectLiveCameras([
-    { cameraId: 'c1', name: 'Main Gate', siteName: 'Warehouse' },
-  ]));
+test('cameras with no resolvable zone fall into a named catch-all, never a blank heading', () => {
+  const groups = m.groupLiveCameras(m.projectLiveCameras([LIVE_ROW], maps));
   assert.equal(groups[0].title, 'Other cameras');
 });
 
 test('search matches camera name and location, case-insensitively', () => {
+  const searchable = buildNameMaps({
+    cameras: [{ cameraId: 'cam-01', name: 'Main Gate' }, { cameraId: 'cam-02', name: 'Bay 1' }],
+    sites: [{ id: 'site-1', name: 'HQ' }, { id: 'site-2', name: 'Showroom' }],
+    zones: [],
+  });
   const cameras = m.projectLiveCameras([
-    { cameraId: 'c1', name: 'Main Gate', siteName: 'Warehouse' },
-    { cameraId: 'c2', name: 'Bay 1', siteName: 'Showroom' },
-  ]);
-  assert.deepEqual(m.filterLiveCameras(cameras, 'main').map((c) => c.cameraId), ['c1']);
-  assert.deepEqual(m.filterLiveCameras(cameras, 'SHOWROOM').map((c) => c.cameraId), ['c2']);
+    { ...LIVE_ROW, cameraId: 'cam-01' },
+    { ...LIVE_ROW, id: 'camera-2', cameraId: 'cam-02', siteId: 'site-2' },
+  ], searchable);
+  assert.deepEqual(m.filterLiveCameras(cameras, 'main').map((c) => c.cameraId), ['cam-01']);
+  assert.deepEqual(m.filterLiveCameras(cameras, 'SHOWROOM').map((c) => c.cameraId), ['cam-02']);
   assert.equal(m.filterLiveCameras(cameras, '').length, 2);
 });
 ```
@@ -539,44 +763,67 @@ test('search matches camera name and location, case-insensitively', () => {
 
 ```ts
 // apps/mobile/src/redesign-v2/live/liveProjection.ts
-import { readBoolean, readString } from '../state/records';
+import { readCameraOnline } from '../state/cameraHealth';
+import { resolveCameraName, resolveLocation, type NameMaps } from '../state/nameResolution';
+import { readString } from '../state/records';
 
 export type LiveCamera = {
   id: string;
   cameraId: string;
-  resourceId: string | null;
+  resourceId: string;
   agentId: string | null;
+  streamable: boolean;
   name: string;
   location: string;
-  online: boolean | null;
   zone: string | null;
+  online: boolean | null;
+  lastSeenAt: string | null;
 };
 
 export type LiveGroup = { key: string; title: string; cameras: LiveCamera[] };
 
 const UNGROUPED = 'Other cameras';
 
-export function projectLiveCameras(rows: unknown[]): LiveCamera[] {
+// The row carries no name (veyvizPorts.contract.test.mjs:187-198) and the spec forbids
+// rendering an identifier as a label. When nothing resolves, a generic label plus the
+// location line is the only honest option left.
+const UNNAMED = 'Unnamed camera';
+
+export function projectLiveCameras(rows: unknown[], maps: NameMaps): LiveCamera[] {
   const cameras: LiveCamera[] = [];
   for (const row of rows) {
-    const cameraId = readString(row, 'cameraId', 'camera_id', 'id');
-    const name = readString(row, 'name', 'label');
-    // Without a name we could only show an identifier; without a cameraId we could not
-    // stream it. Either way the tile would be useless, so it is omitted.
-    if (!cameraId || !name) continue;
+    const cameraId = readString(row, 'cameraId', 'camera_id');
+    const id = readString(row, 'id');
+    const addressable = cameraId ?? id;
+    // A row with no identifier at all cannot be addressed, streamed or keyed. That is
+    // the only reason to drop one — a missing name never is.
+    if (!addressable) continue;
 
-    const site = readString(row, 'siteName', 'site');
-    const zone = readString(row, 'zoneName', 'zone');
+    const agentId = readString(row, 'agentId', 'agent');
+    // Resolve against both identifier forms, because getCameras rows are indexed by
+    // cameraId and by id and either may be the one that carries the name.
+    const name =
+      resolveCameraName(maps, cameraId) ?? resolveCameraName(maps, id) ?? UNNAMED;
+    const zone =
+      readString(row, 'zoneName') ??
+      maps.zone.get(readString(row, 'zoneId') ?? '') ??
+      null;
 
     cameras.push({
-      id: readString(row, 'id') ?? cameraId,
-      cameraId,
-      resourceId: readString(row, 'resourceId'),
-      agentId: readString(row, 'agentId'),
+      id: id ?? addressable,
+      cameraId: addressable,
+      // The payload has no resourceId. v1 passes the row's id (NativeApp.tsx:633);
+      // cameraId is a different identifier and the gateway rejects it here.
+      resourceId: readString(row, 'resourceId') ?? id ?? addressable,
+      agentId,
+      // No agent id means no preview socket and no WHEP peer — requestSdPreviewTicket
+      // throws on a blank agent id and gridKey returns undefined without one.
+      streamable: Boolean(agentId),
       name,
-      location: [site, zone].filter(Boolean).join(' · '),
-      online: readBoolean(row, 'online'),
+      location: resolveLocation(maps, row),
       zone,
+      online: readCameraOnline(row),
+      lastSeenAt: readString(row, 'lastSeenAt', 'lastHeartbeatAt', 'updatedAt'),
     });
   }
   return cameras;
@@ -615,13 +862,17 @@ export function filterLiveCameras(
 - [ ] **Step 4: Run test and verify it passes**
 
   Run: `cd apps/mobile && node --test src/redesign-v2/live/liveProjection.contract.test.mjs`
-  Expected: PASS — seven tests.
+  Expected: PASS — thirteen tests.
+
+  The test loads the real `nameResolution.ts` rather than a fake `NameMaps`, so the pair is
+  exercised as it composes at runtime. A hand-written map would only prove the projection agrees
+  with itself.
 
 - [ ] **Step 5: Register the test and commit**
 
 ```bash
 git add apps/mobile/src/redesign-v2/live/ apps/mobile/package.json
-git commit -m "feat(mobile): project and group live cameras by human location"
+git commit -m "feat(mobile): project live cameras from the real payload shape"
 ```
 
 ---
@@ -636,12 +887,26 @@ The tile. Streams the MJPEG substream only when the policy says it may.
 - Test: `apps/mobile/tests/render/v2/camera-preview-card.render.test.tsx`
 
 **Interfaces:**
-- Consumes: `useNativeSdPreview`, `decidePreview`, `previewStatusLabel`, `StatusPill`, `useTheme`,
-  `LiveCamera`.
+- Consumes: `useNativeSdPreview`
+  (`({ active, agentId?, apiBaseUrl?, cameraId, requestTicket? }) => { imageUri?: string; status: 'idle' | 'connecting' | 'live' | 'stale' | 'unavailable'; lastFrameAt?: number }`),
+  `decidePreview`, `previewStatusLabel`, `StatusPill`, `useTheme`, `LiveCamera`.
 - Produces:
   - `CameraPreviewCard({ camera, visible, screenFocused, appActive, liveEnabled, requestTicket, apiBaseUrl, onPress })`
-    where `onPress: (camera: LiveCamera, lastFrameUri: string | undefined) => void` — the tile hands
+    where `requestTicket: (camera: LiveCamera) => Promise<MobileApiResult<MobileSdPreviewTicket>>`
+    and `onPress: (camera: LiveCamera, lastFrameUri: string | undefined) => void` — the tile hands
     its most recent frame to the caller so fullscreen can use it as an instant poster.
+
+**The one thing this component must get right.** `useNativeSdPreview.ts:164` lists
+`input.requestTicket` in its effect dependency array. The obvious spelling —
+`requestTicket={() => requestTicket(camera)}` — creates a new function on every render, so the
+effect reruns, closes the socket, POSTs a new preview ticket, calls `setState`, re-renders, and does
+it again. Six tiles produce a sustained ticket-request storm from every device running the app, and
+no test that mocks the hook away can see it.
+
+The fix belongs here rather than in every caller: the tile holds the latest props in a ref and hands
+the hook a `useCallback` keyed only on `camera.cameraId` and `camera.agentId`. That keeps the
+identity stable regardless of what the parent passes, so an inline arrow from `LiveGridScreen` or
+`LiveNavigator` can no longer reintroduce the loop.
 
 - [ ] **Step 1: Write failing render test**
 
@@ -659,9 +924,21 @@ jest.mock('../../../src/native/hooks/useNativeSdPreview', () => ({
 
 const { useNativeSdPreview } = require('../../../src/native/hooks/useNativeSdPreview');
 
+// A projected row, built from the real payload
+// (veyvizPorts.contract.test.mjs:187-198) run through projectLiveCameras: the row
+// carried no name, no boolean online, no siteName and no resourceId, so the name and
+// location are resolved values and resourceId is the row id.
 const camera = {
-  id: 'c1', cameraId: 'c1', resourceId: 'r1', agentId: 'a1',
-  name: 'Main Gate', location: 'Warehouse · Entrance', online: true, zone: 'Entrance',
+  id: 'camera-1',
+  cameraId: 'cam-01',
+  resourceId: 'camera-1',
+  agentId: 'agent-1',
+  streamable: true,
+  name: 'Main Gate',
+  location: 'HQ · Entrance',
+  zone: 'Entrance',
+  online: true,
+  lastSeenAt: null,
 };
 
 const props = {
@@ -687,13 +964,73 @@ describe('CameraPreviewCard', () => {
   it('names the camera and its human location, never an identifier', () => {
     const view = wrap(<CameraPreviewCard {...props} />);
     expect(view.getByText('Main Gate')).toBeTruthy();
-    expect(view.getByText('Warehouse · Entrance')).toBeTruthy();
-    expect(view.queryByText('c1')).toBeNull();
+    expect(view.getByText('HQ · Entrance')).toBeTruthy();
+    for (const id of ['camera-1', 'cam-01', 'agent-1']) {
+      expect(view.queryByText(id)).toBeNull();
+    }
   });
 
   it('streams while watched', () => {
     wrap(<CameraPreviewCard {...props} />);
     expect(useNativeSdPreview).toHaveBeenCalledWith(expect.objectContaining({ active: true }));
+  });
+
+  it('hands the hook the same requestTicket function on every render', () => {
+    // useNativeSdPreview.ts:164 has requestTicket in its effect deps. A fresh identity
+    // per render means: effect reruns, socket closes, a new preview ticket is POSTed,
+    // setState, re-render, forever. This assertion is the only thing standing between
+    // the design and a ticket-request storm from every device on the tenant.
+    const view = wrap(<CameraPreviewCard {...props} />);
+    const first = useNativeSdPreview.mock.calls.at(-1)[0].requestTicket;
+
+    view.rerender(
+      <ThemeProvider scheme="dark">
+        {/* A parent re-rendering with a brand new inline callback must not matter. */}
+        <CameraPreviewCard {...props} requestTicket={jest.fn()} onPress={jest.fn()} />
+      </ThemeProvider>,
+    );
+    const second = useNativeSdPreview.mock.calls.at(-1)[0].requestTicket;
+
+    expect(useNativeSdPreview.mock.calls.length).toBeGreaterThan(1);
+    expect(second).toBe(first);
+  });
+
+  it('calls through to the latest requestTicket prop despite the stable identity', () => {
+    const view = wrap(<CameraPreviewCard {...props} />);
+    const held = useNativeSdPreview.mock.calls.at(-1)[0].requestTicket;
+
+    const latest = jest.fn().mockResolvedValue({ ok: true, data: {}, meta: {} });
+    view.rerender(
+      <ThemeProvider scheme="dark">
+        <CameraPreviewCard {...props} requestTicket={latest} />
+      </ThemeProvider>,
+    );
+
+    void held();
+    expect(latest).toHaveBeenCalledWith(camera);
+  });
+
+  it('reads as connecting, not as failure, before the first frame arrives', () => {
+    // The hook's initial state is { status: 'idle' } (useNativeSdPreview.ts:31).
+    useNativeSdPreview.mockReturnValue({ status: 'idle' });
+    const idle = wrap(<CameraPreviewCard {...props} />);
+    expect(idle.getByText('Connecting')).toBeTruthy();
+    expect(idle.queryByText('Camera unavailable')).toBeNull();
+
+    useNativeSdPreview.mockReturnValue({ status: 'connecting' });
+    const connecting = wrap(<CameraPreviewCard {...props} />);
+    expect(connecting.getByText('Connecting')).toBeTruthy();
+    expect(connecting.queryByText('Camera unavailable')).toBeNull();
+  });
+
+  it('never opens a socket for a camera with no agent id, and says why', () => {
+    const view = wrap(
+      <CameraPreviewCard {...props} camera={{ ...camera, agentId: null, streamable: false }} />,
+    );
+    expect(useNativeSdPreview).toHaveBeenCalledWith(expect.objectContaining({ active: false }));
+    expect(view.getByText('Live view not available')).toBeTruthy();
+    expect(view.queryByText('Camera unavailable')).toBeNull();
+    expect(view.queryByText('Live view paused')).toBeNull();
   });
 
   it('stops streaming when scrolled offscreen and says paused, not offline', () => {
@@ -745,7 +1082,7 @@ describe('CameraPreviewCard', () => {
 
 ```tsx
 // apps/mobile/src/redesign-v2/live/components/CameraPreviewCard.tsx
-import React from 'react';
+import React, { useCallback, useRef } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
@@ -770,15 +1107,39 @@ export function CameraPreviewCard({
   onPress: (camera: LiveCamera, lastFrameUri: string | undefined) => void;
 }) {
   const theme = useTheme();
-  const decision = decidePreview({ visible, screenFocused, appActive, liveEnabled });
+  const decision = decidePreview({
+    visible,
+    screenFocused,
+    appActive,
+    liveEnabled,
+    streamable: camera.streamable,
+  });
 
-  // The socket opens and closes with `active`. An unwatched tile costs nothing.
+  // useNativeSdPreview.ts:164 has requestTicket in its effect deps, so its identity has
+  // to survive re-renders or the effect tears the socket down and requests a fresh
+  // preview ticket on every single one. The latest props live in a ref so the callback
+  // can stay pinned to the camera identity while still calling through to the current
+  // prop — that way a caller passing an inline arrow cannot reintroduce the loop.
+  const latest = useRef({ camera, requestTicket });
+  latest.current = { camera, requestTicket };
+
+  const requestPreviewTicket = useCallback(
+    () => latest.current.requestTicket(latest.current.camera),
+    // Deliberately keyed on the camera identity alone. Adding `requestTicket` here
+    // would restore exactly the defect the ref exists to prevent.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [camera.cameraId, camera.agentId],
+  );
+
+  // The socket opens and closes with `active`. An unwatched tile costs nothing, and a
+  // camera with no agent id is never active, so the hook never reaches the ticket call
+  // that would throw on a blank agent id.
   const preview = useNativeSdPreview({
     active: decision.active,
     agentId: camera.agentId ?? undefined,
     apiBaseUrl,
     cameraId: camera.cameraId,
-    requestTicket: () => requestTicket(camera),
+    requestTicket: requestPreviewTicket,
   });
 
   const status = previewStatusLabel(decision, preview.status);
@@ -815,11 +1176,8 @@ export function CameraPreviewCard({
             accessibilityLabel={`No picture available from ${camera.name}`}
             style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
           >
-            <MaterialIcons
-              name={(decision.active ? 'hourglass-empty' : 'pause-circle-outline') as never}
-              size={28}
-              color={theme.color.text3}
-            />
+            {/* The icon the status pill already chose, so the tile never contradicts itself. */}
+            <MaterialIcons name={status.icon as never} size={28} color={theme.color.text3} />
           </View>
         )}
 
@@ -862,7 +1220,7 @@ export { CameraPreviewCard } from './CameraPreviewCard';
 - [ ] **Step 4: Run test and verify it passes**
 
   Run: `cd apps/mobile && pnpm run test:render -- tests/render/v2/camera-preview-card.render.test.tsx`
-  Expected: PASS — eight tests.
+  Expected: PASS — twelve tests.
 
 - [ ] **Step 5: Commit**
 
@@ -880,13 +1238,32 @@ git commit -m "feat(mobile): add v2 camera preview tile streaming only while wat
 - Test: `apps/mobile/tests/render/v2/live-grid.render.test.tsx`
 
 **Interfaces:**
-- Consumes: `AppShell`, `TextField`, `ResourceBoundary`, `SectionHeader`, `CameraPreviewCard`,
-  `groupLiveCameras`, `filterLiveCameras`, `useCapability`.
+- Consumes: `AppShell`, `TextField`, `ResourceBoundary`, `SectionHeader`, `EmptyState`,
+  `CameraPreviewCard`, `groupLiveCameras`, `filterLiveCameras`, `useCapability`, `useTheme`.
 - Produces:
-  - `LiveGridScreen({ state, sites, apiBaseUrl, requestTicket, onOpenCamera, onOpenAccount, onRetry, screenFocused, appActive })`
-    where `state: ResourceState<LiveCamera[]>`.
+  - `LiveGridScreen({ state, apiBaseUrl, requestTicket, onOpenCamera, onOpenAccount, onRetry, screenFocused, appActive })`
+    where `state: ResourceState<LiveCamera[]>` and
+    `requestTicket: (camera: LiveCamera) => Promise<MobileApiResult<MobileSdPreviewTicket>>`.
+
+  There is no `sites` prop. `AppShell` reads the site list from `useServices()`, so passing
+  `sites={[]}` here would render an empty site switcher over a workspace that has sites.
 
   Column count is derived from width: 2 below 600dp, 3 at or above.
+
+**The list is a `FlatList` from the outset.** Rendering every tile inside a `ScrollView` with
+`visible` hard-coded `true` would open one WebSocket per camera in the tenant — 200 cameras, 200
+sockets — for however long it takes a later task to swap the container. That intermediate state is
+not shippable, so the viewport-driven version is the only version.
+
+The list items are rows, not cameras: a zone heading is one item, and each run of up to `columns`
+cameras is another. Viewability therefore resolves at the granularity of a single row of tiles,
+which is what genuine viewport membership means here, and section headings come along without a
+second list.
+
+**Tile width is computed from the gap.** Two `width: '50%'` tiles plus the row's `gap` exceed 100%
+and wrap to one tile per row. Subtract the gaps and the screen padding first. Every spacing value
+used comes from the declared scale (`spacing.xxs: 4, xs: 8, sm: 12, md: 16, …`); expressions like
+`theme.spacing.xxs / 2` produce a 2dp value that is on no scale at all.
 
 - [ ] **Step 1: Write failing render test**
 
@@ -904,19 +1281,23 @@ jest.mock('../../../src/native/hooks/useNativeSdPreview', () => ({
   useNativeSdPreview: jest.fn(() => ({ status: 'live', imageUri: 'data:image/jpeg;base64,AAA' })),
 }));
 
+// Projected rows. The upstream payload rows were
+// { id, cameraId, agentId, siteId, status } (veyvizPorts.contract.test.mjs:187-198):
+// no name, no boolean online, no siteName, no zoneName, no resourceId.
 const cameras = [
   {
-    id: 'c1', cameraId: 'c1', resourceId: 'r1', agentId: 'a1',
-    name: 'Main Gate', location: 'Warehouse · Entrance', online: true, zone: 'Entrance',
+    id: 'camera-1', cameraId: 'cam-01', resourceId: 'camera-1', agentId: 'agent-1',
+    streamable: true, name: 'Main Gate', location: 'HQ · Entrance', zone: 'Entrance',
+    online: true, lastSeenAt: null,
   },
   {
-    id: 'c2', cameraId: 'c2', resourceId: 'r2', agentId: 'a2',
-    name: 'Bay 1', location: 'Warehouse · Loading', online: false, zone: 'Loading',
+    id: 'camera-2', cameraId: 'cam-02', resourceId: 'camera-2', agentId: 'agent-1',
+    streamable: true, name: 'Bay 1', location: 'HQ · Loading', zone: 'Loading',
+    online: false, lastSeenAt: null,
   },
 ];
 
 const props = {
-  sites: [],
   apiBaseUrl: 'https://app.veyviz.com/api',
   requestTicket: jest.fn(),
   onOpenCamera: jest.fn(),
@@ -924,6 +1305,14 @@ const props = {
   onRetry: jest.fn(),
   screenFocused: true,
   appActive: true,
+};
+
+const showAll = (view: ReturnType<typeof wrap>) => {
+  // FlatList does not run a layout pass under jest, so viewability never fires on its
+  // own. Announce every row as viewable, the way the platform does after first layout.
+  const list = view.UNSAFE_getByType(require('react-native').FlatList);
+  const rows = list.props.data.filter((row: { kind: string }) => row.kind === 'cameras');
+  list.props.onViewableItemsChanged({ viewableItems: rows.map((item: unknown) => ({ item })) });
 };
 
 const wrap = (node: React.ReactElement, granted: string[] = ['live']) =>
@@ -979,6 +1368,56 @@ describe('LiveGridScreen', () => {
     expect(view.getByText('Live view is not available here')).toBeTruthy();
     expect(view.queryByText('Main Gate')).toBeNull();
   });
+
+  it('streams nothing until the platform reports what is actually on screen', () => {
+    // Every tile mounted and streaming is the failure mode this list exists to avoid:
+    // a 200-camera tenant would otherwise open 200 WebSockets on entering the tab.
+    const { useNativeSdPreview } = require('../../../src/native/hooks/useNativeSdPreview');
+    useNativeSdPreview.mockClear();
+    wrap(
+      <LiveGridScreen
+        {...props}
+        state={{ status: 'ready', data: cameras, error: null, truncated: null }}
+      />,
+    );
+    for (const call of useNativeSdPreview.mock.calls) {
+      expect(call[0].active).toBe(false);
+    }
+  });
+
+  it('pauses a tile once it scrolls out of the viewport', () => {
+    const view = wrap(
+      <LiveGridScreen
+        {...props}
+        state={{ status: 'ready', data: cameras, error: null, truncated: null }}
+      />,
+    );
+    showAll(view);
+    expect(view.queryByText('Live view paused')).toBeNull();
+
+    // Report only the first row of tiles as viewable; the rest must stop.
+    const list = view.UNSAFE_getByType(require('react-native').FlatList);
+    const firstCameraRow = list.props.data.find((row: { kind: string }) => row.kind === 'cameras');
+    list.props.onViewableItemsChanged({ viewableItems: [{ item: firstCameraRow }] });
+
+    expect(view.getAllByText('Live view paused')).toHaveLength(1);
+    // A tile we stopped on purpose is paused, never offline.
+    expect(view.queryByText('Camera unavailable')).toBeNull();
+  });
+
+  it('lays tiles out at a width that leaves room for the gap between them', () => {
+    // Two 50%-wide tiles plus the row gap overflow the row and wrap to one per row.
+    const view = wrap(
+      <LiveGridScreen
+        {...props}
+        state={{ status: 'ready', data: cameras, error: null, truncated: null }}
+      />,
+    );
+    const { width } = require('react-native').Dimensions.get('window');
+    const tile = view.getAllByTestId(/^live-tile-/)[0];
+    // Two tiles, one 8dp gap, inside 16dp of screen padding on each side.
+    expect(tile.props.style.width * 2 + 8).toBeLessThanOrEqual(width - 32);
+  });
 });
 ```
 
@@ -991,8 +1430,8 @@ describe('LiveGridScreen', () => {
 
 ```tsx
 // apps/mobile/src/redesign-v2/live/LiveGridScreen.tsx
-import React, { useMemo, useState } from 'react';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import React, { useMemo, useRef, useState } from 'react';
+import { FlatList, View, useWindowDimensions } from 'react-native';
 
 import type { MobileApiResult } from '../../services/mobileApiClient';
 import type { MobileSdPreviewTicket } from '../../services/veyvizPorts';
@@ -1007,12 +1446,30 @@ import { filterLiveCameras, groupLiveCameras, type LiveCamera } from './liveProj
 
 const TABLET_BREAKPOINT = 600;
 
+// One list item is either a zone heading or a single row of up to `columns` tiles.
+// Rows rather than cameras, so viewability is reported at the granularity the user
+// actually scrolls, and the zone headings ride along in the same list.
+type GridRow =
+  | { kind: 'heading'; key: string; title: string }
+  | { kind: 'cameras'; key: string; cameras: LiveCamera[] };
+
+function toRows(groups: ReturnType<typeof groupLiveCameras>, columns: number): GridRow[] {
+  const rows: GridRow[] = [];
+  for (const group of groups) {
+    rows.push({ kind: 'heading', key: `heading:${group.key}`, title: group.title });
+    for (let index = 0; index < group.cameras.length; index += columns) {
+      const cameras = group.cameras.slice(index, index + columns);
+      rows.push({ kind: 'cameras', key: `row:${group.key}:${index}`, cameras });
+    }
+  }
+  return rows;
+}
+
 export function LiveGridScreen({
-  state, sites, apiBaseUrl, requestTicket, onOpenCamera, onOpenAccount, onRetry,
+  state, apiBaseUrl, requestTicket, onOpenCamera, onOpenAccount, onRetry,
   screenFocused, appActive,
 }: {
   state: ResourceState<LiveCamera[]>;
-  sites: Array<{ id: string; name: string }>;
   apiBaseUrl: string;
   requestTicket: (camera: LiveCamera) => Promise<MobileApiResult<MobileSdPreviewTicket>>;
   onOpenCamera: (camera: LiveCamera, lastFrameUri: string | undefined) => void;
@@ -1025,16 +1482,39 @@ export function LiveGridScreen({
   const { width } = useWindowDimensions();
   const liveEnabled = useCapability('live');
   const [search, setSearch] = useState('');
+  const [visibleIds, setVisibleIds] = useState<ReadonlySet<string>>(new Set());
   const columns = width >= TABLET_BREAKPOINT ? 3 : 2;
 
-  const groups = useMemo(
-    () => groupLiveCameras(filterLiveCameras(state.data ?? [], search)),
-    [state.data, search],
+  // Screen padding and the gap between tiles are subtracted before the division.
+  // `width: '50%'` on two tiles plus a gap overflows the row and wraps to one per row.
+  // Both values are declared scale steps; nothing here divides a token.
+  const screenPadding = theme.spacing.md;
+  const gap = theme.spacing.xs;
+  const tileWidth = (width - screenPadding * 2 - gap * (columns - 1)) / columns;
+
+  const rows = useMemo(
+    () => toRows(groupLiveCameras(filterLiveCameras(state.data ?? [], search)), columns),
+    [state.data, search, columns],
   );
+
+  // React Native warns and can throw if either identity changes between renders, so
+  // both are pinned for the lifetime of the screen.
+  const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 40 }).current;
+  const onViewableItemsChanged = useRef(
+    ({ viewableItems }: { viewableItems: Array<{ item: GridRow }> }) => {
+      const ids = new Set<string>();
+      for (const entry of viewableItems) {
+        if (entry.item?.kind === 'cameras') {
+          for (const camera of entry.item.cameras) ids.add(camera.id);
+        }
+      }
+      setVisibleIds(ids);
+    },
+  ).current;
 
   if (!liveEnabled) {
     return (
-      <AppShell title="Live" sites={sites} onOpenAccount={onOpenAccount}>
+      <AppShell title="Live" onOpenAccount={onOpenAccount}>
         <EmptyState
           icon="videocam-off"
           title="Live view is not available here"
@@ -1045,8 +1525,8 @@ export function LiveGridScreen({
   }
 
   return (
-    <AppShell title="Live" sites={sites} onOpenAccount={onOpenAccount}>
-      <ScrollView contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
+    <AppShell title="Live" onOpenAccount={onOpenAccount}>
+      <View style={{ flex: 1, padding: screenPadding, gap: theme.spacing.md }}>
         <TextField label="Search cameras" onChangeText={setSearch} value={search} />
 
         <ResourceBoundary
@@ -1056,19 +1536,26 @@ export function LiveGridScreen({
           onRetry={onRetry}
         >
           {() => (
-            <View style={{ gap: theme.spacing.md }}>
-              {groups.map((group) => (
-                <View key={group.key} style={{ gap: theme.spacing.xs }}>
-                  <SectionHeader title={group.title} />
-                  <View style={{
-                    flexDirection: 'row',
-                    flexWrap: 'wrap',
-                    gap: theme.spacing.xs,
-                  }}>
-                    {group.cameras.map((camera) => (
+            <FlatList
+              contentContainerStyle={{ gap: theme.spacing.xs }}
+              data={rows}
+              keyExtractor={(row) => row.key}
+              // Until the platform reports a first viewability pass, no tile is
+              // considered on screen and no socket opens. That pass lands on the frame
+              // after layout; the alternative is guessing, and guessing high is how a
+              // 200-camera tenant opens 200 sockets.
+              onViewableItemsChanged={onViewableItemsChanged}
+              viewabilityConfig={viewabilityConfig}
+              renderItem={({ item }) =>
+                item.kind === 'heading' ? (
+                  <SectionHeader title={item.title} />
+                ) : (
+                  <View style={{ flexDirection: 'row', gap }}>
+                    {item.cameras.map((camera) => (
                       <View
                         key={camera.id}
-                        style={{ width: `${100 / columns}%`, padding: theme.spacing.xxs / 2 }}
+                        testID={`live-tile-${camera.id}`}
+                        style={{ width: tileWidth }}
                       >
                         <CameraPreviewCard
                           apiBaseUrl={apiBaseUrl}
@@ -1078,30 +1565,32 @@ export function LiveGridScreen({
                           onPress={onOpenCamera}
                           requestTicket={requestTicket}
                           screenFocused={screenFocused}
-                          visible
+                          visible={visibleIds.has(camera.id)}
                         />
                       </View>
                     ))}
                   </View>
-                </View>
-              ))}
-            </View>
+                )
+              }
+            />
           )}
         </ResourceBoundary>
-      </ScrollView>
+      </View>
     </AppShell>
   );
 }
 ```
 
-  Every rendered tile is inside the scroll viewport in this first version, so `visible` is `true`;
-  `screenFocused` and `appActive` still gate the sockets. Task 8 replaces the `ScrollView` with a
-  `FlatList` driving real per-tile visibility.
+  A row that scrolls out of the viewport drops out of `visibleIds`, every tile in it decides
+  `active: false`, and `useNativeSdPreview` closes the socket. That is the mechanism the whole
+  streaming policy rests on, so it is present from the first version of this screen rather than
+  arriving later — a `ScrollView` with `visible` hard-coded `true` would open one socket per camera
+  in the tenant for as long as that intermediate state existed.
 
 - [ ] **Step 4: Run test and verify it passes**
 
   Run: `cd apps/mobile && pnpm run test:render -- tests/render/v2/live-grid.render.test.tsx`
-  Expected: PASS — four tests.
+  Expected: PASS — seven tests.
 
 - [ ] **Step 5: Commit**
 
@@ -1122,34 +1611,73 @@ The only place a WHEP session is ever opened.
 - Test: `apps/mobile/tests/render/v2/fullscreen-live.render.test.tsx`
 
 **Interfaces:**
-- Consumes: `NativeLiveGridPlaybackPool`, `NativeLiveVideoSurface`, `previewStatusLabel`.
+- Consumes: `NativeLiveGridPlaybackPool`
+  (`.start({ resourceId, cameraId, agentId? }, onRemoteStreamUrl) => Promise<MobileApiResult<…>>`,
+  `.stop(identity)`), `NativeLiveVideoSurface` (`streamUrl` and `onClose` required; `cameraLabel`,
+  `locationLabel`, `sessionState`, `onMore`, `onTeardown` optional), `useIsFocused` from
+  `@react-navigation/native`.
 - Produces:
   - `useWhepSession({ pool, camera, enabled }): { streamUrl: string | undefined; sessionState: 'connecting' | 'live' | 'recovering' | 'unavailable'; message: string | null; retry: () => void }`
   - `FullscreenLiveScreen({ camera, pool, posterUri, onClose, onOpenDetail })`
+
+**Three things this screen has to get right.**
+
+1. **The session follows focus, not mount.** Tapping More pushes Camera detail on top of
+   fullscreen; fullscreen stays mounted, so an unmount-only teardown holds the peer and its H.265
+   transcode lease open for as long as the user reads a static page. That is precisely the cost this
+   plan claims to remove, leaking on the most likely path through the screen. `enabled` comes from
+   `useIsFocused()`.
+2. **`pool.start` needs a `.catch`.** It is `async` and reaches `requestStreamToken`, which calls
+   `requireIdentifier` on `resourceId`, `agentId` and `cameraId` and **throws** on a blank one
+   (`veyvizPorts.ts:635-643`). An unhandled rejection leaves `sessionState` on `'connecting'`
+   forever, with a spinner and no retry.
+3. **The close control is not part of the video.** `NativeLiveVideoSurface` owns the close button,
+   and it only renders when there is a `streamUrl`. Rendering the error branch instead of the
+   surface therefore removes the only way out of a full-bleed error screen. Render the close control
+   unconditionally, above and outside the state branch.
 
 - [ ] **Step 1: Write failing render test**
 
 ```tsx
 // apps/mobile/tests/render/v2/fullscreen-live.render.test.tsx
 import React from 'react';
-import { render, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { FullscreenLiveScreen } from '../../../src/redesign-v2/live/FullscreenLiveScreen';
 
+let focused = true;
+jest.mock('@react-navigation/native', () => ({ useIsFocused: () => focused }));
+
+// A projected row from the real payload: resourceId is the row id, not the cameraId.
 const camera = {
-  id: 'c1', cameraId: 'c1', resourceId: 'r1', agentId: 'a1',
-  name: 'Main Gate', location: 'Warehouse · Entrance', online: true, zone: 'Entrance',
+  id: 'camera-1', cameraId: 'cam-01', resourceId: 'camera-1', agentId: 'agent-1',
+  streamable: true, name: 'Main Gate', location: 'HQ · Entrance', zone: 'Entrance',
+  online: true, lastSeenAt: null,
 };
 
-function createPool(behaviour: 'ok' | 'fail') {
+function createPool(behaviour: 'ok' | 'fail' | 'throw') {
   return {
-    start: jest.fn(async (_camera, onRemoteStreamUrl) => {
+    // The real pool awaits a session load and a stream-token round trip before it can
+    // ever call back, so this one must too. A fake that calls onRemoteStreamUrl
+    // synchronously sets streamUrl before render() returns, and the poster-frame test
+    // can then never observe the state it exists to check.
+    start: jest.fn(async (_identity, onRemoteStreamUrl) => {
+      await Promise.resolve();
+      if (behaviour === 'throw') {
+        // requireIdentifier throws on a blank resourceId/agentId/cameraId
+        // (veyvizPorts.ts:635-643), which surfaces here as a rejection.
+        throw new Error('A valid identifier is required.');
+      }
       if (behaviour === 'fail') {
-        return { ok: false, error: { code: 'unavailable', message: 'no', retryable: true }, meta: {} };
+        return {
+          ok: false,
+          error: { code: 'MOBILE_WHEP_UNAVAILABLE', message: 'Live view is busy.', retryable: true },
+          meta: {},
+        };
       }
       onRemoteStreamUrl('stream://main-gate');
-      return { ok: true, data: { cameraId: 'c1', status: 'connected' }, meta: {} };
+      return { ok: true, data: { cameraId: 'cam-01', status: 'connected' }, meta: {} };
     }),
     stop: jest.fn(async () => undefined),
     stopAll: jest.fn(async () => undefined),
@@ -1158,6 +1686,10 @@ function createPool(behaviour: 'ok' | 'fail') {
 
 const wrap = (node: React.ReactElement) =>
   render(<ThemeProvider scheme="dark">{node}</ThemeProvider>);
+
+beforeEach(() => {
+  focused = true;
+});
 
 describe('FullscreenLiveScreen', () => {
   it('opens exactly one live session for the camera', async () => {
@@ -1187,7 +1719,63 @@ describe('FullscreenLiveScreen', () => {
     );
     await waitFor(() => expect(pool.start).toHaveBeenCalled());
     view.unmount();
-    await waitFor(() => expect(pool.stop).toHaveBeenCalledWith(expect.objectContaining({ cameraId: 'c1' })));
+    await waitFor(() =>
+      expect(pool.stop).toHaveBeenCalledWith(
+        expect.objectContaining({ resourceId: 'camera-1', cameraId: 'cam-01', agentId: 'agent-1' }),
+      ),
+    );
+  });
+
+  it('starts the session against the resource id, not the camera id', async () => {
+    const pool = createPool('ok');
+    wrap(
+      <FullscreenLiveScreen
+        camera={camera}
+        pool={pool as never}
+        posterUri={undefined}
+        onClose={jest.fn()}
+        onOpenDetail={jest.fn()}
+      />,
+    );
+    await waitFor(() => expect(pool.start).toHaveBeenCalled());
+    expect(pool.start.mock.calls[0][0]).toEqual({
+      resourceId: 'camera-1',
+      cameraId: 'cam-01',
+      agentId: 'agent-1',
+    });
+  });
+
+  it('releases the peer and its lease when the screen loses focus, not only on unmount', async () => {
+    // Tapping More pushes Camera detail on top of this screen. It stays mounted, so an
+    // unmount-only teardown holds the peer and its H.265 transcode lease open for the
+    // whole time the user is reading a static page — the exact cost this plan removes.
+    const pool = createPool('ok');
+    const view = wrap(
+      <FullscreenLiveScreen
+        camera={camera}
+        pool={pool as never}
+        posterUri={undefined}
+        onClose={jest.fn()}
+        onOpenDetail={jest.fn()}
+      />,
+    );
+    await waitFor(() => expect(pool.start).toHaveBeenCalled());
+
+    focused = false;
+    view.rerender(
+      <ThemeProvider scheme="dark">
+        <FullscreenLiveScreen
+          camera={camera}
+          pool={pool as never}
+          posterUri={undefined}
+          onClose={jest.fn()}
+          onOpenDetail={jest.fn()}
+        />
+      </ThemeProvider>,
+    );
+
+    await waitFor(() => expect(pool.stop).toHaveBeenCalled());
+    expect(pool.start).toHaveBeenCalledTimes(1);
   });
 
   it('shows the poster frame immediately so the screen is never blank', () => {
@@ -1201,11 +1789,53 @@ describe('FullscreenLiveScreen', () => {
         onOpenDetail={jest.fn()}
       />,
     );
+    // The pool is async, as the real one is, so the poster is what the first frame
+    // shows. If the fake resolved synchronously, streamUrl would already be set before
+    // render() returned and this assertion could never fail — or pass.
     expect(view.getByLabelText('Last picture from Main Gate')).toBeTruthy();
   });
 
-  it('reports an unavailable camera in human words with a retry', async () => {
+  it('reports an unavailable camera in the gateway wording, with a retry', async () => {
     const pool = createPool('fail');
+    const view = wrap(
+      <FullscreenLiveScreen
+        camera={camera}
+        pool={pool as never}
+        posterUri={undefined}
+        onClose={jest.fn()}
+        onOpenDetail={jest.fn()}
+      />,
+    );
+    await waitFor(() => expect(view.getByText('Camera unavailable')).toBeTruthy());
+    expect(view.getByText('Live view is busy.')).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Try again' })).toBeTruthy();
+  });
+
+  it('leaves a way out of the error screen', async () => {
+    // The close control lives inside NativeLiveVideoSurface, which only renders when
+    // there is a stream. Swapping the surface for an error state therefore strands the
+    // user on a full-bleed error with nothing to press.
+    const onClose = jest.fn();
+    const pool = createPool('fail');
+    const view = wrap(
+      <FullscreenLiveScreen
+        camera={camera}
+        pool={pool as never}
+        posterUri={undefined}
+        onClose={onClose}
+        onOpenDetail={jest.fn()}
+      />,
+    );
+    await waitFor(() => expect(view.getByText('Camera unavailable')).toBeTruthy());
+    fireEvent.press(view.getByRole('button', { name: 'Close live view' }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('a rejected start becomes an error the user can act on, not a permanent spinner', async () => {
+    // pool.start is async and reaches requireIdentifier, which throws on a blank
+    // identifier. Without a .catch the rejection is unhandled and the screen sits on
+    // 'connecting' for as long as the user is willing to wait.
+    const pool = createPool('throw');
     const view = wrap(
       <FullscreenLiveScreen
         camera={camera}
@@ -1246,20 +1876,33 @@ export function useWhepSession({
 }) {
   const [streamUrl, setStreamUrl] = useState<string | undefined>();
   const [sessionState, setSessionState] = useState<WhepSessionState>('connecting');
+  const [message, setMessage] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    // A camera with no agent id cannot be keyed by the pool at all: gridKey returns
+    // undefined without one (nativeLiveGridPlaybackPool.ts:154-160). Say so plainly
+    // instead of sending a request that cannot succeed and blaming the camera for it.
+    if (!camera.streamable) {
+      setSessionState('unavailable');
+      setMessage('Live view is not set up for this camera.');
+      return undefined;
+    }
     if (!enabled) return undefined;
 
     let cancelled = false;
+    // resourceId comes off the projected row, which took it from the payload's `id`.
+    // All three identifiers must be non-empty or requireIdentifier throws inside
+    // requestStreamToken and gridKey refuses to key the session.
     const identity = {
-      resourceId: camera.resourceId ?? camera.cameraId,
+      resourceId: camera.resourceId,
       cameraId: camera.cameraId,
       agentId: camera.agentId ?? undefined,
     };
 
     setSessionState('connecting');
     setStreamUrl(undefined);
+    setMessage(null);
 
     void pool
       .start(identity, (url) => {
@@ -1269,20 +1912,39 @@ export function useWhepSession({
         }
       })
       .then((result) => {
-        if (!cancelled && !result.ok) setSessionState('unavailable');
+        if (cancelled || result.ok) return;
+        setSessionState('unavailable');
+        setMessage(result.error.message);
+      })
+      // start() is async and requestStreamToken calls requireIdentifier, which throws
+      // synchronously on a blank identifier (veyvizPorts.ts:635-643). Without this the
+      // rejection is unhandled and the screen stays on 'connecting' forever.
+      .catch(() => {
+        if (cancelled) return;
+        setSessionState('unavailable');
+        setMessage(null);
       });
 
     // Always release the peer and its compatibility lease. A leaked lease is a
-    // leaked server transcode that nobody is watching.
+    // leaked server transcode that nobody is watching. This runs when `enabled` goes
+    // false as well as on unmount, which is what covers the push-to-detail path.
     return () => {
       cancelled = true;
       void pool.stop(identity);
     };
-  }, [pool, camera.resourceId, camera.cameraId, camera.agentId, enabled, attempt]);
+  }, [
+    pool,
+    camera.resourceId,
+    camera.cameraId,
+    camera.agentId,
+    camera.streamable,
+    enabled,
+    attempt,
+  ]);
 
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
 
-  return { streamUrl, sessionState, retry };
+  return { streamUrl, sessionState, message, retry };
 }
 ```
 
@@ -1292,10 +1954,11 @@ export function useWhepSession({
 // apps/mobile/src/redesign-v2/live/FullscreenLiveScreen.tsx
 import React from 'react';
 import { Image, StyleSheet, View } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 
 import type { NativeLiveGridPlaybackPool } from '../../native/media/nativeLiveGridPlaybackPool';
 import { NativeLiveVideoSurface } from '../../native/media/NativeLiveVideoSurface';
-import { ErrorState } from '../design-system/components';
+import { ErrorState, IconButton } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
 import type { LiveCamera } from './liveProjection';
 import { useWhepSession } from './useWhepSession';
@@ -1310,19 +1973,15 @@ export function FullscreenLiveScreen({
   onOpenDetail: (camera: LiveCamera) => void;
 }) {
   const theme = useTheme();
-  const { streamUrl, sessionState, retry } = useWhepSession({ pool, camera, enabled: true });
-
-  if (sessionState === 'unavailable') {
-    return (
-      <View style={{ flex: 1, justifyContent: 'center', backgroundColor: theme.color.bg }}>
-        <ErrorState
-          title="Camera unavailable"
-          body="We could not start live view for this camera."
-          onRetry={retry}
-        />
-      </View>
-    );
-  }
+  // Pushing Camera detail on top of this screen leaves it mounted. Binding the session
+  // to focus rather than to mount is what actually releases the peer and its H.265
+  // transcode lease while the user is on a page that shows no video.
+  const focused = useIsFocused();
+  const { streamUrl, sessionState, message, retry } = useWhepSession({
+    pool,
+    camera,
+    enabled: focused,
+  });
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
@@ -1338,6 +1997,16 @@ export function FullscreenLiveScreen({
         />
       ) : null}
 
+      {sessionState === 'unavailable' ? (
+        <View style={{ flex: 1, justifyContent: 'center' }}>
+          <ErrorState
+            title="Camera unavailable"
+            body={message ?? 'We could not start live view for this camera.'}
+            onRetry={retry}
+          />
+        </View>
+      ) : null}
+
       {streamUrl ? (
         <NativeLiveVideoSurface
           cameraLabel={camera.name}
@@ -1349,6 +2018,20 @@ export function FullscreenLiveScreen({
           streamUrl={streamUrl}
         />
       ) : null}
+
+      {/* NativeLiveVideoSurface owns the close button, and it only renders once there
+          is a stream. Outside that one case — connecting, poster-only, and every error
+          — this is the only way off a full-bleed screen, so it renders unconditionally
+          and outside the state branch. */}
+      {streamUrl ? null : (
+        <View style={{
+          position: 'absolute',
+          top: theme.spacing.md,
+          left: theme.spacing.md,
+        }}>
+          <IconButton accessibilityLabel="Close live view" icon="close" onPress={onClose} />
+        </View>
+      )}
     </View>
   );
 }
@@ -1357,7 +2040,7 @@ export function FullscreenLiveScreen({
 - [ ] **Step 5: Run test and verify it passes**
 
   Run: `cd apps/mobile && pnpm run test:render -- tests/render/v2/fullscreen-live.render.test.tsx`
-  Expected: PASS — four tests.
+  Expected: PASS — eight tests.
 
 - [ ] **Step 6: Commit**
 
@@ -1375,32 +2058,48 @@ git commit -m "feat(mobile): open a live session only in fullscreen, with an ins
 - Test: `apps/mobile/tests/render/v2/camera-detail.render.test.tsx`
 
 **Interfaces:**
-- Consumes: `AppShell`, `HumanLocationLabel`, `StatusPill`, `MetricCard`, `SecondaryButton`,
-  `SectionHeader`, `FreshnessLabel`, `useCapability`.
+- Consumes: `AppShell`, `HumanLocationLabel`, `StatusPill`, `SecondaryButton`, `SectionHeader`,
+  `FreshnessLabel`, `useCapability`.
 - Produces:
-  - `CameraDetailScreen({ camera, lastSeenAt, sites, onOpenLive, onOpenRecordings, onOpenAlerts, onOpenAccount })`
+  - `CameraDetailScreen({ camera, onBack, onOpenLive, onOpenRecordings, onOpenAlerts, onOpenAccount })`
+
+  No `lastSeenAt` prop and no `sites` prop. Last seen comes off the camera row — the projection
+  already reads it with the hedges v1 uses in production,
+  `stringField(camera, 'lastSeenAt', 'lastHeartbeatAt', 'updatedAt')` (`NativeApp.tsx:4700`) — so
+  passing a hard-coded `null` here would make the screen read "Last seen — unknown" for every camera
+  forever. `AppShell` reads the site list from `useServices()`. `onBack` is required because this is
+  a pushed screen.
 
 - [ ] **Step 1: Write failing render test**
 
 ```tsx
 // apps/mobile/tests/render/v2/camera-detail.render.test.tsx
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityContext';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { CameraDetailScreen } from '../../../src/redesign-v2/live/CameraDetailScreen';
 
+// A projected row. Identifiers deliberately look like identifiers so the "never render
+// an identifier" assertions below have something to catch.
 const camera = {
-  id: 'c1', cameraId: 'cam-uuid-1', resourceId: 'res-uuid-1', agentId: 'agent-uuid-1',
-  name: 'Main Gate', location: 'Warehouse · Entrance', online: true, zone: 'Entrance',
+  id: 'camera-uuid-1',
+  cameraId: 'cam-uuid-1',
+  resourceId: 'camera-uuid-1',
+  agentId: 'agent-uuid-1',
+  streamable: true,
+  name: 'Main Gate',
+  location: 'HQ · Entrance',
+  zone: 'Entrance',
+  online: true,
+  lastSeenAt: '2026-07-26T09:41:00Z',
 };
 
 const props = {
   camera,
-  lastSeenAt: null,
-  sites: [],
+  onBack: jest.fn(),
   onOpenLive: jest.fn(),
   onOpenRecordings: jest.fn(),
   onOpenAlerts: jest.fn(),
@@ -1420,19 +2119,39 @@ describe('CameraDetailScreen', () => {
   it('shows the camera and its human location chain', () => {
     const view = wrap(<CameraDetailScreen {...props} />);
     expect(view.getByText('Main Gate')).toBeTruthy();
-    expect(view.getByText('Warehouse · Entrance')).toBeTruthy();
+    expect(view.getByText('HQ · Entrance')).toBeTruthy();
   });
 
   it('never shows raw identifiers to a normal user', () => {
     const view = wrap(<CameraDetailScreen {...props} />);
-    expect(view.queryByText('cam-uuid-1')).toBeNull();
-    expect(view.queryByText('agent-uuid-1')).toBeNull();
-    expect(view.queryByText('res-uuid-1')).toBeNull();
+    for (const id of ['camera-uuid-1', 'cam-uuid-1', 'agent-uuid-1']) {
+      expect(view.queryByText(id)).toBeNull();
+    }
   });
 
-  it('does not invent a last-seen time', () => {
+  it('omits the location line entirely rather than showing an identifier', () => {
+    const view = wrap(<CameraDetailScreen {...props} camera={{ ...camera, location: '', zone: null }} />);
+    expect(view.queryByText('HQ · Entrance')).toBeNull();
+    expect(view.queryByText('camera-uuid-1')).toBeNull();
+    expect(view.getByText('Main Gate')).toBeTruthy();
+  });
+
+  it('reports the last-seen time the camera row actually carried', () => {
+    // Hard-coding lastSeenAt={null} at the call site made this screen read
+    // "Last seen — unknown" for every camera in every tenant, permanently.
     const view = wrap(<CameraDetailScreen {...props} />);
+    expect(view.queryByText('Last seen — unknown')).toBeNull();
+  });
+
+  it('does not invent a last-seen time when the row carried none', () => {
+    const view = wrap(<CameraDetailScreen {...props} camera={{ ...camera, lastSeenAt: null }} />);
     expect(view.getByText('Last seen — unknown')).toBeTruthy();
+  });
+
+  it('gives a pushed screen a way back', () => {
+    const view = wrap(<CameraDetailScreen {...props} />);
+    fireEvent.press(view.getByRole('button', { name: 'Back' }));
+    expect(props.onBack).toHaveBeenCalled();
   });
 
   it('hides recordings when the workspace cannot use them', () => {
@@ -1463,11 +2182,10 @@ import { useCapability } from '../state/CapabilityContext';
 import type { LiveCamera } from './liveProjection';
 
 export function CameraDetailScreen({
-  camera, lastSeenAt, sites, onOpenLive, onOpenRecordings, onOpenAlerts, onOpenAccount,
+  camera, onBack, onOpenLive, onOpenRecordings, onOpenAlerts, onOpenAccount,
 }: {
   camera: LiveCamera;
-  lastSeenAt: string | null;
-  sites: Array<{ id: string; name: string }>;
+  onBack: () => void;
   onOpenLive: (camera: LiveCamera) => void;
   onOpenRecordings: (camera: LiveCamera) => void;
   onOpenAlerts: (camera: LiveCamera) => void;
@@ -1487,7 +2205,7 @@ export function CameraDetailScreen({
   const [site, zone] = camera.location.split(' · ');
 
   return (
-    <AppShell title={camera.name} sites={sites} onOpenAccount={onOpenAccount}>
+    <AppShell title={camera.name} onBack={onBack} onOpenAccount={onOpenAccount}>
       <ScrollView contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
         <Text style={{
           color: theme.color.text,
@@ -1497,12 +2215,17 @@ export function CameraDetailScreen({
           {camera.name}
         </Text>
 
-        {/* Human location chain only. Camera, agent and resource identifiers are never rendered. */}
-        <HumanLocationLabel site={site ?? ''} zone={zone} />
+        {/* Human location chain only. Camera, agent and resource identifiers are never
+            rendered, and a chain that resolved to nothing is omitted rather than
+            replaced with an identifier. */}
+        {camera.location ? <HumanLocationLabel site={site} zone={zone} /> : null}
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs }}>
           <StatusPill icon={health.icon} label={health.label} tone={health.tone} />
-          <FreshnessLabel observedAt={lastSeenAt} />
+          {/* Taken off the row the projection already read with v1's production hedges
+              (lastSeenAt / lastHeartbeatAt / updatedAt, NativeApp.tsx:4700). Passing a
+              literal null here is what made every camera read "Last seen — unknown". */}
+          <FreshnessLabel observedAt={camera.lastSeenAt} />
         </View>
 
         <SectionHeader title="What you can do" />
@@ -1522,7 +2245,7 @@ export function CameraDetailScreen({
 - [ ] **Step 4: Run test and verify it passes**
 
   Run: `cd apps/mobile && pnpm run test:render -- tests/render/v2/camera-detail.render.test.tsx`
-  Expected: PASS — four tests.
+  Expected: PASS — seven tests.
 
 - [ ] **Step 5: Commit**
 
@@ -1533,85 +2256,57 @@ git commit -m "feat(mobile): add v2 camera detail screen"
 
 ---
 
-## Task 8: Live navigator, real visibility, and wiring
+## Task 8: Live navigator and wiring
 
-Replaces the grid's `ScrollView` with a `FlatList` so `visible` reflects genuine viewport
-membership, and mounts the tab.
+Loads the cameras, owns the stack, and mounts the tab. The grid already drives real viewport
+visibility — that arrived with the grid in Task 5, because a `ScrollView` that mounts every tile
+would open one socket per camera in the tenant for as long as it existed.
 
 **Files:**
 - Create: `apps/mobile/src/redesign-v2/live/useLiveCameras.ts`
 - Create: `apps/mobile/src/redesign-v2/live/LiveNavigator.tsx`
-- Modify: `apps/mobile/src/redesign-v2/live/LiveGridScreen.tsx`
-- Modify: `apps/mobile/src/redesign-v2/navigation/AppTabs.tsx`
+- Modify: `apps/mobile/src/redesign-v2/live/liveTab.ts` (the one-line tab registration this group owns)
 - Test: `apps/mobile/tests/render/v2/live-navigator.render.test.tsx`
 
 **Interfaces:**
+- Consumes: `useServices()` from `../state/ServicesContext`, returning at least
+  `{ api: VeyvizApiPorts; session: AuthSession; livePool: NativeLiveGridPlaybackPool; names: NameMaps; onOpenAccount: () => void }`.
 - Produces:
-  - `useLiveCameras({ api, session, siteId }): ResourceState<LiveCamera[]> & { reload: () => void }`
-  - `LiveNavigator({ api, session, sessions, workspaces, activeWorkspaceId, onSelectWorkspace, onSignOut })`
+  - `useLiveCameras({ api, session, names, siteId }): ResourceState<LiveCamera[]> & { reload: () => void }`
+  - `LiveNavigator()` — **no props.**
 
-- [ ] **Step 1: Convert the grid to a `FlatList` with real visibility**
+  `LiveNavigator` takes no props and passes no `sites`. Everything it needs comes from
+  `useServices()`, and `AppShell` reads the site list from the same place; threading `api`,
+  `session` and `sessions` down from `RedesignV2App` and then hard-coding `sites={[]}` was how the
+  site switcher ended up empty on workspaces that have sites. `AppTabs.tsx` and `RedesignV2App.tsx`
+  are not edited by this plan.
 
-  In `LiveGridScreen.tsx`, replace the `ScrollView` body with a `FlatList` over the flattened
-  group rows, and track viewport membership:
-
-```tsx
-const [visibleIds, setVisibleIds] = useState<ReadonlySet<string>>(new Set());
-
-const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 40 }).current;
-
-const onViewableItemsChanged = useRef(
-  ({ viewableItems }: { viewableItems: Array<{ key?: string }> }) => {
-    setVisibleIds(new Set(viewableItems.map((item) => item.key).filter(Boolean) as string[]));
-  },
-).current;
-```
-
-  Pass `visible={visibleIds.has(camera.id)}` to each `CameraPreviewCard`. A tile scrolled out of the
-  viewport therefore closes its socket, which is the whole point of the design.
-
-  `onViewableItemsChanged` and `viewabilityConfig` must be stable refs; React Native throws if either
-  identity changes between renders.
-
-- [ ] **Step 2: Add a render test for scroll-driven pausing**
-
-```tsx
-// append to apps/mobile/tests/render/v2/live-grid.render.test.tsx
-  it('pauses a tile once it scrolls out of the viewport', () => {
-    const view = wrap(
-      <LiveGridScreen
-        {...props}
-        state={{ status: 'ready', data: cameras, error: null, truncated: null }}
-      />,
-    );
-    const list = view.UNSAFE_getByType(require('react-native').FlatList);
-    list.props.onViewableItemsChanged({ viewableItems: [{ key: 'c1' }] });
-    expect(view.getAllByText('Live view paused').length).toBeGreaterThan(0);
-  });
-```
-
-- [ ] **Step 3: Write `useLiveCameras.ts`**
+- [ ] **Step 1: Write `useLiveCameras.ts`**
 
 ```ts
 // apps/mobile/src/redesign-v2/live/useLiveCameras.ts
 import { useCallback } from 'react';
 
 import type { AuthSession, VeyvizApiPorts } from '../../services/veyvizPorts';
+import type { NameMaps } from '../state/nameResolution';
 import { useResource } from '../state/useResource';
 import { projectLiveCameras, type LiveCamera } from './liveProjection';
 
 export function useLiveCameras(input: {
   api: VeyvizApiPorts;
   session: AuthSession;
+  names: NameMaps;
   siteId?: string;
 }) {
-  const { api, session, siteId } = input;
+  const { api, session, names, siteId } = input;
 
   const loader = useCallback(async () => {
     const result = await api.getLiveGroups(session, siteId ? { siteId } : undefined);
     if (!result.ok) return { ok: false as const, error: result.error };
-    return { ok: true as const, data: projectLiveCameras(result.data) };
-  }, [api, session, siteId]);
+    // The rows carry ids, not names. The maps are what turn them into labels, and
+    // without them every camera would fall back to the generic label.
+    return { ok: true as const, data: projectLiveCameras(result.data, names) };
+  }, [api, session, names, siteId]);
 
   return useResource<LiveCamera[]>(loader, {
     deps: [siteId],
@@ -1620,19 +2315,85 @@ export function useLiveCameras(input: {
 }
 ```
 
-- [ ] **Step 4: Write `LiveNavigator.tsx`**
+- [ ] **Step 2: Write the navigator render test**
+
+```tsx
+// apps/mobile/tests/render/v2/live-navigator.render.test.tsx
+import React from 'react';
+import { render, waitFor } from '@testing-library/react-native';
+import { NavigationContainer } from '@react-navigation/native';
+
+import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
+import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityContext';
+import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
+import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
+import { buildNameMaps } from '../../../src/redesign-v2/state/nameResolution';
+import { LiveNavigator } from '../../../src/redesign-v2/live/LiveNavigator';
+
+jest.mock('../../../src/native/hooks/useNativeSdPreview', () => ({
+  useNativeSdPreview: jest.fn(() => ({ status: 'idle' })),
+}));
+
+// The mock server's own live-cameras payload (veyvizPorts.contract.test.mjs:187-198).
+const liveRows = [
+  { id: 'camera-1', cameraId: 'cam-01', agentId: 'agent-1', siteId: 'site-1', status: 'online' },
+];
+
+const services = {
+  api: { getLiveGroups: jest.fn(async () => ({ ok: true, data: liveRows, meta: {} })) },
+  session: { principalId: 'p1' },
+  livePool: { start: jest.fn(async () => undefined), stop: jest.fn(), stopAll: jest.fn() },
+  names: buildNameMaps({
+    cameras: [{ id: 'camera-1', cameraId: 'cam-01', name: 'Main Gate' }],
+    sites: [{ id: 'site-1', name: 'HQ' }],
+    zones: [],
+  }),
+  sites: [{ id: 'site-1', name: 'HQ' }],
+  onOpenAccount: jest.fn(),
+};
+
+const wrap = () =>
+  render(
+    <ThemeProvider scheme="dark">
+      <ServicesProvider value={services as never}>
+        <CapabilityProvider granted={['live']}>
+          <ScopeProvider>
+            <NavigationContainer>
+              <LiveNavigator />
+            </NavigationContainer>
+          </ScopeProvider>
+        </CapabilityProvider>
+      </ServicesProvider>
+    </ThemeProvider>,
+  );
+
+describe('LiveNavigator', () => {
+  it('renders the real payload as named cameras rather than an empty grid', async () => {
+    // Requiring a name on rows that never carried one made this render
+    // "No cameras here" against the repo's own mock server.
+    const view = wrap();
+    await waitFor(() => expect(view.getByText('Main Gate')).toBeTruthy());
+    expect(view.queryByText('No cameras here')).toBeNull();
+    expect(view.queryByText('cam-01')).toBeNull();
+  });
+
+  it('takes no props, so no caller can hard-code an empty site list', () => {
+    expect(LiveNavigator.length).toBe(0);
+  });
+});
+```
+
+- [ ] **Step 3: Write `LiveNavigator.tsx`**
 
 ```tsx
 // apps/mobile/src/redesign-v2/live/LiveNavigator.tsx
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
-import { NativeLiveGridPlaybackPool } from '../../native/media/nativeLiveGridPlaybackPool';
-import type { NativeMobileSessionRuntime } from '../../services/mobileSessionRuntime';
-import type { AuthSession, VeyvizApiPorts } from '../../services/veyvizPorts';
 import { useScope } from '../state/ScopeContext';
+import { useServices } from '../state/ServicesContext';
 import { CameraDetailScreen } from './CameraDetailScreen';
 import { FullscreenLiveScreen } from './FullscreenLiveScreen';
 import { LiveGridScreen } from './LiveGridScreen';
@@ -1641,27 +2402,17 @@ import type { LiveCamera } from './liveProjection';
 
 const Stack = createNativeStackNavigator();
 
-export function LiveNavigator({
-  api, session, sessions, onOpenAccount,
-}: {
-  api: VeyvizApiPorts;
-  session: AuthSession;
-  sessions: NativeMobileSessionRuntime;
-  onOpenAccount: () => void;
-}) {
+export function LiveNavigator() {
+  // Every runtime, the resolved name maps and the site list come from the services
+  // seam. Nothing is threaded in, so nothing can be threaded in wrong.
+  const { api, session, livePool, names, onOpenAccount } = useServices();
   const { scope } = useScope();
   const siteId = scope.kind === 'site' ? scope.siteId : undefined;
-  const state = useLiveCameras({ api, session, siteId });
+  const state = useLiveCameras({ api, session, names, siteId });
   const focused = useIsFocused();
   const [appActive, setAppActive] = useState(AppState.currentState === 'active');
   const [camera, setCamera] = useState<LiveCamera | null>(null);
   const [posterUri, setPosterUri] = useState<string | undefined>(undefined);
-
-  // A single pool for the whole tab. Fullscreen is the only consumer.
-  const pool = useMemo(
-    () => new NativeLiveGridPlaybackPool({ api, sessions, maxSessions: 1 }),
-    [api, sessions],
-  );
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (next) =>
@@ -1672,10 +2423,33 @@ export function LiveNavigator({
 
   // Leaving the tab must release any peer the tab still holds.
   useEffect(() => {
-    if (!focused) void pool.stopAll();
-  }, [focused, pool]);
+    if (!focused) void livePool.stopAll();
+  }, [focused, livePool]);
 
-  useEffect(() => () => void pool.stopAll(), [pool]);
+  useEffect(() => () => void livePool.stopAll(), [livePool]);
+
+  // Stable identity, so the tile's memoised callback never has to fight an inline
+  // arrow. requestSdPreviewTicket runs requireIdentifier on both ids and throws on a
+  // blank one, so an unstreamable camera is turned back here rather than crashing the
+  // preview hook — the tile never activates one, and this is the belt to that brace.
+  const requestTicket = useCallback(
+    (selected: LiveCamera) =>
+      selected.agentId
+        ? api.requestSdPreviewTicket(session, {
+            agentId: selected.agentId,
+            cameraId: selected.cameraId,
+          })
+        : Promise.resolve({
+            ok: false as const,
+            error: {
+              code: 'MOBILE_VALIDATION_FAILED',
+              message: 'Live view is not set up for this camera.',
+              retryable: false,
+            },
+            meta: {},
+          }),
+    [api, session],
+  );
 
   const apiBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL ?? '';
 
@@ -1693,14 +2467,8 @@ export function LiveNavigator({
               navigation.navigate('FullscreenLive');
             }}
             onRetry={state.reload}
-            requestTicket={(selected) =>
-              api.requestSdPreviewTicket(session, {
-                agentId: selected.agentId ?? '',
-                cameraId: selected.cameraId,
-              })
-            }
+            requestTicket={requestTicket}
             screenFocused={focused}
-            sites={[]}
             state={state}
           />
         )}
@@ -1712,8 +2480,11 @@ export function LiveNavigator({
             <FullscreenLiveScreen
               camera={camera}
               onClose={() => navigation.goBack()}
+              // Fullscreen stays mounted underneath this push. Its session is bound to
+              // useIsFocused(), so the peer and its transcode lease are released while
+              // the user is on the detail screen and re-acquired on the way back.
               onOpenDetail={() => navigation.navigate('CameraDetail')}
-              pool={pool}
+              pool={livePool}
               posterUri={posterUri}
             />
           ) : null
@@ -1725,12 +2496,16 @@ export function LiveNavigator({
           camera ? (
             <CameraDetailScreen
               camera={camera}
-              lastSeenAt={null}
+              onBack={() => navigation.goBack()}
               onOpenAccount={onOpenAccount}
-              onOpenAlerts={() => navigation.navigate('Alerts' as never)}
+              // Cross-tab targets live in the root param list, not in this stack.
+              onOpenAlerts={(selected) =>
+                navigation.getParent()?.navigate('Alerts', { cameraId: selected.cameraId })
+              }
               onOpenLive={() => navigation.navigate('FullscreenLive')}
-              onOpenRecordings={() => navigation.navigate('Recordings' as never)}
-              sites={[]}
+              onOpenRecordings={(selected) =>
+                navigation.getParent()?.navigate('Recordings', { cameraId: selected.cameraId })
+              }
             />
           ) : null
         }
@@ -1740,21 +2515,29 @@ export function LiveNavigator({
 }
 ```
 
-- [ ] **Step 5: Mount on the Live tab**
+- [ ] **Step 4: Register the tab**
 
-  In `AppTabs.tsx`, replace the `Live` placeholder with `LiveNavigator`, threading `api`, `session`,
-  `sessions` and `onOpenAccount` from `RedesignV2App`.
+  Add the single registration line this group owns:
 
-- [ ] **Step 6: Run the full suite and verify it passes**
+```ts
+// apps/mobile/src/redesign-v2/live/liveTab.ts
+export { LiveNavigator as LiveTabScreen } from './LiveNavigator';
+```
+
+  `RedesignV2App` already passes the screen registry to `AppTabs`. Neither `AppTabs.tsx` nor
+  `RedesignV2App.tsx` is edited here — that is what keeps five feature plans from colliding in the
+  same two files.
+
+- [ ] **Step 5: Run the full suite and verify it passes**
 
   Run: `cd apps/mobile && pnpm run test:all`
-  Expected: PASS, including every pre-existing v1 test.
+  Expected: PASS, including every pre-existing v1 test, plus the two `LiveNavigator` tests.
 
-- [ ] **Step 7: Commit**
+- [ ] **Step 6: Commit**
 
 ```bash
 git add apps/mobile/src/redesign-v2/ apps/mobile/tests/render/v2/
-git commit -m "feat(mobile): wire the v2 live tab with viewport-driven preview lifecycle"
+git commit -m "feat(mobile): wire the v2 live tab from the services seam"
 ```
 
 ---
@@ -1786,17 +2569,46 @@ EXPO_PUBLIC_MOBILE_DESIGN_VERSION=v2 pnpm run android
   one `compatibility-leases` acquisition. Press Back, then confirm the lease is released and no
   renewal traffic continues.
 
-- [ ] **Step 4: Confirm instant paint**
+- [ ] **Step 4: Confirm the lease is released when fullscreen is pushed over**
+
+  This is the path the design most easily leaks on, and the one a unit test proves least
+  convincingly. Open a camera fullscreen on an H.265 camera, confirm the `compatibility-leases`
+  acquisition, then tap **More** to open Camera detail. Fullscreen stays mounted underneath.
+
+  Confirm, while sitting on the detail screen:
+
+  - a `live/sessions` teardown or lease release is sent,
+  - no lease-renewal traffic continues,
+  - no WebRTC statistics are still being produced for that peer.
+
+  Then press Back and confirm the session re-establishes. If the lease survives the push, `enabled`
+  is not wired to `useIsFocused()` and the plan's headline cost claim is not true — a server
+  transcode is running for a screen showing no video.
+
+- [ ] **Step 5: Confirm instant paint**
 
   Open a camera and confirm a picture is visible immediately from the poster frame rather than a
   black screen, and that it is replaced by live video without a visible gap.
 
-- [ ] **Step 5: Confirm backgrounding stops everything**
+- [ ] **Step 6: Confirm backgrounding stops everything**
 
   With the Live tab open, background the app. Confirm all preview sockets close, and that returning
   to the foreground resumes only the visible tiles.
 
-- [ ] **Step 6: Record results and commit**
+- [ ] **Step 7: Confirm a tile is never a permanent red rectangle**
+
+  Enter the Live tab and watch the first paint. Tiles must read **Connecting**, then **Live**. A
+  tile that flashes "Camera unavailable" before its first frame means the five-member status union
+  has been collapsed to three somewhere.
+
+- [ ] **Step 8: Confirm no ticket storm**
+
+  With the Live tab open and idle for sixty seconds, count the `live/preview-tickets` requests. The
+  expected count is one per visible tile, plus reconnections. A request rate that scales with render
+  count is the `requestTicket` identity defect, and it is invisible to every test that mocks
+  `useNativeSdPreview`.
+
+- [ ] **Step 9: Record results and commit**
 
   Append a `Live video` section to `apps/mobile/src/redesign-v2/README.md` recording the codec
   verdict from Task 1 and each verification above.
@@ -1977,7 +2789,7 @@ const showingOldFrame = !preview.imageUri && Boolean(retained);
 - [ ] **Step 6: Run tests and verify they pass**
 
   Run: `cd apps/mobile && node --test src/redesign-v2/live/useRetainedFrame.contract.test.mjs && pnpm run test:render -- tests/render/v2/camera-preview-card.render.test.tsx`
-  Expected: PASS — six contract tests and nine render tests.
+  Expected: PASS — six contract tests and thirteen render tests.
 
 - [ ] **Step 7: Register the test and commit**
 
