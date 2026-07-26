@@ -1808,6 +1808,186 @@ git commit -m "docs(mobile): record v2 live streaming device verification"
 
 ---
 
+## Task 10: Retain the last frame when a preview drops
+
+The web app falls back to a static snapshot when live playback fails — `fallbackImageUrl` from
+`camera.snapshotUrl` in `sd-playback-surface.tsx:127`. **The mobile API has no camera snapshot
+route**, so that exact fallback is not buildable inside this boundary. The substream already delivers
+real frames, though, so the last one received is a truthful stand-in and needs no new endpoint.
+
+`useNativeSdPreview` drops `imageUri` on its hard failure paths and lives in `src/native/`, which is
+out of scope to modify. v2 therefore remembers the last frame itself.
+
+**Files:**
+- Create: `apps/mobile/src/redesign-v2/live/useRetainedFrame.ts`
+- Modify: `apps/mobile/src/redesign-v2/live/components/CameraPreviewCard.tsx`
+- Test: `apps/mobile/src/redesign-v2/live/useRetainedFrame.contract.test.mjs`
+
+**Interfaces:**
+- Produces:
+
+```ts
+export type RetainedFrame = { uri: string; receivedAt: number } | null;
+
+export function nextRetainedFrame(
+  current: RetainedFrame,
+  incomingUri: string | undefined,
+  now: number,
+): RetainedFrame;
+
+export function retainedFrameIsStale(frame: RetainedFrame, now: number): boolean;
+export function useRetainedFrame(incomingUri: string | undefined): RetainedFrame;
+export const RETAINED_FRAME_STALE_AFTER_MS: 30000;
+```
+
+- [ ] **Step 1: Write failing test**
+
+```js
+// apps/mobile/src/redesign-v2/live/useRetainedFrame.contract.test.mjs
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
+
+const m = loadServiceModule('../redesign-v2/live/useRetainedFrame.ts');
+
+test('a new frame is retained with the time it arrived', () => {
+  assert.deepEqual(m.nextRetainedFrame(null, 'data:image/jpeg;base64,AAA', 1000), {
+    uri: 'data:image/jpeg;base64,AAA',
+    receivedAt: 1000,
+  });
+});
+
+test('losing the feed keeps the last frame rather than blanking the tile', () => {
+  const held = { uri: 'data:image/jpeg;base64,AAA', receivedAt: 1000 };
+  assert.deepEqual(m.nextRetainedFrame(held, undefined, 5000), held);
+});
+
+test('a newer frame replaces the held one', () => {
+  const held = { uri: 'data:image/jpeg;base64,AAA', receivedAt: 1000 };
+  assert.deepEqual(m.nextRetainedFrame(held, 'data:image/jpeg;base64,BBB', 2000), {
+    uri: 'data:image/jpeg;base64,BBB',
+    receivedAt: 2000,
+  });
+});
+
+test('an unchanged frame does not reset its age, so staleness stays honest', () => {
+  const held = { uri: 'data:image/jpeg;base64,AAA', receivedAt: 1000 };
+  assert.equal(m.nextRetainedFrame(held, 'data:image/jpeg;base64,AAA', 9000), held);
+});
+
+test('a held frame goes stale once it is old enough', () => {
+  const held = { uri: 'data:image/jpeg;base64,AAA', receivedAt: 1000 };
+  assert.equal(m.retainedFrameIsStale(held, 1000 + m.RETAINED_FRAME_STALE_AFTER_MS - 1), false);
+  assert.equal(m.retainedFrameIsStale(held, 1000 + m.RETAINED_FRAME_STALE_AFTER_MS + 1), true);
+});
+
+test('no frame at all is not stale, it is simply absent', () => {
+  assert.equal(m.retainedFrameIsStale(null, 10_000), false);
+});
+```
+
+- [ ] **Step 2: Run test and verify it fails**
+
+  Run: `cd apps/mobile && node --test src/redesign-v2/live/useRetainedFrame.contract.test.mjs`
+  Expected: FAIL — module does not exist.
+
+- [ ] **Step 3: Write the implementation**
+
+```ts
+// apps/mobile/src/redesign-v2/live/useRetainedFrame.ts
+import { useEffect, useRef, useState } from 'react';
+
+export type RetainedFrame = { uri: string; receivedAt: number } | null;
+
+export const RETAINED_FRAME_STALE_AFTER_MS = 30_000;
+
+export function nextRetainedFrame(
+  current: RetainedFrame,
+  incomingUri: string | undefined,
+  now: number,
+): RetainedFrame {
+  // Losing the feed must not blank the tile. A real past picture, labelled as old,
+  // tells the user more than an empty rectangle.
+  if (!incomingUri) return current;
+  // An identical frame keeps its original arrival time so its age stays truthful.
+  if (current && current.uri === incomingUri) return current;
+  return { uri: incomingUri, receivedAt: now };
+}
+
+export function retainedFrameIsStale(frame: RetainedFrame, now: number): boolean {
+  if (!frame) return false;
+  return now - frame.receivedAt > RETAINED_FRAME_STALE_AFTER_MS;
+}
+
+export function useRetainedFrame(incomingUri: string | undefined): RetainedFrame {
+  const [frame, setFrame] = useState<RetainedFrame>(null);
+  const frameRef = useRef<RetainedFrame>(null);
+  frameRef.current = frame;
+
+  useEffect(() => {
+    const next = nextRetainedFrame(frameRef.current, incomingUri, Date.now());
+    if (next !== frameRef.current) setFrame(next);
+  }, [incomingUri]);
+
+  return frame;
+}
+```
+
+- [ ] **Step 4: Use it in the tile**
+
+  In `CameraPreviewCard.tsx`, hold the frame and prefer it when the feed drops:
+
+```tsx
+const retained = useRetainedFrame(preview.imageUri);
+const shownUri = preview.imageUri ?? retained?.uri;
+const showingOldFrame = !preview.imageUri && Boolean(retained);
+```
+
+  Render `shownUri` in place of `preview.imageUri`. When `showingOldFrame` is true, add a
+  `FreshnessLabel` whose `observedAt` comes from `new Date(retained.receivedAt).toISOString()`, so an
+  old picture is never passed off as current. The status pill still reports the real feed state, so
+  the tile says both "Camera unavailable" and when the picture was taken.
+
+  Pass `shownUri` to `onPress` instead of `preview.imageUri`, so fullscreen still receives a poster
+  even when the tile's socket has already dropped.
+
+- [ ] **Step 5: Add render coverage**
+
+```tsx
+// append to apps/mobile/tests/render/v2/camera-preview-card.render.test.tsx
+  it('keeps showing the last picture when the feed drops, labelled as old', () => {
+    const view = wrap(<CameraPreviewCard {...props} />);
+    expect(view.queryByLabelText('No picture available from Main Gate')).toBeNull();
+
+    useNativeSdPreview.mockReturnValue({ status: 'unavailable' });
+    view.rerender(
+      <ThemeProvider scheme="dark">
+        <CameraPreviewCard {...props} />
+      </ThemeProvider>,
+    );
+
+    // The camera is reported as failed, but the last real picture is still shown
+    // rather than a blank tile.
+    expect(view.getByText('Camera unavailable')).toBeTruthy();
+    expect(view.queryByLabelText('No picture available from Main Gate')).toBeNull();
+  });
+```
+
+- [ ] **Step 6: Run tests and verify they pass**
+
+  Run: `cd apps/mobile && node --test src/redesign-v2/live/useRetainedFrame.contract.test.mjs && pnpm run test:render -- tests/render/v2/camera-preview-card.render.test.tsx`
+  Expected: PASS — six contract tests and nine render tests.
+
+- [ ] **Step 7: Register the test and commit**
+
+```bash
+git add apps/mobile/src/redesign-v2/live/ apps/mobile/tests/render/v2/ apps/mobile/package.json
+git commit -m "feat(mobile): keep the last camera picture when a preview drops"
+```
+
+---
+
 ## Follow-on plans
 
 - Alerts group: list, detail, evidence viewer, filter sheet, action sheet.
