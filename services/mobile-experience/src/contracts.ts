@@ -49,6 +49,9 @@ const mobileListQueryShape = {
   cameraId: optionalBoundedString,
   from: z.number().int().nonnegative().optional(),
   to: z.number().int().nonnegative().optional(),
+  // The device's own timezone, forwarded by the gateway. A hint used to anchor
+  // "today" when the site has not declared one; validated before it is used.
+  timezone: z.string().trim().min(1).max(64).optional(),
 } as const;
 
 const validTimeRange = (value: { from?: number; to?: number }) =>
@@ -290,6 +293,9 @@ export const projectedSiteSchema = z
     id: optionalBoundedString,
     name: optionalBoundedString,
     groupId: optionalBoundedString,
+    // The site's own day, when the owner knows it. Read by the dashboard to
+    // decide what "today" means for this site.
+    timezone: optionalBoundedString,
   })
   .strict();
 const ownerCapabilitiesSchema = z

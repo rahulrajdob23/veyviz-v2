@@ -1,4 +1,23 @@
-import { projectAlert, projectCamera, responseRows } from './projection';
+import { projectAlert, projectCamera, projectSite, responseRows } from './projection';
+
+describe('projectSite timezone', () => {
+  it('carries a site timezone through when the owner has one', () => {
+    expect(projectSite({ id: 'site-a', name: 'Site A', timezone: 'Asia/Kolkata' })).toMatchObject({
+      id: 'site-a',
+      timezone: 'Asia/Kolkata',
+    });
+  });
+
+  it('accepts the camelCase spelling an owner may use', () => {
+    expect(projectSite({ id: 'site-a', name: 'Site A', timeZone: 'Europe/London' })).toMatchObject({
+      timezone: 'Europe/London',
+    });
+  });
+
+  it('omits the field entirely when the site has none', () => {
+    expect(projectSite({ id: 'site-a', name: 'Site A' }).timezone).toBeUndefined();
+  });
+});
 
 describe('truthful mobile camera projection', () => {
   it('preserves an unrecognized owner state as unknown', () => {

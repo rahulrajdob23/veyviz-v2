@@ -12,6 +12,10 @@ export const MobileV1ListQuerySchema = z
     cameraId: z.string().trim().min(1).max(160).optional(),
     from: z.coerce.number().int().nonnegative().optional(),
     to: z.coerce.number().int().nonnegative().optional(),
+    // What the device believes its timezone is. A hint the server may use to
+    // anchor "today" when the site has not declared one — never a permission
+    // claim, and never trusted without validation.
+    timezone: z.string().trim().min(1).max(64).optional(),
   })
   .strict();
 

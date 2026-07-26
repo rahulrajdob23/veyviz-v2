@@ -13,6 +13,7 @@ import {
   MobileRecordingRelationshipSchema,
   MobileAnalyticsResponseSchema,
 } from '../dist/mobile-v1-p0.js';
+import { MobileV1ListQuerySchema } from '../dist/mobile-v1.js';
 const at = '2026-07-20T10:00:00.000Z';
 const freshness = (completeness, reasonCode) => ({
   generatedAt: at,
@@ -235,10 +236,10 @@ test('dashboard distinguishes authoritative zero from a partial unknown total', 
 });
 
 test('identity, evidence, relationship, and delivery truth enums are strict', () => {
-  assert.deepEqual(
-    MobileIdentitySchema.parse({ resourceId: 'cam-1', cameraId: 'cam-1' }),
-    { resourceId: 'cam-1', cameraId: 'cam-1' },
-  );
+  assert.deepEqual(MobileIdentitySchema.parse({ resourceId: 'cam-1', cameraId: 'cam-1' }), {
+    resourceId: 'cam-1',
+    cameraId: 'cam-1',
+  });
   assert.equal(MobileAlertEvidenceStateSchema.parse('processing'), 'processing');
   assert.equal(
     MobileRecordingRelationshipSchema.parse({ cameraResourceId: 'cam-r', relation: 'none' })
@@ -261,4 +262,18 @@ test('strict schemas reject unknown fields, invalid counters, and missing tenant
   };
   assert.throws(() => MobileDashboardResponseSchema.parse(invalid));
   assert.throws(() => MobileDashboardResponseSchema.parse({ ...invalid, scope: {} }));
+});
+
+test('the list query accepts an optional device timezone', () => {
+  assert.equal(
+    MobileV1ListQuerySchema.parse({ siteId: 'site-a', timezone: 'Asia/Kolkata' }).timezone,
+    'Asia/Kolkata',
+  );
+  assert.equal(MobileV1ListQuerySchema.parse({ siteId: 'site-a' }).timezone, undefined);
+});
+
+test('the list query rejects a timezone long enough to be a payload', () => {
+  assert.throws(() =>
+    MobileV1ListQuerySchema.parse({ siteId: 'site-a', timezone: 'x'.repeat(65) }),
+  );
 });
