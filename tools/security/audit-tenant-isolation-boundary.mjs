@@ -1,5 +1,8 @@
+import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+
+import yaml from 'js-yaml';
 
 const root = process.cwd();
 const failures = [];
@@ -46,7 +49,165 @@ function warnContains(path, pattern, message) {
   }
 }
 
-const tenantOverlay = 'deploy/helm/veyviz-hub/vevyiz-tenants-premium-shared-cost.yaml';
+/**
+ * Tenant-surface coherence for one cell's Helm values. The tenant set is derived from the cell's
+ * own `tenantCatalog`, never a hardcoded list, so a newly provisioned tenant is covered by every
+ * assertion here the moment it is added to the catalogue.
+ */
+function collectTenantCatalogSurfaceIssues(values) {
+  const issues = [];
+  const catalogEntries = Array.isArray(values?.tenantCatalog?.tenants)
+    ? values.tenantCatalog.tenants
+    : [];
+  const catalogRealms = catalogEntries
+    .map((entry) => entry?.realm)
+    .filter((realm) => typeof realm === 'string' && realm.length > 0);
+
+  // Guard against auditing nothing: an unreadable or empty catalogue must fail, not pass quietly.
+  if (catalogRealms.length === 0 || catalogRealms.length !== catalogEntries.length) {
+    issues.push('every tenantCatalog entry must declare a non-empty realm');
+  }
+
+  const requireSameTenantSet = (actual, label) => {
+    const seen = Array.isArray(actual) ? actual.filter(Boolean) : [];
+    const missing = catalogRealms.filter((realm) => !seen.includes(realm));
+    const unknown = seen.filter((realm) => !catalogRealms.includes(realm));
+    if (missing.length > 0) issues.push(`${label} omits catalogued tenants ${missing.join(', ')}`);
+    if (unknown.length > 0) {
+      issues.push(`${label} carries uncatalogued tenants ${unknown.join(', ')}`);
+    }
+  };
+
+  // A catalogued tenant absent from the Keycloak allowlist cannot authenticate; an allowlisted
+  // tenant absent from the catalogue can authenticate into a workspace nothing describes.
+  requireSameTenantSet(
+    String(values?.runtimePlaceholders?.['keycloak-allowed-tenants-overlay'] ?? '')
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter(Boolean),
+    'runtimePlaceholders.keycloak-allowed-tenants-overlay',
+  );
+
+  // Realm provisioning: the primary realm plus every extra realm must be exactly the catalogue.
+  requireSameTenantSet(
+    [
+      values?.runtimePlaceholders?.['tenant-realm-overlay'],
+      ...(Array.isArray(values?.keycloakBootstrap?.extraRealms)
+        ? values.keycloakBootstrap.extraRealms.map((entry) => entry?.realm)
+        : []),
+    ],
+    'keycloakBootstrap realms',
+  );
+
+  // Mobile access is a tenant-scoped grant; it must not name a tenant the catalogue does not know.
+  const mobileAllowedTenants = values?.mobileApi?.allowedTenants;
+  requireSameTenantSet(mobileAllowedTenants, 'mobileApi.allowedTenants');
+  for (const tenant of values?.mobileApi?.nativeCredentialLoginAllowedTenants ?? []) {
+    if (!Array.isArray(mobileAllowedTenants) || !mobileAllowedTenants.includes(tenant)) {
+      issues.push(
+        `mobileApi.nativeCredentialLoginAllowedTenants grants ${tenant} credential sign-in without mobileApi.allowedTenants access`,
+      );
+    }
+  }
+
+  // Module exposure is decided per tenant, never inherited. An omitted flag is the failure mode
+  // that silently hands a new tenant a module nobody chose to give it.
+  for (const entry of catalogEntries) {
+    for (const moduleName of ['operationsLedger', 'forensics']) {
+      if (typeof entry?.modules?.[moduleName] !== 'boolean') {
+        issues.push(
+          `tenant ${entry?.realm ?? '(unnamed)'} must declare modules.${moduleName} explicitly as a boolean`,
+        );
+      }
+    }
+  }
+
+  // The cell's TURN address must come from this cell's own Terraform output, never a literal IP.
+  if (
+    values?.runtimePlaceholders?.['turn-external-ip-overlay-only'] !== 'TERRAFORM_OUTPUT_REQUIRED'
+  ) {
+    issues.push(
+      "runtimePlaceholders.turn-external-ip-overlay-only must be TERRAFORM_OUTPUT_REQUIRED so TURN advertises this cell's own address",
+    );
+  }
+
+  return issues;
+}
+
+function selfTest() {
+  const healthy = {
+    tenantCatalog: {
+      tenants: [
+        { realm: 'tenant-a', modules: { operationsLedger: true, forensics: false } },
+        { realm: 'tenant-b', modules: { operationsLedger: false, forensics: false } },
+      ],
+    },
+    runtimePlaceholders: {
+      'tenant-realm-overlay': 'tenant-a',
+      'keycloak-allowed-tenants-overlay': 'tenant-a,tenant-b',
+      'turn-external-ip-overlay-only': 'TERRAFORM_OUTPUT_REQUIRED',
+    },
+    keycloakBootstrap: { extraRealms: [{ realm: 'tenant-b' }] },
+    mobileApi: {
+      allowedTenants: ['tenant-a', 'tenant-b'],
+      nativeCredentialLoginAllowedTenants: ['tenant-a'],
+    },
+  };
+  assert.deepEqual(collectTenantCatalogSurfaceIssues(healthy), []);
+
+  const mutate = (change) => {
+    const copy = structuredClone(healthy);
+    change(copy);
+    return collectTenantCatalogSurfaceIssues(copy).join('\n');
+  };
+
+  // A newly provisioned tenant that only reached the catalogue must be reported everywhere else.
+  const newTenant = mutate((values) => {
+    values.tenantCatalog.tenants.push({
+      realm: 'tenant-c',
+      modules: { operationsLedger: false, forensics: false },
+    });
+  });
+  assert.match(newTenant, /keycloak-allowed-tenants-overlay omits catalogued tenants tenant-c/);
+  assert.match(newTenant, /keycloakBootstrap realms omits catalogued tenants tenant-c/);
+  assert.match(newTenant, /mobileApi\.allowedTenants omits catalogued tenants tenant-c/);
+
+  assert.match(
+    mutate((values) => values.mobileApi.allowedTenants.push('retired-tenant')),
+    /mobileApi\.allowedTenants carries uncatalogued tenants retired-tenant/,
+  );
+  assert.match(
+    mutate((values) => values.mobileApi.nativeCredentialLoginAllowedTenants.push('tenant-c')),
+    /nativeCredentialLoginAllowedTenants grants tenant-c credential sign-in/,
+  );
+  assert.match(
+    mutate((values) => delete values.tenantCatalog.tenants[1].modules.forensics),
+    /tenant tenant-b must declare modules\.forensics explicitly as a boolean/,
+  );
+  assert.match(
+    mutate((values) => {
+      values.runtimePlaceholders['turn-external-ip-overlay-only'] = '34.100.128.15';
+    }),
+    /turn-external-ip-overlay-only must be TERRAFORM_OUTPUT_REQUIRED/,
+  );
+  // An empty catalogue must fail rather than make every set comparison trivially true.
+  assert.match(
+    mutate((values) => {
+      values.tenantCatalog.tenants = [];
+    }),
+    /every tenantCatalog entry must declare a non-empty realm/,
+  );
+}
+
+if (process.argv.includes('--self-test')) {
+  selfTest();
+  console.log('Tenant isolation boundary audit self-test passed.');
+  process.exit(0);
+}
+
+// Active production surface. AGENTS.md names `veyviz-product` as the only approved production
+// target, so the legacy `vevyiz-tenants` cell is deliberately not audited here.
+const tenantOverlay = 'deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml';
 const sharedValues = 'deploy/helm/veyviz-hub/values-shared.yaml';
 const runtimeBundle = 'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml';
 const runtimeConfigTypes = 'libs/runtime-config/src/types.ts';
@@ -100,27 +261,10 @@ const signalingService = 'services/signaling/src/index.ts';
 const signalingTenantVerifier = 'services/signaling/src/keycloak-tenant-verifier.ts';
 const signalingTenantVerifierTests = 'services/signaling/src/keycloak-tenant-verifier.spec.ts';
 
-for (const tenant of ['kgf-studio', 'indian-oil-corp', 'bhive-workspace', 'pukalakkatt-builders']) {
-  requireContains(tenantOverlay, `realm: ${tenant}`, `${tenant} must be present in tenantCatalog`);
-  requireContains(
-    tenantOverlay,
-    new RegExp(`keycloak-allowed-tenants-overlay:.*${tenant}`),
-    `${tenant} must be present in Keycloak allowed tenants`,
-  );
+const productValues = yaml.load(read(tenantOverlay)) ?? {};
+for (const issue of collectTenantCatalogSurfaceIssues(productValues)) {
+  failures.push(`${tenantOverlay}: ${issue}`);
 }
-
-for (const tenant of ['indian-oil-corp', 'bhive-workspace']) {
-  requireContains(
-    tenantOverlay,
-    new RegExp(`realm: ${tenant}[\\s\\S]*operationsLedger: false[\\s\\S]*forensics: false`),
-    `${tenant} must have operationsLedger=false and forensics=false`,
-  );
-}
-requireContains(
-  tenantOverlay,
-  /realm: pukalakkatt-builders[\s\S]*operationsLedger: true[\s\S]*forensics: false/,
-  'pukalakkatt-builders must have operationsLedger=true and forensics=false',
-);
 
 requireContains(
   tenantOverlay,
@@ -137,17 +281,13 @@ requireContains(
   /dayOneTopologyBootstrap:[\s\S]*enabled:\s*false/,
   'shared production values must explicitly disable day-one topology bootstrap',
 );
-requireContains(
-  tenantOverlay,
-  'turn-external-ip-overlay-only: 34.100.128.15',
-  'TURN must advertise tenant-owned IP',
-);
-requireNotContains(tenantOverlay, '34.14.194.77', 'tenant overlay must not carry stale TURN IP');
-requireNotContains(
-  tenantOverlay,
-  'veyviz-veyviz-prod-turn-ip',
-  'tenant overlay must not carry stale TURN address name',
-);
+for (const staleTurnValue of ['34.14.194.77', '34.100.128.15', 'veyviz-veyviz-prod-turn-ip']) {
+  requireNotContains(
+    tenantOverlay,
+    staleTurnValue,
+    `tenant overlay must not carry the stale TURN value ${staleTurnValue}`,
+  );
+}
 
 for (const path of [runtimeBundle]) {
   requireContains(path, "DEVICE_ID_REQUIRED: 'true'", 'device identity must be required');

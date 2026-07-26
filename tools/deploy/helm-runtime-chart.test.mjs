@@ -4,7 +4,10 @@ import fs from 'node:fs';
 import test from 'node:test';
 import yaml from 'js-yaml';
 
-import { analyzeRenderedManifests } from './validate-helm-runtime-chart.mjs';
+import {
+  analyzeRenderedManifests,
+  resolveDeclaredDigestPolicy,
+} from './validate-helm-runtime-chart.mjs';
 import {
   filterRuntimeDocuments,
   materializeRuntimePlaceholders,
@@ -4259,4 +4262,45 @@ spec:
     result.issues.join('\n'),
     /live-transcoder.*updateMode=InPlaceOrRecreate.*also scales/,
   );
+});
+
+test('declared digest policy follows helm -f precedence', () => {
+  assert.equal(resolveDeclaredDigestPolicy([]), false);
+  assert.equal(
+    resolveDeclaredDigestPolicy([{ imagePolicy: { requireDigestImages: false } }]),
+    false,
+  );
+  assert.equal(
+    resolveDeclaredDigestPolicy([
+      { imagePolicy: { requireDigestImages: false } },
+      { imagePolicy: { requireDigestImages: true } },
+    ]),
+    true,
+  );
+  assert.equal(
+    resolveDeclaredDigestPolicy([
+      { imagePolicy: { requireDigestImages: true } },
+      { imagePolicy: { requireDigestImages: false } },
+    ]),
+    false,
+  );
+  assert.equal(
+    resolveDeclaredDigestPolicy([{ imagePolicy: { requireDigestImages: true } }, {}, null]),
+    true,
+  );
+  // Fail closed: a malformed declaration must not silently disable the digest rule.
+  assert.equal(
+    resolveDeclaredDigestPolicy([{ imagePolicy: { requireDigestImages: 'yes' } }]),
+    true,
+  );
+});
+
+test('--require-digests-if-declared skips base values and enforces the release stack', () => {
+  const load = (file) => yaml.load(fs.readFileSync(file, 'utf8'));
+  const base = load('deploy/helm/veyviz-hub/values.yaml');
+  const cell = load('deploy/helm/veyviz-hub/values-premium-cell.yaml');
+  const production = load('deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml');
+
+  assert.equal(resolveDeclaredDigestPolicy([base, cell]), false);
+  assert.equal(resolveDeclaredDigestPolicy([base, production]), true);
 });

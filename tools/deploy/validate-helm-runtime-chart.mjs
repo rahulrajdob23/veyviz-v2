@@ -21,6 +21,7 @@ export function parseArgs(argv) {
     release: DEFAULT_RELEASE,
     values: [],
     requireDigests: false,
+    requireDigestsIfDeclared: false,
     rejectPlaceholders: false,
     errors: [],
   };
@@ -46,6 +47,10 @@ export function parseArgs(argv) {
       args.requireDigests = true;
       continue;
     }
+    if (value === '--require-digests-if-declared') {
+      args.requireDigestsIfDeclared = true;
+      continue;
+    }
     if (value === '--reject-placeholders') {
       args.rejectPlaceholders = true;
       continue;
@@ -65,6 +70,24 @@ export function parseArgs(argv) {
   }
 
   return args;
+}
+
+/**
+ * The base chart legitimately ships placeholder image tags; `@sha256` digests only ever exist in
+ * the release-generated image overlay. So the digest rule cannot be asserted against a bare
+ * checkout. `imagePolicy.requireDigestImages` is the values stack's own declaration of whether it
+ * is a release stack, so it decides whether `--require-digests-if-declared` enforces. Later values
+ * files win, matching Helm's own `-f` precedence.
+ */
+export function resolveDeclaredDigestPolicy(valuesDocuments) {
+  let declared = false;
+  for (const document of valuesDocuments) {
+    const value = document?.imagePolicy?.requireDigestImages;
+    if (value === undefined || value === null) continue;
+    // Fail closed: only an explicit false opts out, so a malformed declaration still enforces.
+    declared = value !== false && value !== 'false';
+  }
+  return declared;
 }
 
 export function analyzeRenderedManifests(
@@ -2577,9 +2600,29 @@ async function main() {
   }
 
   const rendered = renderWithHelm(args);
+
+  let requireDigests = args.requireDigests;
+  if (args.requireDigestsIfDeclared && !requireDigests) {
+    requireDigests = resolveDeclaredDigestPolicy(
+      args.values.map((valueFile) =>
+        yaml.load(fs.readFileSync(path.resolve(repoRoot, valueFile), 'utf8')),
+      ),
+    );
+    if (!requireDigests) {
+      console.log(
+        'SKIP digest enforcement: these values declare imagePolicy.requireDigestImages: false, so ' +
+          'this is a base chart stack whose images legitimately carry placeholder tags. @sha256 ' +
+          'digests exist only in the release-generated image overlay. The rule is enforced against ' +
+          'the full release stack (base + product values + runtime overlay + image overlay) by ' +
+          'tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1, which runs this validator with ' +
+          '--reject-placeholders --require-digests before every Helm upgrade.',
+      );
+    }
+  }
+
   const result = analyzeRenderedManifests(rendered, {
     rejectPlaceholders: args.rejectPlaceholders,
-    requireDigests: args.requireDigests,
+    requireDigests,
   });
 
   if (!result.valid) {
