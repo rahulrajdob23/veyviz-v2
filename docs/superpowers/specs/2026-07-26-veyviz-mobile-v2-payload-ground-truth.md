@@ -11,8 +11,14 @@ the file and line cited. **When a plan disagrees with this document, this docume
 
 When establishing what a payload contains, trust in this order:
 
+0. **`services/mobile-experience/src/contracts.ts` and `projection.ts`** — the code that *builds* the
+   mobile payload. Every list and detail response passes through `projectAlert`, `projectCamera` or
+   `projectRecording`, and every schema is `.strict()`, so a field absent from the schema **cannot
+   arrive on the device**. This outranks everything below it. An earlier version of this document
+   was derived from the mock server instead and was wrong on five load-bearing points.
 1. **`apps/mobile/src/services/veyvizPorts.contract.test.mjs`** — the repo's own mock server. Proves
-   transport shape (`rows` vs bare array, `nextCursor`, pagination) exactly.
+   client transport shape (`rows` vs bare array, `nextCursor`, pagination), **not** field presence.
+   Its fixtures are minimal and omit fields the real projection emits.
 2. **`apps/mobile/src/native/NativeApp.tsx` readers** — v1 renders this data in production against
    real tenants. Its `stringField(x, 'a', 'b', 'c')` hedges are the accumulated record of which field
    names actually arrive.
@@ -30,44 +36,56 @@ writing the code.
 
 Hedges are ordered by preference, taken from v1's production readers.
 
-### Camera — `getLiveGroups`, `getCameras`, `getCameraDetail`
+### Camera — `getCameras`, `getCameraDetail`
 
-| Value | Real field(s) | Notes |
-| --- | --- | --- |
-| Identity | `cameraId`, `id` | |
-| Resource | **the row's `id`** | v1 passes `resourceId: camera.id` to the playback pool (`NativeApp.tsx:633`). There is no separate `resourceId` field — do **not** fall back to `cameraId`. |
-| Agent | `agentId`, `agent` | **Required** to open a WHEP session or an SD preview. A camera without one is not streamable. |
-| Health | **`status`, `state` — a STRING** | `NativeApp.tsx:4605` |
-| Site / floor / zone | `siteId`, `floorId`, `zoneId` | **Identifiers, not names** |
-| Name | **none** | Neither `getLiveGroups` nor `getCameras` returns a name in the repo's fixtures (`veyvizPorts.contract.test.mjs:175-178`, `:187-198`) |
-
-**There is no boolean `online` field.** `veyvizPorts.contract.test.mjs:187-198` returns
-`{ id, cameraId, agentId, siteId, status: 'online' }`. v1 normalises at `NativeApp.tsx:4605-4610`:
+`projectedCameraSchema` (`contracts.ts:296-306`), `.strict()`:
 
 ```ts
-const rawStatus = (stringField(camera, 'status', 'state') || 'degraded').toLowerCase();
-const online = rawStatus.includes('offline') ? false
-  : rawStatus.includes('online') || rawStatus.includes('healthy') || rawStatus.includes('live') ? true
-  : null;   // unknown — NOT false
+{ id?, name?, siteId?, floorId?, zoneId?, status: 'online' | 'offline' | 'degraded', updatedAt? }
 ```
 
-Anything unrecognised is **unknown**, never `false`. A camera of unknown state is not a fault.
+**Cameras do carry a name.** `projectCamera` reads `stringField(row, 'name', 'displayName', 'label')`
+(`projection.ts:77`). An earlier version of this document claimed they carry none, which led the Live
+plan to discard the name and render "Unnamed camera" on every tile — worse than v1, which shows the
+operator's own camera names.
+
+One caveat that matters: the live endpoint defaults the name to the id —
+`name: camera.name?.trim() || cameraId` (`mobile-live.service.ts:97`). So **read `name`, but suppress
+it when it equals the row's `id` or `cameraId`**, and only then fall back to the `Unnamed camera`
+placeholder. Rendering it unchecked would put a raw identifier in a label, which the spec forbids.
+
+**`status` is a three-value enum and is never absent.** `projectCamera` normalises everything
+unrecognised to `'degraded'` (`projection.ts:65-74`) — it never emits null. So `degraded` is a
+*known* state meaning the camera is in trouble, not an unknown one. Mapping it to "unknown" inverts
+spec §7's rule that missing diagnostics is never rendered as degraded: it renders degraded as missing
+diagnostics, and hides a real fault behind a shrug. Model health as
+`'online' | 'offline' | 'degraded' | null`, reserving `null` for a genuinely absent field.
+
+`agentId` is **not** in this schema. It comes from the live endpoint
+(`/live/cameras`, `mobile-live.service.ts`), which is a different projection — do not expect it on
+`getCameras` rows.
 
 ### Alert — `getAlerts`, `getAlertDetail`
 
-| Value | Real field(s) |
-| --- | --- |
-| Identity | `id`, `alertId` |
-| Title / type | `title`, `name`, `type`, `typeKey` |
-| Severity | `severity`, `level` |
-| Status | `status`, `state` |
-| Occurred | `occurredAt`, `timestamp`, `createdAt` |
-| Camera | `cameraId` |
-| Location | `cameraName`, `zoneId`, `siteId` |
+`projectedAlertSchema` (`contracts.ts:307-323`), `.strict()` — **thirteen fields, and no others can
+arrive**:
 
-`typeKey` matters: spec §2.4 states the watchlist key arrives as `alertTypeKey`. Match `category`,
-`type` **and** `typeKey`/`alertTypeKey`, or watchlist matches will never be detected and the
-Watchlist Activity screen will be permanently empty.
+```ts
+{ id?, title?, severity, status, cameraId?, cameraName?, siteId?, floorId?, zoneId?,
+  occurredAt?, acknowledgedAt?, hasPreview: boolean, hasClip: boolean }
+```
+
+Consequences, each of which contradicts an earlier version of this document:
+
+- **`title` arrives ready to display.** The projection collapses type into it (`projection.ts:90`).
+  Do not hedge across `category`/`type`/`typeKey` — none of them cross the boundary.
+- **There is no `type`, `typeKey`, `alertTypeKey`, `category` or `payload`.** See §6.
+- **`hasClip` is the clip signal**, a real boolean. `clipPath` is `''` when there is no clip
+  (`mobile-experience.service.ts:212-214`), so it is also usable — but `hasClip` is the intended one.
+  An earlier version claimed `clipPath` was always truthy and "proves nothing", and the alerts plan
+  cut video playback on that basis. That reasoning was wrong and the scope should be restored.
+- **`cameraName` arrives on the alert**, so no lookup is needed for the camera on an alert card.
+- `severity` and `status` are required strings; everything else is optional.
 
 ### Recording — `getRecordings`, `getRecordingDetail`
 
@@ -306,6 +324,40 @@ Every wrong assumption in the seven plans, and the truth.
 | foundation | 401 is a permission failure | 401 is an authentication failure |
 | all lists | page 1 is the whole set | server caps at 50 (notifications 25) |
 | insights | `alertTypeKey` matched by `category`/`type` | must match `typeKey`/`alertTypeKey` too |
+
+---
+
+## 6. BLOCKER — Watchlist Activity cannot be built as designed
+
+`projectedAlertSchema` is `.strict()` and emits thirteen fields. It carries **no** `type`, `typeKey`,
+`alertTypeKey`, `category` or `payload`. The projection collapses the alert type into `title`
+(`projection.ts:90`).
+
+Therefore, on the device there is:
+
+- no way to identify an alert as a `watchlist_match`,
+- no `watchlistPersonId` or `watchlistPersonName`,
+- no `similarity` or `similarityThreshold`.
+
+Spec §2.4 makes "people watchlist as a match feed" one of the four core design decisions, and the
+Insights plan builds a Watchlist Activity screen on exactly those fields. **That screen cannot
+populate.** It would ship permanently empty — the precise failure the plan says it exists to prevent.
+
+This is not fixable inside the mobile scope: it needs a contract change in
+`services/mobile-experience/`, which every plan declares off-limits.
+
+**Two honest options, and this is a product decision, not an implementation one:**
+
+1. **Extend the contract.** Add `typeKey` and a bounded, non-biometric watchlist payload
+   (person display name and a coarse confidence band — not a raw similarity score) to
+   `projectedAlertSchema`, as an explicit prerequisite task owned by the backend. Note that shipping
+   a named person plus a biometric confidence score to a phone is the highest-risk data class in this
+   product and wants a privacy sign-off regardless.
+2. **Cut the screen.** Move Watchlist Activity into spec §9 alongside the person registry as a
+   documented missing contract, and remove it from the Insights plan.
+
+Do not build a screen that cannot be populated. Until this is decided, the Insights plan's watchlist
+tasks are blocked; its analytics and vehicle-activity tasks are unaffected.
 
 ---
 

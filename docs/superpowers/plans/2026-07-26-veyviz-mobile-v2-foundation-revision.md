@@ -523,25 +523,36 @@ import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
 
 const { resolveAccess } = loadServiceModule('../redesign-v2/state/accessResolution.ts');
 
-test('no permissions grants nothing — the app fails closed', () => {
+test('notifications and reports need no permission, everything else does', () => {
+  const none = resolveAccess({ permissions: [], scopedPermissions: [], roles: [] });
+  assert.deepEqual(none.granted.sort(), ['notifications', 'reports']);
+});
+
+test('permission-gated capabilities fail closed', () => {
   // The /me fixture in veyvizPorts.contract.test.mjs returns exactly this.
   const access = resolveAccess({
     principalType: 'user', principalIds: ['user-1'], roles: ['viewer'],
     permissions: [], scopedPermissions: [],
   });
-  assert.deepEqual(access.granted, []);
+  for (const gated of ['live', 'recordings', 'analytics', 'lnpr', 'watchlist']) {
+    assert.equal(access.granted.includes(gated), false, gated);
+  }
   assert.equal(access.canAcknowledge, false);
   assert.equal(access.canTriage, false);
 });
 
-test('a missing or malformed access payload grants nothing', () => {
-  assert.deepEqual(resolveAccess(null).granted, []);
-  assert.deepEqual(resolveAccess({ permissions: 'nope' }).granted, []);
+test('a missing or malformed access payload grants nothing gated', () => {
+  for (const payload of [null, { permissions: 'nope' }]) {
+    const granted = resolveAccess(payload).granted;
+    assert.equal(granted.includes('live'), false);
+    assert.equal(granted.includes('watchlist'), false);
+  }
 });
 
-test('capabilities are granted by permission string', () => {
+test('capabilities are granted by the real permission strings', () => {
+  // mobile-experience.client.ts:39-53 - the actual catalogue, not invented names.
   const access = resolveAccess({
-    permissions: ['live:view', 'recordings:view', 'analytics:view'],
+    permissions: ['camera.registry.read', 'recording.files.read', 'analytics.kpis.read'],
     scopedPermissions: [], roles: [],
   });
   assert.ok(access.granted.includes('live'));
@@ -550,34 +561,50 @@ test('capabilities are granted by permission string', () => {
   assert.equal(access.granted.includes('lnpr'), false);
 });
 
-test('scoped permissions count as grants', () => {
+test('a segment matcher would grant nothing - this is the defect being guarded', () => {
+  // No real permission contains the word 'live', 'acknowledge' or 'triage'.
   const access = resolveAccess({
-    permissions: [], scopedPermissions: ['site-1:live:view'], roles: [],
+    permissions: ['camera.registry.read', 'alerts.alerts.write', 'lpr.visits.annotate'],
+    scopedPermissions: [], roles: [],
+  });
+  assert.ok(access.granted.includes('live'));
+  assert.equal(access.canAcknowledge, true);
+  assert.equal(access.canTriage, true);
+});
+
+test('a scoped permission grants the same capability as an unscoped one', () => {
+  const access = resolveAccess({
+    permissions: [], scopedPermissions: ['site-1:camera.registry.read'], roles: [],
   });
   assert.ok(access.granted.includes('live'));
 });
 
-test('acknowledge and triage are separate from viewing', () => {
-  const viewer = resolveAccess({ permissions: ['alerts:view', 'lnpr:view'], scopedPermissions: [], roles: [] });
+test('writing is separate from reading', () => {
+  const viewer = resolveAccess({
+    permissions: ['alerts.alerts.read', 'analytics.lnpr.read'], scopedPermissions: [], roles: [],
+  });
   assert.equal(viewer.canAcknowledge, false);
   assert.equal(viewer.canTriage, false);
 
   const operator = resolveAccess({
-    permissions: ['alerts:acknowledge', 'lnpr:triage'], scopedPermissions: [], roles: [],
+    permissions: ['alerts.alerts.write', 'lpr.visits.annotate'], scopedPermissions: [], roles: [],
   });
   assert.equal(operator.canAcknowledge, true);
   assert.equal(operator.canTriage, true);
 });
 
-test('matching is case-insensitive and tolerant of separators', () => {
-  const access = resolveAccess({ permissions: ['LIVE:VIEW', 'alerts.acknowledge'], scopedPermissions: [], roles: [] });
+test('matching is case-insensitive', () => {
+  const access = resolveAccess({
+    permissions: ['CAMERA.REGISTRY.READ', 'Alerts.Alerts.Write'], scopedPermissions: [], roles: [],
+  });
   assert.ok(access.granted.includes('live'));
   assert.equal(access.canAcknowledge, true);
 });
 
 test('an unrelated permission grants nothing by accident', () => {
-  const access = resolveAccess({ permissions: ['billing:manage'], scopedPermissions: [], roles: [] });
-  assert.deepEqual(access.granted, []);
+  const access = resolveAccess({ permissions: ['billing.invoices.read'], scopedPermissions: [], roles: [] });
+  assert.equal(access.granted.includes('live'), false);
+  assert.equal(access.granted.includes('analytics'), false);
 });
 ```
 
@@ -599,49 +626,67 @@ export type ResolvedAccess = {
   canTriage: boolean;
 };
 
-// A capability is granted when the principal holds any permission naming it.
-// Matching is deliberately narrow: the capability word must appear as a whole
-// segment, so 'billing:manage' cannot accidentally grant anything.
-const CAPABILITY_TOKENS: Record<CapabilityName, string[]> = {
-  live: ['live'],
-  recordings: ['recordings', 'recording'],
-  analytics: ['analytics'],
-  lnpr: ['lnpr', 'lpr'],
-  watchlist: ['watchlist'],
-  notifications: ['notifications', 'notification'],
-  reports: ['reports', 'report'],
+// The real permission catalogue is thirteen literal strings, enumerated in
+// services/api-gateway/src/api/mobile/mobile-experience.client.ts:39-53.
+// Do NOT pattern-match on segments like 'live' or 'acknowledge' - none of those
+// words appear in any real permission, so a matcher built on them grants nothing
+// and the app boots with every tab reporting the feature unavailable.
+const CAPABILITY_PERMISSIONS: Record<CapabilityName, string[]> = {
+  live: ['camera.registry.read'],
+  recordings: ['recording.files.read'],
+  analytics: ['analytics.kpis.read', 'dashboard.snapshots.read'],
+  lnpr: ['analytics.lnpr.read', 'lpr.plates.full_read'],
+  watchlist: ['watchlist.matches.read'],
+  // No mobile permission governs notifications or reports; both endpoints are
+  // available to any authenticated principal, so they are granted unconditionally
+  // rather than hidden by a permission that does not exist.
+  notifications: [],
+  reports: [],
 };
 
-function segments(permission: unknown): string[] {
-  return typeof permission === 'string'
-    ? permission.toLowerCase().split(/[:.\/\s-]+/).filter(Boolean)
-    : [];
-}
+const ALWAYS_GRANTED: CapabilityName[] = ['notifications', 'reports'];
 
-function collect(access: unknown): string[][] {
-  return [...readRows(access, 'permissions'), ...readRows(access, 'scopedPermissions')].map(segments);
+const ACKNOWLEDGE_PERMISSION = 'alerts.alerts.write';
+const TRIAGE_PERMISSION = 'lpr.visits.annotate';
+
+function held(access: unknown): Set<string> {
+  return new Set(
+    [...readRows(access, 'permissions'), ...readRows(access, 'scopedPermissions')]
+      .map((value) => (typeof value === 'string' ? value.trim().toLowerCase() : ''))
+      // A scoped permission arrives as 'site-1:alerts.alerts.read'; the capability
+      // is the same either way, so the scope prefix is dropped.
+      .map((value) => (value.includes(':') ? value.slice(value.lastIndexOf(':') + 1) : value))
+      .filter(Boolean),
+  );
 }
 
 export function resolveAccess(access: unknown): ResolvedAccess {
-  const all = collect(access);
-  const has = (token: string, action?: string) =>
-    all.some((parts) => parts.includes(token) && (!action || parts.includes(action)));
-
+  const permissions = held(access);
   return {
-    granted: CAPABILITY_NAMES.filter((name) =>
-      CAPABILITY_TOKENS[name].some((token) => has(token)),
+    granted: CAPABILITY_NAMES.filter(
+      (name) =>
+        ALWAYS_GRANTED.includes(name) ||
+        CAPABILITY_PERMISSIONS[name].some((permission) => permissions.has(permission)),
     ),
-    canAcknowledge: has('alerts', 'acknowledge') || has('alert', 'acknowledge'),
-    canTriage: has('lnpr', 'triage') || has('lpr', 'triage'),
+    canAcknowledge: permissions.has(ACKNOWLEDGE_PERMISSION),
+    canTriage: permissions.has(TRIAGE_PERMISSION),
   };
 }
 ```
 
-  **Before relying on these token lists, confirm the real permission strings** against a live
-  `api.me(session)` response or the IAM service's permission catalogue, and correct
-  `CAPABILITY_TOKENS` to match. The repo fixture returns an empty array, so it cannot tell you the
-  vocabulary. Failing closed on an unknown string is safe; guessing the wrong string silently hides
-  a feature the tenant paid for.
+  These are the thirteen real permissions, read from
+  `services/api-gateway/src/api/mobile/mobile-experience.client.ts:39-53`:
+
+  `topology.sites.read` · `dashboard.snapshots.read` · `analytics.kpis.read` ·
+  `camera.registry.read` · `alerts.alerts.read` · `alerts.alerts.write` · `recording.files.read` ·
+  `recording.signed_urls.export` · `analytics.lnpr.read` · `analytics.lnpr.full_plate.read` ·
+  `lpr.plates.full_read` · `lpr.visits.annotate` · `watchlist.matches.read`
+
+  An earlier version of this task matched on segments — `'live'`, `'acknowledge'`, `'triage'` — none
+  of which appear in any real permission, so every capability resolved false and the app booted with
+  every tab reporting the feature unavailable. That is the same user-visible outcome as the defect
+  this task exists to fix. **Build the test fixtures from the thirteen strings above**, not from
+  invented ones; the repo's `/me` fixture returns an empty array and cannot tell you the vocabulary.
 
 - [ ] **Step 4: Run test and verify it passes**
 
