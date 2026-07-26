@@ -30,6 +30,10 @@ function log(level: Level, event: string, details: Record<string, unknown>) {
   }
 }
 
+// Only errors and slow requests are logged; healthy fast traffic is covered by the
+// httpRequestDuration metric, which costs nothing per request to record.
+const SLOW_REQUEST_MS = Number(process.env.HTTP_SLOW_REQUEST_MS ?? 1000);
+
 @Injectable()
 export class RequestTracingInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
@@ -54,6 +58,7 @@ export class RequestTracingInterceptor implements NestInterceptor {
     }
 
     let statusCode = res.statusCode;
+    let alreadyLogged = false;
 
     return next.handle().pipe(
       tap(() => {
@@ -73,6 +78,7 @@ export class RequestTracingInterceptor implements NestInterceptor {
           statusCode,
           message: err?.message ?? 'unknown error',
         });
+        alreadyLogged = true;
         throw err;
       }),
       finalize(() => {
@@ -82,12 +88,21 @@ export class RequestTracingInterceptor implements NestInterceptor {
           { method, route, status: String(statusCode) },
           durationMs / 1000,
         );
-        log('info', 'http_request_complete', {
+        if (alreadyLogged) {
+          return;
+        }
+        const failed = statusCode >= 400;
+        const slow = durationMs >= SLOW_REQUEST_MS;
+        if (!failed && !slow) {
+          return;
+        }
+        log(failed ? 'warn' : 'info', 'http_request_complete', {
           requestId,
           method,
           route,
           statusCode,
           durationMs: Number(durationMs.toFixed(3)),
+          ...(slow ? { slow: true } : {}),
         });
       }),
     );
