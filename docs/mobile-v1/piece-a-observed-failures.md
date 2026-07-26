@@ -98,6 +98,49 @@ determined here; that is Task 9's first step.
 Both tenants fail identically, which is more consistent with a shape or
 normalisation problem than with one tenant's data being wrong.
 
+### Determined (Task 9): the running recordings image predates the fix
+
+The source is already correct; the deployed image is not.
+
+1. `toListItem` did not emit `tenantId` until commit `4a8f22f0`
+   ("fix(recordings): retain tenant provenance in owner rows", 2026-07-21), and
+   `assertOwnerTenant` has been in Mobile Experience since `1e595f1e`
+   (2026-07-18). Between those two dates every recordings list row reaches the
+   assertion with no tenant field, and a missing field is a mismatch.
+2. The prior diagnosis is recorded at `docs/mobile-v1/track-e-recordings-owner-rca.md`,
+   which states explicitly that the fix was proven locally and never deployed.
+3. Production confirms the image was never rolled. Over the last 30 days the
+   `recordings-service` container in `veyviz-product` has logged from exactly one
+   pod, `recordings-service-767cbbd568-6kg2j` — one ReplicaSet, no restart, no
+   redeploy — so the running build predates 2026-07-21 and therefore predates the
+   fix. Helm revision 95 (2026-07-19) rolled only MQTT Bridge.
+
+Consequences, all consistent with what was observed: both tenants fail
+identically because the failure is structural, not data-dependent; Alerts
+succeeds on the same session because the alerts owner already emits `tenantId`;
+and the fail-closed behaviour is correct — Mobile Experience cannot tell an
+untagged row apart from a foreign one, so it refuses it.
+
+No source change is required. This half of Task 9 is closed in source and
+**cannot be verified without deploying the recordings service**, which the
+`NOT_READY` verdict does not authorise.
+
+### KGF is no longer a permission failure
+
+Task 9's plan text assumed KGF's Recordings failure was a `403` for a missing
+`recording.files.read` grant. The capture above overturns that: KGF returns the
+same `502 / mobile_owner_tenant_mismatch` as Sparemate. There is no IAM change
+to record, and none should be applied on this evidence.
+
+### Why one request logged both 502 and 500
+
+`assertOwnerTenant` throws `RpcException({ statusCode: 502 })`. `ProblemDetailsFilter`
+reads `statusCode` and emits the correct `502`. The tracing interceptor
+(`services/api-gateway/src/common/request-tracing.interceptor.ts:63-68`) inspects
+only `err.status` and `err.getStatus()`, neither of which an RPC error object
+carries, so it falls through to its `500` default. One failure, two log lines,
+one of them wrong. Cosmetic; it does not affect what the client received.
+
 ## Notes
 
 - **The plan's log query names the wrong container.** The api-gateway container
