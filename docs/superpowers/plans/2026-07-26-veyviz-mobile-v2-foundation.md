@@ -1,5 +1,29 @@
 # Veyviz Mobile v2 — Foundation Implementation Plan
 
+> ## ⚠ PARTIALLY SUPERSEDED — read the revision first
+>
+> Four independent plan reviews found defects in this document. Several tasks below are **known
+> wrong** and will produce a broken app if built as written.
+>
+> **Before implementing anything here, read, in order:**
+> 1. `docs/superpowers/specs/2026-07-26-veyviz-mobile-v2-payload-ground-truth.md`
+> 2. `docs/superpowers/plans/2026-07-26-veyviz-mobile-v2-foundation-revision.md`
+>
+> Where this document and the revision disagree, **the revision is correct.**
+>
+> | Task here | Status | Superseded by |
+> | --- | --- | --- |
+> | Task 1 — dependencies | `pnpm add` is wrong for Expo native modules; `@gorhom/bottom-sheet` is unused and must be dropped | R8 |
+> | Task 4 — `resolveResourceState` | 401 must not map to `denied`; needs a `reauthenticate` state | R5 Step 4 |
+> | Task 6 — `useResource` | `offline`, `stale` and `partial` are unreachable as written; the `deps` option is removed | R5 |
+> | Task 7 — `AppTabs` | must be a registry importing per-tab entry files, not edited by feature plans | R6 Step 2 |
+> | Task 8 — `RedesignV2App` | `granted={NO_CAPABILITIES}` leaves every capability off, so the app boots empty | R3 + R6 |
+> | Task 9 — token guard | its own test cannot pass, and the CLI silently does nothing on Windows | R8 Step 4 |
+> | Task 13 — `BiometricSessionStore` | `createExpoSecureSessionStorage()` discards `requireAuthentication`, so the fingerprint gate does not exist | R4 |
+> | Task 16 — auth controller | the Unlock screen is unreachable, and the password fallback signs in with an empty tenant | R4 Steps 5–6 |
+>
+> Tasks 2, 3, 5, 10, 11, 12, 14, 15 and 17 stand as written.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: `superpowers:subagent-driven-development` (recommended)
 > or `superpowers:executing-plans` to implement this plan task-by-task. Steps use checkbox (`- [ ]`)
 > syntax for tracking.
