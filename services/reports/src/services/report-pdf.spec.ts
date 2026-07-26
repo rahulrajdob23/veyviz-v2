@@ -1,6 +1,10 @@
 import { chromium } from 'playwright';
 import { renderEnterpriseReportHtml } from './report-enterprise-html.renderer';
-import { getReportPdfSectionManifest, renderReportPdf } from './report-pdf.renderer';
+import {
+  assertReportRendererAvailable,
+  getReportPdfSectionManifest,
+  renderReportPdf,
+} from './report-pdf.renderer';
 import {
   formatReportDate,
   formatReportNumber,
@@ -373,21 +377,14 @@ describe('report-html-renderer', () => {
         ],
       },
     });
-    const buildChart = jest.fn(async (title: string) => {
-      return { title, buffer: Buffer.from(`${title}-png`) };
-    });
     const { browser, page } = createBrowserMock();
     const launchMock = jest.mocked(chromium.launch);
     launchMock.mockResolvedValue(browser as never);
 
-    await renderReportPdf({
-      data,
-      buildChart,
-    });
+    await renderReportPdf({ data });
 
-    expect(buildChart).not.toHaveBeenCalled();
     expect(page.setContent).toHaveBeenCalledTimes(1);
-    expect(String(page.setContent.mock.calls[0][0])).not.toContain('data:image/png;base64,');
+    expect(String(page.setContent.mock.calls[0][0])).not.toContain('data:image/svg+xml;base64,');
     expect(browser.close).toHaveBeenCalledTimes(1);
   });
 });
@@ -461,30 +458,25 @@ describe('renderReportPdf', () => {
 
   it('renders PDF through Playwright setContent and page.pdf', async () => {
     const data = stabilizeReportPdfData(createReportData());
-    const buildChart = jest.fn(async (title: string) => {
-      return { title, buffer: Buffer.from(`${title}-png`) };
-    });
     const { browser, page } = createBrowserMock();
     const launchMock = jest.mocked(chromium.launch);
     launchMock.mockResolvedValue(browser as never);
 
-    const result = await renderReportPdf({
-      data,
-      buildChart,
-    });
+    const result = await renderReportPdf({ data });
 
-    expect(buildChart).toHaveBeenCalledTimes(2);
-    expect(buildChart.mock.calls[0][0]).toContain('Footfall');
-    expect(buildChart.mock.calls[1][0]).toContain('Occupancy');
     expect(launchMock).toHaveBeenCalledWith(
       expect.objectContaining({
         headless: true,
-        args: expect.arrayContaining(['--no-sandbox', '--disable-setuid-sandbox']),
+        args: expect.arrayContaining([
+          '--no-sandbox',
+          '--disable-setuid-sandbox',
+          '--disable-dev-shm-usage',
+        ]),
       }),
     );
     expect(page.setContent).toHaveBeenCalledTimes(1);
     expect(String(page.setContent.mock.calls[0][0])).toContain('<div class="report">');
-    expect(String(page.setContent.mock.calls[0][0])).toContain('data:image/png;base64,');
+    expect(String(page.setContent.mock.calls[0][0])).toContain('data:image/svg+xml;base64,');
     expect(page.emulateMedia).toHaveBeenCalledWith({ media: 'print' });
     expect(page.pdf).toHaveBeenCalledWith({
       format: 'A4',
@@ -496,60 +488,84 @@ describe('renderReportPdf', () => {
     expect(browser.close).toHaveBeenCalledTimes(1);
   });
 
-  it('uses the PDFKit fallback when REPORT_RENDERER=pdfkit', async () => {
-    const previousRenderer = process.env.REPORT_RENDERER;
-    process.env.REPORT_RENDERER = 'pdfkit';
-
-    try {
+  it('uses the reduced-fidelity PDFKit document only when REPORT_RENDERER=pdfkit, and says so', async () => {
+    await withRenderer('pdfkit', async () => {
       const data = stabilizeReportPdfData(createReportData());
-      const buildChart = jest.fn(async () => {
-        return { title: 'unused', buffer: Buffer.from('unused') };
-      });
       const { browser, page } = createBrowserMock();
       const launchMock = jest.mocked(chromium.launch);
+      const onWarn = jest.fn();
 
-      const result = await renderReportPdf({
-        data,
-        buildChart,
-      });
+      const result = await renderReportPdf({ data, onWarn });
 
-      expect(buildChart).not.toHaveBeenCalled();
       expect(launchMock).not.toHaveBeenCalled();
       expect(page.setContent).not.toHaveBeenCalled();
       expect(browser.close).not.toHaveBeenCalled();
+      expect(onWarn).toHaveBeenCalledWith(expect.stringContaining('reduced-fidelity'));
       expect(result.filename).toBe('Veyviz_Report_RPT-demo-20260417T120000-000.pdf');
       expect(result.pdfBuffer.subarray(0, 5).toString('utf8')).toBe('%PDF-');
-    } finally {
-      if (previousRenderer === undefined) {
-        delete process.env.REPORT_RENDERER;
-      } else {
-        process.env.REPORT_RENDERER = previousRenderer;
-      }
-    }
+    });
   });
 
-  it('falls back to PDFKit when Playwright rendering fails', async () => {
+  it('fails the report instead of silently downgrading when Chromium cannot launch', async () => {
     const data = stabilizeReportPdfData(createReportData());
-    const buildChart = jest.fn(async (title: string) => {
-      return { title, buffer: Buffer.from(`${title}-png`) };
-    });
-    const { browser, page } = createBrowserMock();
     const launchMock = jest.mocked(chromium.launch);
-    launchMock.mockRejectedValueOnce(new Error('chromium unavailable'));
-    const onWarn = jest.fn();
+    launchMock.mockRejectedValue(new Error('chromium unavailable'));
 
-    const result = await renderReportPdf({
-      data,
-      buildChart,
-      onWarn,
-    });
-
-    expect(buildChart).toHaveBeenCalledTimes(2);
-    expect(launchMock).toHaveBeenCalledTimes(1);
-    expect(page.setContent).not.toHaveBeenCalled();
-    expect(browser.close).not.toHaveBeenCalled();
-    expect(onWarn).toHaveBeenCalledWith(expect.stringContaining('falling back to PDFKit'));
-    expect(result.filename).toBe('Veyviz_Report_RPT-demo-20260417T120000-000.pdf');
-    expect(result.pdfBuffer.subarray(0, 5).toString('utf8')).toBe('%PDF-');
+    await expect(renderReportPdf({ data })).rejects.toThrow(/chromium unavailable/);
+    await expect(renderReportPdf({ data })).rejects.toThrow(
+      /REPORT_RENDERER=playwright but Chromium could not be launched/,
+    );
   });
 });
+
+describe('assertReportRendererAvailable', () => {
+  const logger = { log: jest.fn(), warn: jest.fn() };
+
+  beforeEach(() => {
+    logger.log.mockClear();
+    logger.warn.mockClear();
+  });
+
+  it('passes and reports readiness when Chromium can render a PDF', async () => {
+    const { browser, page } = createBrowserMock();
+    jest.mocked(chromium.launch).mockResolvedValue(browser as never);
+
+    await expect(assertReportRendererAvailable(logger)).resolves.toBe('html_playwright');
+
+    expect(page.pdf).toHaveBeenCalled();
+    expect(browser.close).toHaveBeenCalledTimes(1);
+    expect(logger.log).toHaveBeenCalledWith(expect.stringContaining('Report renderer ready'));
+  });
+
+  it('throws with an actionable hint when the image has no usable Chromium', async () => {
+    jest.mocked(chromium.launch).mockRejectedValue(new Error('spawn ENOENT'));
+
+    await expect(assertReportRendererAvailable(logger)).rejects.toThrow(
+      /cannot launch Chromium.*spawn ENOENT/s,
+    );
+    await expect(assertReportRendererAvailable(logger)).rejects.toThrow(/apk add chromium/);
+  });
+
+  it('warns rather than throws when pdfkit is the deliberate configured choice', async () => {
+    await withRenderer('pdfkit', async () => {
+      await expect(assertReportRendererAvailable(logger)).resolves.toBe('pdfkit');
+
+      expect(jest.mocked(chromium.launch)).not.toHaveBeenCalled();
+      expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('reduced-fidelity'));
+    });
+  });
+});
+
+async function withRenderer(value: string, run: () => Promise<void>) {
+  const previous = process.env.REPORT_RENDERER;
+  process.env.REPORT_RENDERER = value;
+  try {
+    await run();
+  } finally {
+    if (previous === undefined) {
+      delete process.env.REPORT_RENDERER;
+    } else {
+      process.env.REPORT_RENDERER = previous;
+    }
+  }
+}

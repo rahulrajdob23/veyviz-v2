@@ -4,7 +4,6 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { readFileSync } from 'node:fs';
 import nodemailer from 'nodemailer';
-import QuickChart from 'quickchart-js';
 import {
   buildDeliveryIdempotencyKey,
   DeliveryProviderError,
@@ -13,7 +12,8 @@ import {
   type DeliveryProviderAdapter,
 } from '@veyviz/shared';
 import { renderReportAttachmentEmail, renderReportDeliveryEmail } from './report-email-renderer';
-import { renderEnterpriseReportHtml, type ReportHtmlCharts } from './report-html.renderer';
+import { buildReportCharts } from './report-charts';
+import { renderEnterpriseReportHtml } from './report-html.renderer';
 import { renderReportPdf } from './report-pdf.renderer';
 import { buildReportEvidence } from './report-evidence';
 import { buildReportTemplateData } from './report-template.builder';
@@ -1384,12 +1384,10 @@ export class ReportsService {
     );
     const resolvedLocaleInput =
       localeInput ?? executionContext ?? templateData.meta.runContext ?? templateData.meta;
-    const charts = await this.buildTemplateHtmlCharts(templateData, resolvedLocaleInput);
-
     return renderEnterpriseReportHtml({
       data: templateData,
       localeInput: resolvedLocaleInput,
-      charts,
+      charts: buildReportCharts(templateData, createReportI18n(resolvedLocaleInput)),
     });
   }
 
@@ -1964,69 +1962,8 @@ export class ReportsService {
     return renderReportPdf({
       data,
       localeInput: executionContext ?? localeInput ?? data.meta.runContext ?? data.meta,
-      buildChart: (title, config) => this.buildChart(title, config),
       onWarn: (message) => this.logger.warn(message),
     });
-  }
-
-  private async buildChart(title: string, config: Record<string, unknown>) {
-    const qc = new QuickChart();
-    qc.setConfig(config);
-    qc.setWidth(800);
-    qc.setHeight(400);
-    const buffer = await qc.toBinary();
-    return { title, buffer };
-  }
-
-  private async buildTemplateHtmlCharts(
-    data: TemplateData,
-    localeInput: ReportLocaleInput | ReportRunContext,
-  ): Promise<ReportHtmlCharts> {
-    const i18n = createReportI18n(localeInput);
-    const charts: ReportHtmlCharts = {};
-
-    if (data.analytics.hourlyFootfall.some((entry) => entry.count > 0)) {
-      const { buffer } = await this.buildChart(i18n.strings.charts.hourlyFootfallDistribution, {
-        type: 'bar',
-        data: {
-          labels: data.analytics.hourlyFootfall.map((entry) => entry.hour),
-          datasets: [
-            {
-              label: i18n.strings.kpi.visitorsThroughMainEntries,
-              data: data.analytics.hourlyFootfall.map((entry) => entry.count),
-              backgroundColor: '#00c9a7',
-            },
-          ],
-        },
-        options: { plugins: { legend: { display: false } } },
-      });
-      charts.hourlyFootfall = `data:image/png;base64,${buffer.toString('base64')}`;
-    }
-
-    if (data.analytics.occupancyCurve.some((entry) => entry.count > 0)) {
-      const { buffer } = await this.buildChart(i18n.strings.charts.occupancyCurve, {
-        type: 'line',
-        data: {
-          labels: data.analytics.occupancyCurve.map((entry) => entry.hour),
-          datasets: [
-            {
-              label: i18n.strings.kpi.avgTrueOccupancy,
-              data: data.analytics.occupancyCurve.map((entry) => entry.count),
-              borderColor: '#2563eb',
-              backgroundColor: '#2563eb33',
-              fill: true,
-            },
-          ],
-        },
-        options: {
-          plugins: { legend: { display: false } },
-          elements: { point: { radius: 2 } },
-        },
-      });
-      charts.occupancyCurve = `data:image/png;base64,${buffer.toString('base64')}`;
-    }
-
-    return charts;
   }
 
   async storePdf(buffer: Buffer | Uint8Array, filename: string, tenantId: string) {

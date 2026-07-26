@@ -22,10 +22,6 @@ type ReportsServiceTestAccess = {
   renderBrandedPdf: (...args: unknown[]) => Promise<{ pdfBuffer: Buffer; filename: string }>;
   storePdf: (...args: unknown[]) => Promise<string>;
   sendEmail: (...args: unknown[]) => Promise<Array<Record<string, unknown>>>;
-  buildChart: (
-    title: string,
-    config: Record<string, unknown>,
-  ) => Promise<{ title: string; buffer: Buffer }>;
   sendAttachmentOnlyEmail: (
     filename: string,
     buffer: Buffer,
@@ -638,12 +634,6 @@ describe('ReportsService regression coverage', () => {
   it('renders enterprise HTML from the canonical report payload', async () => {
     jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
     const { service } = createReportsServiceFixture();
-    jest
-      .spyOn(reportsTestAccess(service), 'buildChart')
-      .mockImplementation(async (title: string) => ({
-        title,
-        buffer: Buffer.from(`${title}-chart`),
-      }));
 
     const html = await service.buildTemplateHtml(WINDOW_MS, 'site-a', 'tenant-1');
 
@@ -653,7 +643,9 @@ describe('ReportsService regression coverage', () => {
     expect(html).toContain('E-001');
     expect(html).toContain('Traffic &amp; Occupancy');
     expect(html).toContain('Alerts, Anomalies &amp; Infrastructure');
-    expect(html).toContain('data:image/png;base64,');
+    // Charts are drawn in-process as SVG; no tenant footfall data leaves the platform.
+    expect(html).toContain('data:image/svg+xml;base64,');
+    expect(html).not.toContain('quickchart');
     expect(html).not.toContain('~45 min (est)');
   });
 

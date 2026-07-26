@@ -1,23 +1,26 @@
 ﻿import PDFDocument from 'pdfkit';
-import { chromium } from 'playwright';
+import { chromium, type Browser } from 'playwright';
 import { createReportI18n } from '../i18n/report-i18n';
-import { renderEnterpriseReportHtml, type ReportHtmlCharts } from './report-html.renderer';
+import { buildReportCharts } from './report-charts';
+import { renderEnterpriseReportHtml } from './report-html.renderer';
 import {
-  REPORT_PDF_BRAND,
   getReportPdfFilename,
   stabilizeReportPdfData,
   type ReportLocaleInput,
   type ReportPdfData,
 } from './report-pdf';
 
-type ReportPdfChart = { title: string; buffer: Buffer };
-export type ReportPdfChartBuilder = (
-  title: string,
-  config: Record<string, unknown>,
-) => Promise<ReportPdfChart>;
-
 export type ReportPdfSectionManifest = { key: string; title: string; fields: string[] };
-type ReportRendererMode = 'html_playwright' | 'pdfkit';
+export type ReportRendererMode = 'html_playwright' | 'pdfkit';
+
+export const REPORT_RENDERER_UNAVAILABLE_HINT =
+  'Install a Chromium build in the reports image (Alpine: apk add chromium) and point ' +
+  'PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH at it, or set the Helm runtime value ' +
+  'report-renderer=pdfkit to accept the reduced-fidelity PDFKit document deliberately.';
+
+const PDFKIT_DOWNGRADE_WARNING =
+  'REPORT_RENDERER=pdfkit: emitting the reduced-fidelity PDFKit document. ' +
+  'The enterprise HTML report design and its charts are NOT included in this PDF.';
 
 export function getReportPdfSectionManifest(_data: ReportPdfData): ReportPdfSectionManifest[] {
   return [
@@ -86,127 +89,122 @@ export function getReportPdfSectionManifest(_data: ReportPdfData): ReportPdfSect
 export async function renderReportPdf({
   data,
   localeInput,
-  buildChart,
   onWarn,
 }: {
   data: ReportPdfData;
   localeInput?: ReportLocaleInput;
-  buildChart: ReportPdfChartBuilder;
   onWarn?: (message: string) => void;
 }) {
   const report = stabilizeReportPdfData(data);
   const i18n = createReportI18n(localeInput ?? report.meta.runContext ?? report.meta);
+  const filename = getReportPdfFilename(report.meta.reportId);
 
-  if (resolveRendererMode() === 'pdfkit') {
-    onWarn?.('REPORT_RENDERER=pdfkit: using the legacy PDFKit fallback renderer');
-    return {
-      pdfBuffer: await renderLegacyReportPdf(report, i18n),
-      filename: getReportPdfFilename(report.meta.reportId),
-    };
+  if (resolveReportRendererMode() === 'pdfkit') {
+    onWarn?.(PDFKIT_DOWNGRADE_WARNING);
+    return { pdfBuffer: await renderLegacyReportPdf(report, i18n), filename };
   }
 
-  const charts = await buildCharts(report, i18n, buildChart, onWarn);
   const html = renderEnterpriseReportHtml({
     data: report,
     localeInput: localeInput ?? report.meta.runContext ?? report.meta,
-    charts,
+    charts: buildReportCharts(report, i18n),
   });
 
+  // No silent downgrade: a renderer that cannot run fails the report. Producing
+  // the PDFKit document under REPORT_RENDERER=playwright shipped customers a
+  // different document than the one this deployment claims to produce, with no
+  // signal anywhere.
+  let browser: Browser;
   try {
-    const browser = await chromium.launch({
-      headless: true,
-      args: ['--no-sandbox', '--disable-setuid-sandbox'],
-      executablePath:
-        process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?.trim() ||
-        process.env.CHROMIUM_PATH?.trim() ||
-        undefined,
+    browser = await launchReportBrowser();
+  } catch (error) {
+    throw new Error(
+      `REPORT_RENDERER=playwright but Chromium could not be launched: ${(error as Error).message}. ${REPORT_RENDERER_UNAVAILABLE_HINT}`,
+    );
+  }
+
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 1440, height: 1600 },
+      deviceScaleFactor: 1,
     });
-    try {
-      const page = await browser.newPage({
-        viewport: { width: 1440, height: 1600 },
-        deviceScaleFactor: 1,
-      });
-      await page.setContent(html, { waitUntil: 'load' });
-      await page.emulateMedia({ media: 'print' });
-      const pdfBuffer = await page.pdf({
-        format: 'A4',
-        printBackground: true,
-        preferCSSPageSize: true,
-      });
-      return { pdfBuffer, filename: getReportPdfFilename(report.meta.reportId) };
-    } finally {
-      await browser.close();
+    await page.setContent(html, { waitUntil: 'load' });
+    await page.emulateMedia({ media: 'print' });
+    const pdfBuffer = await page.pdf({
+      format: 'A4',
+      printBackground: true,
+      preferCSSPageSize: true,
+    });
+    return { pdfBuffer, filename };
+  } finally {
+    await browser.close();
+  }
+}
+
+/**
+ * Startup gate: proves the configured renderer can actually run in this image.
+ *
+ * Called once from `main.ts` before the microservice listens, so a renderer /
+ * image mismatch surfaces as a failed pod rather than as thousands of quietly
+ * wrong customer documents.
+ */
+export async function assertReportRendererAvailable(logger: {
+  log: (message: string) => void;
+  warn: (message: string) => void;
+}): Promise<ReportRendererMode> {
+  const mode = resolveReportRendererMode();
+
+  if (mode === 'pdfkit') {
+    logger.warn(PDFKIT_DOWNGRADE_WARNING);
+    return mode;
+  }
+
+  let browser: Browser;
+  try {
+    browser = await launchReportBrowser();
+  } catch (error) {
+    throw new Error(
+      `REPORT_RENDERER=playwright but this image cannot launch Chromium: ${(error as Error).message}. ${REPORT_RENDERER_UNAVAILABLE_HINT}`,
+    );
+  }
+
+  try {
+    const page = await browser.newPage();
+    await page.setContent('<html><body>veyviz report renderer probe</body></html>', {
+      waitUntil: 'load',
+    });
+    const probe = await page.pdf({ format: 'A4' });
+    if (!probe.length) {
+      throw new Error('the probe render produced an empty PDF');
     }
   } catch (error) {
-    onWarn?.(
-      `Playwright PDF rendering failed; falling back to PDFKit: ${(error as Error).message}`,
+    throw new Error(
+      `REPORT_RENDERER=playwright but this image cannot render a PDF: ${(error as Error).message}. ${REPORT_RENDERER_UNAVAILABLE_HINT}`,
     );
-    return {
-      pdfBuffer: await renderLegacyReportPdf(report, i18n),
-      filename: getReportPdfFilename(report.meta.reportId),
-    };
+  } finally {
+    await browser.close();
   }
+
+  logger.log('Report renderer ready: enterprise HTML rendered to PDF by Chromium.');
+  return mode;
 }
 
-async function buildCharts(
-  report: ReportPdfData,
-  i18n: ReturnType<typeof createReportI18n>,
-  buildChart: ReportPdfChartBuilder,
-  onWarn?: (message: string) => void,
-): Promise<ReportHtmlCharts> {
-  const charts: ReportHtmlCharts = {};
-  const makeChart = async (title: string, config: Record<string, unknown>) => {
-    try {
-      const { buffer } = await buildChart(title, config);
-      return `data:image/png;base64,${buffer.toString('base64')}`;
-    } catch (error) {
-      onWarn?.(`Chart rendering failed: ${(error as Error).message}`);
-      return undefined;
-    }
-  };
-
-  if (hasChartData(report.analytics.hourlyFootfall)) {
-    charts.hourlyFootfall = await makeChart(i18n.strings.charts.hourlyFootfallDistribution, {
-      type: 'bar',
-      data: {
-        labels: report.analytics.hourlyFootfall.map((entry) => entry.hour),
-        datasets: [
-          {
-            label: i18n.strings.kpi.visitorsThroughMainEntries,
-            data: report.analytics.hourlyFootfall.map((entry) => entry.count),
-            backgroundColor: REPORT_PDF_BRAND.accent,
-          },
-        ],
-      },
-      options: { plugins: { legend: { display: false } } },
-    });
-  }
-
-  if (hasChartData(report.analytics.occupancyCurve)) {
-    charts.occupancyCurve = await makeChart(i18n.strings.charts.occupancyCurve, {
-      type: 'line',
-      data: {
-        labels: report.analytics.occupancyCurve.map((entry) => entry.hour),
-        datasets: [
-          {
-            label: i18n.strings.kpi.avgTrueOccupancy,
-            data: report.analytics.occupancyCurve.map((entry) => entry.count),
-            borderColor: REPORT_PDF_BRAND.blue,
-            backgroundColor: `${REPORT_PDF_BRAND.blue}33`,
-            fill: true,
-          },
-        ],
-      },
-      options: { plugins: { legend: { display: false } }, elements: { point: { radius: 2 } } },
-    });
-  }
-
-  return charts;
-}
-
-function resolveRendererMode(): ReportRendererMode {
+export function resolveReportRendererMode(): ReportRendererMode {
   const value = process.env.REPORT_RENDERER?.trim().toLowerCase();
   return value === 'pdfkit' ? 'pdfkit' : 'html_playwright';
+}
+
+function launchReportBrowser(): Promise<Browser> {
+  return chromium.launch({
+    headless: true,
+    // --disable-dev-shm-usage: Kubernetes gives a container a 64 MiB /dev/shm,
+    // which Chromium overruns while laying out a full report page.
+    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
+    executablePath:
+      process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?.trim() ||
+      process.env.CHROMIUM_PATH?.trim() ||
+      undefined,
+  });
 }
 
 function renderLegacyReportPdf(
@@ -314,8 +312,4 @@ function renderLegacyReportPdf(
 
     doc.end();
   });
-}
-
-function hasChartData(items: ReadonlyArray<{ count: number }>) {
-  return items.some((entry) => Number.isFinite(entry.count) && entry.count > 0);
 }
