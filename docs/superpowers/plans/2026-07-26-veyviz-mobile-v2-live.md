@@ -26,7 +26,7 @@ Tests: `node --test` contract tests plus `jest-expo` render tests.
 | Stream only while actively viewed | Grid tiles bind `active` to visible ∧ focused ∧ foregrounded. Fullscreen opens exactly one WHEP peer and tears it down on unmount. |
 | Immediate playback | A tile shows a JPEG frame within one WebSocket round trip. Fullscreen shows the tile's last JPEG frame as a poster immediately and swaps to WebRTC on first frame. |
 | No HD | The gateway accepts `quality: 'auto' | 'sd'` only; HD cannot be requested. Never send `'hd'`. |
-| H.265 handling | Measured, not assumed — Task 1. |
+| H.265 handling | Measured, not assumed — Task 1, using the same offer-inspection probe the web app uses. |
 
 **Cost consequence:** the grid opens zero peer connections and zero transcode leases. Under the
 previous design a six-tile grid on an H.265 site cost six WHEP peers and six server transcode leases
@@ -63,7 +63,7 @@ Every constraint in the foundation plan applies unchanged. In addition:
 ```
 apps/mobile/src/redesign-v2/
   live/
-    codecCapability.ts                  device decoder probe (diagnostic)
+    codecCapability.ts                  does this device offer H.265 in a WebRTC offer?
     liveProjection.ts                   pure: cameras -> grouped grid model
     previewPolicy.ts                    pure: decides when a tile may stream
     components/
@@ -79,9 +79,18 @@ apps/mobile/src/redesign-v2/
 
 ## Task 1: Device codec capability probe
 
-Settles empirically whether H.265 direct play is even available on this transport, before anyone
-argues about transcode cost. Ships as a real module because the answer also drives a support-details
-readout later.
+Settles empirically whether H.265 direct play is available on this transport, before anyone argues
+about transcode cost.
+
+**Mirrors the web app.** `apps/web/components/live/sd-playback-surface.tsx:72` already solves this
+with `browserCanOfferH265WebRtc()`: it opens a throwaway `RTCPeerConnection`, generates an offer, and
+tests the SDP for `H265|HEVC`. Web names the outcome `browser_lacks_h265_webrtc_offer` and only takes
+the `sd_h264` transcode lease when that probe returns false.
+
+Use the same technique rather than `RTCRtpReceiver.getCapabilities()`. `getCapabilities` reports what
+the stack claims; the generated offer reports what it will actually put on the table, which is what
+the server negotiates against. Matching web also means both applications answer the H.265 question
+identically.
 
 **Files:**
 - Create: `apps/mobile/src/redesign-v2/live/codecCapability.ts`
@@ -91,14 +100,15 @@ readout later.
 - Produces:
 
 ```ts
-export type CodecReport = {
-  mimeTypes: string[];
-  supportsH264: boolean;
-  supportsH265: boolean;
-};
-
-export function summariseCodecs(codecs: Array<{ mimeType?: string }> | undefined): CodecReport;
-export function describeCodecReport(report: CodecReport): string;
+export function sdpOffersH265(sdp: string | null | undefined): boolean;
+export function describeH265Support(offersH265: boolean): string;
+export function probeH265Offer(
+  createPeerConnection: () => {
+    addTransceiver: (kind: string, init: { direction: string }) => unknown;
+    createOffer: (options?: unknown) => Promise<{ sdp?: string }>;
+    close: () => void;
+  },
+): Promise<boolean>;
 ```
 
 - [ ] **Step 1: Write failing test**
@@ -110,46 +120,79 @@ import test from 'node:test';
 
 import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
 
-const { summariseCodecs, describeCodecReport } = loadServiceModule(
+const { sdpOffersH265, describeH265Support, probeH265Offer } = loadServiceModule(
   '../redesign-v2/live/codecCapability.ts',
 );
 
-test('a typical Android WebRTC stack reports H264 but not H265', () => {
-  const report = summariseCodecs([
-    { mimeType: 'video/VP8' },
-    { mimeType: 'video/VP9' },
-    { mimeType: 'video/H264' },
-  ]);
-  assert.equal(report.supportsH264, true);
-  assert.equal(report.supportsH265, false);
+const H264_ONLY_SDP = [
+  'm=video 9 UDP/TLS/RTP/SAVPF 96 97',
+  'a=rtpmap:96 VP8/90000',
+  'a=rtpmap:97 H264/90000',
+].join('\n');
+
+const H265_SDP = [
+  'm=video 9 UDP/TLS/RTP/SAVPF 96 98',
+  'a=rtpmap:96 H264/90000',
+  'a=rtpmap:98 H265/90000',
+].join('\n');
+
+function createPeer(sdp, behaviour = 'ok') {
+  const calls = { closed: 0, transceivers: [] };
+  return {
+    calls,
+    peer: () => ({
+      addTransceiver: (kind, init) => calls.transceivers.push([kind, init]),
+      createOffer: async () => {
+        if (behaviour === 'throw') throw new Error('offer failed');
+        return { sdp };
+      },
+      close: () => {
+        calls.closed += 1;
+      },
+    }),
+  };
+}
+
+test('an offer without H265 is recognised as unsupported', () => {
+  assert.equal(sdpOffersH265(H264_ONLY_SDP), false);
 });
 
-test('H265 and HEVC are both recognised', () => {
-  assert.equal(summariseCodecs([{ mimeType: 'video/H265' }]).supportsH265, true);
-  assert.equal(summariseCodecs([{ mimeType: 'video/HEVC' }]).supportsH265, true);
+test('an offer carrying H265 or HEVC is recognised as supported', () => {
+  assert.equal(sdpOffersH265(H265_SDP), true);
+  assert.equal(sdpOffersH265('a=rtpmap:98 HEVC/90000'), true);
+  assert.equal(sdpOffersH265('a=rtpmap:98 h265/90000'), true);
 });
 
-test('codec matching ignores case', () => {
-  assert.equal(summariseCodecs([{ mimeType: 'video/h264' }]).supportsH264, true);
+test('a missing or empty offer claims nothing', () => {
+  assert.equal(sdpOffersH265(undefined), false);
+  assert.equal(sdpOffersH265(null), false);
+  assert.equal(sdpOffersH265(''), false);
 });
 
-test('an absent or malformed capability list claims nothing', () => {
-  const report = summariseCodecs(undefined);
-  assert.deepEqual(report.mimeTypes, []);
-  assert.equal(report.supportsH264, false);
-  assert.equal(report.supportsH265, false);
-  assert.deepEqual(summariseCodecs([{}]).mimeTypes, []);
+test('the probe asks for a receive-only video transceiver, as the web app does', async () => {
+  const { peer, calls } = createPeer(H265_SDP);
+  await probeH265Offer(peer);
+  assert.deepEqual(calls.transceivers, [['video', { direction: 'recvonly' }]]);
+});
+
+test('the probe reports what the offer actually contained', async () => {
+  assert.equal(await probeH265Offer(createPeer(H265_SDP).peer), true);
+  assert.equal(await probeH265Offer(createPeer(H264_ONLY_SDP).peer), false);
+});
+
+test('the throwaway connection is always closed, including on failure', async () => {
+  const ok = createPeer(H265_SDP);
+  await probeH265Offer(ok.peer);
+  assert.equal(ok.calls.closed, 1);
+
+  const failed = createPeer(null, 'throw');
+  assert.equal(await probeH265Offer(failed.peer), false);
+  assert.equal(failed.calls.closed, 1);
 });
 
 test('the description states the finding plainly for a support readout', () => {
-  assert.match(
-    describeCodecReport({ mimeTypes: ['video/H264'], supportsH264: true, supportsH265: false }),
-    /H\.265 is not available/,
-  );
-  assert.match(
-    describeCodecReport({ mimeTypes: ['video/H265'], supportsH264: false, supportsH265: true }),
-    /H\.265 is available/,
-  );
+  assert.match(describeH265Support(false), /not available/);
+  assert.match(describeH265Support(true), /available/);
 });
 ```
 
@@ -163,35 +206,46 @@ test('the description states the finding plainly for a support readout', () => {
 ```ts
 // apps/mobile/src/redesign-v2/live/codecCapability.ts
 
-// What the device's WebRTC stack will negotiate is a different question from what the
-// chipset can decode. A phone with a hardware HEVC decoder still cannot receive H.265
-// over WebRTC unless libwebrtc offers it in SDP. This module reports the former.
-export type CodecReport = {
-  mimeTypes: string[];
-  supportsH264: boolean;
-  supportsH265: boolean;
+// What the WebRTC stack will negotiate is a different question from what the chipset
+// can decode. A phone with a hardware HEVC decoder still cannot receive H.265 over
+// WebRTC unless the stack offers it in SDP.
+//
+// This mirrors browserCanOfferH265WebRtc() in
+// apps/web/components/live/sd-playback-surface.tsx so both applications answer the
+// question the same way: generate a real offer and read what it actually contains,
+// rather than trusting a capability list.
+
+type ProbePeerConnection = {
+  addTransceiver: (kind: string, init: { direction: string }) => unknown;
+  createOffer: (options?: unknown) => Promise<{ sdp?: string }>;
+  close: () => void;
 };
 
-export function summariseCodecs(
-  codecs: Array<{ mimeType?: string }> | undefined,
-): CodecReport {
-  const mimeTypes = (codecs ?? [])
-    .map((codec) => codec.mimeType)
-    .filter((mimeType): mimeType is string => typeof mimeType === 'string' && mimeType.length > 0);
-
-  const lowered = mimeTypes.map((mimeType) => mimeType.toLowerCase());
-
-  return {
-    mimeTypes,
-    supportsH264: lowered.some((mimeType) => mimeType.endsWith('/h264')),
-    supportsH265: lowered.some(
-      (mimeType) => mimeType.endsWith('/h265') || mimeType.endsWith('/hevc'),
-    ),
-  };
+export function sdpOffersH265(sdp: string | null | undefined): boolean {
+  return /(?:H265|HEVC)/i.test(sdp ?? '');
 }
 
-export function describeCodecReport(report: CodecReport): string {
-  return report.supportsH265
+export async function probeH265Offer(
+  createPeerConnection: () => ProbePeerConnection,
+): Promise<boolean> {
+  let peer: ProbePeerConnection | null = null;
+  try {
+    peer = createPeerConnection();
+    peer.addTransceiver('video', { direction: 'recvonly' });
+    const offer = await peer.createOffer({ offerToReceiveVideo: true });
+    return sdpOffersH265(offer.sdp);
+  } catch {
+    // A probe that cannot run proves nothing, so claim no support and let the server
+    // keep converting. Failing closed here costs a transcode, never a black screen.
+    return false;
+  } finally {
+    // The connection never carries media; close it whatever happened.
+    peer?.close();
+  }
+}
+
+export function describeH265Support(offersH265: boolean): string {
+  return offersH265
     ? 'H.265 is available on this device for live video.'
     : 'H.265 is not available on this device for live video, so H.265 cameras are converted first.';
 }
@@ -200,33 +254,39 @@ export function describeCodecReport(report: CodecReport): string {
 - [ ] **Step 4: Run test and verify it passes**
 
   Run: `cd apps/mobile && node --test src/redesign-v2/live/codecCapability.contract.test.mjs`
-  Expected: PASS — five tests.
+  Expected: PASS — seven tests.
 
 - [ ] **Step 5: Measure on the Galaxy F22 and record the result**
 
-  Add a temporary log in `RedesignV2App` guarded by `__DEV__`:
+  Add a temporary probe in `RedesignV2App` guarded by `__DEV__`:
 
 ```ts
 if (__DEV__) {
-  const { RTCRtpReceiver } = require('react-native-webrtc');
-  const capabilities = RTCRtpReceiver.getCapabilities?.('video');
-  console.log('[veyviz] video receiver codecs', summariseCodecs(capabilities?.codecs));
+  const { RTCPeerConnection } = require('react-native-webrtc');
+  void probeH265Offer(() => new RTCPeerConnection()).then((offersH265) => {
+    console.log('[veyviz] h265 offered by this device:', offersH265);
+  });
 }
 ```
 
-  Run on the device, capture the output, then remove the temporary log.
+  Run on the device, capture the output, then remove the temporary probe.
 
   Record the verdict in `apps/mobile/src/redesign-v2/README.md` under a `Live video` heading:
-  the exact `mimeTypes` list, and the conclusion — if `supportsH265` is false, the gateway's
-  unconditional H.265-to-H.264 conversion is correct and no backend change is warranted; if it is
-  true, raise a separate scoped proposal to pass device capability to
-  `nativePlaybackVariant` in `services/api-gateway`, which is outside this plan's boundary.
+
+  - **If false** — the gateway's unconditional H.265-to-H.264 conversion in `nativePlaybackVariant`
+    is correct for this transport. No backend change is warranted. Record that the question is
+    settled, and why, so it is not relitigated.
+  - **If true** — the device can take H.265 directly, and the conversion is wasted server cost on
+    every H.265 camera. Raise a separate scoped proposal to accept a device capability on the
+    stream-token request and honour it in `nativePlaybackVariant`, mirroring how the web app feeds
+    `browserOffersH265` into `shouldKeepSdH264LeaseForPlayback`. That change lives in
+    `services/api-gateway` and is outside this plan's boundary — do not make it here.
 
 - [ ] **Step 6: Register the test and commit**
 
 ```bash
 git add apps/mobile/src/redesign-v2/live/ apps/mobile/src/redesign-v2/README.md apps/mobile/package.json
-git commit -m "feat(mobile): probe and record device video codec capability"
+git commit -m "feat(mobile): probe whether this device offers H.265 for live video"
 ```
 
 ---
