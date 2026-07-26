@@ -736,8 +736,11 @@ export type LoaderResult<T> =
 
 export function useResource<T>(
   loader: (signal: AbortSignal) => Promise<LoaderResult<T>>,
-  options?: { deps?: unknown[]; isEmpty?: (data: T) => boolean },
+  options?: { isEmpty?: (data: T) => boolean },
 ): ResourceState<T> & { reload: () => void };
+// No `deps` option. Step 1 removes it: every call site already wraps `loader`
+// in useCallback with the correct dependencies, and a caller-supplied array
+// gave the effect variable arity, which React rejects.
 
 export function useConnectivity(): boolean;   // true when offline
 ```
@@ -855,25 +858,62 @@ export function useServices(): Services;
   `accountLabel` is the email captured during sign-in. **Never render `session.principalId` or
   `session.sessionId`** — the original plans did both, violating a rule the spec states twice.
 
-- [ ] **Step 2: Make `AppTabs` a registry**
+- [ ] **Step 2: Give each tab an entry file its plan alone owns**
+
+  A registry alone does not remove the collision. If the screen map lives in `RedesignV2App.tsx`,
+  five agents converge on *that* file instead of on `AppTabs.tsx` — the same defect wearing a
+  different name. Each feature plan needs a file **it alone writes**.
+
+  Create `navigation/tabs/TabPlaceholder.tsx` plus five entry files, all as placeholders:
 
 ```tsx
-const Tab = createBottomTabNavigator<TabParamList>();
+// apps/mobile/src/redesign-v2/navigation/tabs/AlertsTab.tsx
+import React from 'react';
 
-export function AppTabs({
-  screens,
-}: {
-  screens: Partial<Record<keyof TabParamList, React.ComponentType>>;
-}) {
-  // Each tab renders its registered screen, or an honest placeholder if a feature
-  // plan has not landed yet. No feature plan edits this file.
-  ...
+import { TabPlaceholder } from './TabPlaceholder';
+
+// The Alerts plan replaces this body with its navigator. No other plan edits this file.
+export default function AlertsTab() {
+  return <TabPlaceholder name="Alerts" />;
 }
 ```
 
-  `RedesignV2App` passes the map. A feature plan adds its navigator by editing **only its own
-  directory** plus one line in a per-tab module it owns. Nothing in Batch 2 touches `AppTabs.tsx` or
-  `RedesignV2App.tsx` again.
+  and identically for `HomeTab.tsx`, `LiveTab.tsx`, `InsightsTab.tsx`, `MoreTab.tsx`.
+
+  `TabPlaceholder` must say plainly that the section is not built yet. It must never imitate an empty
+  data state, or an unbuilt tab is indistinguishable from a tenant that genuinely has no data.
+
+  `AppTabs.tsx` imports all five statically and is then **never edited again**:
+
+```tsx
+// apps/mobile/src/redesign-v2/navigation/AppTabs.tsx
+import AlertsTab from './tabs/AlertsTab';
+import HomeTab from './tabs/HomeTab';
+import InsightsTab from './tabs/InsightsTab';
+import LiveTab from './tabs/LiveTab';
+import MoreTab from './tabs/MoreTab';
+
+const Tab = createBottomTabNavigator<TabParamList>();
+
+const TAB_SCREENS: Record<keyof TabParamList, React.ComponentType> = {
+  Home: HomeTab, Live: LiveTab, Alerts: AlertsTab, Insights: InsightsTab, More: MoreTab,
+};
+
+export function AppTabs() {
+  const theme = useTheme();
+  return (
+    <Tab.Navigator screenOptions={/* as before */}>
+      {TAB_ORDER.map((name) => (
+        <Tab.Screen component={TAB_SCREENS[name]} key={name} name={name} />
+      ))}
+    </Tab.Navigator>
+  );
+}
+```
+
+  A feature plan's final task replaces the body of its own `<Tab>Tab.tsx` — one file, one writer.
+  `AppTabs.tsx` and `RedesignV2App.tsx` are written once, here, and are off-limits to Batch 2
+  thereafter. This is what actually makes the five plans parallel-safe.
 
 - [ ] **Step 3: Remove props from every navigator**
 
