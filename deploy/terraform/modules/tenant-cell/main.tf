@@ -457,6 +457,22 @@ resource "google_storage_bucket" "tenant" {
       age = 30
     }
   }
+
+  # Versioning is on, so deleting or overwriting an object only hides the old generation:
+  # it keeps billing until a noncurrent rule removes it. Without this, deleting a recording
+  # frees zero bytes. 30 days is the accidental-delete recovery window.
+  # ponytail: a version superseded just before the age-30 class change can be deleted
+  # inside NEARLINE's 30-day minimum and incur a small early-deletion charge; raise this
+  # to 60 if that shows up on the invoice.
+  lifecycle_rule {
+    action {
+      type = "Delete"
+    }
+
+    condition {
+      days_since_noncurrent_time = 30
+    }
+  }
 }
 
 resource "google_storage_bucket_iam_member" "workload_bucket_access" {

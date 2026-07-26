@@ -38,11 +38,9 @@ test('greenfield cost-cell HPA uses absolute targets and bounded idle replicas',
     '200m',
   );
 
-  const reportsHpa = hpas.get('reports-service-hpa');
-  assert.ok(reportsHpa, 'expected reports-service-hpa');
   assert.equal(
-    reportsHpa.spec.maxReplicas,
-    1,
-    'scheduled reports must remain singleton until distributed locking exists',
+    hpas.has('reports-service-hpa'),
+    false,
+    'scheduled reports must remain singleton until distributed locking exists, so it declares no HPA',
   );
 });

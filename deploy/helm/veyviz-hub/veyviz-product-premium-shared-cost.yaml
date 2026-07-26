@@ -213,11 +213,9 @@ autoscaling:
         minReplicas: 1
         maxReplicas: 2
         cpuAverageValue: 150m
-      reports-service:
-        minReplicas: 1
-        # Scheduled report generation is process-local and has no distributed
-        # lock. Keep this service singleton until that contract changes.
-        maxReplicas: 1
+      # reports-service has no HPA: scheduled report generation is process-local
+      # and has no distributed lock, so it stays a singleton on its declared
+      # replica count. An HPA with min 1 / max 1 cannot act, so it is not declared.
       device-identity-service:
         minReplicas: 1
         maxReplicas: 4
@@ -277,51 +275,10 @@ autoscaling:
         maxAllowed:
           cpu: '2'
           memory: 2Gi
-      live-transcoder:
-        updateMode: 'Off'
-        containerName: live-transcoder
-        minAllowed:
-          cpu: 50m
-          memory: 256Mi
-        maxAllowed:
-          cpu: '4'
-          memory: 4Gi
-      signaling:
-        updateMode: 'Off'
-        containerName: signaling
-        minAllowed:
-          cpu: 50m
-          memory: 128Mi
-        maxAllowed:
-          cpu: '1'
-          memory: 1Gi
-      mqtt-bridge:
-        updateMode: 'Off'
-        containerName: mqtt-bridge
-        minAllowed:
-          cpu: 50m
-          memory: 128Mi
-        maxAllowed:
-          cpu: '1'
-          memory: 1Gi
-      turn:
-        updateMode: 'Off'
-        containerName: turn
-        minAllowed:
-          cpu: 50m
-          memory: 128Mi
-        maxAllowed:
-          cpu: '2'
-          memory: 2Gi
-      api-gateway-core:
-        updateMode: 'Off'
-        containerName: api-gateway
-      api-gateway-alerts:
-        updateMode: 'Off'
-        containerName: api-gateway
-      web:
-        updateMode: 'Off'
-        containerName: web
+      # Only mediamtx has an acting VPA. Recommendation-only VPAs
+      # (updateMode: 'Off') for live-transcoder, signaling, mqtt-bridge, turn,
+      # api-gateway-core, api-gateway-alerts and web were removed: nothing
+      # consumed their recommendations, so they had no runtime effect.
   keda:
     enabled: false
     blocker: no-durable-backlog-metric-exposed-for-qa-preonboarding
