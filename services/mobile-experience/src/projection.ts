@@ -60,6 +60,7 @@ export function projectSite(row: Record<string, unknown>) {
     id: stringField(row, 'id', '_id', 'siteId'),
     name: stringField(row, 'name', 'displayName', 'label'),
     groupId: stringField(row, 'groupId'),
+    timezone: stringField(row, 'timezone', 'timeZone'),
   });
 }
 

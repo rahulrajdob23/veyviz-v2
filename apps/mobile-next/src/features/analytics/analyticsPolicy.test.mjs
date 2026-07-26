@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
 import ts from 'typescript';
@@ -13,7 +14,31 @@ const compiled = ts.transpileModule(fs.readFileSync(sourcePath, 'utf8'), {
   fileName: sourcePath,
 }).outputText;
 const module = { exports: {} };
-vm.runInNewContext(compiled, { module, exports: module.exports }, { filename: sourcePath });
+// Node's own loader only strips TypeScript types unflagged from ~22.18/23.6
+// onward, and this repo's declared floor is Node >=20.10.0. Cross-file
+// relative imports are therefore transpiled and evaluated the same way the
+// primary module above is, instead of asking Node's loader to resolve them.
+const nodeRequire = createRequire(sourcePath);
+const require = (specifier) => {
+  if (!specifier.startsWith('.')) return nodeRequire(specifier);
+  const depPath = path.resolve(path.dirname(sourcePath), `${specifier}.ts`);
+  const depCompiled = ts.transpileModule(fs.readFileSync(depPath, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    fileName: depPath,
+  }).outputText;
+  const depModule = { exports: {} };
+  vm.runInNewContext(
+    depCompiled,
+    { module: depModule, exports: depModule.exports, require: nodeRequire },
+    { filename: depPath },
+  );
+  return depModule.exports;
+};
+vm.runInNewContext(
+  compiled,
+  { module, exports: module.exports, require },
+  { filename: sourcePath },
+);
 const policy = module.exports;
 
 const section = (status = 'available', data = {}) => ({
@@ -144,13 +169,17 @@ test('Dashboard workspace and denial semantics remain explicit', () => {
   assert.equal(policy.ANALYTICS_SECTION_LABEL.overview, 'Overview');
   assert.equal(
     policy.analyticsFailureMessage({ code: 'HTTP_403', retryable: false }),
-    'Analytics is not available for this account.',
+    'Analytics are not available for this account.',
   );
 });
 
-test('Analytics reports an expired session as expiry, not as a permission denial', () => {
+test('Analytics reports only a server-stated session expiry, never a bare 401', () => {
+  assert.equal(
+    policy.analyticsFailureMessage({ code: 'MOBILE_SESSION_EXPIRED', retryable: false }),
+    'Your session has expired. Sign in again.',
+  );
   assert.equal(
     policy.analyticsFailureMessage({ code: 'HTTP_401', retryable: false }),
-    'Your session has expired. Sign in again to continue.',
+    'Analytics could not be loaded. Retry.',
   );
 });

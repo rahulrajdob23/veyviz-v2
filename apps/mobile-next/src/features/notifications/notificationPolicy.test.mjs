@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
 import ts from 'typescript';
@@ -13,7 +14,31 @@ const compiled = ts.transpileModule(fs.readFileSync(sourcePath, 'utf8'), {
   fileName: sourcePath,
 }).outputText;
 const module = { exports: {} };
-vm.runInNewContext(compiled, { module, exports: module.exports }, { filename: sourcePath });
+// Node's own loader only strips TypeScript types unflagged from ~22.18/23.6
+// onward, and this repo's declared floor is Node >=20.10.0. Cross-file
+// relative imports are therefore transpiled and evaluated the same way the
+// primary module above is, instead of asking Node's loader to resolve them.
+const nodeRequire = createRequire(sourcePath);
+const require = (specifier) => {
+  if (!specifier.startsWith('.')) return nodeRequire(specifier);
+  const depPath = path.resolve(path.dirname(sourcePath), `${specifier}.ts`);
+  const depCompiled = ts.transpileModule(fs.readFileSync(depPath, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    fileName: depPath,
+  }).outputText;
+  const depModule = { exports: {} };
+  vm.runInNewContext(
+    depCompiled,
+    { module: depModule, exports: depModule.exports, require: nodeRequire },
+    { filename: depPath },
+  );
+  return depModule.exports;
+};
+vm.runInNewContext(
+  compiled,
+  { module, exports: module.exports, require },
+  { filename: sourcePath },
+);
 const policy = module.exports;
 
 function notification(overrides = {}) {
@@ -109,9 +134,39 @@ test('expired and unsupported report-delivery targets never produce navigation',
   );
 });
 
-test('maps denied, expired, missing and retryable failures to user-safe wording', () => {
-  assert.match(policy.notificationFailureMessage('HTTP_403'), /not available/i);
-  assert.match(policy.notificationFailureMessage('HTTP_401'), /expired/i);
-  assert.match(policy.notificationFailureMessage('HTTP_404'), /no longer available/i);
-  assert.match(policy.notificationFailureMessage('NETWORK_ERROR'), /retry/i);
+test('names only a server-stated denial or expiry; a bare status just says it failed', () => {
+  assert.equal(
+    policy.notificationFailureMessage('HTTP_403'),
+    'Notifications are not available for this account.',
+  );
+  assert.equal(
+    policy.notificationFailureMessage('MOBILE_SESSION_EXPIRED'),
+    'Your session has expired. Sign in again.',
+  );
+  assert.equal(
+    policy.notificationFailureMessage('HTTP_401'),
+    'Notifications could not be loaded. Retry.',
+  );
+  assert.equal(
+    policy.notificationFailureMessage('HTTP_404'),
+    'Notifications could not be loaded. Retry.',
+  );
+  assert.equal(
+    policy.notificationFailureMessage('NETWORK_ERROR'),
+    'Notifications could not be loaded. Check your connection and retry.',
+  );
+});
+
+test('resolving one named notification that is gone says so; the inbox list never guesses that', () => {
+  // The inbox list and the per-notification resolve action share this mapper.
+  // A 404 resolving the inbox list means the route is wrong, not that
+  // anything named is gone, so only the resolve-one caller may say so.
+  assert.equal(
+    policy.notificationFailureMessage('HTTP_404', 'This notification is no longer available.'),
+    'This notification is no longer available.',
+  );
+  assert.equal(
+    policy.notificationFailureMessage('HTTP_404'),
+    'Notifications could not be loaded. Retry.',
+  );
 });

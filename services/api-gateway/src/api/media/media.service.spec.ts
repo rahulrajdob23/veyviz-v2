@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ForbiddenException,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { Readable } from 'node:stream';
 import { of, throwError } from 'rxjs';
@@ -428,7 +429,8 @@ describe('MediaService', () => {
   });
 
   it('fails closed before owner or storage access when media scope has no authenticated principal', async () => {
-    const { service, alertsSend, createReadStream, permissionsResolver } = createService();
+    const { service, alertsSend, createReadStream, permissionsResolver } =
+      createService();
 
     await expect(
       (service as any).streamAlertMedia({
@@ -517,12 +519,12 @@ describe('MediaService', () => {
     expect(JSON.stringify(result)).not.toContain('storage.googleapis.com');
   });
 
-  it('returns not found instead of 500 when private alert media storage is unreadable', async () => {
+  it('returns not found instead of 500 when the private alert media object is absent', async () => {
     const { service, alertsSend, createReadStream } = createService();
     createReadStream.mockRejectedValueOnce({
-      code: 403,
+      code: 404,
       message:
-        "Permission 'storage.objects.get' denied on resource '//storage.googleapis.com/projects/_/buckets/legacy-alerts/objects/tenants/kgf-studio/alerts/alert-1/snapshot.jpg'",
+        'No such object: legacy-alerts/tenants/kgf-studio/alerts/alert-1/snapshot.jpg',
     });
     alertsSend.mockReturnValue(
       of({
@@ -544,6 +546,43 @@ describe('MediaService', () => {
         user: authenticatedViewer,
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
+    expect(createReadStream).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not report a still as missing when storage refuses the gateway permission to read it', async () => {
+    const { service, alertsSend, createReadStream } = createService();
+    createReadStream.mockRejectedValueOnce({
+      code: 403,
+      message:
+        "veyviz-api-gateway-core-846879@veyviz-product.iam.gserviceaccount.com does not have storage.objects.get access to the Google Cloud Storage object. Permission 'storage.objects.get' denied on resource '//storage.googleapis.com/projects/_/buckets/veyviz-product-alerts/objects/tenants/kgf-studio/alerts/alert-1/snapshot.jpg'",
+    });
+    alertsSend.mockReturnValue(
+      of({
+        id: 'alert-1',
+        tenantId: 'kgf-studio',
+        cameraId: 'cam-1',
+        bucket: 'veyviz-product-alerts',
+        objectKey: 'tenants/kgf-studio/alerts/alert-1/snapshot.jpg',
+        contentType: 'image/jpeg',
+        fileName: 'alert-1-snapshot.jpg',
+      }),
+    );
+
+    const failure = await (service as any)
+      .streamAlertMedia({
+        alertId: 'alert-1',
+        kind: 'preview',
+        tenantId: 'kgf-studio',
+        user: authenticatedViewer,
+      })
+      .catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(ServiceUnavailableException);
+    expect(failure).not.toBeInstanceOf(NotFoundException);
+    expect((failure as Error).message).not.toMatch(/not found/i);
+    expect((failure as Error).message).not.toMatch(
+      /veyviz-product-alerts|storage\.googleapis\.com|gserviceaccount/i,
+    );
     expect(createReadStream).toHaveBeenCalledTimes(1);
   });
 

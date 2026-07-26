@@ -75,6 +75,7 @@ module.exports = {
           'services/mqtt-bridge/tsconfig.json',
           'services/signaling/tsconfig.json',
           'services/runtime-config-controller/tsconfig.json',
+          'services/mobile-experience/tsconfig.json',
           'libs/contracts/tsconfig.json',
           'libs/data-authority/tsconfig.json',
           'libs/shared/tsconfig.json',

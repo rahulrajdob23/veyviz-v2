@@ -6,7 +6,6 @@ import {
   MobileAnalyticsResponseSchema,
   MobileAlertDetailSchema,
   MobileAlertListItemSchema,
-  MobileCameraDetailSchema,
   MobileCameraSummarySchema,
   MobileDashboardResponseSchema,
   MobileRecordingDetailSchema,
@@ -47,6 +46,7 @@ import {
   ownerAlertAggregateResponseSchema,
   ownerObjectResponseSchema,
 } from './contracts';
+import { resolveTimezone, todayWindow } from './dayWindow';
 import { MobileOwnerClients } from './internal-tcp-client';
 import { MobileExperiencePolicy } from './policy.service';
 import { MobileNotificationInboxService } from './services/mobile-notification-inbox.service';
@@ -160,6 +160,39 @@ export class MobileExperienceService {
     this.policy.assertAvailable(request.tenantId, request.principal);
     const scope = await this.resolveCameraScope(request, 'alerts.alerts.read');
     return this.alertsForCameraIds(request, scope.cameraIds, scope.rows);
+  }
+
+  /**
+   * How many alerts were raised at this scope today. Deliberately a separate
+   * owner call rather than a window on the dashboard's alert list request: the
+   * list is the recent-incidents preview and must stay unwindowed, and the tile
+   * answers a different question — "has anything happened today?" — which a
+   * five-row preview cannot answer.
+   *
+   * Returns `undefined` only when the count could not be obtained. Zero is a
+   * real answer and is returned as zero.
+   */
+  private async alertsRaisedInWindow(
+    request: MobileListRequest,
+    cameraIds: string[],
+    window: { from: number; to: number },
+  ): Promise<number | undefined> {
+    if (cameraIds.length === 0) return 0;
+    try {
+      const stats = await this.clients.send<unknown>('alerts', OWNER_COMMANDS.alertStats, {
+        tenantId: request.tenantId,
+        cameraIds,
+        severity: 'all',
+        floorId: request.query.floorId,
+        zoneId: request.query.zoneId,
+        from: window.from,
+        to: window.to,
+      });
+      const total = projectAlertAggregate(stats, request.tenantId).total;
+      return typeof total === 'number' && Number.isFinite(total) ? total : undefined;
+    } catch {
+      return undefined;
+    }
   }
 
   private async alertsForCameraIds(
@@ -633,6 +666,12 @@ export class MobileExperienceService {
             allowedCameraIds: lprCameraIds,
           })
         : Promise.resolve(null);
+    // The site's own day is what the alert tile counts. `sites()` already exists
+    // and hits topology, which this method calls anyway; a failure here degrades
+    // to the device timezone rather than failing the dashboard.
+    const sitesPromise = request.query.siteId
+      ? this.sites(request).catch(() => [])
+      : Promise.resolve([]);
 
     const dashboardAlertsRequest = {
       ...request,
@@ -642,7 +681,7 @@ export class MobileExperienceService {
       ...request,
       query: { ...request.query, page: 1, limit: 5, order: 'startedAt_desc' as const },
     };
-    const [snapshot, alerts, recordings, lpr, liveCameras] = await Promise.allSettled([
+    const [snapshot, alerts, recordings, lpr, liveCameras, sites] = await Promise.allSettled([
       snapshotPromise,
       alertsAuthorized
         ? this.alertsForCameraIds(dashboardAlertsRequest, alertCameraIds)
@@ -652,6 +691,7 @@ export class MobileExperienceService {
         : Promise.resolve(emptyList(dashboardRecordingsRequest.query)),
       lprPromise,
       liveCamerasPromise,
+      sitesPromise,
     ]);
 
     // Owner camera predicates are authoritative, but dashboard composition also
@@ -659,6 +699,23 @@ export class MobileExperienceService {
     // response must never turn a selected-site dashboard into a cross-site read.
     const alertRows = settledRowsForCameraScope(alerts, alertCameraIds);
     const recordingRows = settledRowsForCameraScope(recordings, recordingCameraIds);
+    const siteTimezone =
+      sites.status === 'fulfilled'
+        ? sites.value.find((site) => site.id === request.query.siteId)?.timezone
+        : undefined;
+    // "Today" belongs to the site, not to the server. Falls back to the device's
+    // own timezone, then to UTC.
+    const dayWindow = todayWindow(
+      new Date(),
+      resolveTimezone(siteTimezone, request.query.timezone),
+    );
+    const alertsTodayTotal = alertsAuthorized
+      ? await this.alertsRaisedInWindow(request, alertCameraIds, dayWindow)
+      : undefined;
+    const recordingsTotal =
+      recordingsAuthorized && recordings.status === 'fulfilled'
+        ? ownerTotal(recordings.value)
+        : undefined;
     const topologyCameraRows = scope.rows.map(projectCamera).sort(cameraPriority);
     const liveCameraRows =
       liveCameras.status === 'fulfilled'
@@ -693,6 +750,8 @@ export class MobileExperienceService {
         zoneId: request.query.zoneId ?? null,
       },
       activeAlerts: alertRows.filter(isActiveAlert).length,
+      alertsTodayTotal,
+      recordingsTotal,
       health: { status: cameraHealthStatus, complete: cameraHealthComplete },
       sections: {
         snapshot: snapshot.status === 'fulfilled' ? 'available' : 'unavailable',
@@ -1307,6 +1366,13 @@ function emptyDashboard(query: MobileListQuery, warnings: string[]) {
   };
 }
 
+// The owner's own count for the page it just returned. Absent or non-numeric
+// means the owner did not state a total — which is not the same as zero.
+function ownerTotal(value: unknown): number | undefined {
+  const total = asRecord(asRecord(value)?.meta)?.total;
+  return typeof total === 'number' && Number.isFinite(total) ? total : undefined;
+}
+
 function unique(values: string[]) {
   return [...new Set(values.map((value) => value.trim()).filter(Boolean))];
 }
@@ -1571,8 +1637,13 @@ function p0Object<T>(
 type P0DashboardSource = {
   scope: { siteId: string | null };
   activeAlerts: number;
+  // Everything raised at this scope since local midnight, handled or not.
+  // Undefined only when the count could not be obtained; zero is an answer.
+  alertsTodayTotal?: number;
+  // The recordings owner's own total for the current scope.
+  recordingsTotal?: number;
   health: { complete: boolean };
-  sections: { alerts: string };
+  sections: { alerts: string; recordings: string };
   cameras: { total: number; online: number; needsAttention: number };
   recentIncidents: unknown[];
   recentRecordings: unknown[];
@@ -1583,6 +1654,10 @@ function p0Dashboard(legacy: P0DashboardSource, tenantId: string) {
   const onlineCameras = legacy.cameras.online;
   const needsAttention = legacy.cameras.needsAttention;
   const alertsAvailable = legacy.sections.alerts === 'available';
+  // A domain the account may not read has no total to report, and saying "0"
+  // would claim there is nothing rather than that it may not be seen.
+  const alertsDenied = legacy.sections.alerts === 'forbidden';
+  const recordingsDenied = legacy.sections.recordings === 'forbidden';
   const activeIncidents = alertsAvailable ? legacy.activeAlerts : undefined;
   const complete = legacy.health.complete;
   const generatedAt = new Date().toISOString();
@@ -1620,13 +1695,47 @@ function p0Dashboard(legacy: P0DashboardSource, tenantId: string) {
       complete ? undefined : 'owner_unavailable',
       complete ? 'complete' : 'unavailable',
     ),
+    // `returned` is clamped to `total`: the recent-incidents preview is
+    // unwindowed, so on a quiet day it can hold yesterday's rows while today's
+    // total is legitimately zero, and a section claiming `returned: 5, total: 0`
+    // would fail the contract's own arithmetic.
     alerts: section(
-      legacy.recentIncidents.length ? 'partial' : 'unavailable',
-      legacy.recentIncidents.length,
+      alertsDenied
+        ? 'denied'
+        : legacy.alertsTodayTotal === undefined
+          ? 'unavailable'
+          : legacy.alertsTodayTotal === 0
+            ? 'empty'
+            : 'available',
+      legacy.alertsTodayTotal === undefined
+        ? legacy.recentIncidents.length
+        : Math.min(legacy.recentIncidents.length, legacy.alertsTodayTotal),
+      legacy.alertsTodayTotal,
+      legacy.alertsTodayTotal === undefined
+        ? alertsDenied
+          ? 'permission_denied'
+          : 'owner_unavailable'
+        : undefined,
+      legacy.alertsTodayTotal === undefined ? 'unavailable' : 'complete',
     ),
     recordings: section(
-      legacy.recentRecordings.length ? 'partial' : 'unavailable',
-      legacy.recentRecordings.length,
+      recordingsDenied
+        ? 'denied'
+        : legacy.recordingsTotal === undefined
+          ? 'unavailable'
+          : legacy.recordingsTotal === 0
+            ? 'empty'
+            : 'available',
+      legacy.recordingsTotal === undefined
+        ? legacy.recentRecordings.length
+        : Math.min(legacy.recentRecordings.length, legacy.recordingsTotal),
+      legacy.recordingsTotal,
+      legacy.recordingsTotal === undefined
+        ? recordingsDenied
+          ? 'permission_denied'
+          : 'owner_unavailable'
+        : undefined,
+      legacy.recordingsTotal === undefined ? 'unavailable' : 'complete',
     ),
     onlineCameras: section(
       complete && onlineCameras === 0 ? 'empty' : complete ? 'available' : 'unavailable',

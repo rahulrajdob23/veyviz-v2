@@ -1,4 +1,5 @@
 import type { MobileNotification, MobileNotificationResolution } from '@veyviz/mobile-runtime';
+import { failureMessage } from '../shared/failureMessage';
 export type { MobileNotification } from '@veyviz/mobile-runtime';
 
 export type NotificationDestination =
@@ -59,17 +60,8 @@ export function notificationDestination(
   return null;
 }
 
-export function notificationFailureMessage(code: string) {
-  if (code === 'HTTP_401' || code === 'MOBILE_SESSION_EXPIRED') {
-    return 'Your session has expired. Sign in again to view notifications.';
-  }
-  if (code === 'HTTP_403' || code === 'MOBILE_PERMISSION_DENIED') {
-    return 'Notifications are not available for this account.';
-  }
-  if (code === 'HTTP_404' || code === 'MOBILE_NOT_FOUND') {
-    return 'This notification is no longer available.';
-  }
-  return 'Notifications could not be loaded. Check your connection and retry.';
+export function notificationFailureMessage(code: string, notFoundMessage?: string) {
+  return failureMessage({ code }, 'Notifications', notFoundMessage);
 }
 
 function validNotification(row: MobileNotification) {

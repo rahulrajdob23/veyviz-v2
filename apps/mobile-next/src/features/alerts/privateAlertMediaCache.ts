@@ -227,7 +227,7 @@ function responseFailure(status: number, kind: AlertMediaKind): MobileApiResult<
   if (status === 404)
     return failure(
       'MOBILE_MEDIA_UNAVAILABLE',
-      kind === 'preview' ? 'No still evidence is available.' : 'No video evidence is available.',
+      kind === 'preview' ? 'This still could not be loaded.' : 'This video could not be loaded.',
       false,
       status,
     );

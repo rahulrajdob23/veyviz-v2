@@ -61,6 +61,45 @@ test('wrong-tenant and invalid-session codes are terminal', () => {
   assert.equal(sessionPolicy.isTerminalSessionFailure('offline'), false);
 });
 
+test('a server-stated expiry still purges and still says the session expired', () => {
+  // Case (a): a reason the server actually names keeps the original behaviour.
+  assert.equal(sessionPolicy.sessionFailure('MOBILE_SESSION_EXPIRED'), 'expired');
+  assert.equal(sessionPolicy.isTerminalSessionFailure('expired'), true);
+  assert.equal(
+    sessionPolicy.userSafeSessionMessage('MOBILE_SESSION_EXPIRED'),
+    'Your session has expired. Sign in again to continue.',
+  );
+});
+
+test('a bare 403 is a permission denial, not a reason to sign a working operator out', async () => {
+  // Case (b): HTTP_403 means authenticated but not permitted. Purging the
+  // session here would be a real defect -- it would sign out an operator
+  // whose session is otherwise perfectly valid.
+  assert.equal(sessionPolicy.sessionFailure('HTTP_403'), 'denied');
+  assert.equal(sessionPolicy.isTerminalSessionFailure('denied'), false);
+  const calls = [];
+  const result = await sessionPolicy.purgeTerminalSessionAuthority('denied', {
+    clearLocalAuthority: async () => calls.push('authority'),
+    purgeProtectedState: async () => calls.push('protected-state'),
+  });
+  assert.equal(result.skipped, true);
+  assert.deepEqual(calls, []);
+  assert.doesNotMatch(sessionPolicy.userSafeSessionMessage('HTTP_403'), /expired/i);
+});
+
+test('a bare 401 may still re-authenticate but must not claim a diagnosis it was never told', () => {
+  // Case (c): a bare HTTP_401 still triggers re-authentication -- the one
+  // action that might help -- but the copy may not assert "your session has
+  // expired" as an untold diagnosis the way it did before this fix.
+  assert.equal(sessionPolicy.sessionFailure('HTTP_401'), 'restore-failed');
+  assert.equal(sessionPolicy.isTerminalSessionFailure('restore-failed'), true);
+  assert.doesNotMatch(sessionPolicy.userSafeSessionMessage('HTTP_401'), /expired/i);
+  assert.equal(
+    sessionPolicy.userSafeSessionMessage('HTTP_401'),
+    'Your session could not be restored. Please sign in again.',
+  );
+});
+
 test('Live ownership stops for signed-out and terminal errors', () => {
   const livePolicy = loadModule(
     path.join(currentDir, '../features/live/LiveLifecycleBridge.tsx'),

@@ -4,6 +4,7 @@ import type {
   MobileAnalyticsSection,
   MobileAnalyticsWindow,
 } from '@veyviz/mobile-runtime';
+import { failureMessage } from '../shared/failureMessage';
 
 export const ANALYTICS_SECTION_IDS = ['overview', 'alerts', 'cameras', 'occupancy', 'lpr'] as const;
 
@@ -106,11 +107,7 @@ export function analyticsSectionMessage(section: MobileAnalyticsSection): string
 }
 
 export function analyticsFailureMessage(error: { code: string; retryable: boolean }): string {
-  if (error.code === 'HTTP_401') return 'Your session has expired. Sign in again to continue.';
-  if (error.code === 'HTTP_403') return 'Analytics is not available for this account.';
-  return error.retryable
-    ? 'Analytics could not be loaded. Check your connection and retry.'
-    : 'Analytics is currently unavailable.';
+  return failureMessage(error, 'Analytics');
 }
 
 export function assertAnalyticsScope(

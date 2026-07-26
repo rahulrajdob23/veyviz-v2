@@ -13,7 +13,7 @@ describe('ProblemDetailsFilter log sanitization', () => {
   it('escapes control characters before writing error logs', () => {
     const appI18n = {
       localeFromRequest: () => 'en',
-      t: (_key: string) => 'Internal Server Error',
+      t: () => 'Internal Server Error',
       formatZodIssues: () => [],
       translateMessage: (message: unknown) =>
         typeof message === 'string' ? message : undefined,
@@ -85,5 +85,90 @@ describe('ProblemDetailsFilter log sanitization', () => {
         type: 'urn:veyviz:problem:iam-unavailable',
       }),
     );
+  });
+});
+
+describe('owner-stated reason codes', () => {
+  const httpArgumentsHost = (req: { url: string; method?: string }) => {
+    const response = {
+      status: jest.fn().mockReturnThis(),
+      type: jest.fn().mockReturnThis(),
+      json: jest.fn(),
+      setHeader: jest.fn(),
+    };
+    return {
+      switchToHttp: () => ({
+        getResponse: () => response,
+        getRequest: () => req,
+      }),
+      response,
+    };
+  };
+
+  const appI18n = {
+    localeFromRequest: () => 'en',
+    t: (key: string) => key,
+    formatZodIssues: () => [],
+    translateMessage: (message: unknown) =>
+      typeof message === 'string' ? message : undefined,
+    formatValidationErrors: () => [],
+  } as unknown as AppI18nService;
+
+  it('keeps the code an owner service put on an RpcException', () => {
+    const filter = new ProblemDetailsFilter(appI18n);
+    const host = httpArgumentsHost({ url: '/api/mobile/v1/preferences/site' });
+
+    filter.catch(
+      { statusCode: 404, code: 'MOBILE_SITE_NOT_FOUND' },
+      host as never,
+    );
+
+    expect(host.response.json).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 404, code: 'MOBILE_SITE_NOT_FOUND' }),
+    );
+  });
+
+  it('omits code when the owner did not state one', () => {
+    const filter = new ProblemDetailsFilter(appI18n);
+    const host = httpArgumentsHost({ url: '/api/mobile/v1/recordings' });
+
+    filter.catch(
+      { statusCode: 503, message: 'upstream unavailable' },
+      host as never,
+    );
+
+    const problem = host.response.json.mock.calls[0][0];
+    expect(problem.status).toBe(503);
+    expect(problem.code).toBeUndefined();
+  });
+
+  it('ignores a non-string code so a Mongo numeric code cannot leak into the body', () => {
+    const filter = new ProblemDetailsFilter(appI18n);
+    const host = httpArgumentsHost({ url: '/api/mobile/v1/alerts' });
+
+    filter.catch({ statusCode: 500, code: 11000 }, host as never);
+
+    expect(host.response.json.mock.calls[0][0].code).toBeUndefined();
+  });
+
+  it('scrubs a transport error code on a 5xx the same way title/detail are already scrubbed', () => {
+    const filter = new ProblemDetailsFilter(appI18n);
+    const host = httpArgumentsHost({ url: '/api/mobile/v1/cameras' });
+
+    // Mirrors a raw Node socket error rethrown unwrapped from the internal
+    // RPC client (see internal-rpc-client.ts / rpc-http-error.ts) — a real
+    // `code` shape, but never an owner-stated reason.
+    filter.catch(
+      {
+        statusCode: 500,
+        code: 'ECONNREFUSED',
+        message: 'connect ECONNREFUSED',
+      },
+      host as never,
+    );
+
+    const problem = host.response.json.mock.calls[0][0];
+    expect(problem.status).toBe(500);
+    expect(problem.code).toBeUndefined();
   });
 });

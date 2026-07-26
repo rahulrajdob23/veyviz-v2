@@ -585,7 +585,10 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
     getDashboard: (session, siteId) =>
       mapDashboardResponse(
         clientFor(session).request<unknown>(
-          withQuery('/api/mobile/v1/dashboard', { siteId: clean(siteId) }),
+          withQuery('/api/mobile/v1/dashboard', {
+            siteId: clean(siteId),
+            timezone: deviceTimezone(),
+          }),
         ),
       ),
     getAnalytics: (session, siteId, window, signal) =>
@@ -1235,6 +1238,16 @@ function withQuery(path: string, query: MobileQuery = {}) {
 
 function clean(value: unknown) {
   return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+}
+
+// The device's own timezone, offered to the server so "today" means today
+// here. Undefined on any runtime that cannot answer — the server falls back.
+function deviceTimezone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function requireIdentifier(value: string) {

@@ -189,7 +189,15 @@ describe('package-owned owner contract fixtures', () => {
       'site-a',
     );
     expect(result.ok).toBe(true);
-    expect(calls[0]?.input).toBe('https://app.veyviz.com/api/mobile/v1/dashboard?siteId=site-a');
+    // The dashboard request now also reports the device timezone, so the server
+    // can anchor "today" to the operator's day instead of to UTC. Read from
+    // Intl rather than hard-coded so the assertion is exact on any machine.
+    const deviceTimezone = encodeURIComponent(
+      Intl.DateTimeFormat().resolvedOptions().timeZone as string,
+    );
+    expect(calls[0]?.input).toBe(
+      `https://app.veyviz.com/api/mobile/v1/dashboard?siteId=site-a&timezone=${deviceTimezone}`,
+    );
     expect(calls[0]?.authorization).toBe('Bearer test-access-token');
   });
 });

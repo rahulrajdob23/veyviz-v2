@@ -1,5 +1,10 @@
 import { RpcException } from '@nestjs/microservices';
-import type { MobileAlertsRequest, MobileBaseRequest, MobilePrincipal } from './contracts';
+import type {
+  MobileAlertsRequest,
+  MobileBaseRequest,
+  MobileListRequest,
+  MobilePrincipal,
+} from './contracts';
 import { MobileOwnerClients } from './internal-tcp-client';
 import { MobileExperienceService } from './mobile-experience.service';
 import { MobileExperiencePolicy } from './policy.service';
@@ -1471,6 +1476,237 @@ describe('MobileExperienceService tenant-safe composition', () => {
       error: { statusCode: 403, message: 'mobile_push_permission_required' },
     });
     expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe('dashboard totals', () => {
+  const original = snapshotEnv();
+
+  beforeEach(() => {
+    clearPolicyEnv();
+    enableBase();
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+    jest.setSystemTime(new Date('2026-07-26T02:00:00.000Z'));
+  });
+  afterEach(() => jest.useRealTimers());
+  afterAll(() => restoreEnv(original));
+
+  // The dashboard walks topology, analytics, alerts and recordings. These
+  // helpers stand in for the owners so a test can say only what it cares about.
+  function stubOwnerClients(options: {
+    sites?: Record<string, unknown>[];
+    alertStats?: (payload: Record<string, unknown>) => Record<string, unknown>;
+    alerts?: (query: Record<string, unknown>) => Record<string, unknown>[];
+    recordings?: { rows: Record<string, unknown>[]; total: number };
+    recordingsFails?: boolean;
+  }) {
+    const alertListQueries: Array<Record<string, unknown>> = [];
+    const statsPayloads: Array<Record<string, unknown>> = [];
+    const { service, send } = createService(
+      async (owner, command, payload) => {
+        if (owner === 'topology' && command === 'sites.list') {
+          // The topology owner stamps every row with its tenant; rows without it
+          // are rejected before projection, so the stub must stamp them too.
+          return {
+            tenantId: 'tenant-a',
+            data: (options.sites ?? []).map((site) => ({ tenantId: 'tenant-a', ...site })),
+          };
+        }
+        if (owner === 'topology' && command === 'cameras.registry') {
+          return {
+            tenantId: 'tenant-a',
+            items: [
+              {
+                id: 'camera-a',
+                cameraId: 'camera-a',
+                tenantId: 'tenant-a',
+                name: 'Gate',
+                site: 'site-a',
+                siteId: 'site-a',
+                status: 'online',
+              },
+            ],
+          };
+        }
+        if (owner === 'analytics') return { tenantId: 'tenant-a' };
+        if (owner === 'alerts' && command === 'alerts.list') {
+          const query = (payload.query ?? {}) as Record<string, unknown>;
+          alertListQueries.push(query);
+          const rows = options.alerts ? options.alerts(query) : [];
+          return { data: rows, meta: { page: 1, limit: 20, total: rows.length } };
+        }
+        if (owner === 'recordings' && command === 'recordings.list') {
+          if (options.recordingsFails) throw new Error('recordings down');
+          const recordings = options.recordings ?? { rows: [], total: 0 };
+          return {
+            data: recordings.rows,
+            meta: { page: 1, limit: 5, total: recordings.total },
+          };
+        }
+        throw new Error(`unexpected ${owner}:${command}`);
+      },
+      async (payload) => {
+        statsPayloads.push(payload);
+        return { ...aggregateResponse(payload), ...(options.alertStats?.(payload) ?? {}) };
+      },
+    );
+    return { service, send, alertListQueries, statsPayloads };
+  }
+
+  function dashboardRequest(
+    query: Partial<MobileListRequest['query']> = {},
+    requestPrincipal: MobilePrincipal = principal(),
+  ): MobileListRequest {
+    return {
+      ...baseRequest(requestPrincipal),
+      query: { page: 1, limit: 20, siteId: 'site-a', ...query },
+    };
+  }
+
+  function alertRow(id: string) {
+    return {
+      tenantId: 'tenant-a',
+      id,
+      cameraId: 'camera-a',
+      type: 'intrusion',
+      severity: 'high',
+      status: 'open',
+      ts: 1780000000000,
+    };
+  }
+
+  function recordingRow(id: string) {
+    return {
+      id,
+      tenantId: 'tenant-a',
+      cameraId: 'camera-a',
+      cameraName: 'Camera A',
+      tStart: 1780000000000,
+      tEnd: 1780000060000,
+      hasMedia: true,
+      status: 'ready',
+    };
+  }
+
+  it('counts every alert raised today at the site, not just the ones it lists', async () => {
+    const { service } = stubOwnerClients({
+      sites: [{ id: 'site-a', name: 'Site A', timezone: 'Asia/Kolkata' }],
+      alertStats: () => ({ total: 40 }),
+      alerts: () => [alertRow('alert-1'), alertRow('alert-2')],
+    });
+
+    const result = await service.dashboard(dashboardRequest());
+
+    expect(result.p0.alerts.total).toBe(40);
+    expect(result.p0.alerts.availability).toBe('available');
+    expect(result.p0.alerts.completeness).toBe('complete');
+  });
+
+  it('reports a quiet day as zero, not as unavailable', async () => {
+    const { service } = stubOwnerClients({
+      sites: [{ id: 'site-a', name: 'Site A', timezone: 'Asia/Kolkata' }],
+      alertStats: () => ({ total: 0 }),
+    });
+
+    const result = await service.dashboard(dashboardRequest());
+
+    expect(result.p0.alerts.total).toBe(0);
+    expect(result.p0.alerts.availability).toBe('empty');
+    expect(result.p0.alerts.completeness).toBe('complete');
+  });
+
+  it('anchors the window to the site timezone, not to UTC', async () => {
+    const { service, statsPayloads } = stubOwnerClients({
+      sites: [{ id: 'site-a', name: 'Site A', timezone: 'Asia/Kolkata' }],
+      alertStats: () => ({ total: 3 }),
+    });
+
+    await service.dashboard(dashboardRequest());
+
+    const windowed = statsPayloads.find((payload) => payload.from !== undefined);
+    expect(windowed?.from).toBe(Date.parse('2026-07-25T18:30:00.000Z'));
+    expect(windowed?.to).toBe(Date.parse('2026-07-26T02:00:00.000Z'));
+  });
+
+  it('falls back to the device timezone when the site declares none', async () => {
+    const { service, statsPayloads } = stubOwnerClients({
+      sites: [{ id: 'site-a', name: 'Site A' }],
+      alertStats: () => ({ total: 3 }),
+    });
+
+    await service.dashboard(dashboardRequest({ timezone: 'Asia/Kolkata' }));
+
+    expect(statsPayloads.find((payload) => payload.from !== undefined)?.from).toBe(
+      Date.parse('2026-07-25T18:30:00.000Z'),
+    );
+  });
+
+  it('leaves the total absent rather than guessing when the count fails', async () => {
+    const { service } = stubOwnerClients({
+      sites: [{ id: 'site-a', name: 'Site A', timezone: 'Asia/Kolkata' }],
+      alertStats: () => {
+        throw new Error('owner down');
+      },
+    });
+
+    const result = await service.dashboard(dashboardRequest());
+
+    expect(result.p0.alerts.total).toBeUndefined();
+    expect(result.p0.alerts.availability).toBe('unavailable');
+    expect(result.p0.alerts.completeness).toBe('unavailable');
+  });
+
+  it('does not narrow the recent incident list to today', async () => {
+    const { service, alertListQueries } = stubOwnerClients({
+      sites: [{ id: 'site-a', name: 'Site A', timezone: 'Asia/Kolkata' }],
+      alerts: () => [alertRow('alert-1'), alertRow('alert-2')],
+      alertStats: () => ({ total: 40 }),
+    });
+
+    await service.dashboard(dashboardRequest());
+
+    expect(alertListQueries[0]?.from).toBeUndefined();
+    expect(alertListQueries[0]?.to).toBeUndefined();
+  });
+
+  it('reports the recordings total the owner gave, not silence', async () => {
+    const { service } = stubOwnerClients({
+      sites: [{ id: 'site-a', name: 'Site A', timezone: 'Asia/Kolkata' }],
+      alertStats: () => ({ total: 1 }),
+      recordings: { rows: [recordingRow('rec-1')], total: 12 },
+    });
+
+    const result = await service.dashboard(dashboardRequest());
+
+    expect(result.p0.recordings.total).toBe(12);
+    expect(result.p0.recordings.availability).toBe('available');
+  });
+
+  it('says a failed recordings fetch is unavailable rather than reporting zero', async () => {
+    const { service } = stubOwnerClients({
+      sites: [{ id: 'site-a', name: 'Site A', timezone: 'Asia/Kolkata' }],
+      alertStats: () => ({ total: 1 }),
+      recordingsFails: true,
+    });
+
+    const result = await service.dashboard(dashboardRequest());
+
+    expect(result.p0.recordings.total).toBeUndefined();
+    expect(result.p0.recordings.availability).toBe('unavailable');
+  });
+
+  it('says denied, not zero, when the account may not read the domain', async () => {
+    const { service } = stubOwnerClients({
+      sites: [{ id: 'site-a', name: 'Site A', timezone: 'Asia/Kolkata' }],
+    });
+    const readOnly = principal({ permissions: ['dashboard.snapshots.read'] });
+
+    const result = await service.dashboard(dashboardRequest({}, readOnly));
+
+    expect(result.p0.alerts.availability).toBe('denied');
+    expect(result.p0.alerts.total).toBeUndefined();
+    expect(result.p0.recordings.availability).toBe('denied');
+    expect(result.p0.recordings.total).toBeUndefined();
   });
 });
 

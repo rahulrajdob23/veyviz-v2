@@ -1,3 +1,5 @@
+import { failureMessage } from '../shared/failureMessage';
+
 type DashboardSection = {
   availability: string;
   completeness: 'complete' | 'partial' | 'unavailable';
@@ -53,9 +55,5 @@ export function dashboardTileCaption(section: DashboardSection): string | undefi
 }
 
 export function dashboardFailureMessage(error: DashboardFailure) {
-  if (error.code === 'HTTP_401') return 'Your session has expired. Sign in again to continue.';
-  if (error.code === 'HTTP_403') return 'Dashboard data is not available for this account.';
-  return error.retryable
-    ? 'Dashboard data could not be loaded. Try again.'
-    : 'Dashboard data is currently unavailable.';
+  return failureMessage(error, 'Dashboard data');
 }

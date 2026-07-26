@@ -3,6 +3,7 @@ import {
   CameraCalibrationRuleCountBehaviorSchema,
   CameraCalibrationRuleObjectClassSchema,
 } from './camera-calibration';
+import { IanaTimezoneSchema } from './timezone';
 
 const LocalTimeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const DAYS_OF_WEEK = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
@@ -12,17 +13,9 @@ export const AiRuleCriteriaHashSchema = z.string().regex(/^sha256:[a-f0-9]{64}$/
 
 export const AiRuleCriteriaSeveritySchema = z.enum(['low', 'medium', 'high', 'critical']);
 
-export const AiRuleTimezoneSchema = z
-  .string()
-  .min(1)
-  .refine((timezone) => {
-    try {
-      new Intl.DateTimeFormat('en-US', { timeZone: timezone });
-      return true;
-    } catch {
-      return false;
-    }
-  }, 'Invalid IANA timezone');
+// One validator, two callers. A rule's timezone and a site's timezone are the
+// same thing and must not drift apart.
+export const AiRuleTimezoneSchema = IanaTimezoneSchema;
 
 export const AiRuleScheduleWindowSchema = z
   .object({

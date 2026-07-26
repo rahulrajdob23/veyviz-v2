@@ -1,4 +1,5 @@
 import type { MobileLiveTarget } from '@veyviz/mobile-runtime';
+import { failureMessage } from '../shared/failureMessage';
 
 export type LiveCameraGroup = Readonly<{
   key: string;
@@ -35,14 +36,7 @@ export function groupCamerasByZone(cameras: readonly MobileLiveTarget[]): LiveCa
 }
 
 export function liveFailureMessage(error: LiveFailure) {
-  if (error.code === 'HTTP_401') return 'Your session has expired. Sign in again to continue.';
-  if (error.code === 'HTTP_403') return 'Live cameras are not available for this account.';
-  if (error.code === 'NETWORK_ERROR' || error.code === 'MOBILE_UPSTREAM_UNAVAILABLE') {
-    return 'Live cameras could not be loaded. Check your connection and retry.';
-  }
-  return error.retryable
-    ? 'Live cameras could not be loaded. Try again.'
-    : 'Live cameras are currently unavailable.';
+  return failureMessage(error, 'Live cameras');
 }
 
 export function liveAvailabilityLabel(target: MobileLiveTarget) {

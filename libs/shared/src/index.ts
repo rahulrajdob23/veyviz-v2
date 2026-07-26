@@ -7,6 +7,7 @@ export * from './domain/camera';
 export * from './domain/camera-calibration';
 export * from './domain/recording';
 export * from './domain/alert';
+export * from './domain/timezone';
 export * from './domain/site';
 export * from './domain/heartbeat';
 export * from './domain/livestate';
