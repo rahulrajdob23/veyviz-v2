@@ -4,6 +4,7 @@ import type { INestApplication } from '@nestjs/common';
 import { Transport, type MicroserviceOptions } from '@nestjs/microservices';
 import { readFileSync } from 'node:fs';
 import { AnalyticsModule } from './modules/analytics.module';
+import { HttpRpcExceptionFilter } from './http-rpc-exception.filter';
 
 const DEFAULT_ANALYTICS_HOST = '0.0.0.0';
 const DEFAULT_ANALYTICS_HTTP_PORT = 3000;
@@ -37,13 +38,15 @@ export async function bootstrapAnalyticsService(
     logger: ['error', 'warn', 'log'],
   });
 
-  app.connectMicroservice<MicroserviceOptions>({
+  const rpc = app.connectMicroservice<MicroserviceOptions>({
     transport: Transport.TCP,
     options: {
       host: tcp.host,
       port: tcp.port,
     },
   });
+
+  rpc.useGlobalFilters(new HttpRpcExceptionFilter());
 
   await app.startAllMicroservices();
   await app.listen(http.port, http.host);

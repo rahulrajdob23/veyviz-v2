@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { existsSync, readFileSync } from 'node:fs';
 import { IamModule } from './iam.module';
+import { HttpRpcExceptionFilter } from './http-rpc-exception.filter';
 
 export async function bootstrapIamService() {
   loadInternalToken();
@@ -15,6 +16,8 @@ export async function bootstrapIamService() {
       tlsOptions,
     },
   });
+  app.useGlobalFilters(new HttpRpcExceptionFilter());
+
   await app.listen();
   return app;
 }

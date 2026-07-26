@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { Transport, type MicroserviceOptions } from '@nestjs/microservices';
 import { existsSync, readFileSync } from 'node:fs';
 import { RedisPublisherLifecycleModule } from './redis-publisher-lifecycle.module';
+import { HttpRpcExceptionFilter } from './http-rpc-exception.filter';
 
 export function resolveRedisPublisherLifecycleBinding(env: NodeJS.ProcessEnv = process.env) {
   const port = Number(env.REDIS_PUBLISHER_LIFECYCLE_PORT?.trim() || 7013);
@@ -21,6 +22,8 @@ export async function bootstrapRedisPublisherLifecycle() {
       options: { ...binding, tlsOptions: buildTlsOptions() },
     },
   );
+  app.useGlobalFilters(new HttpRpcExceptionFilter());
+
   await app.listen();
   return app;
 }

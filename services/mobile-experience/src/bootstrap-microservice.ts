@@ -4,6 +4,7 @@ import { type MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { existsSync, readFileSync } from 'node:fs';
 import type { ConnectionOptions } from 'node:tls';
 import { readInternalServiceToken } from './internal-auth';
+import { HttpRpcExceptionFilter } from './http-rpc-exception.filter';
 
 type BootstrapOptions = {
   serviceLabel: string;
@@ -26,6 +27,8 @@ export async function bootstrapMicroservice(moduleClass: Type<unknown>, options:
       tlsOptions: serverTlsOptions(options.tlsCertName, options.tlsEnabledEnvKeys),
     },
   });
+  app.useGlobalFilters(new HttpRpcExceptionFilter());
+
   await app.listen();
   return app;
 }

@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { readFileSync } from 'node:fs';
 import { LegalModule } from './legal.module';
+import { HttpRpcExceptionFilter } from './http-rpc-exception.filter';
 
 function readFirstEnv(keys: string[]) {
   for (const key of keys) {
@@ -38,6 +39,8 @@ async function bootstrap() {
       port: readFirstNumberEnv(['LEGAL_SERVICE_PORT', 'LEGAL_PORT'], 7007),
     },
   });
+  app.useGlobalFilters(new HttpRpcExceptionFilter());
+
   await app.listen();
 }
 

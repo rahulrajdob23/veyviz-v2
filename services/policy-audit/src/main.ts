@@ -4,6 +4,7 @@ import { NestFactory } from '@nestjs/core';
 import { Transport, type MicroserviceOptions } from '@nestjs/microservices';
 import { existsSync, readFileSync } from 'node:fs';
 import { PolicyAuditModule } from './policy-audit.module';
+import { HttpRpcExceptionFilter } from './http-rpc-exception.filter';
 
 const DEFAULT_HOST = '0.0.0.0';
 const DEFAULT_HTTP_PORT = 3000;
@@ -36,7 +37,7 @@ export async function bootstrapPolicyAuditService(
     logger: ['error', 'warn', 'log'],
   });
 
-  app.connectMicroservice<MicroserviceOptions>({
+  const rpc = app.connectMicroservice<MicroserviceOptions>({
     transport: Transport.TCP,
     options: {
       host: tcp.host,
@@ -44,6 +45,8 @@ export async function bootstrapPolicyAuditService(
       tlsOptions: loadPolicyAuditTlsOptions(env),
     },
   });
+
+  rpc.useGlobalFilters(new HttpRpcExceptionFilter());
 
   await app.startAllMicroservices();
   await app.listen(http.port, http.host);

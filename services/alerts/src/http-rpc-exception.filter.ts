@@ -2,6 +2,18 @@ import { ArgumentsHost, Catch, HttpException } from '@nestjs/common';
 import { BaseRpcExceptionFilter } from '@nestjs/microservices';
 import { throwError } from 'rxjs';
 
+function readStatus(value: unknown): number | null {
+  const parsed =
+    typeof value === 'number'
+      ? value
+      : typeof value === 'string'
+        ? Number(value)
+        : Number.NaN;
+  return Number.isFinite(parsed) && parsed >= 400 && parsed <= 599
+    ? Math.trunc(parsed)
+    : null;
+}
+
 @Catch()
 export class HttpRpcExceptionFilter extends BaseRpcExceptionFilter {
   override catch(exception: unknown, host: ArgumentsHost) {
@@ -23,6 +35,26 @@ export class HttpRpcExceptionFilter extends BaseRpcExceptionFilter {
             };
       return throwError(() => payload);
     }
+
+    // An error relayed from a downstream service arrives as a plain object, not
+    // an HttpException, because the RPC client rejects with whatever the owner
+    // sent. Nest's default filter would flatten it back to a generic 500 and
+    // discard a status the owner already stated.
+    if (exception && typeof exception === 'object') {
+      const raw = exception as Record<string, unknown>;
+      const status = readStatus(raw.status) ?? readStatus(raw.statusCode);
+      if (status) {
+        const message =
+          typeof raw.message === 'string' ? { message: raw.message } : {};
+        return throwError(() => ({
+          ...raw,
+          ...message,
+          status,
+          statusCode: status,
+        }));
+      }
+    }
+
     return super.catch(exception, host);
   }
 }

@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { existsSync, readFileSync } from 'node:fs';
 import { DeviceIdentityModule } from './device-identity.module';
+import { HttpRpcExceptionFilter } from './http-rpc-exception.filter';
 
 function readFirstEnv(keys: readonly string[]) {
   for (const key of keys) {
@@ -31,6 +32,8 @@ export async function bootstrapDeviceIdentityService() {
       tlsOptions: buildTlsOptions(),
     },
   });
+  app.useGlobalFilters(new HttpRpcExceptionFilter());
+
   await app.listen();
   return app;
 }

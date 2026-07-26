@@ -41,4 +41,37 @@ describe('HttpRpcExceptionFilter', () => {
       detail: 'cam-01 -> rpi-studio',
     });
   });
+
+  it('relays a downstream owner status instead of flattening it to 500', async () => {
+    const filter = new HttpRpcExceptionFilter();
+
+    await expect(
+      firstValueFrom(
+        filter.catch(
+          {
+            status: 400,
+            statusCode: 400,
+            message: 'camera not found',
+            error: 'BadRequestException',
+          },
+          host,
+        ),
+      ),
+    ).rejects.toMatchObject({
+      status: 400,
+      statusCode: 400,
+      message: 'camera not found',
+    });
+  });
+
+  it('leaves an untyped failure to the default handler', async () => {
+    const filter = new HttpRpcExceptionFilter();
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await expect(firstValueFrom(filter.catch(new Error('boom'), host))).rejects.toMatchObject({
+      status: 'error',
+    });
+
+    jest.restoreAllMocks();
+  });
 });

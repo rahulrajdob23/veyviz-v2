@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import type { INestApplication } from '@nestjs/common';
 import { Transport, type MicroserviceOptions } from '@nestjs/microservices';
 import { LprModule } from './lpr.module';
+import { HttpRpcExceptionFilter } from './http-rpc-exception.filter';
 
 const DEFAULT_LPR_HOST = '0.0.0.0';
 const DEFAULT_LPR_PORT = 3000;
@@ -34,13 +35,15 @@ export async function bootstrapLprHttpService(
   const app = await NestFactory.create(LprModule, {
     logger: ['error', 'warn', 'log'],
   });
-  app.connectMicroservice<MicroserviceOptions>({
+  const rpc = app.connectMicroservice<MicroserviceOptions>({
     transport: Transport.TCP,
     options: {
       host: tcp.host,
       port: tcp.port,
     },
   });
+  rpc.useGlobalFilters(new HttpRpcExceptionFilter());
+
   await app.startAllMicroservices();
   await app.listen(port, host);
   return app;

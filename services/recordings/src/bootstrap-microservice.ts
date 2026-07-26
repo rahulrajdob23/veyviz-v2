@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { existsSync, readFileSync } from 'node:fs';
 import type { ConnectionOptions } from 'node:tls';
+import { HttpRpcExceptionFilter } from './http-rpc-exception.filter';
 
 export type BootstrapOptions = {
   serviceLabel: string;
@@ -40,7 +41,7 @@ export async function bootstrapMicroservice(
       : {}),
   });
 
-  app.connectMicroservice<MicroserviceOptions>({
+  const rpc = app.connectMicroservice<MicroserviceOptions>({
     transport: Transport.TCP,
     options: {
       host: bindings.tcp.host,
@@ -48,6 +49,8 @@ export async function bootstrapMicroservice(
       tlsOptions,
     },
   });
+
+  rpc.useGlobalFilters(new HttpRpcExceptionFilter());
 
   await app.startAllMicroservices();
   await app.listen(bindings.http.port, bindings.http.host);
