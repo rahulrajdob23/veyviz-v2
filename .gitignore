@@ -142,9 +142,17 @@ apps/mobile-next/.expo/
 apps/mobile-next/android/
 apps/mobile-next/ios/
 
+# graphify code-graph tool output (regenerate on demand; never commit)
+graphify-out/
+
 # archex project state
 .archex/
 
 # archex generated graph artifact (36 MB, regenerate with:
 # archex graph export --output docs/handover/archex-architecture-graph.json)
 docs/handover/archex-architecture-graph.json
+
+# Stale in-src TypeScript emit (libs/shared builds to dist/, never src/).
+libs/shared/src/**/*.js
+libs/shared/src/**/*.d.ts
+libs/shared/src/**/*.d.ts.map

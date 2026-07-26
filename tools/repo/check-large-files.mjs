@@ -5,10 +5,7 @@ import { execSync } from 'node:child_process';
 const maxMb = Number(process.env.MAX_TRACKED_FILE_MB || 5);
 const maxBytes = maxMb * 1024 * 1024;
 
-const allowList = [
-  /^docker\/vernemq\/vmq\.passwd$/i,
-  /^services\/graphify-out\/graph\.json$/i,
-];
+const allowList = [/^docker\/vernemq\/vmq\.passwd$/i];
 
 function getTrackedFiles() {
   const output = execSync('git ls-files -z', { encoding: 'utf8' });
