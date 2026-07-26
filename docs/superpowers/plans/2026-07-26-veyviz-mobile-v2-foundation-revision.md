@@ -1,0 +1,1012 @@
+# Veyviz Mobile v2 — Foundation Revision
+
+> **For agentic workers:** REQUIRED SUB-SKILL: `superpowers:subagent-driven-development` or
+> `superpowers:executing-plans`. Steps use checkbox (`- [ ]`) syntax.
+
+**Status:** This document **supersedes and extends** `2026-07-26-veyviz-mobile-v2-foundation.md`.
+Where the two disagree, this one wins. It closes the defects found by four independent plan reviews.
+
+**Read first:** `docs/superpowers/specs/2026-07-26-veyviz-mobile-v2-payload-ground-truth.md`. It is
+authoritative for every payload and runtime behaviour, and its rules bind every task here.
+
+**Goal:** Build the shared foundation the five feature plans actually need — a services seam, real
+capability resolution, human name resolution, a working biometric gate, a collision-free tab
+registry, and a resource layer whose states are reachable — so that Batch 2 can run in parallel
+without colliding and without inventing the same missing pieces five different ways.
+
+## Why this exists
+
+The reviews found one root cause with three faces:
+
+1. **Invented interfaces.** Seven payload/runtime assumptions contradicted the source. Closed by the
+   ground-truth document and the corrections below.
+2. **No integration seam.** Five feature plans consume `api`, `session`, media runtimes and
+   permissions that *no plan produced*, and all five modify `AppTabs.tsx` and `RedesignV2App.tsx`.
+   Closed by R1 and R6.
+3. **Tests that certify what the product does not do.** Fakes that behave unlike the real dependency
+   — the biometric store being the archetype. Closed by the composed-pair rule in the ground truth
+   and by R4.
+
+## Ordering
+
+R1 → R2 → R3 → R4 → R5 → R6 → R7 → R8, strictly serial. **No Batch-2 plan may start until R8 is
+complete.** These tasks all touch shared files; running them in parallel reproduces the collision
+this revision exists to remove.
+
+---
+
+## Task R0: Remove the shared-file collisions
+
+**Files:**
+- Modify: `apps/mobile/package.json`
+- Delete steps: every "Append the test path to the `test` script" step in all seven plans
+
+- [ ] **Step 1: Replace the enumerated test list with a glob**
+
+  The `test` script is a single ~2,400-character line naming 31 files. Twenty-eight tasks across seven
+  plans append to it, guaranteeing line-level conflicts whose likely resolution silently drops a test
+  registration — invisible, because the suite still goes green.
+
+  Node 20+ supports glob patterns for `--test`. Replace the file list with:
+
+```json
+"test": "node tools/checkV2Tokens.mjs && node --test \"src/**/*.contract.test.mjs\" \"plugins/*.contract.test.mjs\" \"tools/*.contract.test.mjs\" && tsc --noEmit --lib \"ES2022,DOM\""
+```
+
+- [ ] **Step 2: Verify it discovers at least the previous set**
+
+  Run: `cd apps/mobile && pnpm run test`
+  Expected: PASS, and the reported test-file count is **≥ 31**. If it is lower, the glob is wrong —
+  fix it before continuing; do not proceed on a smaller suite.
+
+- [ ] **Step 3: Strike the registration steps**
+
+  In all seven plans, every step reading "Append the test path to the `test` script" is now void.
+  Contract tests are discovered automatically. This removes 28 writers from one file.
+
+- [ ] **Step 4: Create the boundary baseline tag**
+
+```bash
+git tag veyviz-v2-baseline HEAD
+```
+
+  This is the reference for the release plan's boundary checks. Creating it now removes the
+  guesswork that plan currently asks for.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add apps/mobile/package.json
+git commit -m "chore(mobile): discover v2 contract tests by glob"
+```
+
+---
+
+## Task R1: Name resolution
+
+Rows carry `siteId`, `zoneId`, `cameraId` — **not names** — and cameras carry no name at all. The
+spec forbids rendering an identifier as a label, so v2 must resolve names and **omit** what it cannot
+resolve. v1 falls back to raw ids; do not copy that.
+
+**Files:**
+- Create: `apps/mobile/src/redesign-v2/state/records.ts` (moved here from the home plan — every plan needs it)
+- Create: `apps/mobile/src/redesign-v2/state/nameResolution.ts`
+- Test: `apps/mobile/src/redesign-v2/state/nameResolution.contract.test.mjs`
+
+**Interfaces:**
+- Produces:
+
+```ts
+export type NameMaps = {
+  camera: ReadonlyMap<string, string>;
+  site: ReadonlyMap<string, string>;
+  zone: ReadonlyMap<string, string>;
+};
+
+export function buildNameMaps(input: {
+  cameras: unknown[]; sites: unknown[]; zones: unknown[];
+}): NameMaps;
+
+export function resolveCameraName(maps: NameMaps, cameraId: string | null): string | null;
+
+export function resolveLocation(maps: NameMaps, row: unknown): string;
+```
+
+`records.ts` is unchanged from the home plan's Task 1 — move the file and its test verbatim.
+
+- [ ] **Step 1: Write failing test**
+
+```js
+// apps/mobile/src/redesign-v2/state/nameResolution.contract.test.mjs
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
+
+const m = loadServiceModule('../redesign-v2/state/nameResolution.ts');
+
+// Shapes taken from veyvizPorts.contract.test.mjs, not from what we wish they were.
+const maps = m.buildNameMaps({
+  cameras: [{ id: 'camera-1', cameraId: 'cam-01', siteId: 'site-1', name: 'Main Gate' }],
+  sites: [{ id: 'site-1', name: 'HQ' }],
+  zones: [{ id: 'zone-1', name: 'Entrance' }],
+});
+
+test('names resolve from the list endpoints', () => {
+  assert.equal(m.resolveCameraName(maps, 'cam-01'), 'Main Gate');
+  assert.equal(m.resolveCameraName(maps, 'camera-1'), 'Main Gate');
+});
+
+test('an unresolvable camera yields null, never its identifier', () => {
+  assert.equal(m.resolveCameraName(maps, 'cam-unknown'), null);
+  assert.equal(m.resolveCameraName(maps, null), null);
+});
+
+test('a location chain is built from human names only', () => {
+  assert.equal(m.resolveLocation(maps, { siteId: 'site-1', zoneId: 'zone-1' }), 'HQ · Entrance');
+});
+
+test('an unresolvable level is omitted rather than shown as an id', () => {
+  assert.equal(m.resolveLocation(maps, { siteId: 'site-1', zoneId: 'zone-nope' }), 'HQ');
+  assert.equal(m.resolveLocation(maps, { siteId: 'site-nope', zoneId: 'zone-nope' }), '');
+});
+
+test('no identifier ever appears in a resolved location', () => {
+  const location = m.resolveLocation(maps, { siteId: 'site-xyz', zoneId: 'zone-xyz', cameraId: 'cam-xyz' });
+  for (const id of ['site-xyz', 'zone-xyz', 'cam-xyz']) {
+    assert.equal(location.includes(id), false, id);
+  }
+});
+
+test('an explicit name on the row is preferred over a lookup', () => {
+  assert.equal(m.resolveLocation(maps, { siteName: 'Warehouse', zoneId: 'zone-1' }), 'Warehouse · Entrance');
+});
+
+test('cameras without names contribute nothing rather than an id', () => {
+  const bare = m.buildNameMaps({
+    cameras: [{ id: 'camera-9', cameraId: 'cam-09', status: 'online' }],
+    sites: [], zones: [],
+  });
+  assert.equal(m.resolveCameraName(bare, 'cam-09'), null);
+});
+```
+
+- [ ] **Step 2: Run test and verify it fails**
+
+  Run: `cd apps/mobile && node --test src/redesign-v2/state/nameResolution.contract.test.mjs`
+  Expected: FAIL — module does not exist.
+
+- [ ] **Step 3: Write the implementation**
+
+```ts
+// apps/mobile/src/redesign-v2/state/nameResolution.ts
+import { readString } from './records';
+
+export type NameMaps = {
+  camera: ReadonlyMap<string, string>;
+  site: ReadonlyMap<string, string>;
+  zone: ReadonlyMap<string, string>;
+};
+
+function indexByIds(rows: unknown[], idKeys: string[], nameKeys: string[]): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const row of rows) {
+    const name = readString(row, ...nameKeys);
+    // A row with no name contributes nothing. Indexing an id to itself is how
+    // identifiers leak into labels.
+    if (!name) continue;
+    for (const key of idKeys) {
+      const id = readString(row, key);
+      if (id) map.set(id, name);
+    }
+  }
+  return map;
+}
+
+export function buildNameMaps(input: {
+  cameras: unknown[];
+  sites: unknown[];
+  zones: unknown[];
+}): NameMaps {
+  return {
+    camera: indexByIds(input.cameras, ['cameraId', 'id'], ['name', 'label', 'cameraName']),
+    site: indexByIds(input.sites, ['id', 'siteId'], ['name', 'label', 'displayName']),
+    zone: indexByIds(input.zones, ['id', 'zoneId'], ['name', 'label']),
+  };
+}
+
+export function resolveCameraName(maps: NameMaps, cameraId: string | null): string | null {
+  return cameraId ? maps.camera.get(cameraId) ?? null : null;
+}
+
+// Builds the human location chain. Every level that cannot be named is dropped;
+// an identifier is never substituted.
+export function resolveLocation(maps: NameMaps, row: unknown): string {
+  const site =
+    readString(row, 'siteName') ?? (maps.site.get(readString(row, 'siteId') ?? '') || null);
+  const zone =
+    readString(row, 'zoneName') ?? (maps.zone.get(readString(row, 'zoneId') ?? '') || null);
+  return [site, zone].filter((part): part is string => Boolean(part)).join(' · ');
+}
+```
+
+- [ ] **Step 4: Run test and verify it passes**
+
+  Run: `cd apps/mobile && node --test src/redesign-v2/state/nameResolution.contract.test.mjs`
+  Expected: PASS — seven tests.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add apps/mobile/src/redesign-v2/state/
+git commit -m "feat(mobile): resolve human names and never render an identifier"
+```
+
+---
+
+## Task R2: Camera health
+
+Replaces the `readBoolean(camera, 'online')` used by the home and live plans, which reads a field
+that does not exist and consequently renders "All clear" on a site where every camera is offline.
+
+**Files:**
+- Create: `apps/mobile/src/redesign-v2/state/cameraHealth.ts`
+- Test: `apps/mobile/src/redesign-v2/state/cameraHealth.contract.test.mjs`
+
+**Interfaces:**
+- Produces: `readCameraOnline(row: unknown): boolean | null`
+
+- [ ] **Step 1: Write failing test**
+
+```js
+// apps/mobile/src/redesign-v2/state/cameraHealth.contract.test.mjs
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
+
+const { readCameraOnline } = loadServiceModule('../redesign-v2/state/cameraHealth.ts');
+
+test('the real payload shape is understood', () => {
+  // veyvizPorts.contract.test.mjs:187-198
+  assert.equal(
+    readCameraOnline({ id: 'camera-1', cameraId: 'cam-01', agentId: 'agent-1', status: 'online' }),
+    true,
+  );
+});
+
+test('offline is recognised', () => {
+  assert.equal(readCameraOnline({ status: 'offline' }), false);
+});
+
+test('healthy and live also mean online, matching v1', () => {
+  assert.equal(readCameraOnline({ status: 'healthy' }), true);
+  assert.equal(readCameraOnline({ state: 'live' }), true);
+});
+
+test('an unrecognised state is unknown, never false', () => {
+  assert.equal(readCameraOnline({ status: 'degraded' }), null);
+  assert.equal(readCameraOnline({ status: 'provisioning' }), null);
+});
+
+test('a missing state is unknown, never false', () => {
+  assert.equal(readCameraOnline({}), null);
+  assert.equal(readCameraOnline(null), null);
+});
+
+test('a boolean online field is NOT how this API reports health', () => {
+  // Guards the exact defect this module exists to fix.
+  assert.equal(readCameraOnline({ online: true }), null);
+});
+```
+
+- [ ] **Step 2: Run test and verify it fails**
+
+  Run: `cd apps/mobile && node --test src/redesign-v2/state/cameraHealth.contract.test.mjs`
+  Expected: FAIL — module does not exist.
+
+- [ ] **Step 3: Write the implementation**
+
+```ts
+// apps/mobile/src/redesign-v2/state/cameraHealth.ts
+import { readString } from './records';
+
+// The mobile API reports camera health as a STRING status, not a boolean.
+// Mirrors v1's production reader at NativeApp.tsx:4605-4610.
+export function readCameraOnline(row: unknown): boolean | null {
+  const raw = readString(row, 'status', 'state')?.toLowerCase();
+  if (!raw) return null;
+  if (raw.includes('offline')) return false;
+  if (raw.includes('online') || raw.includes('healthy') || raw.includes('live')) return true;
+  // Degraded, provisioning, or anything unrecognised is unknown. Treating it as
+  // offline would invent a fault; treating it as online would hide one.
+  return null;
+}
+```
+
+- [ ] **Step 4: Run test and verify it passes**
+
+  Run: `cd apps/mobile && node --test src/redesign-v2/state/cameraHealth.contract.test.mjs`
+  Expected: PASS — six tests.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add apps/mobile/src/redesign-v2/state/
+git commit -m "feat(mobile): read camera health from the status field the API returns"
+```
+
+---
+
+## Task R3: Capability and permission resolution
+
+Nothing in the original plans populated capabilities, `canAcknowledge` or `canTriage`. Five plans
+consume them; zero produce them. v2 therefore boots with every tab reporting the feature is
+unavailable.
+
+**Files:**
+- Create: `apps/mobile/src/redesign-v2/state/accessResolution.ts`
+- Test: `apps/mobile/src/redesign-v2/state/accessResolution.contract.test.mjs`
+
+**Interfaces:**
+- Consumes: `CanonicalAccess` = `{ principalType, principalIds, roles, permissions, scopedPermissions, accessRevision? }`
+- Produces:
+
+```ts
+export type ResolvedAccess = {
+  granted: CapabilityName[];
+  canAcknowledge: boolean;
+  canTriage: boolean;
+};
+
+export function resolveAccess(access: unknown): ResolvedAccess;
+```
+
+- [ ] **Step 1: Write failing test**
+
+```js
+// apps/mobile/src/redesign-v2/state/accessResolution.contract.test.mjs
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
+
+const { resolveAccess } = loadServiceModule('../redesign-v2/state/accessResolution.ts');
+
+test('no permissions grants nothing — the app fails closed', () => {
+  // The /me fixture in veyvizPorts.contract.test.mjs returns exactly this.
+  const access = resolveAccess({
+    principalType: 'user', principalIds: ['user-1'], roles: ['viewer'],
+    permissions: [], scopedPermissions: [],
+  });
+  assert.deepEqual(access.granted, []);
+  assert.equal(access.canAcknowledge, false);
+  assert.equal(access.canTriage, false);
+});
+
+test('a missing or malformed access payload grants nothing', () => {
+  assert.deepEqual(resolveAccess(null).granted, []);
+  assert.deepEqual(resolveAccess({ permissions: 'nope' }).granted, []);
+});
+
+test('capabilities are granted by permission string', () => {
+  const access = resolveAccess({
+    permissions: ['live:view', 'recordings:view', 'analytics:view'],
+    scopedPermissions: [], roles: [],
+  });
+  assert.ok(access.granted.includes('live'));
+  assert.ok(access.granted.includes('recordings'));
+  assert.ok(access.granted.includes('analytics'));
+  assert.equal(access.granted.includes('lnpr'), false);
+});
+
+test('scoped permissions count as grants', () => {
+  const access = resolveAccess({
+    permissions: [], scopedPermissions: ['site-1:live:view'], roles: [],
+  });
+  assert.ok(access.granted.includes('live'));
+});
+
+test('acknowledge and triage are separate from viewing', () => {
+  const viewer = resolveAccess({ permissions: ['alerts:view', 'lnpr:view'], scopedPermissions: [], roles: [] });
+  assert.equal(viewer.canAcknowledge, false);
+  assert.equal(viewer.canTriage, false);
+
+  const operator = resolveAccess({
+    permissions: ['alerts:acknowledge', 'lnpr:triage'], scopedPermissions: [], roles: [],
+  });
+  assert.equal(operator.canAcknowledge, true);
+  assert.equal(operator.canTriage, true);
+});
+
+test('matching is case-insensitive and tolerant of separators', () => {
+  const access = resolveAccess({ permissions: ['LIVE:VIEW', 'alerts.acknowledge'], scopedPermissions: [], roles: [] });
+  assert.ok(access.granted.includes('live'));
+  assert.equal(access.canAcknowledge, true);
+});
+
+test('an unrelated permission grants nothing by accident', () => {
+  const access = resolveAccess({ permissions: ['billing:manage'], scopedPermissions: [], roles: [] });
+  assert.deepEqual(access.granted, []);
+});
+```
+
+- [ ] **Step 2: Run test and verify it fails**
+
+  Run: `cd apps/mobile && node --test src/redesign-v2/state/accessResolution.contract.test.mjs`
+  Expected: FAIL — module does not exist.
+
+- [ ] **Step 3: Write the implementation**
+
+```ts
+// apps/mobile/src/redesign-v2/state/accessResolution.ts
+import { CAPABILITY_NAMES, type CapabilityName } from './capability';
+import { readRows } from './records';
+
+export type ResolvedAccess = {
+  granted: CapabilityName[];
+  canAcknowledge: boolean;
+  canTriage: boolean;
+};
+
+// A capability is granted when the principal holds any permission naming it.
+// Matching is deliberately narrow: the capability word must appear as a whole
+// segment, so 'billing:manage' cannot accidentally grant anything.
+const CAPABILITY_TOKENS: Record<CapabilityName, string[]> = {
+  live: ['live'],
+  recordings: ['recordings', 'recording'],
+  analytics: ['analytics'],
+  lnpr: ['lnpr', 'lpr'],
+  watchlist: ['watchlist'],
+  notifications: ['notifications', 'notification'],
+  reports: ['reports', 'report'],
+};
+
+function segments(permission: unknown): string[] {
+  return typeof permission === 'string'
+    ? permission.toLowerCase().split(/[:.\/\s-]+/).filter(Boolean)
+    : [];
+}
+
+function collect(access: unknown): string[][] {
+  return [...readRows(access, 'permissions'), ...readRows(access, 'scopedPermissions')].map(segments);
+}
+
+export function resolveAccess(access: unknown): ResolvedAccess {
+  const all = collect(access);
+  const has = (token: string, action?: string) =>
+    all.some((parts) => parts.includes(token) && (!action || parts.includes(action)));
+
+  return {
+    granted: CAPABILITY_NAMES.filter((name) =>
+      CAPABILITY_TOKENS[name].some((token) => has(token)),
+    ),
+    canAcknowledge: has('alerts', 'acknowledge') || has('alert', 'acknowledge'),
+    canTriage: has('lnpr', 'triage') || has('lpr', 'triage'),
+  };
+}
+```
+
+  **Before relying on these token lists, confirm the real permission strings** against a live
+  `api.me(session)` response or the IAM service's permission catalogue, and correct
+  `CAPABILITY_TOKENS` to match. The repo fixture returns an empty array, so it cannot tell you the
+  vocabulary. Failing closed on an unknown string is safe; guessing the wrong string silently hides
+  a feature the tenant paid for.
+
+- [ ] **Step 4: Run test and verify it passes**
+
+  Run: `cd apps/mobile && node --test src/redesign-v2/state/accessResolution.contract.test.mjs`
+  Expected: PASS — seven tests.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add apps/mobile/src/redesign-v2/state/
+git commit -m "feat(mobile): resolve v2 capabilities and permissions from the access payload"
+```
+
+---
+
+## Task R4: A biometric gate that actually gates
+
+`createExpoSecureSessionStorage()` discards its options argument and hard-codes
+`requireAuthentication: false` (`mobileSessionRuntime.ts:383-390`). The original biometric store
+therefore protected nothing while the UI claimed the keystore was guarding it, and its contract test
+could not detect that because it asserted against a fake.
+
+Verified Android behaviour (Expo SDK 54 docs):
+- `requireAuthentication` maps to `setUserAuthenticationRequired(true)`, API 23+.
+- `SecureStore.canUseBiometricAuthentication()` reports whether a *sufficiently secure* method is enrolled.
+- **Every operation prompts on Android, including writes.**
+- On enrolment change the key is invalidated and `getItemAsync` **resolves to `null`** — it does not throw.
+- Emulators do not enforce the gate. Only a real device proves this works.
+- Auto Backup is already disabled by `plugins/withAndroidSecurity.js`, so restore-corruption is handled.
+
+**Files:**
+- Create: `apps/mobile/src/redesign-v2/auth/protectedStorage.ts`
+- Modify: `apps/mobile/src/redesign-v2/auth/biometricStore.ts` (from foundation Task 13)
+- Test: `apps/mobile/src/redesign-v2/auth/protectedStorage.contract.test.mjs`
+
+**Interfaces:**
+- Produces:
+
+```ts
+export type ProtectedStorage = {
+  getItemAsync(key: string): Promise<string | null>;
+  setItemAsync(key: string, value: string): Promise<void>;
+  deleteItemAsync(key: string): Promise<void>;
+  canUseBiometrics(): Promise<boolean>;
+};
+
+export function createProtectedStorage(secureStore?: unknown): ProtectedStorage;
+export const PROTECTED_OPTIONS: { requireAuthentication: true; keychainService: string };
+```
+
+- [ ] **Step 1: Write failing test**
+
+```js
+// apps/mobile/src/redesign-v2/auth/protectedStorage.contract.test.mjs
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
+
+const { createProtectedStorage, PROTECTED_OPTIONS } = loadServiceModule(
+  '../redesign-v2/auth/protectedStorage.ts',
+);
+
+function spy() {
+  const calls = [];
+  return {
+    calls,
+    module: {
+      getItemAsync: async (key, options) => { calls.push(['get', key, options]); return null; },
+      setItemAsync: async (key, value, options) => { calls.push(['set', key, options]); },
+      deleteItemAsync: async (key, options) => { calls.push(['delete', key, options]); },
+      canUseBiometricAuthentication: () => true,
+    },
+  };
+}
+
+test('every operation forwards requireAuthentication to expo-secure-store', async () => {
+  const { calls, module } = spy();
+  const storage = createProtectedStorage(module);
+  await storage.setItemAsync('k', 'v');
+  await storage.getItemAsync('k');
+  await storage.deleteItemAsync('k');
+  assert.equal(calls.length, 3);
+  for (const [kind, , options] of calls) {
+    assert.equal(options?.requireAuthentication, true, kind);
+  }
+});
+
+test('the option object is the protected one, not a bare literal', () => {
+  assert.equal(PROTECTED_OPTIONS.requireAuthentication, true);
+  assert.equal(typeof PROTECTED_OPTIONS.keychainService, 'string');
+});
+
+test('biometric availability is reported by SecureStore, which knows if the method is strong enough', async () => {
+  const { module } = spy();
+  assert.equal(await createProtectedStorage(module).canUseBiometrics(), true);
+
+  const weak = { ...module, canUseBiometricAuthentication: () => false };
+  assert.equal(await createProtectedStorage(weak).canUseBiometrics(), false);
+});
+
+test('a SecureStore without the capability probe reports no biometrics rather than assuming', async () => {
+  const { module } = spy();
+  const older = { ...module };
+  delete older.canUseBiometricAuthentication;
+  assert.equal(await createProtectedStorage(older).canUseBiometrics(), false);
+});
+```
+
+- [ ] **Step 2: Run test and verify it fails**
+
+  Run: `cd apps/mobile && node --test src/redesign-v2/auth/protectedStorage.contract.test.mjs`
+  Expected: FAIL — module does not exist.
+
+- [ ] **Step 3: Write the implementation**
+
+```ts
+// apps/mobile/src/redesign-v2/auth/protectedStorage.ts
+
+// createExpoSecureSessionStorage() in src/services/ hard-codes
+// requireAuthentication:false and ignores any options passed to it
+// (mobileSessionRuntime.ts:383-390). v2 therefore owns this adapter, so the
+// keystore gate the UI promises is the gate the data actually has.
+
+export const PROTECTED_OPTIONS = {
+  requireAuthentication: true as const,
+  keychainService: 'veyviz.mobile.v2.biometric',
+};
+
+export type ProtectedStorage = {
+  getItemAsync(key: string): Promise<string | null>;
+  setItemAsync(key: string, value: string): Promise<void>;
+  deleteItemAsync(key: string): Promise<void>;
+  canUseBiometrics(): Promise<boolean>;
+};
+
+type SecureStoreModule = {
+  getItemAsync(key: string, options?: unknown): Promise<string | null>;
+  setItemAsync(key: string, value: string, options?: unknown): Promise<void>;
+  deleteItemAsync(key: string, options?: unknown): Promise<void>;
+  canUseBiometricAuthentication?: () => boolean;
+};
+
+declare const require: (specifier: string) => SecureStoreModule;
+
+export function createProtectedStorage(injected?: unknown): ProtectedStorage {
+  const secureStore = (injected as SecureStoreModule | undefined) ?? require('expo-secure-store');
+
+  return {
+    getItemAsync: (key) => secureStore.getItemAsync(key, PROTECTED_OPTIONS),
+    setItemAsync: (key, value) => secureStore.setItemAsync(key, value, PROTECTED_OPTIONS),
+    deleteItemAsync: (key) => secureStore.deleteItemAsync(key, PROTECTED_OPTIONS),
+    // Reports whether an enrolled method is strong enough for keystore protection.
+    // An older SecureStore without the probe reports false rather than assuming.
+    canUseBiometrics: async () =>
+      typeof secureStore.canUseBiometricAuthentication === 'function'
+        ? secureStore.canUseBiometricAuthentication()
+        : false,
+  };
+}
+```
+
+- [ ] **Step 4: Correct `BiometricSessionStore` for the real invalidation behaviour**
+
+  Three corrections to foundation Task 13:
+
+  1. Construct it with `createProtectedStorage()`, **not** `createExpoSecureSessionStorage()`.
+  2. Drop the `PROTECTED` argument from its own calls — the adapter now owns the options.
+  3. **An invalidated key resolves to `null`, it does not throw.** The original `read()` inferred
+     enrolment-change from a thrown error, so that branch could never fire. Distinguish the two
+     cases by the enabled flag:
+
+```ts
+  async read(): Promise<BiometricReadResult> {
+    const enabled = await this.isEnabled();
+    let raw: string | null;
+    try {
+      raw = await this.secureStorage.getItemAsync(BIOMETRIC_SESSION_KEY);
+    } catch {
+      return { status: 'unreadable' };
+    }
+    // Enabled but absent means the keystore invalidated the key — enrolment changed,
+    // or the user cancelled the prompt. Either way the stored authority is untrustworthy.
+    if (!raw) return enabled ? { status: 'unreadable' } : { status: 'absent' };
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      return isResumable(parsed) ? { status: 'ok', session: parsed } : { status: 'unreadable' };
+    } catch {
+      return { status: 'unreadable' };
+    }
+  }
+```
+
+  Update Task 13's tests accordingly: the "unreadable" case must be driven by `null` with the flag
+  set, not only by a throw.
+
+- [ ] **Step 5: Do not read the protected key during launch**
+
+  Foundation Task 16 reads `biometric.read()` inside the launch `Promise.all`. On Android that fires
+  the keystore prompt during Splash, before the user has asked to unlock.
+
+  Split it: during launch call only `isEnabled()` and `canUseBiometrics()` — neither prompts. Call
+  `read()` only after the user taps **Unlock Veyviz**. `resolveLaunchDestination` therefore takes
+  `biometricEnabled` and `biometricUsable`, and the `biometricReadable` argument is removed.
+
+- [ ] **Step 6: Run tests and verify they pass**
+
+  Run: `cd apps/mobile && node --test src/redesign-v2/auth/protectedStorage.contract.test.mjs src/redesign-v2/auth/biometricStore.contract.test.mjs`
+  Expected: PASS.
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add apps/mobile/src/redesign-v2/auth/
+git commit -m "feat(mobile): gate the v2 resume session on the device keystore for real"
+```
+
+---
+
+## Task R5: A reachable resource layer
+
+`partial`, `stale` and `offline` were unreachable: `useResource` never accepted `truncation` or
+`isStale`, no caller passed `isOffline`, and every list fetched page 1 against a server cap of 50
+while presenting itself as complete.
+
+**Files:**
+- Modify: `apps/mobile/src/redesign-v2/state/useResource.ts`
+- Create: `apps/mobile/src/redesign-v2/state/useConnectivity.ts`
+- Modify: `apps/mobile/package.json` (add `@react-native-community/netinfo` via `npx expo install`)
+- Test: `apps/mobile/tests/render/v2/use-resource.render.test.tsx`
+
+**Interfaces:**
+- Produces:
+
+```ts
+export const PAGE_LIMIT = 50;          // matches DEFAULT_PAGE_LIMIT in veyvizPorts.ts
+export const NOTIFICATION_LIMIT = 25;  // matches boundedInteger(limit, 25, 1, 50)
+
+export type LoaderResult<T> =
+  | { ok: true; data: T; truncation?: { shown: number; capped: boolean }; stale?: boolean }
+  | { ok: false; error: MobileApiError };
+
+export function useResource<T>(
+  loader: (signal: AbortSignal) => Promise<LoaderResult<T>>,
+  options?: { deps?: unknown[]; isEmpty?: (data: T) => boolean },
+): ResourceState<T> & { reload: () => void };
+
+export function useConnectivity(): boolean;   // true when offline
+```
+
+- [ ] **Step 1: Correct the hook**
+
+  Four changes:
+
+  1. **Accept truncation and staleness from the loader.** Pass both into `resolveResourceState`, so a
+     capped list says so.
+  2. **Read connectivity from `useConnectivity()`** inside the hook and pass it as `isOffline`. No
+     caller should have to remember.
+  3. **Fix the dependency array.** `[attempt, ...deps]` has variable arity, which React rejects if a
+     caller ever varies it, and `loader` is omitted, so a session refresh leaves every hook calling
+     with a stale token. Use `[loader, attempt]` and drop the `deps` option — every call site already
+     wraps `loader` in `useCallback` with the correct dependencies.
+  4. **Keep previous data while refetching.** Do not `setResult(null)` on every dep change; that
+     replaces the whole list with a skeleton on every keystroke and every filter change. Hold the
+     last successful data and expose a `refreshing` flag instead.
+
+- [ ] **Step 2: Make every list loader report truncation**
+
+  In each of `useHomeModel`, `useAlerts`, `useLiveCameras`, `useVehicleVisits`, `useRecordings` and
+  `useNotifications`, return:
+
+```ts
+return {
+  ok: true as const,
+  data: rows,
+  truncation: { shown: rows.length, capped: rows.length >= PAGE_LIMIT },
+};
+```
+
+  using `NOTIFICATION_LIMIT` for notifications. This makes `ResourceBoundary`'s existing
+  "Showing N · more not loaded" line reachable — the spec's capped-list rule currently has no
+  implementation.
+
+- [ ] **Step 3: Debounce search**
+
+  `AlertsListScreen`, `RecordingsScreen` and `VehicleActivityScreen` feed the search box straight into
+  loader dependencies, so typing "warehouse" fires eighteen requests, and vehicle search additionally
+  throws over 32 characters (`requirePlateSearch`). Debounce by 300 ms before the value reaches the
+  loader, and cap the input at 32 characters.
+
+- [ ] **Step 4: Split 401 from 403 in `statusForError`**
+
+  A 401 is an authentication failure, not a permission refusal. Add a `reauthenticate` status that
+  `RedesignV2App` observes to return to the auth stack. Rendering "Your account cannot view this"
+  with no retry strands a user permanently after an administrator revokes access.
+
+- [ ] **Step 5: Write the render test**
+
+  Assert, through the real hook rather than a hand-built state object: a capped result yields
+  `partial` and surfaces the truncation line; going offline yields `offline` and not `error`; and
+  previous data stays on screen while a dependency change refetches.
+
+- [ ] **Step 6: Run tests and commit**
+
+```bash
+git add apps/mobile/src/redesign-v2/state/ apps/mobile/tests/render/v2/ apps/mobile/package.json
+git commit -m "feat(mobile): make the offline, stale and partial states reachable"
+```
+
+---
+
+## Task R6: The services seam and the tab registry
+
+The five feature plans require sixteen values threaded "from `RedesignV2App`" — a component none of
+them modifies — and all five rewrite `AppTabs.tsx`. This is the collision that makes parallel
+execution impossible.
+
+**Files:**
+- Create: `apps/mobile/src/redesign-v2/state/ServicesContext.tsx`
+- Modify: `apps/mobile/src/redesign-v2/navigation/AppTabs.tsx`
+- Modify: `apps/mobile/src/redesign-v2/RedesignV2App.tsx`
+- Test: `apps/mobile/tests/render/v2/services.render.test.tsx`
+
+**Interfaces:**
+- Produces:
+
+```ts
+export type Services = {
+  api: VeyvizApiPorts;
+  session: AuthSession;              // non-null; the provider only mounts when authenticated
+  sessions: NativeMobileSessionRuntime;
+  evidenceRuntime: ExpoAlertEvidenceRuntime;
+  playbackRuntime: ExpoRecordingPlaybackRuntime;
+  livePool: NativeLiveGridPlaybackPool;
+  triageRuntime: NativeMobileLnprTriageRuntime;
+  acknowledgement: NativeMobileAlertAcknowledgementRuntime;
+  biometric: BiometricSessionStore;
+  access: ResolvedAccess;            // granted capabilities + canAcknowledge + canTriage
+  names: NameMaps;
+  sites: Array<{ id: string; name: string }>;
+  workspaces: Array<{ tenantId: string; displayLabel: string }>;
+  activeWorkspaceId: string | null;
+  accountLabel: string;              // the email captured at sign-in — never principalId
+  onOpenAccount: () => void;
+  onSelectWorkspace: (workspace: { tenantId: string; displayLabel: string }) => void;
+  onRequestReauth: () => Promise<boolean>;
+  onSignOut: () => void;
+};
+
+export function ServicesProvider({ value, children }): JSX.Element;
+export function useServices(): Services;
+```
+
+- [ ] **Step 1: Build the provider**
+
+  `RedesignV2App` constructs every runtime once, fetches `api.me(session)`, `listSites`,
+  `getCameras` and `listZones` after authentication, derives `access` via `resolveAccess` and `names`
+  via `buildNameMaps`, and supplies the whole object. `CapabilityProvider` takes
+  `granted={services.access.granted}` — closing the defect where it was hard-coded empty.
+
+  `accountLabel` is the email captured during sign-in. **Never render `session.principalId` or
+  `session.sessionId`** — the original plans did both, violating a rule the spec states twice.
+
+- [ ] **Step 2: Make `AppTabs` a registry**
+
+```tsx
+const Tab = createBottomTabNavigator<TabParamList>();
+
+export function AppTabs({
+  screens,
+}: {
+  screens: Partial<Record<keyof TabParamList, React.ComponentType>>;
+}) {
+  // Each tab renders its registered screen, or an honest placeholder if a feature
+  // plan has not landed yet. No feature plan edits this file.
+  ...
+}
+```
+
+  `RedesignV2App` passes the map. A feature plan adds its navigator by editing **only its own
+  directory** plus one line in a per-tab module it owns. Nothing in Batch 2 touches `AppTabs.tsx` or
+  `RedesignV2App.tsx` again.
+
+- [ ] **Step 3: Remove props from every navigator**
+
+  Each feature navigator calls `useServices()` and takes at most `{}`. Strike the "thread these props
+  from `RedesignV2App`" step from all five feature plans; strike the `sites={[]}` hard-coding, since
+  `AppShell` now reads `sites` from context.
+
+- [ ] **Step 4: Write the test**
+
+  Mount `RedesignV2App` itself with a stubbed `api` returning a fully-entitled `me` payload, and
+  assert the Live tab renders cameras rather than "Live view is not available here". **Every existing
+  render test injects its own capability list, so none of them tests the app the user installs.** This
+  test is the one that would have caught it.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add apps/mobile/src/redesign-v2/
+git commit -m "feat(mobile): add the v2 services seam and a collision-free tab registry"
+```
+
+---
+
+## Task R7: Chrome — title, back, and cross-tab navigation
+
+**Files:**
+- Modify: `apps/mobile/src/redesign-v2/design-system/components/TopBar.tsx`, `AppShell.tsx`
+- Modify: `apps/mobile/src/redesign-v2/navigation/routes.ts`, `linking.ts`
+- Test: `apps/mobile/tests/render/v2/shell.render.test.tsx`
+
+- [ ] **Step 1: Render the title and a back control**
+
+  `AppShell` declares `title: string` and never destructures it, so roughly fifteen screens pass a
+  title that is discarded and no pushed screen has a visible way back. Render the title in `TopBar`
+  at `fontSize.section`, and add `onBack?: () => void` that renders a 44×44 labelled back
+  `IconButton` when supplied. Every pushed screen passes it.
+
+- [ ] **Step 2: Fix cross-tab navigation**
+
+  `navigate('Live' as never)`, `'AlertDetail' as never`, `'Recordings' as never` and
+  `'Insights' as never` target routes that do not exist in the calling stack. The `as never` casts
+  silence the error that was correct. These are the highest-intent actions in the product — an alert
+  at 2am leads to "Open live view".
+
+  Type the root param list properly, delete every `as never`, and route through
+  `navigation.getParent()` / `CommonActions.navigate({ name: 'Tabs', params: { screen, params } })`
+  carrying the target id. "Open live view" from an alert must open **that camera**, not the Live tab.
+
+- [ ] **Step 3: Fix the notification route table**
+
+  `linking.ts` maps `recording → RecordingDetail`; the registered route is `RecordingPlayer`. Derive
+  the table from the registered names, and add a contract test asserting every route in
+  `NOTIFICATION_ROUTES` is registered. Add `https://app.veyviz.com` to `prefixes` to match the App
+  Link intent filter already declared in `app.json`.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add apps/mobile/src/redesign-v2/
+git commit -m "feat(mobile): give v2 screens a title, a way back, and working cross-tab actions"
+```
+
+---
+
+## Task R8: Dependency and tooling corrections
+
+- [ ] **Step 1: Install native modules the Expo way**
+
+  Replace `pnpm --filter @veyviz/mobile add …` with `npx expo install` for every SDK-coupled native
+  package (`react-native-screens`, `react-native-gesture-handler`, `expo-local-authentication`,
+  `@react-native-community/netinfo`). `pnpm add` installs `latest` and ignores SDK-54 compatibility,
+  producing a native build failure that surfaces sixteen tasks later.
+
+- [ ] **Step 2: Drop `@gorhom/bottom-sheet`**
+
+  It is never imported by any of the seven plans — every sheet is a plain React Native `Modal`. It
+  requires `react-native-reanimated`, which is absent from `package.json` and from
+  `babel.config.js`, and current majors expect the New Architecture while `app.json` sets
+  `newArchEnabled: false`. Remove it from the dependency list and from spec §4.
+
+- [ ] **Step 3: Wire gesture-handler properly, or drop it too**
+
+  If `react-native-screens`/`native-stack` gestures are wanted, add `import 'react-native-gesture-handler'`
+  as the **first line** of `index.js`, wrap the root in `GestureHandlerRootView`, and add
+  `react-native-gesture-handler/jestSetup` to `jest.setup.ts`. Otherwise remove it.
+
+- [ ] **Step 4: Fix the token guard**
+
+  Two defects make it useless: the `#123` test case cannot pass (the regex matches it and the length
+  filter admits it), and the entrypoint guard `import.meta.url === \`file://${process.argv[1]}\``
+  never matches on Windows, so the CLI silently no-ops on the stated dev platform.
+
+  Use `pathToFileURL(process.argv[1]).href` for the guard, require a colour context before the `#`,
+  and extend detection to `rgba()`/`hsl()` — `tokens.ts` itself uses `rgba(0,0,0,0.55)`, proving
+  non-hex literals are idiomatic and currently invisible to the guard.
+
+- [ ] **Step 5: Widen the allowed-modification list**
+
+  `jest.config.cjs`'s `transformIgnorePatterns` does not whitelist `@react-navigation`, and five
+  planned render suites mount `NavigationContainer`. The release plan currently forbids touching that
+  file, leaving an agent stuck between a failing test and a stated boundary. Add
+  `jest.config.cjs`, `jest.setup.ts`, `index.js` and `babel.config.js` to the allowed list in both
+  the spec and the release plan.
+
+- [ ] **Step 6: Validate the navigation stack under jest before Batch 2**
+
+  Write one trivial test that mounts `NavigationContainer` + `createNativeStackNavigator` and
+  renders a `<Text>`. If it fails, fix the transform now — not after five plans depend on it.
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add apps/mobile/package.json apps/mobile/jest.config.cjs apps/mobile/tools/ apps/mobile/index.js
+git commit -m "chore(mobile): correct v2 dependency installation and tooling"
+```
+
+---
+
+## Definition of done for this revision
+
+- `pnpm --filter @veyviz/mobile run test:all` passes, discovering ≥ 31 contract test files by glob.
+- A test mounts `RedesignV2App` itself and proves a fully-entitled tenant sees a usable Live tab.
+- A test proves a capped list reports `partial`, and that offline reports `offline`, through the real
+  `useResource`.
+- `protectedStorage` forwards `requireAuthentication: true`, proven against a spy on the module
+  boundary rather than a hand-written fake.
+- No file outside `redesign-v2/` is modified except `App.tsx`, `package.json`, `src/env.d.ts`,
+  `tools/`, `jest.config.cjs`, `jest.setup.ts`, `index.js` and `babel.config.js`.
+- No feature plan needs to touch `AppTabs.tsx`, `RedesignV2App.tsx` or `package.json`.
+
+## What Batch 2 must adopt
+
+Each feature plan is revised in Phase 3 to: read the ground-truth document; use `readCameraOnline`,
+`resolveLocation` and `resolveCameraName` instead of invented fields; call `useServices()` instead of
+taking props; report truncation; drop `sites={[]}`; pass `onBack`; and build every test fixture from
+`veyvizPorts.contract.test.mjs` rather than from what the projection expects.
