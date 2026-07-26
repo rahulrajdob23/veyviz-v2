@@ -675,10 +675,22 @@ requireNotContains(
   /async (?:agentsHealth|liveHd)\(/,
   'Topology must not regain extracted agent-health or live-HD ownership',
 );
-requireContains(
+// Both the GET and POST rtsp-access routes must hand the request to LiveService
+// with the @Tenant()-resolved tenantId first. The fourth argument is the request
+// target and is deliberately not pinned by name: the controller derives it from
+// the query/body plus the caller's resolved read protocol, and that shape is free
+// to change without weakening the tenant boundary.
+requireMatchCount(
   liveController,
-  /@Get\('\/rtsp-access'\)[\s\S]*this\.liveService\.issueRtspReadAccess\(\s*tenantId,\s*req\.user,\s*sourceIp,\s*query/,
+  /this\.liveService\.issueRtspReadAccess\(\s*tenantId,\s*req\.user,\s*sourceIp,/g,
+  2,
   'browser RTSP read tickets must be issued through tenant-aware LiveService authorization',
+);
+requireMatchCount(
+  liveController,
+  /issueRtspReadAccess\(/g,
+  2,
+  'rtsp read access must not be issued from any call site other than the two tenant-scoped routes',
 );
 requireContains(
   liveService,
@@ -926,10 +938,18 @@ requireContains(
   /deleteMany\(\{\s*tenantId,\s*_id:\s*\{\s*\$in:\s*ids\s*\}\s*\}\)/,
   'IAM duplicate object-id cleanup must repeat tenantId in final delete filters',
 );
+// Trailing comma is optional: prettier adds one when the filter is wrapped over
+// several lines, and that formatting choice must not decide whether the tenant
+// boundary is considered enforced.
 requireContains(
   iamService,
-  /deleteMany\(\{\s*tenantId:\s*binding\.tenantId,\s*_id:\s*\{\s*\$in:\s*objectIds\s*\}\s*\}\)/,
+  /deleteMany\(\{\s*tenantId:\s*binding\.tenantId,\s*_id:\s*\{\s*\$in:\s*objectIds\s*\},?\s*\}\)/,
   'IAM equivalent binding delete must repeat tenantId in final object-id delete filter',
+);
+requireNotContains(
+  iamService,
+  /deleteMany\(\{\s*_id:\s*\{\s*\$in:\s*objectIds/,
+  'IAM equivalent binding delete must not delete by object id without tenantId',
 );
 requireContains(
   iamService,
@@ -1078,9 +1098,14 @@ requireContains(
   'requeues failed LPR workflow events with tenant-qualified identity',
   'LPR tests must cover tenant-qualified fail transitions',
 );
-requireContains(
+// Both transitions must be tenant-qualified. The filter is allowed to carry more
+// than the three required keys — alerts additionally fences on claimToken, which
+// is strictly stronger — so the assertion ends at `'claimed'` followed by either
+// the closing brace or a further key.
+requireMatchCount(
   alertsOutboxStore,
-  /\{\s*_id:\s*event\._id,\s*tenantId,\s*status:\s*'claimed'\s*\}/,
+  /\{\s*_id:\s*event\._id,\s*tenantId,\s*status:\s*'claimed'\s*[,}]/g,
+  2,
   'alerts outbox publish/fail transitions must be tenant-qualified',
 );
 requireContains(
