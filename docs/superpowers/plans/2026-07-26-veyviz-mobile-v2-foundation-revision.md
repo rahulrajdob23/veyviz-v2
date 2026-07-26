@@ -418,35 +418,38 @@ import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
 const { readCameraOnline } = loadServiceModule('../redesign-v2/state/cameraHealth.ts');
 
 test('the real payload shape is understood', () => {
-  // veyvizPorts.contract.test.mjs:187-198
   assert.equal(
-    readCameraOnline({ id: 'camera-1', cameraId: 'cam-01', agentId: 'agent-1', status: 'online' }),
-    true,
+    readCameraHealth({ id: 'camera-1', cameraId: 'cam-01', agentId: 'agent-1', status: 'online' }),
+    'online',
   );
 });
 
 test('offline is recognised', () => {
-  assert.equal(readCameraOnline({ status: 'offline' }), false);
+  assert.equal(readCameraHealth({ status: 'offline' }), 'offline');
 });
 
 test('healthy and live also mean online, matching v1', () => {
-  assert.equal(readCameraOnline({ status: 'healthy' }), true);
-  assert.equal(readCameraOnline({ state: 'live' }), true);
+  assert.equal(readCameraHealth({ status: 'healthy' }), 'online');
+  assert.equal(readCameraHealth({ state: 'live' }), 'online');
 });
 
-test('an unrecognised state is unknown, never false', () => {
-  assert.equal(readCameraOnline({ status: 'degraded' }), null);
-  assert.equal(readCameraOnline({ status: 'provisioning' }), null);
+test('degraded is a known fault, not an unknown state', () => {
+  // projectCamera funnels everything unrecognised into 'degraded', so treating it
+  // as unknown would hide every genuinely degraded camera.
+  assert.equal(readCameraHealth({ status: 'degraded' }), 'degraded');
+  assert.equal(readCameraHealth({ status: 'provisioning' }), 'degraded');
+  assert.equal(isCameraOnline({ status: 'degraded' }), false);
 });
 
-test('a missing state is unknown, never false', () => {
-  assert.equal(readCameraOnline({}), null);
-  assert.equal(readCameraOnline(null), null);
+test('a missing field is unknown, never a fault', () => {
+  assert.equal(readCameraHealth({}), null);
+  assert.equal(readCameraHealth(null), null);
+  assert.equal(isCameraOnline({}), null);
 });
 
 test('a boolean online field is NOT how this API reports health', () => {
   // Guards the exact defect this module exists to fix.
-  assert.equal(readCameraOnline({ online: true }), null);
+  assert.equal(readCameraHealth({ online: true }), null);
 });
 ```
 
@@ -463,7 +466,7 @@ import { readString } from './records';
 
 // The mobile API reports camera health as a STRING status, not a boolean.
 // Mirrors v1's production reader at NativeApp.tsx:4605-4610.
-export function readCameraOnline(row: unknown): boolean | null {
+export function readCameraHealth(row: unknown): 'online' | 'offline' | 'degraded' | null {
   const raw = readString(row, 'status', 'state')?.toLowerCase();
   if (!raw) return null;
   if (raw.includes('offline')) return false;
@@ -883,14 +886,78 @@ export function createProtectedStorage(injected?: unknown): ProtectedStorage {
   Update Task 13's tests accordingly: the "unreadable" case must be driven by `null` with the flag
   set, not only by a throw.
 
-- [ ] **Step 5: Do not read the protected key during launch**
+- [ ] **Step 5: Make the gate guard the session the app actually resumes**
 
-  Foundation Task 16 reads `biometric.read()` inside the launch `Promise.all`. On Android that fires
-  the keystore prompt during Splash, before the user has asked to unlock.
+  This is the defect that survived the last review. `createProtectedStorage` forwards
+  `requireAuthentication: true` correctly — but nothing reads the key it protects, so the gate guards
+  a copy no code consumes.
 
-  Split it: during launch call only `isEnabled()` and `canUseBiometrics()` — neither prompts. Call
-  `read()` only after the user taps **Unlock Veyviz**. `resolveLaunchDestination` therefore takes
-  `biometricEnabled` and `biometricUsable`, and the `biometricReadable` argument is removed.
+  As foundation Task 16 stands: `bootstrapForLaunch()` loads the full session — access token and
+  refresh token — from `veyviz.mobile.session.v1`, written by `createExpoSecureSessionStorage()` with
+  `requireAuthentication: false` (`mobileSessionRuntime.ts:203`, `:383-390`). `unlock()` calls
+  `LocalAuthentication.authenticateAsync` and then sets the destination to `Tabs`. **It never calls
+  `biometric.read()`.** Two copies of the refresh token exist and the reachable one is unprotected,
+  while the UI promises keystore protection.
+
+  Three changes:
+
+  1. **Launch does not prompt.** Call only `isEnabled()` and `canUseBiometrics()` during
+     `bootstrapForLaunch` — neither touches the protected key, so no keystore prompt fires during
+     Splash. `resolveLaunchDestination` takes `biometricEnabled` and `biometricUsable`; drop
+     `biometricReadable`.
+
+  2. **Unlock reads the protected key, and only that key admits you.** The biometric prompt must gate
+     real data, not just a navigation decision:
+
+```ts
+const unlock = useCallback(async () => {
+  const result = await LocalAuthentication.authenticateAsync({
+    promptMessage: 'Unlock Veyviz',
+    disableDeviceFallback: false,
+  });
+  const next = nextUnlockState(toOutcome(result));
+  setUnlockState(next);
+  if (next.phase !== 'unlocked') {
+    if (next.phase === 'reauthenticate-required') {
+      await runtime.biometric.disable();
+      await runtime.session.clearLocalState();
+    }
+    return;
+  }
+
+  // The gesture succeeded; now read what it was protecting. Entering on the
+  // gesture alone would leave the keystore guarding a copy nobody consumes.
+  const stored = await runtime.biometric.read();
+  if (stored.status !== 'ok') {
+    // Enrolment changed, or the key is otherwise unreadable. The stored authority
+    // is untrustworthy, so fall back to a full sign-in rather than resuming.
+    await runtime.biometric.disable();
+    await runtime.session.clearLocalState();
+    setUnlockState({ phase: 'reauthenticate-required', reason: 'enrollment-changed' });
+    return;
+  }
+
+  await runtime.session.saveSession(stored.session);
+  setSession(stored.session);
+  setDestination({ route: 'Tabs' });
+}, [runtime]);
+```
+
+  3. **Do not leave a resumable duplicate.** While biometric unlock is enabled, the unprotected
+     `veyviz.mobile.session.v1` entry must not hold a resumable session — otherwise the gate is
+     bypassable by anything that can read SecureStore without authentication. On `enable()`, write the
+     protected copy and then call `sessions.clearLocalState()`; on unlock, restore it from the
+     protected read as above. State this explicitly in `BiometricSessionStore.enable`.
+
+  **Prove the wiring, not the adapter.** Foundation Task 13's assertion
+  `write[2].requireAuthentication === true` breaks once the store stops passing options itself
+  (Step 4), and R4's replacement asserts against a hand-written spy — the fake-based proof the ground
+  truth names as the archetype defect. Replace both with a test that constructs
+  `BiometricSessionStore` the way production does and asserts the options object reaching the
+  `expo-secure-store` module boundary **is** `PROTECTED_OPTIONS` by identity, so a second literal
+  cannot satisfy it. Add one asserting `unlock()` does not reach `Tabs` when `read()` returns
+  `unreadable`. Without these, the wiring can regress to the unprotected factory with every test green
+  — which is exactly how this defect survived two reviews.
 
 - [ ] **Step 6: Run tests and verify they pass**
 

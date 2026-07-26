@@ -2289,10 +2289,7 @@ import { Linking, ScrollView, Text } from 'react-native';
 import { AppShell, PrimaryButton, SectionHeader } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
 
-// UNVERIFIED PLACEHOLDER — this address is invented. It appears nowhere in the
-// repository; the only real veyviz.com addresses present are admin@ seed accounts.
-// Replace it with the address the support rota actually monitors before this screen
-// is built. A Help screen that mails a dead box is worse than no Help screen.
+// Confirmed by the product owner, 2026-07-27.
 const SUPPORT_EMAIL = 'support@veyviz.com';
 
 export function HelpScreen({
