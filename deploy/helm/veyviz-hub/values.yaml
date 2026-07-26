@@ -82,7 +82,14 @@ observability:
     prometheusOperator:
       enabled: false
 
+# Operator opt-out switches for services a deployment does not need. `false`
+# renders nothing for that service and wins over any tenant that still lists the
+# module in tenantCatalog. Default true so existing deployments are unchanged.
+forensics:
+  enabled: true
+
 operationsLedger:
+  enabled: true
   rolloutNonce: ''
 
 apiGateway:

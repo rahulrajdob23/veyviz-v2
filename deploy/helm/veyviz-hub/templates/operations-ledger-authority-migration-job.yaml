@@ -1,6 +1,6 @@
 {{- $mongoAuthPhase := (.Values.mongodb.auth | default dict).phase | default "disabled" -}}
 {{- $mongoAuthEnforced := eq $mongoAuthPhase "enforced" -}}
-{{- if .Values.operationsLedgerAuthorityMigration.enabled }}
+{{- if and .Values.operationsLedger.enabled .Values.operationsLedgerAuthorityMigration.enabled }}
 apiVersion: v1
 kind: ServiceAccount
 metadata:

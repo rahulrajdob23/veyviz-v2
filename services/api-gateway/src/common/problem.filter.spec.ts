@@ -171,4 +171,49 @@ describe('owner-stated reason codes', () => {
     expect(problem.status).toBe(500);
     expect(problem.code).toBeUndefined();
   });
+
+  it('answers 503 when the owner service is not deployed at all', () => {
+    const filter = new ProblemDetailsFilter(appI18n);
+    const host = httpArgumentsHost({
+      url: '/api/operations-ledger/events',
+      method: 'GET',
+    });
+
+    // Nest's TCP client rejects with the raw socket error when the Service has
+    // no Endpoints, i.e. the operator disabled the service in Helm values.
+    filter.catch(
+      Object.assign(new Error('connect ECONNREFUSED 10.0.0.1:7013'), {
+        code: 'ECONNREFUSED',
+        syscall: 'connect',
+      }),
+      host as never,
+    );
+
+    expect(host.response.setHeader).toHaveBeenCalledWith('Retry-After', '1');
+    expect(host.response.status).toHaveBeenCalledWith(503);
+    const problem = host.response.json.mock.calls[0][0];
+    expect(problem.status).toBe(503);
+    expect(problem.code).toBe('SERVICE_UNAVAILABLE');
+    expect(JSON.stringify(problem)).not.toContain('10.0.0.1');
+  });
+
+  it('answers 503 when an owner service relays that its own downstream is absent', () => {
+    const filter = new ProblemDetailsFilter(appI18n);
+    const host = httpArgumentsHost({
+      url: '/api/lpr/visit-sessions/v1/decision',
+      method: 'POST',
+    });
+
+    // Shape produced by Nest's BaseRpcExceptionFilter for an unrecognised
+    // error: the `code` is dropped and `status` is the literal 'error'.
+    filter.catch(
+      { status: 'error', message: 'connect ECONNREFUSED 10.0.0.2:7013' },
+      host as never,
+    );
+
+    expect(host.response.status).toHaveBeenCalledWith(503);
+    const problem = host.response.json.mock.calls[0][0];
+    expect(problem.status).toBe(503);
+    expect(JSON.stringify(problem)).not.toContain('10.0.0.2');
+  });
 });

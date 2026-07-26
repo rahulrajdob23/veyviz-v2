@@ -31,10 +31,11 @@ const CONTROLLER_OWNED_RUNTIME_CONFIGMAPS = [
 
 const helmRenderCache = new Map();
 
-function renderHelmChart({ production = false, upgrade = false, cloudProcessorEnabled } = {}) {
+function renderHelmChart({ production = false, upgrade = false, cloudProcessorEnabled, set } = {}) {
   const cacheKey =
     `${production ? 'production' : 'default'}-${upgrade ? 'upgrade' : 'install'}-` +
-    `${cloudProcessorEnabled === undefined ? 'profile' : cloudProcessorEnabled}`;
+    `${cloudProcessorEnabled === undefined ? 'profile' : cloudProcessorEnabled}-` +
+    `${(set ?? []).join(',')}`;
   if (helmRenderCache.has(cacheKey)) return helmRenderCache.get(cacheKey);
 
   const args = [
@@ -53,6 +54,7 @@ function renderHelmChart({ production = false, upgrade = false, cloudProcessorEn
   if (cloudProcessorEnabled !== undefined) {
     args.push('--set', `cloudProcessor.enabled=${cloudProcessorEnabled}`);
   }
+  for (const entry of set ?? []) args.push('--set', entry);
 
   let result;
   for (const executable of process.platform === 'win32' ? ['helm.exe', 'helm'] : ['helm']) {
@@ -4303,4 +4305,64 @@ test('--require-digests-if-declared skips base values and enforces the release s
 
   assert.equal(resolveDeclaredDigestPolicy([base, cell]), false);
   assert.equal(resolveDeclaredDigestPolicy([base, production]), true);
+});
+
+test('forensics.enabled=false removes every forensics object and leaves the rest untouched', () => {
+  const names = (documents) => documents.map((doc) => `${doc?.kind} ${doc?.metadata?.name}`).sort();
+  const before = names(renderHelmChart({ production: true }));
+  const after = names(renderHelmChart({ production: true, set: ['forensics.enabled=false'] }));
+
+  const removed = before.filter((entry) => !after.includes(entry));
+  assert.deepEqual(
+    after.filter((entry) => !before.includes(entry)),
+    [],
+    'disabling a service must not add or rename anything',
+  );
+  assert.ok(removed.length > 0, 'expected forensics objects to disappear');
+  for (const entry of removed) {
+    // `mat-for-rtsec` is the forensics secret-materializer under its abbreviated name.
+    assert.match(entry, /forensics|mat-for-rtsec/, `unrelated object removed: ${entry}`);
+  }
+  // The workload identity ServiceAccount and the secret materializer used to
+  // survive every forensics gate; leaving them behind is the regression this
+  // assertion exists to catch.
+  assert.ok(removed.includes('ServiceAccount forensics-service'));
+  assert.ok(removed.includes('ServiceAccount secret-materializer-forensics'));
+  assert.ok(removed.includes('Deployment forensics-service'));
+});
+
+test('operationsLedger.enabled=false removes every operations-ledger object', () => {
+  const names = (documents) => documents.map((doc) => `${doc?.kind} ${doc?.metadata?.name}`).sort();
+  const before = names(renderHelmChart({ production: true }));
+  const after = names(
+    renderHelmChart({ production: true, set: ['operationsLedger.enabled=false'] }),
+  );
+
+  const removed = before.filter((entry) => !after.includes(entry));
+  assert.deepEqual(
+    after.filter((entry) => !before.includes(entry)),
+    [],
+  );
+  for (const entry of removed) {
+    assert.match(entry, /operations-ledger/, `unrelated object removed: ${entry}`);
+  }
+  for (const expected of [
+    'ConfigMap operations-ledger-config',
+    'Deployment operations-ledger-service',
+    'PodMonitoring operations-ledger-service',
+    'Service operations-ledger-service',
+    'ServiceAccount operations-ledger-service',
+  ]) {
+    assert.ok(removed.includes(expected), `expected ${expected} to be removed`);
+  }
+});
+
+test('both services stay deployed when the flags are left alone', () => {
+  const documents = renderHelmChart({ production: true });
+  for (const name of ['forensics-service', 'operations-ledger-service']) {
+    assert.ok(
+      documents.some((doc) => doc?.kind === 'Deployment' && doc?.metadata?.name === name),
+      `${name} must be deployed by default`,
+    );
+  }
 });

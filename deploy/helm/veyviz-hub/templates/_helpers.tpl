@@ -282,6 +282,17 @@ veyviz.io/isolation-tier: {{ .Values.tenant.isolationTier | quote }}
 {{- $_ := set $capabilities $name $enabled -}}
 {{- end -}}
 {{- end -}}
+{{- /*
+Operator opt-out. A deployment that does not need a service should not run it,
+even if some tenant still lists the module. `false` therefore wins over the
+tenant union above; the key is absent by default, which leaves it enabled.
+*/ -}}
+{{- if eq (toString (.Values.forensics | default dict).enabled) "false" -}}
+{{- $_ := set $capabilities "forensics" false -}}
+{{- end -}}
+{{- if eq (toString (.Values.operationsLedger | default dict).enabled) "false" -}}
+{{- $_ := set $capabilities "operationsLedger" false -}}
+{{- end -}}
 {{- toYaml $capabilities -}}
 {{- end -}}
 

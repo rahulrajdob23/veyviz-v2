@@ -1,6 +1,6 @@
 {{- $observability := .Values.observability | default dict -}}
 {{- $operationsLedger := index $observability "operationsLedger" | default dict -}}
-{{- if $operationsLedger.enabled }}
+{{- if and .Values.operationsLedger.enabled $operationsLedger.enabled }}
 {{- $metricsPath := $operationsLedger.metricsPath | default "/observability/metrics" -}}
 {{- $runtimeContractPath := $operationsLedger.runtimeContractPath | default "/observability/runtime-contract" -}}
 apiVersion: monitoring.googleapis.com/v1

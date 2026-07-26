@@ -1,4 +1,4 @@
-{{- if .Values.operationsLedgerSeed.enabled }}
+{{- if and .Values.operationsLedger.enabled .Values.operationsLedgerSeed.enabled }}
 apiVersion: v1
 kind: ConfigMap
 metadata:

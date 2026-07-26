@@ -106,10 +106,7 @@ const HELM_VALUE_PLACEHOLDERS = new Map([
   ['operations-ledger-rollout-nonce', '.Values.operationsLedger.rolloutNonce'],
   ['api-gateway-rollout-nonce', '.Values.apiGateway.rolloutNonce'],
   ['api-rate-limit-enabled', '.Values.runtime.apiRateLimitEnabled'],
-  [
-    'live-transcoder-ownership-required',
-    '.Values.runtime.liveTranscoderOwnershipRequired',
-  ],
+  ['live-transcoder-ownership-required', '.Values.runtime.liveTranscoderOwnershipRequired'],
   ['api-rate-limit-limit', '.Values.runtime.apiRateLimitLimit'],
   ['api-rate-limit-ttl-ms', '.Values.runtime.apiRateLimitTtlMs'],
   ['rate-limit-trusted-proxy-hops', '.Values.runtime.rateLimitTrustedProxyHops'],
@@ -1505,17 +1502,11 @@ function wrapOptionalProviderBindings(dumped, document) {
   const bindings = {
     'SecretProviderClass/alerts-service-secret-manager-placeholder': [
       ['-alerts-twilio-auth-token/versions/', 'alerts-twilio-enabled'],
-      [
-        '-provider-delivery-callback-hmac-key/versions/',
-        'provider-delivery-callback-v1-enabled',
-      ],
+      ['-provider-delivery-callback-hmac-key/versions/', 'provider-delivery-callback-v1-enabled'],
     ],
     'Deployment/alerts-service': [
       ['name: TWILIO_AUTH_TOKEN_FILE', 'alerts-twilio-enabled'],
-      [
-        'name: ALERTS_DELIVERY_CALLBACK_V1_SECRET_FILE',
-        'provider-delivery-callback-v1-enabled',
-      ],
+      ['name: ALERTS_DELIVERY_CALLBACK_V1_SECRET_FILE', 'provider-delivery-callback-v1-enabled'],
     ],
     'SecretProviderClass/forensics-service-secret-manager-placeholder': [
       ['key: FORENSICS_PROCESSOR_BEARER_TOKEN', 'forensics-processor-enabled'],
@@ -1526,17 +1517,11 @@ function wrapOptionalProviderBindings(dumped, document) {
     ],
     'SecretProviderClass/reports-service-secret-manager-placeholder': [
       ['-reports-summary-llm-api-key/versions/', 'report-summary-llm-enabled'],
-      [
-        '-provider-delivery-callback-hmac-key/versions/',
-        'provider-delivery-callback-v1-enabled',
-      ],
+      ['-provider-delivery-callback-hmac-key/versions/', 'provider-delivery-callback-v1-enabled'],
     ],
     'Deployment/reports-service': [
       ['name: REPORT_SUMMARY_LLM_API_KEY_FILE', 'report-summary-llm-enabled'],
-      [
-        'name: REPORTS_DELIVERY_CALLBACK_V1_SECRET_FILE',
-        'provider-delivery-callback-v1-enabled',
-      ],
+      ['name: REPORTS_DELIVERY_CALLBACK_V1_SECRET_FILE', 'provider-delivery-callback-v1-enabled'],
     ],
   }[bindingKey];
   if (!bindings) return dumped;
@@ -1587,6 +1572,17 @@ function helmConditionForRuntimeDocument(document) {
     ['cloud-processor', 'cloud-processor-config'].includes(document?.metadata?.name)
   ) {
     return '{{- if .Values.cloudProcessor.enabled }}';
+  }
+  // Operations Ledger ships under the always-on `platform-core` service pack, so
+  // the label gate below can never drop it. Gate it by name instead, the same way
+  // cloud-processor is gated.
+  if (String(document?.metadata?.name ?? '').startsWith('operations-ledger')) {
+    return '{{- if .Values.operationsLedger.enabled }}';
+  }
+  // The forensics workload-identity ServiceAccount carries no service-pack label,
+  // so it survived every forensics gate. Tie it to the same one its Deployment uses.
+  if (document?.kind === 'ServiceAccount' && document?.metadata?.name === 'forensics-service') {
+    return '{{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "forensics")) "true" }}';
   }
   const labels = document?.metadata?.labels;
   if (!labels || typeof labels !== 'object') {

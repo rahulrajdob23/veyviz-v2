@@ -26,6 +26,15 @@ type MongoLikeError = Error & {
   code?: number;
 };
 
+const TRANSPORT_ERROR_CODES = [
+  'ECONNREFUSED',
+  'ENOTFOUND',
+  'EAI_AGAIN',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+  'ETIMEDOUT',
+];
+
 @Catch()
 export class ProblemDetailsFilter implements ExceptionFilter {
   private readonly logger = new Logger(ProblemDetailsFilter.name);
@@ -39,7 +48,10 @@ export class ProblemDetailsFilter implements ExceptionFilter {
 
     const { problem, status } = this.mapException(exception, request);
 
-    if (this.isIamUnavailable(exception)) {
+    if (
+      this.isIamUnavailable(exception) ||
+      this.isDownstreamUnreachable(exception)
+    ) {
       response.setHeader('Retry-After', '1');
     }
     response.status(status).type('application/problem+json').json(problem);
@@ -78,6 +90,21 @@ export class ProblemDetailsFilter implements ExceptionFilter {
           detail: this.appI18n.t('problem.detail.internalServerError', lang),
           instance,
           code: 'IAM_UNAVAILABLE',
+        },
+      };
+    }
+
+    if (this.isDownstreamUnreachable(exception)) {
+      this.logServerError(exception, request, HttpStatus.SERVICE_UNAVAILABLE);
+      return {
+        status: HttpStatus.SERVICE_UNAVAILABLE,
+        problem: {
+          type: 'urn:veyviz:problem:service-unavailable',
+          title: this.titleForStatus(HttpStatus.SERVICE_UNAVAILABLE, lang),
+          status: HttpStatus.SERVICE_UNAVAILABLE,
+          detail: this.appI18n.t('problem.detail.internalServerError', lang),
+          instance,
+          code: 'SERVICE_UNAVAILABLE',
         },
       };
     }
@@ -342,6 +369,37 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     return (
       exception instanceof Error &&
       (exception as Error & { code?: unknown }).code === 'IAM_UNAVAILABLE'
+    );
+  }
+
+  // A service that is not deployed has no Endpoints, so the internal RPC client
+  // rejects with a raw Node socket error. It carries no HTTP status, so without
+  // this it reached tryMapRpcLikeException and became an opaque 500 — a lie: the
+  // gateway is healthy, the owner is simply absent. 503 is the honest answer and
+  // is retryable, which 500 is not. The name/message are never surfaced.
+  private isDownstreamUnreachable(exception: unknown) {
+    if (!exception || typeof exception !== 'object') return false;
+    const raw = exception as Record<string, unknown>;
+    // Only an unwrapped socket error qualifies. Once anything states a status,
+    // that owner's answer wins and this must not overrule it.
+    if (
+      this.readNumericStatus(raw.status) !== null ||
+      this.readNumericStatus(raw.statusCode) !== null
+    ) {
+      return false;
+    }
+    const code = raw.code;
+    if (typeof code === 'string' && TRANSPORT_ERROR_CODES.includes(code)) {
+      return true;
+    }
+    // One hop further out the code is gone: Nest's BaseRpcExceptionFilter
+    // re-emits an unrecognised owner-side error as `{ status: 'error', message }`
+    // and keeps nothing else. The Node syscall code survives inside the message
+    // ("connect ECONNREFUSED 10.0.0.1:7013"), which is the only thing left to
+    // read. Matching it here beats copying this predicate into every service.
+    const message = this.readMessage(raw.message);
+    return Boolean(
+      message && TRANSPORT_ERROR_CODES.some((entry) => message.includes(entry)),
     );
   }
 

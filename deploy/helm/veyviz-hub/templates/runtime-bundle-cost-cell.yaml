@@ -131,6 +131,7 @@ metadata:
     workload-identity.veyviz.com/access: secret-manager-device-identity-only
   name: device-identity-service
 ---
+{{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "forensics")) "true" }}
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -149,6 +150,7 @@ metadata:
     veyviz.io/cost-cell: e2-standard-2
     workload-identity.veyviz.com/access: secret-manager-cloudsql-gcs-prefix
   name: forensics-service
+{{- end }}
 ---
 apiVersion: v1
 kind: ServiceAccount
@@ -280,6 +282,7 @@ metadata:
     workload-identity.veyviz.com/access: secret-manager-mqtt-only
   name: mqtt-bridge
 ---
+{{- if .Values.operationsLedger.enabled }}
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -303,6 +306,7 @@ metadata:
     veyviz.io/service-pack: platform-core
     workload-identity.veyviz.com/access: secret-manager-operations-ledger-only
   name: operations-ledger-service
+{{- end }}
 ---
 apiVersion: v1
 kind: ServiceAccount
@@ -1517,6 +1521,7 @@ metadata:
   name: mqtt-bridge-config
 {{- end }}
 ---
+{{- if .Values.operationsLedger.enabled }}
 apiVersion: v1
 data:
   ANALYTICS_SERVICE_HOST: analytics-service
@@ -1555,6 +1560,7 @@ metadata:
     veyviz.io/cost-cell: e2-standard-2
     veyviz.io/service-pack: platform-core
   name: operations-ledger-config
+{{- end }}
 ---
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "recordings")) "true" }}
 apiVersion: v1
@@ -2435,6 +2441,7 @@ spec:
   type: ClusterIP
 {{- end }}
 ---
+{{- if .Values.operationsLedger.enabled }}
 apiVersion: v1
 kind: Service
 metadata:
@@ -2464,6 +2471,7 @@ spec:
     app.kubernetes.io/component: platform-core
     app.kubernetes.io/name: operations-ledger-service
   type: ClusterIP
+{{- end }}
 ---
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "recordings")) "true" }}
 apiVersion: v1
@@ -8941,6 +8949,7 @@ spec:
           name: secret-manager-csi
 {{- end }}
 ---
+{{- if .Values.operationsLedger.enabled }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -9073,6 +9082,7 @@ spec:
             volumeAttributes:
               secretProviderClass: operations-ledger-service-secret-manager-placeholder
           name: secret-manager-csi
+{{- end }}
 ---
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "recordings")) "true" }}
 apiVersion: apps/v1
@@ -12325,6 +12335,7 @@ spec:
   provider: gke
 {{- end }}
 ---
+{{- if .Values.operationsLedger.enabled }}
 apiVersion: secrets-store.csi.x-k8s.io/v1
 kind: SecretProviderClass
 metadata:
@@ -12354,6 +12365,7 @@ spec:
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-api-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "INTERNAL_SERVICE_TOKEN"
   provider: gke
+{{- end }}
 ---
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "recordings")) "true" }}
 apiVersion: secrets-store.csi.x-k8s.io/v1

@@ -234,6 +234,118 @@ Re-run the scheduling gate after every resource or replica change:
 node tools/deploy/check-greenfield-node-capacity.mjs --summary
 ```
 
+## Turning off a service this deployment does not need
+
+Two services can be switched off entirely: **Forensics** and **Operations
+Ledger**. Off means not deployed — no Deployment, Service, ConfigMap,
+ServiceAccount, SecretProviderClass, NetworkPolicy, migration Job or monitoring
+object is created. Both are on by default, so an existing deployment that
+changes nothing keeps behaving exactly as it does today.
+
+Add this to your Helm values file (for the approved production target that is
+`deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml`):
+
+```yaml
+forensics:
+  enabled: false
+
+operationsLedger:
+  enabled: false
+```
+
+Then deploy the chart the normal way. Check what will happen first:
+
+```powershell
+helm diff upgrade veyviz-product deploy/helm/veyviz-hub -n veyviz-product `
+  -f deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml
+```
+
+To switch a service back on, set the value back to `true` and upgrade again.
+Nothing else has to change and no data is lost by the switch itself: Operations
+Ledger keeps its MongoDB collections, and Forensics keeps its PostgreSQL
+database on the shared Cloud SQL instance.
+
+### Read this before you expect a lower bill
+
+**Switching these off does not reduce the monthly cost of the cluster.** The
+cluster is billed per node, and the two nodes are already the smallest the
+profile allows. The three pods involved request 85 millicores and 256 MiB in
+total, against a node floor of 6000 millicores and 24 GiB that is paid for
+whether or not the pods run. Removing them empties no node, so no node is
+removed, so nothing is saved. The real saving would come from removing a node,
+and 85 millicores is nowhere near a node.
+
+The infrastructure behind these two services is also close to free. Neither has
+a dedicated database server: Forensics uses a database on the shared Cloud SQL
+instance and Operations Ledger uses MongoDB inside the cluster. The
+`veyviz-product-forensics` bucket is empty. What is left is eight Secret Manager
+secrets and five service accounts, worth roughly fifty cents a month.
+
+The honest reasons to switch a service off are operational, not financial:
+fewer moving parts, fewer things to patch, a smaller attack surface, and a
+shorter Helm rollout. If the goal is a smaller bill, look at node count and
+storage instead.
+
+### What stops working
+
+Turn **Forensics** off and the API Gateway stops registering the forensics
+routes altogether. These four return `404 Not Found`, which is the correct
+answer for a feature that is not installed:
+
+- `POST /api/forensics/searches`
+- `GET /api/forensics/searches/:id`
+- `POST /api/forensics/webhook`
+- `POST /api/forensics/callbacks/search-results`
+
+Nothing else calls Forensics, so nothing else changes. Note that on the current
+production profile Forensics is already inert: `forensics-processor-enabled` is
+`false` in the values file, and `services/forensics/src/domains/forensics/forensics.service.ts`
+refuses every search with `503` before writing anything. Switching it off removes
+pods that already do no work.
+
+Turn **Operations Ledger** off and the routes under `/api/operations-ledger/*`
+stay registered — they share a route bundle with Analytics and LNPR, which are
+still running — but the service behind them is gone. They return `503 Service
+Unavailable` with a `Retry-After` header, which tells the caller honestly that
+the feature is temporarily unreachable rather than pretending the request was
+malformed or that the gateway broke. Two background paths also stop feeding it,
+both silently and neither one failing the request that triggered them:
+
+- analytics line and polygon measurements are no longer forwarded to the ledger;
+- LNPR visit-decision effects (`POST /api/lpr/visit-sessions/:id/decision`) fail
+  with the same `503`, because that owner deliberately marks the effect pending
+  and re-raises so the work can be replayed once the ledger returns.
+
+Nothing writes to the ledger while it is off, so nothing is silently lost — but
+nothing is backfilled either. Ledger reports for the period it was off will have
+no data for that period.
+
+### Terraform is not switched off by these flags, on purpose
+
+`forensics.enabled` and `operationsLedger.enabled` are Helm values. They control
+what runs in the cluster; they do not delete cloud resources. The cloud
+resources for these two services are declared by name in
+`deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json`:
+
+- `bucket_names`: `veyviz-product-forensics`
+- `workload_service_accounts`: `forensics-service`,
+  `forensics-dependency-facade`, `secret-materializer-forensics`,
+  `operations-ledger-service`, `operations-ledger-migration`
+- `cloud_sql_client_service_accounts`: `forensics-service`
+- `secret_names`: five `…-forensics-…` secrets and three
+  `…-operations-ledger-…` / `…-mongodb-…-operations-ledger-…` secrets
+
+They were left in place deliberately. Removing them is a destructive Terraform
+change that saves about fifty cents a month, and
+`tools/deploy/validate-veyviz-product-greenfield-config.mjs` requires several of
+them to be present, so a naive edit fails the configuration gate before
+Terraform ever runs. If you nonetheless want them gone, the manual sequence is:
+delete the names from the tfvars lists, delete the matching requirements from
+that validator and its test, run `pnpm run deploy:config:test`, review the
+Terraform plan, and only then apply. Expect the plan to destroy secret versions,
+which is exactly the class of change this runbook tells you not to apply
+casually.
+
 ## Preview
 
 The script defaults to dry run. `-DryRun` makes that intent explicit:

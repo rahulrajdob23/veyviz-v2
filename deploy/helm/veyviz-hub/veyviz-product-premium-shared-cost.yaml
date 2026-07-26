@@ -53,7 +53,14 @@ observability:
     prometheusOperator:
       enabled: false
 
+# Set either to false to stop deploying that service entirely (no Deployment,
+# Service, ConfigMap, ServiceAccount, SecretProviderClass or observability
+# object). See docs/product-readiness/veyviz-product-greenfield-deployment-runbook.md.
+forensics:
+  enabled: true
+
 operationsLedger:
+  enabled: true
   rolloutNonce: ''
 
 apiGateway:

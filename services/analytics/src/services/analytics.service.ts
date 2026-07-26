@@ -2084,24 +2084,28 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     ];
     const evaluableEvents = events.filter((event) => event.lineId || event.polygonId);
     if (evaluableEvents.length === 0) return;
-    try {
-      await this.publishOperationsLedgerAnalyticsEvents(evaluableEvents);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.logger.warn(`Operations Ledger evaluation skipped for analytics batch: ${message}`);
-    }
+    await this.publishOperationsLedgerAnalyticsEvents(evaluableEvents);
   }
 
+  // Operations Ledger is a downstream consumer of analytics, never its authority.
+  // The batch caller already swallowed its failures; the AI-rule caller did not,
+  // so an absent or failing ledger turned a successful measurement ingest into a
+  // 500. Swallowing here covers both callers instead of one.
   private async publishOperationsLedgerAnalyticsEvents(events: OperationsAnalyticsEvent[]) {
     if (!this.operationsLedger) return;
     const ledger = this.operationsLedger as OperationsLedgerService & {
       publishAnalyticsEvents?: (events: Array<Record<string, unknown>>) => Promise<unknown>;
     };
-    if (typeof ledger.publishAnalyticsEvents === 'function') {
-      await ledger.publishAnalyticsEvents(events);
-      return;
+    try {
+      if (typeof ledger.publishAnalyticsEvents === 'function') {
+        await ledger.publishAnalyticsEvents(events);
+        return;
+      }
+      await ledger.evaluateAnalyticsEvents(events);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(`Operations Ledger evaluation skipped for analytics batch: ${message}`);
     }
-    await ledger.evaluateAnalyticsEvents(events);
   }
 
   private operationsEventId(id: string, ts: number, correlation?: AnalyticsCorrelationFields) {
