@@ -29,6 +29,25 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: false,
   },
+  async redirects() {
+    return [
+      {
+        source: '/:locale/setup/redis-publishers',
+        destination: '/:locale/settings/redis-publishers',
+        permanent: false,
+      },
+      {
+        source: '/:locale/setup/service-clients',
+        destination: '/:locale/settings/service-clients',
+        permanent: false,
+      },
+      {
+        source: '/:locale/setup/service-clients/:clientId',
+        destination: '/:locale/settings/service-clients/:clientId',
+        permanent: false,
+      },
+    ];
+  },
 };
 
 export default withNextIntl(nextConfig);

@@ -157,17 +157,6 @@ function queryString(query: Record<string, string | undefined>) {
   return serialized ? `?${serialized}` : '';
 }
 
-export function listOperationsEvents(query: {
-  siteId?: string;
-  status?: string;
-  areaId?: string;
-  limit?: string;
-}) {
-  return requestJson<OperationsLedgerEvent[]>(
-    `/web-api/operations-ledger/events${queryString(query)}`,
-  );
-}
-
 export function listOperationsExceptions(query: {
   siteId?: string;
   status?: string;
@@ -178,12 +167,6 @@ export function listOperationsExceptions(query: {
 }) {
   return requestJson<OperationsLedgerEvent[]>(
     `/web-api/operations-ledger/exceptions${queryString(query)}`,
-  );
-}
-
-export function getOperationsException(exceptionId: string) {
-  return requestJson<OperationsLedgerEvent>(
-    `/web-api/operations-ledger/exceptions/${encodeURIComponent(exceptionId)}`,
   );
 }
 
@@ -198,13 +181,6 @@ export function decideOperationsException(
       body: JSON.stringify(body),
     },
   );
-}
-
-export function reviewOperationsEvent(eventId: string, status: string) {
-  return requestJson(`/web-api/operations-ledger/events/${encodeURIComponent(eventId)}/review`, {
-    method: 'POST',
-    body: JSON.stringify({ status }),
-  });
 }
 
 export function listOperationsAreas() {
@@ -312,10 +288,6 @@ export function listOperationsAreaCameraMappings(areaId?: string) {
   return requestJson<OperationsAreaCameraMapping[]>(
     `/web-api/operations-ledger/area-camera-mappings${queryString({ areaId })}`,
   );
-}
-
-export function getOperationsReportData() {
-  return requestJson<OperationsLedgerEvent[]>('/web-api/operations-ledger/report-data');
 }
 
 export function createOperationsReport(body: {

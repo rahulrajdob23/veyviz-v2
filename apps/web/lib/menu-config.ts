@@ -103,15 +103,6 @@ function createAllTrueRecord<T extends readonly string[]>(keys: T): Record<T[num
   return Object.fromEntries(keys.map((key) => [key, true])) as Record<T[number], boolean>;
 }
 
-export function createResolvedTenantMenuConfig(tenant: string): ResolvedTenantMenuConfig {
-  return {
-    tenant,
-    topLevel: createAllTrueRecord(TOP_LEVEL_MENU_IDS),
-    inventoryTabs: createAllTrueRecord(INVENTORY_TAB_IDS),
-    forensicsFeatures: createAllTrueRecord(FORENSICS_FEATURE_IDS),
-  };
-}
-
 export function mergeTenantMenuConfig(
   tenant: string,
   defaultConfig?: TenantMenuConfig,

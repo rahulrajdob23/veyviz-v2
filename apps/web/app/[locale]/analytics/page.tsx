@@ -1124,8 +1124,10 @@ export default function AnalyticsPage() {
   // with backend truth (WS only patches totalVisitors/trueOccupancy).
   useEffect(() => {
     const interval = setInterval(() => {
-      void fetchDashboard();
-      void fetchQueueBreaches();
+      if (document.visibilityState === 'visible') {
+        void fetchDashboard();
+        void fetchQueueBreaches();
+      }
     }, 60_000);
     return () => clearInterval(interval);
   }, [fetchDashboard, fetchQueueBreaches]);

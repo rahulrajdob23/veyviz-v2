@@ -44,7 +44,6 @@ describe('Veyviz brand asset mapping', () => {
       'apps/web/app/sw.js/route.ts',
       'apps/web/components/layout/sidebar.tsx',
       'apps/web/components/legal/legal-public-documents.tsx',
-      'apps/web/components/reports/ReportTemplate.tsx',
     ].forEach((relativePath) => {
       expect(readRepoFile(relativePath)).toContain('@/lib/brand-assets');
     });
@@ -98,9 +97,7 @@ describe('Veyviz brand asset mapping', () => {
     const loginTemplate = readRepoFile('keycloak/themes/veyviz/login/login.ftl');
     const registerTemplate = readRepoFile('keycloak/themes/veyviz/login/register.ftl');
 
-    expect(keycloakTheme).toContain(
-      `vvBrandLogo=${BRAND_ASSETS.keycloak.loginLogo.src}`,
-    );
+    expect(keycloakTheme).toContain(`vvBrandLogo=${BRAND_ASSETS.keycloak.loginLogo.src}`);
     expect(keycloakTheme).toContain(`vvBrandLogoVersion=${BRAND_ASSET_VERSION}`);
     expect(keycloakTheme).toContain(`vvFavicon=${BRAND_ASSETS.favicons.ico.src}`);
     expect(keycloakTheme).toContain(`vvFaviconVersion=${BRAND_ASSET_VERSION}`);

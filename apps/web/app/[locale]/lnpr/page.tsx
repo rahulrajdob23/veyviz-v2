@@ -17,7 +17,7 @@ import {
   ShieldAlert,
   UserRoundPlus,
 } from 'lucide-react';
-import { type AlertListItem } from '@veyviz/shared';
+import { normalizePlateText as normalizePlateSearchText, type AlertListItem } from '@veyviz/shared';
 import { useLocale, useTranslations } from 'next-intl';
 import { AccessDeniedState } from '@/components/access-denied-state';
 import { TimeRangePicker, type TimeRangeValue } from '@/components/atoms/time-range-picker';
@@ -327,10 +327,6 @@ function exportLprVisitsCsv(
     'text/csv;charset=utf-8',
   );
   return true;
-}
-
-function normalizePlateSearchText(value: string) {
-  return value.replace(/[^A-Z0-9]/gi, '').toUpperCase();
 }
 
 function formatWatchlistStatus(status: LnprVisitLedgerEntry['watchlistStatus'], t: TranslationFn) {
