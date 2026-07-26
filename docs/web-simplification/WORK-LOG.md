@@ -8,6 +8,29 @@ resources, or pushes an image without explicit authorisation. All GCP work below
 
 ---
 
+> ## CORRECTION (2026-07-26, supersedes every dollar figure below)
+>
+> **The bill is ≈$811/month, not $429, and it is rising.** The A1 billing agent labelled a
+> **~13-day** usage window as 30 days, so every usage-driven line below is understated by ~2.3×.
+> Proven by summing the daily Cloud NAT series (222.73 GB sent / 893.5 GB received, matching its
+> own 219.82 / 885.92 figures).
+>
+> **The gap to the $200 ceiling is $611, not $229.**
+>
+> **Root cause, and it is structural:** 16 cameras, 32 always-on transcode jobs, and a **video
+> round trip**. The edge uploads to Mumbai and pulls the same frames back, paying NAT-in, NAT-out
+> and internet egress on a single trip. That is **≈$26.70 per camera per month, linear** —
+> ≈$1,335/mo at 50 cameras. Cost here scales with sales.
+>
+> Three specific corrections to figures stated below and to the Product Owner:
+> - The 4 LB forwarding rules are **two bundle minimums**; consolidating saves **$0.00**, not ~$30.
+> - Managed Prometheus is **$35.36**, not $13.59 — same truncated-window error. The $14-vs-$35
+>   disagreement recorded further down is resolved in favour of $35.36.
+> - Cloud SQL hosts **five databases**, not Keycloak alone. Moving it in-cluster is
+>   **recommended against**.
+>
+> Full plan: `artifacts/web-simplification/cost-reduction-plan.md`.
+
 ## The intention behind all of it
 
 Two goals that are often confused, kept separate here deliberately:
