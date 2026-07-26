@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { existsSync, readFileSync } from 'node:fs';
 import type { ConnectionOptions } from 'node:tls';
+import { HttpRpcExceptionFilter } from './http-rpc-exception.filter';
 import { assertInternalServiceJwtConfig } from './domains/internal-service-jwt';
 
 type BootstrapOptions = {
@@ -18,30 +19,27 @@ type BootstrapOptions = {
 const DEFAULT_INTERNAL_SERVICE_CERT_DIR =
   process.env.INTERNAL_SERVICE_CERT_DIR?.trim() || '/run/internal-http-pki';
 
-export async function bootstrapMicroservice(
-  moduleClass: Type<unknown>,
-  options: BootstrapOptions,
-) {
+export async function bootstrapMicroservice(moduleClass: Type<unknown>, options: BootstrapOptions) {
   assertInternalServiceJwtConfig(options.serviceLabel);
-  const host =
-    readFirstEnv(options.hostEnvKeys) ?? options.defaultHost ?? '0.0.0.0';
-  const port =
-    readFirstNumberEnv(options.portEnvKeys) ?? options.defaultPort ?? 7001;
+  const host = readFirstEnv(options.hostEnvKeys) ?? options.defaultHost ?? '0.0.0.0';
+  const port = readFirstNumberEnv(options.portEnvKeys) ?? options.defaultPort ?? 7001;
 
-  const app = await NestFactory.createMicroservice<MicroserviceOptions>(
-    moduleClass,
-    {
-      transport: Transport.TCP,
-      options: {
-        host,
-        port,
-        tlsOptions: buildInternalServiceServerTlsOptions(
-          options.tlsCertName,
-          options.tlsEnabledEnvKeys,
-        ),
-      },
+  const app = await NestFactory.createMicroservice<MicroserviceOptions>(moduleClass, {
+    transport: Transport.TCP,
+    options: {
+      host,
+      port,
+      tlsOptions: buildInternalServiceServerTlsOptions(
+        options.tlsCertName,
+        options.tlsEnabledEnvKeys,
+      ),
     },
-  );
+  });
+
+  // Must be registered on the microservice, not on an HTTP app: Nest's default
+  // RPC filter rewrites every thrown status to the literal string 'error', so
+  // an owner's 400/403/404 reaches the gateway as a 500 without this.
+  app.useGlobalFilters(new HttpRpcExceptionFilter());
 
   await app.listen();
 }

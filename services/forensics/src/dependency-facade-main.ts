@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { assertForensicsDependencyJwtConfig } from './dependencies/dependency-auth';
 import { ForensicsDependencyFacadeModule } from './dependencies/dependency-facade.module';
+import { HttpRpcExceptionFilter } from './http-rpc-exception.filter';
 
 async function bootstrap() {
   assertForensicsDependencyJwtConfig();
@@ -15,6 +16,7 @@ async function bootstrap() {
       },
     },
   );
+  app.useGlobalFilters(new HttpRpcExceptionFilter());
   await app.listen();
 }
 
