@@ -55,6 +55,13 @@ data:
   UPLOAD_SCAN_DEPENDENCY_REF: clamav-upload-scan
   WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS: <watchlist-sync-allowed-webhook-base-urls>
   WATCHLIST_SYNC_WEBHOOK_TIMEOUT_MS: '5000'
+  # Internal Nest TCP target for the watchlist alert-policy outbox projection
+  # (WatchlistAlertPolicyService -> alerts-service `alert-types.upsert-owned-policy`).
+  # alerts-service publishes only 7001; without these keys the projection fell back
+  # to the Nest TCP client default of 3000 and every claim timed out.
+  ALERTS_SERVICE_HOST: alerts-service
+  ALERTS_SERVICE_PORT: '7001'
+  WATCHLIST_ALERTS_RPC_TIMEOUT_MS: '3000'
   SECRET_MOUNT_PATH: /run/secrets/veyviz
   SECRETS_DELIVERY_MODE: csi-file-mount
   WORKLOAD_IDENTITY_REQUIRED: 'true'

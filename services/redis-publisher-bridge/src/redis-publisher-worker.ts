@@ -2,6 +2,7 @@ import {
   RedisPublisherBridge,
   type BridgeDeadLetter,
   type BridgeForwardedEvent,
+  type RedisPublisherBridgeRejectReason,
   type RegisteredRedisPublisher,
 } from './redis-publisher-bridge';
 
@@ -27,10 +28,42 @@ export type RedisPublisherWorkerRegistry = {
   streams: string[];
 };
 
+/** First rejected message seen for a reason, minus any payload content. */
+export type RedisPublisherRejectSample = {
+  publisherUsername: string;
+  sourceStream: string;
+  payloadTenantId?: string;
+};
+
 export type RedisPublisherWorkerPollStats = {
   accepted: number;
   rejected: number;
+  /** Per-reason reject counts. The dead-letter stream is not read by anything,
+   * so without this the operator can only see that messages were rejected. */
+  rejectedByReason: Partial<Record<RedisPublisherBridgeRejectReason, number>>;
+  rejectSamples: Partial<Record<RedisPublisherBridgeRejectReason, RedisPublisherRejectSample>>;
 };
+
+export function emptyPollStats(): RedisPublisherWorkerPollStats {
+  return { accepted: 0, rejected: 0, rejectedByReason: {}, rejectSamples: {} };
+}
+
+/** Fold one poll into a running total so the bridge logs a summary per interval
+ * instead of one line per poll (12.4% of project log volume at ~2 polls/sec). */
+export function mergePollStats(
+  total: RedisPublisherWorkerPollStats,
+  poll: RedisPublisherWorkerPollStats,
+): RedisPublisherWorkerPollStats {
+  total.accepted += poll.accepted;
+  total.rejected += poll.rejected;
+  for (const [reason, count] of Object.entries(poll.rejectedByReason) as Array<
+    [RedisPublisherBridgeRejectReason, number]
+  >) {
+    total.rejectedByReason[reason] = (total.rejectedByReason[reason] ?? 0) + count;
+    total.rejectSamples[reason] ??= poll.rejectSamples[reason];
+  }
+  return total;
+}
 
 const DEFAULT_BLOCK_MS = 5000;
 const DEFAULT_COUNT = 50;
@@ -145,8 +178,11 @@ export class RedisPublisherWorker {
   }
 
   async pollOnce(): Promise<RedisPublisherWorkerPollStats> {
+    const rejectedByReason: RedisPublisherWorkerPollStats['rejectedByReason'] = {};
+    const rejectSamples: RedisPublisherWorkerPollStats['rejectSamples'] = {};
+
     if (this.streams.length === 0) {
-      return { accepted: 0, rejected: 0 };
+      return { accepted: 0, rejected: 0, rejectedByReason, rejectSamples };
     }
 
     const response = await this.options.gatewayRedis.xread(
@@ -177,11 +213,17 @@ export class RedisPublisherWorker {
           accepted += 1;
         } else {
           rejected += 1;
+          rejectedByReason[result.reason] = (rejectedByReason[result.reason] ?? 0) + 1;
+          rejectSamples[result.reason] ??= {
+            publisherUsername: result.detail.publisherUsername || '(missing)',
+            sourceStream: result.detail.sourceStreamKey,
+            payloadTenantId: result.detail.payloadTenantId,
+          };
         }
       }
     }
 
-    return { accepted, rejected };
+    return { accepted, rejected, rejectedByReason, rejectSamples };
   }
 
   private async forward(event: BridgeForwardedEvent): Promise<void> {

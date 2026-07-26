@@ -11,6 +11,7 @@ export type RedisPublisherBridgeRuntimeConfig = {
   streams: string[];
   blockMs: number;
   count: number;
+  pollLogIntervalMs: number;
   aclFragment?: string;
   runtimeRegistry: {
     enabled: boolean;
@@ -25,6 +26,7 @@ const ALLOWED_STREAMS = new Set<string>(REDIS_PUBLISHER_ALLOWED_STREAMS);
 const DEFAULT_BLOCK_MS = 5000;
 const DEFAULT_COUNT = 50;
 const DEFAULT_REGISTRY_REFRESH_MS = 60000;
+const DEFAULT_POLL_LOG_INTERVAL_MS = 60000;
 
 type FileReader = (filePath: string) => string;
 
@@ -190,6 +192,11 @@ export function parseBridgeConfig(
       env.REDIS_PUBLISHER_BRIDGE_COUNT,
       DEFAULT_COUNT,
       'REDIS_PUBLISHER_BRIDGE_COUNT',
+    ),
+    pollLogIntervalMs: parsePositiveInteger(
+      env.REDIS_PUBLISHER_BRIDGE_POLL_LOG_INTERVAL_MS,
+      DEFAULT_POLL_LOG_INTERVAL_MS,
+      'REDIS_PUBLISHER_BRIDGE_POLL_LOG_INTERVAL_MS',
     ),
     aclFragment: aclFragment || undefined,
     runtimeRegistry: {

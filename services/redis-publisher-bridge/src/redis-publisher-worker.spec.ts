@@ -1,4 +1,6 @@
 import {
+  emptyPollStats,
+  mergePollStats,
   RedisPublisherWorker,
   type RedisPublisherWorkerRedisClient,
 } from './redis-publisher-worker';
@@ -118,7 +120,7 @@ describe('RedisPublisherWorker', () => {
 
     const stats = await worker.pollOnce();
 
-    expect(stats).toEqual({ accepted: 4, rejected: 0 });
+    expect(stats).toEqual({ accepted: 4, rejected: 0, rejectedByReason: {}, rejectSamples: {} });
     expect(topologyRedis.xaddCalls.map((call) => call[0])).toEqual(['img:stream']);
     expect(analyticsRedis.xaddCalls.map((call) => call[0])).toEqual([
       'analytics:footfall',
@@ -164,7 +166,7 @@ describe('RedisPublisherWorker', () => {
 
     const stats = await worker.pollOnce();
 
-    expect(stats).toEqual({ accepted: 1, rejected: 0 });
+    expect(stats).toEqual({ accepted: 1, rejected: 0, rejectedByReason: {}, rejectSamples: {} });
     expect(gatewayRedis.xreadCalls[0]).toEqual([
       'BLOCK',
       1,
@@ -226,7 +228,18 @@ describe('RedisPublisherWorker', () => {
 
     const stats = await worker.pollOnce();
 
-    expect(stats).toEqual({ accepted: 0, rejected: 1 });
+    expect(stats).toEqual({
+      accepted: 0,
+      rejected: 1,
+      rejectedByReason: { payload_tenant_mismatch: 1 },
+      rejectSamples: {
+        payload_tenant_mismatch: {
+          publisherUsername: 'redis_kgf_ai_writer',
+          sourceStream: 'tenant:kgf-studio:analytics:lnpr',
+          payloadTenantId: 'pukalakkatt-builders',
+        },
+      },
+    });
     expect(internalRedis.xaddCalls).toEqual([]);
     expect(deadLetterRedis.xaddCalls).toEqual([
       [
@@ -313,5 +326,37 @@ describe('RedisPublisherWorker', () => {
       '1710000000000-2',
       '0-0',
     ]);
+  });
+});
+
+describe('mergePollStats', () => {
+  it('sums per-reason counts across polls and keeps the first sample', () => {
+    const total = mergePollStats(
+      mergePollStats(emptyPollStats(), {
+        accepted: 1,
+        rejected: 1,
+        rejectedByReason: { unknown_publisher: 1 },
+        rejectSamples: {
+          unknown_publisher: { publisherUsername: 'first', sourceStream: 'tenant:a:img:stream' },
+        },
+      }),
+      {
+        accepted: 0,
+        rejected: 2,
+        rejectedByReason: { unknown_publisher: 1, invalid_payload_shape: 1 },
+        rejectSamples: {
+          unknown_publisher: { publisherUsername: 'second', sourceStream: 'tenant:a:img:stream' },
+          invalid_payload_shape: {
+            publisherUsername: 'second',
+            sourceStream: 'tenant:a:img:stream',
+          },
+        },
+      },
+    );
+
+    expect(total.accepted).toBe(1);
+    expect(total.rejected).toBe(3);
+    expect(total.rejectedByReason).toEqual({ unknown_publisher: 2, invalid_payload_shape: 1 });
+    expect(total.rejectSamples.unknown_publisher?.publisherUsername).toBe('first');
   });
 });

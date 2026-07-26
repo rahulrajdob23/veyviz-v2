@@ -54,6 +54,8 @@ export type BridgeProcessResult =
   | {
       accepted: false;
       reason: RedisPublisherBridgeRejectReason;
+      /** Same record written to the dead-letter stream, so callers can surface why. */
+      detail: BridgeDeadLetter;
     };
 
 export type RedisPublisherBridgeOptions = {
@@ -216,14 +218,15 @@ export class RedisPublisherBridge {
     reason: RedisPublisherBridgeRejectReason,
     context: Partial<BridgeDeadLetter> = {},
   ): Promise<BridgeProcessResult> {
-    await this.options.deadLetter({
+    const entry: BridgeDeadLetter = {
       reason,
       publisherUsername: message.publisherUsername,
       sourceStreamKey: message.streamKey,
       sourceMessageId: message.messageId,
       fields: message.fields,
       ...context,
-    });
-    return { accepted: false, reason };
+    };
+    await this.options.deadLetter(entry);
+    return { accepted: false, reason, detail: entry };
   }
 }

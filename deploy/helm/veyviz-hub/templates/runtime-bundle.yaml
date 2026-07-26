@@ -1872,6 +1872,8 @@ metadata:
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "watchlist")) "true" }}
 apiVersion: v1
 data:
+  ALERTS_SERVICE_HOST: alerts-service
+  ALERTS_SERVICE_PORT: '7001'
   CLAMAV_HOST: clamav
   CLAMAV_PORT: '3310'
   CLAMAV_REQUIRED: 'true'
@@ -1903,6 +1905,7 @@ data:
   SECRETS_DELIVERY_MODE: csi-file-mount
   SIGNED_URL_TTL_SECONDS: '300'
   UPLOAD_SCAN_DEPENDENCY_REF: clamav-upload-scan
+  WATCHLIST_ALERTS_RPC_TIMEOUT_MS: '3000'
   WATCHLIST_CHANGE_STREAM: watchlist:change:stream
   WATCHLIST_CHANGE_STREAM_MAXLEN: '20000'
   WATCHLIST_DURABLE_AUTHORITY: mongodb
@@ -9994,7 +9997,7 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-watchlist-service-config: sha256:517cf1f80b1da08347fd1464af460bd991ca8c657eab3c84f21f0b243593d80e
+        checksum.veyviz.com/configmap-watchlist-service-config: sha256:680e772e482a1fcec2babe0452beecd9b93ef1c3ed93f9627053154c62668b26
         checksum.veyviz.com/secretproviderclass-watchlist-service-secret-manag-c9f844a53cab: sha256:8ef7482fa1db4f09fe64bbab7ccbb73abe22cc1aafe7105f8643ff1c34359e9e
       labels:
         app.kubernetes.io/component: watchlist

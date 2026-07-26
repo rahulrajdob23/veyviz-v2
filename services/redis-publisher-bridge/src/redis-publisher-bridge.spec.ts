@@ -77,7 +77,7 @@ describe('RedisPublisherBridge', () => {
       fields: ['meta', JSON.stringify({ tenant_id: 'kgf-studio' })],
     });
 
-    expect(result).toEqual({ accepted: false, reason: 'raw_stream_denied' });
+    expect(result).toMatchObject({ accepted: false, reason: 'raw_stream_denied' });
     expect(forwarded).toEqual([]);
     expect(deadLetters).toHaveLength(1);
     expect(deadLetters[0]).toMatchObject({
@@ -105,7 +105,7 @@ describe('RedisPublisherBridge', () => {
       ],
     });
 
-    expect(result).toEqual({ accepted: false, reason: 'payload_tenant_mismatch' });
+    expect(result).toMatchObject({ accepted: false, reason: 'payload_tenant_mismatch' });
     expect(forwarded).toEqual([]);
     expect(deadLetters).toHaveLength(1);
     expect(deadLetters[0]).toMatchObject({
@@ -125,7 +125,7 @@ describe('RedisPublisherBridge', () => {
       fields: ['meta', JSON.stringify({ tenant_id: 'pukalakkatt-builders' })],
     });
 
-    expect(result).toEqual({ accepted: false, reason: 'tenant_key_not_allowed' });
+    expect(result).toMatchObject({ accepted: false, reason: 'tenant_key_not_allowed' });
     expect(forwarded).toEqual([]);
     expect(deadLetters[0]).toMatchObject({
       reason: 'tenant_key_not_allowed',
@@ -143,7 +143,7 @@ describe('RedisPublisherBridge', () => {
         messageId: '1710000000000-4',
         fields: ['meta', JSON.stringify({ tenant_id: 'kgf-studio' })],
       }),
-    ).resolves.toEqual({ accepted: false, reason: 'unknown_publisher' });
+    ).resolves.toMatchObject({ accepted: false, reason: 'unknown_publisher' });
 
     const revokedBridge = new RedisPublisherBridge({
       publishers: [{ ...activePublisher, status: 'revoked' }],
@@ -158,6 +158,6 @@ describe('RedisPublisherBridge', () => {
         messageId: '1710000000000-5',
         fields: ['meta', JSON.stringify({ tenant_id: 'kgf-studio' })],
       }),
-    ).resolves.toEqual({ accepted: false, reason: 'publisher_revoked' });
+    ).resolves.toMatchObject({ accepted: false, reason: 'publisher_revoked' });
   });
 });

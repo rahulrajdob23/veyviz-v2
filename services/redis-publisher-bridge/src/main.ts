@@ -7,6 +7,8 @@ import {
 } from './redis-publisher-runtime-registry-client';
 import { RedisPublisherRuntimeRegistryRefresh } from './redis-publisher-runtime-registry-refresh';
 import {
+  emptyPollStats,
+  mergePollStats,
   RedisPublisherWorker,
   type RedisPublisherWorkerRedisClient,
 } from './redis-publisher-worker';
@@ -162,6 +164,27 @@ async function main() {
     }),
   );
 
+  let pollTotals = emptyPollStats();
+  let pollTotalsSince = Date.now();
+
+  function flushPollTotalsIfDue(force = false): void {
+    const elapsedMs = Date.now() - pollTotalsSince;
+    if (!force && elapsedMs < config.pollLogIntervalMs) {
+      return;
+    }
+    if (pollTotals.accepted || pollTotals.rejected) {
+      console.log(
+        JSON.stringify({
+          event: 'redis_publisher_bridge_poll',
+          windowMs: elapsedMs,
+          ...pollTotals,
+        }),
+      );
+    }
+    pollTotals = emptyPollStats();
+    pollTotalsSince = Date.now();
+  }
+
   async function refreshRuntimeRegistryIfDue(): Promise<void> {
     if (!registryRefresh) {
       return;
@@ -220,11 +243,10 @@ async function main() {
         );
         continue;
       }
-      const stats = await worker.pollOnce();
-      if (stats.accepted || stats.rejected) {
-        console.log(JSON.stringify({ event: 'redis_publisher_bridge_poll', ...stats }));
-      }
+      mergePollStats(pollTotals, await worker.pollOnce());
+      flushPollTotalsIfDue();
     }
+    flushPollTotalsIfDue(true);
   } finally {
     await Promise.allSettled([
       gatewayRedis.quit(),

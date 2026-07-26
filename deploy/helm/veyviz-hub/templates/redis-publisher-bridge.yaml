@@ -32,6 +32,7 @@ data:
   REDIS_PUBLISHER_REGISTRATIONS_JSON: {{ toJson (.Values.redisPublisherBridge.publishers | default list) | quote }}
   REDIS_PUBLISHER_BRIDGE_BLOCK_MS: {{ .Values.redisPublisherBridge.blockMs | default 5000 | quote }}
   REDIS_PUBLISHER_BRIDGE_COUNT: {{ .Values.redisPublisherBridge.count | default 50 | quote }}
+  REDIS_PUBLISHER_BRIDGE_POLL_LOG_INTERVAL_MS: {{ .Values.redisPublisherBridge.pollLogIntervalMs | default 60000 | quote }}
   REDIS_PUBLISHER_RUNTIME_REGISTRY_ENABLED: {{ $runtimeRegistryEnabled | quote }}
   REDIS_PUBLISHER_REGISTRY_REFRESH_MS: {{ ($runtimeRegistry.refreshMs | default 60000) | quote }}
   REDIS_PUBLISHER_LIFECYCLE_SERVICE_HOST: redis-publisher-lifecycle-service
