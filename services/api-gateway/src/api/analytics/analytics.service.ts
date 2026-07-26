@@ -324,22 +324,6 @@ export class AnalyticsService {
     );
   }
 
-  getTreeGrid(
-    tenantId: string,
-    agentId?: string,
-    user?: RequestUser,
-    sourceIp?: string,
-  ) {
-    return this.sendSimple(
-      'analytics.tree_grid',
-      'analytics.tree_grid.read',
-      tenantId,
-      agentId,
-      user,
-      sourceIp,
-    );
-  }
-
   getUnitHistory(
     tenantId: string,
     unitId: string,

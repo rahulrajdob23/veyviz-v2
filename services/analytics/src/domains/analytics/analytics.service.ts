@@ -346,16 +346,6 @@ export class AnalyticsDomainService {
     );
   }
 
-  async analyticsTreeGrid(payload: AnalyticsSimpleMessage) {
-    requireInternalServiceToken(payload);
-    const tenantId = this.requireTenant(payload);
-    return this.analyticsQueries.getTreeGrid(
-      tenantId,
-      payload.agentId,
-      Array.isArray(payload.allowedCameraIds) ? payload.allowedCameraIds : undefined,
-    );
-  }
-
   async analyticsUnitHistory(payload: AnalyticsHistoryUnitMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);

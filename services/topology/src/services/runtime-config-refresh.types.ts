@@ -49,14 +49,6 @@ export type RuntimeConfigRefreshStateSnapshot = {
   conditions?: RuntimeConfigStatusCondition[];
 };
 
-export type RuntimeConfigRefreshRequestConfigMap = {
-  generation: number;
-  targets: RuntimeConfigRefreshTarget[];
-  requestedAt: string;
-  requestedByActions: string[];
-  mode: RuntimeConfigRefreshMode;
-};
-
 export type RuntimeConfigRefreshStatusConfigMap = {
   observedGeneration?: number;
   appliedGeneration?: number;
@@ -77,20 +69,6 @@ export type RuntimeConfigTopologySnapshotEnvelope = {
     cameras?: Array<Record<string, unknown> & { tenantId: string }>;
   };
 };
-
-export type RuntimeConfigK8sConfigMap = {
-  data?: Record<string, string>;
-  metadata?: {
-    name?: string;
-    namespace?: string;
-    resourceVersion?: string;
-  };
-};
-
-export interface RuntimeConfigK8sConfigMapClient {
-  readConfigMap(name: string, namespace: string): Promise<RuntimeConfigK8sConfigMap | undefined>;
-  upsertConfigMapData(name: string, namespace: string, data: Record<string, string>): Promise<void>;
-}
 
 export interface RuntimeConfigRefreshBackend {
   requestRefresh(

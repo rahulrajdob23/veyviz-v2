@@ -10,6 +10,7 @@ import type { ClientProxy } from '@nestjs/microservices';
 import type { Model } from 'mongoose';
 import { createHash, randomUUID } from 'node:crypto';
 import { defaultIfEmpty, firstValueFrom } from 'rxjs';
+import { normalizePlateText } from '@veyviz/shared';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import {
   LPR_PURPOSE_MODEL,
@@ -81,7 +82,7 @@ export class LprAuthorityService {
     if (!plateText) {
       throw new BadRequestException('plateText is required');
     }
-    const normalizedPlateText = this.normalizePlateText(plateText);
+    const normalizedPlateText = normalizePlateText(plateText);
     const id = this.nonEmpty(input.id);
     const existing = await this.vehiclePolicyModel
       .findOne(id ? { tenantId, $or: this.buildIdOr(id) } : { tenantId, normalizedPlateText })
@@ -909,12 +910,5 @@ export class LprAuthorityService {
 
   private nonEmpty(value: unknown) {
     return typeof value === 'string' && value.trim() ? value.trim() : undefined;
-  }
-
-  private normalizePlateText(value: string) {
-    return value
-      .trim()
-      .toUpperCase()
-      .replace(/[^A-Z0-9]/g, '');
   }
 }

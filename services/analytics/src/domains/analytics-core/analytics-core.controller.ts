@@ -30,11 +30,6 @@ export class AnalyticsCoreController {
     return this.analyticsService.analyticsGlobalKpis(payload);
   }
 
-  @MessagePattern({ cmd: 'analytics.tree_grid' })
-  analyticsTreeGrid(@Payload() payload: AnalyticsControllerPayload<'analyticsTreeGrid'>) {
-    return this.analyticsService.analyticsTreeGrid(payload);
-  }
-
   @MessagePattern({ cmd: 'analytics.unit_history' })
   analyticsUnitHistory(@Payload() payload: AnalyticsControllerPayload<'analyticsUnitHistory'>) {
     return this.analyticsService.analyticsUnitHistory(payload);

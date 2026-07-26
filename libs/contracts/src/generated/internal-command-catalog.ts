@@ -68,7 +68,6 @@ export const INTERNAL_COMMANDS = [
   'analytics.perimeters',
   'analytics.queue_breaches',
   'analytics.reset_camera',
-  'analytics.tree_grid',
   'analytics.trends',
   'analytics.unit_history',
   'camera-calibration-frame.create',
@@ -424,7 +423,7 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'alerts.notification-deliveries.callback.ingest.v1',
     handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
   },
   {
     command: 'alerts.notification-deliveries.callback.record',
@@ -628,11 +627,6 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'analytics.reset_camera',
     handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/analytics/analytics.service.ts'],
-  },
-  {
-    command: 'analytics.tree_grid',
-    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
-    gatewaySenders: [],
   },
   {
     command: 'analytics.trends',
@@ -940,34 +934,22 @@ export const INTERNAL_COMMAND_SOURCES = [
   },
   {
     command: 'legal.acceptance.accept',
-    handlers: [
-      'services/legal/src/domains/legal.controller.ts',
-      'services/legal/src/legal-command.controller.ts',
-    ],
+    handlers: ['services/legal/src/legal-command.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'legal.acceptance.audit.list',
-    handlers: [
-      'services/legal/src/domains/legal.controller.ts',
-      'services/legal/src/legal-command.controller.ts',
-    ],
+    handlers: ['services/legal/src/legal-command.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'legal.acceptance.status',
-    handlers: [
-      'services/legal/src/domains/legal.controller.ts',
-      'services/legal/src/legal-command.controller.ts',
-    ],
+    handlers: ['services/legal/src/legal-command.controller.ts'],
     gatewaySenders: [],
   },
   {
     command: 'legal.documents.current',
-    handlers: [
-      'services/legal/src/domains/legal.controller.ts',
-      'services/legal/src/legal-command.controller.ts',
-    ],
+    handlers: ['services/legal/src/legal-command.controller.ts'],
     gatewaySenders: [],
   },
   {
@@ -1583,7 +1565,7 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'reports.notification-deliveries.callback.ingest.v1',
     handlers: ['services/reports/src/domains/reports/reports.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/services/reports.service.ts'],
   },
   {
     command: 'reports.notification-deliveries.callback.record',

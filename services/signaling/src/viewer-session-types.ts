@@ -146,16 +146,3 @@ export type ViewerSessionStore = {
     limit: number,
   ): Promise<{ records: ViewerSessionRecord[]; cursor?: string }>;
 };
-
-export class ViewerAuthorityError extends Error {
-  readonly status: number;
-  readonly code: string;
-  readonly retryAfterSec?: number;
-
-  constructor(status: number, message: string, code: string, retryAfterSec?: number) {
-    super(message);
-    this.status = status;
-    this.code = code;
-    this.retryAfterSec = retryAfterSec;
-  }
-}

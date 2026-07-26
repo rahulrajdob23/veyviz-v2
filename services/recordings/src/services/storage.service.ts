@@ -1,10 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Storage, StorageOptions, type File, type FileMetadata } from '@google-cloud/storage';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import type { Readable } from 'node:stream';
 import { sanitizeObjectKey } from '../utils/storage';
-
-type UploadResult = { url: string; key: string };
 
 export type PrivateObjectCopyInput = {
   sourceBucket: string;
@@ -104,41 +102,6 @@ export class StorageService {
     return Boolean(this.storage);
   }
 
-  async uploadDataUrl(
-    bucketName: string,
-    prefix: string,
-    dataUrl: string,
-    originalName?: string,
-    fallbackName?: string,
-  ): Promise<UploadResult> {
-    if (!this.storage) {
-      throw new Error('Storage not configured');
-    }
-    const match = dataUrl.match(/^data:(.+);base64,(.*)$/);
-    if (!match) {
-      throw new Error('Invalid data URL');
-    }
-    const contentType = match[1];
-    const buffer = Buffer.from(match[2], 'base64');
-    const ext = this.inferExt(contentType);
-    const baseName = originalName
-      ? sanitizeObjectKey(undefined, originalName.replace(/\.[^.]+$/, ''))
-      : fallbackName
-        ? sanitizeObjectKey(undefined, fallbackName)
-        : randomUUID();
-    const key = `${prefix}/${baseName}.${ext}`;
-    const bucket = this.storage.bucket(bucketName);
-    const file = bucket.file(key);
-    await file.save(buffer, {
-      contentType,
-      gzip: false,
-      public: false,
-      predefinedAcl: undefined,
-    });
-    const url = await this.buildUrl(bucketName, key, file);
-    return { url, key };
-  }
-
   async signObject(bucketName: string, key: string, ttlSeconds?: number) {
     if (!this.storage) {
       throw new Error('Storage not configured');
@@ -171,14 +134,6 @@ export class StorageService {
     return { url, exp: expires };
   }
 
-  private inferExt(contentType: string) {
-    if (contentType.includes('pdf')) return 'pdf';
-    if (contentType.includes('jpeg')) return 'jpg';
-    if (contentType.includes('png')) return 'png';
-    if (contentType.includes('webp')) return 'webp';
-    return 'bin';
-  }
-
   private encodeKeyPath(key: string) {
     return key
       .split('/')
@@ -207,25 +162,6 @@ export class StorageService {
     }
 
     return undefined;
-  }
-
-  private async buildUrl(
-    bucket: string,
-    key: string,
-    file: { getSignedUrl: (options: { action: 'read'; expires: number }) => Promise<[string]> },
-  ) {
-    const cleanedKey = key.replace(/^\/+/, '');
-    const publicUrl = this.buildPublicUrl(bucket, cleanedKey);
-    if (publicUrl) {
-      return publicUrl;
-    }
-
-    const expires = Date.now() + this.defaultSignedTtlSeconds * 1000;
-    const [signedUrl] = await file.getSignedUrl({
-      action: 'read',
-      expires,
-    });
-    return signedUrl;
   }
 
   async deleteObject(bucketName: string, objectKey: string) {

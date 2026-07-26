@@ -98,23 +98,6 @@ export class AnalyticsController {
     );
   }
 
-  @Get('tree-grid')
-  @Roles('admin', 'viewer')
-  @RequirePermission('analytics.tree_grid.read')
-  async getTreeGrid(
-    @Tenant() tenantId: string,
-    @Req() req: Request & { user?: RequestUser },
-    @Query('agentId') agentId?: string,
-  ) {
-    const sourceIp = req.ip ?? req.socket?.remoteAddress;
-    return this.analyticsService.getTreeGrid(
-      tenantId,
-      agentId,
-      req.user,
-      sourceIp,
-    );
-  }
-
   @Get('units/:id/history')
   @Roles('admin', 'viewer')
   @RequirePermission('analytics.history.read')

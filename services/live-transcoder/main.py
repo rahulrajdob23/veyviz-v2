@@ -297,19 +297,6 @@ class ApiClient:
         self._timeout = settings.http_timeout_sec
         self._ssl_context = self._build_ssl_context(settings.ca_cert_path)
 
-    def ready_sources(self, paths: list[str]) -> set[str]:
-        entries = [
-            CameraEntry(
-                tenant_id="",
-                agent_id="",
-                camera_id="",
-                source_path=normalize_path(path),
-                target_path="",
-            )
-            for path in paths
-        ]
-        return self.source_state(entries, {}, set()).ready_paths
-
     def source_state(
         self,
         entries: list[CameraEntry],

@@ -13,6 +13,7 @@ import { LprVehiclePolicyEntity } from '../models/lpr-vehicle-policy.model';
 import { LprVisitSessionEntity } from '../models/lpr-visit-session.model';
 import { AnalyticsService } from './analytics.service';
 import { normalizeId } from '../utils/normalize';
+import { normalizePlateText } from '@veyviz/shared';
 
 // ─── Helpers ────────────────────────────────────────────────────────────
 const STALE_THRESHOLD_MS = 5 * 60 * 1000; // 5 minutes
@@ -435,92 +436,6 @@ export class AnalyticsQueriesService {
       avgDwellMinutes,
       peakFlow,
     };
-  }
-
-  /**
-   * Tree-Grid — nested Zone → Units for the Analytics hierarchy table.
-   * Each zone groups perimeters/footfall lines by zoneName.
-   * Children have: id, name, type (Perimeter | Line Crossing | Store), live, in, out.
-   */
-  async getTreeGrid(tenantId: string, agentId?: string, allowedCameraIds?: string[]) {
-    const baseFilter: Record<string, unknown> = { tenantId };
-    if (agentId) baseFilter.agentId = agentId;
-    Object.assign(baseFilter, this.buildAllowedCameraFilter(allowedCameraIds));
-
-    const all = await this.perimeterModel.find(baseFilter).lean();
-
-    // Group by agentId+zoneName so cameras on the same floor with same zone name
-    // don't collapse into a single node (fix: zone key collision #7)
-    const zoneMap = new Map<string, typeof all>();
-    for (const p of all) {
-      const zoneLabel = p.zoneName ?? p.zoneId ?? '__default__';
-      const zoneKey = `${p.agentId ?? ''}__${zoneLabel}`;
-      if (!zoneMap.has(zoneKey)) zoneMap.set(zoneKey, []);
-      zoneMap.get(zoneKey)!.push(p);
-    }
-
-    const tree = Array.from(zoneMap.entries()).map(([zoneKey, items]) => {
-      // Strip the agentId prefix to get the display label
-      const zoneName = zoneKey.includes('__') ? zoneKey.split('__').slice(1).join('__') : zoneKey;
-      let zoneLive = 0;
-      let zoneIn = 0;
-      let zoneOut = 0;
-
-      const children = items.map((item) => {
-        const stale = isStale(item.lastUpdated);
-        const live = item.type === 'perimeter' && !stale ? (item.latestCount ?? 0) : null;
-        const inVal = item.type === 'footfall' ? (item.totalIn ?? 0) : null;
-        const outVal = item.type === 'footfall' ? (item.totalOut ?? 0) : null;
-
-        if (!stale) {
-          if (live !== null) zoneLive += live;
-          if (inVal !== null) zoneIn += inVal;
-          if (outVal !== null) zoneOut += outVal;
-        }
-
-        // Flag-driven type label — priority: mall_entry > store_entry > passage > floor_entry
-        // is_mall_entry must be first: it is the most specific/exclusive classification
-        let nodeType: string;
-        if (item.type === 'footfall') {
-          if (item.is_mall_entry) nodeType = 'Mall Entry';
-          else if (item.is_stall_entry) nodeType = 'Store Entry';
-          else if (item.is_passage) nodeType = 'Passage';
-          else if (item.is_floor_entry) nodeType = 'Floor Entry';
-          else nodeType = 'Line Crossing';
-        } else {
-          // perimeter
-          nodeType = item.is_stall ? 'Store' : 'Perimeter';
-        }
-
-        return {
-          id: item.id,
-          name: item.label,
-          type: nodeType,
-          isStore: item.is_stall === true || item.is_stall_entry === true,
-          live,
-          in: inVal,
-          out: outVal,
-          lastUpdated: item.lastUpdated,
-          isStale: stale,
-          agentId: item.agentId,
-          cameraId: item.cameraId,
-        };
-      });
-
-      const zoneId = `zone_${zoneName.replace(/\s+/g, '_').toLowerCase()}`;
-      return {
-        id: zoneId,
-        name: zoneName === '__default__' ? 'Default Zone' : zoneName,
-        type: 'Zone',
-        isStore: false,
-        live: zoneLive,
-        in: zoneIn || null,
-        out: zoneOut || null,
-        children,
-      };
-    });
-
-    return { data: tree };
   }
 
   /**
@@ -1884,7 +1799,7 @@ export class AnalyticsQueriesService {
       filter.entryAt = entryAtFilter;
     }
     if (plateText?.trim()) {
-      const normalizedPlateText = this.normalizePlateText(plateText);
+      const normalizedPlateText = normalizePlateText(plateText);
       if (normalizedPlateText) {
         filter.normalizedPlateText = {
           $regex: escapeRegExp(normalizedPlateText),
@@ -2011,7 +1926,7 @@ export class AnalyticsQueriesService {
       filter.enabled = query.enabled === 'true';
     }
     if (query?.q?.trim()) {
-      const normalizedPlateText = this.normalizePlateText(query.q);
+      const normalizedPlateText = normalizePlateText(query.q);
       filter.$or = [
         { normalizedPlateText: { $regex: normalizedPlateText, $options: 'i' } },
         { plateText: { $regex: query.q.trim(), $options: 'i' } },
@@ -2034,7 +1949,7 @@ export class AnalyticsQueriesService {
     if (!plateText) {
       throw new BadRequestException('plateText is required');
     }
-    const normalizedPlateText = this.normalizePlateText(plateText);
+    const normalizedPlateText = normalizePlateText(plateText);
     const id = typeof input.id === 'string' ? input.id.trim() : '';
     const existing = await this.lprVehiclePolicyModel
       .findOne(id ? { tenantId, $or: [{ _id: id }, { id }] } : { tenantId, normalizedPlateText })
@@ -2536,13 +2451,6 @@ export class AnalyticsQueriesService {
       total: row.total,
       byType: row.byType,
     }));
-  }
-
-  private normalizePlateText(value?: string | null) {
-    return (value ?? '')
-      .trim()
-      .toUpperCase()
-      .replace(/[^A-Z0-9]/g, '');
   }
 
   private serializePurpose(item: Partial<LprPurposeEntity> & { _id?: unknown; id?: unknown }) {

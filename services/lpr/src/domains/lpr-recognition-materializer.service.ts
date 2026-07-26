@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { createHash } from 'node:crypto';
 import type { Model } from 'mongoose';
+import { normalizePlateText } from '@veyviz/shared';
 import {
   LNPR_EVENT_MODEL,
   LPR_VEHICLE_POLICY_MODEL,
@@ -41,7 +42,7 @@ export class LprRecognitionMaterializer {
       return { materialized: false, reason: 'missing-required-recognition-fields' };
     }
 
-    const normalizedPlateText = this.normalizePlateText(plateText);
+    const normalizedPlateText = normalizePlateText(plateText);
     const policy = await this.findMatchingPolicy(tenantId, normalizedPlateText, ts);
     const snapshotUrl = this.resolveMediaUrl(event.snapshot) ?? this.nonEmpty(event.snapshotUrl);
     const recordingUrl = this.resolveMediaUrl(event.recording) ?? this.nonEmpty(event.recordingUrl);
@@ -50,8 +51,7 @@ export class LprRecognitionMaterializer {
       this.referenceId(event.evidence) ??
       this.nonEmpty(event.snapshotId) ??
       this.nonEmpty(event.evidenceId);
-    const recordingId =
-      this.referenceId(event.recording) ?? this.nonEmpty(event.recordingId);
+    const recordingId = this.referenceId(event.recording) ?? this.nonEmpty(event.recordingId);
     const recordingDurationSeconds =
       this.numberValue(this.recordValue(event.recording, 'durationSeconds')) ??
       this.numberValue(event.recordingDurationSeconds);
@@ -364,7 +364,7 @@ export class LprRecognitionMaterializer {
           input.cameraId,
           input.agentId ?? '',
           input.ts,
-          this.normalizePlateText(input.plateText),
+          normalizePlateText(input.plateText),
         ]),
       )
       .digest('hex');
@@ -387,13 +387,6 @@ export class LprRecognitionMaterializer {
       return id.toString();
     }
     return this.nonEmpty(policy?.id);
-  }
-
-  private normalizePlateText(value: string) {
-    return value
-      .trim()
-      .toUpperCase()
-      .replace(/[^A-Z0-9]/g, '');
   }
 
   private normalizeBbox(value: unknown) {

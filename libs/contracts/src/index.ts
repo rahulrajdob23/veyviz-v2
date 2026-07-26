@@ -6,7 +6,6 @@ export * from './device-identity-commands';
 export * from './iam-commands';
 export * from './generated/internal-command-catalog';
 export * from './health';
-export * from './workflow-boundary';
 export * from './observability-boundary';
 export * from './operations-ledger-commands';
 export * from './live-readiness';

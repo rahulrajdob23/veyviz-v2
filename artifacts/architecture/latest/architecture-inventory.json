@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-07-22T11:50:06.123Z",
+  "generatedAt": "2026-07-26T03:31:22.802Z",
   "services": [
     {
       "id": "alerts",
@@ -437,10 +437,6 @@
     },
     {
       "file": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
-      "command": "analytics.tree_grid"
-    },
-    {
-      "file": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
       "command": "analytics.trends"
     },
     {
@@ -596,32 +592,16 @@
       "command": "integration.subscription.active"
     },
     {
-      "file": "services/legal/src/domains/legal.controller.ts",
-      "command": "legal.acceptance.accept"
-    },
-    {
       "file": "services/legal/src/legal-command.controller.ts",
       "command": "legal.acceptance.accept"
-    },
-    {
-      "file": "services/legal/src/domains/legal.controller.ts",
-      "command": "legal.acceptance.audit.list"
     },
     {
       "file": "services/legal/src/legal-command.controller.ts",
       "command": "legal.acceptance.audit.list"
     },
     {
-      "file": "services/legal/src/domains/legal.controller.ts",
-      "command": "legal.acceptance.status"
-    },
-    {
       "file": "services/legal/src/legal-command.controller.ts",
       "command": "legal.acceptance.status"
-    },
-    {
-      "file": "services/legal/src/domains/legal.controller.ts",
-      "command": "legal.documents.current"
     },
     {
       "file": "services/legal/src/legal-command.controller.ts",
@@ -1257,6 +1237,10 @@
     },
     { "file": "services/api-gateway/src/api/alerts/alerts.service.ts", "command": "alerts.detail" },
     { "file": "services/api-gateway/src/api/alerts/alerts.service.ts", "command": "alerts.list" },
+    {
+      "file": "services/api-gateway/src/api/alerts/alerts.service.ts",
+      "command": "alerts.notification-deliveries.callback.ingest.v1"
+    },
     { "file": "services/api-gateway/src/api/alerts/alerts.service.ts", "command": "alerts.stats" },
     {
       "file": "services/api-gateway/src/api/analytics/analytics.service.ts",
@@ -1405,6 +1389,10 @@
     {
       "file": "services/api-gateway/src/services/report-settings.service.ts",
       "command": "report-settings.setEmails"
+    },
+    {
+      "file": "services/api-gateway/src/services/reports.service.ts",
+      "command": "reports.notification-deliveries.callback.ingest.v1"
     },
     { "file": "services/api-gateway/src/api/sites/sites.service.ts", "command": "sites.delete" },
     { "file": "services/api-gateway/src/api/sites/sites.service.ts", "command": "sites.list" },

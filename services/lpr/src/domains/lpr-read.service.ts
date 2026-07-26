@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import type { ClientProxy } from '@nestjs/microservices';
 import type { Model } from 'mongoose';
 import { defaultIfEmpty, firstValueFrom, timeout } from 'rxjs';
+import { normalizePlateText } from '@veyviz/shared';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import {
   LNPR_EVENT_MODEL,
@@ -175,14 +176,14 @@ export class LprReadService {
       });
     }
     if (payload.plateText?.trim()) {
-      const normalizedPlateText = this.normalizePlateText(payload.plateText);
+      const normalizedPlateText = normalizePlateText(payload.plateText);
       if (normalizedPlateText) {
         filter.normalizedPlateText = normalizedPlateText;
       }
     }
     if (payload.search?.trim()) {
       const search = payload.search.trim().slice(0, 120);
-      const normalizedSearch = this.normalizePlateText(search);
+      const normalizedSearch = normalizePlateText(search);
       const searchable: LprDoc[] = [
         { plateText: { $regex: escapeRegExp(search), $options: 'i' } },
         { cameraName: { $regex: escapeRegExp(search), $options: 'i' } },
@@ -345,7 +346,7 @@ export class LprReadService {
       filter.enabled = payload.query.enabled === 'true';
     }
     if (payload.query?.q?.trim()) {
-      const normalizedPlateText = this.normalizePlateText(payload.query.q);
+      const normalizedPlateText = normalizePlateText(payload.query.q);
       filter.$or = [
         { normalizedPlateText: { $regex: normalizedPlateText, $options: 'i' } },
         { plateText: { $regex: payload.query.q.trim(), $options: 'i' } },
@@ -499,13 +500,6 @@ export class LprReadService {
       candidates.push({ _id: id });
     }
     return candidates;
-  }
-
-  private normalizePlateText(value?: string | null) {
-    return (value ?? '')
-      .trim()
-      .toUpperCase()
-      .replace(/[^A-Z0-9]/g, '');
   }
 
   private serializePurpose(item: LprDoc, expectedTenantId: string) {

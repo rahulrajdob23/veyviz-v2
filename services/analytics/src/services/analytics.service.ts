@@ -13,6 +13,7 @@ import { ClientProxy } from '@nestjs/microservices';
 import Redis from 'ioredis';
 import {
   AiRuleMeasurementEventSchema,
+  normalizePlateText,
   resolveSecretEnvValue,
   type AiRuleCriteria,
   type AiRuleMeasurementEvent,
@@ -32,7 +33,6 @@ import { LprVehiclePolicyEntity } from '../models/lpr-vehicle-policy.model';
 import { LprPurposeEntity } from '../models/lpr-purpose.model';
 import { ZoneEntity } from '../models/zone.model';
 import { normalizeId } from '../utils/normalize';
-import { isAlertsDomainEnabled } from '../domains/runtime-domain';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { OperationsLedgerService } from './operations-ledger.service';
 
@@ -414,10 +414,6 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
   }
 
   async onModuleInit() {
-    if (!isAlertsDomainEnabled('analytics')) {
-      this.logger.log('Analytics runtime skipped for current service domain.');
-      return;
-    }
     try {
       this.redis = new Redis(this.redisUrl, { lazyConnect: true });
       await this.redis.connect();
@@ -2530,13 +2526,6 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
-  private normalizePlateText(value?: string | null) {
-    return (value ?? '')
-      .trim()
-      .toUpperCase()
-      .replace(/[^A-Z0-9]/g, '');
-  }
-
   private deriveSnapshotTag(direction?: string): 'entry' | 'exit' | 'pass' {
     if (direction === 'inbound') return 'entry';
     if (direction === 'outbound') return 'exit';
@@ -2903,7 +2892,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
         continue;
       }
 
-      const normalizedPlateText = this.normalizePlateText(plateText);
+      const normalizedPlateText = normalizePlateText(plateText);
       if (!normalizedPlateText) {
         this.logLnprObservation('warn', 'lnpr_session_skipped', {
           reason: 'unusable_plate_text',
@@ -3503,7 +3492,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     const zoneId = typeof zone?.id === 'string' && zone.id.trim() ? zone.id.trim() : undefined;
     const zoneName =
       typeof zone?.name === 'string' && zone.name.trim() ? zone.name.trim() : undefined;
-    const normalizedPlateText = this.normalizePlateText(detection.plateText);
+    const normalizedPlateText = normalizePlateText(detection.plateText);
     const sourceEventId = this.resolveHttpLprSourceEventId(body, {
       tenantId: resolvedTenantId,
       cameraId: canonicalCameraId,
