@@ -53,7 +53,7 @@ Every constraint in the foundation plan applies unchanged. In addition:
   tenant. The callback must be `useCallback`-stable, keyed on `camera.cameraId` and `camera.agentId`
   and nothing else.
 - Never call `readBoolean(row, 'online')`, never read `row.name`, never read `row.siteName` or
-  `row.zoneName`. None of those fields exist. Use `readCameraOnline`, `resolveCameraName` and
+  `row.zoneName`. Use the row's `name` (it does arrive), `readCameraHealth`, `resolveCameraName` and
   `resolveLocation`.
 - Every `pool.start(...)` needs a `.catch`. It is `async`, and `requestStreamToken` calls
   `requireIdentifier` which **throws** synchronously on a blank id — an uncaught rejection leaves
@@ -90,7 +90,9 @@ source. A live-camera row from `GET /api/mobile/v1/live/cameras` is exactly
 ```
 
 - **There is no `name`.** Cameras carry no name field. The tile label is resolved through
-  `resolveCameraName`, and falls back to a generic human label — never to an identifier.
+  the row's own `name` first (the registry name — `projection.ts:77`), then `resolveCameraName`,
+  and falls back to a generic human label — never to an identifier. A `name` equal to the row's id is
+  the live endpoint's fallback (`mobile-live.service.ts:97`), not a name, and is rejected.
 - **There is no boolean `online`.** Health is the string `status`/`state`; use `readCameraOnline`.
 - **There is no `siteName` / `zoneName`.** The row carries `siteId` / `zoneId`; resolve through
   `resolveLocation` and omit any level that cannot be named.
@@ -674,6 +676,26 @@ test('the name is resolved from the camera list, never taken off the live row', 
 test('an unresolvable name becomes a generic label, never an identifier', () => {
   const [camera] = m.projectLiveCameras([LIVE_ROW], noNames);
   assert.equal(camera.name, 'Unnamed camera');
+});
+
+test('the registry name on the row is used directly', () => {
+  // projectCamera emits name from name/displayName/label (projection.ts:77).
+  const [camera] = m.projectLiveCameras(
+    [{ id: 'camera-1', cameraId: 'cam-01', agentId: 'agent-1', name: 'Main Gate', status: 'online' }],
+    emptyMaps,
+  );
+  assert.equal(camera.name, 'Main Gate');
+});
+
+test('a name that is really the id is rejected, not rendered', () => {
+  // mobile-live.service.ts:97 sends `name: camera.name?.trim() || cameraId`, so an
+  // unnamed camera arrives with its id in the name field.
+  const [camera] = m.projectLiveCameras(
+    [{ id: 'camera-1', cameraId: 'cam-01', agentId: 'agent-1', name: 'cam-01', status: 'online' }],
+    emptyMaps,
+  );
+  assert.equal(camera.name, 'Unnamed camera');
+  assert.equal(camera.name.includes('cam-01'), false);
   for (const id of ['camera-1', 'cam-01', 'agent-1', 'site-1']) {
     assert.equal(camera.name.includes(id), false, id);
   }
@@ -815,10 +837,22 @@ export type LiveGroup = { key: string; title: string; cameras: LiveCamera[] };
 
 const UNGROUPED = 'Other cameras';
 
-// The row carries no name (veyvizPorts.contract.test.mjs:187-198) and the spec forbids
-// rendering an identifier as a label. When nothing resolves, a generic label plus the
-// location line is the only honest option left.
+// The registry name DOES reach mobile: projectCamera emits
+// stringField(row, 'name', 'displayName', 'label') (projection.ts:77), and the live
+// endpoint emits name: camera.name?.trim() || cameraId (mobile-live.service.ts:97).
+//
+// That fallback is the catch: when a camera has no registry name the live endpoint
+// sends the id AS the name. Rendering it unchecked would put a raw identifier in a
+// label, which the spec forbids twice. So read the name, reject it when it is really
+// an id, and only then fall back.
 const UNNAMED = 'Unnamed camera';
+
+// A name that equals the row's own identifier is the endpoint's fallback, not a name.
+function readRegistryName(row: unknown, cameraId: string | null, id: string | null): string | null {
+  const name = readString(row, 'name', 'displayName', 'label');
+  if (!name) return null;
+  return name === cameraId || name === id ? null : name;
+}
 
 export function projectLiveCameras(rows: unknown[], maps: NameMaps): LiveCamera[] {
   const cameras: LiveCamera[] = [];
@@ -833,8 +867,13 @@ export function projectLiveCameras(rows: unknown[], maps: NameMaps): LiveCamera[
     const agentId = readString(row, 'agentId', 'agent');
     // Resolve against both identifier forms, because getCameras rows are indexed by
     // cameraId and by id and either may be the one that carries the name.
+    // Prefer the name on the row itself; fall back to the lookup maps for rows that
+    // carry only identifiers; only then use the generic label.
     const name =
-      resolveCameraName(maps, cameraId) ?? resolveCameraName(maps, id) ?? UNNAMED;
+      readRegistryName(row, cameraId, id) ??
+      resolveCameraName(maps, cameraId) ??
+      resolveCameraName(maps, id) ??
+      UNNAMED;
     const zone =
       readString(row, 'zoneName') ??
       maps.zone.get(readString(row, 'zoneId') ?? '') ??
