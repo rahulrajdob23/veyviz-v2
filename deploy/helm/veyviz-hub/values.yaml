@@ -803,6 +803,8 @@ runtimePlaceholders:
   reports-service-tls-enabled: 'true'
   watchlist-service-tls-enabled: 'true'
   forensics-service-tls-enabled: 'true'
+  topology-service-tls-enabled: 'true'
+  notification-delivery-retention-days: '180'
   alerts-timezone: Asia/Kolkata
   topology-mongodb-host: mongodb
   topology-mongodb-port: '27017'
@@ -865,6 +867,14 @@ runtimePlaceholders:
   report-site-location: Mumbai, India
   report-prepared-for: Veyviz Operations
   report-site-scope: entire-mall
+  # playwright: the enterprise HTML report design printed to PDF by the Chromium
+  # that services/reports/Dockerfile installs. This is the shipped default and
+  # needs no operator action.
+  # pdfkit: a deliberate, reduced-fidelity fallback. It is NOT the designed
+  # report - no charts, no layout - and the service logs that downgrade on every
+  # run. Only set it if this deployment knowingly runs a reports image with no
+  # Chromium. Reports refuse to start if playwright is configured and Chromium
+  # cannot render, so a mismatch is never silent.
   report-renderer: playwright
   report-font-path: ''
   report-arabic-font-path: ''

@@ -81,6 +81,7 @@ export function validateVeyvizProductGreenfieldConfig({
   validateTerraform(tfvars, issues);
   validateBackend(backend, issues);
   validateHelm(helm, issues);
+  validateTenantCrossSurface(tfvars, helm, issues);
   if (runtimeOverlay !== null) validateRuntimeOverlay(helm, runtimeOverlay, issues);
   if (digestOverlay !== null) validateDigestOverlay(digestOverlay, issues);
 
@@ -626,6 +627,97 @@ function validateDigestOverlay(overlay, issues) {
     );
     if (!SHA256_DIGEST.test(entry.digest ?? '')) {
       issues.push(`digestOverlay.images.${image}.digest must be a sha256 digest`);
+    }
+  }
+}
+
+// Enforces the four-surface agreement that
+// docs/operations/hosted-tenant-provisioning-handbook.md section 10.4 requires:
+//   tenant id -> Helm tenantCatalog[].keycloak.workloadServiceAccount
+//             -> Helm workloadIdentity.deriveGoogleServiceAccounts
+//             -> Terraform workload_service_accounts
+//             -> Terraform secret_names + secret_access_bindings
+// Only tenants that declare an isolated `keycloak:` block are checked. Tenants
+// on the older shared-bootstrap shape have no per-tenant identity to reconcile.
+function validateTenantCrossSurface(tfvars, helm, issues) {
+  const catalog = Array.isArray(helm?.tenantCatalog?.tenants) ? helm.tenantCatalog.tenants : [];
+  const derived = helm?.workloadIdentity?.deriveGoogleServiceAccounts;
+  const credentials = record(tfvars?.keycloak_realm_bootstrap_credentials);
+  const secretNames = Array.isArray(tfvars?.secret_names) ? tfvars.secret_names : [];
+  const bindings = record(tfvars?.secret_access_bindings);
+  const serviceAccounts = tfvars?.workload_service_accounts;
+
+  for (const tenant of TENANT_IDS) {
+    const entry = catalog.find((candidate) => candidate?.realm === tenant);
+    const keycloak = entry?.keycloak;
+    if (!isRecord(keycloak)) continue;
+
+    const account = `keycloak-bootstrap-${tenant}`;
+    const adminSecret = `${PROJECT_SECRET_PREFIX}-keycloak-bootstrap-${tenant}-admin-password`;
+    const viewerSecret = `${PROJECT_SECRET_PREFIX}-keycloak-bootstrap-${tenant}-viewer-password`;
+    const label = `tenant ${tenant}`;
+
+    requireEqual(
+      keycloak.workloadServiceAccount,
+      account,
+      `${label}: helm.tenantCatalog.keycloak.workloadServiceAccount`,
+      issues,
+    );
+    requireEqual(
+      keycloak.adminPasswordSecret,
+      adminSecret,
+      `${label}: helm.tenantCatalog.keycloak.adminPasswordSecret`,
+      issues,
+    );
+    requireEqual(
+      keycloak.viewerPasswordSecret,
+      viewerSecret,
+      `${label}: helm.tenantCatalog.keycloak.viewerPasswordSecret`,
+      issues,
+    );
+    requireIncludes(
+      derived,
+      account,
+      `${label}: helm.workloadIdentity.deriveGoogleServiceAccounts`,
+      issues,
+    );
+    requireIncludes(serviceAccounts, account, `${label}: tfvars.workload_service_accounts`, issues);
+    requireEqual(
+      record(credentials[tenant]).admin_password_secret_name,
+      adminSecret,
+      `${label}: tfvars.keycloak_realm_bootstrap_credentials.admin_password_secret_name`,
+      issues,
+    );
+    requireEqual(
+      record(credentials[tenant]).viewer_password_secret_name,
+      viewerSecret,
+      `${label}: tfvars.keycloak_realm_bootstrap_credentials.viewer_password_secret_name`,
+      issues,
+    );
+
+    for (const secret of [adminSecret, viewerSecret]) {
+      requireIncludes(secretNames, secret, `${label}: tfvars.secret_names`, issues);
+      requireExactSet(
+        bindings[secret],
+        [account],
+        `${label}: tfvars.secret_access_bindings.${secret}`,
+        issues,
+      );
+    }
+
+    // Handbook section 10.3: the bootstrap identity is appended to these two
+    // shared secrets so the realm job can reach the gateway and the mobile
+    // native-direct client.
+    for (const shared of [
+      `${PROJECT_SECRET_PREFIX}-api-internal-service-token`,
+      `${PROJECT_SECRET_PREFIX}-keycloak-mobile-native-direct-client-secret`,
+    ]) {
+      requireIncludes(
+        bindings[shared],
+        account,
+        `${label}: tfvars.secret_access_bindings.${shared}`,
+        issues,
+      );
     }
   }
 }

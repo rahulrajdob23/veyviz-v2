@@ -124,8 +124,34 @@ function validInputs() {
         'veyviz-product-premium-cell-forensics-db-password',
         'veyviz-product-premium-cell-forensics-service-jwt-secret',
         'veyviz-product-premium-cell-forensics-service-jwt-secrets',
+        'veyviz-product-premium-cell-api-internal-service-token',
+        'veyviz-product-premium-cell-keycloak-mobile-native-direct-client-secret',
+        'veyviz-product-premium-cell-keycloak-bootstrap-sparemate-admin-password',
+        'veyviz-product-premium-cell-keycloak-bootstrap-sparemate-viewer-password',
       ],
+      keycloak_realm_bootstrap_credentials: {
+        sparemate: {
+          admin_password_secret_name:
+            'veyviz-product-premium-cell-keycloak-bootstrap-sparemate-admin-password',
+          viewer_password_secret_name:
+            'veyviz-product-premium-cell-keycloak-bootstrap-sparemate-viewer-password',
+        },
+      },
       secret_access_bindings: {
+        'veyviz-product-premium-cell-api-internal-service-token': [
+          'api-gateway-core',
+          'keycloak-bootstrap-sparemate',
+        ],
+        'veyviz-product-premium-cell-keycloak-mobile-native-direct-client-secret': [
+          'api-gateway-core',
+          'keycloak-bootstrap-sparemate',
+        ],
+        'veyviz-product-premium-cell-keycloak-bootstrap-sparemate-admin-password': [
+          'keycloak-bootstrap-sparemate',
+        ],
+        'veyviz-product-premium-cell-keycloak-bootstrap-sparemate-viewer-password': [
+          'keycloak-bootstrap-sparemate',
+        ],
         'veyviz-product-premium-cell-tailscale-oauth-client-id': ['tailscale-operator'],
         'veyviz-product-premium-cell-tailscale-oauth-client-secret': ['tailscale-operator'],
         'veyviz-product-premium-cell-forensics-db-password': [
@@ -143,7 +169,7 @@ function validInputs() {
           'secret-materializer-forensics',
         ],
       },
-      workload_service_accounts: ['tailscale-operator'],
+      workload_service_accounts: ['tailscale-operator', 'keycloak-bootstrap-sparemate'],
       workload_identity_namespaces: { 'tailscale-operator': 'tailscale' },
       workload_identity_service_account_names: { 'tailscale-operator': 'operator' },
     },
@@ -294,6 +320,51 @@ test('requires the independent Sparemate contract and rejects Indian Oil activat
   assert.match(issueText(result), /keycloak-bootstrap-sparemate/);
   assert.match(issueText(result), /mobileApi\.nativeCredentialLoginAllowedTenants/);
   assert.match(issueText(result), /quarantined tenant indian-oil-corp/);
+});
+
+test('requires a tenant bootstrap identity to agree across Helm and Terraform', () => {
+  const cases = [
+    [
+      'tfvars.workload_service_accounts',
+      (inputs) =>
+        (inputs.tfvars.workload_service_accounts = inputs.tfvars.workload_service_accounts.filter(
+          (account) => account !== 'keycloak-bootstrap-sparemate',
+        )),
+    ],
+    [
+      'tfvars.keycloak_realm_bootstrap_credentials',
+      (inputs) => delete inputs.tfvars.keycloak_realm_bootstrap_credentials.sparemate,
+    ],
+    [
+      'tfvars.secret_names',
+      (inputs) =>
+        (inputs.tfvars.secret_names = inputs.tfvars.secret_names.filter(
+          (name) => !name.includes('keycloak-bootstrap-sparemate'),
+        )),
+    ],
+    [
+      'tfvars.secret_access_bindings',
+      (inputs) =>
+        delete inputs.tfvars.secret_access_bindings[
+          'veyviz-product-premium-cell-keycloak-bootstrap-sparemate-admin-password'
+        ],
+    ],
+    [
+      'shared secret binding',
+      (inputs) =>
+        (inputs.tfvars.secret_access_bindings[
+          'veyviz-product-premium-cell-api-internal-service-token'
+        ] = ['web']),
+    ],
+  ];
+
+  for (const [surface, mutate] of cases) {
+    const inputs = validInputs();
+    mutate(inputs);
+    const result = validate(inputs);
+    assert.equal(result.valid, false, `${surface} omission should fail`);
+    assert.match(issueText(result), /tenant sparemate:/);
+  }
 });
 
 test('requires Terraform grants for every Forensics materializer input', () => {

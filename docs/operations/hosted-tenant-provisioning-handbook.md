@@ -28,15 +28,15 @@ customer must always receive a new canonical tenant ID and isolated identities.
 A Veyviz tenant is a customer workspace inside a hosted Veyviz runtime. It is
 not automatically a GCP project, Kubernetes cluster, or namespace.
 
-| Term | Human meaning |
-| --- | --- |
-| GCP project | The Google Cloud account boundary that hosts the Veyviz cell. One shared cell can host several tenants. |
-| GKE cluster | The Kubernetes cluster running Veyviz services. |
-| Kubernetes namespace | The runtime boundary containing one Veyviz Helm release. |
-| Tenant ID / realm | The permanent customer workspace identifier, such as `sparemate`. |
-| Tenant display name | The customer-facing name, such as `Sparemate`. |
-| Site | A physical customer location created after the tenant exists. |
-| Keycloak realm | The login boundary for that tenant. |
+| Term                 | Human meaning                                                                                           |
+| -------------------- | ------------------------------------------------------------------------------------------------------- |
+| GCP project          | The Google Cloud account boundary that hosts the Veyviz cell. One shared cell can host several tenants. |
+| GKE cluster          | The Kubernetes cluster running Veyviz services.                                                         |
+| Kubernetes namespace | The runtime boundary containing one Veyviz Helm release.                                                |
+| Tenant ID / realm    | The permanent customer workspace identifier, such as `sparemate`.                                       |
+| Tenant display name  | The customer-facing name, such as `Sparemate`.                                                          |
+| Site                 | A physical customer location created after the tenant exists.                                           |
+| Keycloak realm       | The login boundary for that tenant.                                                                     |
 
 Creating only a Keycloak realm does **not** create a complete Veyviz tenant.
 A complete tenant also needs discovery rules, module policy, separate generated
@@ -111,17 +111,17 @@ Use the approved operator identity and least-privilege roles.
 
 Complete this before touching source.
 
-| Field | Example | Rule |
-| --- | --- | --- |
-| Customer name | Acme Retail | Human-readable name. |
-| Tenant ID | `acme-retail` | Lowercase letters, digits, hyphens; permanent and unique. Keep it short. |
-| Admin email | `acme-retail-admin@veyviz.com` | Must belong only to this tenant. |
-| Viewer email | `acme-retail-viewer@veyviz.com` | Must be different from the admin email. |
-| Discovery domain | empty | Add a whole email domain only if every matching account must resolve to this tenant. |
-| Native Mobile login | yes/no | Enable only when the approved native credential broker must serve this tenant. |
-| Site/report name | Acme Retail | Customer-facing report identity. |
-| Site/report location | `acme-retail-veyviz-product` | Metadata only; this does not create a physical site. |
-| Modules | explicit true/false | Never enable a module merely because it appears in another tenant. |
+| Field                | Example                         | Rule                                                                                 |
+| -------------------- | ------------------------------- | ------------------------------------------------------------------------------------ |
+| Customer name        | Acme Retail                     | Human-readable name.                                                                 |
+| Tenant ID            | `acme-retail`                   | Lowercase letters, digits, hyphens; permanent and unique. Keep it short.             |
+| Admin email          | `acme-retail-admin@veyviz.com`  | Must belong only to this tenant.                                                     |
+| Viewer email         | `acme-retail-viewer@veyviz.com` | Must be different from the admin email.                                              |
+| Discovery domain     | empty                           | Add a whole email domain only if every matching account must resolve to this tenant. |
+| Native Mobile login  | yes/no                          | Enable only when the approved native credential broker must serve this tenant.       |
+| Site/report name     | Acme Retail                     | Customer-facing report identity.                                                     |
+| Site/report location | `acme-retail-veyviz-product`    | Metadata only; this does not create a physical site.                                 |
+| Modules              | explicit true/false             | Never enable a module merely because it appears in another tenant.                   |
 
 Recommended default module decision:
 
@@ -424,13 +424,30 @@ tools/deploy/validate-veyviz-product-greenfield-config.mjs
 3. Do not remove quarantined tenant IDs from the quarantine list merely to
    reuse an old realm.
 
-Add a focused test for the new tenant under `tools/deploy/`. It must prove:
+Adding the ID to `TENANT_IDS` is the only edit most tenants need. The validator
+already checks, for every tenant that declares an isolated `keycloak:` block in
+section 9.3, that the four surfaces named at the end of section 10.4 agree:
+
+- Helm `tenantCatalog[].keycloak.workloadServiceAccount`, `adminPasswordSecret`,
+  and `viewerPasswordSecret` use the derived `keycloak-bootstrap-<tenant>` and
+  `<SECRET_PREFIX>-keycloak-bootstrap-<tenant>-{admin,viewer}-password` names;
+- Helm `workloadIdentity.deriveGoogleServiceAccounts` lists the account;
+- Terraform `workload_service_accounts` lists the account;
+- Terraform `keycloak_realm_bootstrap_credentials`, `secret_names`, and
+  `secret_access_bindings` declare both password secrets and bind each to that
+  account alone;
+- the account is appended to the two shared bindings named in section 10.3.
+
+Omitting any one of those raises an issue prefixed `tenant <id>:`. If the
+validator passes, the mechanical half of the tenant definition is consistent.
+
+Still write a focused test for the new tenant under `tools/deploy/`. The
+validator cannot know your intended values, so the test must prove the
+judgement calls:
 
 - unique tenant ID and display name;
 - exact discovery emails;
 - no unintended whole-domain discovery;
-- separate admin and viewer secret names;
-- separate workload identity;
 - exact module decisions;
 - inclusion in the required allowlists;
 - absence from another tenant's credentials;
@@ -439,6 +456,13 @@ Add a focused test for the new tenant under `tools/deploy/`. It must prove:
 This is an engineering-maintained safety gate. An operator who cannot review
 JavaScript tests must stop and request repository-maintainer review rather than
 disabling the validator.
+
+Known gap, deliberately not automated here:
+`tools/security/audit-tenant-isolation-boundary.mjs` carries its own hardcoded
+tenant list and reads the legacy `vevyiz-tenants` values file, so it neither
+sees nor extends to a tenant added to the `veyviz-product` cell. Do not treat
+`check:tenant-isolation:boundary` as coverage of a new tenant. Raise it with the
+repository maintainer instead of editing it during an onboarding.
 
 ## 12. Run focused validation before any cloud change
 

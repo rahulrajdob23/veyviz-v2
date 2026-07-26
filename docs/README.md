@@ -2,6 +2,26 @@
 
 Use this file as the starting point for the maintained docs in this repo.
 
+## Operator entry points
+
+Two journeys, one canonical document each. Read the whole document before
+running anything; neither journey authorizes a rollout on its own.
+
+| Journey                                   | Start here                                                          | What it produces                                                                                   |
+| ----------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Stand up the product in a GCP project     | `product-readiness/veyviz-product-greenfield-deployment-runbook.md` | A running Veyviz cell: project, Terraform state, GKE, signed images, Helm release, DNS, TLS, proof |
+| Add a customer tenant to an existing cell | `operations/hosted-tenant-provisioning-handbook.md`                 | A tenant workspace: Keycloak realm, generated credentials, IAM, catalogue entry, login proof       |
+
+Order matters: a cell must exist and be proven before its first tenant is
+provisioned. Both journeys drive the same orchestrator,
+`tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1`, which is PowerShell
+and is exercised only on Windows.
+
+Supporting material referenced by both: `../context/RUNBOOK.md` (command
+summary), `../AGENTS.md` (deployment authority and guardrails),
+`../deploy/config/tenants/README.md` and `../deploy/terraform/README.md` (input
+files).
+
 ## Canonical Docs
 
 ### Connector and stream architecture

@@ -1,5 +1,14 @@
 # Runbook
 
+## Operator Journeys
+
+- Stand up the product in a GCP project:
+  `docs/product-readiness/veyviz-product-greenfield-deployment-runbook.md`.
+- Add a customer tenant to an existing cell:
+  `docs/operations/hosted-tenant-provisioning-handbook.md`.
+- Both are indexed from `docs/README.md`. A cell must exist and pass its proof
+  gates before its first tenant is provisioned.
+
 ## Local Validation
 
 - Preferred local VM verification path:

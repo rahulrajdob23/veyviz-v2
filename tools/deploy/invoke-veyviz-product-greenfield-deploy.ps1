@@ -114,6 +114,19 @@ $selectedPhases = if ($Phase -contains 'All') {
   @($phaseOrder | Where-Object { $Phase -contains $_ })
 }
 
+if (@($selectedPhases).Count -eq 0) {
+  $unavailable = @($Phase | Where-Object { $phaseOrder -notcontains $_ })
+  if ($unavailable -contains 'BootstrapProject') {
+    throw ('BootstrapProject is not available for this target. It is only offered when ' +
+      '-ProjectBootstrapTfvarsPath is supplied, or when -TargetProfilePath points at a rendered ' +
+      'target-profile.json containing projectBootstrapTfvarsPath. Re-render the target profile ' +
+      'with tools/deploy/render-greenfield-target-profile.mjs, or skip this phase when the ' +
+      'project already exists.')
+  }
+  throw ("No runnable phase was selected. Requested: $($Phase -join ', '). " +
+    "Available for this target: $($phaseOrder -join ', ').")
+}
+
 if ($RunId -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$' -or $RunId.Contains('..')) {
   throw 'RunId must be 1-80 safe filename characters and cannot contain "..".'
 }

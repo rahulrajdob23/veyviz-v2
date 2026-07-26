@@ -76,6 +76,7 @@ Terraform creates the Cloud DNS zone and product records for generated
 profiles. If the base domain is registered or parent-hosted outside the target
 project, its owner must delegate the generated zone's name servers once. That
 is an external domain-authority prerequisite, not a product-runtime mutation.
+
 ## Prerequisites
 
 1. Confirm the branch/commit and rollout approval.
@@ -259,6 +260,22 @@ Terraform plan can be reviewed and approved before its matching apply, and so
 DNS evidence remains explicit. Reuse the previewed `RunId` throughout.
 
 ```powershell
+# 0. FRESH PROJECT ONLY. Skip when the target project already exists.
+#    Creates the billing-linked project and enables only the APIs needed to
+#    create the remote state bucket. Requires -TargetProfilePath (or an
+#    explicit -ProjectBootstrapTfvarsPath); it is the one phase that runs
+#    before a project exists, so its state lives in the local bootstrap
+#    authority path described under Prerequisites, not in GCS.
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1 `
+  -Phase BootstrapProject -TerraformAction Plan -RunId $runId `
+  -TargetProfilePath $targetProfile -Execute
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1 `
+  -Phase BootstrapProject -TerraformAction ApplyApprovedPlan `
+  -ApprovedPlanDigest 'sha256:<reviewed-project-bootstrap-plan-digest>' `
+  -RunId $runId -TargetProfilePath $targetProfile -Execute
+
 # 1. Plan, review, and apply state bootstrap.
 powershell -NoProfile -ExecutionPolicy Bypass `
   -File tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1 `
