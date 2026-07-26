@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import {
@@ -387,28 +388,49 @@ export class MediaService {
         options,
       );
     } catch (error) {
-      if (this.isStorageObjectUnavailable(error)) {
+      if (this.isStorageReadDenied(error)) {
+        // The object may well exist; this gateway is not allowed to read it.
+        // Reporting that as "not found" tells the client there is no media,
+        // which is a cause the storage layer never stated.
+        throw new ServiceUnavailableException('media could not be read');
+      }
+      if (this.isStorageObjectAbsent(error)) {
         throw new NotFoundException('media not found');
       }
       throw error;
     }
   }
 
-  private isStorageObjectUnavailable(error: unknown) {
+  private storageErrorParts(error: unknown) {
     const maybeError = error as {
       code?: unknown;
       statusCode?: unknown;
       message?: unknown;
     };
-    const code = maybeError?.code ?? maybeError?.statusCode;
-    if (code === 403 || code === 404) {
+    return {
+      code: maybeError?.code ?? maybeError?.statusCode,
+      message:
+        typeof maybeError?.message === 'string' ? maybeError.message : '',
+    };
+  }
+
+  private isStorageReadDenied(error: unknown) {
+    const { code, message } = this.storageErrorParts(error);
+    if (code === 403) {
       return true;
     }
-    const message =
-      typeof maybeError?.message === 'string' ? maybeError.message : '';
-    return /(?:storage\.objects\.get|permission .*denied|not found|does not exist)/i.test(
-      message,
-    );
+    if (code === 404) {
+      return false;
+    }
+    return /(?:storage\.objects\.get|permission .*denied)/i.test(message);
+  }
+
+  private isStorageObjectAbsent(error: unknown) {
+    const { code, message } = this.storageErrorParts(error);
+    if (code === 404) {
+      return true;
+    }
+    return /(?:not found|does not exist)/i.test(message);
   }
 
   private async resolveAllowedCameraIds(
