@@ -21,7 +21,7 @@ The reviews found one root cause with three faces:
 1. **Invented interfaces.** Seven payload/runtime assumptions contradicted the source. Closed by the
    ground-truth document and the corrections below.
 2. **No integration seam.** Five feature plans consume `api`, `session`, media runtimes and
-   permissions that *no plan produced*, and all five modify `AppTabs.tsx` and `RedesignV2App.tsx`.
+   permissions that _no plan produced_, and all five modify `AppTabs.tsx` and `RedesignV2App.tsx`.
    Closed by R1 and R6.
 3. **Tests that certify what the product does not do.** Fakes that behave unlike the real dependency
    — the biometric store being the archetype. Closed by the composed-pair rule in the ground truth
@@ -38,6 +38,7 @@ this revision exists to remove.
 ## Task R0: Remove the shared-file collisions
 
 **Files:**
+
 - Modify: `apps/mobile/package.json`
 - Delete steps: every "Append the test path to the `test` script" step in all seven plans
 
@@ -63,10 +64,10 @@ this revision exists to remove.
 node -e "const {globSync}=require('node:fs');console.log(globSync(['src/**/*.contract.test.mjs','plugins/*.contract.test.mjs','tools/*.contract.test.mjs']).length)"
 ```
 
-  Expected: **≥ 31** files, then `pnpm run test` passes. The glob discovers five suites that were
-  never registered (`mobileAlertAcknowledgementRuntime`, `mobileLnprTriageRuntime`,
-  `mobileLnprPresentation`, `mobileReportDeliveryPresentation`, `SettingsFailureStitch`). If any of
-  them fails, fix or quarantine it in a separate commit — do not weaken the glob to hide it.
+Expected: **≥ 31** files, then `pnpm run test` passes. The glob discovers five suites that were
+never registered (`mobileAlertAcknowledgementRuntime`, `mobileLnprTriageRuntime`,
+`mobileLnprPresentation`, `mobileReportDeliveryPresentation`, `SettingsFailureStitch`). If any of
+them fails, fix or quarantine it in a separate commit — do not weaken the glob to hide it.
 
 - [ ] **Step 3: Strike the registration steps**
 
@@ -79,8 +80,8 @@ node -e "const {globSync}=require('node:fs');console.log(globSync(['src/**/*.con
 git tag veyviz-v2-baseline HEAD
 ```
 
-  This is the reference for the release plan's boundary checks. Creating it now removes the
-  guesswork that plan currently asks for.
+This is the reference for the release plan's boundary checks. Creating it now removes the
+guesswork that plan currently asks for.
 
 - [ ] **Step 5: Commit**
 
@@ -98,11 +99,13 @@ spec forbids rendering an identifier as a label, so v2 must resolve names and **
 resolve. v1 falls back to raw ids; do not copy that.
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/state/records.ts` (moved here from the home plan — every plan needs it)
 - Create: `apps/mobile/src/redesign-v2/state/nameResolution.ts`
 - Test: `apps/mobile/src/redesign-v2/state/nameResolution.contract.test.mjs`
 
 **Interfaces:**
+
 - Produces:
 
 ```ts
@@ -113,7 +116,9 @@ export type NameMaps = {
 };
 
 export function buildNameMaps(input: {
-  cameras: unknown[]; sites: unknown[]; zones: unknown[];
+  cameras: unknown[];
+  sites: unknown[];
+  zones: unknown[];
 }): NameMaps;
 
 export function resolveCameraName(maps: NameMaps, cameraId: string | null): string | null;
@@ -187,8 +192,8 @@ test('rows are always an array and non-arrays are empty', () => {
 });
 ```
 
-  Run: `cd apps/mobile && node --test src/redesign-v2/state/records.contract.test.mjs`
-  Expected: FAIL — module does not exist. Then write:
+Run: `cd apps/mobile && node --test src/redesign-v2/state/records.contract.test.mjs`
+Expected: FAIL — module does not exist. Then write:
 
 ```ts
 // apps/mobile/src/redesign-v2/state/records.ts
@@ -254,7 +259,7 @@ export function readRecord(record: unknown, ...keys: string[]): Record<string, u
 }
 ```
 
-  Run the test again. Expected: PASS — eight tests.
+Run the test again. Expected: PASS — eight tests.
 
 **Note on the fixtures below.** They supply a camera `name` and a zone `name` so the resolution logic
 is testable. **The repo's mock server sends neither** — `getCameras` returns
@@ -302,20 +307,28 @@ test('an unresolvable level is omitted rather than shown as an id', () => {
 });
 
 test('no identifier ever appears in a resolved location', () => {
-  const location = m.resolveLocation(maps, { siteId: 'site-xyz', zoneId: 'zone-xyz', cameraId: 'cam-xyz' });
+  const location = m.resolveLocation(maps, {
+    siteId: 'site-xyz',
+    zoneId: 'zone-xyz',
+    cameraId: 'cam-xyz',
+  });
   for (const id of ['site-xyz', 'zone-xyz', 'cam-xyz']) {
     assert.equal(location.includes(id), false, id);
   }
 });
 
 test('an explicit name on the row is preferred over a lookup', () => {
-  assert.equal(m.resolveLocation(maps, { siteName: 'Warehouse', zoneId: 'zone-1' }), 'Warehouse · Entrance');
+  assert.equal(
+    m.resolveLocation(maps, { siteName: 'Warehouse', zoneId: 'zone-1' }),
+    'Warehouse · Entrance',
+  );
 });
 
 test('cameras without names contribute nothing rather than an id', () => {
   const bare = m.buildNameMaps({
     cameras: [{ id: 'camera-9', cameraId: 'cam-09', status: 'online' }],
-    sites: [], zones: [],
+    sites: [],
+    zones: [],
   });
   assert.equal(m.resolveCameraName(bare, 'cam-09'), null);
 });
@@ -366,7 +379,7 @@ export function buildNameMaps(input: {
 }
 
 export function resolveCameraName(maps: NameMaps, cameraId: string | null): string | null {
-  return cameraId ? maps.camera.get(cameraId) ?? null : null;
+  return cameraId ? (maps.camera.get(cameraId) ?? null) : null;
 }
 
 // Builds the human location chain. Every level that cannot be named is dropped;
@@ -400,11 +413,19 @@ Replaces the `readBoolean(camera, 'online')` used by the home and live plans, wh
 that does not exist and consequently renders "All clear" on a site where every camera is offline.
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/state/cameraHealth.ts`
 - Test: `apps/mobile/src/redesign-v2/state/cameraHealth.contract.test.mjs`
 
 **Interfaces:**
-- Produces: `readCameraOnline(row: unknown): boolean | null`
+
+- Produces: `type CameraHealth = 'online' | 'offline' | 'degraded'`
+- Produces: `readCameraHealth(row: unknown): CameraHealth | null`
+
+There is exactly one exported reader. `readCameraOnline` and `isCameraOnline` do not exist and must
+not be introduced: a boolean cannot represent `degraded`, and every attempt to squeeze the three-state
+server enum into one collapses `degraded` into "unknown", which is the precise fault this module
+exists to surface. The home and live plans consume `readCameraHealth` directly.
 
 - [ ] **Step 1: Write failing test**
 
@@ -415,7 +436,7 @@ import test from 'node:test';
 
 import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
 
-const { readCameraOnline } = loadServiceModule('../redesign-v2/state/cameraHealth.ts');
+const { readCameraHealth } = loadServiceModule('../redesign-v2/state/cameraHealth.ts');
 
 test('the real payload shape is understood', () => {
   assert.equal(
@@ -428,23 +449,21 @@ test('offline is recognised', () => {
   assert.equal(readCameraHealth({ status: 'offline' }), 'offline');
 });
 
-test('healthy and live also mean online, matching v1', () => {
-  assert.equal(readCameraHealth({ status: 'healthy' }), 'online');
-  assert.equal(readCameraHealth({ state: 'live' }), 'online');
+test('the status is matched case-insensitively', () => {
+  assert.equal(readCameraHealth({ status: 'ONLINE' }), 'online');
 });
 
 test('degraded is a known fault, not an unknown state', () => {
-  // projectCamera funnels everything unrecognised into 'degraded', so treating it
-  // as unknown would hide every genuinely degraded camera.
+  // contracts.ts:303 is z.enum(['online','offline','degraded']) and projection.ts:65-74
+  // funnels everything unrecognised into 'degraded'. Treating it as unknown would hide
+  // every genuinely degraded camera behind "Status unknown".
   assert.equal(readCameraHealth({ status: 'degraded' }), 'degraded');
   assert.equal(readCameraHealth({ status: 'provisioning' }), 'degraded');
-  assert.equal(isCameraOnline({ status: 'degraded' }), false);
 });
 
 test('a missing field is unknown, never a fault', () => {
   assert.equal(readCameraHealth({}), null);
   assert.equal(readCameraHealth(null), null);
-  assert.equal(isCameraOnline({}), null);
 });
 
 test('a boolean online field is NOT how this API reports health', () => {
@@ -456,7 +475,7 @@ test('a boolean online field is NOT how this API reports health', () => {
 - [ ] **Step 2: Run test and verify it fails**
 
   Run: `cd apps/mobile && node --test src/redesign-v2/state/cameraHealth.contract.test.mjs`
-  Expected: FAIL — module does not exist.
+  Expected: FAIL, module does not exist.
 
 - [ ] **Step 3: Write the implementation**
 
@@ -464,23 +483,29 @@ test('a boolean online field is NOT how this API reports health', () => {
 // apps/mobile/src/redesign-v2/state/cameraHealth.ts
 import { readString } from './records';
 
-// The mobile API reports camera health as a STRING status, not a boolean.
-// Mirrors v1's production reader at NativeApp.tsx:4605-4610.
-export function readCameraHealth(row: unknown): 'online' | 'offline' | 'degraded' | null {
-  const raw = readString(row, 'status', 'state')?.toLowerCase();
+export type CameraHealth = 'online' | 'offline' | 'degraded';
+
+// The mobile API reports camera health as a closed STRING enum, not a boolean:
+// contracts.ts:303 is z.enum(['online','offline','degraded']).
+// 'degraded' is a KNOWN fault. Only a missing or unreadable status is unknown.
+export function readCameraHealth(row: unknown): CameraHealth | null {
+  const raw = readString(row, 'status')?.toLowerCase();
   if (!raw) return null;
-  if (raw.includes('offline')) return false;
-  if (raw.includes('online') || raw.includes('healthy') || raw.includes('live')) return true;
-  // Degraded, provisioning, or anything unrecognised is unknown. Treating it as
-  // offline would invent a fault; treating it as online would hide one.
-  return null;
+  if (raw === 'online' || raw === 'offline' || raw === 'degraded') return raw;
+  // Matches the server's own normalisation at projection.ts:65-74: anything the
+  // server did not recognise has already been mapped to 'degraded', so a value
+  // arriving here that is none of the three is still a fault, not an unknown.
+  return 'degraded';
 }
 ```
+
+Do not add `state`, `healthy` or `live` as alternative field names or values. The enum is closed;
+they cannot arrive, and hedging for them is how the boolean version smuggled itself back in.
 
 - [ ] **Step 4: Run test and verify it passes**
 
   Run: `cd apps/mobile && node --test src/redesign-v2/state/cameraHealth.contract.test.mjs`
-  Expected: PASS — six tests.
+  Expected: PASS, six tests.
 
 - [ ] **Step 5: Commit**
 
@@ -498,10 +523,12 @@ consume them; zero produce them. v2 therefore boots with every tab reporting the
 unavailable.
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/state/accessResolution.ts`
 - Test: `apps/mobile/src/redesign-v2/state/accessResolution.contract.test.mjs`
 
 **Interfaces:**
+
 - Consumes: `CanonicalAccess` = `{ principalType, principalIds, roles, permissions, scopedPermissions, accessRevision? }`
 - Produces:
 
@@ -526,18 +553,29 @@ import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
 
 const { resolveAccess } = loadServiceModule('../redesign-v2/state/accessResolution.ts');
 
-test('notifications and reports need no permission, everything else does', () => {
+test('every capability is permission-gated; nothing is free', () => {
   const none = resolveAccess({ permissions: [], scopedPermissions: [], roles: [] });
-  assert.deepEqual(none.granted.sort(), ['notifications', 'reports']);
+  assert.deepEqual(none.granted, []);
 });
 
 test('permission-gated capabilities fail closed', () => {
   // The /me fixture in veyvizPorts.contract.test.mjs returns exactly this.
   const access = resolveAccess({
-    principalType: 'user', principalIds: ['user-1'], roles: ['viewer'],
-    permissions: [], scopedPermissions: [],
+    principalType: 'user',
+    principalIds: ['user-1'],
+    roles: ['viewer'],
+    permissions: [],
+    scopedPermissions: [],
   });
-  for (const gated of ['live', 'recordings', 'analytics', 'lnpr', 'watchlist']) {
+  for (const gated of [
+    'live',
+    'recordings',
+    'analytics',
+    'lnpr',
+    'watchlist',
+    'notifications',
+    'reports',
+  ]) {
     assert.equal(access.granted.includes(gated), false, gated);
   }
   assert.equal(access.canAcknowledge, false);
@@ -555,8 +593,9 @@ test('a missing or malformed access payload grants nothing gated', () => {
 test('capabilities are granted by the real permission strings', () => {
   // mobile-experience.client.ts:39-53 - the actual catalogue, not invented names.
   const access = resolveAccess({
-    permissions: ['camera.registry.read', 'recording.files.read', 'analytics.kpis.read'],
-    scopedPermissions: [], roles: [],
+    permissions: ['camera.streams.read', 'recording.files.read', 'analytics.kpis.read'],
+    scopedPermissions: [],
+    roles: [],
   });
   assert.ok(access.granted.includes('live'));
   assert.ok(access.granted.includes('recordings'));
@@ -564,33 +603,100 @@ test('capabilities are granted by the real permission strings', () => {
   assert.equal(access.granted.includes('lnpr'), false);
 });
 
-test('a segment matcher would grant nothing - this is the defect being guarded', () => {
-  // No real permission contains the word 'live', 'acknowledge' or 'triage'.
-  const access = resolveAccess({
-    permissions: ['camera.registry.read', 'alerts.alerts.write', 'lpr.visits.annotate'],
-    scopedPermissions: [], roles: [],
+test('the live tab is gated by camera.streams.read, not camera.registry.read', () => {
+  // mobile-live.controller.ts:91,112,133 guard /live/cameras, /live/sessions and
+  // /live/preview-tickets with camera.streams.read. camera.registry.read opens only
+  // GET /mobile/cameras (mobile-read.controller.ts:343). Granting Live on the registry
+  // read hands the user a tab that 403s on every stream.
+  const registryOnly = resolveAccess({
+    permissions: ['camera.registry.read'],
+    scopedPermissions: [],
+    roles: [],
   });
-  assert.ok(access.granted.includes('live'));
-  assert.equal(access.canAcknowledge, true);
-  assert.equal(access.canTriage, true);
+  assert.equal(registryOnly.granted.includes('live'), false);
+
+  const streams = resolveAccess({
+    permissions: ['camera.streams.read'],
+    scopedPermissions: [],
+    roles: [],
+  });
+  assert.ok(streams.granted.includes('live'));
+});
+
+test('a wildcard permission grants every capability', () => {
+  // mobile-experience.service.ts:1419 and :1436 both test permission === '*'.
+  // An administrator holds it, and without this branch boots into an app with
+  // every tab disabled.
+  const admin = resolveAccess({ permissions: ['*'], scopedPermissions: [], roles: ['admin'] });
+  for (const name of [
+    'live',
+    'recordings',
+    'analytics',
+    'lnpr',
+    'watchlist',
+    'notifications',
+    'reports',
+  ]) {
+    assert.ok(admin.granted.includes(name), name);
+  }
+  assert.equal(admin.canAcknowledge, true);
+  assert.equal(admin.canTriage, true);
+});
+
+test('watchlist needs both the watchlist grant and the alert read', () => {
+  // No mobile route enforces watchlist.matches.read; the screen reads getAlerts,
+  // which needs alerts.alerts.read. Either one alone yields a screen that cannot load.
+  const grantOnly = resolveAccess({
+    permissions: ['watchlist.matches.read'],
+    scopedPermissions: [],
+    roles: [],
+  });
+  assert.equal(grantOnly.granted.includes('watchlist'), false);
+
+  const both = resolveAccess({
+    permissions: ['watchlist.matches.read', 'alerts.alerts.read'],
+    scopedPermissions: [],
+    roles: [],
+  });
+  assert.ok(both.granted.includes('watchlist'));
+});
+
+test('notifications and reports are gated by alerts.alerts.read', () => {
+  // mobile-read.controller.ts:148,170,192,214 - /mobile/notifications requires it.
+  const access = resolveAccess({
+    permissions: ['alerts.alerts.read'],
+    scopedPermissions: [],
+    roles: [],
+  });
+  assert.ok(access.granted.includes('notifications'));
+  assert.ok(access.granted.includes('reports'));
 });
 
 test('a scoped permission grants the same capability as an unscoped one', () => {
+  // resolveScopedPermissionsInAnyScope (permissions-resolver.service.ts:261-301)
+  // returns a plain subset of the catalogue with no scope prefix. The prefix
+  // stripping below is defensive only.
   const access = resolveAccess({
-    permissions: [], scopedPermissions: ['site-1:camera.registry.read'], roles: [],
+    permissions: [],
+    scopedPermissions: ['recording.files.read'],
+    roles: [],
   });
-  assert.ok(access.granted.includes('live'));
+  assert.ok(access.granted.includes('recordings'));
 });
 
 test('writing is separate from reading', () => {
   const viewer = resolveAccess({
-    permissions: ['alerts.alerts.read', 'analytics.lnpr.read'], scopedPermissions: [], roles: [],
+    permissions: ['alerts.alerts.read', 'analytics.lnpr.read'],
+    scopedPermissions: [],
+    roles: [],
   });
   assert.equal(viewer.canAcknowledge, false);
   assert.equal(viewer.canTriage, false);
 
   const operator = resolveAccess({
-    permissions: ['alerts.alerts.write', 'lpr.visits.annotate'], scopedPermissions: [], roles: [],
+    permissions: ['alerts.alerts.write', 'lpr.visits.annotate'],
+    scopedPermissions: [],
+    roles: [],
   });
   assert.equal(operator.canAcknowledge, true);
   assert.equal(operator.canTriage, true);
@@ -598,14 +704,20 @@ test('writing is separate from reading', () => {
 
 test('matching is case-insensitive', () => {
   const access = resolveAccess({
-    permissions: ['CAMERA.REGISTRY.READ', 'Alerts.Alerts.Write'], scopedPermissions: [], roles: [],
+    permissions: ['CAMERA.STREAMS.READ', 'Alerts.Alerts.Write'],
+    scopedPermissions: [],
+    roles: [],
   });
   assert.ok(access.granted.includes('live'));
   assert.equal(access.canAcknowledge, true);
 });
 
 test('an unrelated permission grants nothing by accident', () => {
-  const access = resolveAccess({ permissions: ['billing.invoices.read'], scopedPermissions: [], roles: [] });
+  const access = resolveAccess({
+    permissions: ['billing.invoices.read'],
+    scopedPermissions: [],
+    roles: [],
+  });
   assert.equal(access.granted.includes('live'), false);
   assert.equal(access.granted.includes('analytics'), false);
 });
@@ -634,20 +746,35 @@ export type ResolvedAccess = {
 // Do NOT pattern-match on segments like 'live' or 'acknowledge' - none of those
 // words appear in any real permission, so a matcher built on them grants nothing
 // and the app boots with every tab reporting the feature unavailable.
+// Every entry lists the permissions the tab's OWN endpoints enforce, and ALL of them
+// are required. A permission that merely unmasks a field (lpr.plates.full_read) or
+// opens a different endpoint (camera.registry.read, dashboard.snapshots.read) does not
+// belong here: granting on it hands the user a tab that 403s on every call.
 const CAPABILITY_PERMISSIONS: Record<CapabilityName, string[]> = {
-  live: ['camera.registry.read'],
+  // /live/cameras, /live/sessions and /live/preview-tickets are guarded by
+  // camera.streams.read (mobile-live.controller.ts:91,112,133), NOT by
+  // camera.registry.read, which only opens GET /mobile/cameras
+  // (mobile-read.controller.ts:343). They are separate canonical permissions
+  // (permission-aliases.ts:23).
+  live: ['camera.streams.read'],
   recordings: ['recording.files.read'],
-  analytics: ['analytics.kpis.read', 'dashboard.snapshots.read'],
-  lnpr: ['analytics.lnpr.read', 'lpr.plates.full_read'],
-  watchlist: ['watchlist.matches.read'],
-  // No mobile permission governs notifications or reports; both endpoints are
-  // available to any authenticated principal, so they are granted unconditionally
-  // rather than hidden by a permission that does not exist.
-  notifications: [],
-  reports: [],
+  // mobile-read.controller.ts:321
+  analytics: ['analytics.kpis.read'],
+  // mobile-read.controller.ts:573+. lpr.plates.full_read only unmasks the plate.
+  lnpr: ['analytics.lnpr.read'],
+  // The watchlist feed is getAlerts filtered by typeKey, so it needs the alert read
+  // as well as the watchlist grant. No mobile route enforces watchlist.matches.read.
+  watchlist: ['watchlist.matches.read', 'alerts.alerts.read'],
+  // mobile-read.controller.ts:148,170,192,214
+  notifications: ['alerts.alerts.read'],
+  // There is no reports port in VeyvizApiPorts; report-delivery is a notification
+  // resourceType (veyvizPorts.ts:240,251), so the notification read is the real gate.
+  reports: ['alerts.alerts.read'],
 };
 
-const ALWAYS_GRANTED: CapabilityName[] = ['notifications', 'reports'];
+// mobile-experience.service.ts:1419 and :1436 both test for this explicitly.
+// An administrator holds it in place of the enumerated strings.
+const WILDCARD = '*';
 
 const ACKNOWLEDGE_PERMISSION = 'alerts.alerts.write';
 const TRIAGE_PERMISSION = 'lpr.visits.annotate';
@@ -656,45 +783,58 @@ function held(access: unknown): Set<string> {
   return new Set(
     [...readRows(access, 'permissions'), ...readRows(access, 'scopedPermissions')]
       .map((value) => (typeof value === 'string' ? value.trim().toLowerCase() : ''))
-      // A scoped permission arrives as 'site-1:alerts.alerts.read'; the capability
-      // is the same either way, so the scope prefix is dropped.
+      // Defensive: if a scoped permission ever arrives as 'site-1:alerts.alerts.read',
+      // the capability is the same either way, so the scope prefix is dropped.
       .map((value) => (value.includes(':') ? value.slice(value.lastIndexOf(':') + 1) : value))
       .filter(Boolean),
   );
 }
 
+function has(permissions: Set<string>, permission: string): boolean {
+  return permissions.has(WILDCARD) || permissions.has(permission);
+}
+
 export function resolveAccess(access: unknown): ResolvedAccess {
   const permissions = held(access);
   return {
-    granted: CAPABILITY_NAMES.filter(
-      (name) =>
-        ALWAYS_GRANTED.includes(name) ||
-        CAPABILITY_PERMISSIONS[name].some((permission) => permissions.has(permission)),
+    granted: CAPABILITY_NAMES.filter((name) =>
+      CAPABILITY_PERMISSIONS[name].every((permission) => has(permissions, permission)),
     ),
-    canAcknowledge: permissions.has(ACKNOWLEDGE_PERMISSION),
-    canTriage: permissions.has(TRIAGE_PERMISSION),
+    canAcknowledge: has(permissions, ACKNOWLEDGE_PERMISSION),
+    canTriage: has(permissions, TRIAGE_PERMISSION),
   };
 }
 ```
 
-  These are the thirteen real permissions, read from
-  `services/api-gateway/src/api/mobile/mobile-experience.client.ts:39-53`:
+These are the thirteen real permissions, read from
+`services/api-gateway/src/api/mobile/mobile-experience.client.ts:39-53`:
 
-  `topology.sites.read` · `dashboard.snapshots.read` · `analytics.kpis.read` ·
-  `camera.registry.read` · `alerts.alerts.read` · `alerts.alerts.write` · `recording.files.read` ·
-  `recording.signed_urls.export` · `analytics.lnpr.read` · `analytics.lnpr.full_plate.read` ·
-  `lpr.plates.full_read` · `lpr.visits.annotate` · `watchlist.matches.read`
+`topology.sites.read` · `dashboard.snapshots.read` · `analytics.kpis.read` ·
+`camera.registry.read` · `alerts.alerts.read` · `alerts.alerts.write` · `recording.files.read` ·
+`recording.signed_urls.export` · `analytics.lnpr.read` · `analytics.lnpr.full_plate.read` ·
+`lpr.plates.full_read` · `lpr.visits.annotate` · `watchlist.matches.read`
 
-  An earlier version of this task matched on segments — `'live'`, `'acknowledge'`, `'triage'` — none
-  of which appear in any real permission, so every capability resolved false and the app booted with
-  every tab reporting the feature unavailable. That is the same user-visible outcome as the defect
-  this task exists to fix. **Build the test fixtures from the thirteen strings above**, not from
-  invented ones; the repo's `/me` fixture returns an empty array and cannot tell you the vocabulary.
+An earlier version of this task matched on segments — `'live'`, `'acknowledge'`, `'triage'` — none
+of which appear in any real permission, so every capability resolved false and the app booted with
+every tab reporting the feature unavailable. That is the same user-visible outcome as the defect
+this task exists to fix. **Build the test fixtures from the thirteen strings above**, not from
+invented ones; the repo's `/me` fixture returns an empty array and cannot tell you the vocabulary.
+
+**`camera.streams.read` is deliberately not in that list of thirteen.** That list is
+`MOBILE_PERMISSIONS`, the filter applied to `scopedPermissions`. The permission the Live endpoints
+actually enforce is a canonical permission outside it, so the Live capability must be resolved from
+the full `permissions` set (`mobile-experience.client.ts:111-156`, `mobile-experience.service.ts:83`)
+and will never appear in `scopedPermissions`. `resolveAccess` reads both, which is why this works;
+do not "fix" it by restricting the reader to `scopedPermissions`.
+
+**The `reports` capability** opens a screen backed by report-delivery notifications, not by a
+reports port — there is none in `VeyvizApiPorts`. `alerts.alerts.read` is therefore the correct
+gate, and the screen must say plainly that reports are delivered rather than generated on mobile.
 
 - [ ] **Step 4: Run test and verify it passes**
 
   Run: `cd apps/mobile && node --test src/redesign-v2/state/accessResolution.contract.test.mjs`
-  Expected: PASS — seven tests.
+  Expected: PASS, twelve tests.
 
 - [ ] **Step 5: Commit**
 
@@ -713,19 +853,22 @@ therefore protected nothing while the UI claimed the keystore was guarding it, a
 could not detect that because it asserted against a fake.
 
 Verified Android behaviour (Expo SDK 54 docs):
+
 - `requireAuthentication` maps to `setUserAuthenticationRequired(true)`, API 23+.
-- `SecureStore.canUseBiometricAuthentication()` reports whether a *sufficiently secure* method is enrolled.
+- `SecureStore.canUseBiometricAuthentication()` reports whether a _sufficiently secure_ method is enrolled.
 - **Every operation prompts on Android, including writes.**
 - On enrolment change the key is invalidated and `getItemAsync` **resolves to `null`** — it does not throw.
 - Emulators do not enforce the gate. Only a real device proves this works.
 - Auto Backup is already disabled by `plugins/withAndroidSecurity.js`, so restore-corruption is handled.
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/auth/protectedStorage.ts`
 - Modify: `apps/mobile/src/redesign-v2/auth/biometricStore.ts` (from foundation Task 13)
 - Test: `apps/mobile/src/redesign-v2/auth/protectedStorage.contract.test.mjs`
 
 **Interfaces:**
+
 - Produces:
 
 ```ts
@@ -738,6 +881,9 @@ export type ProtectedStorage = {
 
 export function createProtectedStorage(secureStore?: unknown): ProtectedStorage;
 export const PROTECTED_OPTIONS: { requireAuthentication: true; keychainService: string };
+export function protectedOptions(secureStore: SecureStoreModule): typeof PROTECTED_OPTIONS & {
+  keychainAccessible?: unknown;
+};
 ```
 
 - [ ] **Step 1: Write failing test**
@@ -758,10 +904,18 @@ function spy() {
   return {
     calls,
     module: {
-      getItemAsync: async (key, options) => { calls.push(['get', key, options]); return null; },
-      setItemAsync: async (key, value, options) => { calls.push(['set', key, options]); },
-      deleteItemAsync: async (key, options) => { calls.push(['delete', key, options]); },
+      getItemAsync: async (key, options) => {
+        calls.push(['get', key, options]);
+        return null;
+      },
+      setItemAsync: async (key, value, options) => {
+        calls.push(['set', key, options]);
+      },
+      deleteItemAsync: async (key, options) => {
+        calls.push(['delete', key, options]);
+      },
       canUseBiometricAuthentication: () => true,
+      WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'whenUnlockedThisDeviceOnly',
     },
   };
 }
@@ -775,6 +929,20 @@ test('every operation forwards requireAuthentication to expo-secure-store', asyn
   assert.equal(calls.length, 3);
   for (const [kind, , options] of calls) {
     assert.equal(options?.requireAuthentication, true, kind);
+  }
+});
+
+test('every operation also pins the key to this device, so a backup cannot carry it', async () => {
+  // mobileSessionRuntime.ts:388 sets AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY on the
+  // unprotected store for exactly this reason. Omitting it here would be a silent
+  // weakening of the store that is supposed to be the stronger of the two.
+  const { calls, module } = spy();
+  const storage = createProtectedStorage(module);
+  await storage.setItemAsync('k', 'v');
+  await storage.getItemAsync('k');
+  await storage.deleteItemAsync('k');
+  for (const [kind, , options] of calls) {
+    assert.equal(options?.keychainAccessible, module.WHEN_UNLOCKED_THIS_DEVICE_ONLY, kind);
   }
 });
 
@@ -819,6 +987,20 @@ export const PROTECTED_OPTIONS = {
   keychainService: 'veyviz.mobile.v2.biometric',
 };
 
+// The existing unprotected store sets keychainAccessible to
+// AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY (mobileSessionRuntime.ts:388) specifically so a
+// session cannot migrate to another device through a backup. Dropping it here would
+// silently weaken the store that is meant to be the stronger of the two. The protected
+// copy is only ever read behind an interactive prompt, so WHEN_UNLOCKED is the correct,
+// stricter choice. The constant is read off the injected module because the
+// contract-test sandbox cannot import expo-secure-store.
+export function protectedOptions(secureStore: SecureStoreModule) {
+  const accessible = secureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY;
+  return accessible === undefined
+    ? PROTECTED_OPTIONS
+    : { ...PROTECTED_OPTIONS, keychainAccessible: accessible };
+}
+
 export type ProtectedStorage = {
   getItemAsync(key: string): Promise<string | null>;
   setItemAsync(key: string, value: string): Promise<void>;
@@ -831,17 +1013,19 @@ type SecureStoreModule = {
   setItemAsync(key: string, value: string, options?: unknown): Promise<void>;
   deleteItemAsync(key: string, options?: unknown): Promise<void>;
   canUseBiometricAuthentication?: () => boolean;
+  WHEN_UNLOCKED_THIS_DEVICE_ONLY?: unknown;
 };
 
 declare const require: (specifier: string) => SecureStoreModule;
 
 export function createProtectedStorage(injected?: unknown): ProtectedStorage {
   const secureStore = (injected as SecureStoreModule | undefined) ?? require('expo-secure-store');
+  const options = protectedOptions(secureStore);
 
   return {
-    getItemAsync: (key) => secureStore.getItemAsync(key, PROTECTED_OPTIONS),
-    setItemAsync: (key, value) => secureStore.setItemAsync(key, value, PROTECTED_OPTIONS),
-    deleteItemAsync: (key) => secureStore.deleteItemAsync(key, PROTECTED_OPTIONS),
+    getItemAsync: (key) => secureStore.getItemAsync(key, options),
+    setItemAsync: (key, value) => secureStore.setItemAsync(key, value, options),
+    deleteItemAsync: (key) => secureStore.deleteItemAsync(key, options),
     // Reports whether an enrolled method is strong enough for keystore protection.
     // An older SecureStore without the probe reports false rather than assuming.
     canUseBiometrics: async () =>
@@ -855,7 +1039,6 @@ export function createProtectedStorage(injected?: unknown): ProtectedStorage {
 - [ ] **Step 4: Correct `BiometricSessionStore` for the real invalidation behaviour**
 
   Three corrections to foundation Task 13:
-
   1. Construct it with `createProtectedStorage()`, **not** `createExpoSecureSessionStorage()`.
   2. Drop the `PROTECTED` argument from its own calls — the adapter now owns the options.
   3. **An invalidated key resolves to `null`, it does not throw.** The original `read()` inferred
@@ -883,8 +1066,8 @@ export function createProtectedStorage(injected?: unknown): ProtectedStorage {
   }
 ```
 
-  Update Task 13's tests accordingly: the "unreadable" case must be driven by `null` with the flag
-  set, not only by a throw.
+Update Task 13's tests accordingly: the "unreadable" case must be driven by `null` with the flag
+set, not only by a throw.
 
 - [ ] **Step 5: Make the gate guard the session the app actually resumes**
 
@@ -900,7 +1083,6 @@ export function createProtectedStorage(injected?: unknown): ProtectedStorage {
   while the UI promises keystore protection.
 
   Three changes:
-
   1. **Launch does not prompt.** Call only `isEnabled()` and `canUseBiometrics()` during
      `bootstrapForLaunch` — neither touches the protected key, so no keystore prompt fires during
      Splash. `resolveLaunchDestination` takes `biometricEnabled` and `biometricUsable`; drop
@@ -943,21 +1125,21 @@ const unlock = useCallback(async () => {
 }, [runtime]);
 ```
 
-  3. **Do not leave a resumable duplicate.** While biometric unlock is enabled, the unprotected
-     `veyviz.mobile.session.v1` entry must not hold a resumable session — otherwise the gate is
-     bypassable by anything that can read SecureStore without authentication. On `enable()`, write the
-     protected copy and then call `sessions.clearLocalState()`; on unlock, restore it from the
-     protected read as above. State this explicitly in `BiometricSessionStore.enable`.
+3. **Do not leave a resumable duplicate.** While biometric unlock is enabled, the unprotected
+   `veyviz.mobile.session.v1` entry must not hold a resumable session — otherwise the gate is
+   bypassable by anything that can read SecureStore without authentication. On `enable()`, write the
+   protected copy and then call `sessions.clearLocalState()`; on unlock, restore it from the
+   protected read as above. State this explicitly in `BiometricSessionStore.enable`.
 
-  **Prove the wiring, not the adapter.** Foundation Task 13's assertion
-  `write[2].requireAuthentication === true` breaks once the store stops passing options itself
-  (Step 4), and R4's replacement asserts against a hand-written spy — the fake-based proof the ground
-  truth names as the archetype defect. Replace both with a test that constructs
-  `BiometricSessionStore` the way production does and asserts the options object reaching the
-  `expo-secure-store` module boundary **is** `PROTECTED_OPTIONS` by identity, so a second literal
-  cannot satisfy it. Add one asserting `unlock()` does not reach `Tabs` when `read()` returns
-  `unreadable`. Without these, the wiring can regress to the unprotected factory with every test green
-  — which is exactly how this defect survived two reviews.
+**Prove the wiring, not the adapter.** Foundation Task 13's assertion
+`write[2].requireAuthentication === true` breaks once the store stops passing options itself
+(Step 4), and R4's replacement asserts against a hand-written spy — the fake-based proof the ground
+truth names as the archetype defect. Replace both with a test that constructs
+`BiometricSessionStore` the way production does and asserts the options object reaching the
+`expo-secure-store` module boundary carries both `requireAuthentication: true` and the
+`keychainAccessible` value returned by `protectedOptions()`, so a bare literal cannot satisfy it. Add one asserting `unlock()` does not reach `Tabs` when `read()` returns
+`unreadable`. Without these, the wiring can regress to the unprotected factory with every test green
+— which is exactly how this defect survived two reviews.
 
 - [ ] **Step 6: Run tests and verify they pass**
 
@@ -980,17 +1162,19 @@ git commit -m "feat(mobile): gate the v2 resume session on the device keystore f
 while presenting itself as complete.
 
 **Files:**
+
 - Modify: `apps/mobile/src/redesign-v2/state/useResource.ts`
 - Create: `apps/mobile/src/redesign-v2/state/useConnectivity.ts`
 - Modify: `apps/mobile/package.json` (add `@react-native-community/netinfo` via `npx expo install`)
 - Test: `apps/mobile/tests/render/v2/use-resource.render.test.tsx`
 
 **Interfaces:**
+
 - Produces:
 
 ```ts
-export const PAGE_LIMIT = 50;          // matches DEFAULT_PAGE_LIMIT in veyvizPorts.ts
-export const NOTIFICATION_LIMIT = 25;  // matches boundedInteger(limit, 25, 1, 50)
+export const PAGE_LIMIT = 50; // matches DEFAULT_PAGE_LIMIT in veyvizPorts.ts
+export const NOTIFICATION_LIMIT = 25; // matches boundedInteger(limit, 25, 1, 50)
 
 export type LoaderResult<T> =
   | { ok: true; data: T; truncation?: { shown: number; capped: boolean }; stale?: boolean }
@@ -1004,13 +1188,12 @@ export function useResource<T>(
 // in useCallback with the correct dependencies, and a caller-supplied array
 // gave the effect variable arity, which React rejects.
 
-export function useConnectivity(): boolean;   // true when offline
+export function useConnectivity(): boolean; // true when offline
 ```
 
 - [ ] **Step 1: Correct the hook**
 
   Four changes:
-
   1. **Accept truncation and staleness from the loader.** Pass both into `resolveResourceState`, so a
      capped list says so.
   2. **Read connectivity from `useConnectivity()`** inside the hook and pass it as `isOffline`. No
@@ -1036,9 +1219,9 @@ return {
 };
 ```
 
-  using `NOTIFICATION_LIMIT` for notifications. This makes `ResourceBoundary`'s existing
-  "Showing N · more not loaded" line reachable — the spec's capped-list rule currently has no
-  implementation.
+using `NOTIFICATION_LIMIT` for notifications. This makes `ResourceBoundary`'s existing
+"Showing N · more not loaded" line reachable — the spec's capped-list rule currently has no
+implementation.
 
 - [ ] **Step 3: Debounce search**
 
@@ -1075,18 +1258,20 @@ them modifies — and all five rewrite `AppTabs.tsx`. This is the collision that
 execution impossible.
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/state/ServicesContext.tsx`
 - Modify: `apps/mobile/src/redesign-v2/navigation/AppTabs.tsx`
 - Modify: `apps/mobile/src/redesign-v2/RedesignV2App.tsx`
 - Test: `apps/mobile/tests/render/v2/services.render.test.tsx`
 
 **Interfaces:**
+
 - Produces:
 
 ```ts
 export type Services = {
   api: VeyvizApiPorts;
-  session: AuthSession;              // non-null; the provider only mounts when authenticated
+  session: AuthSession; // non-null; the provider only mounts when authenticated
   sessions: NativeMobileSessionRuntime;
   evidenceRuntime: ExpoAlertEvidenceRuntime;
   playbackRuntime: ExpoRecordingPlaybackRuntime;
@@ -1094,12 +1279,12 @@ export type Services = {
   triageRuntime: NativeMobileLnprTriageRuntime;
   acknowledgement: NativeMobileAlertAcknowledgementRuntime;
   biometric: BiometricSessionStore;
-  access: ResolvedAccess;            // granted capabilities + canAcknowledge + canTriage
+  access: ResolvedAccess; // granted capabilities + canAcknowledge + canTriage
   names: NameMaps;
   sites: Array<{ id: string; name: string }>;
   workspaces: Array<{ tenantId: string; displayLabel: string }>;
   activeWorkspaceId: string | null;
-  accountLabel: string;              // the email captured at sign-in — never principalId
+  accountLabel: string; // the email captured at sign-in — never principalId
   onOpenAccount: () => void;
   onSelectWorkspace: (workspace: { tenantId: string; displayLabel: string }) => void;
   onRequestReauth: () => Promise<boolean>;
@@ -1123,7 +1308,7 @@ export function useServices(): Services;
 - [ ] **Step 2: Give each tab an entry file its plan alone owns**
 
   A registry alone does not remove the collision. If the screen map lives in `RedesignV2App.tsx`,
-  five agents converge on *that* file instead of on `AppTabs.tsx` — the same defect wearing a
+  five agents converge on _that_ file instead of on `AppTabs.tsx` — the same defect wearing a
   different name. Each feature plan needs a file **it alone writes**.
 
   Create `navigation/tabs/TabPlaceholder.tsx` plus five entry files, all as placeholders:
@@ -1140,12 +1325,12 @@ export default function AlertsTab() {
 }
 ```
 
-  and identically for `HomeTab.tsx`, `LiveTab.tsx`, `InsightsTab.tsx`, `MoreTab.tsx`.
+and identically for `HomeTab.tsx`, `LiveTab.tsx`, `InsightsTab.tsx`, `MoreTab.tsx`.
 
-  `TabPlaceholder` must say plainly that the section is not built yet. It must never imitate an empty
-  data state, or an unbuilt tab is indistinguishable from a tenant that genuinely has no data.
+`TabPlaceholder` must say plainly that the section is not built yet. It must never imitate an empty
+data state, or an unbuilt tab is indistinguishable from a tenant that genuinely has no data.
 
-  `AppTabs.tsx` imports all five statically and is then **never edited again**:
+`AppTabs.tsx` imports all five statically and is then **never edited again**:
 
 ```tsx
 // apps/mobile/src/redesign-v2/navigation/AppTabs.tsx
@@ -1158,7 +1343,11 @@ import MoreTab from './tabs/MoreTab';
 const Tab = createBottomTabNavigator<TabParamList>();
 
 const TAB_SCREENS: Record<keyof TabParamList, React.ComponentType> = {
-  Home: HomeTab, Live: LiveTab, Alerts: AlertsTab, Insights: InsightsTab, More: MoreTab,
+  Home: HomeTab,
+  Live: LiveTab,
+  Alerts: AlertsTab,
+  Insights: InsightsTab,
+  More: MoreTab,
 };
 
 export function AppTabs() {
@@ -1173,9 +1362,9 @@ export function AppTabs() {
 }
 ```
 
-  A feature plan's final task replaces the body of its own `<Tab>Tab.tsx` — one file, one writer.
-  `AppTabs.tsx` and `RedesignV2App.tsx` are written once, here, and are off-limits to Batch 2
-  thereafter. This is what actually makes the five plans parallel-safe.
+A feature plan's final task replaces the body of its own `<Tab>Tab.tsx` — one file, one writer.
+`AppTabs.tsx` and `RedesignV2App.tsx` are written once, here, and are off-limits to Batch 2
+thereafter. This is what actually makes the five plans parallel-safe.
 
 - [ ] **Step 2c: Mount the account switcher once, at the root**
 
@@ -1212,6 +1401,7 @@ git commit -m "feat(mobile): add the v2 services seam and a collision-free tab r
 ## Task R7: Chrome — title, back, and cross-tab navigation
 
 **Files:**
+
 - Modify: `apps/mobile/src/redesign-v2/navigation/routes.ts`, `linking.ts`
 - Test: `apps/mobile/tests/render/v2/shell.render.test.tsx`
 
