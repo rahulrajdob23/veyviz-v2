@@ -6,6 +6,7 @@ Generated from AGENTS.human.md. Do not edit directly.
 
 - `AGENTS.md` is the canonical repo-root rules file that Codex reads automatically.
 - `AGENTS.human.md` is the only human-edited source of truth for stable guidance.
+- `CLAUDE.md` and `GEMINI.md` stay thin wrappers that import `AGENTS.md` and `context/`.
 - Keep changing task state out of `AGENTS.md`.
 
 ## Resume State
@@ -15,39 +16,35 @@ Generated from AGENTS.human.md. Do not edit directly.
   - `context/CURRENT_TASK.md`
   - `context/RUNBOOK.md`
   - `context/DECISIONS.md`
-- Use `context/CURRENT_TASK.md` as the source for the current next step, status, blockers, and links to long logs or artifacts.
+- Use `context/CURRENT_TASK.md` for the current next step, status, blockers, and links to long logs or artifacts.
 - Store long logs in `logs/` or `artifacts/`, then reference them from `context/CURRENT_TASK.md`.
 
 ## Caveman Startup
 
-- Global `AGENTS.md` can add instructions, but it cannot run commands or auto-start Caveman.
-- If you want Caveman in every repo, use global Codex hook/config files under `~/.codex`, not global `AGENTS.md`.
-- If you want Caveman only in this repo, use this repo's `.codex/config.toml` and `.codex/hooks.json`.
-- The plugin is separate from instructions and hooks. The plugin gives you the manual `$caveman` command.
-- Short rule:
-  - `AGENTS.md` = instructions
-  - `.codex/config.toml` + `.codex/hooks.json` = auto-start
-  - plugin = manual `$caveman`
-- Windows caveat: Caveman documents Codex hooks as currently disabled on Windows, so repo/global hook wiring may still require manual `$caveman`.
+Three separate things, often confused:
+
+- `AGENTS.md` = instructions. It cannot run commands or auto-start anything.
+- `.codex/config.toml` + `.codex/hooks.json` = auto-start. Repo-local here; use `~/.codex` for every repo.
+- Plugin = the manual `$caveman` command.
+
+Windows caveat: Codex hooks are documented as disabled on Windows, so repo/global hook wiring may still require manual `$caveman`.
 
 ## File Map
 
-- `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\AGENTS.md`
-  - Canonical repo instructions that Codex reads automatically in this repo.
-- `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\AGENTS.human.md`
-  - Human-edited source used to regenerate `AGENTS.md`.
-- `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\.codex\config.toml`
-  - Repo-level Codex config that enables hooks for this repo.
-- `E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\.codex\hooks.json`
-  - Repo-level Caveman auto-start hook.
-- `C:\Users\rahul\.codex\AGENTS.md`
-  - Global instructions for all Codex sessions.
-- `C:\Users\rahul\.codex\config.toml`
-  - Global Codex config. Use this if you want global hooks/fallback filename behavior.
-- `C:\Users\rahul\.codex\plugins\`
-  - Good place for personal local plugins.
-- `C:\Users\rahul\.agents\plugins\marketplace.json`
-  - Personal plugin marketplace file if you install local plugins manually.
+Repo-relative, so these survive the repo being moved or worked on from a worktree.
+
+- `AGENTS.md` — canonical repo instructions, read automatically by Codex. Generated; do not edit.
+- `AGENTS.human.md` — human-edited source used to regenerate `AGENTS.md`.
+- `CLAUDE.md`, `GEMINI.md` — thin wrappers that import `AGENTS.md` and `context/`.
+- `context/` — changing task state: `PROJECT.md`, `CURRENT_TASK.md`, `RUNBOOK.md`, `DECISIONS.md`.
+- `context/CURRENT_TASK.archive.md` — full deployment history, not auto-loaded; read by line range.
+- `.codex/config.toml`, `.codex/hooks.json` — repo-level Codex config and Caveman auto-start.
+- `.agents/skills/` — repo skills, including `deploy-test`.
+
+Operator-global, outside this repo:
+
+- `~/.codex/AGENTS.md`, `~/.codex/config.toml`, `~/.codex/plugins/` — global Codex instructions, config, plugins.
+- `~/.agents/plugins/marketplace.json` — personal plugin marketplace for manual installs.
 
 ## Repo Defaults
 
@@ -114,6 +111,7 @@ Required environment for live verification:
 
 ## Guardrails
 
+- Human authentication (Keycloak sessions at `app.veyviz.com`) and machine authentication (mTLS certificates at `ingest.veyviz.com`) are separate systems. Never let a machine identity act as a user, or a user credential stand in for a device or service-client certificate.
 - Default to local verification when the user says `test`, `validate`, or `smoke` without explicitly asking for a live deployment.
 - Treat production deployment as high impact. Do not change DNS, traffic, Secret Manager payloads, or production provisioning unless the user explicitly asks.
 - Do not run destructive Docker cleanup, backup restore, or data backfill commands unless the user explicitly asks.
