@@ -23,16 +23,33 @@
 > | Task 13 — `BiometricSessionStore` | `createExpoSecureSessionStorage()` discards `requireAuthentication`, so the fingerprint gate does not exist | R4            |
 > | Task 16 — auth controller         | the Unlock screen is unreachable, and the password fallback signs in with an empty tenant                   | R4 Steps 5–6  |
 >
-> **Task 2 — light theme contrast — CORRECTED IN PLACE.** All five light-theme status colours and
+> **Task 2 — contrast — CORRECTED IN PLACE, TWICE.** All five light-theme status colours and
 > `text3` failed WCAG AA on their own backgrounds. Measured, not estimated — worst was warning at
 > 2.11:1, which is the "Camera unavailable" pill, effectively unreadable outdoors on the target
 > phone. The palette below now carries AA-passing values at the same hues: `healthy #0B7B4C` 4.72:1 ·
 > `warning #916307` 4.69:1 · `danger #CD1F24` 4.64:1 · `intel #6A47F7` 4.63:1 ·
-> `primary #2856FF` 4.69:1 · `text3 #666F80` 4.64:1.
-> **Task 2 Step 1 must add a contrast assertion over every foreground/background pair**, and R8 adds
-> `tools/checkV2Contrast.mjs`, so the spec's "light and dark themes pass contrast checks" gate is
-> enforced rather than asserted. Colour was the one design rule with a working guard (the raw-hex
-> lint); it needed the same mechanism.
+> `primary #2856FF` 4.69:1.
+>
+> **Second correction, found while implementing Task 2 (2026-07-27).** That first pass measured the
+> light theme only, and only against `bg`. Asserting every foreground against every backdrop
+> (`bg`, `surface`, `surface2`) exposed three more failures — one of them not marginal:
+>
+> | Token          | Was       | Worst ratio              | Now       | Worst ratio |
+> | -------------- | --------- | ------------------------ | --------- | ----------- |
+> | `light.text3`  | `#666F80` | 4.46:1 on `surface2`     | `#656E7F` | 4.53:1      |
+> | `dark.text3`   | `#6C7688` | **3.40:1** on `surface2` | `#818B9B` | 4.53:1      |
+> | `dark.primary` | `#5B82FF` | 4.44:1 on `primarySoft`  | `#5D84FF` | 4.53:1      |
+>
+> Hue and saturation are unchanged in all three; only lightness moved, by the smallest step that
+> clears 4.5:1. `dark.text3` is the one a user would have noticed: de-emphasised captions at 11 and
+> 13px, well under AA, on the theme most likely to be used at night.
+>
+> **Task 2 Step 1 must add a contrast assertion over every foreground/background pair** — done, in
+> `tokens.contract.test.mjs`, covering text tones on backdrops, status colours on backdrops, and
+> each status pill against its own soft fill, for both themes. R8 adds `tools/checkV2Contrast.mjs`,
+> so the spec's "light and dark themes pass contrast checks" gate is enforced rather than asserted.
+> Colour was the one design rule with a working guard (the raw-hex lint); it needed the same
+> mechanism.
 >
 > **Every `test`-script edit in this document is void.** Task 1 Step 4 (append
 > `designVersion.contract.test.mjs`) and Task 9 Step 3 (prepend `node tools/checkV2Tokens.mjs &&`)
@@ -362,7 +379,7 @@ export const palette = {
     border: '#E4E8F0',
     text: '#151A23',
     text2: '#5A6472',
-    text3: '#666F80',
+    text3: '#656E7F',
     primary: '#2856FF',
     primarySoft: '#E9EEFF',
     healthy: '#0B7B4C',
@@ -382,8 +399,8 @@ export const palette = {
     border: '#28303B',
     text: '#EEF2F8',
     text2: '#A4AEBE',
-    text3: '#6C7688',
-    primary: '#5B82FF',
+    text3: '#818B9B',
+    primary: '#5D84FF',
     primarySoft: '#182347',
     healthy: '#2BC47E',
     healthySoft: '#10301F',
