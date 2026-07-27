@@ -1,0 +1,46 @@
+import React from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { useTheme } from '../theme';
+
+export function SectionHeader({
+  title,
+  actionLabel,
+  onAction,
+}: {
+  title: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <View style={[styles.row, { paddingVertical: theme.spacing.sm }]}>
+      <Text
+        style={{
+          color: theme.color.text,
+          fontSize: theme.fontSize.section,
+          fontWeight: theme.fontWeight.bold,
+        }}
+      >
+        {title}
+      </Text>
+      {actionLabel && onAction ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={actionLabel}
+          hitSlop={theme.touch.minimum / 2}
+          style={{ minHeight: theme.touch.minimum, justifyContent: 'center' }}
+          onPress={onAction}
+        >
+          <Text style={{ color: theme.color.primary, fontSize: theme.fontSize.label }}>
+            {actionLabel}
+          </Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+});
