@@ -15,11 +15,11 @@ current mobile screens as rejected design references.
 The design brief was written against an assumed repository shape (`apps/mobile-next`,
 `libs/mobile-runtime`) that does not exist. The real shape is:
 
-| Path | Contents |
-| --- | --- |
+| Path                        | Contents                                                                                                                                         |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `apps/mobile/src/services/` | ~35k lines of contract-tested non-UI runtime: API client, PKCE auth, session, WHEP, media handoff, LNPR triage, recording export, metadata cache |
-| `apps/mobile/src/native/` | ~23.3k lines of working React Native UI: 24 screens, WebRTC media surfaces, push coordinator, design primitives, dark-only theme |
-| `apps/mobile/src/stitch/` | Residual screen-id vocabulary consumed by notification-tap routing and screen-state bindings |
+| `apps/mobile/src/native/`   | ~23.3k lines of working React Native UI: 24 screens, WebRTC media surfaces, push coordinator, design primitives, dark-only theme                 |
+| `apps/mobile/src/stitch/`   | Residual screen-id vocabulary consumed by notification-tap routing and screen-state bindings                                                     |
 
 `apps/mobile/src/services/` is the real equivalent of the brief's `@veyviz/mobile-runtime`.
 
@@ -83,7 +83,7 @@ emits an alert with `alertTypeKey: 'watchlist_match'` whose payload carries `wat
 **Vehicle/plate watchlist** is LNPR: `/lpr/visits` carrying `watchlistStatus`, plus
 `lpr/hits/:id/triage`. Fully available on mobile.
 
-The person *registry* is not reachable: `api/watchlist` is a web-only gateway controller with no
+The person _registry_ is not reachable: `api/watchlist` is a web-only gateway controller with no
 `/api/mobile/v1/` counterpart. Exposing it would also place face imagery and biometric identifiers
 on the device.
 
@@ -93,8 +93,16 @@ risk. No profile browser and no face gallery. The registry is recorded below as 
 
 ## 3. Scope boundaries
 
-In scope: `apps/mobile/src/redesign-v2/`, plus a single flag branch in `apps/mobile/App.tsx` and
-dependency additions in `apps/mobile/package.json`.
+In scope: `apps/mobile/src/redesign-v2/`, plus a single flag branch in `apps/mobile/App.tsx`,
+dependency additions in `apps/mobile/package.json`, the flag declaration in
+`apps/mobile/src/env.d.ts`, the guards under `apps/mobile/tools/`, and v2 render suites under
+`apps/mobile/tests/render/v2/`.
+
+Also in scope, and required by revision R8 Steps 3, 5 and 6: `apps/mobile/jest.config.cjs`
+(the `@react-navigation` transform whitelist — without it every suite that mounts a navigator
+dies on `Unexpected token 'export'`), `apps/mobile/jest.setup.ts` (the gesture-handler jest
+setup), `apps/mobile/index.js` (the gesture-handler import) and `apps/mobile/babel.config.js`.
+Nothing else outside `redesign-v2/` may be modified.
 
 Out of scope, not to be modified under any circumstance: `apps/web`, `services/`, `libs/`,
 `deploy/`, `apps/mobile/src/native/`, `apps/mobile/src/services/`, and all backend, Helm, Terraform,
@@ -135,7 +143,13 @@ apps/mobile/
 
 New dependencies, complete list: `@react-navigation/native`, `@react-navigation/native-stack`,
 `@react-navigation/bottom-tabs`, `react-native-screens`, `react-native-gesture-handler`,
-`@gorhom/bottom-sheet`, `expo-local-authentication`.
+`expo-local-authentication`. Installed with `npx expo install`, not `pnpm add`, so the versions
+match Expo SDK 54 (revision R8 Step 1).
+
+`@gorhom/bottom-sheet` was in an earlier draft of this list and is **not** a dependency of this
+work (revision R8 Step 2). No plan imports it; every sheet is a plain React Native `Modal`. It
+would pull in `react-native-reanimated`, which is in neither `package.json` nor `babel.config.js`,
+and current majors expect the New Architecture while `app.json` sets `newArchEnabled: false`.
 
 Live playback reuses the existing `nativeLiveGridPlaybackPool` and WebRTC surfaces unchanged.
 
@@ -175,27 +189,27 @@ Sheets   Scope · Filter · Alert actions · Account switcher
 
 ### Screen backing
 
-| Screen | Route |
-| --- | --- |
-| Splash / secure bootstrap | existing session runtime |
-| Account discovery | `GET auth/config`, `tenants[]` |
-| Password login | `POST auth/login` |
-| Fingerprint enrol / unlock | device-local only, no server surface |
-| Account / workspace switcher | `tenants[]` |
-| Site / scope setup | `GET sites`, `POST preferences/site` |
-| Portfolio Home | `GET dashboard`, `GET sites`, `GET alerts`, `GET cameras` |
-| Site overview | `GET dashboard?siteId` |
-| Attention centre | `GET alerts`, `GET cameras` |
-| Live grid, fullscreen, camera detail | `GET live/cameras`, `POST live/preview-tickets`, `POST live/sessions`, WHEP |
-| Alerts list / detail / evidence / acknowledge | `GET alerts`, `GET alerts/aggregate`, `GET alerts/:id`, `POST alerts/:id/acknowledge`, media routes |
-| Recordings list and player | `GET recordings`, `GET recordings/:id`, media routes |
-| Insights: overview, alerts, cameras, occupancy | `GET analytics?siteId&window` |
-| Watchlist activity (people) | `GET alerts` filtered to `watchlist_match`; person name and score from alert payload |
-| Vehicle activity and visit detail | `POST lpr/visits/search`, `GET lpr/visits/:id`, `POST lpr/plates/history`, `POST lpr/hits/:id/triage` |
-| Notifications | `GET notifications`, `POST notifications/read`, `read-all`, `resolve` |
-| Reports | read-only delivery status via notification `resourceType: 'report-delivery'` |
-| Settings | `GET/POST preferences` |
-| Help and support | static |
+| Screen                                         | Route                                                                                                 |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Splash / secure bootstrap                      | existing session runtime                                                                              |
+| Account discovery                              | `GET auth/config`, `tenants[]`                                                                        |
+| Password login                                 | `POST auth/login`                                                                                     |
+| Fingerprint enrol / unlock                     | device-local only, no server surface                                                                  |
+| Account / workspace switcher                   | `tenants[]`                                                                                           |
+| Site / scope setup                             | `GET sites`, `POST preferences/site`                                                                  |
+| Portfolio Home                                 | `GET dashboard`, `GET sites`, `GET alerts`, `GET cameras`                                             |
+| Site overview                                  | `GET dashboard?siteId`                                                                                |
+| Attention centre                               | `GET alerts`, `GET cameras`                                                                           |
+| Live grid, fullscreen, camera detail           | `GET live/cameras`, `POST live/preview-tickets`, `POST live/sessions`, WHEP                           |
+| Alerts list / detail / evidence / acknowledge  | `GET alerts`, `GET alerts/aggregate`, `GET alerts/:id`, `POST alerts/:id/acknowledge`, media routes   |
+| Recordings list and player                     | `GET recordings`, `GET recordings/:id`, media routes                                                  |
+| Insights: overview, alerts, cameras, occupancy | `GET analytics?siteId&window`                                                                         |
+| Watchlist activity (people)                    | `GET alerts` filtered to `watchlist_match`; person name and score from alert payload                  |
+| Vehicle activity and visit detail              | `POST lpr/visits/search`, `GET lpr/visits/:id`, `POST lpr/plates/history`, `POST lpr/hits/:id/triage` |
+| Notifications                                  | `GET notifications`, `POST notifications/read`, `read-all`, `resolve`                                 |
+| Reports                                        | read-only delivery status via notification `resourceType: 'report-delivery'`                          |
+| Settings                                       | `GET/POST preferences`                                                                                |
+| Help and support                               | static                                                                                                |
 
 ## 7. Data and truthful state
 
@@ -207,7 +221,7 @@ The honesty rules are encoded in the hook rather than left to each screen:
 - unknown renders as `—`, never `0`;
 - a capped list states that it is capped and never presents itself as the total;
 - an offscreen live tile is **paused**, never offline;
-- a `report-delivery` notification reads *submitted* until it reads *delivered*;
+- a `report-delivery` notification reads _submitted_ until it reads _delivered_;
 - a service failure is never rendered as "No data";
 - missing diagnostics is never rendered as degraded;
 - a raw identifier is never rendered as a name.
@@ -259,12 +273,12 @@ All implementation is performed by Codex at model **Sol**, effort **Extra high**
 hard-scoped to `apps/mobile/src/redesign-v2/`, with `apps/web`, `services/`, `libs/`, `deploy/`,
 `apps/mobile/src/native/` and `apps/mobile/src/services/` declared off-limits.
 
-| Batch | Agents | Work |
-| --- | --- | --- |
-| 0 | 1, serial | dependencies, flag branch, app shell, tokens and themes, navigation skeleton, `useResource`, contexts |
-| 1 | 2, parallel | component library · auth and biometric stack |
-| 2 | 5, parallel | Home · Live · Alerts · Insights · More, one directory each |
-| 3 | 1, serial | responsive, TalkBack and font-scale 2.0 pass; screenshots; documentation |
+| Batch | Agents      | Work                                                                                                  |
+| ----- | ----------- | ----------------------------------------------------------------------------------------------------- |
+| 0     | 1, serial   | dependencies, flag branch, app shell, tokens and themes, navigation skeleton, `useResource`, contexts |
+| 1     | 2, parallel | component library · auth and biometric stack                                                          |
+| 2     | 5, parallel | Home · Live · Alerts · Insights · More, one directory each                                            |
+| 3     | 1, serial   | responsive, TalkBack and font-scale 2.0 pass; screenshots; documentation                              |
 
 Batch 0 must land before anything else, since every later batch imports from it. Batch 2 carries the
 parallelism, and the directory split guarantees no two agents open the same file.
