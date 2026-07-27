@@ -13,6 +13,7 @@ declare namespace NodeJS {
     EXPO_PUBLIC_MOBILE_TENANT_ID?: string;
     EXPO_PUBLIC_MOBILE_APP_VERSION?: string;
     EXPO_PUBLIC_MOBILE_OS_VERSION?: string;
+    EXPO_PUBLIC_MOBILE_DESIGN_VERSION?: string;
   }
 }
 
