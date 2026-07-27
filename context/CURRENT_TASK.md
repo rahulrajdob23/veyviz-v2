@@ -1,59 +1,112 @@
 # Current Task
 
-Compressed 2026-07-27. Full history preserved in `context/CURRENT_TASK.archive.md`
-(355 dated entries, 2026-05-17 to 2026-07-19). That archive is **not** auto-loaded.
-Read the relevant slice on demand — see the memory map in `CLAUDE.md`.
+Updated 2026-07-27 evening. Full deployment history in
+`context/CURRENT_TASK.archive.md` (355 entries, not auto-loaded — see the memory map
+in `CLAUDE.md`).
 
-## Active Work
+## Where this stands in one paragraph
 
-- Branch: `codex/mobile-brainstorm-v1`, worktree `worktrees/mobile-brainstorm-v1`.
-- Authoritative mobile checkout for deployment history:
-  `E:\Quadbridge\Veyviz\Veyviz_mobile_app\veyviz-mobile-app-v1` on `codex/mobile-execution-packs-v1`.
-- Focus: Veyviz Mobile V2 redesign. Eight plan documents under
-  `docs/superpowers/plans/2026-07-26-veyviz-mobile-v2-*.md` plus
-  `2026-07-27-veyviz-mobile-v2-watchlist-contract.md`, and the ground-truth spec
-  `docs/superpowers/specs/2026-07-26-veyviz-mobile-v2-payload-ground-truth.md`.
-- New unmerged UI surface: `apps/mobile/src/redesign-v2/` (untracked).
-- Recent commits fixed camera-health/capability/keystore tasks, exposed alert type
-  and watchlist person name through mobile-experience, and used the registry camera
-  name that already reaches mobile.
+Veyviz Mobile V2 runs on the Galaxy F22 and signs in against live `app.veyviz.com`.
+Home, Alerts and More work with real KGF Studio data; Live and Insights show honest
+placeholders. **The build does not match the design.** The bottom navigation is wrong
+at the structural level and five other departures are catalogued. Function is real,
+fidelity is not.
 
-## Production State (as of 2026-07-19)
+## Read these first
 
-- Live target: GKE project `veyviz-product`, cluster
-  `veyviz-product-gke-asia-south1`, namespace and Helm release `veyviz-product`.
-- App: `https://app.veyviz.com`. Ingest: `https://ingest.veyviz.com`.
-- Helm revision `95` deployed. Only the signed MQTT Bridge digest changed at 95;
-  hooks disabled, deployment 1/1 ready.
-- HD_AI toggle works end to end through the normal Web/API path. Policy version 13
-  set HD_AI false, version 14 restored true, both published to MQTT with zero retries.
-- Runtime gates green: edge/security 4/4; Pukalakkatt signed-out/admin/viewer
-  production matrix passed.
+1. `docs/design/mobile-v2/CONFORMANCE-GAPS.md` — verified list of every departure from
+   the design, with prototype line numbers and a fix order. **Start here.**
+2. `docs/design/mobile-v2/` — the complete design package: `Veyviz Mobile v2.dc.html`,
+   `support.js`, five design docs, and **ten screenshots**.
+3. `docs/design/mobile-v2/docs/mobile-design-v2/DESIGN_SYSTEM.md` — tokens, type scale,
+   language rules. 73 lines, read it whole.
 
-## Open Blockers
+**Build screens from the prototype markup and the screenshots.** Not from
+`docs/superpowers/specs/2026-07-27-veyviz-mobile-v2-design-copy.md`, which is only the
+strings. Building from that copy list is exactly how a whole tab bar went wrong while
+every test stayed green — see the gap document's opening note.
 
-- **External alert payload identity.** `pukalakkatt-ai-runtime-prod-v2` sends site
-  `pukalakkatt-edappally`; it must send `pukalakkatt-builders-edappally` or omit the
-  optional site metadata, then retry the same alert ID and object key. mTLS, IAM, and
-  the upload URL all succeed — only final ingest is rejected. This is the vendor's fix,
-  not ours.
-- **Terraform deliberately unapplied.** The reviewed plan is 0 add, 0 change,
-  7 destroy — all operator-managed secret versions. Do not apply it.
-- **Pukalakkatt device proof.** Galaxy F22 is authenticated to KGF only. Dashboard
-  renders Corridor and Dubbing Suite; Live renders Main Entrance and Dubbing Suite.
-  Corridor signals but receives zero frames. Testing Pukalakkatt needs an interactive
-  sign-in on the device — never inject credentials through ADB.
-- **Mobile store release: NO_GO.** No production signing identity, no EAS project,
-  no iOS proof. Push stays safe-default no-send until real FCM/APNs credentials are
-  approved. Never fabricate provider delivery.
+## The blocking defect
 
-## Standing Rules Learned The Hard Way
+The design's bottom navigation is **Home, Live, Alerts, Plates, More**
+(`Veyviz Mobile v2.dc.html` line 1315). There is no Insights tab; Insights is a
+top-bar button with a bar-chart icon that opens an overlay. The build ships an
+Insights tab and no Plates tab, and that assumption is wired through
+`navigation/AppTabs.tsx`, `navigation/tabs/InsightsTab.tsx`, `navigation/linking.ts`,
+`state/capability.ts`, and all nine plan documents. Fix this before anything cosmetic.
 
-- Helm upgrades must re-supply the exported live values first. Omitting them
-  re-renders stale defaults (this broke the forensics migration hook twice).
-- Production changes go through Cloud Build, Terraform, and Helm only. No
-  `kubectl patch`, no direct DB edit, no Secret Manager payload mutation, no local
-  Docker push.
-- Never claim a live proof that was not run. Say what was skipped and why.
-- Vendor/provider delivery evidence must come from provider logs, not from our
-  mock canaries.
+Second: Alerts renders `cam-03` and `crowd_threshold_exceeded` to the user. Both are
+forbidden by the design system's own language rule, and both are visible right now.
+Home resolves camera names correctly, so Alerts uses a different path.
+
+## What works, proven on the device
+
+Sign-in end to end against live GCP: discovery ("1 tenant found for this login" ->
+kgf-studio), password, fingerprint enrolment, fingerprint unlock with cancel falling
+back to password, and a wrong password saying "That password did not match."
+Home shows the real portfolio with human location chains and "Last seen — unknown"
+rather than a fabricated zero. Alerts shows real rows with "— critical now" and
+"Showing 50 · more not loaded". More shows the real account. Hardware Back returns to
+Home without leaving the app.
+
+**Not verified, do not claim:** font scale 2.0 (Samsung ignores
+`settings put system font_scale`; set it in Settings > Display), TalkBack, and live
+video (needs a camera actually streaming).
+
+## Gates
+
+`pnpm run typecheck` 0 errors. `pnpm test` 527/527. `pnpm run test:render` all green at
+last full run. `node tools/checkV2Tokens.mjs` and `checkV2Contrast.mjs` pass.
+
+## Uncommitted, on disk, typechecking
+
+Three Live screens (grid, fullscreen, camera detail) plus `CameraPreviewCard`,
+`useCameraDetail`, `cameraDetailProjection`; `WorkspaceSwitcherSheet` (A6);
+`BusinessOverviewScreen` (B2); and `insights/` including LNPR. They need navigators
+and tab wiring — but wire them to the **corrected** tab structure, not the current one.
+
+## How to run it
+
+```bash
+# tests
+cd apps/mobile && pnpm run typecheck && pnpm test && pnpm run test:render
+
+# build for the device - E:/vz is a short-path workspace; the repo path plus pnpm's
+# virtual store produces CMake paths of ~390 chars against a Windows limit of 260
+bash ~/.claude/jobs/<job>/tmp/sync-to-build.sh    # syncs source AND npm-installs if deps changed
+cd E:/vz/android && ./gradlew assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+
+# Metro MUST carry both env vars, and port 8081 must be free first -
+# a stale bundler is why the phone showed v1 with no network twice this session
+cd E:/vz && EXPO_PUBLIC_MOBILE_DESIGN_VERSION=v2 EXPO_PUBLIC_API_BASE_URL=https://app.veyviz.com \
+  npx expo start --dev-client --port 8081
+```
+
+## Working rules learned the hard way
+
+- **Do not hand a whole tab to a Workflow agent.** One run returned nothing after
+  3.2M tokens; agents die on `Prompt is too long`. Scope an agent to one screen, tell
+  it to grep rather than read large files, and do not make it run full `typecheck` in
+  a loop — that loop is what fills its context.
+- `TaskList` does not show running workflows. Check
+  `.../subagents/workflows/wf_*/journal.jsonl` for `started` vs `result` counts.
+- `npx expo install` breaks in this pnpm workspace. Use pnpm at the version in
+  `node_modules/expo/bundledNativeModules.json`, and always pass
+  `--virtual-store-dir E:/tmp/veyviz-mobile-brainstorm-pnpm-vstore` — there is no
+  `.npmrc` recording it, so a plain install relocates the store into the worktree and
+  reintroduces the Windows path-length failure.
+- An `eslint-disable` naming a rule this repo does not configure fails the lint gate.
+- Never claim a device result from a screenshot. Read the screen text back with
+  `uiautomator dump`; a screenshot can look right while the strings are wrong.
+
+## Standing constraints
+
+- Production changes go through Cloud Build, Terraform and Helm only.
+- **Mobile store release: NO_GO.** No signing identity, no EAS project, no iOS proof.
+  Push stays safe-default no-send until real FCM/APNs credentials are approved.
+- Credentials were used on-device this session under explicit operator authorisation,
+  overriding the standing no-ADB-credentials rule. **`kgf-studio-admin@veyviz.com`
+  should be rotated.**
+- `claude_design` MCP is configured and connects, but its tools only load at session
+  start. A fresh session gets them.
