@@ -1,30 +1,143 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, useColorScheme, View, type ViewProps } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { NativeLiveGridPlaybackPool } from '../native/media/nativeLiveGridPlaybackPool';
+import { NativeMobileAlertAcknowledgementRuntime } from '../services/mobileAlertAcknowledgementRuntime';
+import { createExpoAlertEvidenceRuntimeFromEnv } from '../services/mobileAlertEvidenceRuntime';
+import { NativeMobileLnprTriageRuntime } from '../services/mobileLnprTriageRuntime';
+import { createExpoRecordingPlaybackRuntimeFromEnv } from '../services/mobileRecordingPlaybackRuntime';
+import type { AuthSession } from '../services/veyvizPorts';
+import {
+  useAuthController,
+  type AuthController,
+  type AuthControllerDependencies,
+} from './auth/useAuthController';
 import { ErrorState, LoadingSkeleton } from './design-system/components';
 import { ThemeProvider, useTheme, type ThemeScheme } from './design-system/theme';
 import { RootNavigator } from './navigation/RootNavigator';
 import { resolveAccess } from './state/accessResolution';
 import { CapabilityProvider } from './state/CapabilityContext';
+import { ServicesProvider, type ServiceNameMaps, type Services } from './state/ServicesContext';
 import { ScopeProvider } from './state/ScopeContext';
 
-// This package version's exported prop type loses PropsWithChildren under this
-// React Native type graph. Runtime behavior remains the standard root view.
 const GestureRootView = GestureHandlerRootView as React.ComponentType<
   React.PropsWithChildren<ViewProps>
 >;
 
 export type RedesignV2AppProps = {
-  access?: unknown;
+  auth?: AuthControllerDependencies;
   scheme?: ThemeScheme;
 };
 
-function ResolvedApp({ access }: Pick<RedesignV2AppProps, 'access'>) {
-  const theme = useTheme();
-  const resolvedAccess = access === undefined ? undefined : resolveAccess(access);
+type NamedRow = { id: string; name?: string };
+type ServiceRows = {
+  sites: NamedRow[];
+  cameras: NamedRow[];
+  zones: NamedRow[];
+};
+type ServiceLoad =
+  | { status: 'loading' }
+  | { status: 'denied' }
+  | { status: 'error' }
+  | { status: 'ready'; access: ReturnType<typeof resolveAccess>; rows: ServiceRows };
 
-  if (!resolvedAccess) {
+function nameMap(rows: NamedRow[]): ReadonlyMap<string, string> {
+  return new Map(
+    rows
+      .map((row) => [row.id.trim(), row.name?.trim()] as const)
+      .filter((row): row is readonly [string, string] => Boolean(row[0] && row[1])),
+  );
+}
+
+function buildServiceNames(rows: ServiceRows): ServiceNameMaps {
+  return {
+    camera: nameMap(rows.cameras),
+    site: nameMap(rows.sites),
+    zone: nameMap(rows.zones),
+  };
+}
+
+function statusOf(error: unknown): number | undefined {
+  if (!error || typeof error !== 'object') return undefined;
+  const status = (error as { status?: unknown }).status;
+  return typeof status === 'number' ? status : undefined;
+}
+
+function AuthenticatedApp({
+  controller,
+  session,
+}: {
+  controller: AuthController;
+  session: AuthSession;
+}) {
+  const theme = useTheme();
+  const [revision, setRevision] = useState(0);
+  const [loaded, setLoaded] = useState<ServiceLoad>({ status: 'loading' });
+  const runtimes = useMemo(
+    () => ({
+      evidenceRuntime: createExpoAlertEvidenceRuntimeFromEnv(),
+      playbackRuntime: createExpoRecordingPlaybackRuntimeFromEnv(() => undefined),
+      livePool: new NativeLiveGridPlaybackPool({
+        api: controller.api,
+        sessions: controller.sessions,
+        maxSessions: 6,
+      }),
+      triageRuntime: new NativeMobileLnprTriageRuntime({
+        api: controller.api,
+        secureStorage: controller.secureStorage,
+      }),
+      acknowledgement: new NativeMobileAlertAcknowledgementRuntime({
+        api: controller.api,
+        secureStorage: controller.secureStorage,
+      }),
+    }),
+    [controller.api, controller.secureStorage, controller.sessions],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoaded({ status: 'loading' });
+    void (async () => {
+      const [access, sites, cameras, zones] = await Promise.all([
+        controller.api.me(session),
+        controller.api.listSites(session),
+        controller.api.getCameras(session),
+        controller.api.listZones(session),
+      ]);
+      if (cancelled) return;
+      const results = [access, sites, cameras, zones];
+      if (results.some((result) => !result.ok && statusOf(result.error) === 401)) {
+        await controller.requestReauth();
+        return;
+      }
+      if (!access.ok) {
+        setLoaded({ status: statusOf(access.error) === 403 ? 'denied' : 'error' });
+        return;
+      }
+      const resolved = resolveAccess(access.data);
+      if (resolved.granted.length === 0) {
+        setLoaded({ status: 'denied' });
+        return;
+      }
+      setLoaded({
+        status: 'ready',
+        access: resolved,
+        rows: {
+          sites: sites.ok ? sites.data : [],
+          cameras: cameras.ok ? cameras.data : [],
+          zones: zones.ok ? zones.data : [],
+        },
+      });
+    })().catch(() => {
+      if (!cancelled) setLoaded({ status: 'error' });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [controller, revision, session]);
+
+  if (loaded.status === 'loading') {
     return (
       <View style={[styles.app, { backgroundColor: theme.color.bg }]}>
         <LoadingSkeleton lines={4} />
@@ -32,34 +145,93 @@ function ResolvedApp({ access }: Pick<RedesignV2AppProps, 'access'>) {
     );
   }
 
-  if (resolvedAccess.granted.length === 0) {
+  if (loaded.status === 'denied') {
     return (
       <View style={[styles.app, { backgroundColor: theme.color.bg }]}>
         <ErrorState
-          title="No mobile access"
-          body="This account has no mobile capabilities. Ask an administrator to review its permissions."
+          title={'No mobile access'}
+          body={
+            'This account has no mobile capabilities. Ask an administrator to review its permissions.'
+          }
         />
       </View>
     );
   }
 
+  if (loaded.status === 'error') {
+    return (
+      <View style={[styles.app, { backgroundColor: theme.color.bg }]}>
+        <ErrorState
+          title={'Unable to load your account'}
+          body={'Check your connection and try again.'}
+          onRetry={() => setRevision((value) => value + 1)}
+        />
+      </View>
+    );
+  }
+
+  const sites = loaded.rows.sites
+    .map((site) => ({ id: site.id.trim(), name: site.name?.trim() ?? '' }))
+    .filter((site) => site.id && site.name);
+  const services: Services = {
+    api: controller.api,
+    session,
+    sessions: controller.sessions,
+    evidenceRuntime: runtimes.evidenceRuntime,
+    playbackRuntime: runtimes.playbackRuntime,
+    livePool: runtimes.livePool,
+    triageRuntime: runtimes.triageRuntime,
+    acknowledgement: runtimes.acknowledgement,
+    biometric: controller.biometric,
+    access: loaded.access,
+    names: buildServiceNames(loaded.rows),
+    sites,
+    workspaces: controller.workspaces,
+    activeWorkspaceId: session.tenantId?.trim() || null,
+    accountLabel: controller.account?.email ?? '',
+    onOpenAccount: () => void controller.switchAccount(),
+    onSelectWorkspace: (workspace) => {
+      const email = controller.account?.email;
+      if (!email) return;
+      void controller.requestReauth().then(() =>
+        controller.selectAccount({
+          tenantId: workspace.tenantId,
+          tenantLabel: workspace.displayLabel,
+          email,
+        }),
+      );
+    },
+    onRequestReauth: controller.requestReauth,
+    onSignOut: () => void controller.signOut(),
+  };
+
   return (
-    <CapabilityProvider granted={resolvedAccess.granted}>
-      <ScopeProvider>
-        <RootNavigator />
-      </ScopeProvider>
-    </CapabilityProvider>
+    <ServicesProvider value={services}>
+      <CapabilityProvider granted={services.access.granted}>
+        <ScopeProvider>
+          <RootNavigator controller={controller} />
+        </ScopeProvider>
+      </CapabilityProvider>
+    </ServicesProvider>
   );
 }
 
-export function RedesignV2App({ access, scheme }: RedesignV2AppProps = {}) {
+function ResolvedApp({ controller }: { controller: AuthController }) {
+  if (controller.destination?.route === 'Tabs' && controller.session) {
+    return <AuthenticatedApp controller={controller} session={controller.session} />;
+  }
+  return <RootNavigator controller={controller} />;
+}
+
+export function RedesignV2App({ auth, scheme }: RedesignV2AppProps = {}) {
   const systemScheme = useColorScheme();
   const activeScheme = scheme ?? (systemScheme === 'light' ? 'light' : 'dark');
+  const controller = useAuthController(auth);
 
   return (
     <GestureRootView style={styles.app}>
       <ThemeProvider scheme={activeScheme}>
-        <ResolvedApp access={access} />
+        <ResolvedApp controller={controller} />
       </ThemeProvider>
     </GestureRootView>
   );

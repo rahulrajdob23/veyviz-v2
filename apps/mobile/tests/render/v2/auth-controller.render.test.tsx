@@ -1,0 +1,215 @@
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import React from 'react';
+import { Text } from 'react-native';
+import * as LocalAuthentication from 'expo-local-authentication';
+
+import { ACCOUNT_CONTEXT_KEY } from '../../../src/redesign-v2/auth/authAccount';
+import {
+  BIOMETRIC_ENABLED_KEY,
+  BIOMETRIC_SESSION_KEY,
+} from '../../../src/redesign-v2/auth/biometricStore';
+import {
+  useAuthController,
+  type AuthController,
+  type AuthControllerDependencies,
+} from '../../../src/redesign-v2/auth/useAuthController';
+import { RedesignV2App } from '../../../src/redesign-v2/RedesignV2App';
+import { GRACE_PERIOD_MS, NOW, createEnvironment } from './authControllerHarness';
+
+jest.mock('expo-local-authentication', () => ({
+  __esModule: true,
+  hasHardwareAsync: jest.fn(),
+  isEnrolledAsync: jest.fn(),
+  authenticateAsync: jest.fn(),
+}));
+
+const mockHasHardware = jest.mocked(LocalAuthentication.hasHardwareAsync);
+const mockIsEnrolled = jest.mocked(LocalAuthentication.isEnrolledAsync);
+const mockAuthenticate = jest.mocked(LocalAuthentication.authenticateAsync);
+
+function ControllerProbe({
+  dependencies,
+  onController,
+}: {
+  dependencies: AuthControllerDependencies;
+  onController: (controller: AuthController) => void;
+}) {
+  const controller = useAuthController(dependencies);
+  onController(controller);
+  return <Text>{controller.destination?.route ?? 'Splash'}</Text>;
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockHasHardware.mockResolvedValue(true);
+  mockIsEnrolled.mockResolvedValue(true);
+});
+
+describe('v2 auth controller bootstrap and unlock', () => {
+  it('a cold start with no stored session lands on account discovery', async () => {
+    const environment = await createEnvironment({ selectedAccount: false });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    expect(await view.findByText('Sign in to Veyviz')).toBeTruthy();
+    expect(view.queryByText('Home is not built yet')).toBeNull();
+  });
+
+  it('a failed biometric capability probe fails closed to discovery', async () => {
+    const environment = await createEnvironment({ selectedAccount: false });
+    mockHasHardware.mockRejectedValueOnce(new Error('capability unavailable'));
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    expect(await view.findByText('Sign in to Veyviz')).toBeTruthy();
+    expect(view.queryByText('Home is not built yet')).toBeNull();
+  });
+
+  it('a stored session without account context is cleared before discovery', async () => {
+    const environment = await createEnvironment({
+      storedSession: true,
+      selectedAccount: false,
+    });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    expect(await view.findByText('Sign in to Veyviz')).toBeTruthy();
+    await waitFor(async () => expect(await environment.sessions.loadSession()).toBeNull());
+  });
+
+  it('a stored session within the grace period goes straight into the app', async () => {
+    const environment = await createEnvironment({
+      storedSession: true,
+      biometricEnabled: true,
+      backgroundedAt: NOW - 60_000,
+    });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    expect(await view.findByText('Home is not built yet')).toBeTruthy();
+    expect(view.queryByRole('button', { name: 'Unlock Veyviz' })).toBeNull();
+  });
+
+  it('a stored session past the grace period reaches Unlock', async () => {
+    const environment = await createEnvironment({
+      storedSession: true,
+      biometricEnabled: true,
+      backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
+    });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    expect(await view.findByRole('button', { name: 'Unlock Veyviz' })).toBeTruthy();
+    expect(view.getByText('KGF Studio')).toBeTruthy();
+    expect(view.queryByText('Home is not built yet')).toBeNull();
+  });
+
+  it('password fallback signs in only with the tenant selected during discovery', async () => {
+    const environment = await createEnvironment({
+      storedSession: true,
+      biometricEnabled: true,
+      backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
+    });
+    mockAuthenticate.mockResolvedValueOnce({ success: false, error: 'user_cancel' });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    fireEvent.press(await view.findByRole('button', { name: 'Unlock Veyviz' }));
+    fireEvent.changeText(await view.findByLabelText('Password'), 'transient-password');
+    fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+
+    await waitFor(() => expect(environment.api.signIn).toHaveBeenCalledTimes(1));
+    expect(environment.api.signIn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        email: 'owner@example.com',
+        password: 'transient-password',
+      }),
+    );
+  });
+
+  it('a native prompt failure reaches password fallback instead of freezing', async () => {
+    const environment = await createEnvironment({
+      storedSession: true,
+      biometricEnabled: true,
+      backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
+    });
+    mockAuthenticate.mockRejectedValueOnce(new Error('native prompt unavailable'));
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    fireEvent.press(await view.findByRole('button', { name: 'Unlock Veyviz' }));
+
+    expect(await view.findByLabelText('Password')).toBeTruthy();
+    expect(view.queryByText('Home is not built yet')).toBeNull();
+  });
+
+  it('the controller refuses an empty tenant before any sign-in call', async () => {
+    const environment = await createEnvironment({ selectedAccount: false });
+    let controller: AuthController | undefined;
+    const view = render(
+      <ControllerProbe
+        dependencies={environment.dependencies}
+        onController={(value) => {
+          controller = value;
+        }}
+      />,
+    );
+    await view.findByText('Discovery');
+
+    let selected;
+    await act(async () => {
+      selected = await controller?.selectAccount({
+        tenantId: '',
+        tenantLabel: 'Ghost workspace',
+        email: 'owner@example.com',
+      });
+    });
+    expect(selected).toBeNull();
+
+    await act(async () => {
+      expect(await controller?.signIn('transient-password')).toEqual({
+        ok: false,
+        message: 'Select a workspace before signing in.',
+      });
+    });
+    expect(environment.api.signIn).not.toHaveBeenCalled();
+  });
+
+  it('enrollment change clears local authority and forces reauthentication', async () => {
+    const environment = await createEnvironment({
+      storedSession: true,
+      biometricEnabled: true,
+      backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
+    });
+    environment.secureStore.values.delete(BIOMETRIC_SESSION_KEY);
+    mockAuthenticate.mockResolvedValueOnce({ success: true });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    fireEvent.press(await view.findByRole('button', { name: 'Unlock Veyviz' }));
+
+    expect(
+      await view.findByText(
+        'Your device fingerprints changed. Sign in with your password to continue.',
+      ),
+    ).toBeTruthy();
+    await waitFor(async () => {
+      expect(await environment.sessions.loadSession()).toBeNull();
+      expect(await environment.biometric.isEnabled()).toBe(false);
+    });
+    expect(view.queryByText('Home is not built yet')).toBeNull();
+  });
+
+  it('sign-out clears protected state and returns to discovery', async () => {
+    const environment = await createEnvironment({
+      storedSession: true,
+      biometricEnabled: true,
+      backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
+    });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    fireEvent.press(await view.findByRole('button', { name: 'Switch account' }));
+
+    expect(await view.findByText('Sign in to Veyviz')).toBeTruthy();
+    await waitFor(async () => {
+      expect(await environment.sessions.loadSession()).toBeNull();
+      expect(await environment.biometric.isEnabled()).toBe(false);
+    });
+    expect(environment.secureStore.values.has(BIOMETRIC_SESSION_KEY)).toBe(false);
+    expect(environment.secureStore.values.has(BIOMETRIC_ENABLED_KEY)).toBe(false);
+    expect(environment.secureStore.values.has(ACCOUNT_CONTEXT_KEY)).toBe(false);
+  });
+});
