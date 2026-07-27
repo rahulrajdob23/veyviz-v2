@@ -49,6 +49,14 @@ export const fontWeight = {
 //
 // Hue and saturation are unchanged in all three; only lightness moved, by the
 // smallest step that clears the floor.
+//
+// One further value differs from the design prototype itself, not from the plan.
+// `Veyviz Mobile v2.dc.html` declares its primary accent as #2E5BFF (the default
+// of its "Primary accent" brand prop). That colour measures 4.47:1 against this
+// theme's own primarySoft #E9EEFF - under the 4.5 floor - so light.primary is
+// #2856FF, which measures 4.69:1. It is fine on white (5.18:1); the failure is
+// only against the soft fill the design pairs it with. This is the one place the
+// palette knowingly departs from the prototype, and it departs to stay legible.
 export const palette = {
   light: {
     bg: '#F3F5F9',
