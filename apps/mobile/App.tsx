@@ -3,6 +3,7 @@ import { AppState, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { NativeApp } from './src/native/NativeApp';
+import { isRedesignV2Enabled } from './src/redesign-v2/designVersion';
 
 export default function App() {
   const [active, setActive] = useState(AppState.currentState === 'active');
@@ -18,6 +19,11 @@ export default function App() {
   const ProofHarness = proofRequested
     ? (require('./src/native/proof/NativeStitchProofHarness') as typeof import('./src/native/proof/NativeStitchProofHarness'))
     : undefined;
+  const RedesignV2App = isRedesignV2Enabled()
+    ? (
+        require('./src/redesign-v2/RedesignV2App') as typeof import('./src/redesign-v2/RedesignV2App')
+      ).RedesignV2App
+    : undefined;
 
   return (
     <SafeAreaProvider>
@@ -29,6 +35,8 @@ export default function App() {
         >
           {ProofHarness?.isNativeStitchProofRequested(proofScreen, __DEV__) ? (
             <ProofHarness.NativeStitchProofHarness />
+          ) : RedesignV2App ? (
+            <RedesignV2App />
           ) : (
             <NativeApp />
           )}
