@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
+
+const m = loadServiceModule('../redesign-v2/alerts/alertDetailProjection.ts');
+
+const names = {
+  camera: new Map([['camera-1', 'Main Gate']]),
+  site: new Map([['site-1', 'HQ']]),
+  zone: new Map([['zone-1', 'Loading Bay']]),
+};
+
+test('an alert becomes a detail model with a human tone and location', () => {
+  const model = m.projectAlertDetail(names, {
+    id: 'alert-1',
+    title: 'Perimeter breach',
+    severity: 'critical',
+    cameraId: 'camera-1',
+    siteId: 'site-1',
+    zoneId: 'zone-1',
+    occurredAt: '2026-07-26T11:00:00.000Z',
+    hasPreview: true,
+    hasClip: false,
+  });
+  assert.equal(model.title, 'Perimeter breach');
+  assert.equal(model.tone, 'danger');
+  assert.equal(model.toneLabel, 'Urgent');
+  assert.equal(model.camera, 'Main Gate');
+  assert.equal(model.site, 'HQ');
+  assert.equal(model.zone, 'Loading Bay');
+  assert.equal(model.hasPreview, true);
+  assert.equal(model.hasClip, false);
+  assert.equal(model.watchlistPersonName, null);
+});
+
+test('a watchlist match shows the person name and never a score', () => {
+  const model = m.projectAlertDetail(names, {
+    id: 'alert-2',
+    title: 'Watchlist person seen',
+    typeKey: 'watchlist_match',
+    watchlistPersonName: 'A. Person',
+    // A real payload would never carry these (projectedAlertSchema is
+    // .strict()), but even if it did, the projection must never surface them.
+    similarity: 0.94,
+    similarityThreshold: 0.8,
+  });
+  assert.equal(model.tone, 'intel');
+  assert.equal(model.toneLabel, 'Watchlist match');
+  assert.equal(model.watchlistPersonName, 'A. Person');
+  assert.ok(!('similarity' in model));
+  assert.ok(!('matchScore' in model));
+});
+
+test('an alert with no title falls back rather than printing a machine key', () => {
+  const model = m.projectAlertDetail(names, {
+    id: 'alert-3',
+    typeKey: 'perimeter_breach',
+    severity: 'high',
+  });
+  assert.equal(model.title, 'Something needs review');
+  assert.ok(!model.title.includes('_'));
+});
+
+test('an unresolvable location is omitted rather than shown as an identifier', () => {
+  const model = m.projectAlertDetail(names, {
+    id: 'alert-4',
+    siteId: 'site-unknown',
+    zoneId: 'zone-unknown',
+    cameraId: 'camera-unknown',
+  });
+  assert.equal(model.site, null);
+  assert.equal(model.zone, null);
+  assert.equal(model.camera, null);
+});
+
+test('an alert without an identifier projects to nothing rather than an unopenable row', () => {
+  assert.equal(m.projectAlertDetail(names, { severity: 'critical' }), null);
+  assert.equal(m.projectAlertDetail(names, null), null);
+});
+
+test('unknown severity never claims urgency it was not given', () => {
+  const model = m.projectAlertDetail(names, { id: 'alert-5' });
+  assert.equal(model.tone, 'neutral');
+  assert.equal(model.toneLabel, 'Alert');
+});

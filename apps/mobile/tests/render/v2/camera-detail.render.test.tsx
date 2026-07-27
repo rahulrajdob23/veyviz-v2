@@ -1,0 +1,150 @@
+// apps/mobile/tests/render/v2/camera-detail.render.test.tsx
+import React from 'react';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
+
+// useConnectivity loads this lazily; the installed native module has no
+// native side under jest, so it is stubbed to report "online" rather than
+// throwing partway through every fetch (mirrors home-navigator.render.test.tsx).
+jest.mock('@react-native-community/netinfo', () => ({
+  __esModule: true,
+  addEventListener: () => () => undefined,
+  fetch: () => Promise.resolve({ isConnected: true, isInternetReachable: true }),
+}));
+
+import { CameraDetailScreen } from '../../../src/redesign-v2/live/CameraDetailScreen';
+import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
+import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
+import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
+
+function apiResult<T>(data: T) {
+  return Promise.resolve({ ok: true as const, data, meta: {} });
+}
+
+function buildApi(overrides: Partial<Record<string, jest.Mock>> = {}) {
+  return {
+    getCameraDetail: jest.fn(() =>
+      apiResult({
+        id: 'camera-1',
+        name: 'Loading Dock C',
+        siteId: 'site-1',
+        zoneId: 'zone-1',
+        status: 'online',
+        updatedAt: new Date().toISOString(),
+      }),
+    ),
+    listSites: jest.fn(() => apiResult([{ id: 'site-1', name: 'Central Distribution' }])),
+    listZones: jest.fn(() => apiResult([{ id: 'zone-1', name: 'Loading bay' }])),
+    getAlerts: jest.fn(() =>
+      apiResult([
+        {
+          id: 'alert-1',
+          title: 'Person detected after hours',
+          severity: 'critical',
+          status: 'open',
+          occurredAt: new Date(Date.now() - 4 * 60_000).toISOString(),
+        },
+      ]),
+    ),
+    getRecordings: jest.fn(() =>
+      apiResult([
+        {
+          id: 'rec-1',
+          cameraId: 'camera-1',
+          cameraName: 'Loading Dock C',
+          startedAt: new Date().toISOString(),
+          durationSeconds: 38,
+          status: 'ready',
+          hasClip: true,
+        },
+      ]),
+    ),
+    ...overrides,
+  };
+}
+
+function wrap(node: React.ReactElement, api = buildApi()) {
+  const services = {
+    api,
+    session: {},
+    sites: [{ id: 'site-1', name: 'Central Distribution' }],
+    workspaces: [{ tenantId: 'tenant-1', displayLabel: 'Apex Warehouse' }],
+    activeWorkspaceId: 'tenant-1',
+    onOpenAccount: jest.fn(),
+  };
+  return render(
+    <ThemeProvider scheme="dark">
+      <ServicesProvider value={services as never}>
+        <ScopeProvider>{node}</ScopeProvider>
+      </ServicesProvider>
+    </ThemeProvider>,
+  );
+}
+
+describe('CameraDetailScreen', () => {
+  it('shows the location chain, health, recent alerts, and recordings using the design copy', async () => {
+    const view = wrap(
+      <CameraDetailScreen
+        cameraId="camera-1"
+        onBack={jest.fn()}
+        onOpenLive={jest.fn()}
+        onOpenRecording={jest.fn()}
+      />,
+    );
+
+    await waitFor(() => expect(view.getByRole('header', { name: 'Loading Dock C' })).toBeTruthy());
+
+    expect(view.getByText('Apex Warehouse · Central Distribution · Loading bay')).toBeTruthy();
+    expect(view.getByText('Live · healthy')).toBeTruthy();
+    expect(view.getByText('Just now')).toBeTruthy();
+    expect(view.getByText('Recent alerts')).toBeTruthy();
+    expect(view.getByText('Person detected after hours')).toBeTruthy();
+    expect(view.getByText('Last seen 4 minutes ago')).toBeTruthy();
+    expect(view.getByText('Urgent')).toBeTruthy();
+    expect(view.getByText('Recordings from this camera')).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Open live view' })).toBeTruthy();
+  });
+
+  it('opens live view for this camera when the button is pressed', async () => {
+    const onOpenLive = jest.fn();
+    const view = wrap(
+      <CameraDetailScreen
+        cameraId="camera-1"
+        onBack={jest.fn()}
+        onOpenLive={onOpenLive}
+        onOpenRecording={jest.fn()}
+      />,
+    );
+
+    await waitFor(() => expect(view.getByRole('button', { name: 'Open live view' })).toBeTruthy());
+    fireEvent.press(view.getByRole('button', { name: 'Open live view' }));
+    expect(onOpenLive).toHaveBeenCalledWith('camera-1');
+  });
+
+  it('never shows a raw camera id as the name, and omits an unresolvable floor', async () => {
+    const api = buildApi({
+      getCameraDetail: jest.fn(() =>
+        apiResult({
+          id: 'camera-1',
+          name: 'camera-1',
+          siteId: 'site-1',
+          floorId: 'floor-1',
+          status: 'offline',
+        }),
+      ),
+    });
+    const view = wrap(
+      <CameraDetailScreen
+        cameraId="camera-1"
+        onBack={jest.fn()}
+        onOpenLive={jest.fn()}
+        onOpenRecording={jest.fn()}
+      />,
+      api,
+    );
+
+    await waitFor(() => expect(view.getByText('Camera unavailable')).toBeTruthy());
+    expect(view.queryByText('camera-1')).toBeNull();
+    // No floor chip in the chain: there is no listFloors port to name floor-1.
+    expect(view.queryByText(/floor-1/)).toBeNull();
+  });
+});

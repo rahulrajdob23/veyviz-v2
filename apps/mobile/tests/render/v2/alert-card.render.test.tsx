@@ -1,0 +1,82 @@
+// apps/mobile/tests/render/v2/alert-card.render.test.tsx
+import React from 'react';
+import { fireEvent, render } from '@testing-library/react-native';
+
+import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
+import { AlertCard } from '../../../src/redesign-v2/alerts/components/AlertCard';
+import type { ProjectedAlert } from '../../../src/redesign-v2/alerts/alertProjection';
+
+const wrap = (node: React.ReactElement) =>
+  render(<ThemeProvider scheme="dark">{node}</ThemeProvider>);
+
+const baseAlert: ProjectedAlert = {
+  id: 'alert-1',
+  title: 'Perimeter breach',
+  severity: 'critical',
+  status: 'open',
+  isWatchlistMatch: false,
+  watchlistPersonName: null,
+  cameraName: 'Main Gate',
+  location: 'HQ \u00B7 Entrance',
+  occurredAt: null,
+  acknowledgedAt: null,
+  hasPreview: false,
+  hasClip: false,
+};
+
+describe('v2 AlertCard', () => {
+  it('shows the alert title, camera, and human location, and opens on tap', () => {
+    const onPress = jest.fn();
+    const view = wrap(<AlertCard alert={baseAlert} onPress={onPress} />);
+    expect(view.getByText('Perimeter breach')).toBeTruthy();
+    expect(view.getByText('Main Gate')).toBeTruthy();
+    expect(view.getByText('HQ \u00B7 Entrance')).toBeTruthy();
+    fireEvent.press(view.getByRole('button'));
+    expect(onPress).toHaveBeenCalledWith(baseAlert);
+  });
+
+  it('labels severity in human words, not the raw wire string', () => {
+    const view = wrap(
+      <AlertCard alert={{ ...baseAlert, severity: 'medium' }} onPress={jest.fn()} />,
+    );
+    expect(view.getByText('Medium')).toBeTruthy();
+  });
+
+  it('renders a dash for an unknown severity, never a fabricated label', () => {
+    const view = wrap(<AlertCard alert={{ ...baseAlert, severity: null }} onPress={jest.fn()} />);
+    expect(view.getByText('\u2014')).toBeTruthy();
+  });
+
+  it('tells the owner who was matched on a watchlist alert, never a similarity score', () => {
+    const view = wrap(
+      <AlertCard
+        alert={{ ...baseAlert, isWatchlistMatch: true, watchlistPersonName: 'Jordan Casey' }}
+        onPress={jest.fn()}
+      />,
+    );
+    expect(view.getByText('Matched: Jordan Casey')).toBeTruthy();
+    expect(view.queryByText(/%/)).toBeNull();
+  });
+
+  it('says evidence is being prepared when there is neither a still nor a clip', () => {
+    // The list card shows only the thumbnail icon (D1's `a.thumbIcon`) - the words
+    // live in its accessibility label, same as the D3 evidence viewer's own text.
+    const view = wrap(<AlertCard alert={baseAlert} onPress={jest.fn()} />);
+    expect(view.getByLabelText('Evidence is being prepared')).toBeTruthy();
+  });
+
+  it('offers to play video when a clip exists, and shows a still otherwise', () => {
+    const clip = wrap(<AlertCard alert={{ ...baseAlert, hasClip: true }} onPress={jest.fn()} />);
+    expect(clip.getByLabelText('Play video')).toBeTruthy();
+
+    const still = wrap(
+      <AlertCard alert={{ ...baseAlert, hasPreview: true }} onPress={jest.fn()} />,
+    );
+    expect(still.getByLabelText('Still image')).toBeTruthy();
+  });
+
+  it('never renders a raw occurred-at timestamp unformatted, and never blank when absent', () => {
+    const view = wrap(<AlertCard alert={baseAlert} onPress={jest.fn()} />);
+    expect(view.getByText('Time unknown')).toBeTruthy();
+  });
+});
