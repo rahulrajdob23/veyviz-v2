@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
+
+const m = loadServiceModule('../redesign-v2/more/recordingProjection.ts');
+
+// ponytail: loadServiceModule runs the module in its own vm.createContext, so a plain
+// object it returns has a different realm's Object prototype than one built in this
+// file. assert.deepEqual (strict) treats that as not reference-equal even when every
+// value matches. A JSON round trip rebuilds the value with this realm's prototypes.
+const plain = (value) => JSON.parse(JSON.stringify(value));
+
+test('a well formed row projects every field from the strict schema', () => {
+  const item = m.projectRecording({
+    id: 'rec-1',
+    cameraId: 'camera-1',
+    cameraName: 'Main Gate',
+    startedAt: '2026-07-26T11:00:00.000Z',
+    endedAt: '2026-07-26T11:05:00.000Z',
+    durationSeconds: 305,
+    status: 'ready',
+    hasClip: true,
+  });
+  assert.deepEqual(plain(item), {
+    id: 'rec-1',
+    cameraName: 'Main Gate',
+    startedAt: '2026-07-26T11:00:00.000Z',
+    durationSeconds: 305,
+    status: 'ready',
+    hasClip: true,
+  });
+});
+
+test('a row with no id is dropped rather than shown unopenable', () => {
+  assert.equal(m.projectRecording({ cameraName: 'Main Gate' }), null);
+  assert.equal(m.projectRecording(null), null);
+  assert.equal(m.projectRecording('not-a-row'), null);
+});
+
+test('an unreadable camera name is null, never a fabricated placeholder string', () => {
+  const item = m.projectRecording({ id: 'rec-2' });
+  assert.equal(item.cameraName, null);
+  assert.equal(item.startedAt, null);
+  assert.equal(item.durationSeconds, null);
+  assert.equal(item.status, null);
+});
+
+test('hasClip missing defaults to false, hiding the play affordance rather than offering a clip that may not exist', () => {
+  const item = m.projectRecording({ id: 'rec-3' });
+  assert.equal(item.hasClip, false);
+});
+
+test('projectRecordings drops unusable rows and keeps the rest in order', () => {
+  const items = m.projectRecordings([{ id: 'rec-1' }, { bad: true }, { id: 'rec-2' }]);
+  assert.deepEqual(
+    items.map((i) => i.id),
+    ['rec-1', 'rec-2'],
+  );
+});
+
+test('formatDuration renders minutes and seconds, and never fabricates a duration', () => {
+  assert.equal(m.formatDuration(305), '5:05');
+  assert.equal(m.formatDuration(9), '0:09');
+  assert.equal(m.formatDuration(null), '\u2014');
+});
+
+test('formatDuration never goes negative even on a bad value', () => {
+  assert.equal(m.formatDuration(-30), '0:00');
+});
+
+test('formatStartedAt falls back to an honest label rather than "Invalid Date"', () => {
+  assert.equal(m.formatStartedAt(null), 'Start time unknown');
+  assert.equal(m.formatStartedAt('not-a-date'), 'Start time unknown');
+  assert.equal(typeof m.formatStartedAt('2026-07-26T11:00:00.000Z'), 'string');
+  assert.ok(!m.formatStartedAt('2026-07-26T11:00:00.000Z').includes('Invalid'));
+});

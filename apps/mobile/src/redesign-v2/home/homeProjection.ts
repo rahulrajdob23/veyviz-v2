@@ -1,0 +1,181 @@
+// apps/mobile/src/redesign-v2/home/homeProjection.ts
+//
+// Turns loaded API payloads into one view model without inventing anything, and carries
+// forward which sources could not be read.
+//
+// ponytail: the plan names this module's imports as `../state/cameraHealth`,
+// `../state/nameResolution` and `../state/records` (foundation revision R1/R2). Those
+// files do not exist in this repository yet, so this reads from the local `./records`
+// module built for Task 1 instead - see attentionRanking.ts's header comment.
+import {
+  attentionFromAlert,
+  attentionFromCameraFault,
+  rankAttention,
+  summariseAttention,
+  type AttentionItem,
+} from './attentionRanking';
+import { readCameraHealth, readString, type NameMaps } from './records';
+
+export type SiteTone = 'healthy' | 'warning' | 'danger' | 'unknown';
+
+export type SiteSummary = {
+  id: string;
+  name: string;
+  camerasOnline: number | null;
+  camerasTotal: number | null;
+  openAlerts: number | null;
+  tone: SiteTone;
+};
+
+export type HomeModel = {
+  summary: string;
+  attention: AttentionItem[];
+  camerasOnline: number | null;
+  camerasTotal: number | null;
+  // The camera page was capped, so camerasTotal is a floor. Render it as `50+`.
+  camerasPartial: boolean;
+  openAlerts: number | null;
+  // null when no site's health could be established. Unknown is never zero.
+  sitesNeedingAttention: number | null;
+  sites: SiteSummary[];
+  // Human labels of everything Home could not read this load. Empty means complete.
+  unavailable: string[];
+};
+
+function isOpen(alert: unknown): boolean {
+  // 'status' only: projectedAlertSchema is .strict() and has no 'state'.
+  return readString(alert, 'status') === 'open';
+}
+
+// Online is counted only where the status string actually parsed. When nothing parsed
+// the count is unknown, because "0 of 21 cameras online" is a fault report the payload
+// does not support - "\u2014 of 21" is the truth.
+function countOnline(rows: unknown[]): number | null {
+  const states = rows.map(readCameraHealth);
+  return states.some((state) => state !== null)
+    ? states.filter((state) => state === 'online').length
+    : null;
+}
+
+function toneForSite(openAlerts: number, faultyCameras: number, known: boolean): SiteTone {
+  // A fault outranks ignorance: a camera the server reports as offline or degraded is a
+  // fact even when the rest of the picture is not. But "healthy" is a claim, so it
+  // needs `known`.
+  if (openAlerts > 0) return 'danger';
+  if (faultyCameras > 0) return 'warning';
+  if (!known) return 'unknown';
+  return 'healthy';
+}
+
+export function projectHome(input: {
+  names: NameMaps;
+  sites: unknown[];
+  cameras: unknown[];
+  alerts: unknown[];
+  // Server-computed rollup from getAlertAggregate; null when it could not be read.
+  alertAggregate: { byStatus: Array<{ status: string; count: number }> } | null;
+  // Human labels of sources whose fetch failed, e.g. ['alerts'].
+  failed: readonly string[];
+  // Which lists came back at the server page cap, so their counts are floors.
+  capped: { sites: boolean; cameras: boolean };
+}): HomeModel {
+  const { names, sites, cameras, alerts, alertAggregate, failed, capped } = input;
+
+  // A count is only claimed when there was something to count. Otherwise it stays unknown.
+  // When the page was capped the number is a floor, which `camerasPartial` says out loud
+  // so the screen can render "50+" instead of a total the payload does not support.
+  const camerasTotal = cameras.length > 0 ? cameras.length : null;
+  const camerasOnline = countOnline(cameras);
+
+  // The headline open-alert count is the server's rollup. Counting the alerts list
+  // instead would silently cap the headline at one page of 50 and call it the total.
+  const openAlerts =
+    alertAggregate?.byStatus.find((entry) => entry.status === 'open')?.count ?? null;
+
+  const siteSummaries: SiteSummary[] = [];
+  for (const site of sites) {
+    const id = readString(site, 'id', 'siteId');
+    // listSites is the one endpoint that genuinely carries a human name (ground truth section 1).
+    const name = readString(site, 'name', 'label', 'displayName');
+    // A site we cannot name would have to be shown as an identifier, so it is omitted.
+    if (!id || !name) continue;
+
+    const siteCameras = cameras.filter((camera) => readString(camera, 'siteId') === id);
+    const siteAlerts = alerts.filter(
+      (alert) => readString(alert, 'siteId') === id && isOpen(alert),
+    );
+    // Offline and degraded are both faults. Only a status that could not be read at all
+    // is unknown, and unknown is never counted as a fault.
+    const faulty = siteCameras.filter((camera) => {
+      const health = readCameraHealth(camera);
+      return health === 'offline' || health === 'degraded';
+    }).length;
+    // Health may only be claimed when every source answered in full and at least one of
+    // them said something readable about this site. Otherwise the card reads "unknown"
+    // rather than "All clear" - which is what it printed over a site with every camera
+    // down, because a boolean `online` field the API never sends read as null. A capped
+    // camera page has not answered in full: this site may own cameras that never
+    // arrived, so it cannot be called clear either.
+    const known =
+      failed.length === 0 &&
+      !capped.cameras &&
+      (siteCameras.some((camera) => readCameraHealth(camera) !== null) || siteAlerts.length > 0);
+
+    siteSummaries.push({
+      id,
+      name,
+      // A capped camera page cannot be attributed per site: whatever share of the 50
+      // rows landed here understates the site, so the counts are withheld rather than
+      // stated as totals. The fault count above still stands, because a camera that did
+      // arrive and is down is a fact.
+      camerasTotal: !capped.cameras && siteCameras.length > 0 ? siteCameras.length : null,
+      camerasOnline: capped.cameras ? null : countOnline(siteCameras),
+      openAlerts: siteAlerts.length > 0 ? siteAlerts.length : null,
+      tone: toneForSite(siteAlerts.length, faulty, known),
+    });
+  }
+
+  const attention = rankAttention(
+    [
+      ...alerts.filter(isOpen).map((alert) => attentionFromAlert(names, alert)),
+      ...cameras.map((camera) => attentionFromCameraFault(names, camera)),
+    ].filter((item): item is AttentionItem => item !== null),
+  );
+
+  // A site dropped for having no name is a site the app cannot see, which makes any
+  // portfolio-wide statement incomplete in exactly the way a failed fetch does.
+  const unavailable = Array.from(
+    new Set(sites.length > siteSummaries.length ? [...failed, 'sites'] : failed),
+  );
+
+  // A site whose health is unknown is not a site with nothing wrong. When no site's
+  // health could be established the answer is "we do not know", which is null, and the
+  // screen renders that as a dash. Returning 0 put a confident "0 sites need attention"
+  // on top of a Home that had read nothing at all.
+  const knownSites = siteSummaries.filter((site) => site.tone !== 'unknown');
+  const needingAttention =
+    knownSites.length > 0
+      ? knownSites.filter((site) => site.tone === 'danger' || site.tone === 'warning').length
+      : null;
+
+  return {
+    // The site count is every site the tenant has, not just the ones that survived the
+    // name filter. Counting the survivors let a 6-site tenant read "All 4 sites look
+    // normal." - a confident claim about a portfolio the app could not fully see. A
+    // capped site page is not a count either, so it goes in as null rather than as the
+    // size of page one.
+    summary: summariseAttention(
+      attention,
+      !capped.sites && sites.length > 0 ? sites.length : null,
+      unavailable,
+    ),
+    attention,
+    camerasOnline,
+    camerasTotal,
+    camerasPartial: capped.cameras,
+    openAlerts,
+    sitesNeedingAttention: needingAttention,
+    sites: siteSummaries,
+    unavailable,
+  };
+}
