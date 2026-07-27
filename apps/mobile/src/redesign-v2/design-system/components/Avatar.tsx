@@ -36,6 +36,7 @@ export function Avatar({ name }: { name: string }) {
           color: theme.color.primary,
           fontSize: theme.fontSize.label,
           fontWeight: theme.fontWeight.bold,
+          fontFamily: theme.fontFamily.bold,
         }}
       >
         {initialsFromName(name)}

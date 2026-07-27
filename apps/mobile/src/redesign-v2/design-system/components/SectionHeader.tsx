@@ -20,6 +20,7 @@ export function SectionHeader({
           color: theme.color.text,
           fontSize: theme.fontSize.section,
           fontWeight: theme.fontWeight.bold,
+          fontFamily: theme.fontFamily.bold,
         }}
       >
         {title}
@@ -32,7 +33,13 @@ export function SectionHeader({
           style={{ minHeight: theme.touch.minimum, justifyContent: 'center' }}
           onPress={onAction}
         >
-          <Text style={{ color: theme.color.primary, fontSize: theme.fontSize.label }}>
+          <Text
+            style={{
+              color: theme.color.primary,
+              fontSize: theme.fontSize.label,
+              fontFamily: theme.fontFamily.regular,
+            }}
+          >
             {actionLabel}
           </Text>
         </Pressable>

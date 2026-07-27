@@ -26,6 +26,7 @@ export function SplashScreen() {
           color: theme.color.text,
           fontSize: theme.fontSize.section,
           fontWeight: theme.fontWeight.bold,
+          fontFamily: theme.fontFamily.bold,
         }}
       >
         Starting Veyviz

@@ -16,7 +16,14 @@ export function HumanLocationLabel({
   const theme = useTheme();
   const chain = [site, floor, zone].filter((part): part is string => Boolean(part && part.trim()));
   return (
-    <Text numberOfLines={2} style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}>
+    <Text
+      numberOfLines={2}
+      style={{
+        color: theme.color.text2,
+        fontSize: theme.fontSize.label,
+        fontFamily: theme.fontFamily.regular,
+      }}
+    >
       {chain.join(' \u00B7 ')}
     </Text>
   );

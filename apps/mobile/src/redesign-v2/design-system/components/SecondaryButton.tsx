@@ -42,6 +42,7 @@ export function SecondaryButton({
           color: theme.color.text,
           fontSize: theme.fontSize.body,
           fontWeight: theme.fontWeight.medium,
+          fontFamily: theme.fontFamily.medium,
         }}
       >
         {label}

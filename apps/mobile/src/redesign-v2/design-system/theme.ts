@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useMemo } from 'react';
 
 import {
+  fontFamily,
   fontSize,
   fontWeight,
   lineHeight,
@@ -21,6 +22,7 @@ export type Theme = {
   fontSize: typeof fontSize;
   lineHeight: typeof lineHeight;
   fontWeight: typeof fontWeight;
+  fontFamily: typeof fontFamily;
   touch: typeof touch;
 };
 
@@ -33,6 +35,7 @@ export function buildTheme(scheme: ThemeScheme): Theme {
     fontSize,
     lineHeight,
     fontWeight,
+    fontFamily,
     touch,
   };
 }

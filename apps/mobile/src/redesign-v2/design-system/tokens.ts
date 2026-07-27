@@ -39,6 +39,23 @@ export const fontWeight = {
   heavy: '800',
 } as const;
 
+// One family, per DESIGN_SYSTEM.md "Type" - Inter, loaded via
+// @expo-google-fonts/inter and gated behind RedesignV2App's font-ready splash.
+// Every weight below must be requested from useFonts() with this exact name.
+export const fontFamily = {
+  regular: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  semibold: 'Inter_600SemiBold',
+  bold: 'Inter_700Bold',
+  heavy: 'Inter_800ExtraBold',
+  // ponytail: 'monospace' is Android's generic system alias and needs no font
+  // load; iOS has no such alias and silently falls back to its system font
+  // instead of crashing. Design system is Android-first. Upgrade path: select
+  // an explicit iOS monospace name (e.g. 'Courier') with Platform.select where
+  // plate numbers actually render.
+  mono: 'monospace',
+} as const;
+
 // Every foreground/backdrop pair below is asserted against WCAG AA (4.5:1) by
 // tokens.contract.test.mjs. Three values here differ from the plan's table
 // because the plan only ever measured the light theme, and only against `bg`:

@@ -60,6 +60,7 @@ export function TopBar({
             flexShrink: 1,
             fontSize: theme.fontSize.section,
             fontWeight: theme.fontWeight.bold,
+            fontFamily: theme.fontFamily.bold,
           }}
         >
           {title}

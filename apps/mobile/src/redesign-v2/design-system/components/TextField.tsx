@@ -28,7 +28,15 @@ export function TextField({
   const theme = useTheme();
   return (
     <View style={{ gap: 4 }}>
-      <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}>{label}</Text>
+      <Text
+        style={{
+          color: theme.color.text2,
+          fontSize: theme.fontSize.label,
+          fontFamily: theme.fontFamily.regular,
+        }}
+      >
+        {label}
+      </Text>
       <View
         style={{
           flexDirection: 'row',
@@ -50,7 +58,12 @@ export function TextField({
           placeholder={placeholder}
           placeholderTextColor={theme.color.text3}
           secureTextEntry={secureTextEntry}
-          style={{ flex: 1, color: theme.color.text, fontSize: theme.fontSize.body }}
+          style={{
+            flex: 1,
+            color: theme.color.text,
+            fontSize: theme.fontSize.body,
+            fontFamily: theme.fontFamily.regular,
+          }}
           value={value}
         />
         {onToggleSecure ? (
@@ -69,7 +82,15 @@ export function TextField({
         ) : null}
       </View>
       {error ? (
-        <Text style={{ color: theme.color.danger, fontSize: theme.fontSize.label }}>{error}</Text>
+        <Text
+          style={{
+            color: theme.color.danger,
+            fontSize: theme.fontSize.label,
+            fontFamily: theme.fontFamily.regular,
+          }}
+        >
+          {error}
+        </Text>
       ) : null}
     </View>
   );

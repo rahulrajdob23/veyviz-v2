@@ -31,6 +31,67 @@ test('a theme carries the scale tokens screens need, not just colour', () => {
   assert.equal(built.fontWeight.semibold, '600');
 });
 
+// One family, per DESIGN_SYSTEM.md "Type": Inter everywhere, plus a monospace
+// entry for plate numbers. Every weight name must match what RedesignV2App
+// requests from useFonts(), or the family silently falls back to the system
+// font with no error.
+test('the type scale is Inter, one family, every weight named for useFonts', () => {
+  const built = theme.buildTheme('light');
+  // Spread into a plain object first: built.fontFamily is a value from the
+  // sandboxed vm realm the loader executes theme.ts in, so its prototype
+  // differs from a literal declared here and fails deepEqual's reference
+  // check on the prototype even when every key and value already matches.
+  assert.deepEqual(
+    { ...built.fontFamily },
+    {
+      regular: 'Inter_400Regular',
+      medium: 'Inter_500Medium',
+      semibold: 'Inter_600SemiBold',
+      bold: 'Inter_700Bold',
+      heavy: 'Inter_800ExtraBold',
+      mono: 'monospace',
+    },
+  );
+});
+
+// The design's own type scale table: Display 34/40 w800, Title 22/28 w700,
+// Section 17/24 w700, Body 15/22 w400-500, Label 13/18 w500, Caption 11/16 w600.
+test('the full type scale matches the design system table', () => {
+  const built = theme.buildTheme('light');
+  assert.deepEqual(
+    {
+      size: built.fontSize.display,
+      line: built.lineHeight.display,
+      weight: built.fontWeight.heavy,
+    },
+    { size: 34, line: 40, weight: '800' },
+  );
+  assert.deepEqual(
+    { size: built.fontSize.title, line: built.lineHeight.title, weight: built.fontWeight.bold },
+    { size: 22, line: 28, weight: '700' },
+  );
+  assert.deepEqual(
+    { size: built.fontSize.section, line: built.lineHeight.section, weight: built.fontWeight.bold },
+    { size: 17, line: 24, weight: '700' },
+  );
+  assert.deepEqual(
+    { size: built.fontSize.body, line: built.lineHeight.body },
+    { size: 15, line: 22 },
+  );
+  assert.deepEqual(
+    { size: built.fontSize.label, line: built.lineHeight.label, weight: built.fontWeight.medium },
+    { size: 13, line: 18, weight: '500' },
+  );
+  assert.deepEqual(
+    {
+      size: built.fontSize.caption,
+      line: built.lineHeight.caption,
+      weight: built.fontWeight.semibold,
+    },
+    { size: 11, line: 16, weight: '600' },
+  );
+});
+
 test('buildTheme hands out a private colour copy per call', () => {
   // Screens receive the theme object directly. If they shared one palette
   // reference, a stray mutation on one screen would repaint every other.

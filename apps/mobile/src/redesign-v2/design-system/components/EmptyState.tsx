@@ -16,6 +16,7 @@ export function EmptyState({ icon, title, body }: { icon: string; title: string;
           color: theme.color.text,
           fontSize: theme.fontSize.section,
           fontWeight: theme.fontWeight.bold,
+          fontFamily: theme.fontFamily.bold,
           textAlign: 'center',
         }}
       >
@@ -25,6 +26,7 @@ export function EmptyState({ icon, title, body }: { icon: string; title: string;
         style={{
           color: theme.color.text2,
           fontSize: theme.fontSize.body,
+          fontFamily: theme.fontFamily.regular,
           textAlign: 'center',
         }}
       >

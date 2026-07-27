@@ -45,6 +45,7 @@ export function StatusPill({
           color: foreground,
           fontSize: theme.fontSize.label,
           fontWeight: theme.fontWeight.medium,
+          fontFamily: theme.fontFamily.medium,
         }}
       >
         {label}

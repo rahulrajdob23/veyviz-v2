@@ -34,14 +34,29 @@ export function MetricCard({
           fontSize: theme.fontSize.display,
           lineHeight: theme.lineHeight.display,
           fontWeight: theme.fontWeight.heavy,
+          fontFamily: theme.fontFamily.heavy,
           fontVariant: ['tabular-nums'],
         }}
       >
         {formatCountLabel(value)}
       </Text>
-      <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}>{label}</Text>
+      <Text
+        style={{
+          color: theme.color.text2,
+          fontSize: theme.fontSize.label,
+          fontFamily: theme.fontFamily.regular,
+        }}
+      >
+        {label}
+      </Text>
       {caption ? (
-        <Text style={{ color: theme.color.text3, fontSize: theme.fontSize.caption }}>
+        <Text
+          style={{
+            color: theme.color.text3,
+            fontSize: theme.fontSize.caption,
+            fontFamily: theme.fontFamily.regular,
+          }}
+        >
           {caption}
         </Text>
       ) : null}

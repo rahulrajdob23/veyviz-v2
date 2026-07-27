@@ -47,6 +47,7 @@ export function PrimaryButton({
             color: theme.color.surface,
             fontSize: theme.fontSize.body,
             fontWeight: theme.fontWeight.semibold,
+            fontFamily: theme.fontFamily.semibold,
           }}
         >
           {label}

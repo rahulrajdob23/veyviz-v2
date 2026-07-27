@@ -1,6 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, useColorScheme, View, type ViewProps } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+  Inter_800ExtraBold,
+  useFonts,
+} from '@expo-google-fonts/inter';
 
 import { NativeLiveGridPlaybackPool } from '../native/media/nativeLiveGridPlaybackPool';
 import { NativeMobileAlertAcknowledgementRuntime } from '../services/mobileAlertAcknowledgementRuntime';
@@ -8,6 +16,7 @@ import { createExpoAlertEvidenceRuntimeFromEnv } from '../services/mobileAlertEv
 import { NativeMobileLnprTriageRuntime } from '../services/mobileLnprTriageRuntime';
 import { createExpoRecordingPlaybackRuntimeFromEnv } from '../services/mobileRecordingPlaybackRuntime';
 import type { AuthSession } from '../services/veyvizPorts';
+import { SplashScreen } from './auth/SplashScreen';
 import {
   useAuthController,
   type AuthController,
@@ -227,11 +236,21 @@ export function RedesignV2App({ auth, scheme }: RedesignV2AppProps = {}) {
   const systemScheme = useColorScheme();
   const activeScheme = scheme ?? (systemScheme === 'light' ? 'light' : 'dark');
   const controller = useAuthController(auth);
+  // A font pop on first paint is worse than a slightly longer splash: every
+  // screen renders Inter, so nothing else in the tree renders until it is
+  // loaded, not just the top-level app shell.
+  const [fontsLoaded] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+    Inter_800ExtraBold,
+  });
 
   return (
     <GestureRootView style={styles.app}>
       <ThemeProvider scheme={activeScheme}>
-        <ResolvedApp controller={controller} />
+        {fontsLoaded ? <ResolvedApp controller={controller} /> : <SplashScreen />}
       </ThemeProvider>
     </GestureRootView>
   );

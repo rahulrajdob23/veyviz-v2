@@ -75,12 +75,24 @@ export function ResourceBoundary<T>({
   return (
     <View style={{ gap: theme.spacing.xs }}>
       {state.status === 'stale' ? (
-        <Text style={{ color: theme.color.warning, fontSize: theme.fontSize.caption }}>
+        <Text
+          style={{
+            color: theme.color.warning,
+            fontSize: theme.fontSize.caption,
+            fontFamily: theme.fontFamily.regular,
+          }}
+        >
           Showing saved information {'\u00B7'} may be out of date
         </Text>
       ) : null}
       {state.status === 'partial' && state.truncated ? (
-        <Text style={{ color: theme.color.text3, fontSize: theme.fontSize.caption }}>
+        <Text
+          style={{
+            color: theme.color.text3,
+            fontSize: theme.fontSize.caption,
+            fontFamily: theme.fontFamily.regular,
+          }}
+        >
           {`Showing ${state.truncated.shown} \u00B7 more not loaded`}
         </Text>
       ) : null}

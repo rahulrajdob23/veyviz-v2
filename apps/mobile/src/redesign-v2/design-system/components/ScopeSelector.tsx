@@ -39,6 +39,7 @@ export function ScopeSelector() {
             color: theme.color.text,
             fontSize: theme.fontSize.body,
             fontWeight: theme.fontWeight.semibold,
+            fontFamily: theme.fontFamily.semibold,
           }}
         >
           {label}
@@ -67,6 +68,7 @@ export function ScopeSelector() {
                 color: theme.color.text,
                 fontSize: theme.fontSize.section,
                 fontWeight: theme.fontWeight.bold,
+                fontFamily: theme.fontFamily.bold,
               }}
             >
               Show
@@ -78,7 +80,13 @@ export function ScopeSelector() {
                 onPress={() => choose(ALL_SITES)}
                 style={{ minHeight: theme.touch.minimum, justifyContent: 'center' }}
               >
-                <Text style={{ color: theme.color.text, fontSize: theme.fontSize.body }}>
+                <Text
+                  style={{
+                    color: theme.color.text,
+                    fontSize: theme.fontSize.body,
+                    fontFamily: theme.fontFamily.regular,
+                  }}
+                >
                   All sites
                 </Text>
               </Pressable>
@@ -90,7 +98,13 @@ export function ScopeSelector() {
                   onPress={() => choose({ kind: 'site', siteId: site.id, siteName: site.name })}
                   style={{ minHeight: theme.touch.minimum, justifyContent: 'center' }}
                 >
-                  <Text style={{ color: theme.color.text, fontSize: theme.fontSize.body }}>
+                  <Text
+                    style={{
+                      color: theme.color.text,
+                      fontSize: theme.fontSize.body,
+                      fontFamily: theme.fontFamily.regular,
+                    }}
+                  >
                     {site.name}
                   </Text>
                 </Pressable>
