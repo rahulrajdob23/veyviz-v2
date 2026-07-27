@@ -50,13 +50,28 @@ export const fontWeight = {
 // Hue and saturation are unchanged in all three; only lightness moved, by the
 // smallest step that clears the floor.
 //
-// One further value differs from the design prototype itself, not from the plan.
-// `Veyviz Mobile v2.dc.html` declares its primary accent as #2E5BFF (the default
-// of its "Primary accent" brand prop). That colour measures 4.47:1 against this
-// theme's own primarySoft #E9EEFF - under the 4.5 floor - so light.primary is
-// #2856FF, which measures 4.69:1. It is fine on white (5.18:1); the failure is
-// only against the soft fill the design pairs it with. This is the one place the
-// palette knowingly departs from the prototype, and it departs to stay legible.
+// Six values also differ from the design system itself
+// (docs/design/mobile-v2/docs/mobile-design-v2/DESIGN_SYSTEM.md), not from the plan.
+// Every light accent is a step darker, and text3 moves in both themes:
+//
+//   light text3   #8B94A3 -> #656E7F   design was 2.70 on surface2
+//   light primary #2E5BFF -> #2856FF   design was 4.47 on primarySoft
+//   light healthy #0FA968 -> #0B7B4C   design was 2.70 on healthySoft
+//   light warning #E39A0B -> #916307   design was below the floor on warningSoft
+//   light danger  #E23D42 -> #CD1F24   design was below the floor on dangerSoft
+//   light intel   #7A5AF8 -> #6A47F7   design was below the floor on intelSoft
+//   dark  text3   #6C7688 -> #818B9B   design was 3.40 on surface2
+//
+// The design system says accent-on-surface is "reserved for chips, icons, large
+// text", which would put these pairs on the 3:1 threshold rather than 4.5:1. Its
+// own components do not hold to that: StatusPill renders the accent as 13px label
+// text on the soft fill, and Avatar renders primary as 13px bold on primarySoft.
+// 13px is small text, so 4.5:1 governs, and the design's values do not reach it.
+//
+// Hue and saturation are unchanged throughout; only lightness moved, by the
+// smallest step that clears the floor. If a component is ever built that uses an
+// accent only as a large-text or icon fill, that component may use the design's
+// lighter original - the floor follows the usage, not the token.
 export const palette = {
   light: {
     bg: '#F3F5F9',
