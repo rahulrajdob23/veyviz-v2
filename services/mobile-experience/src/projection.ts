@@ -85,9 +85,16 @@ export function projectCamera(row: Record<string, unknown>) {
 
 export function projectAlert(row: Record<string, unknown>) {
   const acknowledgement = asRecord(row.acknowledgement);
+  const payload = asRecord(row.payload);
   return projectedAlertSchema.parse({
     id: stringField(row, 'id', '_id', 'alertId'),
     title: stringField(row, 'title', 'name', 'type', 'typeKey'),
+    typeKey: stringField(row, 'typeKey', 'type'),
+    // Read only from the explicit payload record. Falling back to the row would let
+    // an unrelated top-level field be rendered as a person's name.
+    watchlistPersonName: payload
+      ? stringField(payload, 'watchlistPersonName', 'personName')
+      : undefined,
     severity: (stringField(row, 'severity', 'level') ?? 'unknown').toLowerCase(),
     status: (stringField(row, 'status', 'state') ?? 'open').toLowerCase(),
     cameraId: stringField(row, 'cameraId'),
@@ -98,9 +105,7 @@ export function projectAlert(row: Record<string, unknown>) {
     occurredAt: timestampField(row, 'occurredAt', 'timestamp', 'createdAt', 'ts'),
     acknowledgedAt:
       timestampField(row, 'acknowledgedAt') ??
-      (acknowledgement
-        ? timestampField(acknowledgement, 'acknowledgedAt')
-        : undefined),
+      (acknowledgement ? timestampField(acknowledgement, 'acknowledgedAt') : undefined),
     hasPreview: Boolean(row.snapshotUrl || row.previewObjectRef),
     hasClip: Boolean(row.alertRecordingUrl || row.clipObjectRef),
   });
@@ -137,17 +142,10 @@ export function projectExportJob(value: unknown, tenantId: string) {
   };
 }
 
-export function projectLprVisit(
-  row: Record<string, unknown>,
-  detail = false,
-  fullPlate = false,
-) {
+export function projectLprVisit(row: Record<string, unknown>, detail = false, fullPlate = false) {
   const base = {
     id: stringField(row, 'id', '_id', 'visitId', 'sessionId'),
-    plateText: mobilePlate(
-      stringField(row, 'plateText', 'plate', 'licensePlate'),
-      fullPlate,
-    ),
+    plateText: mobilePlate(stringField(row, 'plateText', 'plate', 'licensePlate'), fullPlate),
     cameraId: stringField(row, 'cameraId'),
     siteId: stringField(row, 'siteId'),
     floorId: stringField(row, 'floorId'),
@@ -215,10 +213,7 @@ export function numberField(record: Record<string, unknown>, ...keys: string[]) 
   return undefined;
 }
 
-export function timestampField(
-  record: Record<string, unknown>,
-  ...keys: string[]
-) {
+export function timestampField(record: Record<string, unknown>, ...keys: string[]) {
   for (const key of keys) {
     const value = record[key];
     if (typeof value === 'string' && value.trim()) return value.trim();
@@ -335,7 +330,6 @@ function opaqueRelationRef(value: unknown) {
 function isRecord(value: Record<string, unknown> | undefined): value is Record<string, unknown> {
   return Boolean(value);
 }
-
 
 function mobilePlate(value: string | undefined, fullPlate: boolean) {
   if (!value) return undefined;

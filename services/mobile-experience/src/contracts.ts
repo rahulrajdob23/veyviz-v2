@@ -185,15 +185,9 @@ export type MobileLprTriageRequest = z.infer<typeof mobileLprTriageRequestSchema
 export type MobileObjectRequest = z.infer<typeof mobileObjectRequestSchema>;
 export type MobileAlertAcknowledgeRequest = z.infer<typeof mobileAlertAcknowledgeRequestSchema>;
 export type MobileRecordingExportRequest = z.infer<typeof mobileRecordingExportRequestSchema>;
-export type MobileNotificationIngestRequest = z.infer<
-  typeof mobileNotificationIngestRequestSchema
->;
-export type MobileNotificationsListRequest = z.infer<
-  typeof mobileNotificationsListRequestSchema
->;
-export type MobileNotificationsReadRequest = z.infer<
-  typeof mobileNotificationsReadRequestSchema
->;
+export type MobileNotificationIngestRequest = z.infer<typeof mobileNotificationIngestRequestSchema>;
+export type MobileNotificationsListRequest = z.infer<typeof mobileNotificationsListRequestSchema>;
+export type MobileNotificationsReadRequest = z.infer<typeof mobileNotificationsReadRequestSchema>;
 export type MobileNotificationsReadAllRequest = z.infer<
   typeof mobileNotificationsReadAllRequestSchema
 >;
@@ -201,9 +195,7 @@ export type MobileNotificationResolveRequest = z.infer<
   typeof mobileNotificationResolveRequestSchema
 >;
 export type MobilePreferencesGetRequest = z.infer<typeof mobilePreferencesGetRequestSchema>;
-export type MobilePreferencesUpdateRequest = z.infer<
-  typeof mobilePreferencesUpdateRequestSchema
->;
+export type MobilePreferencesUpdateRequest = z.infer<typeof mobilePreferencesUpdateRequestSchema>;
 export type MobilePreferencesSelectSiteRequest = z.infer<
   typeof mobilePreferencesSelectSiteRequestSchema
 >;
@@ -308,6 +300,12 @@ export const projectedAlertSchema = z
   .object({
     id: optionalBoundedString,
     title: optionalBoundedString,
+    // Machine-readable type. `title` is prose for display and collapses type into it,
+    // so a client cannot classify an alert without this.
+    typeKey: optionalBoundedString,
+    // Display name of the matched person on a watchlist alert. Deliberately no
+    // person identifier and no biometric confidence score — see the plan header.
+    watchlistPersonName: optionalBoundedString,
     severity: boundedString,
     status: boundedString,
     cameraId: optionalBoundedString,
