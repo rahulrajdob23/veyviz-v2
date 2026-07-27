@@ -9,11 +9,11 @@ describe('RedesignV2App', () => {
     const environment = await createEnvironment({ storedSession: true });
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
-    expect(await view.findByText('Home is not built yet')).toBeTruthy();
+    expect(await view.findByRole('header', { name: 'Home' })).toBeTruthy();
     fireEvent.press(view.getByText('Live'));
 
     expect(await view.findByText('Live is not built yet')).toBeTruthy();
-    expect(view.queryByText('Home is not built yet')).toBeNull();
+    expect(view.queryByRole('header', { name: 'Home' })).toBeNull();
   });
 
   it('does not present an account with no entitlements as a working app', async () => {

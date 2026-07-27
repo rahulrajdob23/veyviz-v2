@@ -1,14 +1,7 @@
 // apps/mobile/src/redesign-v2/navigation/tabs/HomeTab.tsx
-import React from 'react';
-
-import { TabPlaceholder } from './TabPlaceholder';
-
-// The Home plan replaces this whole file body with:
-//   export { default } from '../../home/HomeNavigator';
-// HomeNavigator must be a DEFAULT export taking no props - it reads
-// useServices() itself. A named-export-only navigator makes that re-export
-// `undefined`, and this file silently stays a placeholder with every test
-// still green. No other plan may edit this file.
-export default function HomeTab() {
-  return <TabPlaceholder name="Home" />;
-}
+//
+// HomeNavigator is a DEFAULT export taking no props - it reads useServices()
+// itself. A named-export-only navigator would make this re-export `undefined`
+// and the tab would silently fall back to a placeholder with every test still
+// green, so home-navigator.render.test.tsx mounts this file, not the navigator.
+export { default } from '../../home/HomeNavigator';

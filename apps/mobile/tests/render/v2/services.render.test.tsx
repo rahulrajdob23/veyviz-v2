@@ -58,7 +58,7 @@ describe('v2 services seam', () => {
     const environment = await createEnvironment({ storedSession: true });
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
-    expect(await view.findByText('Home is not built yet')).toBeTruthy();
+    expect(await view.findByRole('header', { name: 'Home' })).toBeTruthy();
     await waitFor(() => expect(environment.api.me).toHaveBeenCalledWith(SESSION));
     expect(view.queryByLabelText('Loading')).toBeNull();
   });

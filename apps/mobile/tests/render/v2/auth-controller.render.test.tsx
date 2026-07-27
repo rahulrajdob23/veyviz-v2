@@ -51,7 +51,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
     expect(await view.findByText('Welcome back')).toBeTruthy();
-    expect(view.queryByText('Home is not built yet')).toBeNull();
+    expect(view.queryByRole('header', { name: 'Home' })).toBeNull();
   });
 
   it('a failed biometric capability probe fails closed to discovery', async () => {
@@ -60,7 +60,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
     expect(await view.findByText('Welcome back')).toBeTruthy();
-    expect(view.queryByText('Home is not built yet')).toBeNull();
+    expect(view.queryByRole('header', { name: 'Home' })).toBeNull();
   });
 
   it('a stored session without account context is cleared before discovery', async () => {
@@ -82,7 +82,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     });
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
-    expect(await view.findByText('Home is not built yet')).toBeTruthy();
+    expect(await view.findByRole('header', { name: 'Home' })).toBeTruthy();
     expect(view.queryByRole('button', { name: 'Touch to unlock' })).toBeNull();
   });
 
@@ -96,7 +96,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
 
     expect(await view.findByRole('button', { name: 'Touch to unlock' })).toBeTruthy();
     expect(view.getByText('KGF Studio')).toBeTruthy();
-    expect(view.queryByText('Home is not built yet')).toBeNull();
+    expect(view.queryByRole('header', { name: 'Home' })).toBeNull();
   });
 
   it('password fallback signs in only with the tenant selected during discovery', async () => {
@@ -134,7 +134,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     fireEvent.press(await view.findByRole('button', { name: 'Touch to unlock' }));
 
     expect(await view.findByLabelText('Password')).toBeTruthy();
-    expect(view.queryByText('Home is not built yet')).toBeNull();
+    expect(view.queryByRole('header', { name: 'Home' })).toBeNull();
   });
 
   it('the controller refuses an empty tenant before any sign-in call', async () => {
@@ -255,7 +255,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
       expect(await environment.sessions.loadSession()).toBeNull();
       expect(await environment.biometric.isEnabled()).toBe(false);
     });
-    expect(view.queryByText('Home is not built yet')).toBeNull();
+    expect(view.queryByRole('header', { name: 'Home' })).toBeNull();
   });
 
   it('sign-out clears protected state and returns to discovery', async () => {
