@@ -12,7 +12,7 @@ data.
 through `ResourceBoundary`, so every truthfulness rule is enforced in one place. Every canonical
 payload is an open record, so all payload access goes through `state/records.ts` (built by the
 foundation revision, Task R1) which returns `null` for anything absent — never a zero, never a
-fabricated default. Camera health goes through `readCameraOnline` (R2) and every human name goes
+fabricated default. Camera health goes through `readCameraHealth` (R2) and every human name goes
 through `resolveLocation` / `resolveCameraName` (R1); this plan never reads a field it invented.
 
 **Tech Stack:** React Native 0.81.5, Expo 54, TypeScript 5.6, React Navigation 7. Sheets are plain
@@ -49,26 +49,36 @@ Every constraint in the foundation plan applies unchanged. In addition:
   rollup — see spec §2.2.
 - Home renders no live video. Previews belong to the Live group plan, which owns
   `CameraPreviewCard`; a placeholder list of camera names here would never be replaced.
-- Camera health is read via `readCameraOnline` (R2), never `readBoolean(camera, 'online')`. The
-  API sends a `status` **string**; there is no boolean `online` field on any camera row.
+- Camera health is read via `readCameraHealth` (R2), never `readBoolean(camera, 'online')` and never
+  a boolean of any kind. The API sends a `status` **string** enum — `contracts.ts:303` is
+  `z.enum(['online','offline','degraded'])` — and there is no boolean `online` field on any camera
+  row. **`degraded` is a known fault, not an unknown state**: `projection.ts:65-74` funnels every
+  value the server did not recognise into `degraded`, so a degraded camera is not online, does raise
+  the site tone, and does appear in the attention list.
+- An alert row carries exactly these fields and no others. `projectedAlertSchema`
+  (`contracts.ts:307-323`) is `.strict()`, so a field absent from it cannot reach the device:
+  `id`, `title`, `severity`, `status`, `cameraId`, `cameraName`, `siteId`, `floorId`, `zoneId`,
+  `occurredAt`, `acknowledgedAt`, `hasPreview`, `hasClip`, `typeKey`, `watchlistPersonName`.
+  There is no `category`, no `type`, no `alertTypeKey` and no `payload`. Reading a name that is not
+  on that list is dead code that makes every alert fall back to a placeholder.
 
 ## Interfaces consumed from the foundation plan
 
-| Symbol | Module | Built by |
-| --- | --- | --- |
-| `useTheme`, `ThemeProvider`, `Theme` | `design-system/theme` | foundation |
-| `StatusPill`, `MetricCard`, `SectionHeader`, `FreshnessLabel`, `HumanLocationLabel` | `design-system/components` | foundation |
-| `PrimaryButton`, `SecondaryButton`, `IconButton`, `TextField` | `design-system/components` | foundation |
-| `EmptyState`, `ErrorState`, `LoadingSkeleton`, `ResourceBoundary` | `design-system/components` | foundation |
-| `useResource`, `PAGE_LIMIT` | `state/useResource` | revision R5 |
-| `resolveResourceState`, `formatCountLabel`, `ResourceState` | `state/resourceState` | foundation |
-| `formatFreshness` | `state/freshness` | foundation |
-| `useScope`, `scopeLabel`, `ScopeProvider`, `Scope`, `ALL_SITES` | `state/ScopeContext` | foundation |
-| `useCapability` | `state/CapabilityContext` | foundation |
-| `readString`, `readNumber`, `readBoolean`, `readRows`, `readRecord` | `state/records` | revision R1 |
-| `NameMaps`, `resolveLocation`, `resolveCameraName` | `state/nameResolution` | revision R1 |
-| `readCameraOnline` | `state/cameraHealth` | revision R2 |
-| `useServices`, `Services`, `ServicesProvider` | `state/ServicesContext` | revision R6 |
+| Symbol                                                                              | Module                     | Built by    |
+| ----------------------------------------------------------------------------------- | -------------------------- | ----------- |
+| `useTheme`, `ThemeProvider`, `Theme`                                                | `design-system/theme`      | foundation  |
+| `StatusPill`, `MetricCard`, `SectionHeader`, `FreshnessLabel`, `HumanLocationLabel` | `design-system/components` | foundation  |
+| `PrimaryButton`, `SecondaryButton`, `IconButton`, `TextField`                       | `design-system/components` | foundation  |
+| `EmptyState`, `ErrorState`, `LoadingSkeleton`, `ResourceBoundary`                   | `design-system/components` | foundation  |
+| `useResource`, `PAGE_LIMIT`                                                         | `state/useResource`        | revision R5 |
+| `resolveResourceState`, `formatCountLabel`, `ResourceState`                         | `state/resourceState`      | foundation  |
+| `formatFreshness`                                                                   | `state/freshness`          | foundation  |
+| `useScope`, `scopeLabel`, `ScopeProvider`, `Scope`, `ALL_SITES`                     | `state/ScopeContext`       | foundation  |
+| `useCapability`                                                                     | `state/CapabilityContext`  | foundation  |
+| `readString`, `readNumber`, `readBoolean`, `readRows`, `readRecord`                 | `state/records`            | revision R1 |
+| `NameMaps`, `resolveLocation`, `resolveCameraName`                                  | `state/nameResolution`     | revision R1 |
+| `readCameraHealth`, `CameraHealth`                                                  | `state/cameraHealth`       | revision R2 |
+| `useServices`, `Services`, `ServicesProvider`                                       | `state/ServicesContext`    | revision R6 |
 
 Restated inline so no task has to look them up:
 
@@ -86,17 +96,26 @@ export type NameMaps = {
   site: ReadonlyMap<string, string>;
   zone: ReadonlyMap<string, string>;
 };
-export function buildNameMaps(input: { cameras: unknown[]; sites: unknown[]; zones: unknown[] }): NameMaps;
+export function buildNameMaps(input: {
+  cameras: unknown[];
+  sites: unknown[];
+  zones: unknown[];
+}): NameMaps;
 export function resolveCameraName(maps: NameMaps, cameraId: string | null): string | null;
-export function resolveLocation(maps: NameMaps, row: unknown): string;   // '' when nothing resolves
+export function resolveLocation(maps: NameMaps, row: unknown): string; // '' when nothing resolves
 
 // state/cameraHealth.ts (R2)
-export function readCameraOnline(row: unknown): boolean | null;          // null = unknown, never false
+// Exactly one reader. readCameraOnline and isCameraOnline do not exist: a boolean cannot
+// carry 'degraded', and collapsing it always turns a known fault into "unknown".
+export type CameraHealth = 'online' | 'offline' | 'degraded';
+export function readCameraHealth(row: unknown): CameraHealth | null; // null = unknown, never a fault
 
 // state/useResource.ts (R5)
 export const PAGE_LIMIT = 50;
 export function useResource<T>(
-  loader: (signal: AbortSignal) => Promise<
+  loader: (
+    signal: AbortSignal,
+  ) => Promise<
     | { ok: true; data: T; truncation?: { shown: number; capped: boolean }; stale?: boolean }
     | { ok: false; error: MobileApiError }
   >,
@@ -171,17 +190,23 @@ silent — the app ships with a placeholder where this tab should be.
 Decides what the owner is shown first. Pure logic, contract-tested.
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/home/attentionRanking.ts`
 - Test: `apps/mobile/src/redesign-v2/home/attentionRanking.contract.test.mjs`
 
 **Interfaces:**
-- Consumes: `readString` from `../state/records` (R1); `readCameraOnline` from
+
+- Consumes: `readString` from `../state/records` (R1); `readCameraHealth` from
   `../state/cameraHealth` (R2); `NameMaps`, `resolveLocation`, `resolveCameraName` from
   `../state/nameResolution` (R1).
 - Produces:
 
 ```ts
-export type AttentionKind = 'urgent-alert' | 'watchlist-match' | 'camera-offline' | 'vehicle-activity';
+export type AttentionKind =
+  | 'urgent-alert'
+  | 'watchlist-match'
+  | 'camera-fault'
+  | 'vehicle-activity';
 
 export type AttentionItem = {
   id: string;
@@ -190,12 +215,16 @@ export type AttentionItem = {
   detail: string;
   occurredAt: string | null;
   severityRank: number;
-  target: { screen: 'AlertDetail'; alertId: string } | { screen: 'CameraDetail'; cameraId: string } | null;
+  target:
+    | { screen: 'AlertDetail'; alertId: string }
+    | { screen: 'CameraDetail'; cameraId: string }
+    | null;
 };
 
 export function rankAttention(items: readonly AttentionItem[]): AttentionItem[];
 export function attentionFromAlert(names: NameMaps, alert: unknown): AttentionItem | null;
-export function attentionFromOfflineCamera(names: NameMaps, camera: unknown): AttentionItem | null;
+/** Offline AND degraded are faults. Only an unreadable status produces null. */
+export function attentionFromCameraFault(names: NameMaps, camera: unknown): AttentionItem | null;
 export function summariseAttention(
   items: readonly AttentionItem[],
   siteCount: number | null,
@@ -203,15 +232,20 @@ export function summariseAttention(
 ): string;
 ```
 
-Two things the reviews caught, both encoded here:
+Three things the reviews caught, all encoded here:
 
-1. **Camera health is a string, not a boolean.** `veyvizPorts.contract.test.mjs:187-198` returns
-   `{ id, cameraId, agentId, siteId, status: 'online' }`, and v1 normalises the string at
-   `NativeApp.tsx:4605-4610`. `readBoolean(camera, 'online')` reads a field that does not exist, so
-   it returns `null` for every real camera and no camera fault is ever raised. Use
-   `readCameraOnline`.
+1. **Camera health is a three-state string, not a boolean.**
+   `veyvizPorts.contract.test.mjs:187-198` returns `{ id, cameraId, agentId, siteId, status:
+'online' }`, and `contracts.ts:303` types that status as `z.enum(['online','offline','degraded'])`.
+   `readBoolean(camera, 'online')` reads a field that does not exist, so it returns `null` for every
+   real camera and no camera fault is ever raised. Use `readCameraHealth`, and treat `degraded` as
+   the fault it is — the server has already mapped everything it could not classify into it.
 2. **Rows carry ids, not names.** A camera row has no name at all; alerts carry `siteId`/`zoneId`.
    Names come from `NameMaps`, and an unresolvable level is omitted — never replaced by an id.
+3. **An alert has no category.** `projectedAlertSchema` is `.strict()` and has no `category`, `type`
+   or `alertTypeKey`. The display title is the row's own `title`; the only classification that
+   arrives is `typeKey`, and the only value this plan branches on is `watchlist_match`. A lookup
+   table keyed on an invented field is dead code that renders a placeholder for every alert.
 
 `summariseAttention` takes `unavailable` because a source that failed to load is not a source that
 found nothing. Reassurance is only honest when every source answered.
@@ -228,9 +262,13 @@ import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
 const m = loadServiceModule('../redesign-v2/home/attentionRanking.ts');
 const { buildNameMaps } = loadServiceModule('../redesign-v2/state/nameResolution.ts');
 
-// Fixtures below are the shapes the repo's own mock server returns, not the shapes a
-// projection would like to receive. Sites: veyvizPorts.contract.test.mjs sites route.
-// Cameras: :187-198 — { id, cameraId, agentId, siteId, status } and no name field.
+// Fixtures below are the shapes the API really returns, not the shapes a projection
+// would like to receive. Sites: veyvizPorts.contract.test.mjs sites route.
+// Cameras: :187-198 - { id, cameraId, agentId, siteId, status } and no name field.
+// Alerts: projectedAlertSchema (contracts.ts:307-323) is .strict(), so the only fields
+// that can arrive are id, title, severity, status, cameraId, cameraName, siteId,
+// floorId, zoneId, occurredAt, acknowledgedAt, hasPreview, hasClip, typeKey and
+// watchlistPersonName. No category, no type, no alertTypeKey, no payload.
 const names = buildNameMaps({
   cameras: [{ cameraId: 'cam-01', id: 'camera-1', name: 'Main Gate' }],
   sites: [{ id: 'site-1', name: 'HQ' }],
@@ -244,12 +282,32 @@ test('an alert becomes an attention item with a destination that shows evidence'
     siteId: 'site-1',
     severity: 'critical',
     status: 'open',
-    category: 'perimeter_breach',
+    title: 'Perimeter breach',
+    typeKey: 'perimeter_breach',
     occurredAt: '2026-07-26T11:00:00.000Z',
+    hasPreview: true,
+    hasClip: false,
   });
   assert.equal(item.kind, 'urgent-alert');
+  // The title is the row's own title. There is no category to look one up from.
+  assert.equal(item.title, 'Perimeter breach');
   assert.deepEqual(item.target, { screen: 'AlertDetail', alertId: 'alert-1' });
   assert.equal(item.occurredAt, '2026-07-26T11:00:00.000Z');
+});
+
+test('an alert with no title falls back rather than printing a key', () => {
+  // title is optional on projectedAlertSchema, and typeKey is a machine key that is
+  // never shown to the user.
+  const item = m.attentionFromAlert(names, {
+    id: 'alert-3',
+    severity: 'high',
+    status: 'open',
+    typeKey: 'perimeter_breach',
+    hasPreview: false,
+    hasClip: false,
+  });
+  assert.equal(item.title, 'Something needs review');
+  assert.ok(!item.title.includes('_'));
 });
 
 test('an alert is located by resolved names, never by the ids it actually carries', () => {
@@ -280,10 +338,18 @@ test('a watchlist match is recognised as a person match, not a vehicle one', () 
   const item = m.attentionFromAlert(names, {
     id: 'alert-2',
     severity: 'high',
+    status: 'open',
+    title: 'Watchlist person seen',
+    // typeKey is the ONLY classification field on the row, and watchlist_match is the
+    // only value this plan branches on.
     typeKey: 'watchlist_match',
+    watchlistPersonName: 'A. Person',
     occurredAt: '2026-07-26T11:00:00.000Z',
+    hasPreview: true,
+    hasClip: true,
   });
   assert.equal(item.kind, 'watchlist-match');
+  assert.equal(item.title, 'Watchlist person seen');
 });
 
 test('an alert without an identifier is dropped rather than shown unopenable', () => {
@@ -292,51 +358,81 @@ test('an alert without an identifier is dropped rather than shown unopenable', (
 });
 
 test('an offline camera becomes an attention item, read from the status string', () => {
-  const item = m.attentionFromOfflineCamera(names, {
-    id: 'camera-1', cameraId: 'cam-01', agentId: 'agent-1', siteId: 'site-1', status: 'offline',
+  const item = m.attentionFromCameraFault(names, {
+    id: 'camera-1',
+    cameraId: 'cam-01',
+    agentId: 'agent-1',
+    siteId: 'site-1',
+    status: 'offline',
   });
-  assert.equal(item.kind, 'camera-offline');
+  assert.equal(item.kind, 'camera-fault');
+  assert.equal(item.title, 'Camera unavailable');
   assert.deepEqual(item.target, { screen: 'CameraDetail', cameraId: 'camera-1' });
   assert.equal(item.detail, 'Main Gate · HQ');
 });
 
-test('a camera of unknown state is not reported as offline', () => {
-  // 'degraded' does not parse, and a missing status is not a fault either.
-  assert.equal(m.attentionFromOfflineCamera(names, { id: 'camera-1', status: 'degraded' }), null);
-  assert.equal(m.attentionFromOfflineCamera(names, { id: 'camera-1', siteId: 'site-1' }), null);
-  assert.equal(m.attentionFromOfflineCamera(names, { id: 'camera-1', status: 'online' }), null);
+test('a degraded camera is a fault, not an unknown state', () => {
+  // contracts.ts:303 is z.enum(['online','offline','degraded']) and projection.ts:65-74
+  // funnels every value the server did not recognise into 'degraded'. Dropping it here
+  // is how a genuinely broken camera disappeared behind "Status unknown".
+  const item = m.attentionFromCameraFault(names, { id: 'camera-1', status: 'degraded' });
+  assert.equal(item.kind, 'camera-fault');
+  assert.equal(item.title, 'Camera not working properly');
+  assert.deepEqual(item.target, { screen: 'CameraDetail', cameraId: 'camera-1' });
+});
+
+test('a healthy or unreadable camera raises nothing', () => {
+  // A missing status is unknown, and unknown is never a fault.
+  assert.equal(m.attentionFromCameraFault(names, { id: 'camera-1', siteId: 'site-1' }), null);
+  assert.equal(m.attentionFromCameraFault(names, { id: 'camera-1', status: 'online' }), null);
 });
 
 test('a boolean online field is not how this API reports health', () => {
   // Guards the exact defect four reviews found: readBoolean(camera, 'online') reads a
   // field the API never sends, so every real camera looked healthy.
-  assert.equal(m.attentionFromOfflineCamera(names, { id: 'camera-1', online: false }), null);
+  assert.equal(m.attentionFromCameraFault(names, { id: 'camera-1', online: false }), null);
 });
 
 test('a camera with no resolvable name is still reported, without a name', () => {
-  const item = m.attentionFromOfflineCamera(names, { id: 'camera-77', status: 'offline' });
+  const item = m.attentionFromCameraFault(names, { id: 'camera-77', status: 'offline' });
   assert.equal(item.title, 'Camera unavailable');
   assert.equal(item.detail, '');
 });
 
 test('severity outranks recency, and recency breaks ties', () => {
   const older = {
-    id: 'a', kind: 'urgent-alert', title: 'a', detail: '', severityRank: 0,
-    occurredAt: '2026-07-26T10:00:00.000Z', target: null,
+    id: 'a',
+    kind: 'urgent-alert',
+    title: 'a',
+    detail: '',
+    severityRank: 0,
+    occurredAt: '2026-07-26T10:00:00.000Z',
+    target: null,
   };
   const newer = { ...older, id: 'b', occurredAt: '2026-07-26T11:00:00.000Z' };
   const lesser = { ...older, id: 'c', severityRank: 3, occurredAt: '2026-07-26T12:00:00.000Z' };
 
-  assert.deepEqual(m.rankAttention([lesser, older, newer]).map((i) => i.id), ['b', 'a', 'c']);
+  assert.deepEqual(
+    m.rankAttention([lesser, older, newer]).map((i) => i.id),
+    ['b', 'a', 'c'],
+  );
 });
 
 test('an item with no time sorts last within its severity, never first', () => {
   const timed = {
-    id: 'timed', kind: 'urgent-alert', title: 't', detail: '', severityRank: 0,
-    occurredAt: '2026-07-26T10:00:00.000Z', target: null,
+    id: 'timed',
+    kind: 'urgent-alert',
+    title: 't',
+    detail: '',
+    severityRank: 0,
+    occurredAt: '2026-07-26T10:00:00.000Z',
+    target: null,
   };
   const untimed = { ...timed, id: 'untimed', occurredAt: null };
-  assert.deepEqual(m.rankAttention([untimed, timed]).map((i) => i.id), ['timed', 'untimed']);
+  assert.deepEqual(
+    m.rankAttention([untimed, timed]).map((i) => i.id),
+    ['timed', 'untimed'],
+  );
 });
 
 test('the summary reassures only when every source answered', () => {
@@ -358,8 +454,13 @@ test('a failed source suppresses reassurance and says so', () => {
 
 test('the summary counts what needs attention', () => {
   const item = {
-    id: 'a', kind: 'urgent-alert', title: 't', detail: '', severityRank: 0,
-    occurredAt: null, target: null,
+    id: 'a',
+    kind: 'urgent-alert',
+    title: 't',
+    detail: '',
+    severityRank: 0,
+    occurredAt: null,
+    target: null,
   };
   assert.equal(m.summariseAttention([item], 4, []), '1 thing needs your attention.');
   assert.equal(
@@ -370,8 +471,13 @@ test('the summary counts what needs attention', () => {
 
 test('a count that is known to be incomplete says so alongside the count', () => {
   const item = {
-    id: 'a', kind: 'urgent-alert', title: 't', detail: '', severityRank: 0,
-    occurredAt: null, target: null,
+    id: 'a',
+    kind: 'urgent-alert',
+    title: 't',
+    detail: '',
+    severityRank: 0,
+    occurredAt: null,
+    target: null,
   };
   assert.equal(
     m.summariseAttention([item], 4, ['cameras']),
@@ -393,12 +499,15 @@ test('an unknown site count is never rendered as a number', () => {
 
 ```ts
 // apps/mobile/src/redesign-v2/home/attentionRanking.ts
-import { readCameraOnline } from '../state/cameraHealth';
+import { readCameraHealth } from '../state/cameraHealth';
 import { resolveCameraName, resolveLocation, type NameMaps } from '../state/nameResolution';
 import { readString } from '../state/records';
 
 export type AttentionKind =
-  | 'urgent-alert' | 'watchlist-match' | 'camera-offline' | 'vehicle-activity';
+  | 'urgent-alert'
+  | 'watchlist-match'
+  | 'camera-fault'
+  | 'vehicle-activity';
 
 export type AttentionTarget =
   | { screen: 'AlertDetail'; alertId: string }
@@ -415,23 +524,16 @@ export type AttentionItem = {
 };
 
 const SEVERITY_RANK: Record<string, number> = {
-  critical: 0, high: 1, medium: 2, low: 3, info: 4,
+  critical: 0,
+  high: 1,
+  medium: 2,
+  low: 3,
+  info: 4,
 };
 
-// Human titles. The raw category key is never shown to the user.
-const CATEGORY_TITLES: Record<string, string> = {
-  perimeter_breach: 'Perimeter breach',
-  watchlist_match: 'Watchlist person seen',
-  motion: 'Unexpected movement',
-  intrusion: 'Possible intrusion',
-  loitering: 'Someone waiting nearby',
-  tamper: 'Camera tampering',
-};
-
-function titleForCategory(category: string | null): string {
-  if (!category) return 'Something needs review';
-  return CATEGORY_TITLES[category] ?? 'Something needs review';
-}
+// There is no category lookup table here on purpose. projectedAlertSchema is .strict()
+// and carries no category/type/alertTypeKey, so a table keyed on one would never hit and
+// every alert would render its fallback string.
 
 // Builds the human location line for a row. Every level that cannot be named is
 // dropped; an identifier is never substituted for a name.
@@ -440,40 +542,45 @@ function locate(names: NameMaps, cameraName: string | null, row: unknown): strin
 }
 
 export function attentionFromAlert(names: NameMaps, alert: unknown): AttentionItem | null {
-  const id = readString(alert, 'id', 'alertId');
+  // Single names only. projectedAlertSchema is .strict(), so alertId, type, category,
+  // alertTypeKey, timestamp and createdAt cannot arrive; listing them would be dead code.
+  const id = readString(alert, 'id');
   // Without an identifier the card could not be opened, so it is not shown at all.
   if (!id) return null;
 
-  // The watchlist key arrives as typeKey/alertTypeKey as well as category/type
-  // (ground truth §1). Matching only category leaves watchlist matches undetected.
-  const category = readString(alert, 'category', 'type', 'typeKey', 'alertTypeKey');
-  const severity = readString(alert, 'severity', 'level');
+  // typeKey is the only classification the row carries, and watchlist_match is the only
+  // value this plan branches on.
+  const watchlist = readString(alert, 'typeKey') === 'watchlist_match';
+  const severity = readString(alert, 'severity');
   // An alert may carry cameraName; a camera row never does, so fall back to the map.
   const camera =
     readString(alert, 'cameraName') ?? resolveCameraName(names, readString(alert, 'cameraId'));
 
   return {
     id,
-    kind: category === 'watchlist_match' ? 'watchlist-match' : 'urgent-alert',
-    title: titleForCategory(category),
+    kind: watchlist ? 'watchlist-match' : 'urgent-alert',
+    // The row's own title is the only human headline that exists. typeKey is a machine
+    // key and is never rendered.
+    title: readString(alert, 'title') ?? 'Something needs review',
     detail: locate(names, camera, alert),
-    occurredAt: readString(alert, 'occurredAt', 'timestamp', 'createdAt'),
-    severityRank: severity ? SEVERITY_RANK[severity] ?? 5 : 5,
+    occurredAt: readString(alert, 'occurredAt'),
+    severityRank: severity ? (SEVERITY_RANK[severity] ?? 5) : 5,
     target: { screen: 'AlertDetail', alertId: id },
   };
 }
 
-export function attentionFromOfflineCamera(names: NameMaps, camera: unknown): AttentionItem | null {
+export function attentionFromCameraFault(names: NameMaps, camera: unknown): AttentionItem | null {
   const id = readString(camera, 'id', 'cameraId');
-  // Health is a STRING status, not a boolean (ground truth §1; NativeApp.tsx:4605).
-  // Only a camera proven offline is reported: unknown state is not a fault, and
-  // readCameraOnline returns null rather than false for anything it cannot parse.
-  if (!id || readCameraOnline(camera) !== false) return null;
+  // Health is a three-state STRING enum, not a boolean (contracts.ts:303). 'offline' and
+  // 'degraded' are both faults; only a status that could not be read is unknown, and
+  // readCameraHealth returns null for that rather than inventing a fault.
+  const health = readCameraHealth(camera);
+  if (!id || health === null || health === 'online') return null;
 
   return {
-    id: `camera-offline:${id}`,
-    kind: 'camera-offline',
-    title: 'Camera unavailable',
+    id: `camera-fault:${id}`,
+    kind: 'camera-fault',
+    title: health === 'offline' ? 'Camera unavailable' : 'Camera not working properly',
     detail: locate(names, resolveCameraName(names, id), camera),
     occurredAt: readString(camera, 'lastSeenAt', 'observedAt'),
     severityRank: 2,
@@ -523,7 +630,7 @@ export function summariseAttention(
 - [ ] **Step 4: Run test and verify it passes**
 
   Run: `cd apps/mobile && node --test src/redesign-v2/home/attentionRanking.contract.test.mjs`
-  Expected: PASS — sixteen tests.
+  Expected: PASS — eighteen tests.
 
 - [ ] **Step 5: Commit**
 
@@ -543,14 +650,16 @@ Turns the loaded API payloads into one view model without inventing anything, an
 which sources could not be read.
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/home/homeProjection.ts`
 - Test: `apps/mobile/src/redesign-v2/home/homeProjection.contract.test.mjs`
 
 **Interfaces:**
-- Consumes: `readString` from `../state/records` (R1); `readCameraOnline` from
+
+- Consumes: `readString` from `../state/records` (R1); `readCameraHealth` from
   `../state/cameraHealth` (R2); the `NameMaps` type from `../state/nameResolution` (R1), passed
   straight through to the attention builders; `attentionFromAlert`,
-  `attentionFromOfflineCamera`, `rankAttention`, `summariseAttention`, `AttentionItem` from
+  `attentionFromCameraFault`, `rankAttention`, `summariseAttention`, `AttentionItem` from
   `./attentionRanking`.
 - Produces:
 
@@ -569,7 +678,10 @@ export type HomeModel = {
   attention: AttentionItem[];
   camerasOnline: number | null;
   camerasTotal: number | null;
+  /** The camera page was capped, so camerasTotal is a floor. Render it as `21+`. */
+  camerasPartial: boolean;
   openAlerts: number | null;
+  /** null when no site's health could be established. Unknown is never zero. */
   sitesNeedingAttention: number | null;
   sites: SiteSummary[];
   /** Human labels of everything Home could not read this load. Empty means complete. */
@@ -585,10 +697,12 @@ export function projectHome(input: {
   alertAggregate: { byStatus: Array<{ status: string; count: number }> } | null;
   /** Human labels of sources whose fetch failed, e.g. ['alerts']. */
   failed: readonly string[];
+  /** Which lists came back at the server page cap, so their counts are floors. */
+  capped: { sites: boolean; cameras: boolean };
 }): HomeModel;
 ```
 
-Three decisions worth stating, because each closes a review defect:
+Four decisions worth stating, because each closes a review defect:
 
 - **There is no `favourites` / `CameraPreview` here.** The previous version projected favourite
   cameras that Portfolio Home rendered as plain non-tappable `<Text>` names, with a note saying the
@@ -596,13 +710,20 @@ Three decisions worth stating, because each closes a review defect:
   belong to the Live group plan, which owns `CameraPreviewCard`. Dead weight, cut.
 - **`alertAggregate` is the headline open-alert count.** `getAlertAggregate` returns a typed,
   server-computed `byStatus` (`veyvizPorts.contract.test.mjs:267-282`,
-  `CanonicalAlertAggregate` in `canonicalModels.ts:43`). Counting the alerts *page* instead caps the
+  `CanonicalAlertAggregate` in `canonicalModels.ts:43`). Counting the alerts _page_ instead caps the
   headline at 50 and calls it the total.
 - **`getDashboard` is not consumed.** It is `CanonicalDashboard = CanonicalRecord`, a wholly
   untyped record; v1 reads it as `dashboard.cameras.online` (`NativeApp.tsx:5046`) while the repo's
   own mock returns a bare `{ online: 2 }` (`veyvizPorts.contract.test.mjs`, `/dashboard`). The shape
   is not pinned, so this plan does not read it and does not fetch it. Camera counts come from
   `getCameras` rows.
+- **A count taken off a capped page is a floor, not a total.** `getCameras` and `listSites` are
+  paged at `DEFAULT_PAGE_LIMIT = 50` exactly as `getAlerts` is. The previous version argued this
+  correctly for alerts and then rendered `cameras.length` and `sites.length` as confident totals, so
+  a 200-camera tenant read "18 of 21 cameras online" off page one with no banner. `capped` says
+  which lists hit the cap: the portfolio total gains a `+`, per-site camera counts are withheld
+  (attributing 50 rows across sites understates every site), and the summary stops naming a site
+  count.
 
 - [ ] **Step 1: Write failing test**
 
@@ -616,18 +737,30 @@ import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
 const { projectHome } = loadServiceModule('../redesign-v2/home/homeProjection.ts');
 const { buildNameMaps } = loadServiceModule('../redesign-v2/state/nameResolution.ts');
 
-// Every fixture below is the shape the repo's own mock server returns:
+// Every fixture below is the shape the API really returns:
 //   sites    { id: 'site-1', name: 'HQ' }                            (sites route)
 //   cameras  { id, cameraId, agentId, siteId, status: 'online' }     (:187-198)
-//   alerts   { id: 'alert-1', cameraId: 'camera-1' }                 (alerts route)
-// Cameras carry a STRING status and no name. There is no boolean `online` field.
+//   alerts   projectedAlertSchema, .strict()                         (contracts.ts:307-323)
+// Cameras carry a STRING status enum ('online' | 'offline' | 'degraded') and no name;
+// there is no boolean `online` field. Alerts carry no category, type or alertTypeKey.
 const names = buildNameMaps({
-  cameras: [{ id: 'camera-1', name: 'Main Gate' }, { id: 'camera-2', name: 'Rear Door' }],
+  cameras: [
+    { id: 'camera-1', name: 'Main Gate' },
+    { id: 'camera-2', name: 'Rear Door' },
+  ],
   sites: [{ id: 'site-1', name: 'Warehouse' }],
   zones: [],
 });
 
-const empty = { names, sites: [], cameras: [], alerts: [], alertAggregate: null, failed: [] };
+const empty = {
+  names,
+  sites: [],
+  cameras: [],
+  alerts: [],
+  alertAggregate: null,
+  failed: [],
+  capped: { sites: false, cameras: false },
+};
 
 test('an empty portfolio reports unknown counts, never zeros', () => {
   const model = projectHome(empty);
@@ -665,7 +798,10 @@ test('open alerts come from the server rollup, not from the capped first page', 
     ...empty,
     alerts: [{ id: 'alert-1', status: 'open' }],
     alertAggregate: {
-      byStatus: [{ status: 'open', count: 90 }, { status: 'ack', count: 11 }],
+      byStatus: [
+        { status: 'open', count: 90 },
+        { status: 'ack', count: 11 },
+      ],
     },
   });
   assert.equal(model.openAlerts, 90);
@@ -692,9 +828,12 @@ test('a site with no readable name is dropped, and the portfolio admits it is sh
   const model = projectHome({
     ...empty,
     sites: [
-      { id: 'site-1', name: 'Warehouse' }, { id: 'site-2', name: 'Showroom' },
-      { id: 'site-3', name: 'Depot' }, { id: 'site-4', name: 'Yard' },
-      { id: 'site-5' }, { id: 'site-6' },
+      { id: 'site-1', name: 'Warehouse' },
+      { id: 'site-2', name: 'Showroom' },
+      { id: 'site-3', name: 'Depot' },
+      { id: 'site-4', name: 'Yard' },
+      { id: 'site-5' },
+      { id: 'site-6' },
     ],
   });
   assert.equal(model.sites.length, 4);
@@ -707,13 +846,36 @@ test('a site tone is unknown when nothing about it could be read', () => {
   assert.equal(model.sites[0].tone, 'unknown');
 });
 
-test('a site whose cameras all report an unparseable status is unknown, not all clear', () => {
+test('a degraded camera raises the site tone and is never folded into all clear', () => {
+  // contracts.ts:303 admits exactly online | offline | degraded, and projection.ts:65-74
+  // funnels everything else into 'degraded'. It is a known fault, so it can be neither
+  // "Status unknown" nor "All clear".
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }],
+    cameras: [
+      { id: 'camera-1', siteId: 'site-1', status: 'online' },
+      { id: 'camera-2', siteId: 'site-1', status: 'degraded' },
+    ],
+  });
+  assert.equal(model.sites[0].tone, 'warning');
+  assert.equal(model.sites[0].camerasOnline, 1);
+  assert.equal(model.sites[0].camerasTotal, 2);
+  assert.equal(model.sitesNeedingAttention, 1);
+  assert.equal(model.attention.length, 1);
+  assert.equal(model.attention[0].kind, 'camera-fault');
+});
+
+test('a status the client does not recognise is still a fault, not unknown', () => {
+  // The server has already mapped anything it could not classify to 'degraded', so a
+  // value like this arriving at all is a fault rather than an absence of information.
   const model = projectHome({
     ...empty,
     sites: [{ id: 'site-1', name: 'Warehouse' }],
     cameras: [{ id: 'camera-1', siteId: 'site-1', status: 'provisioning' }],
   });
-  assert.equal(model.sites[0].tone, 'unknown');
+  assert.equal(model.sites[0].tone, 'warning');
+  assert.notEqual(model.sites[0].tone, 'unknown');
 });
 
 test('a site with every camera offline is never reported as all clear', () => {
@@ -758,15 +920,72 @@ test('no site claims health while a source is missing', () => {
   assert.equal(model.sites[0].tone, 'unknown');
 });
 
-test('attention merges alerts and offline cameras, most severe first', () => {
+test('sites needing attention is unknown, not zero, when no site health is known', () => {
+  // Every source failing makes every tone 'unknown', which used to count zero sites
+  // needing attention and render a confident "0" over a portfolio nobody could see.
   const model = projectHome({
     ...empty,
-    alerts: [{ id: 'alert-1', status: 'open', severity: 'critical', category: 'perimeter_breach' }],
+    sites: [
+      { id: 'site-1', name: 'Warehouse' },
+      { id: 'site-2', name: 'Showroom' },
+    ],
+    failed: ['cameras', 'alerts'],
+  });
+  assert.equal(model.sites[0].tone, 'unknown');
+  assert.equal(model.sitesNeedingAttention, null);
+  assert.notEqual(model.sitesNeedingAttention, 0);
+});
+
+test('a capped camera page reports a floor, never a confident total', () => {
+  const cameras = Array.from({ length: 50 }, (_, index) => ({
+    id: `camera-${index}`,
+    siteId: 'site-1',
+    status: 'online',
+  }));
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }],
+    cameras,
+    capped: { sites: false, cameras: true },
+  });
+  assert.equal(model.camerasPartial, true);
+  assert.equal(model.camerasTotal, 50);
+  // Per-site counts are withheld: 50 rows spread across a portfolio understate every
+  // site, and "12 of 14" would be a total the payload does not support.
+  assert.equal(model.sites[0].camerasTotal, null);
+  assert.equal(model.sites[0].camerasOnline, null);
+  assert.equal(model.sites[0].tone, 'unknown');
+});
+
+test('a capped site page never claims how many sites the tenant has', () => {
+  const sites = Array.from({ length: 50 }, (_, index) => ({
+    id: `site-${index}`,
+    name: `Site ${index}`,
+  }));
+  const model = projectHome({ ...empty, sites, capped: { sites: true, cameras: false } });
+  assert.ok(!model.summary.includes('50'));
+  assert.ok(!model.summary.includes('look normal'));
+});
+
+test('attention merges alerts and camera faults, most severe first', () => {
+  const model = projectHome({
+    ...empty,
+    alerts: [
+      {
+        id: 'alert-1',
+        status: 'open',
+        severity: 'critical',
+        title: 'Perimeter breach',
+        typeKey: 'perimeter_breach',
+        hasPreview: false,
+        hasClip: false,
+      },
+    ],
     cameras: [{ id: 'camera-2', status: 'offline' }],
   });
   assert.equal(model.attention.length, 2);
   assert.equal(model.attention[0].kind, 'urgent-alert');
-  assert.equal(model.attention[1].kind, 'camera-offline');
+  assert.equal(model.attention[1].kind, 'camera-fault');
   assert.equal(model.attention[1].detail, 'Rear Door');
 });
 
@@ -776,14 +995,19 @@ test('a failed alerts fetch never produces a reassuring summary', () => {
   const model = projectHome({
     ...empty,
     sites: [
-      { id: 'site-1', name: 'Warehouse' }, { id: 'site-2', name: 'Showroom' },
-      { id: 'site-3', name: 'Depot' }, { id: 'site-4', name: 'Yard' },
+      { id: 'site-1', name: 'Warehouse' },
+      { id: 'site-2', name: 'Showroom' },
+      { id: 'site-3', name: 'Depot' },
+      { id: 'site-4', name: 'Yard' },
     ],
     failed: ['alerts'],
   });
   assert.deepEqual(model.unavailable, ['alerts']);
   assert.ok(!model.summary.includes('normal'));
-  assert.equal(model.summary, 'Some information could not be loaded, so this is not the full picture.');
+  assert.equal(
+    model.summary,
+    'Some information could not be loaded, so this is not the full picture.',
+  );
 });
 
 test('the summary reflects what was actually found when every source answered', () => {
@@ -803,11 +1027,14 @@ test('the summary reflects what was actually found when every source answered', 
 
 ```ts
 // apps/mobile/src/redesign-v2/home/homeProjection.ts
-import { readCameraOnline } from '../state/cameraHealth';
+import { readCameraHealth } from '../state/cameraHealth';
 import { type NameMaps } from '../state/nameResolution';
 import { readString } from '../state/records';
 import {
-  attentionFromAlert, attentionFromOfflineCamera, rankAttention, summariseAttention,
+  attentionFromAlert,
+  attentionFromCameraFault,
+  rankAttention,
+  summariseAttention,
   type AttentionItem,
 } from './attentionRanking';
 
@@ -827,6 +1054,7 @@ export type HomeModel = {
   attention: AttentionItem[];
   camerasOnline: number | null;
   camerasTotal: number | null;
+  camerasPartial: boolean;
   openAlerts: number | null;
   sitesNeedingAttention: number | null;
   sites: SiteSummary[];
@@ -834,24 +1062,26 @@ export type HomeModel = {
 };
 
 function isOpen(alert: unknown): boolean {
-  return readString(alert, 'status', 'state') === 'open';
+  // 'status' only: projectedAlertSchema is .strict() and has no 'state'.
+  return readString(alert, 'status') === 'open';
 }
 
 // Online is counted only where the status string actually parsed. When nothing parsed
 // the count is unknown, because "0 of 21 cameras online" is a fault report the payload
 // does not support — "— of 21" is the truth.
 function countOnline(rows: unknown[]): number | null {
-  const states = rows.map(readCameraOnline);
+  const states = rows.map(readCameraHealth);
   return states.some((state) => state !== null)
-    ? states.filter((state) => state === true).length
+    ? states.filter((state) => state === 'online').length
     : null;
 }
 
-function toneForSite(openAlerts: number, offlineCameras: number, known: boolean): SiteTone {
-  // A fault outranks ignorance: a proven-offline camera is a fact even when the rest
-  // of the picture is not. But "healthy" is a claim, so it needs `known`.
+function toneForSite(openAlerts: number, faultyCameras: number, known: boolean): SiteTone {
+  // A fault outranks ignorance: a camera the server reports as offline or degraded is a
+  // fact even when the rest of the picture is not. But "healthy" is a claim, so it
+  // needs `known`.
   if (openAlerts > 0) return 'danger';
-  if (offlineCameras > 0) return 'warning';
+  if (faultyCameras > 0) return 'warning';
   if (!known) return 'unknown';
   return 'healthy';
 }
@@ -863,10 +1093,13 @@ export function projectHome(input: {
   alerts: unknown[];
   alertAggregate: { byStatus: Array<{ status: string; count: number }> } | null;
   failed: readonly string[];
+  capped: { sites: boolean; cameras: boolean };
 }): HomeModel {
-  const { names, sites, cameras, alerts, alertAggregate, failed } = input;
+  const { names, sites, cameras, alerts, alertAggregate, failed, capped } = input;
 
   // A count is only claimed when there was something to count. Otherwise it stays unknown.
+  // When the page was capped the number is a floor, which `camerasPartial` says out loud
+  // so the screen can render "50+" instead of a total the payload does not support.
   const camerasTotal = cameras.length > 0 ? cameras.length : null;
   const camerasOnline = countOnline(cameras);
 
@@ -887,29 +1120,43 @@ export function projectHome(input: {
     const siteAlerts = alerts.filter(
       (alert) => readString(alert, 'siteId') === id && isOpen(alert),
     );
-    const offline = siteCameras.filter((camera) => readCameraOnline(camera) === false).length;
-    // Health may only be claimed when every source answered and at least one of them
-    // said something readable about this site. Otherwise the card reads "unknown"
+    // Offline and degraded are both faults. Only a status that could not be read at all
+    // is unknown, and unknown is never counted as a fault.
+    const faulty = siteCameras.filter((camera) => {
+      const health = readCameraHealth(camera);
+      return health === 'offline' || health === 'degraded';
+    }).length;
+    // Health may only be claimed when every source answered in full and at least one of
+    // them said something readable about this site. Otherwise the card reads "unknown"
     // rather than "All clear" — which is what it printed over a site with every
     // camera down, because a boolean `online` field the API never sends read as null.
+    // A capped camera page has not answered in full: this site may own cameras that
+    // never arrived, so it cannot be called clear either.
     const known =
       failed.length === 0 &&
-      (siteCameras.some((camera) => readCameraOnline(camera) !== null) || siteAlerts.length > 0);
+      !capped.cameras &&
+      (siteCameras.some((camera) => readCameraHealth(camera) !== null) || siteAlerts.length > 0);
 
     siteSummaries.push({
       id,
       name,
-      camerasTotal: siteCameras.length > 0 ? siteCameras.length : null,
-      camerasOnline: countOnline(siteCameras),
+      // A capped camera page cannot be attributed per site: whatever share of the 50
+      // rows landed here understates the site, so the counts are withheld rather than
+      // stated as totals. The fault count above still stands, because a camera that did
+      // arrive and is down is a fact.
+      camerasTotal: !capped.cameras && siteCameras.length > 0 ? siteCameras.length : null,
+      camerasOnline: capped.cameras ? null : countOnline(siteCameras),
       openAlerts: siteAlerts.length > 0 ? siteAlerts.length : null,
-      tone: toneForSite(siteAlerts.length, offline, known),
+      tone: toneForSite(siteAlerts.length, faulty, known),
     });
   }
 
-  const attention = rankAttention([
-    ...alerts.filter(isOpen).map((alert) => attentionFromAlert(names, alert)),
-    ...cameras.map((camera) => attentionFromOfflineCamera(names, camera)),
-  ].filter((item): item is AttentionItem => item !== null));
+  const attention = rankAttention(
+    [
+      ...alerts.filter(isOpen).map((alert) => attentionFromAlert(names, alert)),
+      ...cameras.map((camera) => attentionFromCameraFault(names, camera)),
+    ].filter((item): item is AttentionItem => item !== null),
+  );
 
   // A site dropped for having no name is a site the app cannot see, which makes any
   // portfolio-wide statement incomplete in exactly the way a failed fetch does.
@@ -917,19 +1164,31 @@ export function projectHome(input: {
     new Set(sites.length > siteSummaries.length ? [...failed, 'sites'] : failed),
   );
 
+  // A site whose health is unknown is not a site with nothing wrong. When no site's
+  // health could be established the answer is "we do not know", which is null, and the
+  // screen renders that as a dash. Returning 0 put a confident "0 sites need attention"
+  // on top of a Home that had read nothing at all.
+  const knownSites = siteSummaries.filter((site) => site.tone !== 'unknown');
   const needingAttention =
-    siteSummaries.length > 0
-      ? siteSummaries.filter((site) => site.tone === 'danger' || site.tone === 'warning').length
+    knownSites.length > 0
+      ? knownSites.filter((site) => site.tone === 'danger' || site.tone === 'warning').length
       : null;
 
   return {
     // The site count is every site the tenant has, not just the ones that survived the
     // name filter. Counting the survivors let a 6-site tenant read "All 4 sites look
     // normal." — a confident claim about a portfolio the app could not fully see.
-    summary: summariseAttention(attention, sites.length > 0 ? sites.length : null, unavailable),
+    // A capped site page is not a count either, so it goes in as null rather than as
+    // the size of page one.
+    summary: summariseAttention(
+      attention,
+      !capped.sites && sites.length > 0 ? sites.length : null,
+      unavailable,
+    ),
     attention,
     camerasOnline,
     camerasTotal,
+    camerasPartial: capped.cameras,
     openAlerts,
     sitesNeedingAttention: needingAttention,
     sites: siteSummaries,
@@ -941,7 +1200,7 @@ export function projectHome(input: {
 - [ ] **Step 4: Run test and verify it passes**
 
   Run: `cd apps/mobile && node --test src/redesign-v2/home/homeProjection.contract.test.mjs`
-  Expected: PASS — sixteen tests.
+  Expected: PASS — twenty tests.
 
 - [ ] **Step 5: Commit**
 
@@ -954,14 +1213,15 @@ git commit -m "feat(mobile): project portfolio home from real mobile API payload
 
 ## Task 3: Shell chrome — AppShell, TopBar, ScopeSelector
 
-These three components are the ones foundation revision R7 ("Chrome — title, back, and cross-tab
-navigation") lists under *Modify*. R7 runs before Batch 2 but the files do not exist until this
-task creates them, so **this task creates them already in their R7 end state**: the title is
+This task creates `TopBar.tsx`, `AppShell.tsx` and `ScopeSelector.tsx`, and it creates them
+**already in the end state foundation revision R7 Step 1 describes**: the title is
 rendered, `onBack` renders a 44×44 labelled back control, and the site list comes from
-`useServices()` rather than from a prop every screen has to thread. R7 Step 1 is then a no-op for
-this plan; R7 Steps 2–4 (`routes.ts`, `linking.ts`) are unaffected.
+`useServices()` rather than from a prop every screen has to thread. R7's Files block lists only
+`routes.ts` and `linking.ts`, and its ordering note already says Step 1 is the end state the
+shell/home plan must produce — these three files are where that end state is written.
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/design-system/components/TopBar.tsx`
 - Create: `apps/mobile/src/redesign-v2/design-system/components/ScopeSelector.tsx`
 - Create: `apps/mobile/src/redesign-v2/design-system/components/AppShell.tsx`
@@ -969,14 +1229,19 @@ this plan; R7 Steps 2–4 (`routes.ts`, `linking.ts`) are unaffected.
 - Test: `apps/mobile/tests/render/v2/shell.render.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `useTheme`, `IconButton`, `useScope`, `scopeLabel`, `Scope`, `ALL_SITES`;
   `useServices` from `state/ServicesContext` (R6), which supplies
   `sites: Array<{ id: string; name: string }>` and `onOpenAccount: () => void`.
 - Produces:
 
 ```ts
-export function ScopeSelector(): JSX.Element;                    // reads sites from context
-export function TopBar(props: { title: string; onBack?: () => void; trailing?: React.ReactNode }): JSX.Element;
+export function ScopeSelector(): JSX.Element; // reads sites from context
+export function TopBar(props: {
+  title: string;
+  onBack?: () => void;
+  trailing?: React.ReactNode;
+}): JSX.Element;
 export function AppShell(props: {
   title: string;
   onBack?: () => void;
@@ -1005,7 +1270,10 @@ import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext
 // listSites is the one endpoint that carries a real name: veyvizPorts.contract.test.mjs
 // returns [{ id: 'site-1', name: 'HQ' }]. Ids here are shaped like the real ones so the
 // "never render an identifier" assertion is meaningful.
-const sites = [{ id: 'site-1', name: 'Warehouse' }, { id: 'site-2', name: 'Showroom' }];
+const sites = [
+  { id: 'site-1', name: 'Warehouse' },
+  { id: 'site-2', name: 'Showroom' },
+];
 
 const onOpenAccount = jest.fn();
 
@@ -1126,11 +1394,13 @@ export function ScopeSelector() {
           minHeight: theme.touch.minimum,
         }}
       >
-        <Text style={{
-          color: theme.color.text,
-          fontSize: theme.fontSize.body,
-          fontWeight: theme.fontWeight.semibold,
-        }}>
+        <Text
+          style={{
+            color: theme.color.text,
+            fontSize: theme.fontSize.body,
+            fontWeight: theme.fontWeight.semibold,
+          }}
+        >
           {label}
         </Text>
         <MaterialIcons name={'expand-more' as never} size={20} color={theme.color.text2} />
@@ -1143,18 +1413,22 @@ export function ScopeSelector() {
           onPress={() => setOpen(false)}
           style={{ flex: 1, backgroundColor: theme.color.scrim, justifyContent: 'flex-end' }}
         >
-          <View style={{
-            backgroundColor: theme.color.surface,
-            borderTopLeftRadius: theme.radius.xl,
-            borderTopRightRadius: theme.radius.xl,
-            padding: theme.spacing.md,
-            gap: theme.spacing.xs,
-          }}>
-            <Text style={{
-              color: theme.color.text,
-              fontSize: theme.fontSize.section,
-              fontWeight: theme.fontWeight.bold,
-            }}>
+          <View
+            style={{
+              backgroundColor: theme.color.surface,
+              borderTopLeftRadius: theme.radius.xl,
+              borderTopRightRadius: theme.radius.xl,
+              padding: theme.spacing.md,
+              gap: theme.spacing.xs,
+            }}
+          >
+            <Text
+              style={{
+                color: theme.color.text,
+                fontSize: theme.fontSize.section,
+                fontWeight: theme.fontWeight.bold,
+              }}
+            >
               Show
             </Text>
             <ScrollView>
@@ -1203,7 +1477,9 @@ import { IconButton } from './IconButton';
 import { ScopeSelector } from './ScopeSelector';
 
 export function TopBar({
-  title, onBack, trailing,
+  title,
+  onBack,
+  trailing,
 }: {
   title: string;
   onBack?: () => void;
@@ -1212,19 +1488,23 @@ export function TopBar({
   const theme = useTheme();
   const { onOpenAccount } = useServices();
   return (
-    <View style={{
-      paddingHorizontal: theme.spacing.md,
-      paddingVertical: theme.spacing.xs,
-      backgroundColor: theme.color.bg,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.color.border,
-      gap: theme.spacing.xxs,
-    }}>
-      <View style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-      }}>
+    <View
+      style={{
+        paddingHorizontal: theme.spacing.md,
+        paddingVertical: theme.spacing.xs,
+        backgroundColor: theme.color.bg,
+        borderBottomWidth: 1,
+        borderBottomColor: theme.color.border,
+        gap: theme.spacing.xxs,
+      }}
+    >
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}
+      >
         <ScopeSelector />
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           {trailing}
@@ -1271,7 +1551,10 @@ import { useTheme } from '../theme';
 import { TopBar } from './TopBar';
 
 export function AppShell({
-  title, onBack, children, trailing,
+  title,
+  onBack,
+  children,
+  trailing,
 }: {
   title: string;
   onBack?: () => void;
@@ -1309,12 +1592,14 @@ git commit -m "feat(mobile): add v2 app shell, top bar and scope selector"
 ## Task 4: AttentionCard and SiteCard
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/home/components/AttentionCard.tsx`
 - Create: `apps/mobile/src/redesign-v2/home/components/SiteCard.tsx`
 - Create: `apps/mobile/src/redesign-v2/home/components/index.ts`
 - Test: `apps/mobile/tests/render/v2/home-cards.render.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `useTheme`, `StatusPill`, `FreshnessLabel` and `formatCountLabel` from the design
   system; `AttentionItem` and `SiteSummary` from sibling Home modules.
 - Produces:
@@ -1362,19 +1647,33 @@ describe('v2 home cards', () => {
   it('labels a camera fault in human words', () => {
     const view = wrap(
       <AttentionCard
-        item={{ ...item, kind: 'camera-offline', title: 'Camera unavailable' }}
+        item={{ ...item, kind: 'camera-fault', title: 'Camera unavailable' }}
         onPress={jest.fn()}
       />,
     );
     expect(view.getByText('Camera unavailable')).toBeTruthy();
+
+    // A degraded camera is the same kind of card with its own words. It must never be
+    // dropped or shown as "unknown": the server only sends 'degraded' for a real fault.
+    const degraded = wrap(
+      <AttentionCard
+        item={{ ...item, kind: 'camera-fault', title: 'Camera not working properly' }}
+        onPress={jest.fn()}
+      />,
+    );
+    expect(degraded.getByText('Camera not working properly')).toBeTruthy();
   });
 
   it('shows a site with unknown health as a dash, not zero', () => {
     const view = wrap(
       <SiteCard
         site={{
-          id: 's1', name: 'Warehouse', camerasOnline: null,
-          camerasTotal: null, openAlerts: null, tone: 'unknown',
+          id: 's1',
+          name: 'Warehouse',
+          camerasOnline: null,
+          camerasTotal: null,
+          openAlerts: null,
+          tone: 'unknown',
         }}
         onPress={jest.fn()}
       />,
@@ -1388,8 +1687,12 @@ describe('v2 home cards', () => {
     const view = wrap(
       <SiteCard
         site={{
-          id: 's1', name: 'Warehouse', camerasOnline: 12,
-          camerasTotal: 14, openAlerts: null, tone: 'healthy',
+          id: 's1',
+          name: 'Warehouse',
+          camerasOnline: 12,
+          camerasTotal: 14,
+          openAlerts: null,
+          tone: 'healthy',
         }}
         onPress={jest.fn()}
       />,
@@ -1402,8 +1705,12 @@ describe('v2 home cards', () => {
     const view = wrap(
       <SiteCard
         site={{
-          id: 's1', name: 'Warehouse', camerasOnline: 12,
-          camerasTotal: 14, openAlerts: 2, tone: 'danger',
+          id: 's1',
+          name: 'Warehouse',
+          camerasOnline: 12,
+          camerasTotal: 14,
+          openAlerts: 2,
+          tone: 'danger',
         }}
         onPress={jest.fn()}
       />,
@@ -1429,15 +1736,17 @@ import { FreshnessLabel, StatusPill, type StatusTone } from '../../design-system
 import { useTheme } from '../../design-system/theme';
 import type { AttentionItem, AttentionKind } from '../attentionRanking';
 
-const KIND_PRESENTATION: Record<AttentionKind, { tone: StatusTone; icon: string; label: string }> = {
-  'urgent-alert': { tone: 'danger', icon: 'error', label: 'Urgent' },
-  'watchlist-match': { tone: 'intel', icon: 'person-search', label: 'Watchlist' },
-  'camera-offline': { tone: 'warning', icon: 'videocam-off', label: 'Needs attention' },
-  'vehicle-activity': { tone: 'intel', icon: 'directions-car', label: 'Vehicle' },
-};
+const KIND_PRESENTATION: Record<AttentionKind, { tone: StatusTone; icon: string; label: string }> =
+  {
+    'urgent-alert': { tone: 'danger', icon: 'error', label: 'Urgent' },
+    'watchlist-match': { tone: 'intel', icon: 'person-search', label: 'Watchlist' },
+    'camera-fault': { tone: 'warning', icon: 'videocam-off', label: 'Needs attention' },
+    'vehicle-activity': { tone: 'intel', icon: 'directions-car', label: 'Vehicle' },
+  };
 
 export function AttentionCard({
-  item, onPress,
+  item,
+  onPress,
 }: {
   item: AttentionItem;
   onPress: (item: AttentionItem) => void;
@@ -1461,16 +1770,14 @@ export function AttentionCard({
         transform: [{ scale: pressed ? 0.98 : 1 }],
       })}
     >
-      <StatusPill
-        icon={presentation.icon}
-        label={presentation.label}
-        tone={presentation.tone}
-      />
-      <Text style={{
-        color: theme.color.text,
-        fontSize: theme.fontSize.section,
-        fontWeight: theme.fontWeight.bold,
-      }}>
+      <StatusPill icon={presentation.icon} label={presentation.label} tone={presentation.tone} />
+      <Text
+        style={{
+          color: theme.color.text,
+          fontSize: theme.fontSize.section,
+          fontWeight: theme.fontWeight.bold,
+        }}
+      >
         {item.title}
       </Text>
       {item.detail ? (
@@ -1509,7 +1816,8 @@ const TONE_PRESENTATION: Record<
 };
 
 export function SiteCard({
-  site, onPress,
+  site,
+  onPress,
 }: {
   site: SiteSummary;
   onPress: (site: SiteSummary) => void;
@@ -1535,11 +1843,13 @@ export function SiteCard({
         transform: [{ scale: pressed ? 0.98 : 1 }],
       })}
     >
-      <Text style={{
-        color: theme.color.text,
-        fontSize: theme.fontSize.section,
-        fontWeight: theme.fontWeight.bold,
-      }}>
+      <Text
+        style={{
+          color: theme.color.text,
+          fontSize: theme.fontSize.section,
+          fontWeight: theme.fontWeight.bold,
+        }}
+      >
         {site.name}
       </Text>
       <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}>{cameras}</Text>
@@ -1576,10 +1886,12 @@ git commit -m "feat(mobile): add v2 attention and site cards"
 ## Task 5: Portfolio Home screen
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/home/PortfolioHomeScreen.tsx`
 - Test: `apps/mobile/tests/render/v2/portfolio-home.render.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `AppShell`, `AttentionCard`, `SiteCard`, `MetricCard`, `SectionHeader`,
   `ResourceBoundary`, `EmptyState`, `HomeModel`.
 - Produces:
@@ -1596,10 +1908,10 @@ export function PortfolioHomeScreen(props: {
 }): JSX.Element;
 ```
 
-  No `sites` and no `onOpenAccount`: `AppShell` reads both from `useServices()`.
+No `sites` and no `onOpenAccount`: `AppShell` reads both from `useServices()`.
 
-  The screen is presentational: it receives an already-resolved `ResourceState`. The container that
-  calls `useResource` is Task 8, which keeps this screen render-testable without mocking the network.
+The screen is presentational: it receives an already-resolved `ResourceState`. The container that
+calls `useResource` is Task 8, which keeps this screen render-testable without mocking the network.
 
 - [ ] **Step 1: Write failing render test**
 
@@ -1616,19 +1928,32 @@ import { PortfolioHomeScreen } from '../../../src/redesign-v2/home/PortfolioHome
 
 const model = {
   summary: '1 thing needs your attention.',
-  attention: [{
-    id: 'alert-1', kind: 'urgent-alert' as const, title: 'Perimeter breach',
-    detail: 'Main Gate · Warehouse', occurredAt: null, severityRank: 0,
-    target: { screen: 'AlertDetail' as const, alertId: 'alert-1' },
-  }],
+  attention: [
+    {
+      id: 'alert-1',
+      kind: 'urgent-alert' as const,
+      title: 'Perimeter breach',
+      detail: 'Main Gate · Warehouse',
+      occurredAt: null,
+      severityRank: 0,
+      target: { screen: 'AlertDetail' as const, alertId: 'alert-1' },
+    },
+  ],
   camerasOnline: 18,
   camerasTotal: 21,
+  camerasPartial: false,
   openAlerts: 2,
   sitesNeedingAttention: 1,
-  sites: [{
-    id: 'site-1', name: 'Warehouse', camerasOnline: 12,
-    camerasTotal: 14, openAlerts: 2, tone: 'danger' as const,
-  }],
+  sites: [
+    {
+      id: 'site-1',
+      name: 'Warehouse',
+      camerasOnline: 12,
+      camerasTotal: 14,
+      openAlerts: 2,
+      tone: 'danger' as const,
+    },
+  ],
   unavailable: [],
 };
 
@@ -1676,6 +2001,42 @@ describe('PortfolioHomeScreen', () => {
     );
     expect(view.getByText('18')).toBeTruthy();
     expect(view.getByText('2')).toBeTruthy();
+    // The total lives in the caption so it can be qualified when it is only a floor.
+    expect(view.getByText('of 21')).toBeTruthy();
+  });
+
+  it('marks a camera total taken off a capped page as a floor', () => {
+    // getCameras is paged at DEFAULT_PAGE_LIMIT = 50 exactly as getAlerts is. A
+    // 200-camera tenant must never read "18 of 50" as though 50 were the total.
+    const view = wrap(
+      <PortfolioHomeScreen
+        {...props}
+        state={{
+          status: 'partial',
+          data: { ...model, camerasOnline: 18, camerasTotal: 50, camerasPartial: true },
+          error: null,
+          truncated: { shown: 50 },
+        }}
+      />,
+    );
+    expect(view.getByText('of 50+')).toBeTruthy();
+  });
+
+  it('shows sites needing attention as unknown, not zero, when no site health is known', () => {
+    const view = wrap(
+      <PortfolioHomeScreen
+        {...props}
+        state={{
+          status: 'ready',
+          data: { ...model, sitesNeedingAttention: null },
+          error: null,
+          truncated: null,
+        }}
+      />,
+    );
+    expect(view.getByText('Sites needing attention')).toBeTruthy();
+    // A portfolio nobody could read is not a portfolio with nothing wrong in it.
+    expect(view.queryByText('0')).toBeNull();
   });
 
   it('reassures rather than alarms when nothing needs attention', () => {
@@ -1755,7 +2116,11 @@ import React from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import {
-  AppShell, EmptyState, MetricCard, ResourceBoundary, SectionHeader,
+  AppShell,
+  EmptyState,
+  MetricCard,
+  ResourceBoundary,
+  SectionHeader,
 } from '../design-system/components';
 import { AttentionCard, SiteCard } from './components';
 import { useTheme } from '../design-system/theme';
@@ -1764,7 +2129,13 @@ import type { AttentionItem } from './attentionRanking';
 import type { HomeModel, SiteSummary } from './homeProjection';
 
 export function PortfolioHomeScreen({
-  state, greeting, onOpenAttention, onOpenAttentionCentre, onOpenSite, onOpenInsights, onRetry,
+  state,
+  greeting,
+  onOpenAttention,
+  onOpenAttentionCentre,
+  onOpenSite,
+  onOpenInsights,
+  onRetry,
 }: {
   state: ResourceState<HomeModel>;
   greeting: string;
@@ -1791,11 +2162,13 @@ export function PortfolioHomeScreen({
                 <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.body }}>
                   {greeting}
                 </Text>
-                <Text style={{
-                  color: theme.color.text,
-                  fontSize: theme.fontSize.title,
-                  fontWeight: theme.fontWeight.bold,
-                }}>
+                <Text
+                  style={{
+                    color: theme.color.text,
+                    fontSize: theme.fontSize.title,
+                    fontWeight: theme.fontWeight.bold,
+                  }}
+                >
                   {model.summary}
                 </Text>
               </View>
@@ -1834,10 +2207,27 @@ export function PortfolioHomeScreen({
                 </View>
               )}
 
-              <SectionHeader title="Portfolio status" actionLabel="Insights" onAction={onOpenInsights} />
+              <SectionHeader
+                title="Portfolio status"
+                actionLabel="Insights"
+                onAction={onOpenInsights}
+              />
               <View style={{ flexDirection: 'row', gap: theme.spacing.xs }}>
-                <MetricCard label="Cameras online" value={model.camerasOnline} />
+                {/* The caption carries the total. When the camera page came back at the
+                    server cap it reads "of 50+", because one page of 50 is a floor and
+                    not a count of the tenant's cameras. */}
+                <MetricCard
+                  caption={
+                    model.camerasTotal === null
+                      ? undefined
+                      : `of ${model.camerasTotal}${model.camerasPartial ? '+' : ''}`
+                  }
+                  label="Cameras online"
+                  value={model.camerasOnline}
+                />
                 <MetricCard label="Open alerts" value={model.openAlerts} />
+                {/* null renders as a dash: no site's health being known is not the same
+                    as zero sites needing attention. */}
                 <MetricCard label="Sites needing attention" value={model.sitesNeedingAttention} />
               </View>
 
@@ -1856,15 +2246,15 @@ export function PortfolioHomeScreen({
 }
 ```
 
-  There is no "Live cameras" section. The previous version rendered a list of non-tappable camera
-  names under a note saying the Live plan would replace it — and the Live plan never edits this
-  file, so it would have shipped as a dead list forever. Live previews on Home are a Live-group
-  feature, added there with a working `CameraPreviewCard`, or not at all.
+There is no "Live cameras" section. The previous version rendered a list of non-tappable camera
+names under a note saying the Live plan would replace it — and the Live plan never edits this
+file, so it would have shipped as a dead list forever. Live previews on Home are a Live-group
+feature, added there with a working `CameraPreviewCard`, or not at all.
 
 - [ ] **Step 4: Run test and verify it passes**
 
   Run: `cd apps/mobile && pnpm run test:render -- tests/render/v2/portfolio-home.render.test.tsx`
-  Expected: PASS — six tests.
+  Expected: PASS — eight tests.
 
 - [ ] **Step 5: Commit**
 
@@ -1882,11 +2272,13 @@ site list from `useServices()`. Task 8 mounts both; a screen this plan writes an
 screen that does not exist.
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/home/AttentionCentreScreen.tsx`
 - Create: `apps/mobile/src/redesign-v2/home/SiteOverviewScreen.tsx`
 - Test: `apps/mobile/tests/render/v2/home-detail-screens.render.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `AppShell`, `AttentionCard`, `MetricCard`, `SectionHeader`, `ResourceBoundary`,
   `EmptyState`, `SecondaryButton`, `useCapability`, `HomeModel`, `SiteSummary`, `AttentionItem`.
 - Produces:
@@ -1925,16 +2317,25 @@ import { AttentionCentreScreen } from '../../../src/redesign-v2/home/AttentionCe
 import { SiteOverviewScreen } from '../../../src/redesign-v2/home/SiteOverviewScreen';
 
 const item = {
-  id: 'alert-1', kind: 'urgent-alert' as const, title: 'Perimeter breach',
-  detail: 'Main Gate · Warehouse', occurredAt: null, severityRank: 0,
+  id: 'alert-1',
+  kind: 'urgent-alert' as const,
+  title: 'Perimeter breach',
+  detail: 'Main Gate · Warehouse',
+  occurredAt: null,
+  severityRank: 0,
   target: { screen: 'AlertDetail' as const, alertId: 'alert-1' },
 };
 
 const model = {
   summary: '1 thing needs your attention.',
   attention: [item],
-  camerasOnline: 12, camerasTotal: 14, openAlerts: 2, sitesNeedingAttention: 1,
-  sites: [], unavailable: [],
+  camerasOnline: 12,
+  camerasTotal: 14,
+  camerasPartial: false,
+  openAlerts: 2,
+  sitesNeedingAttention: 1,
+  sites: [],
+  unavailable: [],
 };
 
 // Sites reach AppShell through the services seam, so no screen takes a `sites` prop.
@@ -1985,8 +2386,12 @@ describe('v2 home detail screens', () => {
     const view = wrap(
       <SiteOverviewScreen
         site={{
-          id: 's1', name: 'Warehouse', camerasOnline: 12,
-          camerasTotal: 14, openAlerts: 2, tone: 'danger',
+          id: 's1',
+          name: 'Warehouse',
+          camerasOnline: 12,
+          camerasTotal: 14,
+          openAlerts: 2,
+          tone: 'danger',
         }}
         state={{ status: 'ready', data: model, error: null, truncated: null }}
         onOpenAttention={jest.fn()}
@@ -2004,8 +2409,12 @@ describe('v2 home detail screens', () => {
     const view = wrap(
       <SiteOverviewScreen
         site={{
-          id: 's1', name: 'Warehouse', camerasOnline: 12,
-          camerasTotal: 14, openAlerts: null, tone: 'healthy',
+          id: 's1',
+          name: 'Warehouse',
+          camerasOnline: 12,
+          camerasTotal: 14,
+          openAlerts: null,
+          tone: 'healthy',
         }}
         state={{ status: 'ready', data: model, error: null, truncated: null }}
         onOpenAttention={jest.fn()}
@@ -2034,8 +2443,12 @@ describe('v2 home detail screens', () => {
     const overview = wrap(
       <SiteOverviewScreen
         site={{
-          id: 'site-1', name: 'Warehouse', camerasOnline: 12,
-          camerasTotal: 14, openAlerts: 2, tone: 'danger',
+          id: 'site-1',
+          name: 'Warehouse',
+          camerasOnline: 12,
+          camerasTotal: 14,
+          openAlerts: 2,
+          tone: 'danger',
         }}
         state={{ status: 'ready', data: model, error: null, truncated: null }}
         onOpenAttention={jest.fn()}
@@ -2080,9 +2493,7 @@ describe('v2 home detail screens', () => {
 import React from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
-import {
-  AppShell, EmptyState, ResourceBoundary,
-} from '../design-system/components';
+import { AppShell, EmptyState, ResourceBoundary } from '../design-system/components';
 import { AttentionCard } from './components';
 import { useTheme } from '../design-system/theme';
 import type { ResourceState } from '../state/resourceState';
@@ -2090,7 +2501,10 @@ import type { AttentionItem } from './attentionRanking';
 import type { HomeModel } from './homeProjection';
 
 export function AttentionCentreScreen({
-  state, onOpenAttention, onBack, onRetry,
+  state,
+  onOpenAttention,
+  onBack,
+  onRetry,
 }: {
   state: ResourceState<HomeModel>;
   onOpenAttention: (item: AttentionItem) => void;
@@ -2147,7 +2561,11 @@ import React from 'react';
 import { ScrollView, View } from 'react-native';
 
 import {
-  AppShell, MetricCard, ResourceBoundary, SecondaryButton, SectionHeader,
+  AppShell,
+  MetricCard,
+  ResourceBoundary,
+  SecondaryButton,
+  SectionHeader,
 } from '../design-system/components';
 import { AttentionCard } from './components';
 import { useTheme } from '../design-system/theme';
@@ -2157,7 +2575,13 @@ import type { AttentionItem } from './attentionRanking';
 import type { HomeModel, SiteSummary } from './homeProjection';
 
 export function SiteOverviewScreen({
-  site, state, onOpenAttention, onBack, onOpenLive, onOpenRecordings, onRetry,
+  site,
+  state,
+  onOpenAttention,
+  onBack,
+  onOpenLive,
+  onOpenRecordings,
+  onRetry,
 }: {
   site: SiteSummary;
   state: ResourceState<HomeModel>;
@@ -2225,10 +2649,12 @@ git commit -m "feat(mobile): add v2 attention centre and site overview screens"
 ## Task 7: Account switcher sheet
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/more/AccountSwitcherSheet.tsx`
 - Test: `apps/mobile/tests/render/v2/account-switcher.render.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `useTheme`, `SecondaryButton`, `MobileTenantDiscovery` shape.
 - Produces:
   - `AccountSwitcherSheet({ visible, accountName, workspaces, activeWorkspaceId, onSelect, onSignOut, onClose })`
@@ -2330,7 +2756,13 @@ import { useTheme } from '../design-system/theme';
 export type Workspace = { tenantId: string; displayLabel: string };
 
 export function AccountSwitcherSheet({
-  visible, accountName, workspaces, activeWorkspaceId, onSelect, onSignOut, onClose,
+  visible,
+  accountName,
+  workspaces,
+  activeWorkspaceId,
+  onSelect,
+  onSignOut,
+  onClose,
 }: {
   visible: boolean;
   accountName: string;
@@ -2349,13 +2781,15 @@ export function AccountSwitcherSheet({
         onPress={onClose}
         style={{ flex: 1, backgroundColor: theme.color.scrim, justifyContent: 'flex-end' }}
       >
-        <View style={{
-          backgroundColor: theme.color.surface,
-          borderTopLeftRadius: theme.radius.xl,
-          borderTopRightRadius: theme.radius.xl,
-          padding: theme.spacing.md,
-          gap: theme.spacing.sm,
-        }}>
+        <View
+          style={{
+            backgroundColor: theme.color.surface,
+            borderTopLeftRadius: theme.radius.xl,
+            borderTopRightRadius: theme.radius.xl,
+            padding: theme.spacing.md,
+            gap: theme.spacing.sm,
+          }}
+        >
           <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}>
             {accountName}
           </Text>
@@ -2416,16 +2850,20 @@ git commit -m "feat(mobile): add v2 account and workspace switcher"
 Connects the presentational screens to the real API and registers the Home tab.
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/home/useHomeModel.ts`
 - Create: `apps/mobile/src/redesign-v2/home/HomeNavigator.tsx`
-- Modify: `apps/mobile/src/redesign-v2/RedesignV2App.tsx` (Step 5 and Step 6 only — register the
-  Home screen in the tab map and mount the account sheet)
+- Modify: `apps/mobile/src/redesign-v2/navigation/tabs/HomeTab.tsx` (Step 5 only — replace R6's
+  placeholder body with a one-line re-export)
 - Test: `apps/mobile/tests/render/v2/home-navigator.render.test.tsx`
 
-`AppTabs.tsx` is **not** modified. Foundation revision R6 turned it into a registry that takes a
-`screens` map; editing it here would reintroduce the collision R6 exists to remove.
+`AppTabs.tsx` and `RedesignV2App.tsx` are **not** modified — not here and nowhere else in this
+plan. R6 writes both once and they are off-limits to every feature plan; `HomeTab.tsx` is the one
+file this plan owns for registration, exactly as the tab-registration block at the top of this
+document states.
 
 **Interfaces:**
+
 - Consumes: `useResource`, `PAGE_LIMIT` from `../state/useResource` (R5); `useServices` from
   `../state/ServicesContext` (R6); `projectHome`; `useScope`.
 - Produces:
@@ -2438,11 +2876,18 @@ export function useHomeModel(input: {
   siteId?: string;
 }): ResourceState<HomeModel> & { reload: () => void };
 
-export function HomeNavigator(): JSX.Element;   // takes no props; reads useServices()
+// DEFAULT export, and no props. HomeTab.tsx registers the tab with
+// `export { default } from '../../home/HomeNavigator';`, which resolves to `undefined`
+// if this is a named export only - and an undefined tab component fails at mount time
+// while every test in this plan stays green, because navigator tests mount this file
+// directly and never go through AppTabs.
+export default function HomeNavigator(): JSX.Element;
 ```
 
-`HomeNavigator` takes no props. Everything it needs — `api`, `session`, `names`, `accountLabel`,
-`workspaces`, `activeWorkspaceId`, `onSelectWorkspace`, `onSignOut` — comes from `useServices()`.
+`HomeNavigator` takes no props. Everything it needs — `api`, `session`, `names` — comes from
+`useServices()`. The account switcher's values (`accountLabel`, `workspaces`, `activeWorkspaceId`,
+`onSelectWorkspace`, `onSignOut`) are consumed by `RedesignV2App`, which mounts the sheet itself;
+see Step 6.
 
 - [ ] **Step 1: Write failing render test**
 
@@ -2456,13 +2901,19 @@ import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityContext';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
-import { HomeNavigator } from '../../../src/redesign-v2/home/HomeNavigator';
+// Default import. HomeTab.tsx registers the tab by re-exporting the default, so a
+// named-only export would leave the tab as R6's placeholder with this test still green.
+import HomeNavigator from '../../../src/redesign-v2/home/HomeNavigator';
 
 const ok = (data: unknown) => Promise.resolve({ ok: true, data, meta: {} });
 const fail = () =>
   Promise.resolve({
     ok: false,
-    error: { code: 'MOBILE_UPSTREAM_UNAVAILABLE', message: 'Upstream unavailable', retryable: true },
+    error: {
+      code: 'MOBILE_UPSTREAM_UNAVAILABLE',
+      message: 'Upstream unavailable',
+      retryable: true,
+    },
   });
 
 // Every payload below is exactly what veyvizPorts.contract.test.mjs returns:
@@ -2471,26 +2922,64 @@ const fail = () =>
 //   /live/cameras     [{ id, cameraId, agentId, siteId, status }]   — :187-198
 //   /alerts           [{ id: 'alert-1', cameraId: 'camera-1' }]
 //   /alerts/aggregate { total, byStatus: [{ status, count }], … }   — :267-282
-// Note what is NOT here: no boolean `online`, and no `name` on a camera.
+// Note what is NOT here: no boolean `online`, and no `name` on a camera. Camera status
+// is the closed enum online | offline | degraded, and degraded is a fault.
+// Alert rows follow projectedAlertSchema (contracts.ts:307-323), which is .strict():
+// no category, no type, no alertTypeKey, no payload. typeKey is the only classification
+// and title is the only human headline.
 const baseApi = {
   getCameras: () =>
     ok([
-      { id: 'camera-1', cameraId: 'cam-01', agentId: 'agent-1', siteId: 'site-1', status: 'online' },
-      { id: 'camera-2', cameraId: 'cam-02', agentId: 'agent-1', siteId: 'site-1', status: 'offline' },
+      {
+        id: 'camera-1',
+        cameraId: 'cam-01',
+        agentId: 'agent-1',
+        siteId: 'site-1',
+        status: 'online',
+      },
+      {
+        id: 'camera-2',
+        cameraId: 'cam-02',
+        agentId: 'agent-1',
+        siteId: 'site-1',
+        status: 'offline',
+      },
+      {
+        id: 'camera-3',
+        cameraId: 'cam-03',
+        agentId: 'agent-1',
+        siteId: 'site-1',
+        status: 'degraded',
+      },
     ]),
   getAlerts: () =>
-    ok([{
-      id: 'alert-1', cameraId: 'camera-1', siteId: 'site-1',
-      status: 'open', severity: 'critical', category: 'perimeter_breach',
-      occurredAt: '2026-07-17T10:00:00.000Z',
-    }]),
+    ok([
+      {
+        id: 'alert-1',
+        cameraId: 'camera-1',
+        siteId: 'site-1',
+        status: 'open',
+        severity: 'critical',
+        title: 'Perimeter breach',
+        typeKey: 'perimeter_breach',
+        hasPreview: true,
+        hasClip: false,
+        occurredAt: '2026-07-17T10:00:00.000Z',
+      },
+    ]),
   getAlertAggregate: () =>
     ok({
       total: 101,
-      byStatus: [{ status: 'open', count: 90 }, { status: 'ack', count: 11 }],
+      byStatus: [
+        { status: 'open', count: 90 },
+        { status: 'ack', count: 11 },
+      ],
       bySeverity: [{ severity: 'critical', count: 101 }],
       byCategory: [{ category: 'security', count: 101 }],
-      from: 10, to: 200, generatedAt: '2026-07-17T10:00:00.000Z', completeness: 'complete',
+      from: 10,
+      to: 200,
+      generatedAt: '2026-07-17T10:00:00.000Z',
+      completeness: 'complete',
     }),
 };
 
@@ -2503,7 +2992,10 @@ const servicesFor = (api: unknown) =>
     // buildNameMaps output, exactly as R6 supplies it: cameras carry no name of their
     // own, so the map is what makes "Main Gate" renderable at all.
     names: {
-      camera: new Map([['camera-1', 'Main Gate'], ['camera-2', 'Rear Door']]),
+      camera: new Map([
+        ['camera-1', 'Main Gate'],
+        ['camera-2', 'Rear Door'],
+      ]),
       site: new Map([['site-1', 'Warehouse']]),
       zone: new Map(),
     },
@@ -2539,6 +3031,9 @@ describe('HomeNavigator', () => {
     expect(view.getByText('Warehouse')).toBeTruthy();
     // The offline camera is found through its status string, and named through the map.
     expect(view.getByText('Camera unavailable')).toBeTruthy();
+    // The degraded one is a fault too, and reaches the list rather than being folded
+    // into "unknown" and dropped.
+    expect(view.getByText('Camera not working properly')).toBeTruthy();
     // 90 is the server rollup, not the one alert on page 1.
     expect(view.getByText('90')).toBeTruthy();
     // No identifier is ever rendered as a label.
@@ -2557,6 +3052,9 @@ describe('HomeNavigator', () => {
     await waitFor(() => expect(view.getByText('Alerts could not be loaded.')).toBeTruthy());
     expect(view.queryByText(/look normal/)).toBeNull();
     expect(view.queryByText('Nothing needs your attention right now.')).toBeNull();
+    // A failed source is not a truncated list. ORing the two together reported "more
+    // not loaded" for a request that returned nothing at all.
+    expect(view.queryByText(/more not loaded/)).toBeNull();
   });
 
   it('shows the rest of Home when only the site list failed', async () => {
@@ -2570,8 +3068,15 @@ describe('HomeNavigator', () => {
 
   it('reports a capped alert list rather than presenting it as complete', async () => {
     const capped = Array.from({ length: 50 }, (_, index) => ({
-      id: `alert-${index}`, cameraId: 'camera-1', siteId: 'site-1',
-      status: 'open', severity: 'critical', category: 'perimeter_breach',
+      id: `alert-${index}`,
+      cameraId: 'camera-1',
+      siteId: 'site-1',
+      status: 'open',
+      severity: 'critical',
+      title: 'Perimeter breach',
+      typeKey: 'perimeter_breach',
+      hasPreview: false,
+      hasClip: false,
     }));
     const view = mount({
       ...baseApi,
@@ -2580,6 +3085,27 @@ describe('HomeNavigator', () => {
     });
 
     await waitFor(() => expect(view.getByText('Showing 50 · more not loaded')).toBeTruthy());
+  });
+
+  it('reports a capped camera page too, not only a capped alert page', async () => {
+    // getCameras and listSites share the alerts page cap. Reading a total off one page
+    // of 50 and printing it bare is how a 200-camera tenant read "18 of 21 online".
+    const cameras = Array.from({ length: 50 }, (_, index) => ({
+      id: `camera-${index}`,
+      cameraId: `cam-${index}`,
+      agentId: 'agent-1',
+      siteId: 'site-1',
+      status: 'online',
+    }));
+    const view = mount({
+      ...baseApi,
+      listSites: () => ok([{ id: 'site-1', name: 'Warehouse' }]),
+      getCameras: () => ok(cameras),
+    });
+
+    await waitFor(() => expect(view.getByText(/more not loaded/)).toBeTruthy());
+    // The total is a floor, and says so.
+    expect(view.getByText('of 50+')).toBeTruthy();
   });
 });
 ```
@@ -2632,23 +3158,42 @@ export function useHomeModel(input: {
       !alerts.ok || !aggregate.ok ? 'alerts' : null,
     ].filter((label): label is string => label !== null);
 
+    const siteRows = sites.ok ? sites.data : [];
+    const cameraRows = cameras.ok ? cameras.data : [];
     const alertRows = alerts.ok ? alerts.data : [];
+
+    // listSites and getCameras are capped server-side at DEFAULT_PAGE_LIMIT = 50 exactly
+    // as getAlerts is, so a full page from ANY of them means Home is showing part of the
+    // picture. Reporting truncation for alerts alone let a 200-camera tenant read a
+    // confident "18 of 21 cameras online" off page one with no banner at all.
+    const cappedPages = [siteRows, cameraRows, alertRows].filter(
+      (rows) => rows.length >= PAGE_LIMIT,
+    );
 
     return {
       ok: true as const,
       data: projectHome({
         names,
-        sites: sites.ok ? sites.data : [],
-        cameras: cameras.ok ? cameras.data : [],
+        sites: siteRows,
+        cameras: cameraRows,
         alerts: alertRows,
         alertAggregate: aggregate.ok ? aggregate.data : null,
         failed,
+        capped: {
+          sites: siteRows.length >= PAGE_LIMIT,
+          cameras: cameraRows.length >= PAGE_LIMIT,
+        },
       }),
-      // The alerts list is capped server-side at DEFAULT_PAGE_LIMIT = 50, so a full
-      // page means there is more. A partial load is also partial for this purpose.
+      // `capped` means one thing: the list was cut short. A source that FAILED is
+      // reported through `failed`, which reaches the user as model.unavailable and is
+      // rendered by name. ORing the two together said "more not loaded" about a request
+      // that returned nothing at all, and hid a real cap behind a failure.
       truncation: {
-        shown: alertRows.length,
-        capped: failed.length > 0 || alertRows.length >= PAGE_LIMIT,
+        shown:
+          cappedPages.length > 0
+            ? Math.max(...cappedPages.map((rows) => rows.length))
+            : alertRows.length,
+        capped: cappedPages.length > 0,
       },
     };
   }, [api, session, names, siteId]);
@@ -2686,7 +3231,10 @@ function greetingFor(now: Date): string {
   return 'Good evening';
 }
 
-export function HomeNavigator() {
+// Default export, no props. `navigation/tabs/HomeTab.tsx` mounts the tab with
+// `export { default } from '../../home/HomeNavigator';`, so a named export alone would
+// register `undefined` and leave R6's placeholder in the tab bar.
+export default function HomeNavigator() {
   const services = useServices();
   const { scope } = useScope();
   const siteId = scope.kind === 'site' ? scope.siteId : undefined;
@@ -2706,15 +3254,12 @@ export function HomeNavigator() {
     screen: string,
     params?: Record<string, unknown>,
   ) => {
-    navigation.getParent()?.dispatch(
-      CommonActions.navigate({ name: 'Tabs', params: { screen, params } }),
-    );
+    navigation
+      .getParent()
+      ?.dispatch(CommonActions.navigate({ name: 'Tabs', params: { screen, params } }));
   };
 
-  const openAttention = (
-    navigation: Parameters<typeof openInTab>[0],
-    item: AttentionItem,
-  ) => {
+  const openAttention = (navigation: Parameters<typeof openInTab>[0], item: AttentionItem) => {
     if (item.target?.screen === 'AlertDetail') {
       openInTab(navigation, 'Alerts', { screen: 'AlertDetail', alertId: item.target.alertId });
     } else if (item.target?.screen === 'CameraDetail') {
@@ -2778,52 +3323,47 @@ export function HomeNavigator() {
 }
 ```
 
-- [ ] **Step 5: Mount the account sheet above the tabs**
+- [ ] **Step 5: Register the Home tab**
 
-  `AccountSwitcherSheet` is mounted once by `RedesignV2App`, not once per tab. The account button
-  lives in `TopBar`, which every tab renders, and `services.onOpenAccount` is exactly the callback
-  that opens it — `RedesignV2App` already owns that callback and every value the sheet needs
-  (`accountLabel`, `workspaces`, `activeWorkspaceId`, `onSelectWorkspace`, `onSignOut`). Mounting
-  it inside `HomeNavigator` instead would give five tabs five sheets and five copies of `visible`,
-  while `onOpenAccount` opened none of them.
-
-  Add to the `ServicesProvider` value construction in `RedesignV2App` (foundation revision R6, the
-  only file that touches it):
+  Replace the body of the one file this plan owns. This is the whole of tab registration:
 
 ```tsx
-const [accountOpen, setAccountOpen] = useState(false);
-// …value={{ …, accountLabel, onOpenAccount: () => setAccountOpen(true) }}
-
-<AccountSwitcherSheet
-  // The email captured at sign-in. `session.principalId` is an opaque identifier and is
-  // optional (veyvizPorts.ts:36), so rendering it put a raw id — or, absent, an empty
-  // string — exactly where a person's name belongs.
-  accountName={accountLabel}
-  activeWorkspaceId={activeWorkspaceId}
-  onClose={() => setAccountOpen(false)}
-  onSelect={(workspace) => {
-    setAccountOpen(false);
-    onSelectWorkspace(workspace);
-  }}
-  onSignOut={onSignOut}
-  visible={accountOpen}
-  workspaces={workspaces}
-/>
+// apps/mobile/src/redesign-v2/navigation/tabs/HomeTab.tsx
+export { default } from '../../home/HomeNavigator';
 ```
 
-  This is the one `RedesignV2App` change this plan asks for, and it is a Batch-2 hand-off R6
-  anticipates: nothing else here touches that file.
+Three conditions this depends on, each of which fails silently if it is wrong:
 
-- [ ] **Step 6: Register the Home tab**
+- `HomeNavigator` is a **default** export (`export default function HomeNavigator()`) and takes
+  **no props** — it reads `useServices()`. A named export alone makes the re-export `undefined`,
+  and the tab stays R6's placeholder while every test in this plan passes, because navigator
+  tests mount `HomeNavigator` directly and never go through `AppTabs`.
+- The file is `.tsx`, capitalised exactly `HomeTab.tsx`. On Windows a lowercase `homeTab.ts`
+  resolves differently in Metro and is silently ignored: no error, no tab, green tests.
+- `AppTabs.tsx` and `RedesignV2App.tsx` are not touched. There is no `screens` map to add an
+  entry to: R6 wired all five tabs statically, once, precisely so that five plans never converge
+  on one file. The other four tabs keep R6's honest placeholder until their own plans land.
 
-  `AppTabs` is a registry after R6, so registration is one entry in the map `RedesignV2App` passes:
-  `screens={{ Home: HomeNavigator }}`. No props are threaded and `AppTabs.tsx` is not edited. The
-  other four tabs keep R6's honest placeholder until their own plans land.
+- [ ] **Step 6: Confirm the account switcher is already mounted — no edit here**
+
+  `AccountSwitcherSheet` is mounted once, above the tabs, by `RedesignV2App` — foundation revision
+  R6 Step 2c, which owns that file and already holds the `onOpenAccount` callback that opens it
+  plus every value it needs (`accountLabel`, `workspaces`, `activeWorkspaceId`, `onSelectWorkspace`,
+  `onSignOut`). **This plan does not edit `RedesignV2App.tsx`.** Its contribution is the component
+  itself, created in Task 7 at `apps/mobile/src/redesign-v2/more/AccountSwitcherSheet.tsx`, which is
+  the path R6's mount imports.
+
+  Mounting it inside `HomeNavigator` instead would give five tabs five sheets and five copies of
+  `visible`, while `onOpenAccount` opened none of them. If R6's mount turns out to be missing when
+  this task runs, fix it in R6 rather than mounting a second sheet here.
+
+  Verify by hand: press the account control in the top bar on Home and confirm the sheet opens with
+  the signed-in email above the workspace list.
 
 - [ ] **Step 7: Run the render test and verify it passes**
 
   Run: `cd apps/mobile && pnpm run test:render -- tests/render/v2/home-navigator.render.test.tsx`
-  Expected: PASS — four tests.
+  Expected: PASS — five tests.
 
 - [ ] **Step 8: Run the full suite and verify it passes**
 
@@ -2848,15 +3388,20 @@ cd apps/mobile
 EXPO_PUBLIC_MOBILE_DESIGN_VERSION=v2 pnpm run android
 ```
 
-  Sign in, then confirm on the Home tab: the scope selector opens and narrows to a named site;
-  portfolio metrics show real counts; unknown values render as `—` rather than `0`; the attention
-  list is ordered most severe first; tapping an attention card opens the alert; "See all" opens the
-  attention centre and Back returns; site cards show human names with no identifiers; and the
-  account switcher lists workspaces by name with the signed-in email above them, not an id.
+Sign in, then confirm on the Home tab: the scope selector opens and narrows to a named site;
+portfolio metrics show real counts; unknown values render as `—` rather than `0`; the attention
+list is ordered most severe first; tapping an attention card opens the alert; "See all" opens the
+attention centre and Back returns; site cards show human names with no identifiers; and the
+account switcher lists workspaces by name with the signed-in email above them, not an id.
 
-  Specifically check the camera count against the tenant's real camera list. "0 of 21 cameras
-  online" on a healthy tenant is the signature of the health-field defect; the correct reading is
-  either a true count or `—`.
+Specifically check the camera count against the tenant's real camera list. "0 of 21 cameras
+online" on a healthy tenant is the signature of the health-field defect; the correct reading is
+either a true count or `—`.
+
+Check a degraded camera too: it must appear in the attention list and push its site off "All
+clear", and it must never read as "Status unknown". On a tenant with more than 50 cameras or
+sites, confirm the truncation banner appears and the camera total reads `50+` rather than a bare
+number.
 
 - [ ] **Step 2: Verify honest states**
 

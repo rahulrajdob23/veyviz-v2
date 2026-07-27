@@ -51,11 +51,14 @@ Every constraint in the foundation plan applies unchanged. In addition:
 - **Never render an identifier as a label.** Rows carry `siteId` / `zoneId` / `cameraId`, not names
   (payload ground truth §1, §2). Resolve through R1's `resolveLocation` / `resolveCameraName` and
   omit any level that does not resolve. Never fall back to an id, a `principalId` or a `sessionId`.
+  A **recording** row is the exception in the other direction: `projectedRecordingSchema` is
+  `.strict()` and carries no `siteId` and no `zoneId` at all, so a recording has no location chain
+  to resolve and `resolveLocation` is not used on it. See Task 1.
 - The support reference shown to a user is `MobileApiError.requestId` — the value an on-call engineer
   traces a failure by. It is not a session identifier.
 - Every list is capped server-side: recordings at `DEFAULT_PAGE_LIMIT = 50`, notifications at
   `boundedInteger(limit, 25, 1, 50)`. A capped list must say so via R5's `truncation`.
-- A recording whose availability cannot be read is *unknown*, not *ready*. Never offer playback for
+- A recording whose availability cannot be read is _unknown_, not _ready_. Never offer playback for
   a recording that has not been confirmed playable.
 - Turning fingerprint unlock **off** requires biometric confirmation or password re-authentication.
   Turning it **on** does not. The asymmetry is deliberate: removing a protection is the dangerous
@@ -67,7 +70,7 @@ Every constraint in the foundation plan applies unchanged. In addition:
   `{ requireAuthentication: true }` has no effect and the gate the UI promises does not exist.
 - Four Android facts this screen must be written around:
   1. The capability probe is `SecureStore.canUseBiometricAuthentication()`, surfaced as
-     `createProtectedStorage().canUseBiometrics()`. It reports whether a *sufficiently secure* method
+     `createProtectedStorage().canUseBiometrics()`. It reports whether a _sufficiently secure_ method
      is enrolled, so it answers both "is there hardware" and "is it strong enough" in one call.
   2. **Every** protected operation prompts, writes included. Enabling fingerprint unlock therefore
      raises a system prompt as part of turning it on, and the enrolment flow must expect that rather
@@ -80,21 +83,21 @@ Every constraint in the foundation plan applies unchanged. In addition:
 
 ## Interfaces consumed
 
-| Symbol | Module |
-| --- | --- |
-| `getRecordings(session, siteId?, page?)` → `MobileApiResult<CanonicalRecording[]>` | `VeyvizApiPorts` |
-| `listNotifications(session, query?)` → `MobileApiResult<MobileNotification[]>`, cursor in `result.meta.nextCursor` | `VeyvizApiPorts` |
-| `markNotificationsRead(session, ids)`, `markAllNotificationsRead(session)` | `VeyvizApiPorts` |
-| `ExpoRecordingPlaybackRuntime`, `createExpoRecordingPlaybackRuntimeFromEnv(onSource, options?)`, `PrivateRecordingVideoSource` | `src/services/mobileRecordingPlaybackRuntime` |
-| `NativeRecordingVideoSurface({ source, onClose, onPlaybackError })` | `src/native/media` |
-| `MobileApiError` — `{ code, message, requestId?, retryable, status?, details? }` | `src/services/mobileApiClient` |
-| `reportDeliveryPresentation(notification)` → `{ lifecycle, title, message }` | `src/services/mobileReportDeliveryPresentation` |
-| `MobileNotification` | `src/services/veyvizPorts` |
-| `resolveLocation(names, row)`, `resolveCameraName(names, cameraId)`, `NameMaps` (R1) | `redesign-v2/state/nameResolution` |
-| `useResource`, `NOTIFICATION_LIMIT`, `ResourceState` (R5) | `redesign-v2/state` |
-| `useServices()` (R6) | `redesign-v2/state/ServicesContext` |
-| `BiometricSessionStore`, `resolveAvailability`, `shouldRequireUnlock`, `GRACE_PERIODS` | `redesign-v2/auth` |
-| `createProtectedStorage()` (R4) | `redesign-v2/auth/protectedStorage` |
+| Symbol                                                                                                                         | Module                                          |
+| ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
+| `getRecordings(session, siteId?, page?)` → `MobileApiResult<CanonicalRecording[]>`                                             | `VeyvizApiPorts`                                |
+| `listNotifications(session, query?)` → `MobileApiResult<MobileNotification[]>`, cursor in `result.meta.nextCursor`             | `VeyvizApiPorts`                                |
+| `markNotificationsRead(session, ids)`, `markAllNotificationsRead(session)`                                                     | `VeyvizApiPorts`                                |
+| `ExpoRecordingPlaybackRuntime`, `createExpoRecordingPlaybackRuntimeFromEnv(onSource, options?)`, `PrivateRecordingVideoSource` | `src/services/mobileRecordingPlaybackRuntime`   |
+| `NativeRecordingVideoSurface({ source, onClose, onPlaybackError })`                                                            | `src/native/media`                              |
+| `MobileApiError` — `{ code, message, requestId?, retryable, status?, details? }`                                               | `src/services/mobileApiClient`                  |
+| `reportDeliveryPresentation(notification)` → `{ lifecycle, title, message }`                                                   | `src/services/mobileReportDeliveryPresentation` |
+| `MobileNotification`                                                                                                           | `src/services/veyvizPorts`                      |
+| `resolveCameraName(names, cameraId)`, `NameMaps` (R1). **Not** `resolveLocation`, see Task 1                                   | `redesign-v2/state/nameResolution`              |
+| `useResource`, `NOTIFICATION_LIMIT`, `ResourceState` (R5)                                                                      | `redesign-v2/state`                             |
+| `useServices()` (R6)                                                                                                           | `redesign-v2/state/ServicesContext`             |
+| `BiometricSessionStore`, `resolveAvailability`, `shouldRequireUnlock`, `GRACE_PERIODS`                                         | `redesign-v2/auth`                              |
+| `createProtectedStorage()` (R4)                                                                                                | `redesign-v2/auth/protectedStorage`             |
 
 `MobileNotification` carries `{ id, type, tenantId?, title, message, source, resource:
 { resourceType, resourceId }, scope: { cameraId, siteId?, floorId?, zoneId? }, category, occurredAt?,
@@ -169,12 +172,14 @@ silent — the app ships with a placeholder where this tab should be.
 ## Task 1: Recording projection
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/more/recordingProjection.ts`
 - Test: `apps/mobile/src/redesign-v2/more/recordingProjection.contract.test.mjs`
 
 **Interfaces:**
-- Consumes: `readNumber`, `readString` from `../state/records`; `resolveCameraName`,
-  `resolveLocation` and the `NameMaps` type from `../state/nameResolution` (R1).
+
+- Consumes: `readBoolean`, `readNumber`, `readString` from `../state/records`; `resolveCameraName`
+  and the `NameMaps` type from `../state/nameResolution` (R1). **Not** `resolveLocation`; see below.
 - Produces:
 
 ```ts
@@ -183,7 +188,6 @@ export type RecordingAvailability = 'ready' | 'preparing' | 'expired' | 'unknown
 export type RecordingSummary = {
   id: string;
   cameraName: string | null;
-  location: string;
   startedAt: string | null;
   durationLabel: string;
   availability: RecordingAvailability;
@@ -195,10 +199,21 @@ export function projectRecordings(names: NameMaps, rows: unknown[]): RecordingSu
 export function formatDuration(seconds: number | null): string;
 ```
 
-A recording row carries `id`/`recordingId`, `cameraId`/`cameraName`, `startedAt`/`startTime`/
-`createdAt`, `durationSeconds`/`duration`, `status`, and `siteId`/`zoneId` — **identifiers, not
-names**. The location chain is therefore resolved through R1's maps and any level that cannot be
-named is omitted; there is no fallback to an id.
+**The row shape is fixed and short.** `projectedRecordingSchema`
+(`services/mobile-experience/src/contracts.ts:324-335`) is `.strict()` with exactly eight fields:
+`id?`, `cameraId?`, `cameraName?`, `startedAt?`, `endedAt?`, `durationSeconds?`, `status?`,
+`hasClip`. Because the schema is strict, a field it does not list cannot reach the device: there is
+no `recordingId`, no `startTime`, no `createdAt`, no `duration`, and **no `siteId` and no `zoneId`**.
+Two consequences this projection is built around:
+
+- **There is no location.** `resolveLocation(names, row)` would return `''` for every real recording,
+  so a `location` field would be permanently empty and the line would never render. The only naming
+  information a recording carries is its camera, through `cameraName` or `resolveCameraName(names,
+cameraId)`, and an unresolvable camera is `null` rather than an id. `RecordingSummary` therefore
+  has no `location` field at all.
+- **`hasClip` is the availability field that is always present.** `status` is optional. A row with
+  `hasClip: true` and no `status` is playable, and labelling it "Availability unknown" makes a
+  perfectly good recording unplayable. `status` is only consulted when there is no clip.
 
 - [ ] **Step 1: Write failing test**
 
@@ -213,10 +228,11 @@ const m = loadServiceModule('../redesign-v2/more/recordingProjection.ts');
 const { buildNameMaps } = loadServiceModule('../redesign-v2/state/nameResolution.ts');
 
 // Built from the list endpoints exactly as ServicesContext builds them (R1/R6).
+// Only the camera map matters here: a recording row has no siteId and no zoneId.
 const names = buildNameMaps({
   cameras: [{ id: 'camera-1', cameraId: 'camera-1', name: 'Main Gate' }],
-  sites: [{ id: 'site-1', name: 'HQ' }],
-  zones: [{ id: 'zone-1', name: 'Entrance' }],
+  sites: [],
+  zones: [],
 });
 
 test('a recording without an identifier is dropped', () => {
@@ -235,70 +251,69 @@ test('an unknown duration is a dash, never zero seconds', () => {
   assert.equal(m.formatDuration(Number.NaN), '—');
 });
 
-test('availability is read from status, which is the field the API sends', () => {
-  const [row] = m.projectRecordings(names, [{ id: 'r1', status: 'ready' }]);
+test('a row that has a clip is playable, with or without a status', () => {
+  // hasClip is the one availability field the strict schema always sends.
+  const [row] = m.projectRecordings(names, [{ id: 'r1', hasClip: true }]);
   assert.equal(row.availability, 'ready');
   assert.equal(row.playable, true);
   assert.equal(row.availabilityLabel, 'Ready to watch');
 });
 
 test('a preparing recording is not offered for playback yet', () => {
-  const [row] = m.projectRecordings(names, [{ id: 'r1', status: 'preparing' }]);
+  const [row] = m.projectRecordings(names, [{ id: 'r1', hasClip: false, status: 'preparing' }]);
   assert.equal(row.playable, false);
   assert.equal(row.availabilityLabel, 'Still being prepared');
 });
 
 test('an expired recording is not playable and says why', () => {
-  const [row] = m.projectRecordings(names, [{ id: 'r1', status: 'expired' }]);
+  const [row] = m.projectRecordings(names, [{ id: 'r1', hasClip: false, status: 'expired' }]);
   assert.equal(row.playable, false);
   assert.equal(row.availabilityLabel, 'No longer available');
 });
 
-test('an unreadable status is unknown and is never assumed playable', () => {
-  const [row] = m.projectRecordings(names, [{ id: 'r1' }]);
+test('no clip and no status is unknown, and is never assumed playable', () => {
+  const [row] = m.projectRecordings(names, [{ id: 'r1', hasClip: false }]);
   assert.equal(row.availability, 'unknown');
   assert.equal(row.playable, false);
   assert.equal(row.availabilityLabel, 'Availability unknown');
 });
 
-test('the real payload shape is understood', () => {
-  // veyvizPorts.contract.test.mjs:315-320 — a row is { id, cameraId } and nothing more.
-  const [row] = m.projectRecordings(names, [{ id: 'recording-1', cameraId: 'camera-1' }]);
+test('the whole real payload is read, and nothing outside it', () => {
+  // projectedRecordingSchema is .strict() (contracts.ts:324-335). These eight fields
+  // are all a recording can carry: no recordingId, no startTime, no createdAt, no
+  // duration, no siteId, no zoneId.
+  const [row] = m.projectRecordings(names, [
+    {
+      id: 'recording-1',
+      cameraId: 'camera-1',
+      startedAt: '2026-07-26T11:00:00.000Z',
+      endedAt: '2026-07-26T11:02:30.000Z',
+      durationSeconds: 150,
+      status: 'ready',
+      hasClip: true,
+    },
+  ]);
   assert.equal(row.id, 'recording-1');
   assert.equal(row.cameraName, 'Main Gate');
-  assert.equal(row.availability, 'unknown');
-  assert.equal(row.durationLabel, '—');
-  assert.equal(row.startedAt, null);
+  assert.equal(row.startedAt, '2026-07-26T11:00:00.000Z');
+  assert.equal(row.durationLabel, '2 min 30 sec');
+  assert.equal(row.availability, 'ready');
+  assert.equal(row.playable, true);
+  // There is no location on a recording, so there is no location field to render.
+  assert.equal('location' in row, false);
 });
 
-test('started time is read from the real field names', () => {
-  const [byStartTime] = m.projectRecordings(names, [
-    { id: 'r1', startTime: '2026-07-26T11:00:00.000Z' },
+test('a camera name on the row is used, and an unresolvable one never leaks its id', () => {
+  const [named] = m.projectRecordings(names, [
+    { id: 'r1', cameraId: 'camera-1', cameraName: 'North Dock', hasClip: true },
   ]);
-  const [byCreatedAt] = m.projectRecordings(names, [
-    { id: 'r2', createdAt: '2026-07-26T09:00:00.000Z' },
-  ]);
-  assert.equal(byStartTime.startedAt, '2026-07-26T11:00:00.000Z');
-  assert.equal(byCreatedAt.startedAt, '2026-07-26T09:00:00.000Z');
-});
+  assert.equal(named.cameraName, 'North Dock');
 
-test('location is resolved from site and zone identifiers, never printed raw', () => {
-  const [row] = m.projectRecordings(names, [
-    { id: 'r1', cameraId: 'camera-1', siteId: 'site-1', zoneId: 'zone-1' },
+  const [unresolved] = m.projectRecordings(names, [
+    { id: 'r2', cameraId: 'cam-unknown', hasClip: true },
   ]);
-  assert.equal(row.cameraName, 'Main Gate');
-  assert.equal(row.location, 'HQ · Entrance');
-});
-
-test('an unresolvable name is omitted rather than shown as an identifier', () => {
-  const [row] = m.projectRecordings(names, [
-    { id: 'r1', cameraId: 'cam-unknown', siteId: 'site-nope', zoneId: 'zone-nope' },
-  ]);
-  assert.equal(row.cameraName, null);
-  assert.equal(row.location, '');
-  for (const id of ['cam-unknown', 'site-nope', 'zone-nope']) {
-    assert.equal(JSON.stringify(row).includes(id), false, id);
-  }
+  assert.equal(unresolved.cameraName, null);
+  assert.equal(JSON.stringify(unresolved).includes('cam-unknown'), false);
 });
 ```
 
@@ -311,15 +326,14 @@ test('an unresolvable name is omitted rather than shown as an identifier', () =>
 
 ```ts
 // apps/mobile/src/redesign-v2/more/recordingProjection.ts
-import { type NameMaps, resolveCameraName, resolveLocation } from '../state/nameResolution';
-import { readNumber, readString } from '../state/records';
+import { type NameMaps, resolveCameraName } from '../state/nameResolution';
+import { readBoolean, readNumber, readString } from '../state/records';
 
 export type RecordingAvailability = 'ready' | 'preparing' | 'expired' | 'unknown';
 
 export type RecordingSummary = {
   id: string;
   cameraName: string | null;
-  location: string;
   startedAt: string | null;
   durationLabel: string;
   availability: RecordingAvailability;
@@ -346,21 +360,26 @@ export function formatDuration(seconds: number | null): string {
   return rest > 0 ? `${minutes} min ${rest} sec` : `${minutes} min`;
 }
 
-// Availability arrives as `status` — the only field the API sends for it.
+// hasClip is the only availability field projectedRecordingSchema always sends, and
+// it is authoritative: a row with a clip plays. status is optional, so it is the
+// fallback, not the primary. Reading status first is what made a perfectly playable
+// recording read as "Availability unknown".
 function readAvailability(row: unknown): RecordingAvailability {
+  if (readBoolean(row, 'hasClip') === true) return 'ready';
   const raw = readString(row, 'status')?.toLowerCase();
   if (raw === 'ready' || raw === 'available') return 'ready';
   if (raw === 'preparing' || raw === 'processing') return 'preparing';
   if (raw === 'expired') return 'expired';
-  // Anything unreadable stays unknown. Assuming "ready" would offer playback
-  // for something that may not play.
+  // No clip and no readable status. Assuming "ready" would offer playback for
+  // something that may not play.
   return 'unknown';
 }
 
 export function projectRecordings(names: NameMaps, rows: unknown[]): RecordingSummary[] {
   const recordings: RecordingSummary[] = [];
   for (const row of rows) {
-    const id = readString(row, 'id', 'recordingId');
+    // The schema is .strict(): the identifier is `id`. There is no `recordingId`.
+    const id = readString(row, 'id');
     if (!id) continue;
 
     const availability = readAvailability(row);
@@ -368,15 +387,15 @@ export function projectRecordings(names: NameMaps, rows: unknown[]): RecordingSu
       id,
       // A row may carry cameraName; when it does not, the name is resolved from
       // cameraId through the maps. An unresolvable camera is null, never its id.
+      // A recording carries no siteId and no zoneId, so there is no location chain
+      // to resolve and resolveLocation is deliberately not called here.
       cameraName:
         readString(row, 'cameraName') ?? resolveCameraName(names, readString(row, 'cameraId')),
-      // Rows carry siteId/zoneId. resolveLocation omits any level it cannot name.
-      location: resolveLocation(names, row),
-      startedAt: readString(row, 'startedAt', 'startTime', 'createdAt'),
-      durationLabel: formatDuration(readNumber(row, 'durationSeconds', 'duration')),
+      startedAt: readString(row, 'startedAt'),
+      durationLabel: formatDuration(readNumber(row, 'durationSeconds')),
       availability,
       availabilityLabel: AVAILABILITY_LABELS[availability],
-      // Only a confirmed-ready recording is offered for playback.
+      // Only a confirmed-playable recording is offered for playback.
       playable: availability === 'ready',
     });
   }
@@ -387,12 +406,12 @@ export function projectRecordings(names: NameMaps, rows: unknown[]): RecordingSu
 - [ ] **Step 4: Run test and verify it passes**
 
   Run: `cd apps/mobile && node --test src/redesign-v2/more/recordingProjection.contract.test.mjs`
-  Expected: PASS — 11 tests.
+  Expected: PASS — nine tests.
 
-- [ ] **Step 5: Register the test and commit**
+- [ ] **Step 5: Commit**
 
 ```bash
-git add apps/mobile/src/redesign-v2/more/ apps/mobile/package.json
+git add apps/mobile/src/redesign-v2/more/
 git commit -m "feat(mobile): project recordings with honest availability"
 ```
 
@@ -401,6 +420,7 @@ git commit -m "feat(mobile): project recordings with honest availability"
 ## Task 2: Notification and report projection
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/more/notificationProjection.ts`
 - Modify: `apps/mobile/src/redesign-v2/navigation/linking.ts`
 - Modify: `apps/mobile/src/redesign-v2/navigation/routes.ts`
@@ -408,6 +428,7 @@ git commit -m "feat(mobile): project recordings with honest availability"
 - Test: `apps/mobile/src/redesign-v2/navigation/linking.contract.test.mjs` (extend)
 
 **Interfaces:**
+
 - Consumes: `reportDeliveryPresentation` from `../../services/mobileReportDeliveryPresentation`;
   `resolveNotificationRoute` from `../navigation/linking`.
 - Produces:
@@ -442,7 +463,15 @@ export const REGISTERED_ROUTES = {
   Alerts: ['AlertsList', 'AlertDetail'],
   Live: ['LiveGrid', 'CameraDetail'],
   Insights: ['InsightsHub', 'VehicleActivity', 'VehicleVisitDetail'],
-  More: ['MoreHub', 'Recordings', 'RecordingPlayer', 'Notifications', 'Reports', 'Settings', 'Help'],
+  More: [
+    'MoreHub',
+    'Recordings',
+    'RecordingPlayer',
+    'Notifications',
+    'Reports',
+    'Settings',
+    'Help',
+  ],
 } as const;
 
 // linking.ts
@@ -452,9 +481,10 @@ export type NotificationDestination = {
   params: Record<string, string>;
 };
 
-export function resolveNotificationRoute(
-  target: { type: string; id?: string },
-): NotificationDestination | null;
+export function resolveNotificationRoute(target: {
+  type: string;
+  id?: string;
+}): NotificationDestination | null;
 ```
 
 **Why this changes.** The original table mapped `recording → 'RecordingDetail'`, a screen no navigator
@@ -463,6 +493,13 @@ silenced the type error that was correct, so tapping a recording notification si
 `lnpr → VehicleVisitDetail` failed for a second reason: that screen lives in the **Insights** stack,
 not in the More stack doing the navigating. Every destination therefore names its owning tab, and a
 contract test asserts every destination is a route `REGISTERED_ROUTES` actually lists.
+
+**A route name alone is not a destination; the params are load-bearing.** This plan depends on the
+alerts plan declaring `AlertDetail: { alertId: string }` in `AlertsStackParamList`, with
+`AlertDetailScreen` loading from `route.params.alertId`. `RecordingPlayer`, `CameraDetail` and
+`VehicleVisitDetail` are the same: each loads from the single id in `params`. A destination that
+names the right screen and carries no id lands the user on a blank screen, and a test that asserts
+only the route name passes anyway. Every assertion below therefore checks the params payload too.
 
 - [ ] **Step 1: Write failing test**
 
@@ -507,8 +544,10 @@ const reportNotification = {
   occurredAt: '2026-07-17T09:00:00.000Z',
 };
 
-test('a notification resolves to the screen that shows the thing', () => {
+test('a notification resolves to the screen that shows the thing, with the id it needs', () => {
   const [row] = m.projectNotifications([alertNotification]);
+  // AlertDetail is declared `AlertDetail: { alertId: string }` by the alerts plan and
+  // loads from route.params.alertId. Without the param the tap opens a blank screen.
   assert.deepEqual(row.destination, {
     tab: 'Alerts',
     screen: 'AlertDetail',
@@ -534,14 +573,23 @@ test('a vehicle notification carries the tab that owns the screen', () => {
   });
 });
 
-test('every notification destination is a route that is actually registered', () => {
-  for (const type of ['alert', 'recording', 'camera', 'lnpr']) {
-    const destination = resolveNotificationRoute({ type, id: 'x' });
+test('every destination is a registered route and carries the id that screen loads by', () => {
+  // Asserting the route name alone passes even when the tap lands on a blank screen,
+  // because every one of these screens reads a single id out of route.params.
+  const paramNames = {
+    alert: 'alertId',
+    recording: 'recordingId',
+    camera: 'cameraId',
+    lnpr: 'visitId',
+  };
+  for (const [type, paramName] of Object.entries(paramNames)) {
+    const destination = resolveNotificationRoute({ type, id: 'target-1' });
     assert.ok(destination, type);
     assert.ok(
       REGISTERED_ROUTES[destination.tab].includes(destination.screen),
       `${type} -> ${destination.tab}/${destination.screen}`,
     );
+    assert.deepEqual(destination.params, { [paramName]: 'target-1' }, type);
   }
 });
 
@@ -614,7 +662,15 @@ export const REGISTERED_ROUTES = {
   Alerts: ['AlertsList', 'AlertDetail'],
   Live: ['LiveGrid', 'CameraDetail'],
   Insights: ['InsightsHub', 'VehicleActivity', 'VehicleVisitDetail'],
-  More: ['MoreHub', 'Recordings', 'RecordingPlayer', 'Notifications', 'Reports', 'Settings', 'Help'],
+  More: [
+    'MoreHub',
+    'Recordings',
+    'RecordingPlayer',
+    'Notifications',
+    'Reports',
+    'Settings',
+    'Help',
+  ],
 } as const;
 ```
 
@@ -641,9 +697,10 @@ const NOTIFICATION_ROUTES: Record<
   lnpr: { tab: 'Insights', screen: 'VehicleVisitDetail', paramName: 'visitId' },
 };
 
-export function resolveNotificationRoute(
-  target: { type: string; id?: string },
-): NotificationDestination | null {
+export function resolveNotificationRoute(target: {
+  type: string;
+  id?: string;
+}): NotificationDestination | null {
   const route = NOTIFICATION_ROUTES[target.type];
   // Without a target identifier there is no honest destination, so route nowhere.
   if (!route || !target.id) return null;
@@ -651,8 +708,8 @@ export function resolveNotificationRoute(
 }
 ```
 
-  Also update `buildLinkingConfig`'s `More` sub-config from `RecordingDetail: 'recordings/:recordingId'`
-  to `RecordingPlayer: 'recordings/:recordingId'`, so the deep-link path and the registered route agree.
+Also update `buildLinkingConfig`'s `More` sub-config from `RecordingDetail: 'recordings/:recordingId'`
+to `RecordingPlayer: 'recordings/:recordingId'`, so the deep-link path and the registered route agree.
 
 ```ts
 // apps/mobile/src/redesign-v2/more/notificationProjection.ts
@@ -738,10 +795,10 @@ export function projectReports(rows: MobileNotification[]): ReportRowModel[] {
   Run: `cd apps/mobile && node --test src/redesign-v2/navigation/linking.contract.test.mjs`
   Expected: PASS — its `recording` assertion is updated to `{ tab: 'More', screen: 'RecordingPlayer' }`.
 
-- [ ] **Step 5: Register the test and commit**
+- [ ] **Step 5: Commit**
 
 ```bash
-git add apps/mobile/src/redesign-v2/more/ apps/mobile/src/redesign-v2/navigation/ apps/mobile/package.json
+git add apps/mobile/src/redesign-v2/more/ apps/mobile/src/redesign-v2/navigation/
 git commit -m "feat(mobile): project notifications and route their taps at registered screens"
 ```
 
@@ -752,10 +809,12 @@ git commit -m "feat(mobile): project notifications and route their taps at regis
 Encodes the fingerprint rules so they are provable without a device.
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/more/settingsModel.ts`
 - Test: `apps/mobile/src/redesign-v2/more/settingsModel.contract.test.mjs`
 
 **Interfaces:**
+
 - Consumes: `GRACE_PERIODS` from `../auth/biometricState`.
 - Produces:
 
@@ -798,7 +857,10 @@ test('the unlock delays match the designed set', () => {
     m.UNLOCK_DELAY_OPTIONS.map((option) => option.label),
     ['Immediately', 'After 1 minute', 'After 5 minutes', 'After 15 minutes'],
   );
-  assert.deepEqual(m.UNLOCK_DELAY_OPTIONS.map((option) => option.ms), [0, 60000, 300000, 900000]);
+  assert.deepEqual(
+    m.UNLOCK_DELAY_OPTIONS.map((option) => option.ms),
+    [0, 60000, 300000, 900000],
+  );
 });
 
 test('turning fingerprint off requires proving who you are', () => {
@@ -824,10 +886,20 @@ test('the listed keys are exactly the rows the screen renders', () => {
   // A key listed here that Settings does not render is a test certifying an absent
   // feature, which is what account/workspace/appearance/notifications used to be.
   assert.deepEqual(m.visibleSettingKeys({ biometricAvailable: false }), [
-    'clearCache', 'privacy', 'support', 'version', 'signOut',
+    'clearCache',
+    'privacy',
+    'support',
+    'version',
+    'signOut',
   ]);
   assert.deepEqual(m.visibleSettingKeys({ biometricAvailable: true }), [
-    'fingerprint', 'unlockDelay', 'clearCache', 'privacy', 'support', 'version', 'signOut',
+    'fingerprint',
+    'unlockDelay',
+    'clearCache',
+    'privacy',
+    'support',
+    'version',
+    'signOut',
   ]);
 });
 
@@ -893,10 +965,10 @@ export function visibleSettingKeys(input: { biometricAvailable: boolean }): stri
   Run: `cd apps/mobile && node --test src/redesign-v2/more/settingsModel.contract.test.mjs`
   Expected: PASS — seven tests.
 
-- [ ] **Step 5: Register the test and commit**
+- [ ] **Step 5: Commit**
 
 ```bash
-git add apps/mobile/src/redesign-v2/more/ apps/mobile/package.json
+git add apps/mobile/src/redesign-v2/more/
 git commit -m "feat(mobile): model v2 settings visibility and fingerprint change rules"
 ```
 
@@ -905,6 +977,7 @@ git commit -m "feat(mobile): model v2 settings visibility and fingerprint change
 ## Task 4: More components
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/more/components/RecordingCard.tsx`
 - Create: `apps/mobile/src/redesign-v2/more/components/NotificationRow.tsx`
 - Create: `apps/mobile/src/redesign-v2/more/components/SettingRow.tsx`
@@ -912,6 +985,7 @@ git commit -m "feat(mobile): model v2 settings visibility and fingerprint change
 - Test: `apps/mobile/tests/render/v2/more-components.render.test.tsx`
 
 **Interfaces:**
+
 - Produces:
   - `RecordingCard({ recording, onPress })` — disabled press when not playable.
   - `NotificationRow({ notification, onPress })`
@@ -927,15 +1001,25 @@ import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
-import { NotificationRow, RecordingCard, SettingRow } from '../../../src/redesign-v2/more/components';
+import {
+  NotificationRow,
+  RecordingCard,
+  SettingRow,
+} from '../../../src/redesign-v2/more/components';
 
 const wrap = (node: React.ReactElement) =>
   render(<ThemeProvider scheme="dark">{node}</ThemeProvider>);
 
+// A recording carries no location: projectedRecordingSchema is .strict() and has no
+// siteId and no zoneId. The camera name is the only place it can be shown (Task 1).
 const recording = {
-  id: 'r1', cameraName: 'Main Gate', location: 'Warehouse', startedAt: null,
-  durationLabel: '2 min 30 sec', availability: 'ready' as const,
-  availabilityLabel: 'Ready to watch', playable: true,
+  id: 'r1',
+  cameraName: 'Main Gate',
+  startedAt: null,
+  durationLabel: '2 min 30 sec',
+  availability: 'ready' as const,
+  availabilityLabel: 'Ready to watch',
+  playable: true,
 };
 
 describe('v2 more components', () => {
@@ -958,7 +1042,9 @@ describe('v2 more components', () => {
     const view = wrap(
       <RecordingCard
         recording={{
-          ...recording, availability: 'expired', availabilityLabel: 'No longer available',
+          ...recording,
+          availability: 'expired',
+          availabilityLabel: 'No longer available',
           playable: false,
         }}
         onPress={onPress}
@@ -973,8 +1059,12 @@ describe('v2 more components', () => {
     const view = wrap(
       <NotificationRow
         notification={{
-          id: 'n1', title: 'Perimeter breach', message: 'At Main Gate',
-          occurredAt: null, read: false, destination: null,
+          id: 'n1',
+          title: 'Perimeter breach',
+          message: 'At Main Gate',
+          occurredAt: null,
+          read: false,
+          destination: null,
         }}
         onPress={jest.fn()}
       />,
@@ -1030,7 +1120,8 @@ const ICONS: Record<RecordingAvailability, string> = {
 };
 
 export function RecordingCard({
-  recording, onPress,
+  recording,
+  onPress,
 }: {
   recording: RecordingSummary;
   onPress: (recording: RecordingSummary) => void;
@@ -1058,18 +1149,16 @@ export function RecordingCard({
         transform: [{ scale: pressed && recording.playable ? 0.98 : 1 }],
       })}
     >
-      <Text style={{
-        color: theme.color.text,
-        fontSize: theme.fontSize.section,
-        fontWeight: theme.fontWeight.bold,
-      }}>
+      <Text
+        style={{
+          color: theme.color.text,
+          fontSize: theme.fontSize.section,
+          fontWeight: theme.fontWeight.bold,
+        }}
+      >
         {recording.cameraName ?? 'Recording'}
       </Text>
-      {recording.location ? (
-        <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}>
-          {recording.location}
-        </Text>
-      ) : null}
+      {/* No location line: a recording row has no siteId and no zoneId to resolve. */}
       <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}>
         {recording.durationLabel}
       </Text>
@@ -1096,7 +1185,8 @@ import { useTheme } from '../../design-system/theme';
 import type { NotificationRowModel } from '../notificationProjection';
 
 export function NotificationRow({
-  notification, onPress,
+  notification,
+  onPress,
 }: {
   notification: NotificationRowModel;
   onPress: (notification: NotificationRowModel) => void;
@@ -1117,19 +1207,23 @@ export function NotificationRow({
         minHeight: theme.touch.minimum,
       }}
     >
-      <View style={{
-        width: 8,
-        height: 8,
-        marginTop: 6,
-        borderRadius: theme.radius.pill,
-        backgroundColor: notification.read ? 'transparent' : theme.color.primary,
-      }} />
+      <View
+        style={{
+          width: 8,
+          height: 8,
+          marginTop: 6,
+          borderRadius: theme.radius.pill,
+          backgroundColor: notification.read ? 'transparent' : theme.color.primary,
+        }}
+      />
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{
-          color: theme.color.text,
-          fontSize: theme.fontSize.body,
-          fontWeight: notification.read ? theme.fontWeight.regular : theme.fontWeight.semibold,
-        }}>
+        <Text
+          style={{
+            color: theme.color.text,
+            fontSize: theme.fontSize.body,
+            fontWeight: notification.read ? theme.fontWeight.regular : theme.fontWeight.semibold,
+          }}
+        >
           {notification.title}
         </Text>
         <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}>
@@ -1151,7 +1245,10 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useTheme } from '../../design-system/theme';
 
 export function SettingRow({
-  label, value, onPress, accessory,
+  label,
+  value,
+  onPress,
+  accessory,
 }: {
   label: string;
   value?: string;
@@ -1163,13 +1260,15 @@ export function SettingRow({
   // value. Without this it is pixel-identical to a read-only row.
   const navigates = Boolean(onPress) && !accessory && !value;
   const content = (
-    <View style={{
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      minHeight: theme.touch.minimum,
-      paddingVertical: theme.spacing.xs,
-    }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        minHeight: theme.touch.minimum,
+        paddingVertical: theme.spacing.xs,
+      }}
+    >
       <Text style={{ color: theme.color.text, fontSize: theme.fontSize.body }}>{label}</Text>
       {accessory ??
         (value ? (
@@ -1219,11 +1318,13 @@ git commit -m "feat(mobile): add v2 recording, notification and setting componen
 ## Task 5: Recordings list and player
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/more/RecordingsScreen.tsx`
 - Create: `apps/mobile/src/redesign-v2/more/RecordingPlayerScreen.tsx`
 - Test: `apps/mobile/tests/render/v2/recordings.render.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `NativeRecordingVideoSurface` from `../../native/media`; the
   `PrivateRecordingVideoSource` type from `../../services/mobileRecordingPlaybackRuntime`.
 - Produces:
@@ -1235,7 +1336,7 @@ signature is:
 
 ```tsx
 export function NativeRecordingVideoSurface(props: {
-  source: PrivateRecordingVideoSource;      // { uri, headers, contentType, useCaching }
+  source: PrivateRecordingVideoSource; // { uri, headers, contentType, useCaching }
   onClose(): void;
   onPlaybackError(message: string): void;
 }): JSX.Element;
@@ -1271,13 +1372,18 @@ import { render } from '@testing-library/react-native';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityContext';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
+import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
 import { RecordingsScreen } from '../../../src/redesign-v2/more/RecordingsScreen';
 import { RecordingPlayerScreen } from '../../../src/redesign-v2/more/RecordingPlayerScreen';
 
 const recording = {
-  id: 'recording-1', cameraName: 'Main Gate', location: 'HQ · Entrance', startedAt: null,
-  durationLabel: '2 min', availability: 'ready' as const,
-  availabilityLabel: 'Ready to watch', playable: true,
+  id: 'recording-1',
+  cameraName: 'Main Gate',
+  startedAt: null,
+  durationLabel: '2 min',
+  availability: 'ready' as const,
+  availabilityLabel: 'Ready to watch',
+  playable: true,
 };
 
 // Exactly what ExpoRecordingPlaybackRuntime emits through onSource
@@ -1290,12 +1396,31 @@ const source = {
   useCaching: false as const,
 };
 
+// Every screen in this plan renders AppShell, which reads sites, the workspace and
+// the account control out of ServicesContext (R6), and MoreHubScreen calls
+// useServices() directly. Without this provider the render throws
+// "useServices must be used within ServicesProvider". Only the members these screens
+// read are stubbed; the cast keeps the rest of Services out of the test. The other
+// render tests in this plan use this same object.
+const stubServices = {
+  sites: [],
+  workspaces: [],
+  activeWorkspaceId: null,
+  accountLabel: 'operator@veyviz.test',
+  onOpenAccount: jest.fn(),
+  onSelectWorkspace: jest.fn(),
+  onRequestReauth: jest.fn(),
+  onSignOut: jest.fn(),
+} as never;
+
 const wrap = (node: React.ReactElement) =>
   render(
     <ThemeProvider scheme="dark">
-      <CapabilityProvider granted={['recordings']}>
-        <ScopeProvider>{node}</ScopeProvider>
-      </CapabilityProvider>
+      <ServicesProvider value={stubServices}>
+        <CapabilityProvider granted={['recordings']}>
+          <ScopeProvider>{node}</ScopeProvider>
+        </CapabilityProvider>
+      </ServicesProvider>
     </ThemeProvider>,
   );
 
@@ -1421,7 +1546,12 @@ import { RecordingCard } from './components';
 import type { RecordingSummary } from './recordingProjection';
 
 export function RecordingsScreen({
-  state, search, onChangeSearch, onOpenRecording, onRetry, onBack,
+  state,
+  search,
+  onChangeSearch,
+  onOpenRecording,
+  onRetry,
+  onBack,
 }: {
   state: ResourceState<RecordingSummary[]>;
   search: string;
@@ -1472,7 +1602,12 @@ import { useTheme } from '../design-system/theme';
 import type { RecordingSummary } from './recordingProjection';
 
 export function RecordingPlayerScreen({
-  recording, source, error, onClose, onPlaybackError, onRetry,
+  recording,
+  source,
+  error,
+  onClose,
+  onPlaybackError,
+  onRetry,
 }: {
   recording: RecordingSummary;
   /**
@@ -1503,17 +1638,21 @@ export function RecordingPlayerScreen({
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
-      <View style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        padding: theme.spacing.xs,
-      }}>
-        <Text style={{
-          color: theme.color.text,
-          fontSize: theme.fontSize.section,
-          fontWeight: theme.fontWeight.bold,
-        }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: theme.spacing.xs,
+        }}
+      >
+        <Text
+          style={{
+            color: theme.color.text,
+            fontSize: theme.fontSize.section,
+            fontWeight: theme.fontWeight.bold,
+          }}
+        >
           {recording.cameraName ?? 'Recording'}
         </Text>
         <IconButton accessibilityLabel="Close recording" icon="close" onPress={onClose} />
@@ -1534,10 +1673,10 @@ export function RecordingPlayerScreen({
 }
 ```
 
-  `NativeRecordingVideoSurface` is verified at
-  `apps/mobile/src/native/media/NativeRecordingVideoSurface.tsx:10-14` — it takes exactly
-  `{ source: PrivateRecordingVideoSource; onClose(): void; onPlaybackError(message: string): void }`.
-  Pass all three. Do not adapt the prop spelling; these are the names.
+`NativeRecordingVideoSurface` is verified at
+`apps/mobile/src/native/media/NativeRecordingVideoSurface.tsx:10-14` — it takes exactly
+`{ source: PrivateRecordingVideoSource; onClose(): void; onPlaybackError(message: string): void }`.
+Pass all three. Do not adapt the prop spelling; these are the names.
 
 - [ ] **Step 5: Run test and verify it passes**
 
@@ -1556,22 +1695,25 @@ git commit -m "feat(mobile): add v2 recordings list and player"
 ## Task 6: Notifications and Reports screens
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/more/NotificationsScreen.tsx`
 - Create: `apps/mobile/src/redesign-v2/more/ReportsScreen.tsx`
 - Test: `apps/mobile/tests/render/v2/notifications-reports.render.test.tsx`
 
 **Interfaces:**
+
 - Produces:
   - `NotificationsScreen({ state, onOpenNotification, onMarkAllRead, onRetry, onLoadMore, canLoadMore, onBack })`
   - `ReportsScreen({ state, onRetry, onBack })` where `state` is
     `ResourceState<ReportRowModel[]>` **resolved independently of the notifications list**.
 
 `listNotifications` is cursor-paginated: it returns `{ rows, nextCursor }` and `mapNotificationRows`
-lifts the cursor onto `result.meta.nextCursor` (`veyvizPorts.ts:1082-1098`). The server bounds the
-page with `boundedInteger(limit, 25, 1, 50)`, so the default page is 25 and the ceiling is 50. A
-screen that reads 25 rows, never reads `meta`, and presents them as the whole list is the
-capped-list defect the spec forbids. `NotificationsScreen` therefore shows the truncation line from
-`state.truncated` and offers **Show older notifications** while `canLoadMore` is true.
+lifts the cursor onto `result.meta.nextCursor` (`veyvizPorts.ts:1082-1098`). The server clamps the
+page with `boundedInteger(limit, 25, 1, 50)`, so a bigger `limit` is not a way to read more history:
+**Show older notifications** steps the cursor and appends a page (Task 8 Step 4). A screen that
+reads 25 rows, never reads `meta`, and presents them as the whole list is the capped-list defect the
+spec forbids. `NotificationsScreen` therefore shows the truncation line from `state.truncated` and
+offers **Show older notifications** while `canLoadMore` is true.
 
 - [ ] **Step 1: Write failing render test**
 
@@ -1583,6 +1725,7 @@ import { fireEvent, render } from '@testing-library/react-native';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityContext';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
+import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
 import { NotificationsScreen } from '../../../src/redesign-v2/more/NotificationsScreen';
 import { ReportsScreen } from '../../../src/redesign-v2/more/ReportsScreen';
 
@@ -1596,17 +1739,34 @@ const notification = {
 };
 
 const report = {
-  id: 'notification-opaque-2', title: 'Report sent to your mail provider',
+  id: 'notification-opaque-2',
+  title: 'Report sent to your mail provider',
   message: 'Your mail provider accepted it. We cannot yet confirm it reached the inbox.',
-  lifecycle: 'accepted' as const, occurredAt: null,
+  lifecycle: 'accepted' as const,
+  occurredAt: null,
 };
+
+// Same stub as tests/render/v2/recordings.render.test.tsx (Task 5): both screens
+// render AppShell, which calls useServices().
+const stubServices = {
+  sites: [],
+  workspaces: [],
+  activeWorkspaceId: null,
+  accountLabel: 'operator@veyviz.test',
+  onOpenAccount: jest.fn(),
+  onSelectWorkspace: jest.fn(),
+  onRequestReauth: jest.fn(),
+  onSignOut: jest.fn(),
+} as never;
 
 const wrap = (node: React.ReactElement) =>
   render(
     <ThemeProvider scheme="dark">
-      <CapabilityProvider granted={['notifications', 'reports']}>
-        <ScopeProvider>{node}</ScopeProvider>
-      </CapabilityProvider>
+      <ServicesProvider value={stubServices}>
+        <CapabilityProvider granted={['notifications', 'reports']}>
+          <ScopeProvider>{node}</ScopeProvider>
+        </CapabilityProvider>
+      </ServicesProvider>
     </ThemeProvider>,
   );
 
@@ -1704,23 +1864,27 @@ describe('v2 notifications and reports', () => {
 import React from 'react';
 import { ScrollView, View } from 'react-native';
 
-import {
-  AppShell, ResourceBoundary, SecondaryButton,
-} from '../design-system/components';
+import { AppShell, ResourceBoundary, SecondaryButton } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
 import type { ResourceState } from '../state/resourceState';
 import { NotificationRow } from './components';
 import type { NotificationRowModel } from './notificationProjection';
 
 export function NotificationsScreen({
-  state, onOpenNotification, onMarkAllRead, onRetry, onLoadMore, canLoadMore, onBack,
+  state,
+  onOpenNotification,
+  onMarkAllRead,
+  onRetry,
+  onLoadMore,
+  canLoadMore,
+  onBack,
 }: {
   state: ResourceState<NotificationRowModel[]>;
   onOpenNotification: (notification: NotificationRowModel) => void;
   onMarkAllRead: () => void;
   onRetry: () => void;
   onLoadMore: () => void;
-  /** True while the server reported a cursor and the page limit has room left. */
+  /** True while the server is still returning a cursor for an older page. */
   canLoadMore: boolean;
   onBack?: () => void;
 }) {
@@ -1763,7 +1927,12 @@ export function NotificationsScreen({
 import React from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
-import { AppShell, FreshnessLabel, ResourceBoundary, StatusPill } from '../design-system/components';
+import {
+  AppShell,
+  FreshnessLabel,
+  ResourceBoundary,
+  StatusPill,
+} from '../design-system/components';
 import { useTheme } from '../design-system/theme';
 import type { ResourceState } from '../state/resourceState';
 import type { ReportLifecycle, ReportRowModel } from './notificationProjection';
@@ -1793,7 +1962,9 @@ const PILL_LABELS: Record<ReportLifecycle, string> = {
 // notifications list: a tenant with notifications but no reports must see
 // "No reports yet", not a ready status over an empty array.
 export function ReportsScreen({
-  state, onRetry, onBack,
+  state,
+  onRetry,
+  onBack,
 }: {
   state: ResourceState<ReportRowModel[]>;
   onRetry: () => void;
@@ -1823,11 +1994,13 @@ export function ReportsScreen({
                     backgroundColor: theme.color.surface,
                   }}
                 >
-                  <Text style={{
-                    color: theme.color.text,
-                    fontSize: theme.fontSize.body,
-                    fontWeight: theme.fontWeight.semibold,
-                  }}>
+                  <Text
+                    style={{
+                      color: theme.color.text,
+                      fontSize: theme.fontSize.body,
+                      fontWeight: theme.fontWeight.semibold,
+                    }}
+                  >
                     {report.title}
                   </Text>
                   <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}>
@@ -1867,10 +2040,12 @@ git commit -m "feat(mobile): add v2 notifications and read-only reports screens"
 ## Task 7: Settings screen
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/more/SettingsScreen.tsx`
 - Test: `apps/mobile/tests/render/v2/settings.render.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `UNLOCK_DELAY_OPTIONS`, `requiresReauthToChange`, `visibleSettingKeys`, `SettingRow`.
 - Produces:
   - `SettingsScreen({ biometricAvailable, biometricEnabled, biometricError, unlockDelayMs, appVersion, onToggleBiometric, onChangeUnlockDelay, onClearCache, onSignOut, onOpenPrivacy, onOpenSupport, onBack })`
@@ -1902,6 +2077,7 @@ import { fireEvent, render } from '@testing-library/react-native';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityContext';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
+import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
 import { SettingsScreen } from '../../../src/redesign-v2/more/SettingsScreen';
 
 const props = {
@@ -1919,12 +2095,26 @@ const props = {
   onBack: jest.fn(),
 };
 
+// Same stub as tests/render/v2/recordings.render.test.tsx (Task 5).
+const stubServices = {
+  sites: [],
+  workspaces: [],
+  activeWorkspaceId: null,
+  accountLabel: 'operator@veyviz.test',
+  onOpenAccount: jest.fn(),
+  onSelectWorkspace: jest.fn(),
+  onRequestReauth: jest.fn(),
+  onSignOut: jest.fn(),
+} as never;
+
 const wrap = (node: React.ReactElement) =>
   render(
     <ThemeProvider scheme="dark">
-      <CapabilityProvider granted={['notifications']}>
-        <ScopeProvider>{node}</ScopeProvider>
-      </CapabilityProvider>
+      <ServicesProvider value={stubServices}>
+        <CapabilityProvider granted={['notifications']}>
+          <ScopeProvider>{node}</ScopeProvider>
+        </CapabilityProvider>
+      </ServicesProvider>
     </ThemeProvider>,
   );
 
@@ -2015,14 +2205,21 @@ import { ScrollView, Switch, Text, View } from 'react-native';
 import { AppShell, SectionHeader, SecondaryButton } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
 import { SettingRow } from './components';
-import {
-  requiresReauthToChange, UNLOCK_DELAY_OPTIONS, visibleSettingKeys,
-} from './settingsModel';
+import { requiresReauthToChange, UNLOCK_DELAY_OPTIONS, visibleSettingKeys } from './settingsModel';
 
 export function SettingsScreen({
-  biometricAvailable, biometricEnabled, biometricError, unlockDelayMs, appVersion,
-  onToggleBiometric, onChangeUnlockDelay, onClearCache, onSignOut,
-  onOpenPrivacy, onOpenSupport, onBack,
+  biometricAvailable,
+  biometricEnabled,
+  biometricError,
+  unlockDelayMs,
+  appVersion,
+  onToggleBiometric,
+  onChangeUnlockDelay,
+  onClearCache,
+  onSignOut,
+  onOpenPrivacy,
+  onOpenSupport,
+  onBack,
 }: {
   biometricAvailable: boolean;
   /** `null` while the stored flag is still being read. */
@@ -2122,21 +2319,26 @@ git commit -m "feat(mobile): add v2 settings with guarded fingerprint controls"
 ## Task 8: More hub, help, navigator and wiring
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/more/MoreHubScreen.tsx`
 - Create: `apps/mobile/src/redesign-v2/more/HelpScreen.tsx`
 - Create: `apps/mobile/src/redesign-v2/more/useRecordings.ts`
 - Create: `apps/mobile/src/redesign-v2/more/useNotifications.ts`
 - Create: `apps/mobile/src/redesign-v2/more/MoreNavigator.tsx`
 - Create: `apps/mobile/src/redesign-v2/auth/relock.ts`
+- Modify: `apps/mobile/src/redesign-v2/navigation/tabs/MoreTab.tsx` (Step 7; the whole body)
 - Modify: `apps/mobile/src/redesign-v2/auth/useAuthController.ts` (one call, Step 6)
 - Modify: `apps/mobile/src/redesign-v2/state/resourceState.ts` (carry `requestId` on the error)
 - Test: `apps/mobile/tests/render/v2/more-hub.render.test.tsx`
 - Test: `apps/mobile/src/redesign-v2/auth/relock.contract.test.mjs`
 
-`AppTabs.tsx` is **not** modified: R6 turned it into a registry that `RedesignV2App` feeds, so this
-plan adds `More: MoreNavigator` to that map and touches nothing else outside `more/`.
+**Neither `AppTabs.tsx` nor `RedesignV2App.tsx` is in that list, and neither may be added to it.**
+R6 writes both once and they are off-limits to every feature plan. This plan mounts its tab by
+replacing the body of `navigation/tabs/MoreTab.tsx`, the one file it alone owns. See the
+**Tab registration** section at the top of this document, which governs.
 
 **Interfaces:**
+
 - Consumes: `useServices()` from `../state/ServicesContext` (R6); `createExpoRecordingPlaybackRuntimeFromEnv`
   and the `PrivateRecordingVideoSource` type from `../../services/mobileRecordingPlaybackRuntime`;
   `createProtectedStorage` from `../auth/protectedStorage` (R4); `shouldRequireUnlock` from
@@ -2153,13 +2355,19 @@ plan adds `More: MoreNavigator` to that map and touches nothing else outside `mo
     `{ list, reports, canLoadMore, loadMore }` where `list` is
     `ResourceState<NotificationRowModel[]>` and `reports` is an **independently resolved**
     `ResourceState<ReportRowModel[]>`.
-  - `MoreNavigator()` — takes no props at all (R6).
+  - `MoreNavigator()` — takes no props at all, and is the module's **default export** (R6).
 
-**`MoreNavigator` takes no props.** R6 moved every runtime, the session, the API, `names`, `sites`,
-`access`, `onRequestReauth`, `onSignOut` and `onOpenAccount` into `ServicesContext`, and made
-`AppTabs` a registry so no feature plan edits it. The navigator therefore calls `useServices()`, and
-no screen hard-codes `sites={[]}` — `AppShell` reads sites from the same context. Every pushed screen
-receives `onBack` so `TopBar` renders the back control (R7).
+**`MoreNavigator` takes no props and is exported as default.** R6 moved every runtime, the session,
+the API, `names`, `sites`, `sessions`, `access`, `onRequestReauth`, `onSignOut` and `onOpenAccount`
+into `ServicesContext`, and gave each tab its own entry file so no feature plan edits `AppTabs.tsx`.
+The navigator therefore calls `useServices()` for everything, including `sessions`, and no screen
+hard-codes `sites={[]}` — `AppShell` reads sites from the same context. Every pushed screen receives
+`onBack` so `TopBar` renders the back control (R7).
+
+The default export is not stylistic: `MoreTab.tsx` is `export { default } from '../../more/MoreNavigator';`.
+With only a named export that re-export is `undefined`, Metro raises nothing, the tab silently keeps
+R6's placeholder, and every test in this plan still passes because navigator render tests mount
+navigators directly. Ship `export default MoreNavigator;`.
 
 - [ ] **Step 1: Write failing render test**
 
@@ -2171,23 +2379,40 @@ import { fireEvent, render } from '@testing-library/react-native';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityContext';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
+import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
 import { MoreHubScreen } from '../../../src/redesign-v2/more/MoreHubScreen';
+
+// Same stub as tests/render/v2/recordings.render.test.tsx (Task 5). MoreHubScreen
+// calls useServices() for onOpenAccount, so without this the render throws.
+const stubServices = {
+  sites: [],
+  workspaces: [],
+  activeWorkspaceId: null,
+  accountLabel: 'operator@veyviz.test',
+  onOpenAccount: jest.fn(),
+  onSelectWorkspace: jest.fn(),
+  onRequestReauth: jest.fn(),
+  onSignOut: jest.fn(),
+} as never;
 
 const wrap = (node: React.ReactElement, granted: string[]) =>
   render(
     <ThemeProvider scheme="dark">
-      <CapabilityProvider granted={granted}>
-        <ScopeProvider>{node}</ScopeProvider>
-      </CapabilityProvider>
+      <ServicesProvider value={stubServices}>
+        <CapabilityProvider granted={granted}>
+          <ScopeProvider>{node}</ScopeProvider>
+        </CapabilityProvider>
+      </ServicesProvider>
     </ThemeProvider>,
   );
 
 describe('MoreHubScreen', () => {
   it('lists the destinations the workspace supports', () => {
-    const view = wrap(
-      <MoreHubScreen onOpen={jest.fn()} />,
-      ['recordings', 'notifications', 'reports'],
-    );
+    const view = wrap(<MoreHubScreen onOpen={jest.fn()} />, [
+      'recordings',
+      'notifications',
+      'reports',
+    ]);
     expect(view.getByRole('button', { name: 'Recordings' })).toBeTruthy();
     expect(view.getByRole('button', { name: 'Notifications' })).toBeTruthy();
     expect(view.getByRole('button', { name: 'Reports' })).toBeTruthy();
@@ -2293,7 +2518,8 @@ import { useTheme } from '../design-system/theme';
 const SUPPORT_EMAIL = 'support@veyviz.com';
 
 export function HelpScreen({
-  supportReference, onBack,
+  supportReference,
+  onBack,
 }: {
   /**
    * MobileApiError.requestId from the most recent failure, or null when nothing has
@@ -2305,9 +2531,7 @@ export function HelpScreen({
 }) {
   const theme = useTheme();
 
-  const body = supportReference
-    ? `\n\n---\nRequest reference: ${supportReference}`
-    : '';
+  const body = supportReference ? `\n\n---\nRequest reference: ${supportReference}` : '';
 
   return (
     <AppShell title="Help and support" onBack={onBack}>
@@ -2376,9 +2600,9 @@ export type ResourceState<T> = {
 };
 ```
 
-  and copying `requestId: error.requestId` where `resolveResourceState` builds that object. When
-  nothing has failed there is no reference and the section is absent — an empty reference box would
-  be a control that does nothing.
+and copying `requestId: error.requestId` where `resolveResourceState` builds that object. When
+nothing has failed there is no reference and the section is absent — an empty reference box would
+be a control that does nothing.
 
 - [ ] **Step 4: Write the hooks**
 
@@ -2405,18 +2629,17 @@ export function useRecordings(input: {
     const result = await api.getRecordings(session, siteId, 1);
     if (!result.ok) return { ok: false as const, error: result.error };
     const rows = projectRecordings(names, result.data);
+    // The camera name is the only text a recording carries: the row has no siteId
+    // and no zoneId, so there is no location to match against (Task 1).
     const matched = needle
-      ? rows.filter(
-          (row) =>
-            row.cameraName?.toLowerCase().includes(needle) ||
-            row.location.toLowerCase().includes(needle),
-        )
+      ? rows.filter((row) => (row.cameraName ?? '').toLowerCase().includes(needle))
       : rows;
     return {
       ok: true as const,
       data: matched,
-      // The server caps the page at DEFAULT_PAGE_LIMIT = 50. Report it, so a full
-      // page never presents itself as the complete history (R5).
+      // The server caps the page at DEFAULT_PAGE_LIMIT = 50. Report the page cap and
+      // only the page cap, so a full page never presents itself as the complete
+      // history (R5). A failed fetch is reported through the error path, not here.
       truncation: { shown: result.data.length, capped: result.data.length >= PAGE_LIMIT },
     };
   }, [api, session, names, siteId, needle]);
@@ -2426,47 +2649,61 @@ export function useRecordings(input: {
 }
 ```
 
-  `search` reaches this hook already debounced by 300 ms (R5 Step 3), so typing does not fire a
-  request per keystroke.
+`search` reaches this hook already debounced by 300 ms (R5 Step 3), so typing does not fire a
+request per keystroke.
 
 ```ts
 // apps/mobile/src/redesign-v2/more/useNotifications.ts
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import type { AuthSession, MobileNotification, VeyvizApiPorts } from '../../services/veyvizPorts';
 import type { ResourceState } from '../state/resourceState';
 import { NOTIFICATION_LIMIT, useResource } from '../state/useResource';
 import {
-  projectNotifications, projectReports,
-  type NotificationRowModel, type ReportRowModel,
+  projectNotifications,
+  projectReports,
+  type NotificationRowModel,
+  type ReportRowModel,
 } from './notificationProjection';
-
-// listNotifications passes the caller's limit through boundedInteger(limit, 25, 1, 50),
-// so 25 is the default page and 50 is the ceiling the server will honour.
-const MAX_NOTIFICATION_LIMIT = 50;
 
 export function useNotifications(input: { api: VeyvizApiPorts; session: AuthSession }) {
   const { api, session } = input;
-  const [limit, setLimit] = useState<number>(NOTIFICATION_LIMIT);
+  // The cursor to fetch next, not the one just used. null means "the first page".
+  const [cursor, setCursor] = useState<string | null>(null);
   const [rows, setRows] = useState<MobileNotification[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
+  // Accumulates pages. It is a ref, not state, because the loader must read it
+  // without listing it as a dependency, which would refetch on every append.
+  const loaded = useRef<MobileNotification[]>([]);
 
   const loader = useCallback(async () => {
-    const result = await api.listNotifications(session, { limit });
+    // The limit stays at the server default on every page. Raising it does nothing:
+    // boundedInteger(limit, 25, 1, 50) clamps, so asking for 50 to "load the rest"
+    // returns one page and then reports no more, having loaded nothing new.
+    const result = await api.listNotifications(session, {
+      limit: NOTIFICATION_LIMIT,
+      ...(cursor ? { cursor } : {}),
+    });
     if (!result.ok) return { ok: false as const, error: result.error };
-    const fetched = result.data;
-    // The cursor lives on meta, not in data — mapNotificationRows lifts it there.
-    // Never reading it is how a 25-row page passes itself off as the whole history.
-    const cursor =
-      typeof result.meta?.nextCursor === 'string' ? (result.meta.nextCursor as string) : null;
+    // A cursor fetch appends; a first-page fetch replaces, so a reload does not
+    // double the list.
+    const fetched = cursor ? [...loaded.current, ...result.data] : result.data;
+    loaded.current = fetched;
+    // The cursor lives on meta, not in data: mapNotificationRows lifts it there
+    // (veyvizPorts.ts:1082-1098). Never reading it is how a 25-row page passes
+    // itself off as the whole history.
+    setNextCursor(
+      typeof result.meta?.nextCursor === 'string' ? (result.meta.nextCursor as string) : null,
+    );
     setRows(fetched);
-    setNextCursor(cursor);
     return {
       ok: true as const,
       data: projectNotifications(fetched),
-      truncation: { shown: fetched.length, capped: Boolean(cursor) },
+      // Truncation reports the page cap and nothing else. A failed source is
+      // reported through the partial/error status, never folded in here.
+      truncation: { shown: fetched.length, capped: fetched.length >= NOTIFICATION_LIMIT },
     };
-  }, [api, session, limit]);
+  }, [api, session, cursor]);
 
   const list = useResource<NotificationRowModel[]>(loader, {
     isEmpty: (notifications) => notifications.length === 0,
@@ -2495,17 +2732,21 @@ export function useNotifications(input: { api: VeyvizApiPorts; session: AuthSess
   return {
     list,
     reports,
-    // Raising the limit to the server's ceiling is the whole of "show older": the
-    // API will not return more than 50 in one page whatever cursor is passed.
-    canLoadMore: Boolean(nextCursor) && limit < MAX_NOTIFICATION_LIMIT,
-    loadMore: () => setLimit(MAX_NOTIFICATION_LIMIT),
+    // "Show older" is a cursor step, not a bigger page. Changing `cursor` changes the
+    // loader identity, so useResource refetches and the next page is appended.
+    canLoadMore: Boolean(nextCursor),
+    loadMore: () => setCursor(nextCursor),
   };
 }
 ```
 
-  At 50 rows with a cursor still present the list stays `partial`, so `ResourceBoundary` keeps
-  saying "Showing 50 · more not loaded" and the load-more control disappears. That is honest: the
-  mobile API has no way to return more in one page, and the user is told rather than misled.
+**Why the cursor and not a bigger limit.** The endpoint clamps with
+`boundedInteger(limit, 25, 1, 50)`, so `setLimit(50)` on a default page of 25 returns at most one
+further page and, on a tenant whose page is already full, returns the same 25 rows: `canLoadMore`
+would go false and the control would vanish having loaded nothing. `listNotifications` does accept
+`query.cursor` (`veyvizPorts.ts:789-797`) and lifts `nextCursor` onto `result.meta`, so cursor
+paging is available and is what this hook uses. The control disappears when the server stops
+returning a cursor, which is the only honest end of the list.
 
 - [ ] **Step 5: Write `MoreNavigator.tsx`**
 
@@ -2548,11 +2789,11 @@ const Stack = createNativeStackNavigator<MoreStackParamList>();
 
 const APP_VERSION = process.env.EXPO_PUBLIC_MOBILE_APP_VERSION ?? '0.0.0';
 
-// Takes no props: every dependency comes from ServicesContext (R6).
+// Takes no props: every dependency, `sessions` included, comes from ServicesContext
+// (R6). Exported as default at the bottom of this file, because MoreTab.tsx
+// re-exports the default and a named-only export makes that re-export undefined.
 export function MoreNavigator() {
-  const {
-    api, session, sessions, names, biometric, onRequestReauth, onSignOut,
-  } = useServices();
+  const { api, session, sessions, names, biometric, onRequestReauth, onSignOut } = useServices();
   const { scope } = useScope();
   const siteId = scope.kind === 'site' ? scope.siteId : undefined;
 
@@ -2572,7 +2813,10 @@ export function MoreNavigator() {
 
   const recordings = useRecordings({ api, session, names, siteId, search });
   const {
-    list: notifications, reports, canLoadMore, loadMore,
+    list: notifications,
+    reports,
+    canLoadMore,
+    loadMore,
   } = useNotifications({ api, session });
 
   // The only reference ever shown to a user. Never a session or principal id.
@@ -2685,7 +2929,7 @@ export function MoreNavigator() {
           const selected =
             recording?.id === requested
               ? recording
-              : recordings.data?.find((row) => row.id === requested) ?? recording;
+              : (recordings.data?.find((row) => row.id === requested) ?? recording);
           if (!selected) {
             navigation.navigate('Recordings');
             return null;
@@ -2726,9 +2970,9 @@ export function MoreNavigator() {
               // The target lives in another tab's stack. navigate(screen) from here
               // resolves nothing, which is why the old `as never` casts silently
               // no-opped; the navigation has to go up to the tab navigator.
-              navigation.getParent()?.dispatch(
-                CommonActions.navigate({ name: tab, params: { screen, params } }),
-              );
+              navigation
+                .getParent()
+                ?.dispatch(CommonActions.navigate({ name: tab, params: { screen, params } }));
             }}
             onRetry={notifications.reload}
             state={notifications}
@@ -2783,21 +3027,24 @@ export function MoreNavigator() {
     </Stack.Navigator>
   );
 }
+
+// Required by navigation/tabs/MoreTab.tsx, which is `export { default } from ...`.
+export default MoreNavigator;
 ```
 
-  `startPlayback` returns `MobileApiResult<{ recordingId: string; status: 'ready' }>`
-  (`mobileRecordingPlaybackRuntime.ts:32-57`). **It has no `uri`.** Reading `result.data.uri` does not
-  compile, and typing the runtime's return as `PrivateRecordingVideoSource` is simply wrong. The
-  source reaches the screen only through the `onSource` callback given to the constructor.
+`startPlayback` returns `MobileApiResult<{ recordingId: string; status: 'ready' }>`
+(`mobileRecordingPlaybackRuntime.ts:32-57`). **It has no `uri`.** Reading `result.data.uri` does not
+compile, and typing the runtime's return as `PrivateRecordingVideoSource` is simply wrong. The
+source reaches the screen only through the `onSource` callback given to the constructor.
 
-  `onRequestReauth` comes from `ServicesContext` and is wired to the auth controller's `unlock`, so
-  the confirmation uses the same biometric prompt as the lock screen. It must resolve `false` on
-  cancellation, so a cancelled confirmation leaves the protection switched on.
+`onRequestReauth` comes from `ServicesContext` and is wired to the auth controller's `unlock`, so
+the confirmation uses the same biometric prompt as the lock screen. It must resolve `false` on
+cancellation, so a cancelled confirmation leaves the protection switched on.
 
-  `onOpenPrivacy` is still inert — the static policy screens land in the release-readiness plan.
-  Until it is wired, do not mount Settings for customers. Everything else on the screen now does
-  something: `onOpenSupport` pushes Help in this same stack, and `onClearCache` calls
-  `sessions.clearCachedMetadata()`, which drops cached metadata without touching the session.
+`onOpenPrivacy` is still inert — the static policy screens land in the release-readiness plan.
+Until it is wired, do not mount Settings for customers. Everything else on the screen now does
+something: `onOpenSupport` pushes Help in this same stack, and `onClearCache` calls
+`sessions.clearCachedMetadata()`, which drops cached metadata without touching the session.
 
 - [ ] **Step 6: Persist the unlock delay and make the relock gate real**
 
@@ -2858,24 +3105,43 @@ export function useRelockOnForeground(input: { enabled: boolean; onLock: () => v
 }
 ```
 
-  In `useAuthController`, call it once with the biometric enabled flag it already holds and its own
-  transition back to the `Unlock` route:
+In `useAuthController`, call it once with the biometric enabled flag it already holds and its own
+transition back to the `Unlock` route:
 
 ```ts
-useRelockOnForeground({ enabled: biometricEnabled, onLock: () => setPhase({ phase: 'prompting' }) });
+useRelockOnForeground({
+  enabled: biometricEnabled,
+  onLock: () => setPhase({ phase: 'prompting' }),
+});
 ```
 
-  Add a contract test for the storage round-trip and for the gate, driving `shouldRequireUnlock`
-  through `loadUnlockDelayMs` rather than a literal:
-  `apps/mobile/src/redesign-v2/auth/relock.contract.test.mjs`. Expected: PASS — three tests
-  (a stored delay round-trips; an unrecognised stored value locks immediately; a return inside the
-  grace period does not lock).
+Add a contract test for the storage round-trip and for the gate, driving `shouldRequireUnlock`
+through `loadUnlockDelayMs` rather than a literal:
+`apps/mobile/src/redesign-v2/auth/relock.contract.test.mjs`. Expected: PASS — three tests
+(a stored delay round-trips; an unrecognised stored value locks immediately; a return inside the
+grace period does not lock).
 
 - [ ] **Step 7: Register the More tab**
 
-  `AppTabs` is a registry after R6, so this plan adds one entry to the map `RedesignV2App` passes:
-  `More: MoreNavigator`. No props are threaded, and neither `AppTabs.tsx` nor `RedesignV2App.tsx` is
-  edited by this plan.
+  Replace the whole body of the one file this plan owns. There is no `screens` map, no entry to add
+  anywhere else, and **`RedesignV2App.tsx` and `AppTabs.tsx` are not opened**:
+
+```tsx
+// apps/mobile/src/redesign-v2/navigation/tabs/MoreTab.tsx
+export { default } from '../../more/MoreNavigator';
+```
+
+Three things this depends on, all of which fail silently if they are wrong:
+
+- `MoreNavigator` is a **default export** (`export default MoreNavigator;`, Step 5). A named export
+  alone makes this re-export `undefined`, the tab keeps R6's placeholder, and every test here is
+  still green.
+- `MoreNavigator` takes **no props**. `AppTabs` statically imports this file and renders it bare.
+- The file is `.tsx` and capitalised exactly `MoreTab.tsx`. On Windows a `moreTab.ts` resolves
+  differently and Metro ignores it without an error.
+
+Confirm it by hand: run the app and open the More tab. Navigator render tests mount `MoreNavigator`
+directly and never go through `AppTabs`, so nothing in the suite catches an unwired tab.
 
 - [ ] **Step 8: Run the full suite and verify it passes**
 
@@ -2906,11 +3172,13 @@ cd apps/mobile
 EXPO_PUBLIC_MOBILE_DESIGN_VERSION=v2 pnpm run android
 ```
 
-  Confirm recordings list with human durations; a location line that shows site and zone **names**,
-  or nothing at all — never an identifier; a recording that is preparing or expired cannot be opened
-  and says why; a ready recording actually plays, which proves the bearer header survived to the
-  player; and no URL, token or storage path appears on screen. A 401 here means the source object
-  was flattened to a bare `uri` somewhere.
+Confirm recordings list with human durations; every card is headed by a camera **name**, or by
+"Recording" when the camera cannot be named, and never by an identifier; there is no location line,
+because a recording carries no site or zone. Confirm a recording that is preparing or expired
+cannot be opened and says why, and that a recording the API reports as having a clip **is**
+openable even when it carries no `status`. Confirm a ready recording actually plays, which proves
+the bearer header survived to the player, and that no URL, token or storage path appears on screen.
+A 401 here means the source object was flattened to a bare `uri` somewhere.
 
 - [ ] **Step 2: Verify the playback chrome seam**
 
@@ -2922,10 +3190,12 @@ EXPO_PUBLIC_MOBILE_DESIGN_VERSION=v2 pnpm run android
 - [ ] **Step 3: Verify notifications and reports**
 
   Confirm unread notifications are visually and audibly distinct, and Mark all as read works. Tap a
-  **recording** notification and confirm it opens the player rather than doing nothing; tap a
-  **vehicle** notification and confirm it crosses into the Insights tab. With more than 25
-  notifications, confirm the list says it is showing a subset and that **Show older notifications**
-  loads the rest, disappearing at the server's ceiling.
+  **recording** notification and confirm it opens the player rather than doing nothing; tap an
+  **alert** notification and confirm the alert detail screen loads that alert rather than opening
+  blank, which proves the `alertId` param travelled; tap a **vehicle** notification and confirm it
+  crosses into the Insights tab. With more than 25 notifications, confirm the list says it is showing
+  a subset, that **Show older notifications** appends an older page rather than re-showing the same
+  rows, and that the control disappears once the server stops returning a cursor.
 
   On Reports, confirm the wording never claims delivery and there is no send action. Then, on a
   tenant that has notifications but **no** report-delivery notifications, confirm Reports says

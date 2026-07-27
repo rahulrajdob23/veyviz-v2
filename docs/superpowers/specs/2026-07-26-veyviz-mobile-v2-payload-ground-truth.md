@@ -2,8 +2,8 @@
 
 **Status:** authoritative. Supersedes any conflicting statement in the seven v2 implementation plans.
 
-This document exists because the original plans were written against the runtime's *type signatures*
-rather than its *behaviour*, and invented field names in seven places. Four independent reviews found
+This document exists because the original plans were written against the runtime's _type signatures_
+rather than its _behaviour_, and invented field names in seven places. Four independent reviews found
 the same root cause. Every payload assumption below is derived from source in this repository, with
 the file and line cited. **When a plan disagrees with this document, this document is right.**
 
@@ -11,7 +11,7 @@ the file and line cited. **When a plan disagrees with this document, this docume
 
 When establishing what a payload contains, trust in this order:
 
-0. **`services/mobile-experience/src/contracts.ts` and `projection.ts`** — the code that *builds* the
+0. **`services/mobile-experience/src/contracts.ts` and `projection.ts`** — the code that _builds_ the
    mobile payload. Every list and detail response passes through `projectAlert`, `projectCamera` or
    `projectRecording`, and every schema is `.strict()`, so a field absent from the schema **cannot
    arrive on the device**. This outranks everything below it. An earlier version of this document
@@ -23,7 +23,7 @@ When establishing what a payload contains, trust in this order:
    real tenants. Its `stringField(x, 'a', 'b', 'c')` hedges are the accumulated record of which field
    names actually arrive.
 3. **`canonicalModels.ts` / `veyvizPorts.ts` types** — these are mostly `CanonicalRecord &
-   { id: string }` open records. They tell you almost nothing about which fields are present. **A
+{ id: string }` open records. They tell you almost nothing about which fields are present. **A
    field being absent from the type does not mean it is absent from the payload, and a field being
    present in the type does not mean it arrives.**
 
@@ -56,7 +56,7 @@ placeholder. Rendering it unchecked would put a raw identifier in a label, which
 
 **`status` is a three-value enum and is never absent.** `projectCamera` normalises everything
 unrecognised to `'degraded'` (`projection.ts:65-74`) — it never emits null. So `degraded` is a
-*known* state meaning the camera is in trouble, not an unknown one. Mapping it to "unknown" inverts
+_known_ state meaning the camera is in trouble, not an unknown one. Mapping it to "unknown" inverts
 spec §7's rule that missing diagnostics is never rendered as degraded: it renders degraded as missing
 diagnostics, and hides a real fault behind a shrug. Model health as
 `'online' | 'offline' | 'degraded' | null`, reserving `null` for a genuinely absent field.
@@ -67,19 +67,27 @@ diagnostics, and hides a real fault behind a shrug. Model health as
 
 ### Alert — `getAlerts`, `getAlertDetail`
 
-`projectedAlertSchema` (`contracts.ts:307-323`), `.strict()` — **thirteen fields, and no others can
+`projectedAlertSchema` (`contracts.ts:307-323`), `.strict()` — **fifteen fields, and no others can
 arrive**:
 
 ```ts
-{ id?, title?, severity, status, cameraId?, cameraName?, siteId?, floorId?, zoneId?,
-  occurredAt?, acknowledgedAt?, hasPreview: boolean, hasClip: boolean }
+{ id?, title?, typeKey?, watchlistPersonName?, severity, status, cameraId?, cameraName?,
+  siteId?, floorId?, zoneId?, occurredAt?, acknowledgedAt?,
+  hasPreview: boolean, hasClip: boolean }
 ```
+
+`typeKey` and `watchlistPersonName` were added on 2026-07-27 by commit `a6403641`, planned in
+`docs/superpowers/plans/2026-07-27-veyviz-mobile-v2-watchlist-contract.md`. Everything else in this
+section predates that change and is unaffected.
 
 Consequences, each of which contradicts an earlier version of this document:
 
 - **`title` arrives ready to display.** The projection collapses type into it (`projection.ts:90`).
-  Do not hedge across `category`/`type`/`typeKey` — none of them cross the boundary.
-- **There is no `type`, `typeKey`, `alertTypeKey`, `category` or `payload`.** See §6.
+- **`typeKey` is the only machine-readable type.** Do not hedge across `category`, `type` or
+  `alertTypeKey` — none of those three cross the boundary. Watchlist detection is
+  `typeKey === 'watchlist_match'`.
+- **There is no `type`, `alertTypeKey`, `category` or `payload`,** and no `similarity`,
+  `similarityThreshold` or `watchlistPersonId`. See §6.
 - **`hasClip` is the clip signal**, a real boolean. `clipPath` is `''` when there is no clip
   (`mobile-experience.service.ts:212-214`), so it is also usable — but `hasClip` is the intended one.
   An earlier version claimed `clipPath` was always truthy and "proves nothing", and the alerts plan
@@ -89,28 +97,28 @@ Consequences, each of which contradicts an earlier version of this document:
 
 ### Recording — `getRecordings`, `getRecordingDetail`
 
-| Value | Real field(s) |
-| --- | --- |
-| Identity | `id`, `recordingId` |
-| Camera | `cameraId`, `cameraName` |
-| Started | `startedAt`, `startTime`, `createdAt` |
-| Duration | `durationSeconds`, `duration` |
-| Availability | `status` |
-| Location | `siteId`, `zoneId` |
+| Value        | Real field(s)                         |
+| ------------ | ------------------------------------- |
+| Identity     | `id`, `recordingId`                   |
+| Camera       | `cameraId`, `cameraName`              |
+| Started      | `startedAt`, `startTime`, `createdAt` |
+| Duration     | `durationSeconds`, `duration`         |
+| Availability | `status`                              |
+| Location     | `siteId`, `zoneId`                    |
 
 ### LPR visit — `getLnprVisits`, `getLnprVisitDetail`, `searchVehicleHistoryByPlate`
 
-| Value | Real field(s) |
-| --- | --- |
-| Identity | `id`, `visitId` |
-| Plate | `plateText`, `plate`, `licensePlate` |
-| First seen | `firstSeenAt`, `entryAt`, `startedAt`, `createdAt` |
-| Last seen | `lastSeenAt`, `exitAt`, `endedAt`, `updatedAt` |
-| Occurred | `occurredAt`, `firstSeenAt` |
+| Value       | Real field(s)                                                       |
+| ----------- | ------------------------------------------------------------------- |
+| Identity    | `id`, `visitId`                                                     |
+| Plate       | `plateText`, `plate`, `licensePlate`                                |
+| First seen  | `firstSeenAt`, `entryAt`, `startedAt`, `createdAt`                  |
+| Last seen   | `lastSeenAt`, `exitAt`, `endedAt`, `updatedAt`                      |
+| Occurred    | `occurredAt`, `firstSeenAt`                                         |
 | Disposition | `policyStatus`, `watchlistStatus`, `status`, `decision`, `severity` |
-| Direction | `direction` |
-| Vehicle | `vehicleLabel`, `vehicleType`, and nested `make`, `model`, `color` |
-| Location | `cameraId`, `siteId`, `floorId`, `zoneId` |
+| Direction   | `direction`                                                         |
+| Vehicle     | `vehicleLabel`, `vehicleType`, and nested `make`, `model`, `color`  |
+| Location    | `cameraId`, `siteId`, `floorId`, `zoneId`                           |
 
 **Triage takes the visit id**, despite the port naming its parameter `hitId`. See §4.
 
@@ -186,14 +194,14 @@ This is a new foundation requirement. The original plans assumed `cameraName`, `
 
 ## 3. Transport shapes
 
-| Endpoint | Shape | Cap |
-| --- | --- | --- |
-| `listSites`, `getCameras`, `getLiveGroups` | bare array in `data` | — |
-| `getAlerts`, `getRecordings`, `getLnprVisits` | paged rows | **`DEFAULT_PAGE_LIMIT = 50`, applied server-side** |
-| `listNotifications` | `{ rows, nextCursor }` in `data`, cursor in `result.meta` | **`boundedInteger(limit, 25, 1, 50)` — defaults to 25** |
-| `getAnalytics` | `{ generatedAt, scope, sections: { overview, alerts, cameras, occupancy, lpr } }` | each section has its own `status` |
-| `live/preview-tickets` | `{ ticket, expiresInMs }` | |
-| `live/sessions` | `{ cameraId, transport, variant, whepEndpoint, streamToken, expiresInSec }` | **no `resourceId` in the payload** |
+| Endpoint                                      | Shape                                                                             | Cap                                                     |
+| --------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `listSites`, `getCameras`, `getLiveGroups`    | bare array in `data`                                                              | —                                                       |
+| `getAlerts`, `getRecordings`, `getLnprVisits` | paged rows                                                                        | **`DEFAULT_PAGE_LIMIT = 50`, applied server-side**      |
+| `listNotifications`                           | `{ rows, nextCursor }` in `data`, cursor in `result.meta`                         | **`boundedInteger(limit, 25, 1, 50)` — defaults to 25** |
+| `getAnalytics`                                | `{ generatedAt, scope, sections: { overview, alerts, cameras, occupancy, lpr } }` | each section has its own `status`                       |
+| `live/preview-tickets`                        | `{ ticket, expiresInMs }`                                                         |                                                         |
+| `live/sessions`                               | `{ cameraId, transport, variant, whepEndpoint, streamToken, expiresInSec }`       | **no `resourceId` in the payload**                      |
 
 Every list is capped. A plan that fetches page 1 and renders it as the complete set violates spec §7.
 Pass `truncation: { shown, capped: rows.length >= limit }` into `resolveResourceState`, or paginate.
@@ -309,52 +317,62 @@ decorative for six of seven loaders; use an in-flight generation guard instead.
 
 Every wrong assumption in the seven plans, and the truth.
 
-| Plan | Assumed | Actual |
-| --- | --- | --- |
-| home, live | `readBoolean(camera, 'online')` | `stringField(camera, 'status', 'state')`, normalise |
-| live | camera row has `name` | it does not; resolve from `getCameras` map |
-| home, alerts, live | rows carry `siteName` / `zoneName` / `cameraName` | they carry `siteId` / `zoneId`; resolve via maps |
-| foundation | `createExpoSecureSessionStorage` honours `requireAuthentication` | it discards it |
-| insights | `triageLnprHit(session, visit.id, { decision })` called directly | correct id, but the port throws without a durable idempotency key — go through `NativeMobileLnprTriageRuntime.triage` |
-| more | `startPlayback(...).data.uri` | returns `{ recordingId, status }`; source arrives via `onSource` |
-| more | `NativeRecordingVideoSurface source={{uri}}` | requires full `PrivateRecordingVideoSource` + `onClose` + `onPlaybackError` |
-| live | `PreviewFeedStatus` has 3 members | it has 5, starting at `idle` |
-| alerts | evidence codes `'forbidden'` / `'expired'` | `MOBILE_*` codes; no 410 |
-| alerts | `clipPath` presence signals a clip exists | it is a required string; always truthy |
-| foundation | 401 is a permission failure | 401 is an authentication failure |
-| all lists | page 1 is the whole set | server caps at 50 (notifications 25) |
-| insights | `alertTypeKey` matched by `category`/`type` | must match `typeKey`/`alertTypeKey` too |
+| Plan               | Assumed                                                          | Actual                                                                                                                |
+| ------------------ | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| home, live         | `readBoolean(camera, 'online')`                                  | `stringField(camera, 'status', 'state')`, normalise                                                                   |
+| live               | camera row has `name`                                            | it does not; resolve from `getCameras` map                                                                            |
+| home, alerts, live | rows carry `siteName` / `zoneName` / `cameraName`                | they carry `siteId` / `zoneId`; resolve via maps                                                                      |
+| foundation         | `createExpoSecureSessionStorage` honours `requireAuthentication` | it discards it                                                                                                        |
+| insights           | `triageLnprHit(session, visit.id, { decision })` called directly | correct id, but the port throws without a durable idempotency key — go through `NativeMobileLnprTriageRuntime.triage` |
+| more               | `startPlayback(...).data.uri`                                    | returns `{ recordingId, status }`; source arrives via `onSource`                                                      |
+| more               | `NativeRecordingVideoSurface source={{uri}}`                     | requires full `PrivateRecordingVideoSource` + `onClose` + `onPlaybackError`                                           |
+| live               | `PreviewFeedStatus` has 3 members                                | it has 5, starting at `idle`                                                                                          |
+| alerts             | evidence codes `'forbidden'` / `'expired'`                       | `MOBILE_*` codes; no 410                                                                                              |
+| alerts             | `clipPath` presence signals a clip exists                        | it is a required string; always truthy                                                                                |
+| foundation         | 401 is a permission failure                                      | 401 is an authentication failure                                                                                      |
+| all lists          | page 1 is the whole set                                          | server caps at 50 (notifications 25)                                                                                  |
+| insights           | `alertTypeKey` matched by `category`/`type`                      | must match `typeKey`/`alertTypeKey` too                                                                               |
 
 ---
 
-## 6. BLOCKER — Watchlist Activity cannot be built as designed
+## 6. RESOLVED — Watchlist Activity, and what deliberately does not cross
 
-`projectedAlertSchema` is `.strict()` and emits thirteen fields. It carries **no** `type`, `typeKey`,
-`alertTypeKey`, `category` or `payload`. The projection collapses the alert type into `title`
-(`projection.ts:90`).
+**This was a blocker. It was resolved on 2026-07-27 by extending the contract.**
 
-Therefore, on the device there is:
+The original problem: `projectedAlertSchema` is `.strict()` and emitted thirteen fields, carrying no
+`type`, `typeKey`, `alertTypeKey`, `category` or `payload`, because the projection collapses the
+alert type into `title` (`projection.ts:90`). Spec §2.4 makes "people watchlist as a match feed" one
+of the four core design decisions, and the Insights plan builds a Watchlist Activity screen on
+exactly those fields — so that screen would have shipped permanently empty.
 
-- no way to identify an alert as a `watchlist_match`,
-- no `watchlistPersonId` or `watchlistPersonName`,
-- no `similarity` or `similarityThreshold`.
+Fixing it required a contract change in `services/mobile-experience/`, which every plan declares
+off-limits. The product owner authorised the exception on 2026-07-27, after the alternative was
+cutting the screen. It landed as commit `a6403641`, planned in
+`docs/superpowers/plans/2026-07-27-veyviz-mobile-v2-watchlist-contract.md`.
 
-Spec §2.4 makes "people watchlist as a match feed" one of the four core design decisions, and the
-Insights plan builds a Watchlist Activity screen on exactly those fields. **That screen cannot
-populate.** It would ship permanently empty — the precise failure the plan says it exists to prevent.
+**What now crosses the boundary:**
 
-This is not fixable inside the mobile scope: it needs a contract change in
-`services/mobile-experience/`, which every plan declares off-limits.
+| Field                               | Crosses? | Reason                                                                                                                                                            |
+| ----------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `typeKey`                           | **yes**  | The machine-readable type. Without it no alert can be classified, and it is useful well beyond watchlist. Watchlist detection is `typeKey === 'watchlist_match'`. |
+| `watchlistPersonName`               | **yes**  | The screen's whole purpose is telling the owner _who_ was seen.                                                                                                   |
+| `watchlistPersonId`                 | **no**   | An internal identifier the UI must never render.                                                                                                                  |
+| `similarity`, `similarityThreshold` | **no**   | See below.                                                                                                                                                        |
+| Face imagery or embeddings          | **no**   | Never. Spec §2.4 refuses the person registry on exactly these grounds.                                                                                            |
 
-**Two honest options, and this is a product decision, not an implementation one:**
+**On the match score.** The original design showed `91% match, needs 80%`. It is deliberately absent,
+for three reasons: it is a biometric confidence value attached to a named individual, the most
+sensitive data class in this product, and putting it on a phone deserves its own privacy decision
+rather than arriving as a side effect; the design review judged it wrong for the audience, since a
+non-technical owner should not be reasoning about face-recognition thresholds; and it could not be
+confirmed from source that `similarity` is reliably present on the stored alert row.
 
-1. **Extend the contract.** Add `typeKey` and a bounded, non-biometric watchlist payload
-   (person display name and a coarse confidence band — not a raw similarity score) to
-   `projectedAlertSchema`, as an explicit prerequisite task owned by the backend. Note that shipping
-   a named person plus a biometric confidence score to a phone is the highest-risk data class in this
-   product and wants a privacy sign-off regardless.
-2. **Cut the screen.** Move Watchlist Activity into spec §9 alongside the person registry as a
-   documented missing contract, and remove it from the Insights plan.
+If the product owner later wants confidence surfaced, the right shape is a coarse band computed
+server-side against the person's configured threshold, so the raw biometric number never leaves the
+backend. **Do not add the raw score to the mobile payload.**
+
+A named person on a match feed still warrants a privacy sign-off before release, even without a
+score. That is tracked in the release-readiness plan, not here.
 
 Do not build a screen that cannot be populated. Until this is decided, the Insights plan's watchlist
 tasks are blocked; its analytics and vehicle-activity tasks are unaffected.

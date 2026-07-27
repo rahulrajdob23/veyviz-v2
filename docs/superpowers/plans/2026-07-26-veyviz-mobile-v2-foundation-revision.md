@@ -1512,7 +1512,11 @@ git commit -m "chore(mobile): correct v2 dependency installation and tooling"
 
 ## What Batch 2 must adopt
 
-Each feature plan is revised in Phase 3 to: read the ground-truth document; use `readCameraOnline`,
+Each feature plan is revised in Phase 3 to: read the ground-truth document; use `readCameraHealth`,
 `resolveLocation` and `resolveCameraName` instead of invented fields; call `useServices()` instead of
 taking props; report truncation; drop `sites={[]}`; pass `onBack`; and build every test fixture from
 `veyvizPorts.contract.test.mjs` rather than from what the projection expects.
+
+`readCameraHealth` is the only camera-health reader, and it returns the three-state server enum
+(R2). `readCameraOnline` and `isCameraOnline` were earlier names for a boolean version that could not
+represent `degraded`; neither exists. A degraded camera is a known fault, never "unknown".

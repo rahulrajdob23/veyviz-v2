@@ -6,21 +6,22 @@
 > wrong** and will produce a broken app if built as written.
 >
 > **Before implementing anything here, read, in order:**
+>
 > 1. `docs/superpowers/specs/2026-07-26-veyviz-mobile-v2-payload-ground-truth.md`
 > 2. `docs/superpowers/plans/2026-07-26-veyviz-mobile-v2-foundation-revision.md`
 >
 > Where this document and the revision disagree, **the revision is correct.**
 >
-> | Task here | Status | Superseded by |
-> | --- | --- | --- |
-> | Task 1 — dependencies | `pnpm add` is wrong for Expo native modules; `@gorhom/bottom-sheet` is unused and must be dropped | R8 |
-> | Task 4 — `resolveResourceState` | 401 must not map to `denied`; needs a `reauthenticate` state | R5 Step 4 |
-> | Task 6 — `useResource` | `offline`, `stale` and `partial` are unreachable as written; the `deps` option is removed | R5 |
-> | Task 7 — `AppTabs` | must be a registry importing per-tab entry files, not edited by feature plans | R6 Step 2 |
-> | Task 8 — `RedesignV2App` | `granted={NO_CAPABILITIES}` leaves every capability off, so the app boots empty | R3 + R6 |
-> | Task 9 — token guard | its own test cannot pass, and the CLI silently does nothing on Windows | R8 Step 4 |
-> | Task 13 — `BiometricSessionStore` | `createExpoSecureSessionStorage()` discards `requireAuthentication`, so the fingerprint gate does not exist | R4 |
-> | Task 16 — auth controller | the Unlock screen is unreachable, and the password fallback signs in with an empty tenant | R4 Steps 5–6 |
+> | Task here                         | Status                                                                                                      | Superseded by |
+> | --------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------- |
+> | Task 1 — dependencies             | `pnpm add` is wrong for Expo native modules; `@gorhom/bottom-sheet` is unused and must be dropped           | R8            |
+> | Task 4 — `resolveResourceState`   | 401 must not map to `denied`; needs a `reauthenticate` state                                                | R5 Step 4     |
+> | Task 6 — `useResource`            | `offline`, `stale` and `partial` are unreachable as written; the `deps` option is removed                   | R5            |
+> | Task 7 — `AppTabs`                | must be a registry importing per-tab entry files, not edited by feature plans                               | R6 Step 2     |
+> | Task 8 — `RedesignV2App`          | `granted={NO_CAPABILITIES}` leaves every capability off, so the app boots empty                             | R3 + R6       |
+> | Task 9 — token guard              | its own test cannot pass, and the CLI silently does nothing on Windows                                      | R8 Step 4     |
+> | Task 13 — `BiometricSessionStore` | `createExpoSecureSessionStorage()` discards `requireAuthentication`, so the fingerprint gate does not exist | R4            |
+> | Task 16 — auth controller         | the Unlock screen is unreachable, and the password fallback signs in with an empty tenant                   | R4 Steps 5–6  |
 >
 > **Task 2 — light theme contrast — CORRECTED IN PLACE.** All five light-theme status colours and
 > `text3` failed WCAG AA on their own backgrounds. Measured, not estimated — worst was warning at
@@ -54,9 +55,12 @@ sign into on a Samsung Galaxy F22.
 v2. Navigation is React Navigation. All rendering is driven by design tokens; all data passes
 through one resource-state resolver that encodes the design's truthfulness rules.
 
-**Tech Stack:** React Native 0.81.5, Expo 54, TypeScript 5.6, React Navigation 7, `@gorhom/bottom-sheet`,
+**Tech Stack:** React Native 0.81.5, Expo 54, TypeScript 5.6, React Navigation 7,
 `expo-local-authentication`, `expo-secure-store`. Tests: `node --test` contract tests plus
 `jest-expo` render tests.
+
+`@gorhom/bottom-sheet` was in an earlier draft of this line and is **not** a dependency of this work.
+Nothing imports it; the banner above and R8 both drop it. Do not install it.
 
 **Source spec:** `docs/superpowers/specs/2026-07-26-veyviz-mobile-v2-native-design.md`
 
@@ -145,12 +149,14 @@ Contract tests live beside their module as `*.contract.test.mjs` and are loaded 
 ## Task 1: Dependencies, build flag, and env declarations
 
 **Files:**
+
 - Modify: `apps/mobile/package.json`
 - Modify: `apps/mobile/src/env.d.ts`
 - Create: `apps/mobile/src/redesign-v2/designVersion.ts`
 - Test: `apps/mobile/src/redesign-v2/designVersion.contract.test.mjs`
 
 **Interfaces:**
+
 - Consumes: nothing.
 - Produces: `isRedesignV2Enabled(env?: { EXPO_PUBLIC_MOBILE_DESIGN_VERSION?: string }): boolean`.
 
@@ -174,7 +180,10 @@ test('v2 is opt-in and defaults to the v1 experience', () => {
 test('only the exact v2 token enables the redesign', () => {
   assert.equal(module.isRedesignV2Enabled({ EXPO_PUBLIC_MOBILE_DESIGN_VERSION: 'v2' }), true);
   assert.equal(module.isRedesignV2Enabled({ EXPO_PUBLIC_MOBILE_DESIGN_VERSION: ' V2 ' }), true);
-  assert.equal(module.isRedesignV2Enabled({ EXPO_PUBLIC_MOBILE_DESIGN_VERSION: 'v2-preview' }), false);
+  assert.equal(
+    module.isRedesignV2Enabled({ EXPO_PUBLIC_MOBILE_DESIGN_VERSION: 'v2-preview' }),
+    false,
+  );
 });
 ```
 
@@ -214,7 +223,7 @@ pnpm --filter @veyviz/mobile add @react-navigation/native@^7 @react-navigation/n
   @gorhom/bottom-sheet expo-local-authentication
 ```
 
-  Expected: `package.json` gains exactly these seven entries and nothing else.
+Expected: `package.json` gains exactly these seven entries and nothing else.
 
 - [ ] **Step 6: Register the new contract test**
 
@@ -238,10 +247,12 @@ git commit -m "feat(mobile): add v2 design version flag and navigation dependenc
 ## Task 2: Design tokens
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/design-system/tokens.ts`
 - Test: `apps/mobile/src/redesign-v2/design-system/tokens.contract.test.mjs`
 
 **Interfaces:**
+
 - Consumes: nothing.
 - Produces: `palette`, `spacing`, `radius`, `fontSize`, `fontWeight`, `lineHeight`, `touch`, and the
   types `SpacingToken`, `RadiusToken`.
@@ -275,12 +286,20 @@ test('every status colour exists in both themes', () => {
 });
 
 test('the light and dark palettes expose an identical token set', () => {
-  assert.deepEqual(Object.keys(module.palette.light).sort(), Object.keys(module.palette.dark).sort());
+  assert.deepEqual(
+    Object.keys(module.palette.light).sort(),
+    Object.keys(module.palette.dark).sort(),
+  );
 });
 
 test('type scale stays within four sizes plus display and caption', () => {
   assert.deepEqual(Object.keys(module.fontSize), [
-    'caption', 'label', 'body', 'section', 'title', 'display',
+    'caption',
+    'label',
+    'body',
+    'section',
+    'title',
+    'display',
   ]);
 });
 ```
@@ -295,7 +314,14 @@ test('type scale stays within four sizes plus display and caption', () => {
 ```ts
 // apps/mobile/src/redesign-v2/design-system/tokens.ts
 export const spacing = {
-  xxs: 4, xs: 8, sm: 12, md: 16, lg: 24, xl: 32, xxl: 48, xxxl: 64,
+  xxs: 4,
+  xs: 8,
+  sm: 12,
+  md: 16,
+  lg: 24,
+  xl: 32,
+  xxl: 48,
+  xxxl: 64,
 } as const;
 
 export const radius = { sm: 8, md: 12, lg: 16, xl: 20, pill: 999 } as const;
@@ -303,15 +329,29 @@ export const radius = { sm: 8, md: 12, lg: 16, xl: 20, pill: 999 } as const;
 export const touch = { minimum: 44 } as const;
 
 export const fontSize = {
-  caption: 11, label: 13, body: 15, section: 17, title: 22, display: 34,
+  caption: 11,
+  label: 13,
+  body: 15,
+  section: 17,
+  title: 22,
+  display: 34,
 } as const;
 
 export const lineHeight = {
-  caption: 16, label: 18, body: 22, section: 24, title: 28, display: 40,
+  caption: 16,
+  label: 18,
+  body: 22,
+  section: 24,
+  title: 28,
+  display: 40,
 } as const;
 
 export const fontWeight = {
-  regular: '400', medium: '500', semibold: '600', bold: '700', heavy: '800',
+  regular: '400',
+  medium: '500',
+  semibold: '600',
+  bold: '700',
+  heavy: '800',
 } as const;
 
 export const palette = {
@@ -381,11 +421,13 @@ git commit -m "feat(mobile): add v2 design tokens for light and dark themes"
 ## Task 3: Theme provider and motion tokens
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/design-system/theme.ts`
 - Create: `apps/mobile/src/redesign-v2/design-system/motion.ts`
 - Test: `apps/mobile/src/redesign-v2/design-system/theme.contract.test.mjs`
 
 **Interfaces:**
+
 - Consumes: `palette`, `spacing`, `radius`, `fontSize`, `lineHeight`, `fontWeight`, `touch` from `./tokens`.
 - Produces:
   - `buildTheme(scheme: 'light' | 'dark'): Theme` where
@@ -447,7 +489,13 @@ export function resolveDuration(ms: number, reduceMotion: boolean): number {
 import React, { createContext, useContext, useMemo } from 'react';
 
 import {
-  fontSize, fontWeight, lineHeight, palette, radius, spacing, touch,
+  fontSize,
+  fontWeight,
+  lineHeight,
+  palette,
+  radius,
+  spacing,
+  touch,
   type PaletteToken,
 } from './tokens';
 
@@ -468,7 +516,12 @@ export function buildTheme(scheme: ThemeScheme): Theme {
   return {
     scheme,
     color: { ...palette[scheme] },
-    spacing, radius, fontSize, lineHeight, fontWeight, touch,
+    spacing,
+    radius,
+    fontSize,
+    lineHeight,
+    fontWeight,
+    touch,
   };
 }
 
@@ -509,18 +562,27 @@ git commit -m "feat(mobile): add v2 theme provider and motion tokens"
 This is the module that encodes the spec's honesty rules. Every screen in v2 renders from it.
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/state/resourceState.ts`
 - Test: `apps/mobile/src/redesign-v2/state/resourceState.contract.test.mjs`
 
 **Interfaces:**
+
 - Consumes: `MobileApiResult`, `MobileApiError` shapes from `../../services/mobileApiClient`
   (structural only — import the types, do not modify that file).
 - Produces:
 
 ```ts
 export type ResourceStatus =
-  | 'loading' | 'ready' | 'empty' | 'partial' | 'stale'
-  | 'offline' | 'denied' | 'unavailable' | 'error';
+  | 'loading'
+  | 'ready'
+  | 'empty'
+  | 'partial'
+  | 'stale'
+  | 'offline'
+  | 'denied'
+  | 'unavailable'
+  | 'error';
 
 export type ResourceState<T> = {
   status: ResourceStatus;
@@ -587,9 +649,15 @@ test('a service failure is an error and is never presented as no data', () => {
 });
 
 test('emptiness is only claimed when the caller proves the payload is empty', () => {
-  const empty = resolveResourceState({ result: { ok: true, data: [] }, isEmpty: (d) => d.length === 0 });
+  const empty = resolveResourceState({
+    result: { ok: true, data: [] },
+    isEmpty: (d) => d.length === 0,
+  });
   assert.equal(empty.status, 'empty');
-  const ready = resolveResourceState({ result: { ok: true, data: [1] }, isEmpty: (d) => d.length === 0 });
+  const ready = resolveResourceState({
+    result: { ok: true, data: [1] },
+    isEmpty: (d) => d.length === 0,
+  });
   assert.equal(ready.status, 'ready');
 });
 
@@ -628,8 +696,15 @@ test('unknown never renders as zero', () => {
 import type { MobileApiError } from '../../services/mobileApiClient';
 
 export type ResourceStatus =
-  | 'loading' | 'ready' | 'empty' | 'partial' | 'stale'
-  | 'offline' | 'denied' | 'unavailable' | 'error';
+  | 'loading'
+  | 'ready'
+  | 'empty'
+  | 'partial'
+  | 'stale'
+  | 'offline'
+  | 'denied'
+  | 'unavailable'
+  | 'error';
 
 export type ResourceState<T> = {
   status: ResourceStatus;
@@ -706,12 +781,14 @@ git commit -m "feat(mobile): add v2 truthful resource state resolver"
 ## Task 5: Freshness and capability resolution
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/state/freshness.ts`
 - Create: `apps/mobile/src/redesign-v2/state/capability.ts`
 - Test: `apps/mobile/src/redesign-v2/state/freshness.contract.test.mjs`
 - Test: `apps/mobile/src/redesign-v2/state/capability.contract.test.mjs`
 
 **Interfaces:**
+
 - Consumes: `ResourceStatus` from `./resourceState`.
 - Produces:
   - `formatFreshness(observedAt: string | null | undefined, now: Date): string`
@@ -769,10 +846,7 @@ test('granted capabilities switch on', () => {
 });
 
 test('a denied or unavailable route removes the capability even when granted', () => {
-  assert.equal(
-    resolveCapabilities({ granted: ['live'], failed: { live: 'denied' } }).live,
-    false,
-  );
+  assert.equal(resolveCapabilities({ granted: ['live'], failed: { live: 'denied' } }).live, false);
   assert.equal(
     resolveCapabilities({ granted: ['lnpr'], failed: { lnpr: 'unavailable' } }).lnpr,
     false,
@@ -824,11 +898,22 @@ export function formatFreshness(
 import type { ResourceStatus } from './resourceState';
 
 export type CapabilityName =
-  | 'live' | 'recordings' | 'analytics' | 'lnpr'
-  | 'watchlist' | 'notifications' | 'reports';
+  | 'live'
+  | 'recordings'
+  | 'analytics'
+  | 'lnpr'
+  | 'watchlist'
+  | 'notifications'
+  | 'reports';
 
 export const CAPABILITY_NAMES: readonly CapabilityName[] = [
-  'live', 'recordings', 'analytics', 'lnpr', 'watchlist', 'notifications', 'reports',
+  'live',
+  'recordings',
+  'analytics',
+  'lnpr',
+  'watchlist',
+  'notifications',
+  'reports',
 ];
 
 // A route that answers denied or unavailable proves the capability is not really there,
@@ -866,12 +951,14 @@ git commit -m "feat(mobile): add v2 freshness formatting and fail-closed capabil
 ## Task 6: React bindings — useResource, ScopeContext, CapabilityContext
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/state/useResource.ts`
 - Create: `apps/mobile/src/redesign-v2/state/ScopeContext.tsx`
 - Create: `apps/mobile/src/redesign-v2/state/CapabilityContext.tsx`
 - Test: `apps/mobile/tests/render/v2/state.render.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `resolveResourceState`, `ResourceState` from `./resourceState`; `resolveCapabilities`,
   `CapabilityName` from `./capability`.
 - Produces:
@@ -889,7 +976,10 @@ import { Text } from 'react-native';
 import { render, waitFor } from '@testing-library/react-native';
 
 import { useResource } from '../../../src/redesign-v2/state/useResource';
-import { CapabilityProvider, useCapability } from '../../../src/redesign-v2/state/CapabilityContext';
+import {
+  CapabilityProvider,
+  useCapability,
+} from '../../../src/redesign-v2/state/CapabilityContext';
 
 function Probe() {
   const state = useResource(async () => ({ ok: true as const, data: ['a'] }), {
@@ -982,11 +1072,12 @@ export function useResource<T>(
   const reload = useCallback(() => setAttempt((value) => value + 1), []);
 
   const state = useMemo(
-    () => resolveResourceState<T>({
-      result,
-      isEmpty: options.isEmpty,
-      isOffline: options.isOffline,
-    }),
+    () =>
+      resolveResourceState<T>({
+        result,
+        isEmpty: options.isEmpty,
+        isOffline: options.isOffline,
+      }),
     [result, options.isEmpty, options.isOffline],
   );
 
@@ -1000,14 +1091,13 @@ export function useResource<T>(
 // apps/mobile/src/redesign-v2/state/CapabilityContext.tsx
 import React, { createContext, useContext, useMemo } from 'react';
 
-import {
-  CAPABILITY_NAMES, resolveCapabilities, type CapabilityName,
-} from './capability';
+import { CAPABILITY_NAMES, resolveCapabilities, type CapabilityName } from './capability';
 import type { ResourceStatus } from './resourceState';
 
-const EMPTY = Object.fromEntries(
-  CAPABILITY_NAMES.map((name) => [name, false]),
-) as Record<CapabilityName, boolean>;
+const EMPTY = Object.fromEntries(CAPABILITY_NAMES.map((name) => [name, false])) as Record<
+  CapabilityName,
+  boolean
+>;
 
 const CapabilityContext = createContext<Record<CapabilityName, boolean>>(EMPTY);
 
@@ -1035,9 +1125,7 @@ export function useCapability(name: CapabilityName): boolean {
 // apps/mobile/src/redesign-v2/state/ScopeContext.tsx
 import React, { createContext, useContext, useMemo, useState } from 'react';
 
-export type Scope =
-  | { kind: 'all-sites' }
-  | { kind: 'site'; siteId: string; siteName: string };
+export type Scope = { kind: 'all-sites' } | { kind: 'site'; siteId: string; siteName: string };
 
 export const ALL_SITES: Scope = { kind: 'all-sites' };
 
@@ -1079,6 +1167,7 @@ git commit -m "feat(mobile): add v2 resource, scope and capability React binding
 ## Task 7: Route definitions and navigation skeleton
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/navigation/routes.ts`
 - Create: `apps/mobile/src/redesign-v2/navigation/AppTabs.tsx`
 - Create: `apps/mobile/src/redesign-v2/navigation/RootNavigator.tsx`
@@ -1086,6 +1175,7 @@ git commit -m "feat(mobile): add v2 resource, scope and capability React binding
 - Test: `apps/mobile/src/redesign-v2/navigation/linking.contract.test.mjs`
 
 **Interfaces:**
+
 - Consumes: `useTheme` from `../design-system/theme`.
 - Produces:
   - `type RootStackParamList = { Splash: undefined; Auth: undefined; Tabs: undefined }`
@@ -1154,7 +1244,11 @@ export type TabParamList = {
 };
 
 export const TAB_ORDER: readonly (keyof TabParamList)[] = [
-  'Home', 'Live', 'Alerts', 'Insights', 'More',
+  'Home',
+  'Live',
+  'Alerts',
+  'Insights',
+  'More',
 ];
 
 export const TAB_ICONS: Record<keyof TabParamList, string> = {
@@ -1177,9 +1271,10 @@ const NOTIFICATION_ROUTES: Record<string, { screen: string; paramName: string }>
   lnpr: { screen: 'VehicleVisitDetail', paramName: 'visitId' },
 };
 
-export function resolveNotificationRoute(
-  target: { type: string; id?: string },
-): { screen: string; params?: Record<string, string> } | null {
+export function resolveNotificationRoute(target: {
+  type: string;
+  id?: string;
+}): { screen: string; params?: Record<string, string> } | null {
   const route = NOTIFICATION_ROUTES[target.type];
   // Without a target identifier there is no honest destination, so route nowhere.
   if (!route || !target.id) return null;
@@ -1286,7 +1381,11 @@ import type { RootStackParamList } from './routes';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-export function RootNavigator({ initialRouteName = 'Tabs' }: { initialRouteName?: keyof RootStackParamList }) {
+export function RootNavigator({
+  initialRouteName = 'Tabs',
+}: {
+  initialRouteName?: keyof RootStackParamList;
+}) {
   return (
     <NavigationContainer linking={buildLinkingConfig()}>
       <Stack.Navigator initialRouteName={initialRouteName} screenOptions={{ headerShown: false }}>
@@ -1314,11 +1413,13 @@ git commit -m "feat(mobile): add v2 navigation skeleton and notification route r
 ## Task 8: Root component and App.tsx flag branch
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/RedesignV2App.tsx`
 - Modify: `apps/mobile/App.tsx`
 - Test: `apps/mobile/tests/render/v2/redesign-app.render.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `ThemeProvider` from `./design-system/theme`, `ScopeProvider`, `CapabilityProvider`,
   `RootNavigator`, `isRedesignV2Enabled`.
 - Produces: `RedesignV2App` component, default-exported and named-exported.
@@ -1386,7 +1487,7 @@ export default RedesignV2App;
 import { isRedesignV2Enabled } from './src/redesign-v2/designVersion';
 ```
 
-  Then replace the single expression `<NativeApp />` inside the existing conditional with:
+Then replace the single expression `<NativeApp />` inside the existing conditional with:
 
 ```tsx
           ) : isRedesignV2Enabled() ? (
@@ -1396,14 +1497,14 @@ import { isRedesignV2Enabled } from './src/redesign-v2/designVersion';
           )}
 ```
 
-  and add the lazy require above the return, mirroring the existing `ProofHarness` pattern so v2 is
-  not bundled into the v1 path:
+and add the lazy require above the return, mirroring the existing `ProofHarness` pattern so v2 is
+not bundled into the v1 path:
 
 ```tsx
-  const RedesignV2App = isRedesignV2Enabled()
-    ? (require('./src/redesign-v2/RedesignV2App') as typeof import('./src/redesign-v2/RedesignV2App'))
-        .RedesignV2App
-    : undefined;
+const RedesignV2App = isRedesignV2Enabled()
+  ? (require('./src/redesign-v2/RedesignV2App') as typeof import('./src/redesign-v2/RedesignV2App'))
+      .RedesignV2App
+  : undefined;
 ```
 
 - [ ] **Step 5: Run tests and verify they pass**
@@ -1425,11 +1526,13 @@ git commit -m "feat(mobile): boot the v2 shell behind the design version flag"
 Prevents the design system drifting during the parallel feature batches.
 
 **Files:**
+
 - Create: `apps/mobile/tools/checkV2Tokens.mjs`
 - Modify: `apps/mobile/package.json`
 - Test: `apps/mobile/tools/checkV2Tokens.contract.test.mjs`
 
 **Interfaces:**
+
 - Produces: `findRawColours(source: string, relativePath: string): Array<{ line: number; value: string }>`
   and a CLI entry that exits non-zero when any file under `src/redesign-v2/` other than
   `design-system/tokens.ts` contains a hex literal.
@@ -1455,7 +1558,7 @@ test('allows the token file itself to define colours', () => {
 });
 
 test('does not flag ordinary code that merely contains a hash', () => {
-  assert.deepEqual(findRawColours("// see issue #123\nconst a = 1;\n", 'home/HomeScreen.tsx'), []);
+  assert.deepEqual(findRawColours('// see issue #123\nconst a = 1;\n', 'home/HomeScreen.tsx'), []);
 });
 ```
 
@@ -1532,6 +1635,7 @@ git commit -m "chore(mobile): fail the build on raw colours outside v2 design to
 ## Task 10: Core display components
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/design-system/components/StatusPill.tsx`
 - Create: `apps/mobile/src/redesign-v2/design-system/components/MetricCard.tsx`
 - Create: `apps/mobile/src/redesign-v2/design-system/components/SectionHeader.tsx`
@@ -1541,6 +1645,7 @@ git commit -m "chore(mobile): fail the build on raw colours outside v2 design to
 - Test: `apps/mobile/tests/render/v2/display-components.render.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `useTheme`, `formatCountLabel`, `formatFreshness`.
 - Produces:
   - `StatusPill({ tone: 'healthy' | 'warning' | 'danger' | 'intel' | 'neutral'; icon: string; label: string })`
@@ -1558,7 +1663,10 @@ import { render } from '@testing-library/react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import {
-  FreshnessLabel, HumanLocationLabel, MetricCard, StatusPill,
+  FreshnessLabel,
+  HumanLocationLabel,
+  MetricCard,
+  StatusPill,
 } from '../../../src/redesign-v2/design-system/components';
 
 const wrap = (node: React.ReactElement) =>
@@ -1612,7 +1720,9 @@ import { useTheme } from '../theme';
 export type StatusTone = 'healthy' | 'warning' | 'danger' | 'intel' | 'neutral';
 
 export function StatusPill({
-  tone, icon, label,
+  tone,
+  icon,
+  label,
 }: {
   tone: StatusTone;
   icon: string;
@@ -1643,7 +1753,13 @@ export function StatusPill({
       style={[styles.pill, { backgroundColor: background, borderRadius: theme.radius.pill }]}
     >
       <MaterialIcons name={icon as never} size={14} color={foreground} />
-      <Text style={{ color: foreground, fontSize: theme.fontSize.label, fontWeight: theme.fontWeight.medium }}>
+      <Text
+        style={{
+          color: foreground,
+          fontSize: theme.fontSize.label,
+          fontWeight: theme.fontWeight.medium,
+        }}
+      >
         {label}
       </Text>
     </View>
@@ -1651,7 +1767,13 @@ export function StatusPill({
 }
 
 const styles = StyleSheet.create({
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4 },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
 });
 ```
 
@@ -1666,7 +1788,9 @@ import { formatCountLabel } from '../../state/resourceState';
 import { useTheme } from '../theme';
 
 export function MetricCard({
-  label, value, caption,
+  label,
+  value,
+  caption,
 }: {
   label: string;
   value: number | null;
@@ -1677,25 +1801,32 @@ export function MetricCard({
     <View
       accessible
       accessibilityLabel={`${label}: ${formatCountLabel(value)}`}
-      style={[styles.card, {
-        backgroundColor: theme.color.surface,
-        borderColor: theme.color.border,
-        borderRadius: theme.radius.lg,
-        padding: theme.spacing.md,
-      }]}
+      style={[
+        styles.card,
+        {
+          backgroundColor: theme.color.surface,
+          borderColor: theme.color.border,
+          borderRadius: theme.radius.lg,
+          padding: theme.spacing.md,
+        },
+      ]}
     >
-      <Text style={{
-        color: theme.color.text,
-        fontSize: theme.fontSize.display,
-        lineHeight: theme.lineHeight.display,
-        fontWeight: theme.fontWeight.heavy,
-        fontVariant: ['tabular-nums'],
-      }}>
+      <Text
+        style={{
+          color: theme.color.text,
+          fontSize: theme.fontSize.display,
+          lineHeight: theme.lineHeight.display,
+          fontWeight: theme.fontWeight.heavy,
+          fontVariant: ['tabular-nums'],
+        }}
+      >
         {formatCountLabel(value)}
       </Text>
       <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}>{label}</Text>
       {caption ? (
-        <Text style={{ color: theme.color.text3, fontSize: theme.fontSize.caption }}>{caption}</Text>
+        <Text style={{ color: theme.color.text3, fontSize: theme.fontSize.caption }}>
+          {caption}
+        </Text>
       ) : null}
     </View>
   );
@@ -1714,7 +1845,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../theme';
 
 export function SectionHeader({
-  title, actionLabel, onAction,
+  title,
+  actionLabel,
+  onAction,
 }: {
   title: string;
   actionLabel?: string;
@@ -1723,11 +1856,13 @@ export function SectionHeader({
   const theme = useTheme();
   return (
     <View style={[styles.row, { paddingVertical: theme.spacing.sm }]}>
-      <Text style={{
-        color: theme.color.text,
-        fontSize: theme.fontSize.section,
-        fontWeight: theme.fontWeight.bold,
-      }}>
+      <Text
+        style={{
+          color: theme.color.text,
+          fontSize: theme.fontSize.section,
+          fontWeight: theme.fontWeight.bold,
+        }}
+      >
         {title}
       </Text>
       {actionLabel && onAction ? (
@@ -1778,7 +1913,9 @@ import { useTheme } from '../theme';
 
 // Renders only the human names supplied. Never falls back to an identifier.
 export function HumanLocationLabel({
-  site, floor, zone,
+  site,
+  floor,
+  zone,
 }: {
   site: string;
   floor?: string;
@@ -1787,10 +1924,7 @@ export function HumanLocationLabel({
   const theme = useTheme();
   const chain = [site, floor, zone].filter((part): part is string => Boolean(part && part.trim()));
   return (
-    <Text
-      numberOfLines={2}
-      style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}
-    >
+    <Text numberOfLines={2} style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}>
       {chain.join(' · ')}
     </Text>
   );
@@ -1823,6 +1957,7 @@ git commit -m "feat(mobile): add v2 status, metric, section and location compone
 ## Task 11: Interaction and state components
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/design-system/components/PrimaryButton.tsx`
 - Create: `apps/mobile/src/redesign-v2/design-system/components/SecondaryButton.tsx`
 - Create: `apps/mobile/src/redesign-v2/design-system/components/IconButton.tsx`
@@ -1835,6 +1970,7 @@ git commit -m "feat(mobile): add v2 status, metric, section and location compone
 - Test: `apps/mobile/tests/render/v2/interaction-components.render.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `useTheme`, `ResourceState` from `../../state/resourceState`.
 - Produces:
   - `PrimaryButton({ label, onPress, disabled?, busy? })`, `SecondaryButton({ label, onPress })`
@@ -1855,7 +1991,9 @@ import { fireEvent, render } from '@testing-library/react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import {
-  PrimaryButton, ResourceBoundary, TextField,
+  PrimaryButton,
+  ResourceBoundary,
+  TextField,
 } from '../../../src/redesign-v2/design-system/components';
 
 const wrap = (node: React.ReactElement) =>
@@ -1936,7 +2074,10 @@ import { ActivityIndicator, Pressable, Text } from 'react-native';
 import { useTheme } from '../theme';
 
 export function PrimaryButton({
-  label, onPress, disabled = false, busy = false,
+  label,
+  onPress,
+  disabled = false,
+  busy = false,
 }: {
   label: string;
   onPress: () => void;
@@ -1966,11 +2107,13 @@ export function PrimaryButton({
       {busy ? (
         <ActivityIndicator color={theme.color.surface} />
       ) : (
-        <Text style={{
-          color: theme.color.surface,
-          fontSize: theme.fontSize.body,
-          fontWeight: theme.fontWeight.semibold,
-        }}>
+        <Text
+          style={{
+            color: theme.color.surface,
+            fontSize: theme.fontSize.body,
+            fontWeight: theme.fontWeight.semibold,
+          }}
+        >
           {label}
         </Text>
       )}
@@ -1987,7 +2130,9 @@ import { Pressable, Text } from 'react-native';
 import { useTheme } from '../theme';
 
 export function SecondaryButton({
-  label, onPress, disabled = false,
+  label,
+  onPress,
+  disabled = false,
 }: {
   label: string;
   onPress: () => void;
@@ -2014,11 +2159,13 @@ export function SecondaryButton({
         transform: [{ scale: pressed && !disabled ? 0.98 : 1 }],
       })}
     >
-      <Text style={{
-        color: theme.color.text,
-        fontSize: theme.fontSize.body,
-        fontWeight: theme.fontWeight.medium,
-      }}>
+      <Text
+        style={{
+          color: theme.color.text,
+          fontSize: theme.fontSize.body,
+          fontWeight: theme.fontWeight.medium,
+        }}
+      >
         {label}
       </Text>
     </Pressable>
@@ -2036,7 +2183,9 @@ import { useTheme } from '../theme';
 
 // accessibilityLabel is required, never optional — every icon must announce a name.
 export function IconButton({
-  icon, accessibilityLabel, onPress,
+  icon,
+  accessibilityLabel,
+  onPress,
 }: {
   icon: string;
   accessibilityLabel: string;
@@ -2074,8 +2223,14 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useTheme } from '../theme';
 
 export function TextField({
-  label, value, onChangeText, secureTextEntry = false, onToggleSecure,
-  error, keyboardType, autoComplete,
+  label,
+  value,
+  onChangeText,
+  secureTextEntry = false,
+  onToggleSecure,
+  error,
+  keyboardType,
+  autoComplete,
 }: {
   label: string;
   value: string;
@@ -2090,16 +2245,18 @@ export function TextField({
   return (
     <View style={{ gap: 4 }}>
       <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}>{label}</Text>
-      <View style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        minHeight: theme.touch.minimum,
-        borderWidth: 1,
-        borderColor: error ? theme.color.danger : theme.color.border,
-        borderRadius: theme.radius.md,
-        backgroundColor: theme.color.surface,
-        paddingHorizontal: theme.spacing.sm,
-      }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          minHeight: theme.touch.minimum,
+          borderWidth: 1,
+          borderColor: error ? theme.color.danger : theme.color.border,
+          borderRadius: theme.radius.md,
+          backgroundColor: theme.color.surface,
+          paddingHorizontal: theme.spacing.sm,
+        }}
+      >
         <TextInput
           accessibilityLabel={label}
           autoCapitalize="none"
@@ -2143,30 +2300,28 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 import { useTheme } from '../theme';
 
-export function EmptyState({
-  icon, title, body,
-}: {
-  icon: string;
-  title: string;
-  body: string;
-}) {
+export function EmptyState({ icon, title, body }: { icon: string; title: string; body: string }) {
   const theme = useTheme();
   return (
     <View style={{ alignItems: 'center', gap: theme.spacing.xs, padding: theme.spacing.lg }}>
       <MaterialIcons name={icon as never} size={32} color={theme.color.healthy} />
-      <Text style={{
-        color: theme.color.text,
-        fontSize: theme.fontSize.section,
-        fontWeight: theme.fontWeight.bold,
-        textAlign: 'center',
-      }}>
+      <Text
+        style={{
+          color: theme.color.text,
+          fontSize: theme.fontSize.section,
+          fontWeight: theme.fontWeight.bold,
+          textAlign: 'center',
+        }}
+      >
         {title}
       </Text>
-      <Text style={{
-        color: theme.color.text2,
-        fontSize: theme.fontSize.body,
-        textAlign: 'center',
-      }}>
+      <Text
+        style={{
+          color: theme.color.text2,
+          fontSize: theme.fontSize.body,
+          textAlign: 'center',
+        }}
+      >
         {body}
       </Text>
     </View>
@@ -2184,7 +2339,9 @@ import { useTheme } from '../theme';
 import { SecondaryButton } from './SecondaryButton';
 
 export function ErrorState({
-  title, body, onRetry,
+  title,
+  body,
+  onRetry,
 }: {
   title: string;
   body: string;
@@ -2194,19 +2351,23 @@ export function ErrorState({
   return (
     <View style={{ alignItems: 'center', gap: theme.spacing.xs, padding: theme.spacing.lg }}>
       <MaterialIcons name={'error-outline' as never} size={32} color={theme.color.warning} />
-      <Text style={{
-        color: theme.color.text,
-        fontSize: theme.fontSize.section,
-        fontWeight: theme.fontWeight.bold,
-        textAlign: 'center',
-      }}>
+      <Text
+        style={{
+          color: theme.color.text,
+          fontSize: theme.fontSize.section,
+          fontWeight: theme.fontWeight.bold,
+          textAlign: 'center',
+        }}
+      >
         {title}
       </Text>
-      <Text style={{
-        color: theme.color.text2,
-        fontSize: theme.fontSize.body,
-        textAlign: 'center',
-      }}>
+      <Text
+        style={{
+          color: theme.color.text2,
+          fontSize: theme.fontSize.body,
+          textAlign: 'center',
+        }}
+      >
         {body}
       </Text>
       {/* Retry is offered only when retrying could actually help. */}
@@ -2261,7 +2422,11 @@ import { ErrorState } from './ErrorState';
 import { LoadingSkeleton } from './LoadingSkeleton';
 
 export function ResourceBoundary<T>({
-  state, children, emptyTitle, emptyBody, onRetry,
+  state,
+  children,
+  emptyTitle,
+  emptyBody,
+  onRetry,
 }: {
   state: ResourceState<T>;
   children: (data: T) => React.ReactNode;
@@ -2285,9 +2450,7 @@ export function ResourceBoundary<T>({
         />
       );
     case 'denied':
-      return (
-        <ErrorState title="Not available to you" body="Your account cannot view this." />
-      );
+      return <ErrorState title="Not available to you" body="Your account cannot view this." />;
     case 'unavailable':
       return (
         <ErrorState title="Not available here" body="This is not switched on for this site." />
@@ -2345,10 +2508,12 @@ git commit -m "feat(mobile): add v2 interaction components and truthful resource
 Pure logic, no React and no Expo import, so every failure branch is contract-testable.
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/auth/biometricState.ts`
 - Test: `apps/mobile/src/redesign-v2/auth/biometricState.contract.test.mjs`
 
 **Interfaces:**
+
 - Produces:
 
 ```ts
@@ -2359,8 +2524,7 @@ export type BiometricCapability = {
 
 export type BiometricAvailability = 'available' | 'no-hardware' | 'not-enrolled';
 
-export type UnlockOutcome =
-  | 'success' | 'cancelled' | 'lockout' | 'enrollment-changed' | 'failed';
+export type UnlockOutcome = 'success' | 'cancelled' | 'lockout' | 'enrollment-changed' | 'failed';
 
 export type UnlockState =
   | { phase: 'prompting' }
@@ -2377,7 +2541,12 @@ export function shouldRequireUnlock(input: {
   now: number;
   gracePeriodMs: number;
 }): boolean;
-export const GRACE_PERIODS: { immediately: 0; oneMinute: 60000; fiveMinutes: 300000; fifteenMinutes: 900000 };
+export const GRACE_PERIODS: {
+  immediately: 0;
+  oneMinute: 60000;
+  fiveMinutes: 300000;
+  fifteenMinutes: 900000;
+};
 ```
 
 - [ ] **Step 1: Write failing test**
@@ -2405,7 +2574,10 @@ test('enrollment is only offered when the device can actually do it', () => {
 
 test('every failure leaves the user a way in', () => {
   assert.deepEqual(m.nextUnlockState('success'), { phase: 'unlocked' });
-  assert.deepEqual(m.nextUnlockState('cancelled'), { phase: 'password-fallback', reason: 'cancelled' });
+  assert.deepEqual(m.nextUnlockState('cancelled'), {
+    phase: 'password-fallback',
+    reason: 'cancelled',
+  });
   assert.deepEqual(m.nextUnlockState('lockout'), { phase: 'password-fallback', reason: 'lockout' });
   assert.deepEqual(m.nextUnlockState('failed'), { phase: 'password-fallback', reason: 'failed' });
 });
@@ -2425,18 +2597,32 @@ test('unlock is never required when the feature is off', () => {
 });
 
 test('the grace period is honoured and expires', () => {
-  const base = { enabled: true, backgroundedAt: 1_000_000, gracePeriodMs: m.GRACE_PERIODS.fiveMinutes };
+  const base = {
+    enabled: true,
+    backgroundedAt: 1_000_000,
+    gracePeriodMs: m.GRACE_PERIODS.fiveMinutes,
+  };
   assert.equal(m.shouldRequireUnlock({ ...base, now: 1_060_000 }), false);
   assert.equal(m.shouldRequireUnlock({ ...base, now: 1_400_000 }), true);
 });
 
 test('immediately means immediately, and an unknown background time locks', () => {
   assert.equal(
-    m.shouldRequireUnlock({ enabled: true, backgroundedAt: 999_999, now: 1_000_000, gracePeriodMs: 0 }),
+    m.shouldRequireUnlock({
+      enabled: true,
+      backgroundedAt: 999_999,
+      now: 1_000_000,
+      gracePeriodMs: 0,
+    }),
     true,
   );
   assert.equal(
-    m.shouldRequireUnlock({ enabled: true, backgroundedAt: null, now: 1_000_000, gracePeriodMs: 900_000 }),
+    m.shouldRequireUnlock({
+      enabled: true,
+      backgroundedAt: null,
+      now: 1_000_000,
+      gracePeriodMs: 900_000,
+    }),
     true,
   );
 });
@@ -2517,10 +2703,12 @@ git commit -m "feat(mobile): add v2 biometric unlock state machine"
 ## Task 13: Biometric-gated session store
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/auth/biometricStore.ts`
 - Test: `apps/mobile/src/redesign-v2/auth/biometricStore.contract.test.mjs`
 
 **Interfaces:**
+
 - Consumes: `NativeSecureStorage`, `NativeSecureStorageOptions` types from
   `../../services/mobileSessionRuntime`; `AuthSession` from `../../services/veyvizPorts`.
 - Produces:
@@ -2532,7 +2720,9 @@ export const BIOMETRIC_ENABLED_KEY = 'veyviz.mobile.v2.biometric-enabled';
 export class BiometricSessionStore {
   constructor(options: { secureStorage: NativeSecureStorage });
   enable(session: AuthSession): Promise<void>;
-  read(): Promise<{ status: 'ok'; session: AuthSession } | { status: 'absent' } | { status: 'unreadable' }>;
+  read(): Promise<
+    { status: 'ok'; session: AuthSession } | { status: 'absent' } | { status: 'unreadable' }
+  >;
   disable(): Promise<void>;
   isEnabled(): Promise<boolean>;
 }
@@ -2573,19 +2763,30 @@ function createStorage() {
   };
 }
 
-const session = { accessToken: 'a', refreshToken: 'r', tenantId: 't', sessionId: 's', deviceId: 'd' };
+const session = {
+  accessToken: 'a',
+  refreshToken: 'r',
+  tenantId: 't',
+  sessionId: 's',
+  deviceId: 'd',
+};
 
 test('the stored session is written behind a biometric requirement', async () => {
   const storage = createStorage();
   await new BiometricSessionStore({ secureStorage: storage }).enable(session);
-  const write = storage.calls.find(([kind, key]) => kind === 'set' && key === BIOMETRIC_SESSION_KEY);
+  const write = storage.calls.find(
+    ([kind, key]) => kind === 'set' && key === BIOMETRIC_SESSION_KEY,
+  );
   assert.ok(write, 'session was written');
   assert.equal(write[2].requireAuthentication, true);
 });
 
 test('the password is never part of what is stored', async () => {
   const storage = createStorage();
-  await new BiometricSessionStore({ secureStorage: storage }).enable({ ...session, password: 'hunter2' });
+  await new BiometricSessionStore({ secureStorage: storage }).enable({
+    ...session,
+    password: 'hunter2',
+  });
   const stored = storage.values.get(BIOMETRIC_SESSION_KEY);
   assert.equal(stored.includes('hunter2'), false);
   assert.equal(stored.includes('password'), false);
@@ -2642,7 +2843,8 @@ test('disabling removes both the session and the flag', async () => {
 ```ts
 // apps/mobile/src/redesign-v2/auth/biometricStore.ts
 import type {
-  NativeSecureStorage, NativeSecureStorageOptions,
+  NativeSecureStorage,
+  NativeSecureStorageOptions,
 } from '../../services/mobileSessionRuntime';
 import type { AuthSession } from '../../services/veyvizPorts';
 
@@ -2746,11 +2948,13 @@ git commit -m "feat(mobile): store the v2 resume session behind a biometric keys
 ## Task 14: Account discovery and password login screens
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/auth/AccountDiscoveryScreen.tsx`
 - Create: `apps/mobile/src/redesign-v2/auth/PasswordLoginScreen.tsx`
 - Test: `apps/mobile/tests/render/v2/auth-screens.render.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `TextField`, `PrimaryButton`, `SecondaryButton`, `ErrorState` from the component index;
   `MobileTenantDiscovery` from `../../services/veyvizPorts`; `MobileApiResult` from
   `../../services/mobileApiClient` (`veyvizPorts` does not re-export it).
@@ -2867,7 +3071,8 @@ import { useTheme } from '../design-system/theme';
 const DISCOVERY_FAILURE = 'We could not find an account for that address.';
 
 export function AccountDiscoveryScreen({
-  onDiscover, onSelectTenant,
+  onDiscover,
+  onSelectTenant,
 }: {
   onDiscover: (email: string) => Promise<MobileApiResult<MobileTenantDiscovery>>;
   onSelectTenant: (input: { tenantId: string; tenantLabel: string; email: string }) => void;
@@ -2896,11 +3101,13 @@ export function AccountDiscoveryScreen({
       contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}
       style={{ backgroundColor: theme.color.bg }}
     >
-      <Text style={{
-        color: theme.color.text,
-        fontSize: theme.fontSize.title,
-        fontWeight: theme.fontWeight.bold,
-      }}>
+      <Text
+        style={{
+          color: theme.color.text,
+          fontSize: theme.fontSize.title,
+          fontWeight: theme.fontWeight.bold,
+        }}
+      >
         Sign in to Veyviz
       </Text>
 
@@ -2961,7 +3168,10 @@ import { PrimaryButton, SecondaryButton, TextField } from '../design-system/comp
 import { useTheme } from '../design-system/theme';
 
 export function PasswordLoginScreen({
-  tenantLabel, email, onSubmit, onSwitchAccount,
+  tenantLabel,
+  email,
+  onSubmit,
+  onSwitchAccount,
 }: {
   tenantLabel: string;
   email: string;
@@ -2989,11 +3199,13 @@ export function PasswordLoginScreen({
       contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}
       style={{ backgroundColor: theme.color.bg }}
     >
-      <Text style={{
-        color: theme.color.text,
-        fontSize: theme.fontSize.title,
-        fontWeight: theme.fontWeight.bold,
-      }}>
+      <Text
+        style={{
+          color: theme.color.text,
+          fontSize: theme.fontSize.title,
+          fontWeight: theme.fontWeight.bold,
+        }}
+      >
         {tenantLabel}
       </Text>
       <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.body }}>{email}</Text>
@@ -3036,6 +3248,7 @@ git commit -m "feat(mobile): add v2 account discovery and password login screens
 ## Task 15: Fingerprint enrollment and unlock screens
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/design-system/components/BiometricPromptCard.tsx`
 - Create: `apps/mobile/src/redesign-v2/auth/BiometricEnrollmentScreen.tsx`
 - Create: `apps/mobile/src/redesign-v2/auth/FingerprintUnlockScreen.tsx`
@@ -3043,6 +3256,7 @@ git commit -m "feat(mobile): add v2 account discovery and password login screens
 - Test: `apps/mobile/tests/render/v2/biometric-screens.render.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `UnlockState`, `BiometricAvailability` from `./biometricState`; buttons and `TextField`.
 - Produces:
   - `BiometricPromptCard({ onEnable, onSkip, busy? })`
@@ -3076,7 +3290,11 @@ const unlockProps = {
 describe('v2 biometric screens', () => {
   it('offers enrollment only when the device can do it', () => {
     const view = wrap(
-      <BiometricEnrollmentScreen availability="available" onEnable={jest.fn()} onSkip={jest.fn()} />,
+      <BiometricEnrollmentScreen
+        availability="available"
+        onEnable={jest.fn()}
+        onSkip={jest.fn()}
+      />,
     );
     expect(view.getByText('Your password is not stored.')).toBeTruthy();
     expect(view.getByRole('button', { name: 'Enable fingerprint' })).toBeTruthy();
@@ -3153,7 +3371,9 @@ import { PrimaryButton } from './PrimaryButton';
 import { SecondaryButton } from './SecondaryButton';
 
 export function BiometricPromptCard({
-  onEnable, onSkip, busy = false,
+  onEnable,
+  onSkip,
+  busy = false,
 }: {
   onEnable: () => void;
   onSkip: () => void;
@@ -3161,20 +3381,24 @@ export function BiometricPromptCard({
 }) {
   const theme = useTheme();
   return (
-    <View style={{
-      gap: theme.spacing.sm,
-      padding: theme.spacing.lg,
-      borderRadius: theme.radius.xl,
-      borderWidth: 1,
-      borderColor: theme.color.border,
-      backgroundColor: theme.color.surface,
-    }}>
+    <View
+      style={{
+        gap: theme.spacing.sm,
+        padding: theme.spacing.lg,
+        borderRadius: theme.radius.xl,
+        borderWidth: 1,
+        borderColor: theme.color.border,
+        backgroundColor: theme.color.surface,
+      }}
+    >
       <MaterialIcons name={'fingerprint' as never} size={40} color={theme.color.primary} />
-      <Text style={{
-        color: theme.color.text,
-        fontSize: theme.fontSize.section,
-        fontWeight: theme.fontWeight.bold,
-      }}>
+      <Text
+        style={{
+          color: theme.color.text,
+          fontSize: theme.fontSize.section,
+          fontWeight: theme.fontWeight.bold,
+        }}
+      >
         Use fingerprint next time?
       </Text>
       <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.body }}>
@@ -3202,7 +3426,9 @@ import { useTheme } from '../design-system/theme';
 import type { BiometricAvailability } from './biometricState';
 
 export function BiometricEnrollmentScreen({
-  availability, onEnable, onSkip,
+  availability,
+  onEnable,
+  onSkip,
 }: {
   availability: BiometricAvailability;
   onEnable: () => void;
@@ -3220,7 +3446,14 @@ export function BiometricEnrollmentScreen({
   if (!offerable) return null;
 
   return (
-    <View style={{ flex: 1, justifyContent: 'center', padding: theme.spacing.md, backgroundColor: theme.color.bg }}>
+    <View
+      style={{
+        flex: 1,
+        justifyContent: 'center',
+        padding: theme.spacing.md,
+        backgroundColor: theme.color.bg,
+      }}
+    >
       <BiometricPromptCard onEnable={onEnable} onSkip={onSkip} />
     </View>
   );
@@ -3248,7 +3481,13 @@ const FALLBACK_COPY: Record<string, string> = {
 const REAUTH_COPY = 'Your device fingerprints changed. Sign in with your password to continue.';
 
 export function FingerprintUnlockScreen({
-  accountName, workspaceName, state, onRetry, onUsePassword, onSwitchAccount, onSubmitPassword,
+  accountName,
+  workspaceName,
+  state,
+  onRetry,
+  onUsePassword,
+  onSwitchAccount,
+  onSubmitPassword,
 }: {
   accountName: string;
   workspaceName: string;
@@ -3277,25 +3516,31 @@ export function FingerprintUnlockScreen({
   }
 
   return (
-    <View style={{
-      flex: 1,
-      justifyContent: 'center',
-      gap: theme.spacing.md,
-      padding: theme.spacing.md,
-      backgroundColor: theme.color.bg,
-    }}>
+    <View
+      style={{
+        flex: 1,
+        justifyContent: 'center',
+        gap: theme.spacing.md,
+        padding: theme.spacing.md,
+        backgroundColor: theme.color.bg,
+      }}
+    >
       <MaterialIcons name={'fingerprint' as never} size={56} color={theme.color.primary} />
-      <Text style={{
-        color: theme.color.text,
-        fontSize: theme.fontSize.title,
-        fontWeight: theme.fontWeight.bold,
-      }}>
+      <Text
+        style={{
+          color: theme.color.text,
+          fontSize: theme.fontSize.title,
+          fontWeight: theme.fontWeight.bold,
+        }}
+      >
         {workspaceName}
       </Text>
       <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.body }}>{accountName}</Text>
 
       {state.phase === 'reauthenticate-required' ? (
-        <Text style={{ color: theme.color.warning, fontSize: theme.fontSize.body }}>{REAUTH_COPY}</Text>
+        <Text style={{ color: theme.color.warning, fontSize: theme.fontSize.body }}>
+          {REAUTH_COPY}
+        </Text>
       ) : null}
 
       {state.phase === 'password-fallback' ? (
@@ -3355,6 +3600,7 @@ git commit -m "feat(mobile): add v2 fingerprint enrollment and unlock screens"
 Wires the screens to the existing session runtime and completes the launch flow.
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/auth/authFlow.ts`
 - Create: `apps/mobile/src/redesign-v2/auth/useAuthController.ts`
 - Create: `apps/mobile/src/redesign-v2/auth/SplashScreen.tsx`
@@ -3364,6 +3610,7 @@ Wires the screens to the existing session runtime and completes the launch flow.
 - Test: `apps/mobile/src/redesign-v2/auth/authFlow.contract.test.mjs`
 
 **Interfaces:**
+
 - Consumes: `NativeMobileSessionRuntime` and `createExpoSecureSessionStorage` from
   `../../services/mobileSessionRuntime`; `createVeyvizApiFromEnv` from `../../services/veyvizPorts`;
   `getOrCreateMobileDeviceInfo` from `../../services/mobileDeviceIdentity`;
@@ -3371,10 +3618,7 @@ Wires the screens to the existing session runtime and completes the launch flow.
 - Produces:
 
 ```ts
-export type LaunchDestination =
-  | { route: 'Unlock' }
-  | { route: 'Discovery' }
-  | { route: 'Tabs' };
+export type LaunchDestination = { route: 'Unlock' } | { route: 'Discovery' } | { route: 'Tabs' };
 
 export function resolveLaunchDestination(input: {
   bootstrapStatus: 'signed-out' | 'authenticated' | 'error';
@@ -3385,7 +3629,11 @@ export function resolveLaunchDestination(input: {
 export function useAuthController(): {
   destination: LaunchDestination | null;
   discover: (email: string) => Promise<MobileApiResult<MobileTenantDiscovery>>;
-  signIn: (input: { tenantId: string; email: string; password: string }) => Promise<{ ok: boolean; message?: string }>;
+  signIn: (input: {
+    tenantId: string;
+    email: string;
+    password: string;
+  }) => Promise<{ ok: boolean; message?: string }>;
   enableBiometric: () => Promise<void>;
   unlock: () => Promise<void>;
   unlockState: UnlockState;
@@ -3408,7 +3656,9 @@ const { resolveLaunchDestination } = loadServiceModule('../redesign-v2/auth/auth
 test('a signed-out launch goes to discovery, never to a locked screen', () => {
   assert.deepEqual(
     resolveLaunchDestination({
-      bootstrapStatus: 'signed-out', biometricEnabled: false, biometricReadable: false,
+      bootstrapStatus: 'signed-out',
+      biometricEnabled: false,
+      biometricReadable: false,
     }),
     { route: 'Discovery' },
   );
@@ -3417,7 +3667,9 @@ test('a signed-out launch goes to discovery, never to a locked screen', () => {
 test('an authenticated launch with biometric off enters the app directly', () => {
   assert.deepEqual(
     resolveLaunchDestination({
-      bootstrapStatus: 'authenticated', biometricEnabled: false, biometricReadable: false,
+      bootstrapStatus: 'authenticated',
+      biometricEnabled: false,
+      biometricReadable: false,
     }),
     { route: 'Tabs' },
   );
@@ -3426,7 +3678,9 @@ test('an authenticated launch with biometric off enters the app directly', () =>
 test('an authenticated launch with biometric on demands unlock first', () => {
   assert.deepEqual(
     resolveLaunchDestination({
-      bootstrapStatus: 'authenticated', biometricEnabled: true, biometricReadable: true,
+      bootstrapStatus: 'authenticated',
+      biometricEnabled: true,
+      biometricReadable: true,
     }),
     { route: 'Unlock' },
   );
@@ -3435,7 +3689,9 @@ test('an authenticated launch with biometric on demands unlock first', () => {
 test('an unreadable protected key forces a full sign-in', () => {
   assert.deepEqual(
     resolveLaunchDestination({
-      bootstrapStatus: 'authenticated', biometricEnabled: true, biometricReadable: false,
+      bootstrapStatus: 'authenticated',
+      biometricEnabled: true,
+      biometricReadable: false,
     }),
     { route: 'Discovery' },
   );
@@ -3444,7 +3700,9 @@ test('an unreadable protected key forces a full sign-in', () => {
 test('a bootstrap error never silently enters the app', () => {
   assert.deepEqual(
     resolveLaunchDestination({
-      bootstrapStatus: 'error', biometricEnabled: false, biometricReadable: false,
+      bootstrapStatus: 'error',
+      biometricEnabled: false,
+      biometricReadable: false,
     }),
     { route: 'Discovery' },
   );
@@ -3486,13 +3744,17 @@ import * as LocalAuthentication from 'expo-local-authentication';
 
 import { getOrCreateMobileDeviceInfo } from '../../services/mobileDeviceIdentity';
 import {
-  NativeMobileSessionRuntime, createExpoSecureSessionStorage,
+  NativeMobileSessionRuntime,
+  createExpoSecureSessionStorage,
 } from '../../services/mobileSessionRuntime';
 import { createVeyvizApiFromEnv, type AuthSession } from '../../services/veyvizPorts';
 import { BiometricSessionStore } from './biometricStore';
 import {
-  nextUnlockState, resolveAvailability,
-  type BiometricAvailability, type UnlockOutcome, type UnlockState,
+  nextUnlockState,
+  resolveAvailability,
+  type BiometricAvailability,
+  type UnlockOutcome,
+  type UnlockState,
 } from './biometricState';
 import { resolveLaunchDestination, type LaunchDestination } from './authFlow';
 
@@ -3619,8 +3881,15 @@ export function useAuthController() {
   }, [runtime]);
 
   return {
-    destination, discover, signIn, enableBiometric, unlock,
-    unlockState, availability, signOut, session,
+    destination,
+    discover,
+    signIn,
+    enableBiometric,
+    unlock,
+    unlockState,
+    availability,
+    signOut,
+    session,
   };
 }
 ```
@@ -3639,19 +3908,23 @@ import { useTheme } from '../design-system/theme';
 export function SplashScreen() {
   const theme = useTheme();
   return (
-    <View style={{
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: theme.spacing.md,
-      backgroundColor: theme.color.bg,
-    }}>
-      <Text style={{
-        color: theme.color.primary,
-        fontSize: theme.fontSize.title,
-        fontWeight: theme.fontWeight.heavy,
-        letterSpacing: 4,
-      }}>
+    <View
+      style={{
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: theme.spacing.md,
+        backgroundColor: theme.color.bg,
+      }}
+    >
+      <Text
+        style={{
+          color: theme.color.primary,
+          fontSize: theme.fontSize.title,
+          fontWeight: theme.fontWeight.heavy,
+          letterSpacing: 4,
+        }}
+      >
         VEYVIZ
       </Text>
       <ActivityIndicator accessibilityLabel="Starting Veyviz" color={theme.color.primary} />
@@ -3677,7 +3950,8 @@ import { useAuthController } from './useAuthController';
 const Stack = createNativeStackNavigator<AuthStackParamList>();
 
 export function AuthNavigator({
-  controller, onAuthenticated,
+  controller,
+  onAuthenticated,
 }: {
   controller: ReturnType<typeof useAuthController>;
   onAuthenticated: () => void;
@@ -3776,7 +4050,8 @@ import { AppTabs } from './AppTabs';
 import { buildLinkingConfig } from './linking';
 
 export function RootNavigator({
-  controller, onAuthenticated,
+  controller,
+  onAuthenticated,
 }: {
   controller: ReturnType<typeof useAuthController>;
   onAuthenticated: () => void;
@@ -3795,7 +4070,7 @@ export function RootNavigator({
 }
 ```
 
-  Then update `RedesignV2App.tsx` to own the controller:
+Then update `RedesignV2App.tsx` to own the controller:
 
 ```tsx
 // apps/mobile/src/redesign-v2/RedesignV2App.tsx
@@ -3816,7 +4091,9 @@ export function RedesignV2App() {
   const [entered, setEntered] = useState(false);
   const onAuthenticated = useCallback(() => setEntered(true), []);
 
-  const resolved = entered ? { ...controller, destination: { route: 'Tabs' as const } } : controller;
+  const resolved = entered
+    ? { ...controller, destination: { route: 'Tabs' as const } }
+    : controller;
 
   return (
     <ThemeProvider scheme={scheme}>
@@ -3833,9 +4110,9 @@ export function RedesignV2App() {
 export default RedesignV2App;
 ```
 
-  Update `tests/render/v2/redesign-app.render.test.tsx` from Task 8 to mock
-  `expo-local-authentication` and the session runtime so the shell test still asserts the five tabs
-  once the controller resolves to `Tabs`.
+Update `tests/render/v2/redesign-app.render.test.tsx` from Task 8 to mock
+`expo-local-authentication` and the session runtime so the shell test still asserts the five tabs
+once the controller resolves to `Tabs`.
 
 - [ ] **Step 8: Run the full suite and verify it passes**
 
@@ -3854,6 +4131,7 @@ git commit -m "feat(mobile): wire the v2 auth controller, splash bootstrap and a
 ## Task 17: Device verification on the Galaxy F22
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/README.md`
 
 - [ ] **Step 1: Build and install the v2 preview**
@@ -3863,7 +4141,7 @@ cd apps/mobile
 EXPO_PUBLIC_MOBILE_DESIGN_VERSION=v2 pnpm run android
 ```
 
-  Expected: the app launches into the v2 splash and resolves to account discovery.
+Expected: the app launches into the v2 splash and resolves to account discovery.
 
 - [ ] **Step 2: Verify the authentication path on device**
 
@@ -3883,7 +4161,7 @@ EXPO_PUBLIC_MOBILE_DESIGN_VERSION=v2 pnpm run android
 cd apps/mobile && pnpm run android
 ```
 
-  Expected: the v1 application launches exactly as before, proving the flag defaults correctly.
+Expected: the v1 application launches exactly as before, proving the flag defaults correctly.
 
 - [ ] **Step 5: Record the results**
 

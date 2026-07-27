@@ -21,6 +21,12 @@ authoritative for every payload and runtime behaviour used here. Where it and th
 it wins.
 **Depends on:** the foundation revision (`2026-07-26-veyviz-mobile-v2-foundation-revision.md`,
 tasks R0–R8, all complete) and the shell/home plan. The live plan is independent of this one.
+**Also depends on commit `a6403641`** (planned in
+`docs/superpowers/plans/2026-07-27-veyviz-mobile-v2-watchlist-contract.md`, already landed), which
+adds exactly two fields to `projectedAlertSchema` — `typeKey` and `watchlistPersonName`, both
+**top-level on the alert row**. Task 1 Steps 4 and 6 read those two fields and nothing else new.
+That commit deliberately adds **no** similarity or match score, so no score is projected, rendered
+or tested anywhere in this plan.
 
 ## Global Constraints
 
@@ -42,7 +48,7 @@ Every constraint in the foundation plan and the foundation revision applies unch
   `ExpoAlertEvidenceRuntime`, which writes to a private directory with a TTL.
 - Acknowledge is visible only when the user is authorised. An unauthorised user sees no control at
   all, not a disabled one.
-- `provider submission ≠ delivery`. A dispatched notification reads as *submitted* until the API
+- `provider submission ≠ delivery`. A dispatched notification reads as _submitted_ until the API
   says delivered.
 - Filters live in a bottom sheet in the thumb zone, never a top-right menu.
 - A capped list says it is capped. `getAlerts` is bounded server-side at
@@ -51,26 +57,54 @@ Every constraint in the foundation plan and the foundation revision applies unch
 
 ## Interfaces consumed
 
-| Symbol | Module |
-| --- | --- |
-| `getAlerts(session, siteId?, page?, filters?): Promise<MobileApiResult<CanonicalAlert[]>>` | `src/services/veyvizPorts` |
-| `getAlertAggregate(session, siteId?, filters?): Promise<MobileApiResult<CanonicalAlertAggregate>>` | `src/services/veyvizPorts` |
-| `MobileAlertFilters`, `AuthSession`, `VeyvizApiPorts` | `src/services/veyvizPorts` |
-| `MobileApiError = { code: string; message: string; requestId?: string; retryable: boolean; status?: number; details?: unknown }` | `src/services/mobileApiClient` |
-| `ExpoAlertEvidenceRuntime.loadPreview(input)`, `.handleNavigationAway()` | `src/services/mobileAlertEvidenceRuntime` |
-| `NativeMobileAlertAcknowledgementRuntime.acknowledge(session, alertId, input?)` | `src/services/mobileAlertAcknowledgementRuntime` |
-| `readNumber`, `readRecord`, `readRows`, `readString` | `redesign-v2/state/records` (R1) |
-| `buildNameMaps`, `resolveCameraName`, `resolveLocation`, `NameMaps` | `redesign-v2/state/nameResolution` (R1) |
-| `useResource`, `PAGE_LIMIT`, `LoaderResult` | `redesign-v2/state/useResource` (R5) |
-| `useServices` | `redesign-v2/state/ServicesContext` (R6) |
-| `ResourceState`, `resolveResourceState` | `redesign-v2/state/resourceState` |
+| Symbol                                                                                                                           | Module                                             |
+| -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `getAlerts(session, siteId?, page?, filters?): Promise<MobileApiResult<CanonicalAlert[]>>`                                       | `src/services/veyvizPorts`                         |
+| `getAlertAggregate(session, siteId?, filters?): Promise<MobileApiResult<CanonicalAlertAggregate>>`                               | `src/services/veyvizPorts`                         |
+| `getAlertDetail(session, alertId): Promise<MobileApiResult<CanonicalAlertDetail>>` (`veyvizPorts.ts:320-323`)                    | `src/services/veyvizPorts`                         |
+| `MobileAlertFilters`, `AuthSession`, `VeyvizApiPorts`                                                                            | `src/services/veyvizPorts`                         |
+| `MobileApiError = { code: string; message: string; requestId?: string; retryable: boolean; status?: number; details?: unknown }` | `src/services/mobileApiClient`                     |
+| `ExpoAlertEvidenceRuntime.loadPreview(input)`, `.prepareClipPlayback(input)`, `.handleNavigationAway()`                          | `src/services/mobileAlertEvidenceRuntime`          |
+| `NativeAlertEvidenceVideoSurface({ source, label, onPlaybackError })`                                                            | `src/native/media/NativeAlertEvidenceVideoSurface` |
+| `NativeMobileAlertAcknowledgementRuntime.acknowledge(session, alertId, input?)`                                                  | `src/services/mobileAlertAcknowledgementRuntime`   |
+| `readNumber`, `readRecord`, `readRows`, `readString`                                                                             | `redesign-v2/state/records` (R1)                   |
+| `buildNameMaps`, `resolveCameraName`, `resolveLocation`, `NameMaps`                                                              | `redesign-v2/state/nameResolution` (R1)            |
+| `useResource`, `PAGE_LIMIT`, `LoaderResult`                                                                                      | `redesign-v2/state/useResource` (R5)               |
+| `useServices`                                                                                                                    | `redesign-v2/state/ServicesContext` (R6)           |
+| `ResourceState`, `resolveResourceState`                                                                                          | `redesign-v2/state/resourceState`                  |
 
-`getAlertDetail` is deliberately **not** consumed. It returns
+## The alert row — authoritative field list
+
+Every fixture, every reader and every test in this document uses **these fields and no others**.
+`projectedAlertSchema` (`services/mobile-experience/src/contracts.ts:300-321`) is `.strict()`, so a
+field that is not in this list cannot reach the device — a fixture that invents one makes the whole
+suite pass against a wrong implementation.
+
+| Field                                                   | Type      | Note                                                                                                        |
+| ------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------- |
+| `id`                                                    | `string?` |                                                                                                             |
+| `title`                                                 | `string?` | prose **or** the machine key: `projection.ts:311` reads `title`/`name`/`type`/`typeKey` into this one field |
+| `typeKey`                                               | `string?` | machine-readable type; added by commit `a6403641`                                                           |
+| `watchlistPersonName`                                   | `string?` | top-level on the row, **not** under a payload; added by commit `a6403641`                                   |
+| `severity`                                              | `string`  | required                                                                                                    |
+| `status`                                                | `string`  | required                                                                                                    |
+| `cameraId`, `cameraName`, `siteId`, `floorId`, `zoneId` | `string?` |                                                                                                             |
+| `occurredAt`, `acknowledgedAt`                          | `string?` |                                                                                                             |
+| `hasPreview`                                            | `boolean` | required; `Boolean(row.snapshotUrl \|\| row.previewObjectRef)` (`projection.ts:105`)                        |
+| `hasClip`                                               | `boolean` | required; `Boolean(row.alertRecordingUrl \|\| row.clipObjectRef)` (`projection.ts:106`)                     |
+
+There is **no** `category`, no `type`, no `alertTypeKey`, no `payload` and no similarity or match
+score. Commit `a6403641` deliberately keeps the biometric confidence score off the wire, so nothing
+here projects, renders or asserts one.
+
+`getAlertDetail` returns
 `CanonicalAlertDetail = { alert; evidence: { previewPath: string; clipPath: string; downloadPath: string } }`
-(`canonicalModels.ts:54-61`) where all three paths are **required strings** — always truthy. Reading
-`clipPath` therefore proves nothing about whether a clip exists, and the earlier draft of this plan
-used it to decide whether to show "View video", which put a dead button on every single alert. See
-the "No video in this batch" note below.
+(`canonicalModels.ts:54-61`). All three paths are **required strings**, but required is not the same
+as truthy: `mobile-experience.service.ts:212-214` emits `clipPath: alert.hasClip ? '/.../clip' : ''`,
+an **empty string** when there is no clip. `clipPath` is still not what this plan branches on —
+`hasClip` on the row is, because it is already in hand when the list renders. `getAlertDetail` is
+consumed for one purpose only: loading an alert the user reached by notification tap or deep link,
+where no list row exists yet (Task 9 Step 2).
 
 `NativeAlertAcknowledgementResult` (`mobileAlertAcknowledgementRuntime.ts:14-18`) is a discriminated
 union of `acknowledged`, `pending-confirmation`, `unauthorized`, `forbidden`, `retryable-error`,
@@ -96,25 +130,26 @@ apps/mobile/src/redesign-v2/
     useAlertEvidence.ts
 ```
 
-Files this plan touches outside `alerts/`: `state/alertTitles.ts` (created, Task 1) and
+Files this plan touches outside `alerts/`: `state/alertTitles.ts` (created, Task 1),
 `home/attentionRanking.ts` (Task 1 deletes its duplicate title table and imports the shared one),
-plus the single `Alerts: AlertsNavigator` registry line in Task 9 Step 5.
+`navigation/routes.ts` (Task 9 Step 2 types the stack), and
+`navigation/tabs/AlertsTab.tsx` — one file this plan alone owns, whose whole body becomes a
+re-export (Task 9 Step 5). **`RedesignV2App.tsx` and `AppTabs.tsx` are never opened.**
 
 No `AlertActionSheet` is built here. The design inventory marks D4 as a later batch, and the actions
 it would hold — acknowledge and open live — are already reachable directly on the detail screen.
 Putting a sheet in front of them would add a tap between the user and the action, which the design
 explicitly forbids. Revisit only once assign and escalate exist to justify the extra layer.
 
-**No video in this batch.** Nothing in any payload this app can read tells us whether an alert has a
-clip. `CanonicalAlertDetail.evidence.clipPath` is a required string, so it is always present;
-`prepareClipPlayback` only discovers the truth by attempting a transfer and taking a 404. Shipping
-"View video" on that basis puts a button on every alert, most of which lead nowhere — exactly the
-dead export button the More plan refuses to ship. So the detail screen offers no video action at
-all, `useAlertEvidence` returns only the still, and the evidence viewer renders only the still. The
-full-screen viewer is reached by tapping the picture, which is the gesture users already try.
+**Video is in this batch, and it is gated on `hasClip`.** The row carries `hasClip: boolean`
+(`projection.ts:106`), which is exactly the field that says whether a clip exists, so "View video"
+is rendered **if and only if `alert.hasClip`** and never as a dead button. It is fed by
+`prepareClipPlayback(...).data.source` on the **one shared `useAlertEvidence` instance** this plan
+hoists above both screens — a second runtime consumer would reintroduce the shared-directory wipe
+that instance exists to prevent.
 
-Add "View video" in a later batch, once the API exposes a field that genuinely signals a clip's
-absence, or once a `HEAD`-style probe exists that does not cost a full transfer.
+`hasPreview` gates the still the same way. An alert with `hasPreview: false` has no picture at all,
+so saying "Evidence is being prepared" about it is false and it never becomes true.
 
 ---
 
@@ -135,7 +170,10 @@ export { default } from '../../alerts/AlertsNavigator';
 
 Requirements:
 
-- `AlertsNavigator` must be a **default export** and take **no props** — it reads `useServices()`.
+- `AlertsNavigator` must be a **default export** (`export default AlertsNavigator;`) and take **no
+  props** — it reads `useServices()`. A named export alone makes `export { default } from ...`
+  resolve to `undefined`: the tab silently keeps R6's placeholder and every test in this plan stays
+  green, because navigator render tests import `AlertsNavigator` by name and never touch the tab file.
 - The file is `.tsx`, capitalised exactly `AlertsTab.tsx`. On Windows a `alertsTab.ts` resolves
   differently from `AlertsTab.tsx` and is silently ignored by Metro: no error, no tab, green tests.
 - Add `Modify: apps/mobile/src/redesign-v2/navigation/tabs/AlertsTab.tsx` to that task's Files block.
@@ -157,13 +195,20 @@ incident read "Someone crossed a boundary" on the Alerts tab and "Something need
 the same event, two names, in one app. One table, two importers, one test that proves both screens
 agree.
 
-The projection also stops inventing field names. Titles hedge `title`, `name`, `type`, `typeKey`
-**and** `alertTypeKey` — the last is how spec §2.4 delivers the watchlist key, and without it
-`isWatchlistMatch` is never true and the Insights Watchlist screen is permanently empty. Severity,
-status and occurrence use v1's production hedges (`NativeApp.tsx:4944-4956`). Location is resolved
-through the R1 name maps, because rows carry `siteId`/`zoneId`, not names.
+The projection also stops inventing field names. The earlier draft hedged the type key across
+`category`, `type`, `typeKey` and `alertTypeKey`, and read the watchlist person out of a `payload`
+record. Three of those four names and the whole `payload` do not exist:
+`projectedAlertSchema` is `.strict()`, and after commit `a6403641` the only key on the row is
+`typeKey`, with `watchlistPersonName` **top-level beside it**. Hedging over names that cannot
+arrive is not defensive, it is noise that hides which single field actually has to be present.
+The same reasoning removes the `level`/`state`/`timestamp`/`createdAt`/`alertId` hedges: those are
+upstream names that `projection.ts:310-325` collapses **on the server** into `severity`, `status`,
+`occurredAt` and `id`, so the device only ever sees the collapsed name. The v1 reader
+(`NativeApp.tsx:4944-4956`) hedged because v1 talked to the upstream API directly; v2 does not.
+Location is resolved through the R1 name maps, because rows carry `siteId`/`zoneId`, not names.
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/state/alertTitles.ts`
 - Create: `apps/mobile/src/redesign-v2/alerts/alertProjection.ts`
 - Modify: `apps/mobile/src/redesign-v2/home/attentionRanking.ts` — delete its local
@@ -172,6 +217,7 @@ through the R1 name maps, because rows carry `siteId`/`zoneId`, not names.
 - Test: `apps/mobile/src/redesign-v2/alerts/alertProjection.contract.test.mjs`
 
 **Interfaces:**
+
 - Consumes: `readNumber`, `readRecord`, `readRows`, `readString` from `../state/records` (R1), and
   from `../state/nameResolution` (R1):
 
@@ -182,7 +228,9 @@ export type NameMaps = {
   zone: ReadonlyMap<string, string>;
 };
 export function buildNameMaps(input: {
-  cameras: unknown[]; sites: unknown[]; zones: unknown[];
+  cameras: unknown[];
+  sites: unknown[];
+  zones: unknown[];
 }): NameMaps;
 export function resolveCameraName(maps: NameMaps, cameraId: string | null): string | null;
 export function resolveLocation(maps: NameMaps, row: unknown): string;
@@ -214,7 +262,8 @@ export type AlertSummary = {
   occurredAt: string | null;
   isWatchlistMatch: boolean;
   watchlistPersonName: string | null;
-  matchScore: number | null;
+  hasPreview: boolean;
+  hasClip: boolean;
 };
 
 export type SeverityCounts = Record<AlertSeverity, number | null>;
@@ -223,6 +272,9 @@ export function projectAlerts(rows: unknown[], maps: NameMaps): AlertSummary[];
 export function projectSeverityCounts(aggregate: unknown): SeverityCounts;
 export function severityRank(severity: AlertSeverity): number;
 ```
+
+There is no `matchScore`. The score does not cross the service boundary by design, so a field for
+it here could only ever hold `null` and would invite a renderer to display a number nobody sent.
 
 - [ ] **Step 1: Write the failing cross-screen title test**
 
@@ -240,22 +292,23 @@ const { buildNameMaps } = loadServiceModule('../redesign-v2/state/nameResolution
 
 const maps = buildNameMaps({ cameras: [], sites: [], zones: [] });
 
-test('the type key is read from every field name it actually arrives under', () => {
-  // NativeApp.tsx:4950 reads title/name/type/typeKey; spec §2.4 sends the
-  // watchlist key as alertTypeKey.
-  assert.equal(titles.readAlertTypeKey({ alertTypeKey: 'watchlist_match' }), 'watchlist_match');
+test('the type key is read from typeKey, the one field it can arrive in', () => {
+  // projectedAlertSchema is .strict() (contracts.ts:300-321). After commit
+  // a6403641 the machine type is `typeKey` and nothing else: `category`, `type`
+  // and `alertTypeKey` are rejected by the schema and can never be on a row.
   assert.equal(titles.readAlertTypeKey({ typeKey: 'perimeter_breach' }), 'perimeter_breach');
-  assert.equal(titles.readAlertTypeKey({ type: 'line_crossing' }), 'line_crossing');
-  assert.equal(titles.readAlertTypeKey({ category: 'PERIMETER-BREACH' }), 'perimeter_breach');
-  // The row the mock server actually serves carries no key at all.
+  assert.equal(titles.readAlertTypeKey({ typeKey: 'PERIMETER-BREACH' }), 'perimeter_breach');
+  // Names that cannot arrive must not be hedged for, or a real absence reads as
+  // a value and the fallback title is never exercised.
+  assert.equal(titles.readAlertTypeKey({ category: 'perimeter_breach' }), null);
+  assert.equal(titles.readAlertTypeKey({ type: 'line_crossing' }), null);
+  assert.equal(titles.readAlertTypeKey({ alertTypeKey: 'watchlist_match' }), null);
+  // A row from before a6403641, or an alert type the pipeline never keyed.
   assert.equal(titles.readAlertTypeKey({ id: 'alert-1', cameraId: 'camera-1' }), null);
 });
 
 test('a known key becomes a human title', () => {
-  assert.equal(
-    titles.titleForAlert({ alertTypeKey: 'line_crossing' }),
-    'Someone crossed a boundary',
-  );
+  assert.equal(titles.titleForAlert({ typeKey: 'line_crossing' }), 'Someone crossed a boundary');
 });
 
 test('an unknown key never leaks into the title', () => {
@@ -269,18 +322,41 @@ test('a title written by the server is preferred over generic copy', () => {
     titles.titleForAlert({ typeKey: 'weird_internal_code', title: 'Loading bay door forced' }),
     'Loading bay door forced',
   );
-  assert.equal(titles.titleForAlert({ name: 'Fence line tripped' }), 'Fence line tripped');
+  assert.equal(titles.titleForAlert({ title: 'Fence line tripped' }), 'Fence line tripped');
 });
 
-test('a title field that is really an identifier is refused, not rendered', () => {
+test('the key-as-title fallback the server emits is refused, not rendered', () => {
+  // projection.ts:311 is `stringField(row, 'title', 'name', 'type', 'typeKey')`,
+  // so `title` IS the machine key whenever nobody wrote prose. Both fields then
+  // carry the same value and the table, not the key, must be what renders.
+  assert.equal(
+    titles.titleForAlert({ title: 'line_crossing', typeKey: 'line_crossing' }),
+    'Someone crossed a boundary',
+  );
+  assert.equal(
+    titles.titleForAlert({ title: 'weird_internal_code', typeKey: 'weird_internal_code' }),
+    'Something needs review',
+  );
   assert.equal(titles.titleForAlert({ title: 'weird_internal_code' }), 'Something needs review');
-  assert.equal(titles.titleForAlert({ name: 'perimeter-breach-v2' }), 'Something needs review');
+  assert.equal(titles.titleForAlert({ title: 'perimeter-breach-v2' }), 'Something needs review');
+  // The old regex missed this one: a single lowercase token is still a key.
+  assert.equal(titles.titleForAlert({ title: 'tailgating' }), 'Something needs review');
+});
+
+test('a hyphen does not make prose into an identifier', () => {
+  // The old /^[a-z0-9]+([._-][a-z0-9]+)+$/ refused these outright, so a tenant
+  // whose alert titles are hyphenated saw the generic fallback on every row.
+  assert.equal(
+    titles.titleForAlert({ title: 'Anti-tamper switch tripped' }),
+    'Anti-tamper switch tripped',
+  );
+  assert.equal(titles.titleForAlert({ title: 'Line-crossing' }), 'Line-crossing');
 });
 
 test('Alerts and Home title the same incident identically', () => {
   // The exact defect this shared module exists to close.
   for (const key of ['perimeter_breach', 'line_crossing', 'watchlist_match', 'weird_code']) {
-    const row = { id: 'alert-1', cameraId: 'camera-1', alertTypeKey: key };
+    const row = { id: 'alert-1', cameraId: 'camera-1', typeKey: key };
     const [fromAlerts] = projection.projectAlerts([row], maps);
     const fromHome = attention.attentionFromAlert(row);
     assert.equal(fromAlerts.title, fromHome.title, key);
@@ -300,14 +376,19 @@ import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
 const m = loadServiceModule('../redesign-v2/alerts/alertProjection.ts');
 const { buildNameMaps } = loadServiceModule('../redesign-v2/state/nameResolution.ts');
 
-// Fixtures are the payloads veyvizPorts.contract.test.mjs actually serves, not
-// what this projection wishes it received.
+// Every field used below is in projectedAlertSchema (contracts.ts:300-321), which
+// is .strict(): id?, title?, typeKey?, watchlistPersonName?, severity, status,
+// cameraId?, cameraName?, siteId?, floorId?, zoneId?, occurredAt?, acknowledgedAt?,
+// hasPreview, hasClip. Nothing else can reach the device, so nothing else appears
+// in a fixture. There is no payload record and no match score.
 //   GET /api/mobile/v1/alerts       -> [{ id: 'alert-1', cameraId: 'camera-1' }, …]  (:300-305)
 //   GET /api/mobile/v1/live/cameras -> [{ id, cameraId, agentId, siteId, status }]   (:187-198)
 //   GET /api/mobile/v1/sites        -> [{ id: 'site-1', name: 'HQ' }]
 // Note the camera row carries NO name field. That is the real world.
 const maps = buildNameMaps({
-  cameras: [{ id: 'camera-1', cameraId: 'cam-01', agentId: 'agent-1', siteId: 'site-1', status: 'online' }],
+  cameras: [
+    { id: 'camera-1', cameraId: 'cam-01', agentId: 'agent-1', siteId: 'site-1', status: 'online' },
+  ],
   sites: [{ id: 'site-1', name: 'HQ' }],
   zones: [{ id: 'zone-1', name: 'Entrance' }],
 });
@@ -333,27 +414,58 @@ test('the row the API actually returns projects without inventing anything', () 
   assert.equal(alert.status, 'unknown');
   assert.equal(alert.occurredAt, null);
   assert.equal(alert.isWatchlistMatch, false);
+  // Required booleans on the schema, but a row is still projected defensively:
+  // absent reads as false, never as "maybe".
+  assert.equal(alert.hasPreview, false);
+  assert.equal(alert.hasClip, false);
 });
 
 test('a type key becomes a human title and is kept for the watchlist screen', () => {
-  const [alert] = m.projectAlerts([{ id: 'alert-1', alertTypeKey: 'perimeter_breach' }], maps);
+  const [alert] = m.projectAlerts([{ id: 'alert-1', typeKey: 'perimeter_breach' }], maps);
   assert.equal(alert.title, 'Perimeter breach');
   assert.equal(alert.typeKey, 'perimeter_breach');
   assert.equal(alert.title.includes('_'), false);
 });
 
-test('severity, status and occurrence read every field name v1 reads', () => {
-  // NativeApp.tsx:4945-4955 — severity/level, status/state, occurredAt/timestamp/createdAt.
-  const [hedged] = m.projectAlerts(
-    [{ id: 'a1', level: 'CRITICAL', state: 'Open', timestamp: '2026-07-26T10:00:00.000Z' }],
+test('severity, status and occurrence read the names the schema actually carries', () => {
+  // projection.ts:310-325 collapses the upstream level/state/timestamp/createdAt
+  // hedges on the SERVER, so the device only ever sees severity/status/occurredAt.
+  const [alert] = m.projectAlerts(
+    [
+      {
+        id: 'a1',
+        severity: 'CRITICAL',
+        status: 'Open',
+        occurredAt: '2026-07-26T10:00:00.000Z',
+      },
+    ],
     maps,
   );
-  assert.equal(hedged.severity, 'critical');
-  assert.equal(hedged.status, 'open');
-  assert.equal(hedged.occurredAt, '2026-07-26T10:00:00.000Z');
+  assert.equal(alert.severity, 'critical');
+  assert.equal(alert.status, 'open');
+  assert.equal(alert.occurredAt, '2026-07-26T10:00:00.000Z');
+});
 
-  const [created] = m.projectAlerts([{ id: 'a2', createdAt: '2026-07-26T09:00:00.000Z' }], maps);
-  assert.equal(created.occurredAt, '2026-07-26T09:00:00.000Z');
+test('upstream field names are not hedged for, because they cannot arrive', () => {
+  // A hedge on a name the strict schema rejects turns a genuine absence into a
+  // value and hides that the real field was never populated.
+  const [alert] = m.projectAlerts(
+    [{ id: 'a2', level: 'critical', state: 'open', timestamp: '2026-07-26T09:00:00.000Z' }],
+    maps,
+  );
+  assert.equal(alert.severity, 'unknown');
+  assert.equal(alert.status, 'unknown');
+  assert.equal(alert.occurredAt, null);
+});
+
+test('the evidence flags the row carries are projected, not guessed', () => {
+  const [alert] = m.projectAlerts([{ id: 'alert-1', hasPreview: true, hasClip: true }], maps);
+  assert.equal(alert.hasPreview, true);
+  assert.equal(alert.hasClip, true);
+
+  const [none] = m.projectAlerts([{ id: 'a2', hasPreview: false, hasClip: false }], maps);
+  assert.equal(none.hasPreview, false);
+  assert.equal(none.hasClip, false);
 });
 
 test("the API's 'ack' status reads as acknowledged, not unknown", () => {
@@ -369,23 +481,47 @@ test('an unrecognised severity or status stays unknown, never low and never open
   assert.equal(alert.status, 'unknown');
 });
 
-test('a watchlist match is detected from alertTypeKey, which is how the key arrives', () => {
-  const [alert] = m.projectAlerts([{
-    id: 'alert-1',
-    cameraId: 'camera-1',
-    alertTypeKey: 'watchlist_match',
-    payload: { watchlistPersonName: 'Ravi Menon', similarity: 0.91 },
-  }], maps);
+test('a watchlist match reads the person from the top level of the row', () => {
+  // Commit a6403641 puts watchlistPersonName top-level beside typeKey. There is
+  // no `payload` record on a projected alert, and reading one would silently
+  // yield null forever.
+  const [alert] = m.projectAlerts(
+    [
+      {
+        id: 'alert-1',
+        cameraId: 'camera-1',
+        typeKey: 'watchlist_match',
+        watchlistPersonName: 'Ravi Menon',
+      },
+    ],
+    maps,
+  );
   assert.equal(alert.isWatchlistMatch, true);
   assert.equal(alert.watchlistPersonName, 'Ravi Menon');
-  assert.equal(alert.matchScore, 0.91);
+});
+
+test('no similarity score is projected, because none is sent', () => {
+  // a6403641 deliberately keeps the biometric confidence score off the wire.
+  // A `matchScore` field here could only hold null and would invite a renderer
+  // to print a number nobody sent.
+  const [alert] = m.projectAlerts(
+    [
+      {
+        id: 'alert-1',
+        typeKey: 'watchlist_match',
+        watchlistPersonName: 'Ravi Menon',
+      },
+    ],
+    maps,
+  );
+  assert.equal('matchScore' in alert, false);
+  assert.equal('similarity' in alert, false);
 });
 
 test('a watchlist match with no readable person is still a match, just unnamed', () => {
   const [alert] = m.projectAlerts([{ id: 'alert-1', typeKey: 'watchlist_match' }], maps);
   assert.equal(alert.isWatchlistMatch, true);
   assert.equal(alert.watchlistPersonName, null);
-  assert.equal(alert.matchScore, null);
 });
 
 test('location is resolved from identifiers through the name maps', () => {
@@ -422,7 +558,10 @@ test('severity counts come from the aggregate the API actually returns', () => {
   // veyvizPorts.contract.test.mjs:267-283
   const counts = m.projectSeverityCounts({
     total: 101,
-    byStatus: [{ status: 'open', count: 90 }, { status: 'ack', count: 11 }],
+    byStatus: [
+      { status: 'open', count: 90 },
+      { status: 'ack', count: 11 },
+    ],
     bySeverity: [{ severity: 'critical', count: 101 }],
     byCategory: [{ category: 'security', count: 101 }],
     from: 10,
@@ -482,28 +621,43 @@ export const WATCHLIST_TYPE_KEY = 'watchlist_match';
 
 const FALLBACK_TITLE = 'Something needs review';
 
-// snake_case, kebab-case or dotted: the shape of a machine key, which spec §7
-// and §12 forbid rendering as a label even when it arrives in a `title` field.
-const LOOKS_LIKE_AN_IDENTIFIER = /^[a-z0-9]+([._-][a-z0-9]+)+$/;
-
-// The machine key, normalised. NativeApp.tsx:4950 reads type/typeKey; spec §2.4
-// states the watchlist key arrives as alertTypeKey. Omitting alertTypeKey leaves
-// the Insights Watchlist screen permanently empty.
+// The machine key, normalised. `typeKey` is the ONLY field it can arrive in:
+// projectedAlertSchema is .strict() (contracts.ts:300-321) and commit a6403641
+// added exactly `typeKey` and `watchlistPersonName`. Hedging over `category`,
+// `type` or `alertTypeKey` reads names the schema rejects, so those branches are
+// dead code that hides which single field has to be populated upstream.
 export function readAlertTypeKey(row: unknown): string | null {
-  const raw = readString(row, 'category', 'type', 'typeKey', 'alertTypeKey');
+  const raw = readString(row, 'typeKey');
   return raw ? raw.toLowerCase().replace(/[\s-]+/g, '_') : null;
+}
+
+// The server collapses type into title: projection.ts:311 is
+// `stringField(row, 'title', 'name', 'type', 'typeKey')`, so `title` holds the
+// machine key whenever nobody wrote prose. Spec §7 and §12 forbid rendering that.
+//
+// Prose written for an operator is capitalised and has spaces; a machine key
+// never does. That is the whole test. The previous regex
+// /^[a-z0-9]+([._-][a-z0-9]+)+$/ was wrong in both directions: it refused
+// legitimate hyphenated prose ("Anti-tamper switch tripped", "Line-crossing"),
+// which handed those tenants the generic fallback on every row, and it let a
+// single lowercase token like `tailgating` through verbatim because there was no
+// separator to match.
+function looksLikeAnIdentifier(value: string): boolean {
+  return !/\s/.test(value) && value === value.toLowerCase();
 }
 
 export function titleForAlert(row: unknown): string {
   const key = readAlertTypeKey(row);
   if (key && TYPE_TITLES[key]) return TYPE_TITLES[key];
   // A title the server wrote beats generic copy — but only when it is prose.
-  const written = readString(row, 'title', 'name');
-  return written && !LOOKS_LIKE_AN_IDENTIFIER.test(written.toLowerCase())
-    ? written
-    : FALLBACK_TITLE;
+  const written = readString(row, 'title');
+  return written && !looksLikeAnIdentifier(written) ? written : FALLBACK_TITLE;
 }
 ```
+
+A one-word lowercase title that really was prose ("tailgating") falls back to
+"Something needs review". That is the safe direction to be wrong in: the fallback is honest, while
+a leaked key on screen is the exact defect spec §7 and §12 name.
 
 - [ ] **Step 5: Delete the duplicate table from `home/attentionRanking.ts`**
 
@@ -520,9 +674,9 @@ kind: typeKey === WATCHLIST_TYPE_KEY ? 'watchlist-match' : 'urgent-alert',
 title: titleForAlert(alert),
 ```
 
-  Home's existing `attentionRanking.contract.test.mjs` must still pass unchanged. If it asserts a
-  title this table does not produce, the table is wrong — fix the shared table, never re-add a
-  second one.
+Home's existing `attentionRanking.contract.test.mjs` must still pass unchanged. If it asserts a
+title this table does not produce, the table is wrong — fix the shared table, never re-add a
+second one.
 
 - [ ] **Step 6: Write `alerts/alertProjection.ts`**
 
@@ -530,7 +684,7 @@ title: titleForAlert(alert),
 // apps/mobile/src/redesign-v2/alerts/alertProjection.ts
 import { WATCHLIST_TYPE_KEY, readAlertTypeKey, titleForAlert } from '../state/alertTitles';
 import { resolveCameraName, resolveLocation, type NameMaps } from '../state/nameResolution';
-import { readNumber, readRecord, readRows, readString } from '../state/records';
+import { readBoolean, readNumber, readRows, readString } from '../state/records';
 
 export type AlertSeverity = 'critical' | 'high' | 'medium' | 'low' | 'info' | 'unknown';
 export type AlertStatus = 'open' | 'acknowledged' | 'resolved' | 'closed' | 'unknown';
@@ -547,7 +701,11 @@ export type AlertSummary = {
   occurredAt: string | null;
   isWatchlistMatch: boolean;
   watchlistPersonName: string | null;
-  matchScore: number | null;
+  // Both are required booleans on projectedAlertSchema. hasPreview decides
+  // whether a still exists at all; hasClip is the single field that says whether
+  // "View video" leads anywhere, so no screen has to probe with a transfer.
+  hasPreview: boolean;
+  hasClip: boolean;
 };
 
 export type SeverityCounts = Record<AlertSeverity, number | null>;
@@ -556,7 +714,12 @@ const SEVERITIES: AlertSeverity[] = ['critical', 'high', 'medium', 'low', 'info'
 const STATUSES: AlertStatus[] = ['open', 'acknowledged', 'resolved', 'closed', 'unknown'];
 
 const SEVERITY_ORDER: Record<AlertSeverity, number> = {
-  critical: 0, high: 1, medium: 2, low: 3, info: 4, unknown: 5,
+  critical: 0,
+  high: 1,
+  medium: 2,
+  low: 3,
+  info: 4,
+  unknown: 5,
 };
 
 export function severityRank(severity: AlertSeverity): number {
@@ -580,21 +743,22 @@ function normaliseStatus(value: string | null): AlertStatus {
 export function projectAlerts(rows: unknown[], maps: NameMaps): AlertSummary[] {
   const alerts: AlertSummary[] = [];
   for (const row of rows) {
-    const id = readString(row, 'id', 'alertId');
+    const id = readString(row, 'id');
     // Without an identifier the alert could not be opened, so it is not listed.
     if (!id) continue;
 
     const typeKey = readAlertTypeKey(row);
     const cameraId = readString(row, 'cameraId');
-    const payload = readRecord(row, 'payload') ?? row;
 
     alerts.push({
       id,
       typeKey,
       title: titleForAlert(row),
-      // Hedges from v1's production reader, NativeApp.tsx:4945-4955.
-      severity: normaliseSeverity(readString(row, 'severity', 'level')),
-      status: normaliseStatus(readString(row, 'status', 'state')),
+      // No level/state hedge: projection.ts:318-319 collapses those upstream
+      // names into severity/status on the server, and the strict schema rejects
+      // anything else. A hedge here would read a field that cannot arrive.
+      severity: normaliseSeverity(readString(row, 'severity')),
+      status: normaliseStatus(readString(row, 'status')),
       cameraId,
       // Rows carry ids, not names. An explicit cameraName wins; otherwise the id
       // is resolved through the maps, and an unresolvable id yields null — never
@@ -602,10 +766,15 @@ export function projectAlerts(rows: unknown[], maps: NameMaps): AlertSummary[] {
       // (NativeApp.tsx:4951-4954) is exactly what the spec forbids.
       cameraName: readString(row, 'cameraName') ?? resolveCameraName(maps, cameraId),
       location: resolveLocation(maps, row),
-      occurredAt: readString(row, 'occurredAt', 'timestamp', 'createdAt'),
+      occurredAt: readString(row, 'occurredAt'),
       isWatchlistMatch: typeKey === WATCHLIST_TYPE_KEY,
-      watchlistPersonName: readString(payload, 'watchlistPersonName', 'personName'),
-      matchScore: readNumber(payload, 'similarity', 'matchScore'),
+      // Top-level on the row after commit a6403641 — there is no `payload`
+      // record on a projected alert, so reading one yields null forever.
+      watchlistPersonName: readString(row, 'watchlistPersonName'),
+      // Deliberately no matchScore: a6403641 keeps the biometric confidence
+      // score off the wire, so there is nothing to read and nothing to render.
+      hasPreview: readBoolean(row, 'hasPreview') ?? false,
+      hasClip: readBoolean(row, 'hasClip') ?? false,
     });
   }
   return alerts;
@@ -629,7 +798,7 @@ export function projectSeverityCounts(aggregate: unknown): SeverityCounts {
 - [ ] **Step 7: Run both tests and verify they pass**
 
   Run: `cd apps/mobile && node --test src/redesign-v2/state/alertTitles.contract.test.mjs src/redesign-v2/alerts/alertProjection.contract.test.mjs`
-  Expected: PASS — six tests in `alertTitles`, fifteen in `alertProjection`.
+  Expected: PASS — seven tests in `alertTitles`, eighteen in `alertProjection`.
 
   Also re-run Home's suite, which Step 5 modified:
   Run: `cd apps/mobile && node --test src/redesign-v2/home/attentionRanking.contract.test.mjs`
@@ -650,10 +819,12 @@ git commit -m "feat(mobile): title alerts from one shared table and project real
 ## Task 2: Alert filter state
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/alerts/alertFilters.ts`
 - Test: `apps/mobile/src/redesign-v2/alerts/alertFilters.contract.test.mjs`
 
 **Interfaces:**
+
 - Consumes: `MobileAlertFilters` from `../../services/veyvizPorts`.
 - Produces:
 
@@ -712,12 +883,18 @@ test('only set values reach the API, so nothing is over-constrained', () => {
 test('set values are passed through and search is trimmed', () => {
   assert.deepEqual(
     m.toApiFilters({
-      severity: 'critical', status: 'open', cameraId: 'cam-1',
-      search: '  gate ', order: 'occurredAt_asc',
+      severity: 'critical',
+      status: 'open',
+      cameraId: 'cam-1',
+      search: '  gate ',
+      order: 'occurredAt_asc',
     }),
     {
-      severity: 'critical', status: 'open', cameraId: 'cam-1',
-      search: 'gate', order: 'occurredAt_asc',
+      severity: 'critical',
+      status: 'open',
+      cameraId: 'cam-1',
+      search: 'gate',
+      order: 'occurredAt_asc',
     },
   );
 });
@@ -789,16 +966,28 @@ git commit -m "feat(mobile): add v2 alert filter state"
 
 Turns the acknowledgement result union into copy an owner understands.
 
+**`unauthorized` is not `forbidden`.** `mobileAlertAcknowledgementRuntime.ts:318` maps
+`status === 401 || code === 'MOBILE_UNAUTHORIZED' || code === 'MOBILE_SESSION_EXPIRED'` to
+`status: 'unauthorized'`; `:321` maps `status === 403 || code === 'MOBILE_FORBIDDEN' ||
+code === 'MOBILE_PERMISSION_DENIED'` to `'forbidden'`. The first is an authentication event with a
+way back in, the second is a permission refusal with none. Giving both `tone: 'denied'` with no
+retry and no reauth path is exactly what this plan's Global Constraint forbids: it tells a user
+whose session merely expired that their account is not allowed to acknowledge alerts, and strands
+them there. `'unauthorized'` therefore maps to a `reauthenticate` tone, matching foundation revision
+R5 Step 4, which added a `reauthenticate` status precisely so a 401 has somewhere to go.
+
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/alerts/acknowledgeMessages.ts`
 - Test: `apps/mobile/src/redesign-v2/alerts/acknowledgeMessages.contract.test.mjs`
 
 **Interfaces:**
+
 - Produces:
 
 ```ts
 export type AcknowledgeOutcome = {
-  tone: 'success' | 'pending' | 'denied' | 'error';
+  tone: 'success' | 'pending' | 'reauthenticate' | 'denied' | 'error';
   message: string;
   retryable: boolean;
 };
@@ -836,12 +1025,27 @@ test('a queued acknowledgement is never presented as confirmed', () => {
   assert.match(outcome.message, /waiting|confirm/i);
 });
 
-test('permission failures are explained without jargon and are not retryable', () => {
-  for (const status of ['unauthorized', 'forbidden']) {
-    const outcome = describeAcknowledgeResult({ status, code: 'x' });
-    assert.equal(outcome.tone, 'denied');
-    assert.equal(outcome.retryable, false);
-  }
+test('a permission refusal is explained without jargon and is not retryable', () => {
+  // mobileAlertAcknowledgementRuntime.ts:321 — 403 / MOBILE_FORBIDDEN /
+  // MOBILE_PERMISSION_DENIED. Nothing the user does changes this answer.
+  const outcome = describeAcknowledgeResult({ status: 'forbidden', code: 'x' });
+  assert.equal(outcome.tone, 'denied');
+  assert.equal(outcome.retryable, false);
+});
+
+test('an expired session is never rendered as a permission refusal', () => {
+  // mobileAlertAcknowledgementRuntime.ts:318 — 401 / MOBILE_UNAUTHORIZED /
+  // MOBILE_SESSION_EXPIRED all arrive as 'unauthorized'. Telling that user their
+  // account cannot acknowledge alerts is false and leaves them nowhere to go.
+  const outcome = describeAcknowledgeResult({
+    status: 'unauthorized',
+    code: 'MOBILE_SESSION_EXPIRED',
+  });
+  assert.equal(outcome.tone, 'reauthenticate');
+  assert.notEqual(outcome.tone, 'denied');
+  assert.equal(outcome.retryable, true);
+  assert.match(outcome.message, /sign in/i);
+  assert.equal(/cannot acknowledge/i.test(outcome.message), false);
 });
 
 test('a retryable error offers a retry', () => {
@@ -879,7 +1083,7 @@ test('an unrecognised status still produces safe human copy', () => {
 ```ts
 // apps/mobile/src/redesign-v2/alerts/acknowledgeMessages.ts
 export type AcknowledgeOutcome = {
-  tone: 'success' | 'pending' | 'denied' | 'error';
+  tone: 'success' | 'pending' | 'reauthenticate' | 'denied' | 'error';
   message: string;
   retryable: boolean;
 };
@@ -901,7 +1105,15 @@ export function describeAcknowledgeResult(result: {
         retryable: false,
       };
     case 'unauthorized':
-      return { tone: 'denied', message: 'Please sign in again to acknowledge.', retryable: false };
+      // 401-class: the runtime folds 401 / MOBILE_UNAUTHORIZED /
+      // MOBILE_SESSION_EXPIRED into this one status (:318). It is an
+      // authentication event, so it gets R5 Step 4's reauthenticate tone and a
+      // real way back in — never 'denied', which offers neither.
+      return {
+        tone: 'reauthenticate',
+        message: 'Sign in again to acknowledge this alert.',
+        retryable: true,
+      };
     case 'forbidden':
       return {
         tone: 'denied',
@@ -925,7 +1137,7 @@ export function describeAcknowledgeResult(result: {
 - [ ] **Step 4: Run test and verify it passes**
 
   Run: `cd apps/mobile && node --test src/redesign-v2/alerts/acknowledgeMessages.contract.test.mjs`
-  Expected: PASS — seven tests.
+  Expected: PASS — eight tests.
 
 - [ ] **Step 5: Commit**
 
@@ -939,11 +1151,13 @@ git commit -m "feat(mobile): explain acknowledgement outcomes in human language"
 ## Task 4: AlertCard
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/alerts/components/AlertCard.tsx`
 - Create: `apps/mobile/src/redesign-v2/alerts/components/index.ts`
 - Test: `apps/mobile/tests/render/v2/alert-card.render.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `StatusPill`, `FreshnessLabel`, `useTheme`, `AlertSummary`.
 - Produces: `AlertCard({ alert, thumbnailUri, onPress })`
 
@@ -957,7 +1171,8 @@ import { fireEvent, render } from '@testing-library/react-native';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { AlertCard } from '../../../src/redesign-v2/alerts/components';
 
-// An AlertSummary as Task 1 projects it from { id: 'alert-1', cameraId: 'camera-1', … }.
+// An AlertSummary as Task 1 projects it. There is no matchScore field: the
+// service deliberately does not send a similarity score (commit a6403641).
 const alert = {
   id: 'alert-1',
   typeKey: 'perimeter_breach',
@@ -970,7 +1185,8 @@ const alert = {
   occurredAt: null,
   isWatchlistMatch: false,
   watchlistPersonName: null,
-  matchScore: null,
+  hasPreview: true,
+  hasClip: false,
 };
 
 const wrap = (node: React.ReactElement) =>
@@ -1002,12 +1218,27 @@ describe('AlertCard', () => {
     expect(view.getByText('Last seen — unknown')).toBeTruthy();
   });
 
-  it('says the picture is being prepared rather than showing a blank box', () => {
+  it('says the picture is being prepared only when a picture exists', () => {
     const view = wrap(<AlertCard alert={alert} thumbnailUri={undefined} onPress={jest.fn()} />);
     expect(view.getByLabelText('Evidence is being prepared')).toBeTruthy();
   });
 
-  it('names the matched person and score on a watchlist alert', () => {
+  it('does not promise a picture for an alert that captured none', () => {
+    // hasPreview is Boolean(row.snapshotUrl || row.previewObjectRef)
+    // (projection.ts:105). When it is false there is nothing to prepare and
+    // "Evidence is being prepared" never becomes true.
+    const view = wrap(
+      <AlertCard
+        alert={{ ...alert, hasPreview: false }}
+        thumbnailUri={undefined}
+        onPress={jest.fn()}
+      />,
+    );
+    expect(view.queryByLabelText('Evidence is being prepared')).toBeNull();
+    expect(view.getByLabelText('No picture was captured')).toBeTruthy();
+  });
+
+  it('names the matched person on a watchlist alert', () => {
     const view = wrap(
       <AlertCard
         alert={{
@@ -1015,14 +1246,25 @@ describe('AlertCard', () => {
           title: 'Watchlist person seen',
           isWatchlistMatch: true,
           watchlistPersonName: 'Ravi Menon',
-          matchScore: 0.91,
         }}
         thumbnailUri={undefined}
         onPress={jest.fn()}
       />,
     );
     expect(view.getByText('Ravi Menon')).toBeTruthy();
-    expect(view.getByText('91% match')).toBeTruthy();
+  });
+
+  it('never shows a match percentage, because no score is sent', () => {
+    // Commit a6403641 keeps the biometric confidence score off the wire. A card
+    // that renders one is rendering a number it computed from nothing.
+    const view = wrap(
+      <AlertCard
+        alert={{ ...alert, isWatchlistMatch: true, watchlistPersonName: 'Ravi Menon' }}
+        thumbnailUri={undefined}
+        onPress={jest.fn()}
+      />,
+    );
+    expect(view.queryByText(/% match/)).toBeNull();
   });
 
   it('omits the match line when the person is unknown', () => {
@@ -1033,7 +1275,7 @@ describe('AlertCard', () => {
         onPress={jest.fn()}
       />,
     );
-    expect(view.queryByText(/% match/)).toBeNull();
+    expect(view.queryByText('Ravi Menon')).toBeNull();
   });
 
   it('shows unknown severity without claiming it is low', () => {
@@ -1086,7 +1328,9 @@ const SEVERITY_PRESENTATION: Record<
 };
 
 export function AlertCard({
-  alert, thumbnailUri, onPress,
+  alert,
+  thumbnailUri,
+  onPress,
 }: {
   alert: AlertSummary;
   thumbnailUri: string | undefined;
@@ -1113,15 +1357,17 @@ export function AlertCard({
         transform: [{ scale: pressed ? 0.98 : 1 }],
       })}
     >
-      <View style={{
-        width: 88,
-        aspectRatio: 4 / 3,
-        overflow: 'hidden',
-        borderRadius: theme.radius.sm,
-        backgroundColor: theme.color.surface2,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}>
+      <View
+        style={{
+          width: 88,
+          aspectRatio: 4 / 3,
+          overflow: 'hidden',
+          borderRadius: theme.radius.sm,
+          backgroundColor: theme.color.surface2,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
         {thumbnailUri ? (
           <Image
             accessibilityIgnoresInvertColors
@@ -1130,9 +1376,20 @@ export function AlertCard({
             style={{ width: '100%', height: '100%' }}
           />
         ) : (
-          // Never a blank box. State that the picture is not ready yet.
-          <View accessible accessibilityLabel="Evidence is being prepared">
-            <MaterialIcons name={'image' as never} size={20} color={theme.color.text3} />
+          // Never a blank box — but never a false promise either. "Evidence is
+          // being prepared" is only true when the row says a still exists;
+          // hasPreview false means nothing was captured and nothing ever will be.
+          <View
+            accessible
+            accessibilityLabel={
+              alert.hasPreview ? 'Evidence is being prepared' : 'No picture was captured'
+            }
+          >
+            <MaterialIcons
+              name={(alert.hasPreview ? 'image' : 'image-not-supported') as never}
+              size={20}
+              color={theme.color.text3}
+            />
           </View>
         )}
       </View>
@@ -1149,21 +1406,19 @@ export function AlertCard({
           {alert.title}
         </Text>
 
+        {/* The person's name and nothing else. No confidence score crosses the
+            service boundary, so any percentage rendered here would be invented. */}
         {alert.isWatchlistMatch && alert.watchlistPersonName ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xxs }}>
-            <Text style={{ color: theme.color.intel, fontSize: theme.fontSize.label }}>
-              {alert.watchlistPersonName}
-            </Text>
-            {alert.matchScore !== null ? (
-              <Text style={{ color: theme.color.text3, fontSize: theme.fontSize.caption }}>
-                {`${Math.round(alert.matchScore * 100)}% match`}
-              </Text>
-            ) : null}
-          </View>
+          <Text style={{ color: theme.color.intel, fontSize: theme.fontSize.label }}>
+            {alert.watchlistPersonName}
+          </Text>
         ) : null}
 
         {where ? (
-          <Text numberOfLines={1} style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}>
+          <Text
+            numberOfLines={1}
+            style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}
+          >
             {where}
           </Text>
         ) : null}
@@ -1186,7 +1441,7 @@ export { AlertCard } from './AlertCard';
 - [ ] **Step 4: Run test and verify it passes**
 
   Run: `cd apps/mobile && pnpm run test:render -- tests/render/v2/alert-card.render.test.tsx`
-  Expected: PASS — eight tests.
+  Expected: PASS — ten tests.
 
 - [ ] **Step 5: Commit**
 
@@ -1200,11 +1455,13 @@ git commit -m "feat(mobile): add v2 alert card"
 ## Task 5: Alert filter sheet
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/alerts/components/AlertFilterSheet.tsx`
 - Modify: `apps/mobile/src/redesign-v2/alerts/components/index.ts`
 - Test: `apps/mobile/tests/render/v2/alert-filter-sheet.render.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `PrimaryButton`, `SecondaryButton`, `useTheme`, `AlertFilterState`,
   `EMPTY_ALERT_FILTERS`.
 - Produces: `AlertFilterSheet({ visible, value, onApply, onClose })`
@@ -1267,7 +1524,9 @@ describe('AlertFilterSheet', () => {
         onClose={jest.fn()}
       />,
     );
-    expect(view.getByRole('button', { name: 'Critical' }).props.accessibilityState.selected).toBe(true);
+    expect(view.getByRole('button', { name: 'Critical' }).props.accessibilityState.selected).toBe(
+      true,
+    );
   });
 });
 ```
@@ -1302,7 +1561,10 @@ const STATUS_CHOICES = [
 ];
 
 function ChoiceRow({
-  title, choices, selected, onSelect,
+  title,
+  choices,
+  selected,
+  onSelect,
 }: {
   title: string;
   choices: Array<{ value: string; label: string }>;
@@ -1334,10 +1596,12 @@ function ChoiceRow({
                 backgroundColor: active ? theme.color.primarySoft : 'transparent',
               }}
             >
-              <Text style={{
-                color: active ? theme.color.primary : theme.color.text,
-                fontSize: theme.fontSize.label,
-              }}>
+              <Text
+                style={{
+                  color: active ? theme.color.primary : theme.color.text,
+                  fontSize: theme.fontSize.label,
+                }}
+              >
                 {choice.label}
               </Text>
             </Pressable>
@@ -1349,7 +1613,10 @@ function ChoiceRow({
 }
 
 export function AlertFilterSheet({
-  visible, value, onApply, onClose,
+  visible,
+  value,
+  onApply,
+  onClose,
 }: {
   visible: boolean;
   value: AlertFilterState;
@@ -1371,18 +1638,22 @@ export function AlertFilterSheet({
         onPress={onClose}
         style={{ flex: 1, backgroundColor: theme.color.scrim, justifyContent: 'flex-end' }}
       >
-        <View style={{
-          gap: theme.spacing.sm,
-          padding: theme.spacing.md,
-          borderTopLeftRadius: theme.radius.xl,
-          borderTopRightRadius: theme.radius.xl,
-          backgroundColor: theme.color.surface,
-        }}>
-          <Text style={{
-            color: theme.color.text,
-            fontSize: theme.fontSize.section,
-            fontWeight: theme.fontWeight.bold,
-          }}>
+        <View
+          style={{
+            gap: theme.spacing.sm,
+            padding: theme.spacing.md,
+            borderTopLeftRadius: theme.radius.xl,
+            borderTopRightRadius: theme.radius.xl,
+            backgroundColor: theme.color.surface,
+          }}
+        >
+          <Text
+            style={{
+              color: theme.color.text,
+              fontSize: theme.fontSize.section,
+              fontWeight: theme.fontWeight.bold,
+            }}
+          >
             Filter alerts
           </Text>
 
@@ -1429,10 +1700,12 @@ git commit -m "feat(mobile): add v2 alert filter sheet in the thumb zone"
 ## Task 6: Alerts list screen
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/alerts/AlertsListScreen.tsx`
 - Test: `apps/mobile/tests/render/v2/alerts-list.render.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `AppShell`, `TextField`, `SecondaryButton`, `ResourceBoundary`, `MetricCard`,
   `AlertCard`, `AlertFilterSheet`, `activeFilterCount`, `SeverityCounts`. After R6 `AppShell` reads
   the site list from the services context, so no screen passes `sites` any more.
@@ -1442,7 +1715,7 @@ git commit -m "feat(mobile): add v2 alert filter sheet in the thumb zone"
 
 ```ts
 type ResourceState<T> = {
-  status: ResourceStatus;                        // R5 adds 'reauthenticate' to this union
+  status: ResourceStatus; // R5 adds 'reauthenticate' to this union
   data: T | null;
   error: { code: string; message: string; retryable: boolean } | null;
   truncated: { shown: number } | null;
@@ -1475,15 +1748,31 @@ const services = {
   onOpenAccount: jest.fn(),
 } as unknown as Services;
 
-const alerts = [{
-  id: 'alert-1', typeKey: 'perimeter_breach', title: 'Perimeter breach',
-  severity: 'critical' as const, status: 'open' as const,
-  cameraId: 'camera-1', cameraName: 'Main Gate', location: 'HQ', occurredAt: null,
-  isWatchlistMatch: false, watchlistPersonName: null, matchScore: null,
-}];
+const alerts = [
+  {
+    id: 'alert-1',
+    typeKey: 'perimeter_breach',
+    title: 'Perimeter breach',
+    severity: 'critical' as const,
+    status: 'open' as const,
+    cameraId: 'camera-1',
+    cameraName: 'Main Gate',
+    location: 'HQ',
+    occurredAt: null,
+    isWatchlistMatch: false,
+    watchlistPersonName: null,
+    hasPreview: true,
+    hasClip: false,
+  },
+];
 
 const counts = {
-  critical: 2, high: null, medium: 0, low: null, info: null, unknown: null,
+  critical: 2,
+  high: null,
+  medium: 0,
+  low: null,
+  info: null,
+  unknown: null,
 };
 
 const props = {
@@ -1599,7 +1888,11 @@ import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import {
-  AppShell, MetricCard, ResourceBoundary, SecondaryButton, TextField,
+  AppShell,
+  MetricCard,
+  ResourceBoundary,
+  SecondaryButton,
+  TextField,
 } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
 import type { ResourceState } from '../state/resourceState';
@@ -1608,7 +1901,13 @@ import { activeFilterCount, type AlertFilterState } from './alertFilters';
 import type { AlertSummary, SeverityCounts } from './alertProjection';
 
 export function AlertsListScreen({
-  state, counts, filters, onChangeFilters, onOpenAlert, onOpenAccount, onRetry,
+  state,
+  counts,
+  filters,
+  onChangeFilters,
+  onOpenAlert,
+  onOpenAccount,
+  onRetry,
 }: {
   state: ResourceState<AlertSummary[]>;
   counts: SeverityCounts;
@@ -1684,10 +1983,10 @@ export function AlertsListScreen({
 }
 ```
 
-  Thumbnails stay absent. `ExpoAlertEvidenceRuntime.loadPreview` downloads a real file per alert and
-  `clear()` deletes the whole private directory, so fetching a still for every visible row would have
-  fifty transfers racing one shared directory. The card already says "Evidence is being prepared"
-  rather than showing a blank box, which is honest; the picture appears on the detail screen.
+Thumbnails stay absent. `ExpoAlertEvidenceRuntime.loadPreview` downloads a real file per alert and
+`clear()` deletes the whole private directory, so fetching a still for every visible row would have
+fifty transfers racing one shared directory. The card already says "Evidence is being prepared"
+rather than showing a blank box, which is honest; the picture appears on the detail screen.
 
 - [ ] **Step 4: Run test and verify it passes**
 
@@ -1706,11 +2005,13 @@ git commit -m "feat(mobile): add v2 alerts list with severity summary and filter
 ## Task 7: Alert detail with evidence visible on arrival
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/alerts/useAlertEvidence.ts`
 - Create: `apps/mobile/src/redesign-v2/alerts/AlertDetailScreen.tsx`
 - Test: `apps/mobile/tests/render/v2/alert-detail.render.test.tsx`
 
 **Interfaces:**
+
 - Consumes, from `src/services/mobileAlertEvidenceRuntime`:
 
 ```ts
@@ -1721,11 +2022,14 @@ type AlertEvidenceInput = {
   onProgress?: (stage: AlertEvidenceProgressStage) => void;
 };
 type LocalAlertEvidencePreview = {
-  alertId: string; kind: 'preview'; uri: string; expiresAt: string;
+  alertId: string;
+  kind: 'preview';
+  uri: string;
+  expiresAt: string;
 };
 class ExpoAlertEvidenceRuntime {
   loadPreview(input: AlertEvidenceInput): Promise<MobileApiResult<LocalAlertEvidencePreview>>;
-  handleNavigationAway(): Promise<void>;   // -> clear(), which DELETES the whole private directory
+  handleNavigationAway(): Promise<void>; // -> clear(), which DELETES the whole private directory
 }
 ```
 
@@ -1741,27 +2045,44 @@ export type EvidenceState =
   | { kind: 'missing' }
   | { kind: 'unavailable' };
 
+// The clip is fetched on demand, never on arrival: prepareClipPlayback is a full
+// transfer and most alerts are never watched. `idle` is the state before the user
+// asks for it.
+export type ClipState =
+  | { kind: 'idle' }
+  | { kind: 'loading'; stage: AlertEvidenceProgressStage }
+  | { kind: 'ready'; source: { uri: string } }
+  | { kind: 'reauthenticate' }
+  | { kind: 'denied' }
+  | { kind: 'missing' }
+  | { kind: 'unavailable' };
+
 export function useAlertEvidence(input: {
   runtime: ExpoAlertEvidenceRuntime;
   session: AuthSession;
-  alertId: string;      // '' while no alert is selected — the hook then does nothing
-}): { state: EvidenceState; reload: () => void };
+  alertId: string; // '' while no alert is selected — the hook then does nothing
+}): { state: EvidenceState; clip: ClipState; loadClip: () => void; reload: () => void };
 ```
 
-- `AlertDetailScreen({ alert, evidence, canAcknowledge, acknowledgeOutcome, onAcknowledge, onBack, onOpenLive, onOpenEvidence, onOpenAccount })`
+- `AlertDetailScreen({ alert, evidence, canAcknowledge, acknowledgeOutcome, onAcknowledge, onBack, onOpenLive, onOpenEvidence, onOpenVideo, onOpenAccount })`
 
 Three things the earlier draft got wrong, all verified in
 `mobileAlertEvidenceRuntime.ts:402-458`, the only place a preview failure is constructed:
 
-1. **There is no `'forbidden'` code, no `'expired'` code and no 410 path.** The real codes are
-   `MOBILE_SESSION_EXPIRED` (401), `MOBILE_PERMISSION_DENIED` (403), `MOBILE_MEDIA_UNAVAILABLE`
-   (404), `MOBILE_UPSTREAM_UNAVAILABLE`, `MOBILE_OPERATION_TIMEOUT`, `MOBILE_OPERATION_CANCELLED`
-   and `MOBILE_VALIDATION_FAILED`. The `expired` branch could never fire, and a 401 fell through to
-   "No picture was captured for this alert" — telling an owner nothing was recorded when in fact
-   their session had died.
+1. **There is no `'forbidden'` code, no `'expired'` code and no 410 path.** The codes actually
+   constructed in that range are `MOBILE_SESSION_EXPIRED` (`:404`, 401), `MOBILE_PERMISSION_DENIED`
+   (`:408`, 403), `MOBILE_MEDIA_UNAVAILABLE` (`:416`, 404), `MOBILE_UPSTREAM_UNAVAILABLE` (`:422`)
+   and `MOBILE_OPERATION_CANCELLED` (`:426`); the same file also constructs
+   `MOBILE_OPERATION_TIMEOUT` (`:249`) and `MOBILE_VALIDATION_FAILED` (`:221`, `:379`, `:399`).
+   There is **no** `MOBILE_UNAUTHENTICATED`, `MOBILE_UNAUTHORIZED`, `MOBILE_FORBIDDEN` or
+   `MOBILE_REQUEST_CANCELLED` anywhere in this runtime. The `expired` branch could never fire, and
+   a 401 fell through to "No picture was captured for this alert" — telling an owner nothing was
+   recorded when in fact their session had died.
 2. **401 is an authentication event, not a permission refusal.** It maps to `reauthenticate`, which
    offers a way back in. Neither `denied` nor `missing` does.
-3. **`clipAvailable` is gone.** See "No video in this batch" above.
+3. **Video is gated on `alert.hasClip`, not on a probe.** "View video" renders if and only if the
+   row says a clip exists (`projection.ts:106`), so there is no dead button and no transfer spent
+   discovering a 404. `hasPreview` gates the still the same way.
 
 **Who owns the runtime.** `ExpoAlertEvidenceRuntime.handleNavigationAway()` calls `clear()`, which
 deletes the **entire** private evidence directory (`:184-190` → `:298-308`) — not just this alert's
@@ -1773,6 +2094,11 @@ blank on Back.
 The fix is one consumer, not two instances. Task 9 calls `useAlertEvidence` **once**, in
 `AlertsNavigator`, above both screens, and passes the resulting `EvidenceState` down as a prop. Both
 screens here are therefore pure — they receive `evidence`, they never load it.
+
+The clip lives on that **same** hook for the same reason. `loadClip()` is another `transfer` into
+the same private directory and does **not** clear it, so exactly one owner of
+`handleNavigationAway()` remains. A second `ExpoAlertEvidenceRuntime` instance for video would
+reintroduce the very wipe this arrangement exists to remove.
 
 - [ ] **Step 1: Write failing render test**
 
@@ -1794,10 +2120,19 @@ const services = {
 } as unknown as Services;
 
 const alert = {
-  id: 'alert-1', typeKey: 'perimeter_breach', title: 'Perimeter breach',
-  severity: 'critical' as const, status: 'open' as const,
-  cameraId: 'camera-1', cameraName: 'Main Gate', location: 'HQ · Entrance', occurredAt: null,
-  isWatchlistMatch: false, watchlistPersonName: null, matchScore: null,
+  id: 'alert-1',
+  typeKey: 'perimeter_breach',
+  title: 'Perimeter breach',
+  severity: 'critical' as const,
+  status: 'open' as const,
+  cameraId: 'camera-1',
+  cameraName: 'Main Gate',
+  location: 'HQ · Entrance',
+  occurredAt: null,
+  isWatchlistMatch: false,
+  watchlistPersonName: null,
+  hasPreview: true,
+  hasClip: false,
 };
 
 const props = {
@@ -1808,6 +2143,7 @@ const props = {
   onBack: jest.fn(),
   onOpenLive: jest.fn(),
   onOpenEvidence: jest.fn(),
+  onOpenVideo: jest.fn(),
   onOpenAccount: jest.fn(),
 };
 
@@ -1837,9 +2173,38 @@ describe('AlertDetailScreen', () => {
     expect(props.onOpenEvidence).toHaveBeenCalledWith(alert);
   });
 
-  it('offers no video action, because no payload says whether a clip exists', () => {
-    const view = wrap(<AlertDetailScreen {...props} evidence={still} />);
-    expect(view.queryByRole('button', { name: 'View video' })).toBeNull();
+  it('offers the video only when the row says a clip exists', () => {
+    // hasClip is Boolean(row.alertRecordingUrl || row.clipObjectRef)
+    // (projection.ts:106) — the field that decides this, known before the screen
+    // renders and without spending a transfer to discover a 404.
+    const withClip = wrap(
+      <AlertDetailScreen {...props} alert={{ ...alert, hasClip: true }} evidence={still} />,
+    );
+    expect(withClip.getByRole('button', { name: 'View video' })).toBeTruthy();
+    fireEvent.press(withClip.getByRole('button', { name: 'View video' }));
+    expect(props.onOpenVideo).toHaveBeenCalledWith({ ...alert, hasClip: true });
+  });
+
+  it('offers no video action for an alert with no clip', () => {
+    const withoutClip = wrap(
+      <AlertDetailScreen {...props} alert={{ ...alert, hasClip: false }} evidence={still} />,
+    );
+    expect(withoutClip.queryByRole('button', { name: 'View video' })).toBeNull();
+  });
+
+  it('does not promise a picture for an alert that captured none', () => {
+    // The row already says there is no still, so "being prepared" is false the
+    // moment it is rendered and will never become true. hasPreview wins over any
+    // in-flight evidence state.
+    const view = wrap(
+      <AlertDetailScreen
+        {...props}
+        alert={{ ...alert, hasPreview: false }}
+        evidence={{ kind: 'processing' }}
+      />,
+    );
+    expect(view.getByText('No picture was captured for this alert')).toBeTruthy();
+    expect(view.queryByText('Evidence is being prepared')).toBeNull();
   });
 
   it('says evidence is being prepared rather than showing an error', () => {
@@ -1858,16 +2223,19 @@ describe('AlertDetailScreen', () => {
 
   it('distinguishes denied, missing and unloadable evidence', () => {
     expect(
-      wrap(<AlertDetailScreen {...props} evidence={{ kind: 'denied' }} />)
-        .getByText('You do not have access to this evidence'),
+      wrap(<AlertDetailScreen {...props} evidence={{ kind: 'denied' }} />).getByText(
+        'You do not have access to this evidence',
+      ),
     ).toBeTruthy();
     expect(
-      wrap(<AlertDetailScreen {...props} evidence={{ kind: 'missing' }} />)
-        .getByText('No picture was captured for this alert'),
+      wrap(<AlertDetailScreen {...props} evidence={{ kind: 'missing' }} />).getByText(
+        'No picture was captured for this alert',
+      ),
     ).toBeTruthy();
     expect(
-      wrap(<AlertDetailScreen {...props} evidence={{ kind: 'unavailable' }} />)
-        .getByText('This evidence could not be loaded'),
+      wrap(<AlertDetailScreen {...props} evidence={{ kind: 'unavailable' }} />).getByText(
+        'This evidence could not be loaded',
+      ),
     ).toBeTruthy();
   });
 
@@ -1882,9 +2250,7 @@ describe('AlertDetailScreen', () => {
   });
 
   it('hides acknowledge entirely when the user is not authorised', () => {
-    const view = wrap(
-      <AlertDetailScreen {...props} canAcknowledge={false} evidence={still} />,
-    );
+    const view = wrap(<AlertDetailScreen {...props} canAcknowledge={false} evidence={still} />);
     expect(view.queryByRole('button', { name: 'Acknowledge' })).toBeNull();
   });
 
@@ -1892,7 +2258,11 @@ describe('AlertDetailScreen', () => {
     const view = wrap(
       <AlertDetailScreen
         {...props}
-        acknowledgeOutcome={{ tone: 'pending', message: 'Saved. Waiting for confirmation from the server.', retryable: false }}
+        acknowledgeOutcome={{
+          tone: 'pending',
+          message: 'Saved. Waiting for confirmation from the server.',
+          retryable: false,
+        }}
         evidence={still}
       />,
     );
@@ -1927,8 +2297,13 @@ import React from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 
 import {
-  AppShell, FreshnessLabel, LoadingSkeleton, PrimaryButton, SecondaryButton,
-  SectionHeader, StatusPill,
+  AppShell,
+  FreshnessLabel,
+  LoadingSkeleton,
+  PrimaryButton,
+  SecondaryButton,
+  SectionHeader,
+  StatusPill,
 } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
 import { useCapability } from '../state/CapabilityContext';
@@ -1948,8 +2323,16 @@ const EVIDENCE_COPY: Record<string, string> = {
 };
 
 export function AlertDetailScreen({
-  alert, evidence, canAcknowledge, acknowledgeOutcome,
-  onAcknowledge, onBack, onOpenLive, onOpenEvidence, onOpenAccount,
+  alert,
+  evidence,
+  canAcknowledge,
+  acknowledgeOutcome,
+  onAcknowledge,
+  onBack,
+  onOpenLive,
+  onOpenEvidence,
+  onOpenVideo,
+  onOpenAccount,
 }: {
   alert: AlertSummary;
   evidence: EvidenceState;
@@ -1959,29 +2342,34 @@ export function AlertDetailScreen({
   onBack: () => void;
   onOpenLive: (alert: AlertSummary) => void;
   onOpenEvidence: (alert: AlertSummary) => void;
+  onOpenVideo: (alert: AlertSummary) => void;
   onOpenAccount: () => void;
 }) {
   const theme = useTheme();
   const liveEnabled = useCapability('live');
+  // The row already knows there is no still, so no loading or "being prepared"
+  // state is worth rendering: it would be false on arrival and stay false.
+  const shown: EvidenceState = alert.hasPreview ? evidence : { kind: 'missing' };
 
   return (
     <AppShell title={alert.title} onBack={onBack} onOpenAccount={onOpenAccount}>
       <ScrollView contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
         {/* The picture is the point of this screen, so it is shown on arrival.
             There is deliberately no "Review evidence" step in front of it.
-            Tapping it opens the full-screen viewer — the gesture users try first,
-            and the only way in now that there is no "View video" button. */}
-        <View style={{
-          aspectRatio: 16 / 9,
-          overflow: 'hidden',
-          borderRadius: theme.radius.lg,
-          backgroundColor: theme.color.surface2,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}>
-          {evidence.kind === 'loading' ? (
+            Tapping it opens the full-screen viewer — the gesture users try first. */}
+        <View
+          style={{
+            aspectRatio: 16 / 9,
+            overflow: 'hidden',
+            borderRadius: theme.radius.lg,
+            backgroundColor: theme.color.surface2,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {shown.kind === 'loading' ? (
             <LoadingSkeleton lines={1} />
-          ) : evidence.kind === 'still' ? (
+          ) : shown.kind === 'still' ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Evidence picture for ${alert.title}`}
@@ -1992,22 +2380,24 @@ export function AlertDetailScreen({
               <Image
                 accessibilityIgnoresInvertColors
                 resizeMode="cover"
-                source={{ uri: evidence.uri }}
+                source={{ uri: shown.uri }}
                 style={{ width: '100%', height: '100%' }}
               />
             </Pressable>
           ) : (
             <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.body }}>
-              {EVIDENCE_COPY[evidence.kind]}
+              {EVIDENCE_COPY[shown.kind]}
             </Text>
           )}
         </View>
 
-        <Text style={{
-          color: theme.color.text,
-          fontSize: theme.fontSize.title,
-          fontWeight: theme.fontWeight.bold,
-        }}>
+        <Text
+          style={{
+            color: theme.color.text,
+            fontSize: theme.fontSize.title,
+            fontWeight: theme.fontWeight.bold,
+          }}
+        >
           {alert.title}
         </Text>
 
@@ -2016,16 +2406,9 @@ export function AlertDetailScreen({
         </Text>
         <FreshnessLabel observedAt={alert.occurredAt} />
 
+        {/* The person's name, never a confidence score — none is sent. */}
         {alert.isWatchlistMatch && alert.watchlistPersonName ? (
-          <StatusPill
-            icon="person-search"
-            label={
-              alert.matchScore !== null
-                ? `${alert.watchlistPersonName} · ${Math.round(alert.matchScore * 100)}% match`
-                : alert.watchlistPersonName
-            }
-            tone="intel"
-          />
+          <StatusPill icon="person-search" label={alert.watchlistPersonName} tone="intel" />
         ) : null}
 
         <SectionHeader title="What you can do" />
@@ -2035,19 +2418,31 @@ export function AlertDetailScreen({
           <SecondaryButton label="Open live view" onPress={() => onOpenLive(alert)} />
         ) : null}
 
+        {/* Same rule for video: hasClip is the row's own answer to "is there a
+            clip" (projection.ts:106), so the button is present exactly when it
+            leads somewhere. No transfer is spent finding out. */}
+        {alert.hasClip ? (
+          <SecondaryButton label="View video" onPress={() => onOpenVideo(alert)} />
+        ) : null}
+
         {/* Removed entirely when the user cannot acknowledge, never shown disabled. */}
         {canAcknowledge ? <PrimaryButton label="Acknowledge" onPress={onAcknowledge} /> : null}
 
         {acknowledgeOutcome ? (
-          <Text style={{
-            color:
-              acknowledgeOutcome.tone === 'success'
-                ? theme.color.healthy
-                : acknowledgeOutcome.tone === 'pending'
-                  ? theme.color.warning
-                  : theme.color.danger,
-            fontSize: theme.fontSize.label,
-          }}>
+          <Text
+            style={{
+              color:
+                acknowledgeOutcome.tone === 'success'
+                  ? theme.color.healthy
+                  : // 'reauthenticate' is recoverable, so it reads as a prompt,
+                    // not as the dead end 'denied' and 'error' are.
+                    acknowledgeOutcome.tone === 'pending' ||
+                      acknowledgeOutcome.tone === 'reauthenticate'
+                    ? theme.color.warning
+                    : theme.color.danger,
+              fontSize: theme.fontSize.label,
+            }}
+          >
             {acknowledgeOutcome.message}
           </Text>
         ) : null}
@@ -2061,11 +2456,12 @@ export function AlertDetailScreen({
 
 ```ts
 // apps/mobile/src/redesign-v2/alerts/useAlertEvidence.ts
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { MobileApiError } from '../../services/mobileApiClient';
 import type {
-  AlertEvidenceProgressStage, ExpoAlertEvidenceRuntime,
+  AlertEvidenceProgressStage,
+  ExpoAlertEvidenceRuntime,
 } from '../../services/mobileAlertEvidenceRuntime';
 import type { AuthSession } from '../../services/veyvizPorts';
 
@@ -2078,25 +2474,26 @@ export type EvidenceState =
   | { kind: 'missing' }
   | { kind: 'unavailable' };
 
-// mobileAlertEvidenceRuntime.ts:402-458 is the ONLY place a preview failure is
-// constructed. Every code below is taken from it. There is no 'forbidden' code,
-// no 'expired' code and no 410 path anywhere in that file.
+// Every branch below names a code this runtime actually constructs, each with the
+// line it is built on. The full set in the file is exactly seven:
+//   MOBILE_VALIDATION_FAILED      :221, :379, :399
+//   MOBILE_OPERATION_TIMEOUT      :249            (retryable)
+//   MOBILE_UPSTREAM_UNAVAILABLE   :153, :211, :272, :294, :422 (retryable)
+//   MOBILE_SESSION_EXPIRED        :404            (401)
+//   MOBILE_PERMISSION_DENIED      :408            (403)
+//   MOBILE_MEDIA_UNAVAILABLE      :416            (404)
+//   MOBILE_OPERATION_CANCELLED    :426
+// MOBILE_UNAUTHENTICATED, MOBILE_UNAUTHORIZED, MOBILE_FORBIDDEN and
+// MOBILE_REQUEST_CANCELLED do NOT exist here, so branching on them was dead code
+// that read as coverage. There is no 'forbidden' code, no 'expired' code and no
+// 410 path anywhere in the file.
 function classify(error: MobileApiError): EvidenceState {
-  if (
-    error.status === 401 ||
-    error.code === 'MOBILE_SESSION_EXPIRED' ||
-    error.code === 'MOBILE_UNAUTHENTICATED' ||
-    error.code === 'MOBILE_UNAUTHORIZED'
-  ) {
+  if (error.status === 401 || error.code === 'MOBILE_SESSION_EXPIRED') {
     // The session died or was revoked. Reporting "no picture was captured" here
     // states a fact about the site that is not true, and leaves no way forward.
     return { kind: 'reauthenticate' };
   }
-  if (
-    error.status === 403 ||
-    error.code === 'MOBILE_PERMISSION_DENIED' ||
-    error.code === 'MOBILE_FORBIDDEN'
-  ) {
+  if (error.status === 403 || error.code === 'MOBILE_PERMISSION_DENIED') {
     return { kind: 'denied' };
   }
   if (error.status === 404 || error.code === 'MOBILE_MEDIA_UNAVAILABLE') {
@@ -2104,13 +2501,9 @@ function classify(error: MobileApiError): EvidenceState {
     return { kind: 'missing' };
   }
   // MOBILE_UPSTREAM_UNAVAILABLE and MOBILE_OPERATION_TIMEOUT are built with
-  // retryable:true (:153, :249, :272, :294, :422). A cancelled transfer is a
-  // clear() race, which retrying resolves.
-  if (
-    error.retryable ||
-    error.code === 'MOBILE_OPERATION_CANCELLED' ||
-    error.code === 'MOBILE_REQUEST_CANCELLED'
-  ) {
+  // retryable:true (:153, :249, :272, :294, :422). A cancelled transfer (:426)
+  // is a clear() race, which retrying resolves.
+  if (error.retryable || error.code === 'MOBILE_OPERATION_CANCELLED') {
     return { kind: 'processing' };
   }
   // MOBILE_VALIDATION_FAILED and anything unrecognised. We do not know that
@@ -2118,17 +2511,61 @@ function classify(error: MobileApiError): EvidenceState {
   return { kind: 'unavailable' };
 }
 
+// The clip shares the still's classification: prepareClipPlayback goes through
+// the same transfer() and the same responseFailure() at :402-423, so a second
+// mapping would drift from it. 'processing' has no meaning for a clip the user
+// asked for on purpose, so it reads as 'unavailable'.
+function classifyClip(error: MobileApiError): {
+  kind: 'reauthenticate' | 'denied' | 'missing' | 'unavailable';
+} {
+  const state = classify(error);
+  return state.kind === 'reauthenticate' || state.kind === 'denied' || state.kind === 'missing'
+    ? { kind: state.kind }
+    : { kind: 'unavailable' };
+}
+
 export function useAlertEvidence(input: {
   runtime: ExpoAlertEvidenceRuntime;
   session: AuthSession;
   alertId: string;
-}): { state: EvidenceState; reload: () => void } {
+}): { state: EvidenceState; clip: ClipState; loadClip: () => void; reload: () => void } {
   const { runtime, session, alertId } = input;
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<EvidenceState>({ kind: 'loading', stage: 'authorizing' });
+  const [clip, setClip] = useState<ClipState>({ kind: 'idle' });
+  // The alert the in-flight clip belongs to. An mp4 transfer easily outlives the
+  // screen that asked for it, and a late resolve must not paint another alert's
+  // video over the one on screen.
+  const clipFor = useRef('');
   // Attempt counter, not a ref flag: bumping it re-runs the effect below, which
   // is the whole load. "Try again" in the viewer is wired straight to this.
   const reload = useCallback(() => setAttempt((value) => value + 1), []);
+
+  // On demand only. prepareClipPlayback is a full transfer (:103-113) and most
+  // alerts are never watched, so nothing is fetched until the user asks.
+  const loadClip = useCallback(() => {
+    if (!alertId) return;
+    clipFor.current = alertId;
+    setClip({ kind: 'loading', stage: 'authorizing' });
+    void runtime
+      .prepareClipPlayback({
+        session,
+        alertId,
+        onProgress: (stage) => {
+          if (clipFor.current === alertId) setClip({ kind: 'loading', stage });
+        },
+      })
+      .then((result) => {
+        if (clipFor.current !== alertId) return;
+        setClip(
+          result.ok
+            ? // `source`, not `uri`: expo-video takes the source object, and the
+              // uri is an .mp4 that must never reach an <Image>.
+              { kind: 'ready', source: result.data.source }
+            : classifyClip(result.error),
+        );
+      });
+  }, [runtime, session, alertId]);
 
   useEffect(() => {
     // No alert selected yet. Do not transfer, and do not clear on unmount.
@@ -2136,6 +2573,10 @@ export function useAlertEvidence(input: {
 
     let cancelled = false;
     setState({ kind: 'loading', stage: 'authorizing' });
+    // A new alert has a new clip, and the previous one's file is about to be
+    // deleted by the cleanup below.
+    clipFor.current = '';
+    setClip({ kind: 'idle' });
 
     void runtime
       .loadPreview({
@@ -2162,29 +2603,30 @@ export function useAlertEvidence(input: {
     };
   }, [runtime, session, alertId, attempt]);
 
-  return { state, reload };
+  return { state, clip, loadClip, reload };
 }
 ```
 
-  Verified signatures on `ExpoAlertEvidenceRuntime`:
+Verified signatures on `ExpoAlertEvidenceRuntime`:
 
-  - `loadPreview(input: AlertEvidenceInput): Promise<MobileApiResult<LocalAlertEvidencePreview>>`
-    returning `{ alertId, kind: 'preview', uri, expiresAt }` — the file is a **`.jpg`** (`:226`)
-  - `prepareClipPlayback(input: AlertEvidenceInput): Promise<MobileApiResult<LocalAlertEvidenceClip>>`
-    returning `{ alertId, kind: 'clip', uri, source: { uri }, expiresAt }` — the file is an
-    **`.mp4`** (`:226`). Not used in this batch, and its URI must never reach an `<Image>`.
-  - `handleNavigationAway()`, `handleAppStateChange(state)`, `cancelAll()`, `dispose()` — every one
-    of these funnels into `clear()`
+- `loadPreview(input: AlertEvidenceInput): Promise<MobileApiResult<LocalAlertEvidencePreview>>`
+  returning `{ alertId, kind: 'preview', uri, expiresAt }` — the file is a **`.jpg`** (`:226`)
+- `prepareClipPlayback(input: AlertEvidenceInput): Promise<MobileApiResult<LocalAlertEvidenceClip>>`
+  (`:103-113`) returning `{ alertId, kind: 'clip', uri, source: { uri }, expiresAt }` — the file
+  is an **`.mp4`** (`:226`). Pass `data.source` to `expo-video`; its `uri` must never reach an
+  `<Image>`.
+- `handleNavigationAway()`, `handleAppStateChange(state)`, `cancelAll()`, `dispose()` — every one
+  of these funnels into `clear()`
 
-  where `AlertEvidenceInput = { session, alertId, onProgress? }`.
+where `AlertEvidenceInput = { session, alertId, onProgress? }`.
 
-  The runtime re-authorises on every viewer entry by design — its own comment at `:88` states that
-  "a cached still proves only past authority" — so do **not** add a cache in front of `loadPreview`.
+The runtime re-authorises on every viewer entry by design — its own comment at `:88` states that
+"a cached still proves only past authority" — so do **not** add a cache in front of `loadPreview`.
 
 - [ ] **Step 5: Run test and verify it passes**
 
   Run: `cd apps/mobile && pnpm run test:render -- tests/render/v2/alert-detail.render.test.tsx`
-  Expected: PASS — eleven tests.
+  Expected: PASS — fourteen tests.
 
 - [ ] **Step 6: Commit**
 
@@ -2198,19 +2640,29 @@ git commit -m "feat(mobile): show alert evidence on arrival with honest media st
 ## Task 8: Evidence viewer
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/alerts/EvidenceViewerScreen.tsx`
 - Test: `apps/mobile/tests/render/v2/evidence-viewer.render.test.tsx`
 
 **Interfaces:**
-- Consumes: `ErrorState`, `LoadingSkeleton`, `IconButton`, `EvidenceState`.
-- Produces: `EvidenceViewerScreen({ alert, evidence, onClose, onRetry })`
 
-There is no `clipUri` prop and no `expo-video` surface. The earlier draft fed
-`source={{ uri: clipUri ?? evidence.uri }}` into an `<Image>` — and `clipUri` is an **MP4**
-(`mobileAlertEvidenceRuntime.ts:226` picks the extension: `preview` → `jpg`, everything else →
-`mp4`). The moment a clip resolved, the working still was replaced by a broken image that TalkBack
-still announced as "Evidence picture". The `<Image>` source is now always `evidence.uri`, which is
-the `.jpg` and nothing else.
+- Consumes: `ErrorState`, `LoadingSkeleton`, `IconButton`, `EvidenceState`, `ClipState`, and
+  `NativeAlertEvidenceVideoSurface` from `src/native/media`.
+- Produces: `EvidenceViewerScreen({ alert, mode, evidence, clip, onClose, onRetry })` where
+  `mode: 'still' | 'clip'` comes from the route param the detail screen sets.
+
+There is no `clipUri` prop. The earlier draft fed `source={{ uri: clipUri ?? evidence.uri }}` into
+an `<Image>` — and `clipUri` is an **MP4** (`mobileAlertEvidenceRuntime.ts:226` picks the extension:
+`preview` → `jpg`, everything else → `mp4`). The moment a clip resolved, the working still was
+replaced by a broken image that TalkBack still announced as "Evidence picture". The two media are
+now separate branches: the `<Image>` source is always `evidence.uri`, the `.jpg` and nothing else,
+and the clip goes to `expo-video` as `clip.source` and never touches an `<Image>`.
+
+The video surface is not written here. `NativeAlertEvidenceVideoSurface`
+(`src/native/media/NativeAlertEvidenceVideoSurface.tsx`) already wraps `useVideoPlayer` / `VideoView`
+with the right player flags (`loop: false`, `showNowPlayingNotification: false`,
+`staysActiveInBackground: false`) and a `statusChange` error path. Reuse it; a second one would drift
+on exactly the settings that leak protected evidence to a lock screen.
 
 `onRetry` is a real handler now, not `() => undefined`: Task 9 wires it to the `reload()` returned by
 `useAlertEvidence`, so the "Try again" button under "Evidence is being prepared" actually tries
@@ -2227,53 +2679,52 @@ import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { EvidenceViewerScreen } from '../../../src/redesign-v2/alerts/EvidenceViewerScreen';
 
 const alert = {
-  id: 'alert-1', typeKey: 'perimeter_breach', title: 'Perimeter breach',
-  severity: 'critical' as const, status: 'open' as const,
-  cameraId: 'camera-1', cameraName: 'Main Gate', location: 'HQ', occurredAt: null,
-  isWatchlistMatch: false, watchlistPersonName: null, matchScore: null,
+  id: 'alert-1',
+  typeKey: 'perimeter_breach',
+  title: 'Perimeter breach',
+  severity: 'critical' as const,
+  status: 'open' as const,
+  cameraId: 'camera-1',
+  cameraName: 'Main Gate',
+  location: 'HQ',
+  occurredAt: null,
+  isWatchlistMatch: false,
+  watchlistPersonName: null,
+  hasPreview: true,
+  hasClip: true,
 };
 
 const still = { kind: 'still' as const, uri: 'file:///still.jpg' };
+
+const base = {
+  alert,
+  mode: 'still' as const,
+  evidence: still,
+  clip: { kind: 'idle' as const },
+  onClose: jest.fn(),
+  onRetry: jest.fn(),
+};
 
 const wrap = (node: React.ReactElement) =>
   render(<ThemeProvider scheme="dark">{node}</ThemeProvider>);
 
 describe('EvidenceViewerScreen', () => {
   it('shows the still, and the still is the only source the image ever gets', () => {
-    const view = wrap(
-      <EvidenceViewerScreen
-        alert={alert}
-        evidence={still}
-        onClose={jest.fn()}
-        onRetry={jest.fn()}
-      />,
-    );
+    const view = wrap(<EvidenceViewerScreen {...base} />);
     const image = view.getByLabelText('Evidence picture for Perimeter breach');
     // Guards the exact defect: an .mp4 must never be handed to an <Image>.
     expect(image.props.source).toEqual({ uri: 'file:///still.jpg' });
   });
 
   it('never shows a fabricated capture sequence', () => {
-    const view = wrap(
-      <EvidenceViewerScreen
-        alert={alert}
-        evidence={still}
-        onClose={jest.fn()}
-        onRetry={jest.fn()}
-      />,
-    );
+    const view = wrap(<EvidenceViewerScreen {...base} />);
     expect(view.queryByText(/capture sequence/i)).toBeNull();
   });
 
   it('the retry actually retries when evidence is still being prepared', () => {
     const onRetry = jest.fn();
     const view = wrap(
-      <EvidenceViewerScreen
-        alert={alert}
-        evidence={{ kind: 'processing' }}
-        onClose={jest.fn()}
-        onRetry={onRetry}
-      />,
+      <EvidenceViewerScreen {...base} evidence={{ kind: 'processing' }} onRetry={onRetry} />,
     );
     expect(view.getByText('Evidence is being prepared')).toBeTruthy();
     fireEvent.press(view.getByRole('button', { name: 'Try again' }));
@@ -2282,41 +2733,40 @@ describe('EvidenceViewerScreen', () => {
   });
 
   it('offers a way back in after a session expiry rather than stranding the user', () => {
-    const view = wrap(
-      <EvidenceViewerScreen
-        alert={alert}
-        evidence={{ kind: 'reauthenticate' }}
-        onClose={jest.fn()}
-        onRetry={jest.fn()}
-      />,
-    );
+    const view = wrap(<EvidenceViewerScreen {...base} evidence={{ kind: 'reauthenticate' }} />);
     expect(view.getByText('Sign in again to see this evidence')).toBeTruthy();
     expect(view.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
 
   it('does not offer a retry for evidence that will never arrive', () => {
     for (const kind of ['denied', 'missing'] as const) {
-      const view = wrap(
-        <EvidenceViewerScreen
-          alert={alert}
-          evidence={{ kind }}
-          onClose={jest.fn()}
-          onRetry={jest.fn()}
-        />,
-      );
+      const view = wrap(<EvidenceViewerScreen {...base} evidence={{ kind }} />);
       expect(view.queryByRole('button', { name: 'Try again' })).toBeNull();
     }
   });
 
-  it('is closable', () => {
+  it('plays the clip through the video surface, never through the image', () => {
     const view = wrap(
       <EvidenceViewerScreen
-        alert={alert}
-        evidence={still}
-        onClose={jest.fn()}
-        onRetry={jest.fn()}
+        {...base}
+        mode="clip"
+        clip={{ kind: 'ready', source: { uri: 'file:///clip.mp4' } }}
       />,
     );
+    expect(view.getByTestId('evidence-viewer.video')).toBeTruthy();
+    // The exact defect this split exists to close: the .mp4 must never be the
+    // source of an <Image> that TalkBack still announces as a picture.
+    expect(view.queryByLabelText('Evidence picture for Perimeter breach')).toBeNull();
+  });
+
+  it('reports a clip failure in its own words rather than falling back to the still', () => {
+    const view = wrap(<EvidenceViewerScreen {...base} mode="clip" clip={{ kind: 'missing' }} />);
+    expect(view.getByText('No video was recorded for this alert')).toBeTruthy();
+    expect(view.queryByLabelText('Evidence picture for Perimeter breach')).toBeNull();
+  });
+
+  it('is closable', () => {
+    const view = wrap(<EvidenceViewerScreen {...base} />);
     expect(view.getByLabelText('Close evidence')).toBeTruthy();
   });
 });
@@ -2331,13 +2781,14 @@ describe('EvidenceViewerScreen', () => {
 
 ```tsx
 // apps/mobile/src/redesign-v2/alerts/EvidenceViewerScreen.tsx
-import React from 'react';
+import React, { useState } from 'react';
 import { Image, ScrollView, View } from 'react-native';
 
 import { ErrorState, IconButton, LoadingSkeleton } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
+import { NativeAlertEvidenceVideoSurface } from '../../native/media/NativeAlertEvidenceVideoSurface';
 import type { AlertSummary } from './alertProjection';
-import type { EvidenceState } from './useAlertEvidence';
+import type { ClipState, EvidenceState } from './useAlertEvidence';
 
 // A retry is offered only where another attempt can change the answer. Retrying
 // a 403 or a 404 just fails again in front of the user.
@@ -2366,15 +2817,47 @@ const FAILURE_COPY: Record<string, { title: string; body: string }> = {
   },
 };
 
+// The clip fails for the same reasons the still does — same transfer(), same
+// responseFailure() at :402-423 — but the copy has to name the video, or a user
+// who asked for footage is told about a picture.
+const CLIP_FAILURE_COPY: Record<string, { title: string; body: string }> = {
+  reauthenticate: {
+    title: 'Sign in again to see this video',
+    body: 'Your session expired, so the clip could not be fetched. Try again to sign back in.',
+  },
+  denied: {
+    title: 'You do not have access to this video',
+    body: 'Ask an administrator if you need to review it.',
+  },
+  missing: {
+    title: 'No video was recorded for this alert',
+    body: 'Only the still picture was captured.',
+  },
+  unavailable: {
+    title: 'This video could not be loaded',
+    body: 'Something went wrong fetching the clip. It may still exist.',
+  },
+};
+
 export function EvidenceViewerScreen({
-  alert, evidence, onClose, onRetry,
+  alert,
+  mode,
+  evidence,
+  clip,
+  onClose,
+  onRetry,
 }: {
   alert: AlertSummary;
+  // Which medium was asked for. The two never share a surface: the still is an
+  // <Image> fed the .jpg, the clip is expo-video fed the .mp4 source object.
+  mode: 'still' | 'clip';
   evidence: EvidenceState;
+  clip: ClipState;
   onClose: () => void;
   onRetry: () => void;
 }) {
   const theme = useTheme();
+  const [playbackError, setPlaybackError] = useState<string | null>(null);
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
@@ -2382,7 +2865,28 @@ export function EvidenceViewerScreen({
         <IconButton accessibilityLabel="Close evidence" icon="close" onPress={onClose} />
       </View>
 
-      {evidence.kind === 'loading' ? (
+      {mode === 'clip' ? (
+        clip.kind === 'idle' || clip.kind === 'loading' ? (
+          <LoadingSkeleton lines={2} />
+        ) : clip.kind === 'ready' && !playbackError ? (
+          // data.source, never data.uri, and never an <Image>.
+          <NativeAlertEvidenceVideoSurface
+            label={alert.title}
+            // The file transferred but this device will not play it. Retrying the
+            // transfer cannot fix a codec, so this reports rather than re-fetches.
+            onPlaybackError={setPlaybackError}
+            source={clip.source}
+          />
+        ) : playbackError ? (
+          <ErrorState body={playbackError} title="This video could not be played" />
+        ) : (
+          <ErrorState
+            body={CLIP_FAILURE_COPY[clip.kind].body}
+            onRetry={RETRYABLE_KINDS.has(clip.kind) ? onRetry : undefined}
+            title={CLIP_FAILURE_COPY[clip.kind].title}
+          />
+        )
+      ) : evidence.kind === 'loading' ? (
         <LoadingSkeleton lines={2} />
       ) : evidence.kind === 'still' ? (
         // Pinch and pan come from the scroll views; no fabricated capture sequence
@@ -2414,17 +2918,16 @@ export function EvidenceViewerScreen({
 }
 ```
 
-  Video playback is not wired here, and not in this batch — see "No video in this batch" above.
-  When a field genuinely signalling a clip's absence exists, add an `expo-video` surface fed by
-  `prepareClipPlayback(...).data.source`, following how `NativeAlertEvidenceVideoSurface` in
-  `src/native/media` already does it. Read that file and reuse its approach rather than inventing a
-  second one — and give the clip its own runtime instance, because a second consumer of
-  `handleNavigationAway()` reintroduces the shared-directory wipe this task exists to remove.
+The clip comes from the **same** `useAlertEvidence` instance as the still (Task 7). Do **not**
+construct a second `ExpoAlertEvidenceRuntime` for video: `handleNavigationAway()` calls `clear()`,
+which deletes the entire private directory, so a second consumer of it reintroduces exactly the
+wipe the single-hook arrangement exists to remove. `loadClip()` only transfers into that directory
+and never clears it, so one owner remains.
 
 - [ ] **Step 4: Run test and verify it passes**
 
   Run: `cd apps/mobile && pnpm run test:render -- tests/render/v2/evidence-viewer.render.test.tsx`
-  Expected: PASS — six tests.
+  Expected: PASS — eight tests.
 
 - [ ] **Step 5: Commit**
 
@@ -2438,21 +2941,28 @@ git commit -m "feat(mobile): add v2 evidence viewer with truthful media states"
 ## Task 9: Alerts navigator and wiring
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/alerts/useAlerts.ts`
 - Create: `apps/mobile/src/redesign-v2/alerts/AlertsNavigator.tsx`
+- Modify: `apps/mobile/src/redesign-v2/navigation/routes.ts` — add the `Alerts` entry (Step 2)
+- Modify: `apps/mobile/src/redesign-v2/navigation/tabs/AlertsTab.tsx` — replace its whole body with
+  a one-line re-export (Step 5)
 - Test: `apps/mobile/tests/render/v2/alerts-navigator.render.test.tsx`
 
-`AppTabs.tsx` and `RedesignV2App.tsx` are **not** modified — R6 turned `AppTabs` into a registry
-precisely so five feature plans stop rewriting one file. Registration is Step 5, one line.
+`AppTabs.tsx` and `RedesignV2App.tsx` are **not** modified and are not in the Files block above —
+R6 turned `AppTabs` into a static registry of five placeholder entry files precisely so five feature
+plans stop rewriting one file. Registration is Step 5: the body of `AlertsTab.tsx`, which this plan
+alone owns.
 
 **Interfaces:**
+
 - Consumes, from `../state/ServicesContext` (R6). `AlertsNavigator` takes **no props**; every value
   below comes from `useServices()`:
 
 ```ts
 type Services = {
   api: VeyvizApiPorts;
-  session: AuthSession;                                  // non-null; provider only mounts when authenticated
+  session: AuthSession; // non-null; provider only mounts when authenticated
   evidenceRuntime: ExpoAlertEvidenceRuntime;
   acknowledgement: NativeMobileAlertAcknowledgementRuntime;
   access: { granted: CapabilityName[]; canAcknowledge: boolean; canTriage: boolean };
@@ -2469,7 +2979,7 @@ export function useServices(): Services;
   because every call site already wraps its loader in `useCallback`:
 
 ```ts
-export const PAGE_LIMIT = 50;   // matches DEFAULT_PAGE_LIMIT in veyvizPorts.ts:434
+export const PAGE_LIMIT = 50; // matches DEFAULT_PAGE_LIMIT in veyvizPorts.ts:434
 
 export type LoaderResult<T> =
   | { ok: true; data: T; truncation?: { shown: number; capped: boolean }; stale?: boolean }
@@ -2489,7 +2999,6 @@ export function useResource<T>(
 - [ ] **Step 1: Write `useAlerts.ts`**
 
   Three defects are closed here at once, and all three are about telling the truth:
-
   1. **Truncation.** `getAlerts` is capped server-side at 50 (`veyvizPorts.ts:434`, applied `:482`).
      Fetching page 1 and rendering it as the complete set makes a capped list look finished. The
      loader now reports `truncation`, which is what makes `ResourceBoundary`'s existing
@@ -2499,7 +3008,7 @@ export function useResource<T>(
      nobody was looking at. Counts now travel inside the resolved payload, alongside the rows they
      describe, so the race cannot be expressed.
   3. **Debounce.** The old version fed `filters.search` straight into the loader key, firing a list
-     request *and* an aggregate request per keystroke — eighteen requests to type "warehouse".
+     request _and_ an aggregate request per keystroke — eighteen requests to type "warehouse".
 
 ```ts
 // apps/mobile/src/redesign-v2/alerts/useAlerts.ts
@@ -2511,7 +3020,10 @@ import type { ResourceState } from '../state/resourceState';
 import { PAGE_LIMIT, useResource } from '../state/useResource';
 import { toApiFilters, type AlertFilterState } from './alertFilters';
 import {
-  projectAlerts, projectSeverityCounts, type AlertSummary, type SeverityCounts,
+  projectAlerts,
+  projectSeverityCounts,
+  type AlertSummary,
+  type SeverityCounts,
 } from './alertProjection';
 
 type AlertsPage = { alerts: AlertSummary[]; counts: SeverityCounts };
@@ -2593,8 +3105,14 @@ import type { NavigatorScreenParams } from '@react-navigation/native';
 
 export type AlertsStackParamList = {
   AlertsList: undefined;
-  AlertDetail: undefined;
-  EvidenceViewer: undefined;
+  // `AlertDetail: undefined` was a silent dead end. The More plan routes a
+  // notification tap to { tab: 'Alerts', screen: 'AlertDetail',
+  // params: { alertId } } (see its routes table, `paramName: 'alertId'`), and a
+  // detail screen that renders only from navigator state showed that user a
+  // blank screen — while both contract tests passed, because neither mounts the
+  // stack at this route.
+  AlertDetail: { alertId: string };
+  EvidenceViewer: { alertId: string; mode: 'still' | 'clip' };
 };
 
 // Route names are the Stack.Screen names the live plan registers in LiveNavigator.
@@ -2619,18 +3137,19 @@ export type RootStackParamList = {
 };
 ```
 
-  **`LiveNavigator`'s `CameraDetail` screen must read `route.params.cameraId`.** The live plan
-  currently keeps the selected camera in the navigator's local state, so a cross-tab arrival would
-  render nothing. Step 4's test asserts the dispatched action carries the id; Task 10 Step 5 confirms
-  end to end on a device that the right camera opens. If it does not, fix `LiveNavigator` — do not
-  drop the id.
+**`LiveNavigator`'s `CameraDetail` screen must read `route.params.cameraId`.** The live plan
+currently keeps the selected camera in the navigator's local state, so a cross-tab arrival would
+render nothing. Step 4's test asserts the dispatched action carries the id; Task 10 Step 5 confirms
+end to end on a device that the right camera opens. If it does not, fix `LiveNavigator` — do not
+drop the id.
 
 ```tsx
 // apps/mobile/src/redesign-v2/alerts/AlertsNavigator.tsx
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { CommonActions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { LoadingSkeleton } from '../design-system/components';
 import { useScope } from '../state/ScopeContext';
 import { useServices } from '../state/ServicesContext';
 import type { AlertsStackParamList } from '../navigation/routes';
@@ -2641,7 +3160,7 @@ import { describeAcknowledgeResult, type AcknowledgeOutcome } from './acknowledg
 import { EMPTY_ALERT_FILTERS, type AlertFilterState } from './alertFilters';
 import { useAlertEvidence } from './useAlertEvidence';
 import { useAlerts } from './useAlerts';
-import type { AlertSummary } from './alertProjection';
+import { projectAlerts, type AlertSummary } from './alertProjection';
 
 const Stack = createNativeStackNavigator<AlertsStackParamList>();
 
@@ -2661,7 +3180,9 @@ export function AlertsNavigator() {
   const { scope } = useScope();
   const siteId = scope.kind === 'site' ? scope.siteId : undefined;
   const [filters, setFilters] = useState<AlertFilterState>(EMPTY_ALERT_FILTERS);
-  const [alert, setAlert] = useState<AlertSummary | null>(null);
+  // The id of the alert currently on screen, set by the detail route itself so
+  // that a notification tap sets it just as a list tap does.
+  const [selectedId, setSelectedId] = useState('');
   const [outcome, setOutcome] = useState<AcknowledgeOutcome | null>(null);
 
   const { list, counts } = useAlerts({
@@ -2672,16 +3193,46 @@ export function AlertsNavigator() {
     filters,
   });
 
+  // Resolving a route param to an alert. A notification tap or deep link lands
+  // on AlertDetail with only an id and no list row behind it, so the row is
+  // looked up in whatever the list already holds and fetched on a miss. Without
+  // this the screen renders null and the user sees nothing at 2am.
+  const [fetched, setFetched] = useState<AlertSummary | null>(null);
+  const onArriveAtAlert = useCallback((alertId: string) => setSelectedId(alertId), []);
+  const alertById = useCallback(
+    (alertId: string) =>
+      list.data?.find((row) => row.id === alertId) ?? (fetched?.id === alertId ? fetched : null),
+    [list.data, fetched],
+  );
+
+  const ensureAlert = useCallback(
+    async (alertId: string) => {
+      if (!alertId || alertById(alertId)) return;
+      const result = await services.api.getAlertDetail(services.session, alertId);
+      // projectAlerts, not a second reader: one projection means the deep-linked
+      // screen cannot disagree with the list about the same alert.
+      if (!result.ok) return;
+      const [projected] = projectAlerts([result.data.alert], services.names);
+      if (projected) setFetched(projected);
+    },
+    [alertById, services.api, services.names, services.session],
+  );
+
   // EXACTLY ONE evidence consumer for this whole tab, hoisted above both screens.
   // AlertDetailScreen stays mounted beneath the pushed EvidenceViewer, and
   // handleNavigationAway() -> clear() deletes the entire private directory
   // (mobileAlertEvidenceRuntime.ts:184-190, :298-308) — so two hooks over the one
   // shared runtime wiped each other, and closing the viewer blanked the detail
   // screen underneath it. One hook, one file, one cleanup.
-  const { state: evidence, reload: reloadEvidence } = useAlertEvidence({
+  const {
+    state: evidence,
+    clip,
+    loadClip,
+    reload: reloadEvidence,
+  } = useAlertEvidence({
     runtime: services.evidenceRuntime,
     session: services.session,
-    alertId: alert?.id ?? '',
+    alertId: selectedId,
   });
 
   const retryEvidence = useCallback(async () => {
@@ -2690,6 +3241,26 @@ export function AlertsNavigator() {
     if (evidence.kind === 'reauthenticate' && !(await services.onRequestReauth())) return;
     reloadEvidence();
   }, [evidence.kind, reloadEvidence, services]);
+
+  const acknowledge = useCallback(
+    async (alertId: string) => {
+      // acknowledge(session, alertId, input?) takes positional arguments and
+      // owns idempotency key generation itself.
+      let result = await services.acknowledgement.acknowledge(services.session, alertId);
+      // 401-class, per mobileAlertAcknowledgementRuntime.ts:318. This is the
+      // reauth path the Global Constraint requires: 'unauthorized' is a dead
+      // session, not a refused permission, so it gets one way back in and one
+      // retry — never the 'denied' copy, which offers neither.
+      if (describeAcknowledgeResult(result).tone === 'reauthenticate') {
+        if (await services.onRequestReauth()) {
+          result = await services.acknowledgement.acknowledge(services.session, alertId);
+        }
+      }
+      setOutcome(describeAcknowledgeResult(result));
+      list.reload();
+    },
+    [list, services],
+  );
 
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
@@ -2701,9 +3272,10 @@ export function AlertsNavigator() {
             onChangeFilters={setFilters}
             onOpenAccount={services.onOpenAccount}
             onOpenAlert={(selected) => {
-              setAlert(selected);
               setOutcome(null);
-              navigation.navigate('AlertDetail');
+              // The id, not the object. The same route has to work when a
+              // notification supplies nothing but an id.
+              navigation.navigate('AlertDetail', { alertId: selected.id });
             }}
             onRetry={list.reload}
             state={list}
@@ -2712,73 +3284,129 @@ export function AlertsNavigator() {
       </Stack.Screen>
 
       <Stack.Screen name="AlertDetail">
-        {({ navigation }) =>
-          alert ? (
-            <AlertDetailScreen
-              acknowledgeOutcome={outcome}
-              alert={alert}
-              canAcknowledge={services.access.canAcknowledge}
-              evidence={evidence}
-              onAcknowledge={async () => {
-                // acknowledge(session, alertId, input?) takes positional arguments
-                // and owns idempotency key generation itself.
-                const result = await services.acknowledgement.acknowledge(
-                  services.session,
-                  alert.id,
-                );
-                setOutcome(describeAcknowledgeResult(result));
-                list.reload();
-              }}
-              onBack={() => navigation.goBack()}
-              onOpenAccount={services.onOpenAccount}
-              onOpenEvidence={() => navigation.navigate('EvidenceViewer')}
-              onOpenLive={(selected) => {
-                if (!selected.cameraId) return;
-                // Leaves the Alerts stack. The action bubbles up to the root
-                // navigator, which owns 'Tabs'.
-                navigation.getParent()?.dispatch(liveCameraAction(selected.cameraId));
-              }}
-            />
-          ) : null
-        }
+        {({ navigation, route }) => (
+          <AlertRoute
+            alertById={alertById}
+            alertId={route.params.alertId}
+            ensureAlert={ensureAlert}
+            onArrive={onArriveAtAlert}
+          >
+            {(alert) => (
+              <AlertDetailScreen
+                acknowledgeOutcome={outcome}
+                alert={alert}
+                canAcknowledge={services.access.canAcknowledge}
+                evidence={evidence}
+                onAcknowledge={() => acknowledge(alert.id)}
+                onBack={() => navigation.goBack()}
+                onOpenAccount={services.onOpenAccount}
+                onOpenEvidence={() =>
+                  navigation.navigate('EvidenceViewer', { alertId: alert.id, mode: 'still' })
+                }
+                onOpenVideo={() => {
+                  loadClip();
+                  navigation.navigate('EvidenceViewer', { alertId: alert.id, mode: 'clip' });
+                }}
+                onOpenLive={(selected) => {
+                  if (!selected.cameraId) return;
+                  // Leaves the Alerts stack. The action bubbles up to the root
+                  // navigator, which owns 'Tabs'.
+                  navigation.getParent()?.dispatch(liveCameraAction(selected.cameraId));
+                }}
+              />
+            )}
+          </AlertRoute>
+        )}
       </Stack.Screen>
 
       <Stack.Screen name="EvidenceViewer">
-        {({ navigation }) =>
-          alert ? (
-            <EvidenceViewerScreen
-              alert={alert}
-              evidence={evidence}
-              onClose={() => navigation.goBack()}
-              onRetry={retryEvidence}
-            />
-          ) : null
-        }
+        {({ navigation, route }) => (
+          <AlertRoute
+            alertById={alertById}
+            alertId={route.params.alertId}
+            ensureAlert={ensureAlert}
+            onArrive={onArriveAtAlert}
+          >
+            {(alert) => (
+              <EvidenceViewerScreen
+                alert={alert}
+                clip={clip}
+                evidence={evidence}
+                mode={route.params.mode}
+                onClose={() => navigation.goBack()}
+                onRetry={retryEvidence}
+              />
+            )}
+          </AlertRoute>
+        )}
       </Stack.Screen>
     </Stack.Navigator>
   );
 }
+
+// REQUIRED. navigation/tabs/AlertsTab.tsx is `export { default } from
+// '../../alerts/AlertsNavigator'`, so a named export alone makes that re-export
+// undefined: the tab keeps R6's placeholder, nothing throws, and every test in
+// this plan still passes because they all import AlertsNavigator by name.
+export default AlertsNavigator;
 ```
 
-  The two `AlertDetailBinding` / `EvidenceViewerBinding` wrappers are gone. They existed only to call
-  `useAlertEvidence` twice and to prepare a clip, and both of those were the bugs.
+The two `AlertDetailBinding` / `EvidenceViewerBinding` wrappers are gone. They existed only to call
+`useAlertEvidence` twice and to prepare a clip; the first was the bug, and the clip now rides the
+one shared hook.
 
-  Verified acknowledgement contract (`mobileAlertAcknowledgementRuntime.ts:75-92`):
+`AlertRoute` replaces them, and it is deliberately tiny — it owns **no** evidence hook. A render
+prop cannot run a hook, and something has to tell the navigator which alert is on screen and fetch
+it when a notification arrived with nothing but an id:
 
-  ```ts
-  acknowledge(
-    session: AuthSession,
-    alertId: string,
-    input?: Omit<MobileAcknowledgeInput, 'idempotencyKey'>,
-  ): Promise<NativeAlertAcknowledgementResult>
-  ```
+```tsx
+function AlertRoute({
+  alertId,
+  alertById,
+  ensureAlert,
+  onArrive,
+  children,
+}: {
+  alertId: string;
+  alertById: (alertId: string) => AlertSummary | null;
+  ensureAlert: (alertId: string) => Promise<void>;
+  onArrive: (alertId: string) => void;
+  children: (alert: AlertSummary) => React.ReactElement;
+}) {
+  useEffect(() => {
+    onArrive(alertId);
+    void ensureAlert(alertId);
+  }, [alertId, ensureAlert, onArrive]);
 
-  Arguments are positional, not an options object. The runtime generates the idempotency key and
-  de-duplicates concurrent calls for the same alert internally (`:85-91`), so never generate a key
-  here and never guard the button against double taps by hand.
+  const alert = alertById(alertId);
+  // Loading, not blank: the earlier version rendered null forever for a
+  // deep-linked alert, which looks exactly like a broken app.
+  return alert ? children(alert) : <LoadingSkeleton lines={4} />;
+}
+```
 
-  `canAcknowledge` comes from `services.access`, which R3 resolves from the `permissions` and
-  `scopedPermissions` arrays in `api.me(session)`. Nothing here assumes every user may acknowledge.
+`alertById` and `ensureAlert` are the two callbacks defined above in `AlertsNavigator`, passed
+straight down — no context for two values. `onArriveAtAlert` is
+`useCallback((alertId: string) => setSelectedId(alertId), [])`, and that one line is what makes
+the single `useAlertEvidence` instance load evidence for a notification-tapped alert exactly as it
+does for a tapped row. Both `Stack.Screen` render props above pass all four.
+
+Verified acknowledgement contract (`mobileAlertAcknowledgementRuntime.ts:75-92`):
+
+```ts
+acknowledge(
+  session: AuthSession,
+  alertId: string,
+  input?: Omit<MobileAcknowledgeInput, 'idempotencyKey'>,
+): Promise<NativeAlertAcknowledgementResult>
+```
+
+Arguments are positional, not an options object. The runtime generates the idempotency key and
+de-duplicates concurrent calls for the same alert internally (`:85-91`), so never generate a key
+here and never guard the button against double taps by hand.
+
+`canAcknowledge` comes from `services.access`, which R3 resolves from the `permissions` and
+`scopedPermissions` arrays in `api.me(session)`. Nothing here assumes every user may acknowledge.
 
 - [ ] **Step 3: Add a navigator render test**
 
@@ -2793,26 +3421,35 @@ import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityCon
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider, type Services } from '../../../src/redesign-v2/state/ServicesContext';
 import { buildNameMaps } from '../../../src/redesign-v2/state/nameResolution';
-import {
-  AlertsNavigator, liveCameraAction,
-} from '../../../src/redesign-v2/alerts/AlertsNavigator';
+import { AlertsNavigator, liveCameraAction } from '../../../src/redesign-v2/alerts/AlertsNavigator';
 
 const ok = (data: unknown) => Promise.resolve({ ok: true, data, meta: {} });
 
-// Every fixture is a payload veyvizPorts.contract.test.mjs actually serves.
+// Every fixture uses only fields on projectedAlertSchema (contracts.ts:300-321),
+// which is .strict(). No payload record, no matchScore, no alertTypeKey.
 const alertRows = [
-  { id: 'alert-1', cameraId: 'camera-1' },   // :300-305
-  { id: 'alert-2', cameraId: 'camera-2' },
+  { id: 'alert-1', cameraId: 'camera-1', hasPreview: true, hasClip: false }, // :300-305
+  { id: 'alert-2', cameraId: 'camera-2', hasPreview: true, hasClip: false },
 ];
-const aggregate = {                          // :267-283
+const aggregate = {
+  // :267-283
   total: 101,
-  byStatus: [{ status: 'open', count: 90 }, { status: 'ack', count: 11 }],
+  byStatus: [
+    { status: 'open', count: 90 },
+    { status: 'ack', count: 11 },
+  ],
   bySeverity: [{ severity: 'critical', count: 101 }],
   byCategory: [{ category: 'security', count: 101 }],
-  from: 10, to: 200, generatedAt: '2026-07-17T10:00:00.000Z', completeness: 'complete',
+  from: 10,
+  to: 200,
+  generatedAt: '2026-07-17T10:00:00.000Z',
+  completeness: 'complete',
 };
-const preview = {                            // LocalAlertEvidencePreview
-  alertId: 'alert-1', kind: 'preview', uri: 'file:///still.jpg',
+const preview = {
+  // LocalAlertEvidencePreview
+  alertId: 'alert-1',
+  kind: 'preview',
+  uri: 'file:///still.jpg',
   expiresAt: '2026-07-26T12:05:00.000Z',
 };
 
@@ -2821,10 +3458,23 @@ function buildServices(overrides: Partial<Services> = {}): Services {
     api: {
       getAlerts: jest.fn(() => ok(alertRows)),
       getAlertAggregate: jest.fn(() => ok(aggregate)),
+      getAlertDetail: jest.fn((_session, alertId) =>
+        ok({
+          alert: {
+            id: alertId,
+            cameraId: 'camera-9',
+            title: 'Loading bay door forced',
+            hasPreview: true,
+            hasClip: false,
+          },
+          evidence: { previewPath: '/p', clipPath: '', downloadPath: '/d' },
+        }),
+      ),
     },
     session: { accessToken: 'a', tenantId: 'tenant-a', principalId: 'user-1' },
     evidenceRuntime: {
       loadPreview: jest.fn(() => ok(preview)),
+      prepareClipPlayback: jest.fn(() => ok(clip)),
       handleNavigationAway: jest.fn(async () => undefined),
     },
     acknowledgement: { acknowledge: jest.fn() },
@@ -2839,13 +3489,18 @@ function buildServices(overrides: Partial<Services> = {}): Services {
   } as unknown as Services;
 }
 
-const renderNavigator = (services: Services) =>
+const renderNavigator = (
+  services: Services,
+  // Lets a test land the navigator directly on AlertDetail, the way a
+  // notification tap or deep link does, instead of always starting at the list.
+  initialState?: React.ComponentProps<typeof NavigationContainer>['initialState'],
+) =>
   render(
     <ThemeProvider scheme="dark">
       <ServicesProvider value={services}>
         <CapabilityProvider granted={services.access.granted}>
           <ScopeProvider>
-            <NavigationContainer>
+            <NavigationContainer initialState={initialState}>
               <AlertsNavigator />
             </NavigationContainer>
           </ScopeProvider>
@@ -2866,7 +3521,7 @@ describe('AlertsNavigator', () => {
   it('titles a typed alert in human words', async () => {
     const services = buildServices({
       api: {
-        getAlerts: () => ok([{ id: 'alert-1', cameraId: 'camera-1', alertTypeKey: 'perimeter_breach' }]),
+        getAlerts: () => ok([{ id: 'alert-1', cameraId: 'camera-1', typeKey: 'perimeter_breach' }]),
         getAlertAggregate: () => ok(aggregate),
       },
     } as unknown as Partial<Services>);
@@ -2876,7 +3531,8 @@ describe('AlertsNavigator', () => {
 
   it('says a full page is capped rather than presenting it as complete', async () => {
     const fullPage = Array.from({ length: 50 }, (_, index) => ({
-      id: `alert-${index + 1}`, cameraId: 'camera-1',
+      id: `alert-${index + 1}`,
+      cameraId: 'camera-1',
     }));
     const services = buildServices({
       api: { getAlerts: () => ok(fullPage), getAlertAggregate: () => ok(aggregate) },
@@ -2894,10 +3550,13 @@ describe('AlertsNavigator', () => {
         getAlertAggregate: () => {
           const count = ++call === 1 ? 101 : 2;
           return new Promise((resolve) => {
-            pending.push(() => resolve({
-              ok: true, meta: {},
-              data: { ...aggregate, bySeverity: [{ severity: 'critical', count }] },
-            }));
+            pending.push(() =>
+              resolve({
+                ok: true,
+                meta: {},
+                data: { ...aggregate, bySeverity: [{ severity: 'critical', count }] },
+              }),
+            );
           });
         },
       },
@@ -2909,7 +3568,10 @@ describe('AlertsNavigator', () => {
     fireEvent.press(view.getByRole('button', { name: 'Apply' }));
 
     // The second filter's answer lands first; the first filter's answer is stale.
-    await act(async () => { pending[1](); pending[0](); });
+    await act(async () => {
+      pending[1]();
+      pending[0]();
+    });
 
     // 2 belongs to the filter in force. 101 described the unfiltered view.
     await waitFor(() => expect(view.getByText('2')).toBeTruthy());
@@ -2932,7 +3594,9 @@ describe('AlertsNavigator', () => {
       for (const text of ['g', 'ga', 'gat', 'gate']) fireEvent.changeText(field, text);
       expect(getAlerts).toHaveBeenCalledTimes(1);
 
-      await act(async () => { jest.advanceTimersByTime(300); });
+      await act(async () => {
+        jest.advanceTimersByTime(300);
+      });
       expect(getAlerts).toHaveBeenCalledTimes(2);
     } finally {
       jest.useRealTimers();
@@ -2972,9 +3636,22 @@ describe('AlertsNavigator', () => {
     const view = renderNavigator(services);
     fireEvent.press((await view.findAllByLabelText(/Something needs review/))[0]);
 
-    await waitFor(() =>
-      expect(view.getByText('Sign in again to see this evidence')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('Sign in again to see this evidence')).toBeTruthy());
     expect(view.queryByText('No picture was captured for this alert')).toBeNull();
+  });
+
+  it('lands on AlertDetail from a notification tap with no list row loaded yet', async () => {
+    // AlertDetail: { alertId: string } (routes.ts) exists precisely so this does
+    // not render blank: the More plan routes a notification tap straight to this
+    // route with only an id, before the list has ever loaded.
+    const services = buildServices();
+    const view = renderNavigator(services, {
+      index: 0,
+      routes: [{ name: 'AlertDetail', params: { alertId: 'alert-9' } }],
+    });
+
+    await waitFor(() => expect(view.getByText('Loading bay door forced')).toBeTruthy());
+    expect(services.api.getAlertDetail).toHaveBeenCalledWith(services.session, 'alert-9');
   });
 });
 ```
@@ -2982,20 +3659,31 @@ describe('AlertsNavigator', () => {
 - [ ] **Step 4: Run the navigator test and verify it passes**
 
   Run: `cd apps/mobile && pnpm run test:render -- tests/render/v2/alerts-navigator.render.test.tsx`
-  Expected: PASS — seven tests.
+  Expected: PASS — eight tests.
 
 - [ ] **Step 5: Register the tab**
 
-  R6 made `AppTabs` a registry keyed by tab name, so this is a single entry in the `screens` map
-  `RedesignV2App` passes it:
+  R6 Step 2 created five placeholder entry files and `AppTabs.tsx` statically imports all five, so
+  registration is **replacing the whole body of one file this plan alone owns**. Nothing else:
 
 ```tsx
-screens={{ /* … */ Alerts: AlertsNavigator, /* … */ }}
+// apps/mobile/src/redesign-v2/navigation/tabs/AlertsTab.tsx
+export { default } from '../../alerts/AlertsNavigator';
 ```
 
-  That one line is the only edit this plan makes outside `alerts/`, `state/alertTitles.ts` and
-  `home/attentionRanking.ts`. Do not add props to it, do not thread `api`/`session`/`canAcknowledge`
-  through it, and do not otherwise modify `AppTabs.tsx` or `RedesignV2App.tsx`.
+- `AlertsNavigator` must be a **default export** (`export default AlertsNavigator;`, added at the
+  end of Step 2) and take **no props** — it reads `useServices()`. A named export alone makes this
+  re-export `undefined`: the tab silently keeps R6's placeholder, and every test in this plan
+  stays green because they all import `AlertsNavigator` by name and never load this file.
+- The file is `.tsx`, capitalised exactly `AlertsTab.tsx`. On Windows a `alertsTab.ts` resolves
+  differently and Metro ignores it silently: no error, no tab, green tests.
+- **Do not open `RedesignV2App.tsx` or `AppTabs.tsx`.** There is no `screens={{ ... }}` prop to
+  add an entry to; foundation revision R6 removed that design precisely because five plans were
+  each editing the same file. Any earlier instruction to add `Alerts: AlertsNavigator` to a
+  `screens` map is deleted, not merely superseded.
+
+Verify by hand, because no test in this plan covers it: open the app, tap Alerts, and confirm the
+R6 placeholder is gone (Task 10 Step 1 does this).
 
 - [ ] **Step 6: Run the full suite and verify it passes**
 
@@ -3020,13 +3708,13 @@ cd apps/mobile
 EXPO_PUBLIC_MOBILE_DESIGN_VERSION=v2 pnpm run android
 ```
 
-  Confirm the severity summary shows real counts with `—` for buckets the aggregate omitted; alert
-  titles are human, never raw type keys; **no identifier appears anywhere as a label** — no
-  `camera-…`, no `site-…`, no UUID — and a camera or site that cannot be named is simply absent from
-  the line; filters open in a bottom sheet and the badge reflects how many are applied; and clearing
-  filters restores the full list.
+Confirm the severity summary shows real counts with `—` for buckets the aggregate omitted; alert
+titles are human, never raw type keys; **no identifier appears anywhere as a label** — no
+`camera-…`, no `site-…`, no UUID — and a camera or site that cannot be named is simply absent from
+the line; filters open in a bottom sheet and the badge reflects how many are applied; and clearing
+filters restores the full list.
 
-  Then check the same category on Home and on Alerts. Both must read identically.
+Then check the same category on Home and on Alerts. Both must read identically.
 
 - [ ] **Step 2: Verify truncation and the two empty states**
 
@@ -3046,7 +3734,8 @@ EXPO_PUBLIC_MOBILE_DESIGN_VERSION=v2 pnpm run android
   This is the shared-runtime wipe: before the fix, closing the viewer deleted the private directory
   and the detail screen went blank.
 
-  Confirm no "View video" button appears on any alert — this batch ships no video.
+  Confirm "View video" appears only on an alert whose row has `hasClip: true`, and is absent on
+  every other alert — never a dead button waiting to 404.
 
 - [ ] **Step 4: Verify honest media states**
 
@@ -3090,10 +3779,7 @@ git commit -m "docs(mobile): record v2 alerts tab device verification"
 ## Follow-on plans
 
 - Insights and More groups, including the people-watchlist match feed and vehicle activity. The
-  watchlist feed reads `AlertSummary.typeKey`, which Task 1 populates from `alertTypeKey`.
-- **Alert evidence video.** Blocked on a payload that genuinely signals whether a clip exists —
-  `clipPath` is a required string and cannot. When it lands, give the clip its own
-  `ExpoAlertEvidenceRuntime` instance rather than a second consumer of the shared one.
+  watchlist feed reads `AlertSummary.typeKey`, which Task 1 populates from `typeKey`.
 - **Pagination past the first 50 alerts.** The list reports truncation honestly today but cannot
   load page 2.
 - Responsive, accessibility and release readiness.

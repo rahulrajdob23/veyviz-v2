@@ -21,12 +21,35 @@ authoritative for every payload and runtime behaviour in this plan. Where this p
 disagree, that document is right.
 
 **Depends on:** the foundation revision (`2026-07-26-veyviz-mobile-v2-foundation-revision.md`, tasks
-R0–R8, all of which must be complete), the shell/home plan, **and the alerts plan's Task 1 only**.
+R0–R8, all of which must be complete), the shell/home plan, the alerts plan's Task 1, **and the
+watchlist contract change described below**.
 
 This plan is **not** independent of the alerts plan. Task 2 imports `projectAlerts` and `AlertSeverity`
 from `apps/mobile/src/redesign-v2/alerts/alertProjection.ts`, which the alerts plan's Task 1 creates.
 Starting Task 2 before that file exists produces a module-not-found error that reads like a path typo
 and is not one. Tasks 1, 3, 4 have no such dependency and may start as soon as R8 lands.
+
+### The watchlist fields exist on the wire only because of commit `a6403641`
+
+`projectedAlertSchema` (`services/mobile-experience/src/contracts.ts:307-323`) is `.strict()`. Any
+field it does not list is stripped before the alert row leaves the backend. Its field list is exactly:
+`id?`, `title?`, `severity`, `status`, `cameraId?`, `cameraName?`, `siteId?`, `floorId?`, `zoneId?`,
+`occurredAt?`, `acknowledgedAt?`, `hasPreview`, `hasClip`.
+
+Commit `a6403641`, planned in
+`docs/superpowers/plans/2026-07-27-veyviz-mobile-v2-watchlist-contract.md`, adds exactly two more
+fields, both **top-level on the row**: `typeKey` and `watchlistPersonName`. **It has landed**, so
+Task 2, Task 5's `WatchlistMatchCard`, Task 7's `WatchlistActivityScreen` and Task 10 Step 4 are
+unblocked and may be built against those two fields.
+
+It deliberately does **not** add `similarity` or `similarityThreshold`. The biometric confidence
+score does not cross the boundary, for privacy reasons documented in that plan. Consequences for this
+plan, all of which are already applied below:
+
+- There is no `category`, no `type`, no `alertTypeKey` and **no `payload`** on an alert row. Reading
+  any of them yields `undefined` on every tenant.
+- Watchlist detection is exactly `typeKey === 'watchlist_match'`. Nothing hedges across other names.
+- No match percentage and no threshold are projected or rendered anywhere in this plan.
 
 Both signatures are restated in full under "Interfaces consumed" below, so nothing here requires
 opening the alerts plan.
@@ -36,11 +59,11 @@ opening the alerts plan.
 This is the single most important rule in this plan, and the design spec calls it out explicitly
 (§2.4).
 
-| | People watchlist | Vehicle / plate watchlist |
-| --- | --- | --- |
-| What it watches | Registered persons, matched by face | Number plates |
-| Source on mobile | `getAlerts`, then alerts whose type key is `watchlist_match`, with person name and score in the alert `payload` | `getLnprVisits` / `searchVehicleHistoryByPlate`, with the disposition field on the visit |
-| Screen | Watchlist activity | Vehicle activity |
+|                  | People watchlist                                                                                                                           | Vehicle / plate watchlist                                                                |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| What it watches  | Registered persons, matched by face                                                                                                        | Number plates                                                                            |
+| Source on mobile | `getAlerts`, then alerts whose top-level `typeKey` is `watchlist_match`, with the person name in the row's top-level `watchlistPersonName` | `getLnprVisits` / `searchVehicleHistoryByPlate`, with the disposition field on the visit |
+| Screen           | Watchlist activity                                                                                                                         | Vehicle activity                                                                         |
 
 They are never merged into one list, never share a heading, and never share a filter. A person match
 and a plate hit answer different questions for the user.
@@ -48,19 +71,22 @@ and a plate hit answer different questions for the user.
 The **person registry** — browsing enrolled people, their faces, per-person history — has no mobile
 route and is **not built here**. See spec §9. Watchlist activity is a match feed only.
 
-**How the watchlist key arrives.** Ground truth §1 and spec §2.4: the key is delivered as
-`alertTypeKey`, and v1 additionally reads `category`, `type` and `typeKey`. Matching only on
-`category` — which is what an earlier draft of this plan did — leaves this screen **permanently
-empty**, and an empty security feed reads as "nothing happened". Detection therefore goes through
-`readAlertTypeKey`, which hedges all four names. This plan never compares `row.category` directly.
+**How the watchlist key arrives.** The backend sends it as a top-level `typeKey` on the alert row
+(commit `a6403641`). `projectedAlertSchema` is `.strict()`, so no other spelling survives the
+boundary. Detection is exactly `typeKey === 'watchlist_match'`. Earlier drafts hedged across
+`category`, `type` and `alertTypeKey`; none of those fields exists, so the hedge is dead code, and
+matching on `category` alone left this screen **permanently empty** — and an empty security feed
+reads as "nothing happened".
 
-> **Flagged for privacy review — behaviour deliberately unchanged.**
-> The people feed shows a named individual, a risk label and a biometric match confidence to any
-> operator holding the `watchlist` capability, with no evidence-authorisation gate in front of it —
-> unlike LPR evidence, which passes through `mapNativeLnprMedia`'s owner check. That asymmetry is
-> intentional in this plan because changing it is a product and legal decision, not an implementation
-> one. Raise it with whoever owns biometric data handling before release. **Do not change the
-> behaviour as part of executing this plan.**
+> **Still needs a privacy sign-off before release.**
+> The confidence score is not the issue: it never reaches the device at all, because
+> `projectedAlertSchema` does not carry `similarity` or `similarityThreshold` and commit `a6403641`
+> deliberately did not add them. What does reach the device is a **named individual on a face-match
+> feed**, shown to any operator holding the `watchlist` capability with no evidence-authorisation
+> gate in front of it — unlike LPR evidence, which passes through `mapNativeLnprMedia`'s owner check.
+> That asymmetry is a product and legal decision, not an implementation one. Raise it with whoever
+> owns biometric data handling before release. **Do not change the behaviour as part of executing
+> this plan.**
 
 ## Global Constraints
 
@@ -95,21 +121,22 @@ Every constraint in the foundation plan applies unchanged. In addition:
 
 ## Interfaces consumed
 
-| Symbol | Module |
-| --- | --- |
-| `getAnalytics(session, siteId, window, signal?)` → `MobileAnalyticsResponse` | `VeyvizApiPorts` |
-| `getAlerts(session, siteId?, page?, filters?)` → `CanonicalAlert[]` | `VeyvizApiPorts` |
-| `getLnprVisits(session, siteId?, page?, filters?)` → `CanonicalLprVisit[]` | `VeyvizApiPorts` |
-| `getVehicleHistory(session, visitId, query?)` → `CanonicalLprVisit[]` | `VeyvizApiPorts` |
-| `searchVehicleHistoryByPlate(session, plateText, query?)` → `CanonicalLprVisit[]` | `VeyvizApiPorts` |
-| `mapNativeLnprMedia(visit)` → `{ evidence, captures }` | `src/services/mobileLnprPresentation` |
-| `NativeMobileLnprTriageRuntime.triage(session, visitId, input)` | `src/services/mobileLnprTriageRuntime` |
-| `projectAlerts`, `AlertSummary`, `AlertSeverity` | `redesign-v2/alerts/alertProjection` |
-| `resolveLocation`, `resolveCameraName`, `NameMaps` | `redesign-v2/state/nameResolution` (R1) |
-| `readString`, `readNumber`, `readRecord`, `readRows` | `redesign-v2/state/records` (R1) |
-| `useServices()` → `Services` | `redesign-v2/state/ServicesContext` (R6) |
-| `useResource`, `PAGE_LIMIT` | `redesign-v2/state/useResource` (R5) |
-| `MobileAnalyticsWindow` = `'24h' \| '7d' \| '30d'` | `src/services/veyvizPorts` |
+| Symbol                                                                            | Module                                   |
+| --------------------------------------------------------------------------------- | ---------------------------------------- |
+| `getAnalytics(session, siteId, window, signal?)` → `MobileAnalyticsResponse`      | `VeyvizApiPorts`                         |
+| `getAlerts(session, siteId?, page?, filters?)` → `CanonicalAlert[]`               | `VeyvizApiPorts`                         |
+| `getLnprVisits(session, siteId?, page?, filters?)` → `CanonicalLprVisit[]`        | `VeyvizApiPorts`                         |
+| `getLnprVisitDetail(session, visitId)` → `CanonicalLprVisit`                      | `VeyvizApiPorts`                         |
+| `getVehicleHistory(session, visitId, query?)` → `CanonicalLprVisit[]`             | `VeyvizApiPorts`                         |
+| `searchVehicleHistoryByPlate(session, plateText, query?)` → `CanonicalLprVisit[]` | `VeyvizApiPorts`                         |
+| `mapNativeLnprMedia(visit)` → `{ evidence, captures }`                            | `src/services/mobileLnprPresentation`    |
+| `NativeMobileLnprTriageRuntime.triage(session, visitId, input)`                   | `src/services/mobileLnprTriageRuntime`   |
+| `projectAlerts`, `AlertSummary`, `AlertSeverity`                                  | `redesign-v2/alerts/alertProjection`     |
+| `resolveLocation`, `resolveCameraName`, `NameMaps`                                | `redesign-v2/state/nameResolution` (R1)  |
+| `readString`, `readNumber`, `readRecord`, `readRows`                              | `redesign-v2/state/records` (R1)         |
+| `useServices()` → `Services`                                                      | `redesign-v2/state/ServicesContext` (R6) |
+| `useResource`, `PAGE_LIMIT`                                                       | `redesign-v2/state/useResource` (R5)     |
+| `MobileAnalyticsWindow` = `'24h' \| '7d' \| '30d'`                                | `src/services/veyvizPorts`               |
 
 `triageLnprHit` is deliberately **absent** from this table. Nothing in this plan calls it directly;
 Task 8 explains why.
@@ -132,10 +159,10 @@ export type NameMaps = {
   zone: ReadonlyMap<string, string>;
 };
 export function resolveCameraName(maps: NameMaps, cameraId: string | null): string | null;
-export function resolveLocation(maps: NameMaps, row: unknown): string;   // '' when nothing resolves
+export function resolveLocation(maps: NameMaps, row: unknown): string; // '' when nothing resolves
 
 // redesign-v2/state/useResource.ts (R5) — the `deps` option was removed; `loader` is the dependency
-export const PAGE_LIMIT = 50;   // matches DEFAULT_PAGE_LIMIT in veyvizPorts.ts
+export const PAGE_LIMIT = 50; // matches DEFAULT_PAGE_LIMIT in veyvizPorts.ts
 export type LoaderResult<T> =
   | { ok: true; data: T; truncation?: { shown: number; capped: boolean }; stale?: boolean }
   | { ok: false; error: MobileApiError };
@@ -149,17 +176,18 @@ export type AlertSeverity = 'critical' | 'high' | 'medium' | 'low' | 'info' | 'u
 export type AlertStatus = 'open' | 'acknowledged' | 'resolved' | 'closed' | 'unknown';
 export type AlertSummary = {
   id: string;
-  typeKey: string | null;          // normalised from category/type/typeKey/alertTypeKey
+  typeKey: string | null; // the row's top-level typeKey; no other spelling exists
   title: string;
   severity: AlertSeverity;
   status: AlertStatus;
   cameraId: string | null;
-  cameraName: string | null;       // resolved through NameMaps; never an identifier
-  location: string;                // resolved through NameMaps; '' when nothing resolves
+  cameraName: string | null; // resolved through NameMaps; never an identifier
+  location: string; // resolved through NameMaps; '' when nothing resolves
   occurredAt: string | null;
-  isWatchlistMatch: boolean;       // typeKey === 'watchlist_match'
+  isWatchlistMatch: boolean; // typeKey === 'watchlist_match'
   watchlistPersonName: string | null;
-  matchScore: number | null;
+  // No match score. projectedAlertSchema is .strict() and carries neither
+  // `similarity` nor `similarityThreshold`; commit a6403641 deliberately left them out.
 };
 export function projectAlerts(rows: unknown[], maps: NameMaps): AlertSummary[];
 
@@ -199,13 +227,21 @@ export function EmptyState(props: { icon: string; title: string; body: string })
 export type NativeLnprTriageResult =
   | { status: 'recorded'; visitId: string; replayed: boolean; occurredAt: string }
   | { status: 'unauthorized' | 'forbidden' | 'retryable-error' | 'rejected'; visitId: string }
-  | { status: 'local-error'; visitId?: string;
-      reason: 'invalid-authority' | 'invalid-input' | 'secure-storage' | 'namespace-full' | 'random-source' };
+  | {
+      status: 'local-error';
+      visitId?: string;
+      reason:
+        | 'invalid-authority'
+        | 'invalid-input'
+        | 'secure-storage'
+        | 'namespace-full'
+        | 'random-source';
+    };
 
 class NativeMobileLnprTriageRuntime {
   triage(
     session: AuthSession,
-    visitId: string,                                 // a VISIT id — see the note below
+    visitId: string, // a VISIT id — see the note below
     input: { decision: TriageDecision; note?: string },
   ): Promise<NativeLnprTriageResult>;
 }
@@ -214,6 +250,7 @@ class NativeMobileLnprTriageRuntime {
 > **The runtime's second argument is a visit id.** The port names its parameter `hitId` only because
 > the route is `/api/mobile/v1/lpr/hits/{id}/triage` (`veyvizPorts.ts:726-728`), but the runtime is
 > the intended caller and its contract is a visit id:
+>
 > - the parameter is declared `visitId` and normalised to `normalizedVisitId`
 >   (`mobileLnprTriageRuntime.ts:41-51`), and is the in-flight de-duplication scope key (`:53`);
 > - the receipt check is `result.data.visitId !== visitId → retryable-error` (`:112-117`), comparing
@@ -233,8 +270,8 @@ class NativeMobileLnprTriageRuntime {
 apps/mobile/src/redesign-v2/
   insights/
     analyticsProjection.ts            pure: sections -> presentable cards
-    watchlistProjection.ts            pure: watchlist_match alerts -> people matches
-    vehicleProjection.ts              pure: LPR visits -> vehicle activity
+    watchlistProjection.ts            pure: typeKey === 'watchlist_match' alerts -> people matches
+    vehicleProjection.ts              pure: LPR visits -> vehicle activity (list + detail)
     triageOptions.ts                  pure: decision list + human labels
     components/
       TrendCard.tsx  WatchlistMatchCard.tsx  VehicleVisitCard.tsx  index.ts
@@ -246,12 +283,14 @@ apps/mobile/src/redesign-v2/
     useAnalytics.ts
     useVehicleVisits.ts
   navigation/tabs/
-    insightsTab.ts                    one line: the tab registration (R6 registry)
+    InsightsTab.tsx                   MODIFIED, not created: R6 Step 2 already wrote the
+                                      placeholder. Replace its body with one re-export line.
 ```
 
 Nothing outside these paths is created or modified. In particular this plan does **not** touch
 `AppTabs.tsx`, `RedesignV2App.tsx` or `package.json` — R0 discovers contract tests by glob and R6
-made `AppTabs` a registry, so the four collision points the reviews found are gone.
+made `AppTabs` a registry, so the four collision points the reviews found are gone. There is no
+`insightsTab.ts` anywhere in this plan; see the tab-registration section immediately below.
 
 ---
 
@@ -272,7 +311,10 @@ export { default } from '../../insights/InsightsNavigator';
 
 Requirements:
 
-- `InsightsNavigator` must be a **default export** and take **no props** — it reads `useServices()`.
+- `InsightsNavigator` must be a **default export** — the module ends with the literal line
+  `export default InsightsNavigator;` — and take **no props**, because it reads `useServices()`.
+  A named export alone makes the re-export above `undefined`, and the tab silently stays R6's
+  placeholder while every test in this plan stays green.
 - The file is `.tsx`, capitalised exactly `InsightsTab.tsx`. On Windows a `insightsTab.ts` resolves
   differently from `InsightsTab.tsx` and is silently ignored by Metro: no error, no tab, green tests.
 - Add `Modify: apps/mobile/src/redesign-v2/navigation/tabs/InsightsTab.tsx` to that task's Files block.
@@ -289,10 +331,12 @@ silent — the app ships with a placeholder where this tab should be.
 ## Task 1: Analytics projection
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/insights/analyticsProjection.ts`
 - Test: `apps/mobile/src/redesign-v2/insights/analyticsProjection.contract.test.mjs`
 
 **Interfaces:**
+
 - Produces:
 
 ```ts
@@ -363,28 +407,39 @@ const response = {
     overview: {
       status: 'available',
       metrics: [{ key: 'totalVisitors', value: 14 }],
-      points: [], buckets: [], cameras: [],
+      points: [],
+      buckets: [],
+      cameras: [],
     },
     alerts: {
       status: 'available',
       metrics: [{ key: 'total', value: 3 }],
-      points: [], buckets: [{ key: 'critical', value: 2, category: 'severity' }], cameras: [],
+      points: [],
+      buckets: [{ key: 'critical', value: 2, category: 'severity' }],
+      cameras: [],
     },
     cameras: {
       status: 'available',
-      metrics: [], points: [], buckets: [],
+      metrics: [],
+      points: [],
+      buckets: [],
       cameras: [{ id: 'camera-1', name: 'Gate', status: 'online' }],
     },
     occupancy: {
       status: 'partial',
       reason: 'owner_unavailable',
       metrics: [{ key: 'currentOccupancy', value: 8 }],
-      points: [], buckets: [], cameras: [],
+      points: [],
+      buckets: [],
+      cameras: [],
     },
     lpr: {
       status: 'unavailable',
       reason: 'disabled',
-      metrics: [], points: [], buckets: [], cameras: [],
+      metrics: [],
+      points: [],
+      buckets: [],
+      cameras: [],
     },
   },
 };
@@ -418,8 +473,12 @@ test('no diagnostic reason ever reaches customer copy', () => {
     assert.equal(rendered.includes(reason), false, reason);
   }
   const other = m.projectSection('occupancy', {
-    status: 'unavailable', reason: 'upstream_service_timeout',
-    metrics: [], points: [], buckets: [], cameras: [],
+    status: 'unavailable',
+    reason: 'upstream_service_timeout',
+    metrics: [],
+    points: [],
+    buckets: [],
+    cameras: [],
   });
   assert.equal(JSON.stringify(other).includes('upstream_service_timeout'), false);
 });
@@ -439,8 +498,13 @@ test('camelCase keys the API actually sends become human labels', () => {
 test('an unmapped key is de-slugged rather than shown raw, in either casing', () => {
   const section = m.projectSection('cameras', {
     status: 'available',
-    metrics: [{ key: 'cameras_online', value: 18 }, { key: 'peakVehicleCount', value: 4 }],
-    points: [], buckets: [], cameras: [],
+    metrics: [
+      { key: 'cameras_online', value: 18 },
+      { key: 'peakVehicleCount', value: 4 },
+    ],
+    points: [],
+    buckets: [],
+    cameras: [],
   });
   assert.equal(section.metrics[0].label, 'Cameras online');
   assert.equal(section.metrics[1].label, 'Peak vehicle count');
@@ -468,7 +532,9 @@ test('an unreadable metric is a dash, never a zero', () => {
 test('points are summed per bucket so a chart has one total per key', () => {
   const section = m.projectSection('alerts', {
     status: 'available',
-    metrics: [], buckets: [], cameras: [],
+    metrics: [],
+    buckets: [],
+    cameras: [],
     points: [
       { key: 'mon', values: { critical: 2, high: 1 } },
       { key: 'tue', values: { critical: 1 } },
@@ -498,7 +564,9 @@ test('a camera section with no metrics is summarised from the camera list it doe
 test('degraded cameras are counted as their own state, never folded into offline', () => {
   const section = m.projectSection('cameras', {
     status: 'available',
-    metrics: [], points: [], buckets: [],
+    metrics: [],
+    points: [],
+    buckets: [],
     cameras: [
       { id: 'c1', status: 'online' },
       { id: 'c2', status: 'offline' },
@@ -507,7 +575,11 @@ test('degraded cameras are counted as their own state, never folded into offline
   });
   assert.deepEqual(
     section.metrics.map((metric) => [metric.label, metric.value]),
-    [['Cameras online', '1'], ['Cameras offline', '1'], ['Cameras with a problem', '1']],
+    [
+      ['Cameras online', '1'],
+      ['Cameras offline', '1'],
+      ['Cameras with a problem', '1'],
+    ],
   );
 });
 
@@ -718,12 +790,17 @@ git commit -m "feat(mobile): project analytics sections and hide what is unavail
 ## Task 2: People-watchlist match projection
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/insights/watchlistProjection.ts`
 - Test: `apps/mobile/src/redesign-v2/insights/watchlistProjection.contract.test.mjs`
 
-**Depends on the alerts plan's Task 1.** `../alerts/alertProjection` must exist before this task runs.
+**Depends on the alerts plan's Task 1** (`../alerts/alertProjection` must exist before this task runs)
+**and on commit `a6403641`**, which put `typeKey` and `watchlistPersonName` on the alert row. That
+commit has landed; without it every match projected here would be filtered out and this screen would
+be permanently empty.
 
 **Interfaces:**
+
 - Consumes, from `../alerts/alertProjection` (created by the alerts plan, Task 1):
 
 ```ts
@@ -731,7 +808,7 @@ export type AlertSeverity = 'critical' | 'high' | 'medium' | 'low' | 'info' | 'u
 
 export type AlertSummary = {
   id: string;
-  typeKey: string | null;          // normalised from category/type/typeKey/alertTypeKey
+  typeKey: string | null; // the row's top-level typeKey; no other spelling exists
   title: string;
   severity: AlertSeverity;
   status: 'open' | 'acknowledged' | 'resolved' | 'closed' | 'unknown';
@@ -739,15 +816,14 @@ export type AlertSummary = {
   cameraName: string | null;
   location: string;
   occurredAt: string | null;
-  isWatchlistMatch: boolean;       // typeKey === 'watchlist_match'
+  isWatchlistMatch: boolean; // typeKey === 'watchlist_match'
   watchlistPersonName: string | null;
-  matchScore: number | null;
 };
 
 export function projectAlerts(rows: unknown[], maps: NameMaps): AlertSummary[];
 ```
 
-  and `NameMaps` from `../state/nameResolution` (R1).
+and `NameMaps` from `../state/nameResolution` (R1).
 
 - Produces:
 
@@ -756,8 +832,6 @@ export type WatchlistMatch = {
   alertId: string;
   personName: string;
   riskLabel: 'High risk' | 'Medium risk' | 'Low risk' | 'Risk unknown';
-  matchPercent: number | null;
-  thresholdPercent: number | null;
   cameraName: string | null;
   location: string;
   occurredAt: string | null;
@@ -768,22 +842,23 @@ export function projectWatchlistMatches(alertRows: unknown[], maps: NameMaps): W
 
 **Two things this task gets right that the earlier draft got wrong.**
 
-1. **Detection is by type key, not `category`.** Spec §2.4: a match "emits an alert with
-   `alertTypeKey: 'watchlist_match'`". `projectAlerts` sets `isWatchlistMatch` from
-   `readAlertTypeKey`, which hedges `category`, `type`, `typeKey` **and** `alertTypeKey`. Comparing
-   `row.category` directly — as the earlier draft did — leaves this screen permanently empty on any
-   tenant that sends the key as `alertTypeKey`, which is the documented shape.
+1. **Detection is `typeKey === 'watchlist_match'`, and nothing else.** `projectedAlertSchema`
+   (`contracts.ts:307-323`) is `.strict()`, and commit `a6403641` added `typeKey` as a top-level
+   field. `category`, `type` and `alertTypeKey` do not exist on any row on any tenant, so hedging
+   across them is dead code that hides the one comparison that works. `projectAlerts` already does
+   this comparison; this module reads `isWatchlistMatch` and never touches raw fields.
 
-2. **The score is read only from `payload`.** Spec §2.4 puts `watchlistPersonName`, `similarity` and
-   `similarityThreshold` inside the alert's `payload`. The earlier draft read
-   `readRecord(row, 'payload') ?? row`, so an unrelated top-level `similarity` on any alert row would
-   be rendered as a biometric confidence against a named person — the highest-stakes number in the
-   app. This module reads the payload record or reports the match unscored. It does not use
-   `AlertSummary.watchlistPersonName` or `AlertSummary.matchScore`, which retain that fallback.
+2. **There is no score, so none is projected.** The earlier draft read `watchlistPersonName`,
+   `similarity` and `similarityThreshold` out of an alert `payload`. **There is no `payload` on an
+   alert row**, and `similarity` / `similarityThreshold` were deliberately kept off the wire by
+   `a6403641` on privacy grounds. `WatchlistMatch` therefore has no `matchPercent` and no
+   `thresholdPercent`, no card renders a percentage, and the person name comes from
+   `AlertSummary.watchlistPersonName` — the only place it now exists.
 
-**No server-side type filter is sent.** `MobileAlertFilters` offers `category` and `type`
-(`veyvizPorts.ts:136-143`) and has no `alertTypeKey` field. Narrowing the request on a field that may
-not carry the key returns an empty page, and an empty security feed is indistinguishable from
+**No server-side type filter is sent.** `MobileAlertFilters` offers `severity`, `status`, `type`,
+`category`, `search`, `floorId`, `zoneId`, `cameraId`, `from`, `to` (`veyvizPorts.ts:136-146`) and
+has **no `typeKey` field**. Narrowing the request on `type` or `category` — neither of which the
+backend populates — returns an empty page, and an empty security feed is indistinguishable from
 "nobody was seen". So the request is unfiltered and selection happens here. The cost is the 50-row
 page cap, which Task 9's loader reports as truncation so a partial list is visibly partial.
 
@@ -806,37 +881,39 @@ const maps = buildNameMaps({
   zones: [{ id: 'zone-1', name: 'Loading Bay' }],
 });
 
-// Base row shape from veyvizPorts.contract.test.mjs:300-305; the watchlist fields
-// and their placement inside `payload` are from design spec §2.4.
+// Every field here is one projectedAlertSchema actually emits (contracts.ts:307-323),
+// plus the two commit a6403641 added: top-level typeKey and watchlistPersonName.
+// The schema is .strict(), so nothing else survives the boundary - in particular
+// there is no payload, no category, no type, no alertTypeKey, no similarity.
 const match = {
   id: 'alert-1',
-  alertTypeKey: 'watchlist_match',
+  title: 'Watchlist match',
   severity: 'high',
-  occurredAt: '2026-07-26T11:00:00.000Z',
+  status: 'open',
   cameraId: 'camera-1',
+  cameraName: null,
   siteId: 'site-1',
+  floorId: null,
   zoneId: 'zone-1',
-  payload: { watchlistPersonName: 'Ravi Menon', similarity: 0.91, similarityThreshold: 0.8 },
+  occurredAt: '2026-07-26T11:00:00.000Z',
+  acknowledgedAt: null,
+  hasPreview: false,
+  hasClip: false,
+  typeKey: 'watchlist_match',
+  watchlistPersonName: 'Ravi Menon',
 };
 
-test('a match is detected from alertTypeKey, which is how spec §2.4 delivers the key', () => {
+test('a match is detected from the top-level typeKey the backend actually sends', () => {
   assert.equal(m.projectWatchlistMatches([match], maps).length, 1);
 });
 
-test('the other three key names are detected too, so no tenant sees an empty feed', () => {
-  for (const key of ['category', 'type', 'typeKey']) {
-    const row = { id: 'alert-1', [key]: 'watchlist_match', payload: match.payload };
-    assert.equal(m.projectWatchlistMatches([row], maps).length, 1, key);
-  }
-});
-
-test('a person match carries who, how close, and where', () => {
+test('a person match carries who, how risky, and where', () => {
   const [row] = m.projectWatchlistMatches([match], maps);
   assert.equal(row.personName, 'Ravi Menon');
-  assert.equal(row.matchPercent, 91);
-  assert.equal(row.thresholdPercent, 80);
+  assert.equal(row.riskLabel, 'High risk');
   assert.equal(row.cameraName, 'Main Gate');
-  assert.equal(row.location, 'Warehouse · Loading Bay');
+  // resolveLocation joins the levels it could name; assert both, not the separator.
+  assert.match(row.location, /^Warehouse .*Loading Bay$/);
 });
 
 test('an identifier is never rendered where a name belongs', () => {
@@ -856,8 +933,9 @@ test('vehicle and plate alerts never appear in the people feed', () => {
   const rows = m.projectWatchlistMatches(
     [
       match,
-      { id: 'a2', alertTypeKey: 'lpr_hit', payload: { plateText: 'KL07AB1234' } },
-      { id: 'a3', alertTypeKey: 'perimeter_breach' },
+      { ...match, id: 'a2', typeKey: 'lpr_hit', watchlistPersonName: null },
+      { ...match, id: 'a3', typeKey: 'perimeter_breach', watchlistPersonName: null },
+      { ...match, id: 'a4', typeKey: null, watchlistPersonName: null },
     ],
     maps,
   );
@@ -866,8 +944,7 @@ test('vehicle and plate alerts never appear in the people feed', () => {
 });
 
 test('risk is worded, not shown as a severity code', () => {
-  const risk = (severity) =>
-    m.projectWatchlistMatches([{ ...match, severity }], maps)[0].riskLabel;
+  const risk = (severity) => m.projectWatchlistMatches([{ ...match, severity }], maps)[0].riskLabel;
   assert.equal(risk('critical'), 'High risk');
   assert.equal(risk('high'), 'High risk');
   assert.equal(risk('medium'), 'Medium risk');
@@ -877,36 +954,27 @@ test('risk is worded, not shown as a severity code', () => {
 });
 
 test('an unnamed person is still shown, described rather than identified', () => {
-  const [row] = m.projectWatchlistMatches([{ ...match, payload: { similarity: 0.84 } }], maps);
+  const [row] = m.projectWatchlistMatches([{ ...match, watchlistPersonName: null }], maps);
   assert.equal(row.personName, 'Unnamed person');
-  assert.equal(row.matchPercent, 84);
 });
 
-test('a missing score stays unknown rather than becoming zero', () => {
+test('no confidence score is projected, because none crosses the boundary', () => {
+  // projectedAlertSchema is .strict() and commit a6403641 deliberately left
+  // similarity and similarityThreshold out. Even if a row somehow carried them,
+  // no biometric number may reach a card that names a person.
   const [row] = m.projectWatchlistMatches(
-    [{ ...match, payload: { watchlistPersonName: 'Ravi Menon' } }],
+    [{ ...match, similarity: 0.91, similarityThreshold: 0.8 }],
     maps,
   );
-  assert.equal(row.matchPercent, null);
-  assert.equal(row.thresholdPercent, null);
-});
-
-test('a top-level similarity is NOT a face-match confidence and is never shown as one', () => {
-  // Guards the exact defect this reader exists to prevent: reading the row itself
-  // when `payload` is absent would print an unrelated number as a biometric score
-  // against a named person.
-  const [row] = m.projectWatchlistMatches(
-    [{ id: 'alert-1', alertTypeKey: 'watchlist_match', similarity: 0.99, similarityThreshold: 0.5,
-       watchlistPersonName: 'Somebody Else' }],
-    maps,
-  );
-  assert.equal(row.matchPercent, null);
-  assert.equal(row.thresholdPercent, null);
-  assert.equal(row.personName, 'Unnamed person');
+  assert.equal('matchPercent' in row, false);
+  assert.equal('thresholdPercent' in row, false);
+  const rendered = JSON.stringify(row);
+  assert.equal(rendered.includes('similarity'), false);
+  assert.equal(rendered.includes('0.91'), false);
 });
 
 test('a match with no readable identifier is not listed, because it cannot be opened', () => {
-  assert.deepEqual(m.projectWatchlistMatches([{ alertTypeKey: 'watchlist_match' }], maps), []);
+  assert.deepEqual(m.projectWatchlistMatches([{ typeKey: 'watchlist_match' }], maps), []);
 });
 ```
 
@@ -921,14 +989,11 @@ test('a match with no readable identifier is not listed, because it cannot be op
 // apps/mobile/src/redesign-v2/insights/watchlistProjection.ts
 import { projectAlerts, type AlertSeverity } from '../alerts/alertProjection';
 import type { NameMaps } from '../state/nameResolution';
-import { readNumber, readRecord, readString } from '../state/records';
 
 export type WatchlistMatch = {
   alertId: string;
   personName: string;
   riskLabel: 'High risk' | 'Medium risk' | 'Low risk' | 'Risk unknown';
-  matchPercent: number | null;
-  thresholdPercent: number | null;
   cameraName: string | null;
   location: string;
   occurredAt: string | null;
@@ -943,61 +1008,34 @@ const RISK_LABELS: Record<AlertSeverity, WatchlistMatch['riskLabel']> = {
   unknown: 'Risk unknown',
 };
 
-function toPercent(score: number | null): number | null {
-  return score === null ? null : Math.round(score * 100);
-}
-
-type MatchDetail = { personName: string | null; score: number | null; threshold: number | null };
-
-// Spec §2.4: a watchlist alert carries watchlistPersonName, similarity and
-// similarityThreshold INSIDE its payload. Reading the row itself when `payload` is
-// absent — which is what `readRecord(row, 'payload') ?? row` does, and what
-// AlertSummary.matchScore still does — would let an unrelated top-level
-// `similarity` be rendered as a biometric confidence against a named person. An
-// unscored match is reported as unscored; it is never given a number from
-// somewhere else. Collected in one pass so the rows are not re-scanned per match.
-function matchDetailsById(rows: unknown[]): Map<string, MatchDetail> {
-  const details = new Map<string, MatchDetail>();
-  for (const row of rows) {
-    const id = readString(row, 'id', 'alertId');
-    if (!id) continue;
-    const payload = readRecord(row, 'payload');
-    details.set(id, {
-      personName: readString(payload, 'watchlistPersonName'),
-      score: readNumber(payload, 'similarity'),
-      threshold: readNumber(payload, 'similarityThreshold'),
-    });
-  }
-  return details;
-}
-
+// projectedAlertSchema (contracts.ts:307-323) is .strict(). The only two watchlist
+// fields on the wire are top-level `typeKey` and `watchlistPersonName`, added by
+// commit a6403641. There is no `payload` to open, no `category`/`type`/`alertTypeKey`
+// to hedge across, and no `similarity`: the biometric confidence deliberately never
+// leaves the backend. So there is nothing to read here that projectAlerts has not
+// already read, and no number that could be mistaken for a face-match confidence.
+//
 // `maps` comes from services.names (R6). Alerts carry siteId/zoneId/cameraId, not
-// names, and projectAlerts resolves them — omitting any level it cannot name.
+// names, and projectAlerts resolves them, omitting any level it cannot name.
 export function projectWatchlistMatches(alertRows: unknown[], maps: NameMaps): WatchlistMatch[] {
-  const details = matchDetailsById(alertRows);
   return projectAlerts(alertRows, maps)
     .filter((alert) => alert.isWatchlistMatch)
-    .map((alert) => {
-      const detail = details.get(alert.id);
-      return {
-        alertId: alert.id,
-        // A match with no name is still real and still worth surfacing.
-        personName: detail?.personName ?? 'Unnamed person',
-        riskLabel: RISK_LABELS[alert.severity],
-        matchPercent: toPercent(detail?.score ?? null),
-        thresholdPercent: toPercent(detail?.threshold ?? null),
-        cameraName: alert.cameraName,
-        location: alert.location,
-        occurredAt: alert.occurredAt,
-      };
-    });
+    .map((alert) => ({
+      alertId: alert.id,
+      // A match with no name is still real and still worth surfacing.
+      personName: alert.watchlistPersonName ?? 'Unnamed person',
+      riskLabel: RISK_LABELS[alert.severity],
+      cameraName: alert.cameraName,
+      location: alert.location,
+      occurredAt: alert.occurredAt,
+    }));
 }
 ```
 
 - [ ] **Step 4: Run test and verify it passes**
 
   Run: `cd apps/mobile && node --test src/redesign-v2/insights/watchlistProjection.contract.test.mjs`
-  Expected: PASS — ten tests.
+  Expected: PASS — eight tests.
 
 - [ ] **Step 5: Commit**
 
@@ -1011,10 +1049,12 @@ git commit -m "feat(mobile): project people-watchlist matches separately from ve
 ## Task 3: Vehicle activity projection
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/insights/vehicleProjection.ts`
 - Test: `apps/mobile/src/redesign-v2/insights/vehicleProjection.contract.test.mjs`
 
 **Interfaces:**
+
 - Consumes: `mapNativeLnprMedia` from `../../services/mobileLnprPresentation`; `NameMaps`,
   `resolveCameraName`, `resolveLocation` from `../state/nameResolution` (R1).
 - Produces:
@@ -1023,45 +1063,79 @@ git commit -m "feat(mobile): project people-watchlist matches separately from ve
 export type VehicleEvidenceState = 'available' | 'restricted' | 'processing' | 'missing';
 export type VehicleDisposition = 'restricted' | 'watchlist' | 'logged';
 
+// What a LIST row can support. Nothing here needs detail === true.
 export type VehicleVisit = {
-  id: string;                    // also the id triage is recorded against
+  id: string; // also the id triage is recorded against
   plateText: string | null;
   firstSeenAt: string | null;
   lastSeenAt: string | null;
   occurredAt: string | null;
-  direction: string | null;      // 'Arriving' | 'Leaving' | null — never a raw token
-  vehicleLabel: string | null;
+  direction: string | null; // 'Arriving' | 'Leaving' | null, never a raw token
   disposition: VehicleDisposition;
-  cameraName: string | null;     // resolved; never an identifier
-  location: string;              // resolved; '' when nothing resolves
+  cameraName: string | null; // resolved; never an identifier
+  location: string; // resolved; '' when nothing resolves
+};
+
+// Only what getLnprVisitDetail adds. Never built from a list row.
+export type VehicleVisitDetail = VehicleVisit & {
+  vehicleLabel: string | null; // composed from vehicle.make/model/color/category
   evidenceState: VehicleEvidenceState;
   evidenceMessage: string;
 };
 
 export function projectVehicleVisits(rows: unknown[], maps: NameMaps): VehicleVisit[];
+export function projectVehicleVisitDetail(row: unknown, maps: NameMaps): VehicleVisitDetail | null;
 export function vehicleEvidenceCopy(state: VehicleEvidenceState): string;
 export function dispositionLabel(disposition: VehicleDisposition): string | null;
 ```
+
+### A list row is not a detail row, and the difference is load-bearing
+
+`projectLprVisit` (`services/mobile-experience/src/projection.ts:145-166`) builds a base row, and
+line `:167` is `if (!detail) return base;`. `vehicle`, `entrySnapshot`, `exitSnapshot` and
+`relationRefs` are attached **only** when `detail === true`. Both
+`mobile-experience.service.ts:359` and `:461` call `projectLprVisit(row, false, ...)`, so **every
+row from `getLnprVisits`, `searchVehicleHistoryByPlate` and `getVehicleHistory` carries no vehicle
+data and no evidence at all.**
+
+Two consequences, both of which an earlier draft got wrong:
+
+- **`vehicleLabel` and `vehicleType` do not exist on any row, at any depth.** They were invented.
+  The vehicle description lives at `vehicle.make` / `vehicle.model` / `vehicle.color` /
+  `vehicle.category` (`projection.ts:243-249`), on a **detail** row only.
+- **Calling `mapNativeLnprMedia` on a list row always returns `missing`**, because `relationRefs` is
+  not there. Rendering "No picture was captured for this visit" on every card is a false statement
+  about evidence on a security screen, including on visits that do have a picture. So a **list card
+  renders no evidence sentence at all** and `VehicleVisit` has no evidence fields to render one
+  from. The sentence appears on the detail screen, where the answer is real.
 
 **Field names come from v1's production readers, not from the type.** `CanonicalLprVisit` is
 `CanonicalRecord & { id, cameraId?, plateText?, occurredAt?, relationRefs?, entrySnapshot?,
 exitSnapshot? }` (`canonicalModels.ts:97-111`) — an open record that says almost nothing. The hedges
 below are exactly `mapLnprVisit` and `lnprDisposition` at `NativeApp.tsx:4962-4995`, which render
-this data against real tenants today, and match ground truth §1:
+this data against real tenants today, and match the base row `projectLprVisit` emits:
 
-| Value | Fields, in order |
-| --- | --- |
-| Plate | `plateText`, `plate`, `licensePlate` |
-| First seen | `firstSeenAt`, `entryAt`, `startedAt`, `createdAt` |
-| Last seen | `lastSeenAt`, `exitAt`, `endedAt`, `updatedAt` |
-| Occurred | `occurredAt`, `firstSeenAt` |
-| Disposition | `policyStatus`, `watchlistStatus`, `status`, `decision`, `severity`, plus booleans `restrictEntry` and `alertOnDetection` |
-| Direction | `direction` |
-| Vehicle | `vehicleLabel`, `vehicleType` |
-| Location | `cameraId`, `siteId`, `zoneId` — **identifiers**, resolved through `NameMaps` |
+| Value       | Fields, in order                                                              | On a list row?  |
+| ----------- | ----------------------------------------------------------------------------- | --------------- |
+| Plate       | `plateText`, `plate`, `licensePlate`                                          | yes             |
+| First seen  | `firstSeenAt`, `entryAt`, `startedAt`, `createdAt`                            | yes             |
+| Last seen   | `lastSeenAt`, `exitAt`, `endedAt`, `updatedAt`                                | yes             |
+| Occurred    | `occurredAt`, `firstSeenAt`                                                   | yes             |
+| Restriction | `policyStatus`, `status`, `decision`, plus boolean `restrictEntry`            | yes             |
+| Watchlist   | `watchlistStatus`, plus boolean `alertOnDetection`                            | yes             |
+| Direction   | `direction`                                                                   | yes             |
+| Location    | `cameraId`, `siteId`, `zoneId` — **identifiers**, resolved through `NameMaps` | yes             |
+| Vehicle     | `vehicle.make`, `vehicle.model`, `vehicle.color`, `vehicle.category`          | **detail only** |
+| Evidence    | `relationRefs`, via `mapNativeLnprMedia`                                      | **detail only** |
 
-The earlier draft read `ts`, `camera`, `siteName`, `zoneName`, `site`, `zone` and
-`isWatchlisted`. None of those is in §1 or in v1's reader.
+**`severity` is deliberately absent from the restriction chain.** An earlier draft matched
+`readString(row, 'policyStatus', 'status', 'decision', 'severity')` against `/critical/i`. Every base
+row carries `severity` (`projection.ts:154`), so a routine `severity: 'critical'` sighting was
+labelled "Entry not allowed" on a vehicle nobody had refused. Restriction is a policy decision, not a
+severity; only policy fields are read for it.
+
+The earlier draft also read `ts`, `camera`, `siteName`, `zoneName`, `site`, `zone` and
+`isWatchlisted`. None of those is emitted by `projectLprVisit` or read by v1.
 
 `id` is also the id triage is recorded against — the triage runtime's second argument is a visit id
 (see "Interfaces consumed"). No separate hit-id field is read, because none exists in any payload
@@ -1098,9 +1172,18 @@ test('the row the API actually returns projects without inventing anything', () 
   assert.equal(visit.lastSeenAt, null);
   assert.equal(visit.occurredAt, null);
   assert.equal(visit.direction, null);
-  assert.equal(visit.vehicleLabel, null);
   assert.equal(visit.disposition, 'logged');
-  assert.equal(visit.evidenceState, 'missing');
+});
+
+test('a list row claims nothing about evidence or the vehicle, because it knows nothing', () => {
+  // projection.ts:167 is `if (!detail) return base;`, and both list callers pass
+  // detail = false (mobile-experience.service.ts:359, :461). A list row therefore
+  // has no relationRefs and no vehicle. Reporting 'missing' here would state that
+  // no picture was captured on visits that do have one.
+  const [visit] = m.projectVehicleVisits([listRow], maps);
+  assert.equal('evidenceState' in visit, false);
+  assert.equal('evidenceMessage' in visit, false);
+  assert.equal('vehicleLabel' in visit, false);
 });
 
 test('a visit without an identifier is dropped, because it could not be opened', () => {
@@ -1190,6 +1273,15 @@ test('a restricted vehicle is a different state from a watchlisted one', () => {
   assert.equal(m.projectVehicleVisits([{ id: 'v' }], maps)[0].disposition, 'logged');
 });
 
+test('a severe sighting is not a refusal, because severity is not a policy decision', () => {
+  // Every base row carries severity (projection.ts:154). Matching it against
+  // /critical/i labelled ordinary critical sightings "Entry not allowed" on a
+  // vehicle nobody had refused.
+  const [visit] = m.projectVehicleVisits([{ id: 'v', severity: 'critical' }], maps);
+  assert.equal(visit.disposition, 'logged');
+  assert.equal(m.dispositionLabel(visit.disposition), null);
+});
+
 test('a disposition is worded, and an ordinary visit gets no badge at all', () => {
   assert.equal(m.dispositionLabel('watchlist'), 'On the vehicle watchlist');
   assert.match(m.dispositionLabel('restricted'), /entry/i);
@@ -1199,12 +1291,29 @@ test('a disposition is worded, and an ordinary visit gets no badge at all', () =
   }
 });
 
-test('a vehicle description reads both fields v1 reads and is omitted when neither arrives', () => {
-  for (const key of ['vehicleLabel', 'vehicleType']) {
-    const [visit] = m.projectVehicleVisits([{ id: 'v', [key]: 'White van' }], maps);
-    assert.equal(visit.vehicleLabel, 'White van', key);
-  }
-  assert.equal(m.projectVehicleVisits([{ id: 'v' }], maps)[0].vehicleLabel, null);
+test('the vehicle description is composed from the detail row and only from there', () => {
+  // projection.ts:243-249 is the whole shape: make, model, color, category.
+  const detail = m.projectVehicleVisitDetail(
+    { id: 'v', vehicle: { make: 'Toyota', model: 'Hiace', color: 'White', category: 'van' } },
+    maps,
+  );
+  assert.equal(detail.vehicleLabel, 'White Toyota Hiace van');
+
+  // Partial vehicle data still says something rather than nothing.
+  assert.equal(
+    m.projectVehicleVisitDetail({ id: 'v', vehicle: { color: 'White', category: 'van' } }, maps)
+      .vehicleLabel,
+    'White van',
+  );
+
+  // No vehicle block at all is unknown, not an empty string.
+  assert.equal(m.projectVehicleVisitDetail({ id: 'v' }, maps).vehicleLabel, null);
+  assert.equal(m.projectVehicleVisitDetail({ id: 'v', vehicle: {} }, maps).vehicleLabel, null);
+});
+
+test('a detail row without an identifier yields nothing to open', () => {
+  assert.equal(m.projectVehicleVisitDetail({ plateText: 'KA01AB1234' }, maps), null);
+  assert.equal(m.projectVehicleVisitDetail(null, maps), null);
 });
 
 test('direction is worded, and an unrecognised token is omitted rather than shown raw', () => {
@@ -1219,8 +1328,10 @@ test('direction is worded, and an unrecognised token is omitted rather than show
 });
 
 test('the evidence state is always one this screen can render, never whatever arrived', () => {
+  // Detail only: relationRefs is attached at projection.ts:166, inside the
+  // `if (!detail)` guard, so no list row can ever answer this question.
   const state = (relationRefs) =>
-    m.projectVehicleVisits([{ id: 'v', relationRefs }], maps)[0].evidenceState;
+    m.projectVehicleVisitDetail({ id: 'v', relationRefs }, maps).evidenceState;
   assert.equal(state({ evidence: { state: 'restricted' } }), 'restricted');
   assert.equal(state({ evidence: { state: 'available' } }), 'available');
   assert.equal(state({ evidence: { state: 'brand_new_state' } }), 'missing');
@@ -1260,11 +1371,14 @@ test('the id triage is recorded against is the visit id the API returned', () =>
 import type { CanonicalLprVisit } from '../../services/canonicalModels';
 import { mapNativeLnprMedia } from '../../services/mobileLnprPresentation';
 import { resolveCameraName, resolveLocation, type NameMaps } from '../state/nameResolution';
-import { readBoolean, readString } from '../state/records';
+import { readBoolean, readRecord, readString } from '../state/records';
 
 export type VehicleEvidenceState = 'available' | 'restricted' | 'processing' | 'missing';
 export type VehicleDisposition = 'restricted' | 'watchlist' | 'logged';
 
+// Exactly what projectLprVisit's BASE row can support (projection.ts:145-164).
+// No vehicle fields and no evidence fields: line :167 returns base before either is
+// attached, and both list callers pass detail = false.
 export type VehicleVisit = {
   id: string;
   plateText: string | null;
@@ -1272,10 +1386,14 @@ export type VehicleVisit = {
   lastSeenAt: string | null;
   occurredAt: string | null;
   direction: string | null;
-  vehicleLabel: string | null;
   disposition: VehicleDisposition;
   cameraName: string | null;
   location: string;
+};
+
+// Everything getLnprVisitDetail adds on top. Only ever built from a detail row.
+export type VehicleVisitDetail = VehicleVisit & {
+  vehicleLabel: string | null;
   evidenceState: VehicleEvidenceState;
   evidenceMessage: string;
 };
@@ -1314,10 +1432,17 @@ function asEvidenceState(value: unknown): VehicleEvidenceState {
 
 // v1's lnprDisposition, NativeApp.tsx:4983-4995. Restriction is checked first:
 // a vehicle that is both restricted and watchlisted is a refusal, not a sighting.
+//
+// `severity` is NOT in this chain. Every base row carries it (projection.ts:154),
+// so including it made every `severity: 'critical'` sighting read "Entry not
+// allowed" on a vehicle nobody had refused. Restriction is a policy decision.
 function readDisposition(row: unknown): VehicleDisposition {
-  const policy = readString(row, 'policyStatus', 'status', 'decision', 'severity') ?? '';
+  const policy = readString(row, 'policyStatus', 'status', 'decision') ?? '';
   const watchlist = readString(row, 'watchlistStatus') ?? '';
-  if (readBoolean(row, 'restrictEntry') === true || /restrict|deny|blocked|critical/i.test(policy)) {
+  if (
+    readBoolean(row, 'restrictEntry') === true ||
+    /restrict|deny|blocked|critical/i.test(policy)
+  ) {
     return 'restricted';
   }
   if (
@@ -1340,44 +1465,84 @@ function readDirection(row: unknown): string | null {
   return null;
 }
 
+function projectBase(row: unknown, maps: NameMaps): VehicleVisit | null {
+  const id = readString(row, 'id', 'visitId');
+  if (!id) return null;
+  return {
+    // Also the id triage is recorded against: the runtime takes a visit id.
+    id,
+    // An unread plate is unknown, not blank. NativeApp.tsx:4970.
+    plateText: readString(row, 'plateText', 'plate', 'licensePlate'),
+    firstSeenAt: readString(row, 'firstSeenAt', 'entryAt', 'startedAt', 'createdAt'),
+    lastSeenAt: readString(row, 'lastSeenAt', 'exitAt', 'endedAt', 'updatedAt'),
+    occurredAt: readString(row, 'occurredAt', 'firstSeenAt'),
+    direction: readDirection(row),
+    disposition: readDisposition(row),
+    cameraName:
+      readString(row, 'cameraName') ?? resolveCameraName(maps, readString(row, 'cameraId')),
+    location: resolveLocation(maps, row),
+  };
+}
+
 // `maps` comes from services.names (R6). Rows carry cameraId/siteId/zoneId, never
-// names (ground truth §2), and any level that will not resolve is omitted.
+// names (ground truth section 2), and any level that will not resolve is omitted.
+//
+// No evidence and no vehicle description. projectLprVisit returns the base row at
+// :167 for every list caller, so mapNativeLnprMedia would answer 'missing' on every
+// card, including cards for visits that do have a picture. Saying nothing is honest;
+// saying "No picture was captured for this visit" is not.
 export function projectVehicleVisits(rows: unknown[], maps: NameMaps): VehicleVisit[] {
   const visits: VehicleVisit[] = [];
   for (const row of rows) {
-    const id = readString(row, 'id', 'visitId');
-    if (!id) continue;
-
-    // The row is known to be a record by this point; the cast narrows it for the
-    // existing helper's signature. Its *result* is validated rather than cast.
-    const { evidence } = mapNativeLnprMedia(row as CanonicalLprVisit);
-    const evidenceState = asEvidenceState(evidence.state);
-
-    visits.push({
-      // Also the id triage is recorded against — the runtime takes a visit id.
-      id,
-      // An unread plate is unknown, not blank. NativeApp.tsx:4970.
-      plateText: readString(row, 'plateText', 'plate', 'licensePlate'),
-      firstSeenAt: readString(row, 'firstSeenAt', 'entryAt', 'startedAt', 'createdAt'),
-      lastSeenAt: readString(row, 'lastSeenAt', 'exitAt', 'endedAt', 'updatedAt'),
-      occurredAt: readString(row, 'occurredAt', 'firstSeenAt'),
-      direction: readDirection(row),
-      vehicleLabel: readString(row, 'vehicleLabel', 'vehicleType'),
-      disposition: readDisposition(row),
-      cameraName: readString(row, 'cameraName') ?? resolveCameraName(maps, readString(row, 'cameraId')),
-      location: resolveLocation(maps, row),
-      evidenceState,
-      evidenceMessage: vehicleEvidenceCopy(evidenceState),
-    });
+    const visit = projectBase(row, maps);
+    if (visit) visits.push(visit);
   }
   return visits;
+}
+
+// projection.ts:243-249 is the whole vehicle shape. Colour first, then make and
+// model, then the category, because that is the order a person describes a vehicle
+// to another person. Any part that did not arrive is left out rather than padded.
+function readVehicleLabel(row: unknown): string | null {
+  const vehicle = readRecord(row, 'vehicle');
+  if (!vehicle) return null;
+  const label = [
+    readString(vehicle, 'color'),
+    readString(vehicle, 'make'),
+    readString(vehicle, 'model'),
+    readString(vehicle, 'category'),
+  ]
+    .filter((part): part is string => Boolean(part && part.trim()))
+    .join(' ')
+    .trim();
+  return label || null;
+}
+
+// Detail rows only: getLnprVisitDetail is the only caller that gets
+// projectLprVisit(row, true, ...), so it is the only source of `vehicle` and
+// `relationRefs`. Passing a list row here would answer 'missing' every time.
+export function projectVehicleVisitDetail(row: unknown, maps: NameMaps): VehicleVisitDetail | null {
+  const base = projectBase(row, maps);
+  if (!base) return null;
+
+  // The row is known to be a record by this point; the cast narrows it for the
+  // existing helper's signature. Its *result* is validated rather than cast.
+  const { evidence } = mapNativeLnprMedia(row as CanonicalLprVisit);
+  const evidenceState = asEvidenceState(evidence.state);
+
+  return {
+    ...base,
+    vehicleLabel: readVehicleLabel(row),
+    evidenceState,
+    evidenceMessage: vehicleEvidenceCopy(evidenceState),
+  };
 }
 ```
 
 - [ ] **Step 4: Run test and verify it passes**
 
   Run: `cd apps/mobile && node --test src/redesign-v2/insights/vehicleProjection.contract.test.mjs`
-  Expected: PASS — seventeen tests.
+  Expected: PASS — twenty tests.
 
 - [ ] **Step 5: Commit**
 
@@ -1391,16 +1556,22 @@ git commit -m "feat(mobile): project vehicle visits from the fields the API retu
 ## Task 4: Triage options
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/insights/triageOptions.ts`
 - Test: `apps/mobile/src/redesign-v2/insights/triageOptions.contract.test.mjs`
 
 **Interfaces:**
+
 - Produces:
 
 ```ts
 export type TriageDecision =
-  | 'denied_entry' | 'authorized_once' | 'authorized_by_manager'
-  | 'false_read' | 'escalated' | 'resolved';
+  | 'denied_entry'
+  | 'authorized_once'
+  | 'authorized_by_manager'
+  | 'false_read'
+  | 'escalated'
+  | 'resolved';
 
 export const TRIAGE_OPTIONS: ReadonlyArray<{ decision: TriageDecision; label: string }>;
 export function triageConfirmation(decision: TriageDecision): string;
@@ -1408,7 +1579,12 @@ export function triageConfirmation(decision: TriageDecision): string;
 // Mirrors NativeLnprTriageResult['status'] (mobileLnprTriageRuntime.ts:6-9), declared
 // here rather than imported so this module stays a pure, contract-testable .ts file.
 export type TriageOutcome =
-  | 'recorded' | 'unauthorized' | 'forbidden' | 'retryable-error' | 'rejected' | 'local-error';
+  | 'recorded'
+  | 'unauthorized'
+  | 'forbidden'
+  | 'retryable-error'
+  | 'rejected'
+  | 'local-error';
 
 export function triageOutcomeMessage(
   outcome: TriageOutcome,
@@ -1433,13 +1609,14 @@ import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
 const m = loadServiceModule('../redesign-v2/insights/triageOptions.ts');
 
 test('every API decision is offered exactly once', () => {
-  assert.deepEqual(
-    m.TRIAGE_OPTIONS.map((option) => option.decision).sort(),
-    [
-      'authorized_by_manager', 'authorized_once', 'denied_entry',
-      'escalated', 'false_read', 'resolved',
-    ],
-  );
+  assert.deepEqual(m.TRIAGE_OPTIONS.map((option) => option.decision).sort(), [
+    'authorized_by_manager',
+    'authorized_once',
+    'denied_entry',
+    'escalated',
+    'false_read',
+    'resolved',
+  ]);
 });
 
 test('no decision key is ever shown to the user', () => {
@@ -1456,7 +1633,12 @@ test('each decision has its own confirmation, so feedback is specific', () => {
 });
 
 const OUTCOMES = [
-  'recorded', 'unauthorized', 'forbidden', 'retryable-error', 'rejected', 'local-error',
+  'recorded',
+  'unauthorized',
+  'forbidden',
+  'retryable-error',
+  'rejected',
+  'local-error',
 ];
 
 test('every outcome the runtime can return produces user-visible copy', () => {
@@ -1503,8 +1685,12 @@ test('an expired session is not reported as a permission refusal', () => {
 ```ts
 // apps/mobile/src/redesign-v2/insights/triageOptions.ts
 export type TriageDecision =
-  | 'denied_entry' | 'authorized_once' | 'authorized_by_manager'
-  | 'false_read' | 'escalated' | 'resolved';
+  | 'denied_entry'
+  | 'authorized_once'
+  | 'authorized_by_manager'
+  | 'false_read'
+  | 'escalated'
+  | 'resolved';
 
 export const TRIAGE_OPTIONS: ReadonlyArray<{ decision: TriageDecision; label: string }> = [
   { decision: 'authorized_once', label: 'Allowed this time' },
@@ -1532,7 +1718,12 @@ export function triageConfirmation(decision: TriageDecision): string {
 // (mobileLnprTriageRuntime.ts:6-9). It never throws, so every one of these is a
 // branch the operator can reach, and every one of them needs words on screen.
 export type TriageOutcome =
-  | 'recorded' | 'unauthorized' | 'forbidden' | 'retryable-error' | 'rejected' | 'local-error';
+  | 'recorded'
+  | 'unauthorized'
+  | 'forbidden'
+  | 'retryable-error'
+  | 'rejected'
+  | 'local-error';
 
 const OUTCOME_COPY: Record<Exclude<TriageOutcome, 'recorded'>, string> = {
   // 401. An authentication problem, not a permission one: the user can fix this.
@@ -1574,6 +1765,7 @@ git commit -m "feat(mobile): offer vehicle triage decisions in plain language"
 ## Task 5: Insights cards
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/insights/components/TrendCard.tsx`
 - Create: `apps/mobile/src/redesign-v2/insights/components/WatchlistMatchCard.tsx`
 - Create: `apps/mobile/src/redesign-v2/insights/components/VehicleVisitCard.tsx`
@@ -1581,6 +1773,7 @@ git commit -m "feat(mobile): offer vehicle triage decisions in plain language"
 - Test: `apps/mobile/tests/render/v2/insights-cards.render.test.tsx`
 
 **Interfaces:**
+
 - Produces:
   - `TrendCard({ section })` — metrics row plus a simple bar row from `points`, no table.
   - `WatchlistMatchCard({ match, onPress })`
@@ -1595,18 +1788,27 @@ import { fireEvent, render } from '@testing-library/react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import {
-  TrendCard, VehicleVisitCard, WatchlistMatchCard,
+  TrendCard,
+  VehicleVisitCard,
+  WatchlistMatchCard,
 } from '../../../src/redesign-v2/insights/components';
 
 const wrap = (node: React.ReactElement) =>
   render(<ThemeProvider scheme="dark">{node}</ThemeProvider>);
 
+// No matchPercent and no thresholdPercent: no confidence score crosses the
+// boundary, so no card can render one.
 const match = {
-  alertId: 'alert-1', personName: 'Ravi Menon', riskLabel: 'High risk' as const,
-  matchPercent: 91, thresholdPercent: 80, cameraName: 'Main Gate',
-  location: 'Warehouse · Loading Bay', occurredAt: null,
+  alertId: 'alert-1',
+  personName: 'Ravi Menon',
+  riskLabel: 'High risk' as const,
+  cameraName: 'Main Gate',
+  location: 'Loading Bay',
+  occurredAt: null,
 };
 
+// A LIST row. No vehicleLabel and no evidence fields exist on one, so
+// VehicleVisitCard has nothing to render for either.
 const visit = {
   id: 'visit-1',
   plateText: 'KA01AB1234',
@@ -1614,12 +1816,9 @@ const visit = {
   lastSeenAt: '2026-07-26T11:04:00.000Z',
   occurredAt: '2026-07-26T11:00:00.000Z',
   direction: 'Arriving' as const,
-  vehicleLabel: 'White van',
   disposition: 'logged' as const,
   cameraName: 'Main Gate',
-  location: 'Warehouse · Loading Bay',
-  evidenceState: 'available' as const,
-  evidenceMessage: 'Picture available',
+  location: 'Loading Bay',
 };
 
 describe('v2 insights cards', () => {
@@ -1627,7 +1826,10 @@ describe('v2 insights cards', () => {
     const view = wrap(
       <TrendCard
         section={{
-          name: 'cameras', title: 'Camera availability', visible: true, partial: false,
+          name: 'cameras',
+          title: 'Camera availability',
+          visible: true,
+          partial: false,
           metrics: [{ key: 'cameras_online', label: 'Cameras online', value: '18' }],
           points: [{ key: 'mon', total: 3 }],
         }}
@@ -1642,35 +1844,44 @@ describe('v2 insights cards', () => {
     const view = wrap(
       <TrendCard
         section={{
-          name: 'alerts', title: 'Alerts over time', visible: true, partial: true,
-          metrics: [], points: [],
+          name: 'alerts',
+          title: 'Alerts over time',
+          visible: true,
+          partial: true,
+          metrics: [],
+          points: [],
         }}
       />,
     );
     expect(view.getByText('Some information is missing')).toBeTruthy();
   });
 
-  it('shows who was matched, how closely, and against what threshold', () => {
+  it('shows who was matched, how risky it is, and where', () => {
     const view = wrap(<WatchlistMatchCard match={match} onPress={jest.fn()} />);
     expect(view.getByText('Ravi Menon')).toBeTruthy();
     expect(view.getByText('High risk')).toBeTruthy();
-    expect(view.getByText('91% match · needs 80%')).toBeTruthy();
+    expect(view.getByText(/Main Gate/)).toBeTruthy();
   });
 
-  it('omits the score line when the score is unknown', () => {
-    const view = wrap(
-      <WatchlistMatchCard
-        match={{ ...match, matchPercent: null, thresholdPercent: null }}
-        onPress={jest.fn()}
-      />,
-    );
-    expect(view.queryByText(/% match/)).toBeNull();
+  it('never renders a match percentage, because none exists', () => {
+    // similarity and similarityThreshold are not on the wire (commit a6403641).
+    const view = wrap(<WatchlistMatchCard match={match} onPress={jest.fn()} />);
+    expect(view.queryByText(/%/)).toBeNull();
+    expect(view.queryByText(/match/i)).toBeNull();
   });
 
-  it('shows a plate in a monospace treatment and its evidence state', () => {
+  it('shows a plate in a monospace treatment', () => {
     const view = wrap(<VehicleVisitCard visit={visit} onPress={jest.fn()} />);
     expect(view.getByText('KA01AB1234')).toBeTruthy();
-    expect(view.getByText('Picture available')).toBeTruthy();
+  });
+
+  it('makes no claim about evidence on a list card', () => {
+    // A list row has no relationRefs, so any evidence sentence here would be
+    // invented. Cards that said "No picture was captured for this visit" said it
+    // on every visit, including the ones with a picture.
+    const view = wrap(<VehicleVisitCard visit={visit} onPress={jest.fn()} />);
+    expect(view.queryByText(/picture/i)).toBeNull();
+    expect(view.queryByText(/no picture was captured/i)).toBeNull();
   });
 
   it('says a plate was not read rather than showing a blank', () => {
@@ -1680,19 +1891,16 @@ describe('v2 insights cards', () => {
     expect(view.getByText('Plate not read')).toBeTruthy();
   });
 
-  it('says what the vehicle was and which way it went', () => {
+  it('says which way the vehicle went', () => {
     const view = wrap(<VehicleVisitCard visit={visit} onPress={jest.fn()} />);
-    expect(view.getByText('White van · Arriving')).toBeTruthy();
+    expect(view.getByText('Arriving')).toBeTruthy();
   });
 
-  it('omits the vehicle line entirely when neither fact arrived', () => {
+  it('omits the direction line when the direction did not arrive', () => {
     const view = wrap(
-      <VehicleVisitCard
-        visit={{ ...visit, vehicleLabel: null, direction: null }}
-        onPress={jest.fn()}
-      />,
+      <VehicleVisitCard visit={{ ...visit, direction: null }} onPress={jest.fn()} />,
     );
-    expect(view.queryByText(/White van|Arriving/)).toBeNull();
+    expect(view.queryByText(/Arriving|Leaving/)).toBeNull();
   });
 
   it('flags a plate-watchlist hit as a vehicle matter', () => {
@@ -1746,14 +1954,16 @@ export function TrendCard({ section }: { section: PresentableSection }) {
   const peak = section.points.reduce((max, point) => Math.max(max, point.total), 0);
 
   return (
-    <View style={{
-      gap: theme.spacing.xs,
-      padding: theme.spacing.md,
-      borderRadius: theme.radius.lg,
-      borderWidth: 1,
-      borderColor: theme.color.border,
-      backgroundColor: theme.color.surface,
-    }}>
+    <View
+      style={{
+        gap: theme.spacing.xs,
+        padding: theme.spacing.md,
+        borderRadius: theme.radius.lg,
+        borderWidth: 1,
+        borderColor: theme.color.border,
+        backgroundColor: theme.color.surface,
+      }}
+    >
       <SectionHeader title={section.title} />
 
       {section.partial ? (
@@ -1765,12 +1975,14 @@ export function TrendCard({ section }: { section: PresentableSection }) {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.md }}>
         {section.metrics.map((metric) => (
           <View key={metric.key}>
-            <Text style={{
-              color: theme.color.text,
-              fontSize: theme.fontSize.title,
-              fontWeight: theme.fontWeight.heavy,
-              fontVariant: ['tabular-nums'],
-            }}>
+            <Text
+              style={{
+                color: theme.color.text,
+                fontSize: theme.fontSize.title,
+                fontWeight: theme.fontWeight.heavy,
+                fontVariant: ['tabular-nums'],
+              }}
+            >
               {metric.value}
             </Text>
             <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}>
@@ -1782,12 +1994,14 @@ export function TrendCard({ section }: { section: PresentableSection }) {
 
       {/* A simple proportional bar row rather than a dense table. */}
       {section.points.length > 0 ? (
-        <View style={{
-          flexDirection: 'row',
-          alignItems: 'flex-end',
-          gap: 2,
-          height: 48,
-        }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'flex-end',
+            gap: 2,
+            height: 48,
+          }}
+        >
           {section.points.map((point) => (
             <View
               accessible
@@ -1820,7 +2034,8 @@ import { useTheme } from '../../design-system/theme';
 import type { WatchlistMatch } from '../watchlistProjection';
 
 export function WatchlistMatchCard({
-  match, onPress,
+  match,
+  onPress,
 }: {
   match: WatchlistMatch;
   onPress: (match: WatchlistMatch) => void;
@@ -1844,11 +2059,13 @@ export function WatchlistMatchCard({
         transform: [{ scale: pressed ? 0.98 : 1 }],
       })}
     >
-      <Text style={{
-        color: theme.color.text,
-        fontSize: theme.fontSize.section,
-        fontWeight: theme.fontWeight.bold,
-      }}>
+      <Text
+        style={{
+          color: theme.color.text,
+          fontSize: theme.fontSize.section,
+          fontWeight: theme.fontWeight.bold,
+        }}
+      >
         {match.personName}
       </Text>
 
@@ -1858,12 +2075,9 @@ export function WatchlistMatchCard({
         tone={match.riskLabel === 'High risk' ? 'danger' : 'intel'}
       />
 
-      {/* Only shown when a real score exists; a threshold without a score says nothing. */}
-      {match.matchPercent !== null && match.thresholdPercent !== null ? (
-        <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}>
-          {`${match.matchPercent}% match · needs ${match.thresholdPercent}%`}
-        </Text>
-      ) : null}
+      {/* No confidence score. `similarity` and `similarityThreshold` are not on the
+          alert row (commit a6403641 left them out on privacy grounds), so there is
+          nothing to render and nothing to invent. Person, risk, place, time. */}
 
       {where ? (
         <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}>{where}</Text>
@@ -1885,7 +2099,8 @@ import { useTheme } from '../../design-system/theme';
 import { dispositionLabel, type VehicleVisit } from '../vehicleProjection';
 
 export function VehicleVisitCard({
-  visit, onPress,
+  visit,
+  onPress,
 }: {
   visit: VehicleVisit;
   onPress: (visit: VehicleVisit) => void;
@@ -1894,7 +2109,6 @@ export function VehicleVisitCard({
   // Every part is already a resolved human name or null, so filtering nulls here
   // can never leave an identifier on screen.
   const where = [visit.cameraName, visit.location].filter(Boolean).join(' · ');
-  const what = [visit.vehicleLabel, visit.direction].filter(Boolean).join(' · ');
   const badge = dispositionLabel(visit.disposition);
 
   return (
@@ -1913,14 +2127,16 @@ export function VehicleVisitCard({
         transform: [{ scale: pressed ? 0.98 : 1 }],
       })}
     >
-      <Text style={{
-        color: theme.color.text,
-        fontSize: theme.fontSize.section,
-        fontWeight: theme.fontWeight.bold,
-        // Plates read as identifiers, so they get the monospace treatment.
-        fontVariant: ['tabular-nums'],
-        letterSpacing: 1,
-      }}>
+      <Text
+        style={{
+          color: theme.color.text,
+          fontSize: theme.fontSize.section,
+          fontWeight: theme.fontWeight.bold,
+          // Plates read as identifiers, so they get the monospace treatment.
+          fontVariant: ['tabular-nums'],
+          letterSpacing: 1,
+        }}
+      >
         {visit.plateText ?? 'Plate not read'}
       </Text>
 
@@ -1934,17 +2150,21 @@ export function VehicleVisitCard({
         />
       ) : null}
 
-      {what ? (
-        <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}>{what}</Text>
+      {visit.direction ? (
+        <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}>
+          {visit.direction}
+        </Text>
       ) : null}
 
       {where ? (
         <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}>{where}</Text>
       ) : null}
 
-      <Text style={{ color: theme.color.text3, fontSize: theme.fontSize.caption }}>
-        {visit.evidenceMessage}
-      </Text>
+      {/* No evidence sentence and no vehicle description. A list row is
+          projectLprVisit's BASE row (projection.ts:167): it carries neither
+          `relationRefs` nor `vehicle`, so any sentence here would be a claim about
+          data this card has never seen. Both belong on the detail screen, which
+          fetches getLnprVisitDetail and can answer honestly. */}
 
       <FreshnessLabel observedAt={visit.occurredAt} />
     </Pressable>
@@ -1962,7 +2182,7 @@ export { VehicleVisitCard } from './VehicleVisitCard';
 - [ ] **Step 5: Run test and verify it passes**
 
   Run: `cd apps/mobile && pnpm run test:render -- tests/render/v2/insights-cards.render.test.tsx`
-  Expected: PASS — twelve tests.
+  Expected: PASS — thirteen tests.
 
 - [ ] **Step 6: Commit**
 
@@ -1976,17 +2196,19 @@ git commit -m "feat(mobile): add v2 insights trend, watchlist and vehicle cards"
 ## Task 6: Insights home screen
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/insights/InsightsHomeScreen.tsx`
 - Test: `apps/mobile/tests/render/v2/insights-home.render.test.tsx`
 
 **Interfaces:**
+
 - Produces:
 
 ```ts
 export function InsightsHomeScreen(props: {
   state: ResourceState<PresentableSection[]>;
   window: MobileAnalyticsWindow;
-  siteId: string | undefined;      // drives the "choose a site" state
+  siteId: string | undefined; // drives the "choose a site" state
   onChangeWindow: (next: MobileAnalyticsWindow) => void;
   onOpenWatchlist: () => void;
   onOpenVehicles: () => void;
@@ -2021,12 +2243,20 @@ import { InsightsHomeScreen } from '../../../src/redesign-v2/insights/InsightsHo
 // alerts and cameras available, occupancy partial, lpr absent.
 const sections = [
   {
-    name: 'overview' as const, title: 'Current overview', visible: true, partial: false,
-    metrics: [{ key: 'totalVisitors', label: 'Visitors counted', value: '14' }], points: [],
+    name: 'overview' as const,
+    title: 'Current overview',
+    visible: true,
+    partial: false,
+    metrics: [{ key: 'totalVisitors', label: 'Visitors counted', value: '14' }],
+    points: [],
   },
   {
-    name: 'cameras' as const, title: 'Camera availability', visible: true, partial: false,
-    metrics: [{ key: 'cameras_online', label: 'Cameras online', value: '1' }], points: [],
+    name: 'cameras' as const,
+    title: 'Camera availability',
+    visible: true,
+    partial: false,
+    metrics: [{ key: 'cameras_online', label: 'Cameras online', value: '1' }],
+    points: [],
   },
 ];
 
@@ -2162,7 +2392,10 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import type { MobileAnalyticsWindow } from '../../services/veyvizPorts';
 import {
-  AppShell, EmptyState, ResourceBoundary, SecondaryButton,
+  AppShell,
+  EmptyState,
+  ResourceBoundary,
+  SecondaryButton,
 } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
 import { useCapability } from '../state/CapabilityContext';
@@ -2177,7 +2410,13 @@ const WINDOWS: Array<{ value: MobileAnalyticsWindow; label: string }> = [
 ];
 
 export function InsightsHomeScreen({
-  state, window, siteId, onChangeWindow, onOpenWatchlist, onOpenVehicles, onRetry,
+  state,
+  window,
+  siteId,
+  onChangeWindow,
+  onOpenWatchlist,
+  onOpenVehicles,
+  onRetry,
 }: {
   state: ResourceState<PresentableSection[]>;
   window: MobileAnalyticsWindow;
@@ -2218,10 +2457,12 @@ export function InsightsHomeScreen({
                   backgroundColor: active ? theme.color.primarySoft : 'transparent',
                 }}
               >
-                <Text style={{
-                  color: active ? theme.color.primary : theme.color.text2,
-                  fontSize: theme.fontSize.label,
-                }}>
+                <Text
+                  style={{
+                    color: active ? theme.color.primary : theme.color.text2,
+                    fontSize: theme.fontSize.label,
+                  }}
+                >
                   {option.label}
                 </Text>
               </Pressable>
@@ -2254,9 +2495,7 @@ export function InsightsHomeScreen({
         {watchlistEnabled ? (
           <SecondaryButton label="Watchlist activity" onPress={onOpenWatchlist} />
         ) : null}
-        {lnprEnabled ? (
-          <SecondaryButton label="Vehicle activity" onPress={onOpenVehicles} />
-        ) : null}
+        {lnprEnabled ? <SecondaryButton label="Vehicle activity" onPress={onOpenVehicles} /> : null}
       </ScrollView>
     </AppShell>
   );
@@ -2280,11 +2519,13 @@ git commit -m "feat(mobile): add v2 insights home driven by section availability
 ## Task 7: Watchlist activity and vehicle activity screens
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/insights/WatchlistActivityScreen.tsx`
 - Create: `apps/mobile/src/redesign-v2/insights/VehicleActivityScreen.tsx`
 - Test: `apps/mobile/tests/render/v2/insights-activity.render.test.tsx`
 
 **Interfaces:**
+
 - Produces:
 
 ```ts
@@ -2329,17 +2570,25 @@ import { WatchlistActivityScreen } from '../../../src/redesign-v2/insights/Watch
 import { VehicleActivityScreen } from '../../../src/redesign-v2/insights/VehicleActivityScreen';
 
 const match = {
-  alertId: 'alert-1', personName: 'Ravi Menon', riskLabel: 'High risk' as const,
-  matchPercent: 91, thresholdPercent: 80, cameraName: 'Main Gate',
-  location: 'Warehouse · Loading Bay', occurredAt: null,
+  alertId: 'alert-1',
+  personName: 'Ravi Menon',
+  riskLabel: 'High risk' as const,
+  cameraName: 'Main Gate',
+  location: 'Loading Bay',
+  occurredAt: null,
 };
 
+// A list row: no vehicleLabel, no evidence fields.
 const visit = {
-  id: 'visit-1', plateText: 'KA01AB1234',
-  firstSeenAt: null, lastSeenAt: null, occurredAt: null,
-  direction: null, vehicleLabel: null, disposition: 'watchlist' as const,
-  cameraName: 'Main Gate', location: 'Warehouse · Loading Bay',
-  evidenceState: 'available' as const, evidenceMessage: 'Picture available',
+  id: 'visit-1',
+  plateText: 'KA01AB1234',
+  firstSeenAt: null,
+  lastSeenAt: null,
+  occurredAt: null,
+  direction: null,
+  disposition: 'watchlist' as const,
+  cameraName: 'Main Gate',
+  location: 'Loading Bay',
 };
 
 // AppShell reads sites and onOpenAccount from useServices() (R6).
@@ -2475,7 +2724,10 @@ import type { WatchlistMatch } from './watchlistProjection';
 
 // People only. Vehicle and plate activity lives on its own screen.
 export function WatchlistActivityScreen({
-  state, onOpenMatch, onBack, onRetry,
+  state,
+  onOpenMatch,
+  onBack,
+  onRetry,
 }: {
   state: ResourceState<WatchlistMatch[]>;
   onOpenMatch: (match: WatchlistMatch) => void;
@@ -2515,9 +2767,7 @@ export function WatchlistActivityScreen({
 import React from 'react';
 import { ScrollView, View } from 'react-native';
 
-import {
-  AppShell, ResourceBoundary, SectionHeader, TextField,
-} from '../design-system/components';
+import { AppShell, ResourceBoundary, SectionHeader, TextField } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
 import type { ResourceState } from '../state/resourceState';
 import { VehicleVisitCard } from './components';
@@ -2531,7 +2781,12 @@ import type { VehicleVisit } from './vehicleProjection';
 const PLATE_SEARCH_MAX = 32;
 
 export function VehicleActivityScreen({
-  state, search, onChangeSearch, onOpenVisit, onBack, onRetry,
+  state,
+  search,
+  onChangeSearch,
+  onOpenVisit,
+  onBack,
+  onRetry,
 }: {
   state: ResourceState<VehicleVisit[]>;
   search: string;
@@ -2587,17 +2842,23 @@ git commit -m "feat(mobile): separate people watchlist from vehicle activity scr
 ## Task 8: Vehicle visit detail with triage
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/insights/VehicleVisitDetailScreen.tsx`
 - Test: `apps/mobile/tests/render/v2/vehicle-visit-detail.render.test.tsx`
 
 **Interfaces:**
+
 - Produces:
 
 ```ts
 export function VehicleVisitDetailScreen(props: {
-  visit: VehicleVisit;
+  visit: VehicleVisit; // the list row that was tapped
+  // Detail-only facts, resolved by the caller from getLnprVisitDetail. Null means
+  // "not answered yet or could not be answered", and nothing is rendered for it.
+  vehicleLabel: string | null;
+  evidenceMessage: string | null;
   history: ResourceState<VehicleVisit[]>;
-  canTriage: boolean;                                       // services.access.canTriage
+  canTriage: boolean; // services.access.canTriage
   triageBusy: boolean;
   triageResult: { message: string; recorded: boolean } | null;
   onTriage: (decision: TriageDecision) => void;
@@ -2605,6 +2866,19 @@ export function VehicleVisitDetailScreen(props: {
   onRetry: () => void;
 }): JSX.Element;
 ```
+
+### Why this screen fetches, and the list does not
+
+The tapped `VehicleVisit` is a list row: `projectLprVisit` returns its base at
+`projection.ts:167` before `vehicle` or `relationRefs` are attached, and both list callers pass
+`detail = false` (`mobile-experience.service.ts:359`, `:461`). So the vehicle description and the
+evidence state simply are not in the data this screen was handed.
+
+`getLnprVisitDetail` is the **only** source of either. Task 9's binding calls it, runs the result
+through `projectVehicleVisitDetail`, and passes `vehicleLabel` and `evidenceMessage` down. Until it
+answers, both are `null` and this screen says nothing about them — it does not say "No picture was
+captured for this visit", which is what a list row would have made it say on every single visit,
+including the ones that do have a picture.
 
 ### Why triage did not work at all, and what replaces it
 
@@ -2618,8 +2892,8 @@ onTriaged(result.ok ? triageConfirmation(decision) : null);
 Two defects, and together they meant **the operator tapped a decision and nothing happened, ever**:
 
 1. **`idempotencyKey` was omitted.** `requireIdempotencyKey` **throws** for anything shorter than 16
-   characters, `undefined` included (`veyvizPorts.ts:734`, `:1149-1155`). It throws *synchronously,
-   inside the port*, before any network call — so the `await` rejects, `onTriaged` never runs, and
+   characters, `undefined` included (`veyvizPorts.ts:734`, `:1149-1155`). It throws _synchronously,
+   inside the port_, before any network call — so the `await` rejects, `onTriaged` never runs, and
    there is no `result.ok === false` to observe.
 2. **The failure branch rendered `null`.** Even if the call had returned an error, the screen would
    have shown nothing. A silent no-op on an audited security decision is worse than an error: the
@@ -2628,7 +2902,7 @@ Two defects, and together they meant **the operator tapped a decision and nothin
 The fix is to stop calling the port directly and use the runtime the repo already ships:
 
 ```ts
-services.triageRuntime.triage(session, visit.id, { decision })
+services.triageRuntime.triage(session, visit.id, { decision });
 ```
 
 `NativeMobileLnprTriageRuntime.triage` (`mobileLnprTriageRuntime.ts:41-61`) generates a durable
@@ -2660,18 +2934,24 @@ import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
 import { VehicleVisitDetailScreen } from '../../../src/redesign-v2/insights/VehicleVisitDetailScreen';
 
+// The list row that was tapped: base fields only.
 const visit = {
-  id: 'visit-1', plateText: 'KA01AB1234',
-  firstSeenAt: '2026-07-26T11:00:00.000Z', lastSeenAt: '2026-07-26T11:04:00.000Z',
+  id: 'visit-1',
+  plateText: 'KA01AB1234',
+  firstSeenAt: '2026-07-26T11:00:00.000Z',
+  lastSeenAt: '2026-07-26T11:04:00.000Z',
   occurredAt: '2026-07-26T11:00:00.000Z',
-  direction: 'Arriving' as const, vehicleLabel: 'White van',
+  direction: 'Arriving' as const,
   disposition: 'watchlist' as const,
-  cameraName: 'Main Gate', location: 'Warehouse',
-  evidenceState: 'available' as const, evidenceMessage: 'Picture available',
+  cameraName: 'Main Gate',
+  location: 'Warehouse',
 };
 
 const props = {
   visit,
+  // What getLnprVisitDetail added, resolved by the caller (Task 9).
+  vehicleLabel: 'White Toyota Hiace van',
+  evidenceMessage: 'Picture available',
   history: { status: 'empty' as const, data: [], error: null, truncated: null },
   canTriage: true,
   triageBusy: false,
@@ -2702,9 +2982,23 @@ describe('VehicleVisitDetailScreen', () => {
     expect(view.getByText('Main Gate · Warehouse')).toBeTruthy();
   });
 
-  it('shows what the vehicle was and which way it went', () => {
+  it('shows what the vehicle was, which way it went, and what evidence exists', () => {
     const view = wrap(<VehicleVisitDetailScreen {...props} />);
-    expect(view.getByText('White van · Arriving')).toBeTruthy();
+    expect(view.getByText(/White Toyota Hiace van/)).toBeTruthy();
+    expect(view.getByText(/Arriving/)).toBeTruthy();
+    expect(view.getByText('Picture available')).toBeTruthy();
+  });
+
+  it('claims nothing about the vehicle or the picture before the detail fetch answers', () => {
+    // Both are null until getLnprVisitDetail returns. Rendering "No picture was
+    // captured for this visit" here would be a false statement about evidence.
+    const view = wrap(
+      <VehicleVisitDetailScreen {...props} vehicleLabel={null} evidenceMessage={null} />,
+    );
+    expect(view.queryByText(/picture/i)).toBeNull();
+    expect(view.queryByText(/Toyota/)).toBeNull();
+    // The base row facts are still shown: they never depended on the fetch.
+    expect(view.getByText('KA01AB1234')).toBeTruthy();
   });
 
   it('offers triage decisions in plain language', () => {
@@ -2755,9 +3049,7 @@ describe('VehicleVisitDetailScreen', () => {
 
   it('does not take a second decision while the first is still being recorded', () => {
     const onTriage = jest.fn();
-    const view = wrap(
-      <VehicleVisitDetailScreen {...props} onTriage={onTriage} triageBusy />,
-    );
+    const view = wrap(<VehicleVisitDetailScreen {...props} onTriage={onTriage} triageBusy />);
     fireEvent.press(view.getByRole('button', { name: 'Refused entry' }));
     expect(onTriage).not.toHaveBeenCalled();
   });
@@ -2789,7 +3081,12 @@ import React from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import {
-  AppShell, FreshnessLabel, ResourceBoundary, SecondaryButton, SectionHeader, StatusPill,
+  AppShell,
+  FreshnessLabel,
+  ResourceBoundary,
+  SecondaryButton,
+  SectionHeader,
+  StatusPill,
 } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
 import type { ResourceState } from '../state/resourceState';
@@ -2798,9 +3095,23 @@ import { TRIAGE_OPTIONS, type TriageDecision } from './triageOptions';
 import { dispositionLabel, type VehicleVisit } from './vehicleProjection';
 
 export function VehicleVisitDetailScreen({
-  visit, history, canTriage, triageBusy, triageResult, onTriage, onBack, onRetry,
+  visit,
+  vehicleLabel,
+  evidenceMessage,
+  history,
+  canTriage,
+  triageBusy,
+  triageResult,
+  onTriage,
+  onBack,
+  onRetry,
 }: {
   visit: VehicleVisit;
+  // Null until getLnprVisitDetail answers, and null if it could not. Nothing is
+  // rendered for a null: a list row cannot answer either question, and guessing
+  // "No picture was captured for this visit" is a false claim about evidence.
+  vehicleLabel: string | null;
+  evidenceMessage: string | null;
   history: ResourceState<VehicleVisit[]>;
   canTriage: boolean;
   triageBusy: boolean;
@@ -2812,26 +3123,38 @@ export function VehicleVisitDetailScreen({
   const theme = useTheme();
 
   const where = [visit.cameraName, visit.location].filter(Boolean).join(' · ');
-  const what = [visit.vehicleLabel, visit.direction].filter(Boolean).join(' · ');
+  // Two independent facts from two different fetches: the direction is on the list
+  // row, the vehicle description only arrives with getLnprVisitDetail. Rendering
+  // them as separate lines means neither waits for the other, and there is no
+  // separator to strand when one of them is null.
   const badge = dispositionLabel(visit.disposition);
 
   return (
     <AppShell title="Vehicle visit" onBack={onBack}>
       <ScrollView contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
-        <Text style={{
-          color: theme.color.text,
-          fontSize: theme.fontSize.display,
-          fontWeight: theme.fontWeight.heavy,
-          letterSpacing: 2,
-        }}>
+        <Text
+          style={{
+            color: theme.color.text,
+            fontSize: theme.fontSize.display,
+            fontWeight: theme.fontWeight.heavy,
+            letterSpacing: 2,
+          }}
+        >
           {visit.plateText ?? 'Plate not read'}
         </Text>
 
         {where ? (
           <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.body }}>{where}</Text>
         ) : null}
-        {what ? (
-          <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.body }}>{what}</Text>
+        {vehicleLabel ? (
+          <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.body }}>
+            {vehicleLabel}
+          </Text>
+        ) : null}
+        {visit.direction ? (
+          <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.body }}>
+            {visit.direction}
+          </Text>
         ) : null}
         <FreshnessLabel observedAt={visit.occurredAt} />
 
@@ -2843,9 +3166,13 @@ export function VehicleVisitDetailScreen({
           />
         ) : null}
 
-        <Text style={{ color: theme.color.text3, fontSize: theme.fontSize.label }}>
-          {visit.evidenceMessage}
-        </Text>
+        {/* Only once getLnprVisitDetail has answered. Silence is honest here;
+            "No picture was captured for this visit" on unfetched data is not. */}
+        {evidenceMessage ? (
+          <Text style={{ color: theme.color.text3, fontSize: theme.fontSize.label }}>
+            {evidenceMessage}
+          </Text>
+        ) : null}
 
         {/* Removed entirely when the user cannot triage: nothing was promised, so
             nothing needs explaining. */}
@@ -2866,10 +3193,12 @@ export function VehicleVisitDetailScreen({
         {/* Success and failure both get words, and failure is never styled as
             success. A tap that produced nothing at all was the original defect. */}
         {triageResult ? (
-          <Text style={{
-            color: triageResult.recorded ? theme.color.healthy : theme.color.warning,
-            fontSize: theme.fontSize.label,
-          }}>
+          <Text
+            style={{
+              color: triageResult.recorded ? theme.color.healthy : theme.color.warning,
+              fontSize: theme.fontSize.label,
+            }}
+          >
             {triageResult.message}
           </Text>
         ) : null}
@@ -2898,7 +3227,7 @@ export function VehicleVisitDetailScreen({
 - [ ] **Step 4: Run test and verify it passes**
 
   Run: `cd apps/mobile && pnpm run test:render -- tests/render/v2/vehicle-visit-detail.render.test.tsx`
-  Expected: PASS — ten tests.
+  Expected: PASS — eleven tests.
 
 - [ ] **Step 5: Commit**
 
@@ -2912,42 +3241,58 @@ git commit -m "feat(mobile): add v2 vehicle visit detail with plain-language tri
 ## Task 9: Insights navigator and wiring
 
 **Files:**
+
 - Create: `apps/mobile/src/redesign-v2/insights/useAnalytics.ts`
 - Create: `apps/mobile/src/redesign-v2/insights/useVehicleVisits.ts`
 - Create: `apps/mobile/src/redesign-v2/insights/InsightsNavigator.tsx`
-- Create: `apps/mobile/src/redesign-v2/navigation/tabs/insightsTab.ts` — the one-line registration
-  this plan owns. **`AppTabs.tsx` and `RedesignV2App.tsx` are not modified** (R6 Step 2).
+- Modify: `apps/mobile/src/redesign-v2/navigation/tabs/InsightsTab.tsx` — R6 Step 2 already created
+  this file as a placeholder. Replace its body with the one re-export line. **`AppTabs.tsx` and
+  `RedesignV2App.tsx` are not created, not modified, and not opened.**
 - Test: `apps/mobile/tests/render/v2/insights-navigator.render.test.tsx`
 
 **Interfaces:**
+
 - Produces:
 
 ```ts
 // useAnalytics.ts
 export function useAnalytics(input: {
-  api: VeyvizApiPorts; session: AuthSession;
-  siteId: string | undefined; window: MobileAnalyticsWindow;
+  api: VeyvizApiPorts;
+  session: AuthSession;
+  siteId: string | undefined;
+  window: MobileAnalyticsWindow;
 }): ResourceState<PresentableSection[]> & { reload: () => void };
 
 export function useWatchlistMatches(input: {
-  api: VeyvizApiPorts; session: AuthSession;
-  siteId: string | undefined; names: NameMaps;
+  api: VeyvizApiPorts;
+  session: AuthSession;
+  siteId: string | undefined;
+  names: NameMaps;
 }): ResourceState<WatchlistMatch[]> & { reload: () => void };
 
 // useVehicleVisits.ts
 export function useVehicleVisits(input: {
-  api: VeyvizApiPorts; session: AuthSession;
-  siteId: string | undefined; search: string; names: NameMaps;
+  api: VeyvizApiPorts;
+  session: AuthSession;
+  siteId: string | undefined;
+  search: string;
+  names: NameMaps;
 }): ResourceState<VehicleVisit[]> & { reload: () => void };
 
 // InsightsNavigator.tsx
-export function InsightsNavigator(): JSX.Element;      // no props
+export function InsightsNavigator(): JSX.Element; // no props
+export default InsightsNavigator; // REQUIRED: the tab re-export needs it
 ```
 
 `InsightsNavigator` takes **no props at all** (R6 Step 3). `api`, `session`, `triageRuntime`,
 `access` and `names` all come from `useServices()`, and `canTriage` is `services.access.canTriage` —
 resolved from the real permission payload by R3, not threaded down from a component this plan does
 not touch.
+
+The **default export is mandatory**, not stylistic. `InsightsTab.tsx` is
+`export { default } from '../../insights/InsightsNavigator';`. With only a named export that
+re-export is `undefined`, `AppTabs` keeps rendering R6's placeholder, and every test in this plan
+still passes because navigator tests mount `InsightsNavigator` directly.
 
 - [ ] **Step 1: Write the hooks**
 
@@ -2956,7 +3301,9 @@ not touch.
 import { useCallback } from 'react';
 
 import type {
-  AuthSession, MobileAnalyticsWindow, VeyvizApiPorts,
+  AuthSession,
+  MobileAnalyticsWindow,
+  VeyvizApiPorts,
 } from '../../services/veyvizPorts';
 import type { NameMaps } from '../state/nameResolution';
 import { PAGE_LIMIT, useResource } from '../state/useResource';
@@ -3002,10 +3349,10 @@ export function useWatchlistMatches(input: {
   const { api, session, siteId, names } = input;
 
   const loader = useCallback(async () => {
-    // No server-side type filter: MobileAlertFilters offers only category/type
-    // (veyvizPorts.ts:136-143) while the key arrives as alertTypeKey, so narrowing
-    // there can silently return nothing. Selection happens in the projection, which
-    // hedges all four key names.
+    // No server-side type filter. MobileAlertFilters (veyvizPorts.ts:136-146) has no
+    // typeKey field, and the backend does not populate `type` or `category`, so
+    // narrowing there returns an empty page. Selection happens in the projection,
+    // on the top-level typeKey the row actually carries.
     const result = await api.getAlerts(session, siteId, 1);
     if (!result.ok) return { ok: false as const, error: result.error };
     return {
@@ -3095,7 +3442,12 @@ import { VehicleActivityScreen } from './VehicleActivityScreen';
 import { VehicleVisitDetailScreen } from './VehicleVisitDetailScreen';
 import { WatchlistActivityScreen } from './WatchlistActivityScreen';
 import { triageOutcomeMessage, type TriageDecision } from './triageOptions';
-import { projectVehicleVisits, type VehicleVisit } from './vehicleProjection';
+import {
+  projectVehicleVisitDetail,
+  projectVehicleVisits,
+  type VehicleVisit,
+  type VehicleVisitDetail,
+} from './vehicleProjection';
 import { useAnalytics, useWatchlistMatches } from './useAnalytics';
 import { useVehicleVisits } from './useVehicleVisits';
 
@@ -3186,19 +3538,38 @@ export function InsightsNavigator() {
   );
 }
 
+// REQUIRED. navigation/tabs/InsightsTab.tsx is
+// `export { default } from '../../insights/InsightsNavigator';`, so without this
+// line the tab resolves to undefined and silently stays R6's placeholder.
+export default InsightsNavigator;
+
 // A binding component so the hooks are never called conditionally inside a screen
 // callback. `key={visit.id}` resets its triage state when a different visit opens,
 // which is why the parent no longer has to remember to clear it.
-function VehicleVisitDetailBinding({
-  visit, onBack,
-}: {
-  visit: VehicleVisit;
-  onBack: () => void;
-}) {
+function VehicleVisitDetailBinding({ visit, onBack }: { visit: VehicleVisit; onBack: () => void }) {
   const { api, session, access, names, triageRuntime } = useServices();
   const [triageBusy, setTriageBusy] = useState(false);
-  const [triageResult, setTriageResult] =
-    useState<{ message: string; recorded: boolean } | null>(null);
+  const [triageResult, setTriageResult] = useState<{ message: string; recorded: boolean } | null>(
+    null,
+  );
+
+  // The tapped row is a LIST row: projectLprVisit returns its base at
+  // projection.ts:167 and both list callers pass detail = false, so it carries no
+  // `vehicle` and no `relationRefs`. getLnprVisitDetail is the only call that asks
+  // for detail = true, and therefore the only source of the vehicle description and
+  // the evidence state. Without it this screen would state "No picture was captured
+  // for this visit" on every visit, including the ones with a picture.
+  const detailLoader = useCallback(async () => {
+    const result = await api.getLnprVisitDetail(session, visit.id);
+    if (!result.ok) return { ok: false as const, error: result.error };
+    return { ok: true as const, data: projectVehicleVisitDetail(result.data, names) };
+  }, [api, session, visit.id, names]);
+
+  // No ResourceBoundary around this one on purpose. The plate, place, time and
+  // triage controls all come from the list row and must render immediately; only
+  // the vehicle description and the evidence sentence wait on this fetch, and both
+  // are simply omitted until it answers or if it fails.
+  const detail = useResource<VehicleVisitDetail | null>(detailLoader);
 
   const historyLoader = useCallback(async () => {
     const result = await api.getVehicleHistory(session, visit.id);
@@ -3237,21 +3608,30 @@ function VehicleVisitDetailBinding({
     <VehicleVisitDetailScreen
       // From the real permission payload via R3's resolveAccess. Never assumed.
       canTriage={access.canTriage}
+      // Null until getLnprVisitDetail answers, and null if it could not. The screen
+      // renders nothing for a null rather than guessing at evidence that was never
+      // fetched.
+      evidenceMessage={detail.data?.evidenceMessage ?? null}
       history={history}
       onBack={onBack}
       onRetry={history.reload}
       onTriage={onTriage}
       triageBusy={triageBusy}
       triageResult={triageResult}
+      vehicleLabel={detail.data?.vehicleLabel ?? null}
       visit={visit}
     />
   );
 }
 ```
 
-`getLnprVisitDetail` is not called here. The list row already carries every field
-`projectVehicleVisits` reads, and the visit id it needs for triage — a second fetch would add a
-failure mode and no information.
+**`getLnprVisitDetail` is called here, and it is the only thing that can be.** `projectLprVisit`
+returns its base row at `projection.ts:167` before `vehicle` and `relationRefs` are attached, and
+every list caller passes `detail = false` (`mobile-experience.service.ts:359`, `:461`). So the list
+row this screen was handed contains no vehicle description and no evidence at all. An earlier draft
+skipped this fetch and read `vehicleLabel` / `vehicleType` off the list row instead; those fields
+exist nowhere, so every visit rendered with no vehicle description and the sentence "No picture was
+captured for this visit" — including visits that did have a picture.
 
 - [ ] **Step 3: Add a navigator render test**
 
@@ -3284,30 +3664,50 @@ const ok = (data: unknown) => Promise.resolve({ ok: true, data, meta: {} });
 const analyticsResponse = {
   generatedAt: '2026-07-18T10:00:00.000Z',
   scope: {
-    tenantId: 'tenant-a', siteId: 'site-1', cameraIds: ['camera-1'],
-    window: '7d', from: '2026-07-17T10:00:00.000Z', to: '2026-07-18T10:00:00.000Z',
+    tenantId: 'tenant-a',
+    siteId: 'site-1',
+    cameraIds: ['camera-1'],
+    window: '7d',
+    from: '2026-07-17T10:00:00.000Z',
+    to: '2026-07-18T10:00:00.000Z',
   },
   sections: {
     overview: {
-      status: 'available', metrics: [{ key: 'totalVisitors', value: 14 }],
-      points: [], buckets: [], cameras: [],
+      status: 'available',
+      metrics: [{ key: 'totalVisitors', value: 14 }],
+      points: [],
+      buckets: [],
+      cameras: [],
     },
     alerts: {
-      status: 'available', metrics: [{ key: 'total', value: 3 }],
-      points: [], buckets: [{ key: 'critical', value: 2, category: 'severity' }], cameras: [],
+      status: 'available',
+      metrics: [{ key: 'total', value: 3 }],
+      points: [],
+      buckets: [{ key: 'critical', value: 2, category: 'severity' }],
+      cameras: [],
     },
     cameras: {
-      status: 'available', metrics: [], points: [], buckets: [],
+      status: 'available',
+      metrics: [],
+      points: [],
+      buckets: [],
       cameras: [{ id: 'camera-1', name: 'Gate', status: 'online' }],
     },
     occupancy: {
-      status: 'partial', reason: 'owner_unavailable',
+      status: 'partial',
+      reason: 'owner_unavailable',
       metrics: [{ key: 'currentOccupancy', value: 8 }],
-      points: [], buckets: [], cameras: [],
+      points: [],
+      buckets: [],
+      cameras: [],
     },
     lpr: {
-      status: 'unavailable', reason: 'disabled',
-      metrics: [], points: [], buckets: [], cameras: [],
+      status: 'unavailable',
+      reason: 'disabled',
+      metrics: [],
+      points: [],
+      buckets: [],
+      cameras: [],
     },
   },
 };
@@ -3318,12 +3718,17 @@ function makeServices(getAnalytics: jest.Mock) {
       getAnalytics,
       getAlerts: () => ok([]),
       getLnprVisits: () => ok([]),
+      getLnprVisitDetail: () => ok({ id: 'visit-1' }),
       getVehicleHistory: () => ok([]),
       searchVehicleHistoryByPlate: () => ok([]),
     },
     session: { accessToken: 'a', tenantId: 'tenant-a', principalId: 'user-1' },
     triageRuntime: { triage: jest.fn() },
-    access: { granted: ['analytics', 'lnpr', 'watchlist'], canAcknowledge: false, canTriage: false },
+    access: {
+      granted: ['analytics', 'lnpr', 'watchlist'],
+      canAcknowledge: false,
+      canTriage: false,
+    },
     names: buildNameMaps({ cameras: [], sites: [{ id: 'site-1', name: 'HQ' }], zones: [] }),
     sites: [{ id: 'site-1', name: 'HQ' }],
     onOpenAccount: jest.fn(),
@@ -3386,9 +3791,7 @@ describe('InsightsNavigator', () => {
     const getAnalytics = jest.fn(() => ok(analyticsResponse));
     const view = mount(makeServices(getAnalytics), <InsightsNavigator />);
 
-    await waitFor(() =>
-      expect(view.getByText('Choose a site to see insights')).toBeTruthy(),
-    );
+    await waitFor(() => expect(view.getByText('Choose a site to see insights')).toBeTruthy());
     expect(getAnalytics).not.toHaveBeenCalled();
     expect(view.queryByText('Nothing to summarise yet')).toBeNull();
   });
@@ -3397,24 +3800,33 @@ describe('InsightsNavigator', () => {
 
 - [ ] **Step 4: Register the tab**
 
-  `AppTabs` is a registry after R6 Step 2, so this plan does **not** edit it, and does not edit
-  `RedesignV2App.tsx` or `package.json` either. Create the one module this plan owns:
+  R6 Step 2 already created `navigation/tabs/InsightsTab.tsx` as a placeholder and `AppTabs.tsx`
+  already imports it statically. **Replace the body of that one file.** Do not create any other
+  file, and do not open `AppTabs.tsx`, `RedesignV2App.tsx` or `package.json`:
 
-```ts
-// apps/mobile/src/redesign-v2/navigation/tabs/insightsTab.ts
-export { InsightsNavigator as InsightsTab } from '../../insights/InsightsNavigator';
+```tsx
+// apps/mobile/src/redesign-v2/navigation/tabs/InsightsTab.tsx
+export { default } from '../../insights/InsightsNavigator';
 ```
 
-  `RedesignV2App` already passes the registry map to `AppTabs`; adding this file is the whole
-  integration. Nothing threads props, because the navigator takes none.
+Three things this depends on, each of which fails silently if it is wrong:
+
+- `InsightsNavigator.tsx` must end with `export default InsightsNavigator;` (Step 2). With only a
+  named export the re-export above is `undefined` and the tab keeps rendering R6's placeholder.
+- The filename is `InsightsTab.tsx`, capitalised exactly. A lowercase `insightsTab.ts` resolves
+  differently in Metro on Windows and is ignored with no error.
+- The navigator takes no props, so nothing is threaded and there is nothing else to wire.
+
+There is no `insightsTab.ts` step in this plan, and no `screens` map entry. This step and the
+"Tab registration" section near the top of this document describe the same single edit.
 
 - [ ] **Step 5: Run the full suite and verify it passes**
 
   Run: `cd apps/mobile && pnpm run test:all`
   Expected: PASS, including every pre-existing v1 test.
 
-  New in this plan: 18 + 10 + 17 + 6 = **51 contract tests** across four projections, and
-  12 + 8 + 7 + 10 + 2 = **39 render tests** across five suites.
+  New in this plan: 18 + 8 + 20 + 6 = **52 contract tests** across four projections, and
+  13 + 8 + 7 + 11 + 2 = **41 render tests** across five suites.
 
 - [ ] **Step 6: Commit**
 
@@ -3434,10 +3846,10 @@ cd apps/mobile
 EXPO_PUBLIC_MOBILE_DESIGN_VERSION=v2 pnpm run android
 ```
 
-  Open Insights **without** choosing a site — the state a first-time user lands in. Confirm the
-  screen says "Choose a site to see insights" and names the site selector, and that it does **not**
-  say "Nothing to summarise yet". Confirm both Watchlist activity and Vehicle activity are still
-  reachable from here.
+Open Insights **without** choosing a site — the state a first-time user lands in. Confirm the
+screen says "Choose a site to see insights" and names the site selector, and that it does **not**
+say "Nothing to summarise yet". Confirm both Watchlist activity and Vehicle activity are still
+reachable from here.
 
 - [ ] **Step 2: Verify section honesty**
 
@@ -3465,12 +3877,16 @@ EXPO_PUBLIC_MOBILE_DESIGN_VERSION=v2 pnpm run android
 
 - [ ] **Step 4: Verify the two watchlists are not conflated**
 
-  Open Watchlist activity and confirm it contains only people, with names, risk and match scores,
-  and no plates. Open Vehicle activity and confirm it contains only plates, with the vehicle
+  Open Watchlist activity and confirm it contains only people, with names, risk, camera, place and
+  time, and no plates. Open Vehicle activity and confirm it contains only plates, with the vehicle
   watchlist flag, and no person names. This is the single most important check in this plan.
 
-  Confirm the people feed is **not empty on a tenant that has matches** — an empty feed here is the
-  symptom of the type-key defect, and it looks exactly like "nothing happened".
+  Confirm **no percentage appears anywhere on a watchlist card**. `similarity` and
+  `similarityThreshold` are not on the wire (commit `a6403641` deliberately left them out), so a
+  percentage on screen means something is fabricating a biometric confidence score.
+
+  Confirm the people feed is **not empty on a tenant that has matches** — an empty feed here means
+  `typeKey` is not arriving, and it looks exactly like "nothing happened".
 
 - [ ] **Step 5: Verify names, never identifiers**
 
@@ -3490,6 +3906,12 @@ EXPO_PUBLIC_MOBILE_DESIGN_VERSION=v2 pnpm run android
 
   On a site with more than 50 visits, confirm the list reports "Showing 50 · more not loaded" rather
   than presenting page one as the complete history.
+
+  Confirm **no vehicle activity card claims anything about a picture**. A list row carries no
+  evidence, so any evidence sentence on a card is invented. Then open a visit whose evidence you know
+  exists and confirm the **detail** screen says the picture is available and describes the vehicle.
+  If the detail screen says "No picture was captured for this visit" on a visit that has one, the
+  `getLnprVisitDetail` fetch is not happening or its result is not reaching the screen.
 
 - [ ] **Step 8: Verify triage, including its failures**
 
