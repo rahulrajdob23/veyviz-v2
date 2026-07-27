@@ -39,7 +39,7 @@ describe('RedesignV2App', () => {
     const environment = await createEnvironment({ selectedAccount: false });
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
-    expect(await view.findByText('Sign in to Veyviz')).toBeTruthy();
+    expect(await view.findByText('Welcome back')).toBeTruthy();
     expect(view.queryByText('No mobile access')).toBeNull();
   });
 });

@@ -106,7 +106,14 @@ describe('v2 biometric screens', () => {
         onSkip={jest.fn()}
       />,
     );
-    expect(view.getByText('Your password is not stored.')).toBeTruthy();
+    expect(
+      view.getByText(
+        'Unlock Veyviz faster on this device. Your password is never stored, and your ' +
+          'fingerprint never leaves your phone.',
+      ),
+    ).toBeTruthy();
+    expect(view.getByText('Faster access to your portfolio')).toBeTruthy();
+    expect(view.getByText('Password remains your backup, always')).toBeTruthy();
     expect(view.getByRole('button', { name: 'Enable fingerprint' })).toBeTruthy();
   });
 
@@ -198,21 +205,24 @@ describe('v2 biometric screens', () => {
     );
     expect(view.getByText('KGF Studio')).toBeTruthy();
     expect(view.getByText('owner@example.com')).toBeTruthy();
-    fireEvent.press(view.getByRole('button', { name: 'Unlock Veyviz' }));
+    // Workspace initials, derived from the workspace name - never a fabricated
+    // person name the real account payload does not carry.
+    expect(view.getByText('KS')).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: 'Touch to unlock' }));
     expect(onRetry).toHaveBeenCalled();
   });
 
   it('reaches unlocked only after a real successful hardware gesture and a valid stored session', async () => {
     mockAuthenticate.mockResolvedValueOnce({ success: true });
     const view = wrap(<UnlockHarness />);
-    fireEvent.press(view.getByRole('button', { name: 'Unlock Veyviz' }));
+    fireEvent.press(view.getByRole('button', { name: 'Touch to unlock' }));
     await waitFor(() => expect(view.getByText('unlocked')).toBeTruthy());
   });
 
   it('a cancelled gesture falls back to the password, never to unlocked', async () => {
     mockAuthenticate.mockResolvedValueOnce({ success: false, error: 'user_cancel' });
     const view = wrap(<UnlockHarness />);
-    fireEvent.press(view.getByRole('button', { name: 'Unlock Veyviz' }));
+    fireEvent.press(view.getByRole('button', { name: 'Touch to unlock' }));
     await waitFor(() => expect(view.getByLabelText('Password')).toBeTruthy());
     expect(view.queryByText('unlocked')).toBeNull();
   });
@@ -220,7 +230,7 @@ describe('v2 biometric screens', () => {
   it('a lockout falls back to the password and says so, without retrying silently', async () => {
     mockAuthenticate.mockResolvedValueOnce({ success: false, error: 'lockout' });
     const view = wrap(<UnlockHarness />);
-    fireEvent.press(view.getByRole('button', { name: 'Unlock Veyviz' }));
+    fireEvent.press(view.getByRole('button', { name: 'Touch to unlock' }));
     await waitFor(() =>
       expect(
         view.getByText('Too many fingerprint attempts. Use your password to continue.'),
@@ -232,7 +242,7 @@ describe('v2 biometric screens', () => {
   it('an unreadable sensor falls back to the password rather than freezing on the prompt', async () => {
     mockAuthenticate.mockResolvedValueOnce({ success: false, error: 'authentication_failed' });
     const view = wrap(<UnlockHarness />);
-    fireEvent.press(view.getByRole('button', { name: 'Unlock Veyviz' }));
+    fireEvent.press(view.getByRole('button', { name: 'Touch to unlock' }));
     await waitFor(() =>
       expect(
         view.getByText('We could not read your fingerprint. Use your password to continue.'),
@@ -243,7 +253,7 @@ describe('v2 biometric screens', () => {
   it('a successful gesture over an invalidated key forces re-authentication, not a retry of the same prompt', async () => {
     mockAuthenticate.mockResolvedValueOnce({ success: true });
     const view = wrap(<UnlockHarness completeAfterSuccess={async () => false} />);
-    fireEvent.press(view.getByRole('button', { name: 'Unlock Veyviz' }));
+    fireEvent.press(view.getByRole('button', { name: 'Touch to unlock' }));
     await waitFor(() =>
       expect(
         view.getByText('Your device fingerprints changed. Sign in with your password to continue.'),

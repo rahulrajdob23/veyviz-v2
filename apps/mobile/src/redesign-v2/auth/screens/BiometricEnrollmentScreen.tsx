@@ -72,10 +72,14 @@ export function BiometricEnrollmentScreen({
           Use fingerprint next time?
         </Text>
         <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.body }}>
-          Unlock Veyviz faster on this device.
+          Unlock Veyviz faster on this device. Your password is never stored, and your fingerprint
+          never leaves your phone.
         </Text>
         <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.body }}>
-          Your password is not stored.
+          Faster access to your portfolio
+        </Text>
+        <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.body }}>
+          Password remains your backup, always
         </Text>
         <PrimaryButton busy={busy} label="Enable fingerprint" onPress={onEnable} />
         <SecondaryButton label="Not now" onPress={onSkip} />

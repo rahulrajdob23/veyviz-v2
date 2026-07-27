@@ -39,6 +39,8 @@ const APP_VERSION = process.env.EXPO_PUBLIC_MOBILE_APP_VERSION ?? '0.0.0';
 const WRONG_PASSWORD = 'That password did not match.';
 const NOT_ALLOWED = 'Your account is not allowed to sign in here.';
 const SIGN_IN_FAILURE = 'We could not sign you in. Please try again.';
+const INVALID_SIGN_IN_REQUEST =
+  'The app sent a sign-in request the server could not read. Please update the app and try again.';
 const SELECT_WORKSPACE = 'Select a workspace before signing in.';
 
 export type AuthControllerDependencies = {
@@ -74,8 +76,13 @@ function toOutcome(result: LocalAuthentication.LocalAuthenticationResult): Unloc
 }
 
 function signInMessage(status?: number): string {
+  // 401 is a credential mismatch, never a permission refusal - keep it distinct
+  // from 403 (account not allowed here) and from 400 (the app itself sent a
+  // request the server could not read), so the user is told which of the
+  // three actually happened instead of one collapsed generic string.
   if (status === 401) return WRONG_PASSWORD;
   if (status === 403) return NOT_ALLOWED;
+  if (status === 400) return INVALID_SIGN_IN_REQUEST;
   return SIGN_IN_FAILURE;
 }
 

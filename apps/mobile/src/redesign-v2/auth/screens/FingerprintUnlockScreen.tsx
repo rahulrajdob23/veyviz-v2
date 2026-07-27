@@ -4,7 +4,7 @@ import { Image, Text, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 import { logoMark } from '../../design-system/brand';
-import { PrimaryButton, SecondaryButton, TextField } from '../../design-system/components';
+import { Avatar, PrimaryButton, SecondaryButton, TextField } from '../../design-system/components';
 import { useTheme } from '../../design-system/theme';
 import type { UnlockOutcome, UnlockState } from '../biometricState';
 
@@ -88,6 +88,7 @@ export function FingerprintUnlockScreen({
         color={theme.color.primary}
         style={{ alignSelf: 'center' }}
       />
+      <Avatar name={workspaceName} />
       <Text
         style={{
           color: theme.color.text,
@@ -131,7 +132,10 @@ export function FingerprintUnlockScreen({
         </>
       ) : (
         <>
-          <PrimaryButton label="Unlock Veyviz" onPress={onRetry} />
+          <PrimaryButton
+            label={state.phase === 'unlocked' ? 'Unlocked' : 'Touch to unlock'}
+            onPress={onRetry}
+          />
           <SecondaryButton label="Use password instead" onPress={onUsePassword} />
         </>
       )}
@@ -139,7 +143,7 @@ export function FingerprintUnlockScreen({
       <SecondaryButton label="Switch account" onPress={onSwitchAccount} />
 
       <Text style={{ color: theme.color.text3, fontSize: theme.fontSize.caption }}>
-        Your fingerprint stays on this device and is never sent to Veyviz.
+        Your fingerprint stays on this device
       </Text>
     </View>
   );

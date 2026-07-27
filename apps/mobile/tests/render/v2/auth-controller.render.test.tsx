@@ -50,7 +50,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     const environment = await createEnvironment({ selectedAccount: false });
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
-    expect(await view.findByText('Sign in to Veyviz')).toBeTruthy();
+    expect(await view.findByText('Welcome back')).toBeTruthy();
     expect(view.queryByText('Home is not built yet')).toBeNull();
   });
 
@@ -59,7 +59,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     mockHasHardware.mockRejectedValueOnce(new Error('capability unavailable'));
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
-    expect(await view.findByText('Sign in to Veyviz')).toBeTruthy();
+    expect(await view.findByText('Welcome back')).toBeTruthy();
     expect(view.queryByText('Home is not built yet')).toBeNull();
   });
 
@@ -70,7 +70,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     });
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
-    expect(await view.findByText('Sign in to Veyviz')).toBeTruthy();
+    expect(await view.findByText('Welcome back')).toBeTruthy();
     await waitFor(async () => expect(await environment.sessions.loadSession()).toBeNull());
   });
 
@@ -83,7 +83,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
     expect(await view.findByText('Home is not built yet')).toBeTruthy();
-    expect(view.queryByRole('button', { name: 'Unlock Veyviz' })).toBeNull();
+    expect(view.queryByRole('button', { name: 'Touch to unlock' })).toBeNull();
   });
 
   it('a stored session past the grace period reaches Unlock', async () => {
@@ -94,7 +94,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     });
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
-    expect(await view.findByRole('button', { name: 'Unlock Veyviz' })).toBeTruthy();
+    expect(await view.findByRole('button', { name: 'Touch to unlock' })).toBeTruthy();
     expect(view.getByText('KGF Studio')).toBeTruthy();
     expect(view.queryByText('Home is not built yet')).toBeNull();
   });
@@ -108,7 +108,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     mockAuthenticate.mockResolvedValueOnce({ success: false, error: 'user_cancel' });
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
-    fireEvent.press(await view.findByRole('button', { name: 'Unlock Veyviz' }));
+    fireEvent.press(await view.findByRole('button', { name: 'Touch to unlock' }));
     fireEvent.changeText(await view.findByLabelText('Password'), 'transient-password');
     fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
 
@@ -131,7 +131,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     mockAuthenticate.mockRejectedValueOnce(new Error('native prompt unavailable'));
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
-    fireEvent.press(await view.findByRole('button', { name: 'Unlock Veyviz' }));
+    fireEvent.press(await view.findByRole('button', { name: 'Touch to unlock' }));
 
     expect(await view.findByLabelText('Password')).toBeTruthy();
     expect(view.queryByText('Home is not built yet')).toBeNull();
@@ -169,6 +169,71 @@ describe('v2 auth controller bootstrap and unlock', () => {
     expect(environment.api.signIn).not.toHaveBeenCalled();
   });
 
+  it('sign-in surfaces distinct messages for wrong password, forbidden account, and a malformed request', async () => {
+    const environment = await createEnvironment({ selectedAccount: true });
+    let controller: AuthController | undefined;
+    const view = render(
+      <ControllerProbe
+        dependencies={environment.dependencies}
+        onController={(value) => {
+          controller = value;
+        }}
+      />,
+    );
+    await view.findByText('Splash');
+
+    environment.api.signIn.mockResolvedValueOnce({
+      ok: false,
+      error: { code: 'HTTP_401', message: 'invalid credentials', retryable: false, status: 401 },
+      meta: {},
+    });
+    let wrongPassword;
+    await act(async () => {
+      wrongPassword = await controller?.signIn('bad-password');
+    });
+    expect(wrongPassword).toEqual({ ok: false, message: 'That password did not match.' });
+
+    environment.api.signIn.mockResolvedValueOnce({
+      ok: false,
+      error: { code: 'HTTP_403', message: 'not allowed', retryable: false, status: 403 },
+      meta: {},
+    });
+    let notAllowed;
+    await act(async () => {
+      notAllowed = await controller?.signIn('some-password');
+    });
+    expect(notAllowed).toEqual({
+      ok: false,
+      message: 'Your account is not allowed to sign in here.',
+    });
+
+    environment.api.signIn.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        code: 'HTTP_400',
+        message: 'One or more validations failed.',
+        retryable: false,
+        status: 400,
+      },
+      meta: {},
+    });
+    let malformed;
+    await act(async () => {
+      malformed = await controller?.signIn('some-password');
+    });
+    expect(malformed).toEqual({
+      ok: false,
+      message:
+        'The app sent a sign-in request the server could not read. Please update the app and try again.',
+    });
+
+    // The three messages must all read differently from one another - a 400
+    // must never look like a 401, and neither may collapse onto the generic
+    // network-failure string.
+    const messages = [wrongPassword, notAllowed, malformed].map((result) => result?.message);
+    expect(new Set(messages).size).toBe(3);
+  });
+
   it('enrollment change clears local authority and forces reauthentication', async () => {
     const environment = await createEnvironment({
       storedSession: true,
@@ -179,7 +244,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     mockAuthenticate.mockResolvedValueOnce({ success: true });
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
-    fireEvent.press(await view.findByRole('button', { name: 'Unlock Veyviz' }));
+    fireEvent.press(await view.findByRole('button', { name: 'Touch to unlock' }));
 
     expect(
       await view.findByText(
@@ -203,7 +268,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
 
     fireEvent.press(await view.findByRole('button', { name: 'Switch account' }));
 
-    expect(await view.findByText('Sign in to Veyviz')).toBeTruthy();
+    expect(await view.findByText('Welcome back')).toBeTruthy();
     await waitFor(async () => {
       expect(await environment.sessions.loadSession()).toBeNull();
       expect(await environment.biometric.isEnabled()).toBe(false);

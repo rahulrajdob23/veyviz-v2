@@ -13,6 +13,7 @@ export function TextField({
   error,
   keyboardType,
   autoComplete,
+  placeholder,
 }: {
   label: string;
   value: string;
@@ -22,6 +23,7 @@ export function TextField({
   error?: string;
   keyboardType?: 'default' | 'email-address';
   autoComplete?: 'email' | 'password' | 'off';
+  placeholder?: string;
 }) {
   const theme = useTheme();
   return (
@@ -45,6 +47,8 @@ export function TextField({
           autoComplete={autoComplete}
           keyboardType={keyboardType}
           onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor={theme.color.text3}
           secureTextEntry={secureTextEntry}
           style={{ flex: 1, color: theme.color.text, fontSize: theme.fontSize.body }}
           value={value}

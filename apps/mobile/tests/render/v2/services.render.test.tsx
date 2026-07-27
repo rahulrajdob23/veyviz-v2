@@ -80,7 +80,7 @@ describe('v2 services seam', () => {
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
     expect(await view.findByText('No mobile access')).toBeTruthy();
-    expect(view.queryByText('Sign in to Veyviz')).toBeNull();
+    expect(view.queryByText('Welcome back')).toBeNull();
   });
 
   it('routes a 401 to reauthentication instead of rendering denied', async () => {
@@ -99,7 +99,7 @@ describe('v2 services seam', () => {
       });
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
-    expect(await view.findByText('Sign in to Veyviz')).toBeTruthy();
+    expect(await view.findByText('Welcome back')).toBeTruthy();
     expect(view.queryByText('No mobile access')).toBeNull();
   });
 });

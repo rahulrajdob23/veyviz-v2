@@ -1,24 +1,27 @@
 // apps/mobile/src/redesign-v2/auth/PasswordLoginScreen.tsx
 import React, { useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, ScrollView, Text } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text } from 'react-native';
 
-import { horizontalLogo, horizontalLogoHeight } from '../design-system/brand';
-import { PrimaryButton, SecondaryButton, TextField } from '../design-system/components';
+import { Avatar, PrimaryButton, SecondaryButton, TextField } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
 
 const SIGN_IN_FAILURE = 'We could not sign you in. Please try again.';
-const LOGO_WIDTH = 120;
 
 export function PasswordLoginScreen({
   tenantLabel,
   email,
   onSubmit,
   onSwitchAccount,
+  onForgotPassword,
 }: {
   tenantLabel: string;
   email: string;
   onSubmit: (password: string) => Promise<{ ok: boolean; message?: string }>;
   onSwitchAccount: () => void;
+  // Optional: the reference design shows a "Forgot password?" link on this
+  // screen. There is no reset flow to wire it to yet, so it is a no-op unless
+  // a caller supplies one - it never silently claims a working reset.
+  onForgotPassword?: () => void;
 }) {
   const theme = useTheme();
   const [password, setPassword] = useState('');
@@ -49,27 +52,47 @@ export function PasswordLoginScreen({
         contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}
         keyboardShouldPersistTaps="handled"
       >
-        <Image
-          accessibilityLabel="Veyviz logo"
-          resizeMode="contain"
-          source={horizontalLogo(theme.scheme)}
-          style={{
-            alignSelf: 'center',
-            width: LOGO_WIDTH,
-            height: horizontalLogoHeight(LOGO_WIDTH),
-          }}
-        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          hitSlop={12}
+          onPress={onSwitchAccount}
+          style={{ minHeight: theme.touch.minimum, justifyContent: 'center' }}
+        >
+          <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.body }}>Back</Text>
+        </Pressable>
+
+        <Avatar name={tenantLabel} />
 
         <Text
           style={{
             color: theme.color.text,
             fontSize: theme.fontSize.title,
             fontWeight: theme.fontWeight.bold,
+            textAlign: 'center',
           }}
         >
           {tenantLabel}
         </Text>
-        <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.body }}>{email}</Text>
+        <Text
+          style={{
+            color: theme.color.text2,
+            fontSize: theme.fontSize.body,
+            textAlign: 'center',
+          }}
+        >
+          {email}
+        </Text>
+
+        <Text
+          style={{
+            color: theme.color.text,
+            fontSize: theme.fontSize.section,
+            fontWeight: theme.fontWeight.bold,
+          }}
+        >
+          Enter your password
+        </Text>
 
         <TextField
           autoComplete="password"
@@ -80,6 +103,18 @@ export function PasswordLoginScreen({
           secureTextEntry={secure}
           value={password}
         />
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Forgot password?"
+          hitSlop={12}
+          onPress={onForgotPassword}
+          style={{ minHeight: theme.touch.minimum, justifyContent: 'center' }}
+        >
+          <Text style={{ color: theme.color.primary, fontSize: theme.fontSize.body }}>
+            Forgot password?
+          </Text>
+        </Pressable>
 
         <PrimaryButton
           busy={busy}

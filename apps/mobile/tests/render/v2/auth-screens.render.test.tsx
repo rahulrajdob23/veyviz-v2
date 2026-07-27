@@ -27,6 +27,43 @@ describe('v2 auth screens', () => {
 
     await waitFor(() => expect(view.getByText('KGF Studio')).toBeTruthy());
     expect(view.queryByText('tenant-uuid-1')).toBeNull();
+    // Workspace initials, derived from the workspace name - never the tenant id.
+    expect(view.getByText('KS')).toBeTruthy();
+    expect(view.getByText('1 tenant found for this login')).toBeTruthy();
+  });
+
+  it('shows the welcome heading, subtitle and footer from the design reference', () => {
+    const view = wrap(
+      <AccountDiscoveryScreen
+        onDiscover={async () => ({ ok: true, data: { tenants: [] }, meta: {} })}
+        onSelectTenant={jest.fn()}
+      />,
+    );
+    expect(view.getByText('Welcome back')).toBeTruthy();
+    expect(view.getByText('Enter your email to find the businesses you can access.')).toBeTruthy();
+    expect(view.getByText('Protected by end-to-end encryption')).toBeTruthy();
+  });
+
+  it('counts multiple discovered tenants with the plural form', async () => {
+    const view = wrap(
+      <AccountDiscoveryScreen
+        onDiscover={async () => ({
+          ok: true,
+          data: {
+            tenants: [
+              { tenantId: 'tenant-1', displayLabel: 'Mehta Group' },
+              { tenantId: 'tenant-2', displayLabel: 'Sunrise Retail' },
+            ],
+          },
+          meta: {},
+        })}
+        onSelectTenant={jest.fn()}
+      />,
+    );
+    fireEvent.changeText(view.getByLabelText('Email or username'), 'owner@example.com');
+    fireEvent.press(view.getByRole('button', { name: 'Continue' }));
+
+    await waitFor(() => expect(view.getByText('2 tenants found for this login')).toBeTruthy());
   });
 
   it('reports a human error when discovery fails', async () => {
@@ -110,6 +147,37 @@ describe('v2 auth screens', () => {
     );
     expect(view.getByText('KGF Studio')).toBeTruthy();
     expect(view.getByText('owner@example.com')).toBeTruthy();
+    expect(view.getByText('KS')).toBeTruthy();
+    expect(view.getByText('Enter your password')).toBeTruthy();
+  });
+
+  it('sends the workspace picker back through the same back action as switch account', () => {
+    const onSwitchAccount = jest.fn();
+    const view = wrap(
+      <PasswordLoginScreen
+        tenantLabel="KGF Studio"
+        email="owner@example.com"
+        onSubmit={jest.fn(async () => ({ ok: true }))}
+        onSwitchAccount={onSwitchAccount}
+      />,
+    );
+    fireEvent.press(view.getByRole('button', { name: 'Back' }));
+    expect(onSwitchAccount).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers a forgot-password link without claiming a reset flow that does not exist', () => {
+    const onForgotPassword = jest.fn();
+    const view = wrap(
+      <PasswordLoginScreen
+        tenantLabel="KGF Studio"
+        email="owner@example.com"
+        onSubmit={jest.fn(async () => ({ ok: true }))}
+        onSwitchAccount={jest.fn()}
+        onForgotPassword={onForgotPassword}
+      />,
+    );
+    fireEvent.press(view.getByRole('button', { name: 'Forgot password?' }));
+    expect(onForgotPassword).toHaveBeenCalledTimes(1);
   });
 
   it('shows a different message for a wrong password than for a sign-in that is not allowed', async () => {

@@ -14,11 +14,15 @@ import {
 import type { MobileApiResult } from '../../services/mobileApiClient';
 import type { MobileTenantDiscovery } from '../../services/veyvizPorts';
 import { horizontalLogo, horizontalLogoHeight } from '../design-system/brand';
-import { PrimaryButton, TextField } from '../design-system/components';
+import { Avatar, PrimaryButton, TextField } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
 
 const DISCOVERY_FAILURE = 'We could not find an account for that address.';
 const LOGO_WIDTH = 180;
+// A sample address for the placeholder only - never a real person's, and never
+// sent anywhere. The design reference shows a name-like address; this is a
+// neutral stand-in for it.
+const EMAIL_PLACEHOLDER = 'you@company.com';
 
 export function AccountDiscoveryScreen({
   onDiscover,
@@ -84,7 +88,10 @@ export function AccountDiscoveryScreen({
             fontWeight: theme.fontWeight.bold,
           }}
         >
-          Sign in to Veyviz
+          Welcome back
+        </Text>
+        <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.body }}>
+          Enter your email to find the businesses you can access.
         </Text>
 
         <TextField
@@ -93,6 +100,7 @@ export function AccountDiscoveryScreen({
           keyboardType="email-address"
           label="Email or username"
           onChangeText={setEmail}
+          placeholder={EMAIL_PLACEHOLDER}
           value={email}
         />
 
@@ -105,6 +113,12 @@ export function AccountDiscoveryScreen({
           label="Continue"
           onPress={discover}
         />
+
+        {tenants.length > 0 ? (
+          <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}>
+            {tenants.length} tenant{tenants.length === 1 ? '' : 's'} found for this login
+          </Text>
+        ) : null}
 
         {tenants.map((tenant) => (
           <Pressable
@@ -119,8 +133,10 @@ export function AccountDiscoveryScreen({
               })
             }
             style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: theme.spacing.sm,
               minHeight: theme.touch.minimum,
-              justifyContent: 'center',
               padding: theme.spacing.md,
               borderRadius: theme.radius.lg,
               borderWidth: 1,
@@ -128,14 +144,26 @@ export function AccountDiscoveryScreen({
               backgroundColor: theme.color.surface,
             }}
           >
-            {/* Human workspace name only. The tenant identifier is never rendered. */}
+            <Avatar name={tenant.displayLabel} />
+            {/* Human workspace name only. The tenant identifier is never rendered.
+                Discovery only carries { tenantId, displayLabel } - there is no role
+                field here to show beside it without inventing one. */}
             <Text style={{ color: theme.color.text, fontSize: theme.fontSize.body }}>
               {tenant.displayLabel}
             </Text>
           </Pressable>
         ))}
 
-        <View style={{ height: theme.spacing.lg }} />
+        <View style={{ flex: 1, minHeight: theme.spacing.lg }} />
+        <Text
+          style={{
+            color: theme.color.text3,
+            fontSize: theme.fontSize.caption,
+            textAlign: 'center',
+          }}
+        >
+          Protected by end-to-end encryption
+        </Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );
