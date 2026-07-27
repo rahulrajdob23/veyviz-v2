@@ -35,8 +35,10 @@ function loadTypeScriptModule(
   const localRequire = (specifier) => {
     if (!specifier.startsWith('.')) {
       if (specifier in requireOverrides) return requireOverrides[specifier];
-      if (specifier === 'expo-auth-session') {
-        return { generateHexStringAsync: async () => 'a'.repeat(64) };
+      if (specifier === 'expo-crypto') {
+        return {
+          getRandomBytesAsync: async (byteCount) => new Uint8Array(byteCount).fill(0xab),
+        };
       }
       return nodeRequire(specifier);
     }
@@ -106,7 +108,8 @@ function applyAndroidSecurityPlugin(processEnv, initialPermissions) {
             ...config,
             modResults: {
               language: 'kt',
-              contents: 'package ai.veyviz.mobile.v1\nclass MainActivity { fun onCreate(savedInstanceState: Any?) { super.onCreate(savedInstanceState) } }',
+              contents:
+                'package ai.veyviz.mobile.v1\nclass MainActivity { fun onCreate(savedInstanceState: Any?) { super.onCreate(savedInstanceState) } }',
             },
           });
           return config;

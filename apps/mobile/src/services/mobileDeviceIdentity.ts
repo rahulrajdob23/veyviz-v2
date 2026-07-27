@@ -12,7 +12,7 @@ export type MobileDeviceIdentityOptions = {
 const DEVICE_ID_KEY = 'veyviz.mobile.device-id.v1';
 
 declare const require: (specifier: string) => {
-  generateHexStringAsync(size: number): Promise<string>;
+  getRandomBytesAsync(byteCount: number): Promise<Uint8Array>;
 };
 
 export async function getOrCreateMobileDeviceInfo(
@@ -38,9 +38,15 @@ async function createAndStoreDeviceId(options: MobileDeviceIdentityOptions) {
   return generated;
 }
 
+// expo-crypto, not expo-auth-session. The latter defines generateHexStringAsync in
+// PKCE.ts but its index does not re-export it, so the call resolved to undefined and
+// threw at the first sign-in on a device - swallowed upstream into a generic failure.
+// 32 bytes is 64 hex characters, inside the 32-128 the stored-id pattern accepts.
 async function createExpoRandomDeviceId() {
-  const authSession = require('expo-auth-session');
-  return `mob_${await authSession.generateHexStringAsync(32)}`;
+  const crypto = require('expo-crypto');
+  const bytes = await crypto.getRandomBytesAsync(32);
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return `mob_${hex}`;
 }
 
 function normalizeDeviceId(value: string) {
