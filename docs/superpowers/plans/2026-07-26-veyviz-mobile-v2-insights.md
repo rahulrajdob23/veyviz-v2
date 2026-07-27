@@ -161,7 +161,7 @@ export type NameMaps = {
 export function resolveCameraName(maps: NameMaps, cameraId: string | null): string | null;
 export function resolveLocation(maps: NameMaps, row: unknown): string; // '' when nothing resolves
 
-// redesign-v2/state/useResource.ts (R5) — the `deps` option was removed; `loader` is the dependency
+// redesign-v2/state/useResource.ts (R5) - the `deps` option was removed; `loader` is the dependency
 export const PAGE_LIMIT = 50; // matches DEFAULT_PAGE_LIMIT in veyvizPorts.ts
 export type LoaderResult<T> =
   | { ok: true; data: T; truncation?: { shown: number; capped: boolean }; stale?: boolean }
@@ -191,7 +191,7 @@ export type AlertSummary = {
 };
 export function projectAlerts(rows: unknown[], maps: NameMaps): AlertSummary[];
 
-// redesign-v2/state/ServicesContext.tsx (R6) — the fields this plan reads
+// redesign-v2/state/ServicesContext.tsx (R6) - the fields this plan reads
 export function useServices(): {
   api: VeyvizApiPorts;
   session: AuthSession;
@@ -199,10 +199,10 @@ export function useServices(): {
   access: { granted: CapabilityName[]; canAcknowledge: boolean; canTriage: boolean };
   names: NameMaps;
   onOpenAccount: () => void;
-  /* …and the rest of Services, unused here */
+  /* ...and the rest of Services, unused here */
 };
 
-// redesign-v2/design-system/components — AppShell after R6 Step 3 and R7 Step 1.
+// redesign-v2/design-system/components - AppShell after R6 Step 3 and R7 Step 1.
 // `sites` and `onOpenAccount` are read from useServices() inside TopBar, so no screen
 // passes them and no screen hard-codes sites={[]}. `title` is now actually rendered,
 // and `onBack` renders a 44x44 labelled back control. EVERY PUSHED SCREEN PASSES IT.
@@ -241,7 +241,7 @@ export type NativeLnprTriageResult =
 class NativeMobileLnprTriageRuntime {
   triage(
     session: AuthSession,
-    visitId: string, // a VISIT id — see the note below
+    visitId: string, // a VISIT id - see the note below
     input: { decision: TriageDecision; note?: string },
   ): Promise<NativeLnprTriageResult>;
 }
@@ -524,9 +524,9 @@ test('a string metric is passed through rather than coerced', () => {
 });
 
 test('an unreadable metric is a dash, never a zero', () => {
-  assert.equal(m.formatMetricValue(undefined), '—');
-  assert.equal(m.formatMetricValue(null), '—');
-  assert.equal(m.formatMetricValue(Number.NaN), '—');
+  assert.equal(m.formatMetricValue(undefined), '\u2014');
+  assert.equal(m.formatMetricValue(null), '\u2014');
+  assert.equal(m.formatMetricValue(Number.NaN), '\u2014');
 });
 
 test('points are summed per bucket so a chart has one total per key', () => {
@@ -712,7 +712,7 @@ export function formatMetricValue(value: unknown, unit?: string): string {
     return unit ? `${value}${unit}` : String(value);
   }
   // Unknown is a dash. Rendering 0 here would invent a measurement.
-  return '—';
+  return '\u2014';
 }
 
 export function projectSection(name: SectionName, section: unknown): PresentableSection {
@@ -758,7 +758,7 @@ export function projectAnalytics(response: unknown): PresentableSection[] {
 
 // Analytics is per-site by contract: getAnalytics passes siteId through
 // requireIdentifier (veyvizPorts.ts:586, :1173-1177), which throws on an empty
-// value. So on the default all-sites scope there is no request to make — and
+// value. So on the default all-sites scope there is no request to make - and
 // "Nothing to summarise yet" would blame the data for a question never asked.
 export function analyticsScopeNotice(
   siteId: string | null | undefined,
@@ -1159,7 +1159,7 @@ const maps = buildNameMaps({
   zones: [{ id: 'zone-1', name: 'Loading Bay' }],
 });
 
-// veyvizPorts.contract.test.mjs:347-352 — this is the whole row the list endpoint returns.
+// veyvizPorts.contract.test.mjs:347-352 - this is the whole row the list endpoint returns.
 const listRow = { id: 'visit-1', cameraId: 'camera-1', plateText: 'KA01AB1234' };
 
 test('the row the API actually returns projects without inventing anything', () => {
@@ -1191,7 +1191,7 @@ test('a visit without an identifier is dropped, because it could not be opened',
 });
 
 test('a plate masked by the API is shown exactly as masked, not treated as unread', () => {
-  // veyvizPorts.contract.test.mjs:328 — the search endpoint returns '****1234'.
+  // veyvizPorts.contract.test.mjs:328 - the search endpoint returns '****1234'.
   const [visit] = m.projectVehicleVisits([{ id: 'visit-1', plateText: '****1234' }], maps);
   assert.equal(visit.plateText, '****1234');
 });
@@ -1234,7 +1234,7 @@ test('camera and location are resolved from identifiers, and an id is never rend
     maps,
   );
   assert.equal(named.cameraName, 'Main Gate');
-  assert.equal(named.location, 'Warehouse · Loading Bay');
+  assert.equal(named.location, 'Warehouse \u00B7 Loading Bay');
 
   const [unknown] = m.projectVehicleVisits(
     [{ id: 'v', cameraId: 'camera-nope', siteId: 'site-nope', zoneId: 'zone-nope' }],
@@ -1261,7 +1261,7 @@ test('the vehicle watchlist is detected the way v1 detects it', () => {
 });
 
 test('a restricted vehicle is a different state from a watchlisted one', () => {
-  // NativeApp.tsx:4986-4987 — restriction wins over the watchlist flag.
+  // NativeApp.tsx:4986-4987 - restriction wins over the watchlist flag.
   for (const policy of ['restricted', 'deny', 'blocked', 'critical']) {
     const [visit] = m.projectVehicleVisits([{ id: 'v', policyStatus: policy }], maps);
     assert.equal(visit.disposition, 'restricted', policy);
@@ -1422,7 +1422,7 @@ export function dispositionLabel(disposition: VehicleDisposition): string | null
 }
 
 // A real type guard, not a cast. mapNativeLnprMedia returns CanonicalLprMediaState,
-// which today has the same four members — but a cast would silently pass a fifth
+// which today has the same four members - but a cast would silently pass a fifth
 // through to a switch that has no case for it.
 function asEvidenceState(value: unknown): VehicleEvidenceState {
   return value === 'available' || value === 'restricted' || value === 'processing'
@@ -1455,9 +1455,9 @@ function readDisposition(row: unknown): VehicleDisposition {
   return 'logged';
 }
 
-// `direction` is a real field (ground truth §1) but its vocabulary is not pinned
+// `direction` is a real field (ground truth section 1) but its vocabulary is not pinned
 // anywhere in this repo. Recognised values are worded; anything else is omitted,
-// because rendering `lane_3_ne` as a label is exactly what spec §12 forbids.
+// because rendering `lane_3_ne` as a label is exactly what spec section 12 forbids.
 function readDirection(row: unknown): string | null {
   const raw = readString(row, 'direction')?.toLowerCase() ?? '';
   if (/\b(in|inbound|entry|enter|entering|arriving|arrival)\b/.test(raw)) return 'Arriving';
@@ -1642,7 +1642,7 @@ const OUTCOMES = [
 ];
 
 test('every outcome the runtime can return produces user-visible copy', () => {
-  // mobileLnprTriageRuntime.ts:6-9 — these six are the whole union.
+  // mobileLnprTriageRuntime.ts:6-9 - these six are the whole union.
   for (const outcome of OUTCOMES) {
     const result = m.triageOutcomeMessage(outcome, 'denied_entry');
     assert.ok(result.message.length > 0, outcome);
@@ -1666,7 +1666,7 @@ test('only a recorded outcome claims the decision was recorded', () => {
 
 test('an expired session is not reported as a permission refusal', () => {
   // 401 and 403 are different problems: one needs a new sign-in, the other cannot
-  // be fixed by the user at all. Ground truth §4.
+  // be fixed by the user at all. Ground truth section 4.
   const expired = m.triageOutcomeMessage('unauthorized', 'denied_entry').message;
   const refused = m.triageOutcomeMessage('forbidden', 'denied_entry').message;
   assert.notEqual(expired, refused);
@@ -1730,7 +1730,7 @@ const OUTCOME_COPY: Record<Exclude<TriageOutcome, 'recorded'>, string> = {
   unauthorized: 'Your session has expired. Sign in again, then record this decision.',
   // 403. The user cannot fix this, so it is not offered as a retry.
   forbidden: 'You do not have permission to record a decision on this vehicle.',
-  // The server declined the decision — already triaged, or the hit has moved on.
+  // The server declined the decision - already triaged, or the hit has moved on.
   rejected: 'That decision was not accepted. Reopen the visit and try again.',
   'retryable-error': 'We could not record that decision. Try again.',
   // Durable storage, key generation or the pending-intent namespace on this device.
@@ -2041,7 +2041,7 @@ export function WatchlistMatchCard({
   onPress: (match: WatchlistMatch) => void;
 }) {
   const theme = useTheme();
-  const where = [match.cameraName, match.location].filter(Boolean).join(' · ');
+  const where = [match.cameraName, match.location].filter(Boolean).join(' \u00B7 ');
 
   return (
     <Pressable
@@ -2108,7 +2108,7 @@ export function VehicleVisitCard({
   const theme = useTheme();
   // Every part is already a resolved human name or null, so filtering nulls here
   // can never leave an identifier on screen.
-  const where = [visit.cameraName, visit.location].filter(Boolean).join(' · ');
+  const where = [visit.cameraName, visit.location].filter(Boolean).join(' \u00B7 ');
   const badge = dispositionLabel(visit.disposition);
 
   return (
@@ -2775,7 +2775,7 @@ import type { VehicleVisit } from './vehicleProjection';
 
 // Vehicles and plates only. People matches live on the watchlist activity screen.
 
-// searchVehicleHistoryByPlate throws — synchronously, before any request — for a
+// searchVehicleHistoryByPlate throws - synchronously, before any request - for a
 // value over 32 characters (requirePlateSearch, veyvizPorts.ts:1141-1147). Capping
 // at the input is the only place that cannot be bypassed by a paste.
 const PLATE_SEARCH_MAX = 32;
@@ -2979,7 +2979,7 @@ describe('VehicleVisitDetailScreen', () => {
   it('shows the plate and where it was seen', () => {
     const view = wrap(<VehicleVisitDetailScreen {...props} />);
     expect(view.getByText('KA01AB1234')).toBeTruthy();
-    expect(view.getByText('Main Gate · Warehouse')).toBeTruthy();
+    expect(view.getByText('Main Gate \u00B7 Warehouse')).toBeTruthy();
   });
 
   it('shows what the vehicle was, which way it went, and what evidence exists', () => {
@@ -3122,7 +3122,7 @@ export function VehicleVisitDetailScreen({
 }) {
   const theme = useTheme();
 
-  const where = [visit.cameraName, visit.location].filter(Boolean).join(' · ');
+  const where = [visit.cameraName, visit.location].filter(Boolean).join(' \u00B7 ');
   // Two independent facts from two different fetches: the direction is on the list
   // row, the vehicle description only arrives with getLnprVisitDetail. Rendering
   // them as separate lines means neither waits for the other, and there is no
@@ -3321,12 +3321,12 @@ export function useAnalytics(input: {
   const loader = useCallback(
     async (signal: AbortSignal) => {
       // getAnalytics puts siteId through requireIdentifier, which THROWS on an
-      // empty value (veyvizPorts.ts:586, :1173-1177) — so there is no all-sites
+      // empty value (veyvizPorts.ts:586, :1173-1177) - so there is no all-sites
       // request to make and calling it anyway would throw inside the loader.
       // InsightsHomeScreen renders analyticsScopeNotice for this case; it must
       // never reach the empty state, which would claim there is no activity.
       if (!siteId) return { ok: true as const, data: [] as PresentableSection[] };
-      // getAnalytics is the only port that honours an AbortSignal (ground truth §4).
+      // getAnalytics is the only port that honours an AbortSignal (ground truth section 4).
       const result = await api.getAnalytics(session, siteId, window, signal);
       if (!result.ok) return { ok: false as const, error: result.error };
       return { ok: true as const, data: projectAnalytics(result.data) };
@@ -3414,7 +3414,7 @@ export function useVehicleVisits(input: {
       ok: true as const,
       data: projectVehicleVisits(result.data, names),
       // Server cap is DEFAULT_PAGE_LIMIT = 50 on both endpoints. Page 1 is not the
-      // whole set, and presenting it as complete is what spec §7 forbids.
+      // whole set, and presenting it as complete is what spec section 7 forbids.
       truncation: { shown: result.data.length, capped: result.data.length >= PAGE_LIMIT },
     };
   }, [api, session, siteId, trimmed, names]);
@@ -3658,7 +3658,7 @@ import { InsightsNavigator } from '../../../src/redesign-v2/insights/InsightsNav
 
 const ok = (data: unknown) => Promise.resolve({ ok: true, data, meta: {} });
 
-// The analytics payload is copied from veyvizPorts.contract.test.mjs:117-169 — the
+// The analytics payload is copied from veyvizPorts.contract.test.mjs:117-169 - the
 // repo's own mock server. It reports occupancy PARTIAL and lpr UNAVAILABLE, which is
 // the opposite of what the earlier draft's invented fixture assumed.
 const analyticsResponse = {
@@ -3780,7 +3780,7 @@ describe('InsightsNavigator', () => {
     expect(view.getByText('People now')).toBeTruthy();
     expect(view.getByText('8')).toBeTruthy();
 
-    // …and lpr UNAVAILABLE, so its section is absent from the layout entirely.
+    // ...and lpr UNAVAILABLE, so its section is absent from the layout entirely.
     expect(view.queryByText('Vehicles over time')).toBeNull();
 
     // No diagnostic reason string reaches the screen.

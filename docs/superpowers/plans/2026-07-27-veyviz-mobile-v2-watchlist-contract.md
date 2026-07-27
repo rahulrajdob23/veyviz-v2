@@ -21,8 +21,8 @@ the human `title` and drops the watchlist metadata:
 
 ```ts
 title: stringField(row, 'title', 'name', 'type', 'typeKey'),   // type collapsed into prose
-// watchlistPersonId — dropped
-// payload            — dropped
+// watchlistPersonId - dropped
+// payload            - dropped
 ```
 
 Because the schema is strict, a field absent from it **cannot** reach the device. So on the phone
@@ -35,13 +35,13 @@ Only the mobile projection discards them.
 
 ## What crosses the boundary — and what deliberately does not
 
-| Field | Crosses? | Reason |
-| --- | --- | --- |
-| `typeKey` | **yes** | Machine-readable type. Without it no alert can be classified, and this is useful well beyond watchlist. |
-| `watchlistPersonName` | **yes** | The screen's entire purpose is telling the owner *who* was seen. |
-| `watchlistPersonId` | **no** | An internal identifier the UI must never render. The name is what the user needs. |
-| `similarity` / `similarityThreshold` | **no** | See below. |
-| Face imagery or embeddings | **no** | Never. Spec §2.4 already refuses the person registry on exactly these grounds. |
+| Field                                | Crosses? | Reason                                                                                                  |
+| ------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------- |
+| `typeKey`                            | **yes**  | Machine-readable type. Without it no alert can be classified, and this is useful well beyond watchlist. |
+| `watchlistPersonName`                | **yes**  | The screen's entire purpose is telling the owner _who_ was seen.                                        |
+| `watchlistPersonId`                  | **no**   | An internal identifier the UI must never render. The name is what the user needs.                       |
+| `similarity` / `similarityThreshold` | **no**   | See below.                                                                                              |
+| Face imagery or embeddings           | **no**   | Never. Spec §2.4 already refuses the person registry on exactly these grounds.                          |
 
 **On the match score.** The original design showed `91% match · needs 80%`. It is deliberately not
 added, for three reasons:
@@ -69,6 +69,7 @@ gate the Watchlist Activity screen on the client.
 ## Task 1: Extend the projected alert contract
 
 **Files:**
+
 - Modify: `services/mobile-experience/src/contracts.ts`
 - Modify: `services/mobile-experience/src/projection.ts`
 - Modify: `services/mobile-experience/src/contracts.spec.ts`
@@ -78,7 +79,7 @@ gate the Watchlist Activity screen on the client.
   Follow the conventions already in `contracts.spec.ts` (Jest, `describe`/`it`). Add:
 
 ```ts
-describe('projectedAlertSchema — watchlist fields', () => {
+describe('projectedAlertSchema - watchlist fields', () => {
   it('carries the machine-readable type so an alert can be classified', () => {
     const projected = projectAlert({
       id: 'alert-1',
@@ -116,7 +117,7 @@ describe('projectedAlertSchema — watchlist fields', () => {
         similarityThreshold: 0.8,
       },
     });
-    // The schema is strict, so these cannot appear — this test pins the intent
+    // The schema is strict, so these cannot appear - this test pins the intent
     // against a future widening.
     expect(projected).not.toHaveProperty('watchlistPersonId');
     expect(projected).not.toHaveProperty('similarity');
@@ -154,32 +155,32 @@ describe('projectedAlertSchema — watchlist fields', () => {
     // so a client cannot classify an alert without this.
     typeKey: optionalBoundedString,
     // Display name of the matched person on a watchlist alert. Deliberately no
-    // person identifier and no biometric confidence score — see the plan header.
+    // person identifier and no biometric confidence score - see the plan header.
     watchlistPersonName: optionalBoundedString,
 ```
 
-  Keep `.strict()`. It is what guarantees nothing else leaks.
+Keep `.strict()`. It is what guarantees nothing else leaks.
 
 - [ ] **Step 4: Populate them in the projection**
 
   In `projection.ts`, inside `projectAlert`:
 
 ```ts
-  const payload = asRecord(row.payload);
-  return projectedAlertSchema.parse({
-    id: stringField(row, 'id', '_id', 'alertId'),
-    title: stringField(row, 'title', 'name', 'type', 'typeKey'),
-    typeKey: stringField(row, 'typeKey', 'type'),
-    // Read only from the explicit payload record. Falling back to the row would let
-    // an unrelated top-level field be rendered as a person's name.
-    watchlistPersonName: payload
-      ? stringField(payload, 'watchlistPersonName', 'personName')
-      : undefined,
-    // …existing fields unchanged
-  });
+const payload = asRecord(row.payload);
+return projectedAlertSchema.parse({
+  id: stringField(row, 'id', '_id', 'alertId'),
+  title: stringField(row, 'title', 'name', 'type', 'typeKey'),
+  typeKey: stringField(row, 'typeKey', 'type'),
+  // Read only from the explicit payload record. Falling back to the row would let
+  // an unrelated top-level field be rendered as a person's name.
+  watchlistPersonName: payload
+    ? stringField(payload, 'watchlistPersonName', 'personName')
+    : undefined,
+  // ...existing fields unchanged
+});
 ```
 
-  `asRecord` and `stringField` already exist in this module.
+`asRecord` and `stringField` already exist in this module.
 
 - [ ] **Step 5: Run the tests**
 
@@ -209,7 +210,7 @@ git commit -m "feat(mobile-experience): expose alert type and watchlist person n
 grep -rn "projectAlert\|projectedAlertSchema" services/api-gateway/src
 ```
 
-  Expected: no matches. If there are, that layer needs the same two fields.
+Expected: no matches. If there are, that layer needs the same two fields.
 
 - [ ] **Step 2: Confirm against a real tenant**
 
@@ -223,7 +224,6 @@ grep -rn "projectAlert\|projectedAlertSchema" services/api-gateway/src
 - [ ] **Step 3: Update the ground truth**
 
   In `docs/superpowers/specs/2026-07-26-veyviz-mobile-v2-payload-ground-truth.md`:
-
   - Add `typeKey` and `watchlistPersonName` to the alert field table.
   - Replace §6 (the Watchlist Activity blocker) with a note that the contract was extended by this
     plan, listing exactly what does and does not cross — so nobody later assumes the score is
@@ -232,7 +232,6 @@ grep -rn "projectAlert\|projectedAlertSchema" services/api-gateway/src
 - [ ] **Step 4: Unblock the Insights plan**
 
   In `docs/superpowers/plans/2026-07-26-veyviz-mobile-v2-insights.md`:
-
   - Watchlist detection uses `typeKey === 'watchlist_match'`. Delete the hedging across
     `category`/`type`/`alertTypeKey` — only `typeKey` arrives.
   - The person's name is `watchlistPersonName`, directly on the alert.

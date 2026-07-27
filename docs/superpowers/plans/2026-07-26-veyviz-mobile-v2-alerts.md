@@ -381,7 +381,7 @@ const { buildNameMaps } = loadServiceModule('../redesign-v2/state/nameResolution
 // cameraId?, cameraName?, siteId?, floorId?, zoneId?, occurredAt?, acknowledgedAt?,
 // hasPreview, hasClip. Nothing else can reach the device, so nothing else appears
 // in a fixture. There is no payload record and no match score.
-//   GET /api/mobile/v1/alerts       -> [{ id: 'alert-1', cameraId: 'camera-1' }, …]  (:300-305)
+//   GET /api/mobile/v1/alerts       -> [{ id: 'alert-1', cameraId: 'camera-1' }, ...]  (:300-305)
 //   GET /api/mobile/v1/live/cameras -> [{ id, cameraId, agentId, siteId, status }]   (:187-198)
 //   GET /api/mobile/v1/sites        -> [{ id: 'site-1', name: 'HQ' }]
 // Note the camera row carries NO name field. That is the real world.
@@ -530,7 +530,7 @@ test('location is resolved from identifiers through the name maps', () => {
     namedMaps,
   );
   assert.equal(alert.cameraName, 'Main Gate');
-  assert.equal(alert.location, 'HQ · Entrance');
+  assert.equal(alert.location, 'HQ \u00B7 Entrance');
 });
 
 test('an identifier is never rendered as a name when it cannot be resolved', () => {
@@ -633,7 +633,7 @@ export function readAlertTypeKey(row: unknown): string | null {
 
 // The server collapses type into title: projection.ts:311 is
 // `stringField(row, 'title', 'name', 'type', 'typeKey')`, so `title` holds the
-// machine key whenever nobody wrote prose. Spec §7 and §12 forbid rendering that.
+// machine key whenever nobody wrote prose. Spec section 7 and section 12 forbid rendering that.
 //
 // Prose written for an operator is capitalised and has spaces; a machine key
 // never does. That is the whole test. The previous regex
@@ -649,7 +649,7 @@ function looksLikeAnIdentifier(value: string): boolean {
 export function titleForAlert(row: unknown): string {
   const key = readAlertTypeKey(row);
   if (key && TYPE_TITLES[key]) return TYPE_TITLES[key];
-  // A title the server wrote beats generic copy — but only when it is prose.
+  // A title the server wrote beats generic copy - but only when it is prose.
   const written = readString(row, 'title');
   return written && !looksLikeAnIdentifier(written) ? written : FALLBACK_TITLE;
 }
@@ -667,9 +667,9 @@ a leaked key on screen is the exact defect spec §7 and §12 name.
 ```ts
 import { WATCHLIST_TYPE_KEY, readAlertTypeKey, titleForAlert } from '../state/alertTitles';
 
-// …inside attentionFromAlert, replacing `const category = readString(alert, 'category', 'type');`
+// ...inside attentionFromAlert, replacing `const category = readString(alert, 'category', 'type');`
 const typeKey = readAlertTypeKey(alert);
-// …and the two fields that used it:
+// ...and the two fields that used it:
 kind: typeKey === WATCHLIST_TYPE_KEY ? 'watchlist-match' : 'urgent-alert',
 title: titleForAlert(alert),
 ```
@@ -761,14 +761,14 @@ export function projectAlerts(rows: unknown[], maps: NameMaps): AlertSummary[] {
       status: normaliseStatus(readString(row, 'status')),
       cameraId,
       // Rows carry ids, not names. An explicit cameraName wins; otherwise the id
-      // is resolved through the maps, and an unresolvable id yields null — never
+      // is resolved through the maps, and an unresolvable id yields null - never
       // the id itself. v1's `cameraName || zoneId || siteId || cameraId` chain
       // (NativeApp.tsx:4951-4954) is exactly what the spec forbids.
       cameraName: readString(row, 'cameraName') ?? resolveCameraName(maps, cameraId),
       location: resolveLocation(maps, row),
       occurredAt: readString(row, 'occurredAt'),
       isWatchlistMatch: typeKey === WATCHLIST_TYPE_KEY,
-      // Top-level on the row after commit a6403641 — there is no `payload`
+      // Top-level on the row after commit a6403641 - there is no `payload`
       // record on a projected alert, so reading one yields null forever.
       watchlistPersonName: readString(row, 'watchlistPersonName'),
       // Deliberately no matchScore: a6403641 keeps the biometric confidence
@@ -1026,7 +1026,7 @@ test('a queued acknowledgement is never presented as confirmed', () => {
 });
 
 test('a permission refusal is explained without jargon and is not retryable', () => {
-  // mobileAlertAcknowledgementRuntime.ts:321 — 403 / MOBILE_FORBIDDEN /
+  // mobileAlertAcknowledgementRuntime.ts:321 - 403 / MOBILE_FORBIDDEN /
   // MOBILE_PERMISSION_DENIED. Nothing the user does changes this answer.
   const outcome = describeAcknowledgeResult({ status: 'forbidden', code: 'x' });
   assert.equal(outcome.tone, 'denied');
@@ -1034,7 +1034,7 @@ test('a permission refusal is explained without jargon and is not retryable', ()
 });
 
 test('an expired session is never rendered as a permission refusal', () => {
-  // mobileAlertAcknowledgementRuntime.ts:318 — 401 / MOBILE_UNAUTHORIZED /
+  // mobileAlertAcknowledgementRuntime.ts:318 - 401 / MOBILE_UNAUTHORIZED /
   // MOBILE_SESSION_EXPIRED all arrive as 'unauthorized'. Telling that user their
   // account cannot acknowledge alerts is false and leaves them nowhere to go.
   const outcome = describeAcknowledgeResult({
@@ -1108,7 +1108,7 @@ export function describeAcknowledgeResult(result: {
       // 401-class: the runtime folds 401 / MOBILE_UNAUTHORIZED /
       // MOBILE_SESSION_EXPIRED into this one status (:318). It is an
       // authentication event, so it gets R5 Step 4's reauthenticate tone and a
-      // real way back in — never 'denied', which offers neither.
+      // real way back in - never 'denied', which offers neither.
       return {
         tone: 'reauthenticate',
         message: 'Sign in again to acknowledge this alert.',
@@ -1181,7 +1181,7 @@ const alert = {
   status: 'open' as const,
   cameraId: 'camera-1',
   cameraName: 'Main Gate',
-  location: 'HQ · Entrance',
+  location: 'HQ \u00B7 Entrance',
   occurredAt: null,
   isWatchlistMatch: false,
   watchlistPersonName: null,
@@ -1196,7 +1196,7 @@ describe('AlertCard', () => {
   it('shows what happened, where, and how urgent', () => {
     const view = wrap(<AlertCard alert={alert} thumbnailUri={undefined} onPress={jest.fn()} />);
     expect(view.getByText('Perimeter breach')).toBeTruthy();
-    expect(view.getByText('Main Gate · HQ · Entrance')).toBeTruthy();
+    expect(view.getByText('Main Gate \u00B7 HQ \u00B7 Entrance')).toBeTruthy();
     expect(view.getByText('Critical')).toBeTruthy();
   });
 
@@ -1215,7 +1215,7 @@ describe('AlertCard', () => {
 
   it('never invents a time', () => {
     const view = wrap(<AlertCard alert={alert} thumbnailUri={undefined} onPress={jest.fn()} />);
-    expect(view.getByText('Last seen — unknown')).toBeTruthy();
+    expect(view.getByText('Last seen \u2014 unknown')).toBeTruthy();
   });
 
   it('says the picture is being prepared only when a picture exists', () => {
@@ -1338,7 +1338,7 @@ export function AlertCard({
 }) {
   const theme = useTheme();
   const severity = SEVERITY_PRESENTATION[alert.severity];
-  const where = [alert.cameraName, alert.location].filter(Boolean).join(' · ');
+  const where = [alert.cameraName, alert.location].filter(Boolean).join(' \u00B7 ');
 
   return (
     <Pressable
@@ -1376,7 +1376,7 @@ export function AlertCard({
             style={{ width: '100%', height: '100%' }}
           />
         ) : (
-          // Never a blank box — but never a false promise either. "Evidence is
+          // Never a blank box - but never a false promise either. "Evidence is
           // being prepared" is only true when the row says a still exists;
           // hasPreview false means nothing was captured and nothing ever will be.
           <View
@@ -1814,7 +1814,7 @@ describe('AlertsListScreen', () => {
         state={{ status: 'ready', data: alerts, error: null, truncated: null }}
       />,
     );
-    expect(view.getAllByText('—').length).toBeGreaterThan(0);
+    expect(view.getAllByText('\u2014').length).toBeGreaterThan(0);
   });
 
   it('reassures when there is nothing to review', () => {
@@ -1848,7 +1848,7 @@ describe('AlertsListScreen', () => {
         state={{ status: 'partial', data: alerts, error: null, truncated: { shown: 1 } }}
       />,
     );
-    expect(view.getByText('Showing 1 · more not loaded')).toBeTruthy();
+    expect(view.getByText('Showing 1 \u00B7 more not loaded')).toBeTruthy();
   });
 
   it('badges how many filters are in force', () => {
@@ -1859,7 +1859,7 @@ describe('AlertsListScreen', () => {
         state={{ status: 'ready', data: alerts, error: null, truncated: null }}
       />,
     );
-    expect(view.getByRole('button', { name: 'Filter · 1 applied' })).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Filter \u00B7 1 applied' })).toBeTruthy();
   });
 
   it('opens an alert on tap', () => {
@@ -1937,7 +1937,7 @@ export function AlertsListScreen({
         />
 
         <SecondaryButton
-          label={applied > 0 ? `Filter · ${applied} applied` : 'Filter'}
+          label={applied > 0 ? `Filter \u00B7 ${applied} applied` : 'Filter'}
           onPress={() => setFilterOpen(true)}
         />
 
@@ -2060,7 +2060,7 @@ export type ClipState =
 export function useAlertEvidence(input: {
   runtime: ExpoAlertEvidenceRuntime;
   session: AuthSession;
-  alertId: string; // '' while no alert is selected — the hook then does nothing
+  alertId: string; // '' while no alert is selected - the hook then does nothing
 }): { state: EvidenceState; clip: ClipState; loadClip: () => void; reload: () => void };
 ```
 
@@ -2127,7 +2127,7 @@ const alert = {
   status: 'open' as const,
   cameraId: 'camera-1',
   cameraName: 'Main Gate',
-  location: 'HQ · Entrance',
+  location: 'HQ \u00B7 Entrance',
   occurredAt: null,
   isWatchlistMatch: false,
   watchlistPersonName: null,
@@ -2175,7 +2175,7 @@ describe('AlertDetailScreen', () => {
 
   it('offers the video only when the row says a clip exists', () => {
     // hasClip is Boolean(row.alertRecordingUrl || row.clipObjectRef)
-    // (projection.ts:106) — the field that decides this, known before the screen
+    // (projection.ts:106) - the field that decides this, known before the screen
     // renders and without spending a transfer to discover a 404.
     const withClip = wrap(
       <AlertDetailScreen {...props} alert={{ ...alert, hasClip: true }} evidence={still} />,
@@ -2356,7 +2356,7 @@ export function AlertDetailScreen({
       <ScrollView contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
         {/* The picture is the point of this screen, so it is shown on arrival.
             There is deliberately no "Review evidence" step in front of it.
-            Tapping it opens the full-screen viewer — the gesture users try first. */}
+            Tapping it opens the full-screen viewer - the gesture users try first. */}
         <View
           style={{
             aspectRatio: 16 / 9,
@@ -2402,11 +2402,11 @@ export function AlertDetailScreen({
         </Text>
 
         <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.body }}>
-          {[alert.cameraName, alert.location].filter(Boolean).join(' · ')}
+          {[alert.cameraName, alert.location].filter(Boolean).join(' \u00B7 ')}
         </Text>
         <FreshnessLabel observedAt={alert.occurredAt} />
 
-        {/* The person's name, never a confidence score — none is sent. */}
+        {/* The person's name, never a confidence score - none is sent. */}
         {alert.isWatchlistMatch && alert.watchlistPersonName ? (
           <StatusPill icon="person-search" label={alert.watchlistPersonName} tone="intel" />
         ) : null}
@@ -2817,8 +2817,8 @@ const FAILURE_COPY: Record<string, { title: string; body: string }> = {
   },
 };
 
-// The clip fails for the same reasons the still does — same transfer(), same
-// responseFailure() at :402-423 — but the copy has to name the video, or a user
+// The clip fails for the same reasons the still does - same transfer(), same
+// responseFailure() at :402-423 - but the copy has to name the video, or a user
 // who asked for footage is told about a picture.
 const CLIP_FAILURE_COPY: Record<string, { title: string; body: string }> = {
   reauthenticate: {
@@ -2970,7 +2970,7 @@ type Services = {
   sites: Array<{ id: string; name: string }>;
   onOpenAccount: () => void;
   onRequestReauth: () => Promise<boolean>;
-  /* …plus the values other tabs use */
+  /* ...plus the values other tabs use */
 };
 export function useServices(): Services;
 ```
@@ -3031,7 +3031,7 @@ type AlertsPage = { alerts: AlertSummary[]; counts: SeverityCounts };
 const SEARCH_DEBOUNCE_MS = 300;
 
 // Recordings and vehicle search need these same six lines. If a third copy
-// appears, lift this into state/useDebouncedValue.ts — not before.
+// appears, lift this into state/useDebouncedValue.ts - not before.
 function useDebounced<T>(value: T, delayMs: number): T {
   const [settled, setSettled] = useState(value);
   useEffect(() => {
@@ -3109,7 +3109,7 @@ export type AlertsStackParamList = {
   // notification tap to { tab: 'Alerts', screen: 'AlertDetail',
   // params: { alertId } } (see its routes table, `paramName: 'alertId'`), and a
   // detail screen that renders only from navigator state showed that user a
-  // blank screen — while both contract tests passed, because neither mounts the
+  // blank screen - while both contract tests passed, because neither mounts the
   // stack at this route.
   AlertDetail: { alertId: string };
   EvidenceViewer: { alertId: string; mode: 'still' | 'clip' };
@@ -3221,7 +3221,7 @@ export function AlertsNavigator() {
   // EXACTLY ONE evidence consumer for this whole tab, hoisted above both screens.
   // AlertDetailScreen stays mounted beneath the pushed EvidenceViewer, and
   // handleNavigationAway() -> clear() deletes the entire private directory
-  // (mobileAlertEvidenceRuntime.ts:184-190, :298-308) — so two hooks over the one
+  // (mobileAlertEvidenceRuntime.ts:184-190, :298-308) - so two hooks over the one
   // shared runtime wiped each other, and closing the viewer blanked the detail
   // screen underneath it. One hook, one file, one cleanup.
   const {
@@ -3250,7 +3250,7 @@ export function AlertsNavigator() {
       // 401-class, per mobileAlertAcknowledgementRuntime.ts:318. This is the
       // reauth path the Global Constraint requires: 'unauthorized' is a dead
       // session, not a refused permission, so it gets one way back in and one
-      // retry — never the 'denied' copy, which offers neither.
+      // retry - never the 'denied' copy, which offers neither.
       if (describeAcknowledgeResult(result).tone === 'reauthenticate') {
         if (await services.onRequestReauth()) {
           result = await services.acknowledgement.acknowledge(services.session, alertId);
@@ -3538,7 +3538,7 @@ describe('AlertsNavigator', () => {
       api: { getAlerts: () => ok(fullPage), getAlertAggregate: () => ok(aggregate) },
     } as unknown as Partial<Services>);
     const view = renderNavigator(services);
-    await waitFor(() => expect(view.getByText('Showing 50 · more not loaded')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('Showing 50 \u00B7 more not loaded')).toBeTruthy());
   });
 
   it('a slow response never describes a filter that is no longer applied', async () => {

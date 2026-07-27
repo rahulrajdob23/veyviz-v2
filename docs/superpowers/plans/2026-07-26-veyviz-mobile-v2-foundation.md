@@ -111,7 +111,7 @@ apps/mobile/
         PrimaryButton.tsx  SecondaryButton.tsx  IconButton.tsx  TextField.tsx
         HumanLocationLabel.tsx  FreshnessLabel.tsx  BiometricPromptCard.tsx
     state/
-      resourceState.ts                        pure resolver — the truthfulness rules
+      resourceState.ts                        pure resolver - the truthfulness rules
       useResource.ts                          React binding over resourceState
       freshness.ts                            pure relative-time formatting
       capability.ts                           pure capability resolution
@@ -677,8 +677,8 @@ test('stale data still renders but says so', () => {
 });
 
 test('unknown never renders as zero', () => {
-  assert.equal(formatCountLabel(null), '—');
-  assert.equal(formatCountLabel(undefined), '—');
+  assert.equal(formatCountLabel(null), '\u2014');
+  assert.equal(formatCountLabel(undefined), '\u2014');
   assert.equal(formatCountLabel(0), '0');
   assert.equal(formatCountLabel(12), '12');
 });
@@ -760,7 +760,7 @@ export function resolveResourceState<T>(input: ResolveResourceInput<T>): Resourc
 }
 
 export function formatCountLabel(value: number | null | undefined): string {
-  return typeof value === 'number' && Number.isFinite(value) ? String(value) : '—';
+  return typeof value === 'number' && Number.isFinite(value) ? String(value) : '\u2014';
 }
 ```
 
@@ -816,9 +816,9 @@ test('freshness reads in owner language, never as a timestamp', () => {
 });
 
 test('an unknown observation time is never rendered as now', () => {
-  assert.equal(formatFreshness(null, now), 'Last seen — unknown');
-  assert.equal(formatFreshness(undefined, now), 'Last seen — unknown');
-  assert.equal(formatFreshness('not-a-date', now), 'Last seen — unknown');
+  assert.equal(formatFreshness(null, now), 'Last seen \u2014 unknown');
+  assert.equal(formatFreshness(undefined, now), 'Last seen \u2014 unknown');
+  assert.equal(formatFreshness('not-a-date', now), 'Last seen \u2014 unknown');
 });
 ```
 
@@ -879,9 +879,9 @@ export function formatFreshness(
   observedAt: string | null | undefined,
   now: Date = new Date(),
 ): string {
-  if (!observedAt) return 'Last seen — unknown';
+  if (!observedAt) return 'Last seen \u2014 unknown';
   const observed = Date.parse(observedAt);
-  if (Number.isNaN(observed)) return 'Last seen — unknown';
+  if (Number.isNaN(observed)) return 'Last seen \u2014 unknown';
 
   const elapsed = now.getTime() - observed;
   if (elapsed < MINUTE) return 'Just now';
@@ -1606,7 +1606,7 @@ function main() {
   let failed = false;
   for (const [full, relative] of walk(root, root)) {
     for (const hit of findRawColours(fs.readFileSync(full, 'utf8'), relative)) {
-      console.error(`${relative}:${hit.line} raw colour ${hit.value} — use a design token`);
+      console.error(`${relative}:${hit.line} raw colour ${hit.value} - use a design token`);
       failed = true;
     }
   }
@@ -1681,7 +1681,7 @@ describe('v2 display components', () => {
 
   it('renders an unknown metric as a dash rather than zero', () => {
     const view = wrap(<MetricCard label="Cameras online" value={null} />);
-    expect(view.getByText('—')).toBeTruthy();
+    expect(view.getByText('\u2014')).toBeTruthy();
     expect(view.queryByText('0')).toBeNull();
   });
 
@@ -1692,12 +1692,12 @@ describe('v2 display components', () => {
 
   it('never invents a last-seen time', () => {
     const view = wrap(<FreshnessLabel observedAt={null} />);
-    expect(view.getByText('Last seen — unknown')).toBeTruthy();
+    expect(view.getByText('Last seen \u2014 unknown')).toBeTruthy();
   });
 
   it('builds a human location chain and omits absent levels', () => {
     const view = wrap(<HumanLocationLabel site="Warehouse" zone="Loading Bay" />);
-    expect(view.getByText('Warehouse · Loading Bay')).toBeTruthy();
+    expect(view.getByText('Warehouse \u00B7 Loading Bay')).toBeTruthy();
   });
 });
 ```
@@ -1925,7 +1925,7 @@ export function HumanLocationLabel({
   const chain = [site, floor, zone].filter((part): part is string => Boolean(part && part.trim()));
   return (
     <Text numberOfLines={2} style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}>
-      {chain.join(' · ')}
+      {chain.join(' \u00B7 ')}
     </Text>
   );
 }
@@ -2054,7 +2054,7 @@ describe('v2 interaction components', () => {
       </ResourceBoundary>,
     );
     expect(view.getByText('rows:1')).toBeTruthy();
-    expect(view.getByText('Showing 1 · more not loaded')).toBeTruthy();
+    expect(view.getByText('Showing 1 \u00B7 more not loaded')).toBeTruthy();
   });
 });
 ```
@@ -2181,7 +2181,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 import { useTheme } from '../theme';
 
-// accessibilityLabel is required, never optional — every icon must announce a name.
+// accessibilityLabel is required, never optional - every icon must announce a name.
 export function IconButton({
   icon,
   accessibilityLabel,
@@ -2473,12 +2473,12 @@ export function ResourceBoundary<T>({
     <View style={{ gap: theme.spacing.xs }}>
       {state.status === 'stale' ? (
         <Text style={{ color: theme.color.warning, fontSize: theme.fontSize.caption }}>
-          Showing saved information · may be out of date
+          Showing saved information {'\u00B7'} may be out of date
         </Text>
       ) : null}
       {state.status === 'partial' && state.truncated ? (
         <Text style={{ color: theme.color.text3, fontSize: theme.fontSize.caption }}>
-          {`Showing ${state.truncated.shown} · more not loaded`}
+          {`Showing ${state.truncated.shown} \u00B7 more not loaded`}
         </Text>
       ) : null}
       {children(state.data)}

@@ -313,7 +313,7 @@ const homeModel = {
       id: 'a1',
       kind: 'urgent-alert' as const,
       title: 'Perimeter breach',
-      detail: 'Main Gate · Warehouse',
+      detail: 'Main Gate \u00B7 Warehouse',
       occurredAt: null,
       severityRank: 0,
       target: { screen: 'AlertDetail' as const, alertId: 'a1' },

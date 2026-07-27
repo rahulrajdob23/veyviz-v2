@@ -557,7 +557,7 @@ export type PreviewReason =
 export type PreviewDecision = { active: boolean; reason: PreviewReason };
 
 // The complete status union of useNativeSdPreview (useNativeSdPreview.ts:7). It is five
-// members and it starts at 'idle' (:31) — treating an unrecognised member as failure
+// members and it starts at 'idle' (:31) - treating an unrecognised member as failure
 // would paint every tile red before the first frame ever arrives.
 export type PreviewFeedStatus = 'idle' | 'connecting' | 'live' | 'stale' | 'unavailable';
 
@@ -585,7 +585,7 @@ export function previewStatusLabel(
   decision: PreviewDecision,
   feedStatus: PreviewFeedStatus,
 ): { label: string; tone: 'healthy' | 'warning' | 'danger' | 'neutral'; icon: string } {
-  // Not a pause we chose — this camera is missing the agent id the transport needs.
+  // Not a pause we chose - this camera is missing the agent id the transport needs.
   // Say that, rather than implying the user can fix it by scrolling back.
   if (decision.reason === 'no-agent') {
     return { label: 'Live view not available', tone: 'neutral', icon: 'videocam-off' };
@@ -771,7 +771,7 @@ test('the location chain is resolved from ids and omits what it cannot name', ()
   assert.equal(m.projectLiveCameras([LIVE_ROW], maps)[0].location, 'HQ');
   assert.equal(
     m.projectLiveCameras([{ ...LIVE_ROW, zoneId: 'zone-1' }], maps)[0].location,
-    'HQ · Entrance',
+    'HQ \u00B7 Entrance',
   );
   assert.equal(m.projectLiveCameras([LIVE_ROW], noNames)[0].location, '');
 });
@@ -938,7 +938,7 @@ export function projectLiveCameras(rows: unknown[], maps: NameMaps): LiveCamera[
     const id = readString(row, 'id');
     const addressable = cameraId ?? id;
     // A row with no identifier at all cannot be addressed, streamed or keyed. That is
-    // the only reason to drop one — a missing name never is.
+    // the only reason to drop one - a missing name never is.
     if (!addressable) continue;
 
     const agentId = readString(row, 'agentId');
@@ -965,7 +965,7 @@ export function projectLiveCameras(rows: unknown[], maps: NameMaps): LiveCamera[
       // rejects it here.
       resourceId: id ?? addressable,
       agentId,
-      // No agent id means no preview socket and no WHEP peer — requestSdPreviewTicket
+      // No agent id means no preview socket and no WHEP peer - requestSdPreviewTicket
       // throws on a blank agent id and gridKey returns undefined without one.
       streamable: Boolean(agentId),
       name,
@@ -1083,7 +1083,7 @@ const camera = {
   agentId: 'agent-1',
   streamable: true,
   name: 'Main Gate',
-  location: 'HQ · Entrance',
+  location: 'HQ \u00B7 Entrance',
   zone: 'Entrance',
   health: 'online',
 };
@@ -1111,7 +1111,7 @@ describe('CameraPreviewCard', () => {
   it('names the camera and its human location, never an identifier', () => {
     const view = wrap(<CameraPreviewCard {...props} />);
     expect(view.getByText('Main Gate')).toBeTruthy();
-    expect(view.getByText('HQ · Entrance')).toBeTruthy();
+    expect(view.getByText('HQ \u00B7 Entrance')).toBeTruthy();
     for (const id of ['camera-1', 'cam-01', 'agent-1']) {
       expect(view.queryByText(id)).toBeNull();
     }
@@ -1273,7 +1273,7 @@ export function CameraPreviewCard({
   // to survive re-renders or the effect tears the socket down and requests a fresh
   // preview ticket on every single one. The latest props live in a ref so the callback
   // can stay pinned to the camera identity while still calling through to the current
-  // prop — that way a caller passing an inline arrow cannot reintroduce the loop.
+  // prop - that way a caller passing an inline arrow cannot reintroduce the loop.
   const latest = useRef({ camera, requestTicket });
   latest.current = { camera, requestTicket };
 
@@ -1463,7 +1463,7 @@ const cameras = [
     agentId: 'agent-1',
     streamable: true,
     name: 'Main Gate',
-    location: 'HQ · Entrance',
+    location: 'HQ \u00B7 Entrance',
     zone: 'Entrance',
     health: 'online',
   },
@@ -1474,7 +1474,7 @@ const cameras = [
     agentId: 'agent-1',
     streamable: true,
     name: 'Bay 1',
-    location: 'HQ · Loading',
+    location: 'HQ \u00B7 Loading',
     zone: 'Loading',
     health: 'offline',
   },
@@ -1864,7 +1864,7 @@ const camera = {
   agentId: 'agent-1',
   streamable: true,
   name: 'Main Gate',
-  location: 'HQ · Entrance',
+  location: 'HQ \u00B7 Entrance',
   zone: 'Entrance',
   health: 'online',
 };
@@ -1965,7 +1965,7 @@ describe('FullscreenLiveScreen', () => {
   it('releases the peer and its lease when the screen loses focus, not only on unmount', async () => {
     // Tapping More pushes Camera detail on top of this screen. It stays mounted, so an
     // unmount-only teardown holds the peer and its H.265 transcode lease open for the
-    // whole time the user is reading a static page — the exact cost this plan removes.
+    // whole time the user is reading a static page - the exact cost this plan removes.
     const pool = createPool('ok');
     const view = wrap(
       <FullscreenLiveScreen
@@ -2008,7 +2008,7 @@ describe('FullscreenLiveScreen', () => {
     );
     // The pool is async, as the real one is, so the poster is what the first frame
     // shows. If the fake resolved synchronously, streamUrl would already be set before
-    // render() returned and this assertion could never fail — or pass.
+    // render() returned and this assertion could never fail - or pass.
     expect(view.getByLabelText('Last picture from Main Gate')).toBeTruthy();
   });
 
@@ -2243,8 +2243,8 @@ export function FullscreenLiveScreen({
       ) : null}
 
       {/* NativeLiveVideoSurface owns the close button, and it only renders once there
-          is a stream. Outside that one case — connecting, poster-only, and every error
-          — this is the only way off a full-bleed screen, so it renders unconditionally
+          is a stream. Outside that one case - connecting, poster-only, and every error
+          - this is the only way off a full-bleed screen, so it renders unconditionally
           and outside the state branch. */}
       {streamUrl ? null : (
         <View
@@ -2325,7 +2325,7 @@ const camera = {
   agentId: 'agent-uuid-1',
   streamable: true,
   name: 'Main Gate',
-  location: 'HQ · Entrance',
+  location: 'HQ \u00B7 Entrance',
   zone: 'Entrance',
   health: 'online',
 };
@@ -2351,7 +2351,7 @@ describe('CameraDetailScreen', () => {
   it('shows the camera and its human location chain', () => {
     const view = wrap(<CameraDetailScreen {...props} />);
     expect(view.getByText('Main Gate')).toBeTruthy();
-    expect(view.getByText('HQ · Entrance')).toBeTruthy();
+    expect(view.getByText('HQ \u00B7 Entrance')).toBeTruthy();
   });
 
   it('never shows raw identifiers to a normal user', () => {
@@ -2365,7 +2365,7 @@ describe('CameraDetailScreen', () => {
     const view = wrap(
       <CameraDetailScreen {...props} camera={{ ...camera, location: '', zone: null }} />,
     );
-    expect(view.queryByText('HQ · Entrance')).toBeNull();
+    expect(view.queryByText('HQ \u00B7 Entrance')).toBeNull();
     expect(view.queryByText('camera-uuid-1')).toBeNull();
     expect(view.getByText('Main Gate')).toBeTruthy();
   });
@@ -2465,7 +2465,7 @@ export function CameraDetailScreen({
   // Only a row with no status at all is unknown.
   const health = camera.health ? HEALTH_PILL[camera.health] : HEALTH_UNKNOWN;
 
-  const [site, zone] = camera.location.split(' · ');
+  const [site, zone] = camera.location.split(' \u00B7 ');
 
   return (
     <AppShell title={camera.name} onBack={onBack}>
@@ -2597,7 +2597,7 @@ export function useLiveCameras(input: {
     };
   }, [api, session, names, siteId]);
 
-  // No `deps` option — R5 removed it. `loader` is already useCallback-wrapped on
+  // No `deps` option - R5 removed it. `loader` is already useCallback-wrapped on
   // siteId above, and a caller-supplied array gave the effect variable arity.
   return useResource<LiveCamera[]>(loader, {
     isEmpty: (cameras) => cameras.length === 0,
@@ -2829,7 +2829,7 @@ export function LiveNavigator() {
   // Stable identity, so the tile's memoised callback never has to fight an inline
   // arrow. requestSdPreviewTicket runs requireIdentifier on both ids and throws on a
   // blank one, so an unstreamable camera is turned back here rather than crashing the
-  // preview hook — the tile never activates one, and this is the belt to that brace.
+  // preview hook - the tile never activates one, and this is the belt to that brace.
   const requestTicket = useCallback(
     (selected: LiveCamera) =>
       selected.agentId

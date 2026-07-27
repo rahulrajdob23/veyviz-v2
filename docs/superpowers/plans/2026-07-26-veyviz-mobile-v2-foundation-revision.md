@@ -125,7 +125,7 @@ export function resolveCameraName(maps: NameMaps, cameraId: string | null): stri
 
 export function resolveLocation(maps: NameMaps, row: unknown): string;
 
-// records.ts — created by Step 0, imported by every plan
+// records.ts - created by Step 0, imported by every plan
 export function readString(record: unknown, ...keys: string[]): string | null;
 export function readNumber(record: unknown, ...keys: string[]): number | null;
 export function readBoolean(record: unknown, ...keys: string[]): boolean | null;
@@ -200,7 +200,7 @@ Expected: FAIL — module does not exist. Then write:
 
 // Canonical payloads are open records (`CanonicalRecord & { id: string }`), so a field
 // being in the type does not mean it arrives. Every read is defensive and every absent
-// value is null — returning 0 or '' would turn "unknown" into "none".
+// value is null - returning 0 or '' would turn "unknown" into "none".
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -298,7 +298,10 @@ test('an unresolvable camera yields null, never its identifier', () => {
 });
 
 test('a location chain is built from human names only', () => {
-  assert.equal(m.resolveLocation(maps, { siteId: 'site-1', zoneId: 'zone-1' }), 'HQ · Entrance');
+  assert.equal(
+    m.resolveLocation(maps, { siteId: 'site-1', zoneId: 'zone-1' }),
+    'HQ \u00B7 Entrance',
+  );
 });
 
 test('an unresolvable level is omitted rather than shown as an id', () => {
@@ -320,7 +323,7 @@ test('no identifier ever appears in a resolved location', () => {
 test('an explicit name on the row is preferred over a lookup', () => {
   assert.equal(
     m.resolveLocation(maps, { siteName: 'Warehouse', zoneId: 'zone-1' }),
-    'Warehouse · Entrance',
+    'Warehouse \u00B7 Entrance',
   );
 });
 
@@ -389,7 +392,7 @@ export function resolveLocation(maps: NameMaps, row: unknown): string {
     readString(row, 'siteName') ?? (maps.site.get(readString(row, 'siteId') ?? '') || null);
   const zone =
     readString(row, 'zoneName') ?? (maps.zone.get(readString(row, 'zoneId') ?? '') || null);
-  return [site, zone].filter((part): part is string => Boolean(part)).join(' · ');
+  return [site, zone].filter((part): part is string => Boolean(part)).join(' \u00B7 ');
 }
 ```
 
@@ -1054,7 +1057,7 @@ export function createProtectedStorage(injected?: unknown): ProtectedStorage {
     } catch {
       return { status: 'unreadable' };
     }
-    // Enabled but absent means the keystore invalidated the key — enrolment changed,
+    // Enabled but absent means the keystore invalidated the key - enrolment changed,
     // or the user cancelled the prompt. Either way the stored authority is untrustworthy.
     if (!raw) return enabled ? { status: 'unreadable' } : { status: 'absent' };
     try {
@@ -1284,7 +1287,7 @@ export type Services = {
   sites: Array<{ id: string; name: string }>;
   workspaces: Array<{ tenantId: string; displayLabel: string }>;
   activeWorkspaceId: string | null;
-  accountLabel: string; // the email captured at sign-in — never principalId
+  accountLabel: string; // the email captured at sign-in - never principalId
   onOpenAccount: () => void;
   onSelectWorkspace: (workspace: { tenantId: string; displayLabel: string }) => void;
   onRequestReauth: () => Promise<boolean>;

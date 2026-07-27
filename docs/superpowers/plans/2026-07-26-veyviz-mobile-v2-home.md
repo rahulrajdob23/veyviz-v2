@@ -319,7 +319,7 @@ test('an alert is located by resolved names, never by the ids it actually carrie
     severity: 'critical',
     occurredAt: '2026-07-26T11:00:00.000Z',
   });
-  assert.equal(item.detail, 'Main Gate · HQ · Loading Bay');
+  assert.equal(item.detail, 'Main Gate \u00B7 HQ \u00B7 Loading Bay');
   assert.ok(!item.detail.includes('site-1'));
   assert.ok(!item.detail.includes('camera-1'));
 });
@@ -368,7 +368,7 @@ test('an offline camera becomes an attention item, read from the status string',
   assert.equal(item.kind, 'camera-fault');
   assert.equal(item.title, 'Camera unavailable');
   assert.deepEqual(item.target, { screen: 'CameraDetail', cameraId: 'camera-1' });
-  assert.equal(item.detail, 'Main Gate · HQ');
+  assert.equal(item.detail, 'Main Gate \u00B7 HQ');
 });
 
 test('a degraded camera is a fault, not an unknown state', () => {
@@ -538,7 +538,7 @@ const SEVERITY_RANK: Record<string, number> = {
 // Builds the human location line for a row. Every level that cannot be named is
 // dropped; an identifier is never substituted for a name.
 function locate(names: NameMaps, cameraName: string | null, row: unknown): string {
-  return [cameraName, resolveLocation(names, row)].filter(Boolean).join(' · ');
+  return [cameraName, resolveLocation(names, row)].filter(Boolean).join(' \u00B7 ');
 }
 
 export function attentionFromAlert(names: NameMaps, alert: unknown): AttentionItem | null {
@@ -1068,7 +1068,7 @@ function isOpen(alert: unknown): boolean {
 
 // Online is counted only where the status string actually parsed. When nothing parsed
 // the count is unknown, because "0 of 21 cameras online" is a fault report the payload
-// does not support — "— of 21" is the truth.
+// does not support - "\u2014 of 21" is the truth.
 function countOnline(rows: unknown[]): number | null {
   const states = rows.map(readCameraHealth);
   return states.some((state) => state !== null)
@@ -1111,7 +1111,7 @@ export function projectHome(input: {
   const siteSummaries: SiteSummary[] = [];
   for (const site of sites) {
     const id = readString(site, 'id', 'siteId');
-    // listSites is the one endpoint that genuinely carries a human name (ground truth §1).
+    // listSites is the one endpoint that genuinely carries a human name (ground truth section 1).
     const name = readString(site, 'name', 'label', 'displayName');
     // A site we cannot name would have to be shown as an identifier, so it is omitted.
     if (!id || !name) continue;
@@ -1128,7 +1128,7 @@ export function projectHome(input: {
     }).length;
     // Health may only be claimed when every source answered in full and at least one of
     // them said something readable about this site. Otherwise the card reads "unknown"
-    // rather than "All clear" — which is what it printed over a site with every
+    // rather than "All clear" - which is what it printed over a site with every
     // camera down, because a boolean `online` field the API never sends read as null.
     // A capped camera page has not answered in full: this site may own cameras that
     // never arrived, so it cannot be called clear either.
@@ -1177,7 +1177,7 @@ export function projectHome(input: {
   return {
     // The site count is every site the tenant has, not just the ones that survived the
     // name filter. Counting the survivors let a 6-site tenant read "All 4 sites look
-    // normal." — a confident claim about a portfolio the app could not fully see.
+    // normal." - a confident claim about a portfolio the app could not fully see.
     // A capped site page is not a count either, so it goes in as null rather than as
     // the size of page one.
     summary: summariseAttention(
@@ -1370,7 +1370,7 @@ import { useTheme } from '../theme';
 export function ScopeSelector() {
   const theme = useTheme();
   // Sites come from the services seam, so every screen scopes correctly without
-  // threading a prop — and no screen can quietly pass an empty list.
+  // threading a prop - and no screen can quietly pass an empty list.
   const { sites } = useServices();
   const { scope, setScope } = useScope();
   const [open, setOpen] = useState(false);
@@ -1623,7 +1623,7 @@ const item = {
   id: 'alert-1',
   kind: 'urgent-alert' as const,
   title: 'Perimeter breach',
-  detail: 'Main Gate · Warehouse',
+  detail: 'Main Gate \u00B7 Warehouse',
   occurredAt: null,
   severityRank: 0,
   target: { screen: 'AlertDetail' as const, alertId: 'alert-1' },
@@ -1634,14 +1634,14 @@ describe('v2 home cards', () => {
     const onPress = jest.fn();
     const view = wrap(<AttentionCard item={item} onPress={onPress} />);
     expect(view.getByText('Perimeter breach')).toBeTruthy();
-    expect(view.getByText('Main Gate · Warehouse')).toBeTruthy();
+    expect(view.getByText('Main Gate \u00B7 Warehouse')).toBeTruthy();
     fireEvent.press(view.getByRole('button'));
     expect(onPress).toHaveBeenCalledWith(item);
   });
 
   it('never invents a time for an incident with none', () => {
     const view = wrap(<AttentionCard item={item} onPress={jest.fn()} />);
-    expect(view.getByText('Last seen — unknown')).toBeTruthy();
+    expect(view.getByText('Last seen \u2014 unknown')).toBeTruthy();
   });
 
   it('labels a camera fault in human words', () => {
@@ -1679,7 +1679,7 @@ describe('v2 home cards', () => {
       />,
     );
     expect(view.getByText('Warehouse')).toBeTruthy();
-    expect(view.getByText('— of — cameras online')).toBeTruthy();
+    expect(view.getByText('\u2014 of \u2014 cameras online')).toBeTruthy();
     expect(view.queryByText('0 of 0 cameras online')).toBeNull();
   });
 
@@ -1933,7 +1933,7 @@ const model = {
       id: 'alert-1',
       kind: 'urgent-alert' as const,
       title: 'Perimeter breach',
-      detail: 'Main Gate · Warehouse',
+      detail: 'Main Gate \u00B7 Warehouse',
       occurredAt: null,
       severityRank: 0,
       target: { screen: 'AlertDetail' as const, alertId: 'alert-1' },
@@ -2077,7 +2077,7 @@ describe('PortfolioHomeScreen', () => {
     expect(view.queryByText('Nothing needs your attention right now.')).toBeNull();
     expect(view.getByText('Alerts could not be loaded.')).toBeTruthy();
     // An unknown count is a dash, never a zero.
-    expect(view.getByText('—')).toBeTruthy();
+    expect(view.getByText('\u2014')).toBeTruthy();
   });
 
   it('opens the attention centre from the section header', () => {
@@ -2320,7 +2320,7 @@ const item = {
   id: 'alert-1',
   kind: 'urgent-alert' as const,
   title: 'Perimeter breach',
-  detail: 'Main Gate · Warehouse',
+  detail: 'Main Gate \u00B7 Warehouse',
   occurredAt: null,
   severityRank: 0,
   target: { screen: 'AlertDetail' as const, alertId: 'alert-1' },
@@ -2918,10 +2918,10 @@ const fail = () =>
 
 // Every payload below is exactly what veyvizPorts.contract.test.mjs returns:
 //   /sites            [{ id: 'site-1', name: 'HQ' }]
-//   /cameras          [{ id: 'camera-1', siteId: 'site-1' }]        — no name, no status
-//   /live/cameras     [{ id, cameraId, agentId, siteId, status }]   — :187-198
+//   /cameras          [{ id: 'camera-1', siteId: 'site-1' }]        - no name, no status
+//   /live/cameras     [{ id, cameraId, agentId, siteId, status }]   - :187-198
 //   /alerts           [{ id: 'alert-1', cameraId: 'camera-1' }]
-//   /alerts/aggregate { total, byStatus: [{ status, count }], … }   — :267-282
+//   /alerts/aggregate { total, byStatus: [{ status, count }], ... }   - :267-282
 // Note what is NOT here: no boolean `online`, and no `name` on a camera. Camera status
 // is the closed enum online | offline | degraded, and degraded is a fault.
 // Alert rows follow projectedAlertSchema (contracts.ts:307-323), which is .strict():
@@ -3084,7 +3084,7 @@ describe('HomeNavigator', () => {
       getAlerts: () => ok(capped),
     });
 
-    await waitFor(() => expect(view.getByText('Showing 50 · more not loaded')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('Showing 50 \u00B7 more not loaded')).toBeTruthy());
   });
 
   it('reports a capped camera page too, not only a capped alert page', async () => {

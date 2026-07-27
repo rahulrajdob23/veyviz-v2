@@ -247,8 +247,8 @@ test('duration is written for people, not in raw seconds', () => {
 });
 
 test('an unknown duration is a dash, never zero seconds', () => {
-  assert.equal(m.formatDuration(null), '—');
-  assert.equal(m.formatDuration(Number.NaN), '—');
+  assert.equal(m.formatDuration(null), '\u2014');
+  assert.equal(m.formatDuration(Number.NaN), '\u2014');
 });
 
 test('a row that has a clip is playable, with or without a status', () => {
@@ -349,7 +349,7 @@ const AVAILABILITY_LABELS: Record<RecordingAvailability, string> = {
 };
 
 export function formatDuration(seconds: number | null): string {
-  if (seconds === null || !Number.isFinite(seconds) || seconds < 0) return '—';
+  if (seconds === null || !Number.isFinite(seconds) || seconds < 0) return '\u2014';
   if (seconds < 60) return `${Math.round(seconds)} sec`;
 
   const hours = Math.floor(seconds / 3600);
@@ -458,7 +458,7 @@ export function projectReports(rows: MobileNotification[]): ReportRowModel[];
 - Also produces, in `navigation/linking.ts` and `navigation/routes.ts`:
 
 ```ts
-// routes.ts — the single source of truth for what is actually registered.
+// routes.ts - the single source of truth for what is actually registered.
 export const REGISTERED_ROUTES = {
   Alerts: ['AlertsList', 'AlertDetail'],
   Live: ['LiveGrid', 'CameraDetail'],
@@ -514,7 +514,7 @@ const m = loadServiceModule('../redesign-v2/more/notificationProjection.ts');
 const { resolveNotificationRoute } = loadServiceModule('../redesign-v2/navigation/linking.ts');
 const { REGISTERED_ROUTES } = loadServiceModule('../redesign-v2/navigation/routes.ts');
 
-// The full row shape the mock server returns — veyvizPorts.contract.test.mjs:215-238.
+// The full row shape the mock server returns - veyvizPorts.contract.test.mjs:215-238.
 const alertNotification = {
   id: 'notification-opaque-1',
   type: 'alert',
@@ -1388,7 +1388,7 @@ const recording = {
 
 // Exactly what ExpoRecordingPlaybackRuntime emits through onSource
 // (mobileRecordingPlaybackRuntime.ts:47-55). A remote HTTPS proxy URL with a
-// bearer header — never a file:// path.
+// bearer header - never a file:// path.
 const source = {
   uri: 'https://api.veyviz.test/api/mobile/v1/recordings/recording-1/clip',
   headers: { authorization: 'Bearer secret-access-token', 'cache-control': 'no-store' as const },
@@ -1893,7 +1893,7 @@ export function NotificationsScreen({
     <AppShell title="Notifications" onBack={onBack}>
       <ScrollView contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.xs }}>
         <SecondaryButton label="Mark all as read" onPress={onMarkAllRead} />
-        {/* ResourceBoundary renders the "Showing N · more not loaded" line from
+        {/* ResourceBoundary renders the "Showing N \u00B7 more not loaded" line from
             state.truncated, so a capped page never reads as the whole history. */}
         <ResourceBoundary
           state={state}
@@ -2180,7 +2180,7 @@ describe('SettingsScreen', () => {
 
   it('renders no row for a setting that does not exist', () => {
     const view = wrap(<SettingsScreen {...props} />);
-    // The preferences payload is untyped, so there is no preferences row at all —
+    // The preferences payload is untyped, so there is no preferences row at all -
     // and in particular no row that silently opens Help instead.
     expect(view.queryByText('Notification preferences')).toBeNull();
     expect(view.queryByText('Appearance')).toBeNull();
@@ -2524,7 +2524,7 @@ export function HelpScreen({
   /**
    * MobileApiError.requestId from the most recent failure, or null when nothing has
    * failed. This is the value an on-call engineer traces a request by. It is NOT a
-   * session or principal identifier — those are never rendered.
+   * session or principal identifier - those are never rendered.
    */
   supportReference: string | null;
   onBack?: () => void;
@@ -2591,7 +2591,7 @@ by `readRequestId` at `:330-334`) is the value that actually traces a failure, a
 throws it away. Carrying it through costs one optional field:
 
 ```ts
-// apps/mobile/src/redesign-v2/state/resourceState.ts — widen the error shape
+// apps/mobile/src/redesign-v2/state/resourceState.ts - widen the error shape
 export type ResourceState<T> = {
   status: ResourceStatus;
   data: T | null;
@@ -2709,7 +2709,7 @@ export function useNotifications(input: { api: VeyvizApiPorts; session: AuthSess
     isEmpty: (notifications) => notifications.length === 0,
   });
 
-  // Reports are a view over the same fetch — there is no reports route — but their
+  // Reports are a view over the same fetch - there is no reports route - but their
   // state is resolved from the report rows themselves. Spreading the notifications
   // state over a reports array gives a tenant with notifications and no reports a
   // 'ready' status over an empty list, so "No reports yet" would never render.
@@ -2858,7 +2858,7 @@ export function MoreNavigator() {
         session,
         recordingId: selected.id,
       });
-      // There is no uri on this result — it is { recordingId, status: 'ready' }.
+      // There is no uri on this result - it is { recordingId, status: 'ready' }.
       // The source has already been delivered to setSource by the time it resolves.
       if (!result.ok) setPlaybackError(result.error.code);
     },
