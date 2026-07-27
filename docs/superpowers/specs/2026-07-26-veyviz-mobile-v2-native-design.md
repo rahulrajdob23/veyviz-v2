@@ -76,9 +76,19 @@ merged in the UI.
 
 **People watchlist** (`services/watchlist/`) holds registered persons monitored by face match:
 name, risk level, similarity threshold, face embeddings, tags, subscribers, alert policy. A match
-emits an alert with `alertTypeKey: 'watchlist_match'` whose payload carries `watchlistPersonId`,
-`watchlistPersonName`, `similarity`, and `similarityThreshold`. Mobile can read this today through
-`/api/mobile/v1/alerts`.
+emits an alert that mobile reads through `/api/mobile/v1/alerts`.
+
+What actually reaches the device is narrower than that server-side record, and narrower than an
+earlier draft of this section claimed. `projectedAlertSchema`
+(`services/mobile-experience/src/contracts.ts:307-323`) is `.strict()`, so a field absent from it
+cannot arrive at all. Since commit `a6403641` (planned in
+`docs/superpowers/plans/2026-07-27-veyviz-mobile-v2-watchlist-contract.md`) the row carries exactly
+two watchlist fields, both **top-level on the row, not in a payload**: `typeKey` and
+`watchlistPersonName`. Watchlist detection is `typeKey === 'watchlist_match'`.
+
+There is no `payload`, no `alertTypeKey`, no `watchlistPersonId`, and deliberately **no
+`similarity` and no `similarityThreshold`** — the biometric confidence score does not cross the
+boundary, for the privacy reasons recorded in that plan.
 
 **Vehicle/plate watchlist** is LNPR: `/lpr/visits` carrying `watchlistStatus`, plus
 `lpr/hits/:id/triage`. Fully available on mobile.
@@ -87,9 +97,13 @@ The person _registry_ is not reachable: `api/watchlist` is a web-only gateway co
 `/api/mobile/v1/` counterpart. Exposing it would also place face imagery and biometric identifiers
 on the device.
 
-v2 therefore ships Watchlist activity as a people-match feed — matched person, risk level, match
-score against threshold, camera and human location, time, evidence still, filterable by person and
-risk. No profile browser and no face gallery. The registry is recorded below as a missing contract.
+v2 therefore ships Watchlist activity as a people-match feed — matched person, risk level from
+`severity`, camera and human location, time, evidence still, filterable by person and risk. No
+match score, because none is sent. No profile browser and no face gallery. The registry is
+recorded below as a missing contract.
+
+A named person on a match feed still warrants a privacy sign-off before release, even without the
+score.
 
 ## 3. Scope boundaries
 
