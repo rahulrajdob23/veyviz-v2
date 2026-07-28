@@ -1,62 +1,144 @@
 // apps/mobile/src/redesign-v2/home/components/AttentionCard.tsx
+//
+// The design's attention card (prototype lines 240-249) is read in four passes and each
+// one is a separate element: the coloured left bar says how bad without being read, the
+// tinted tile says what kind of problem before it is read, the tag plus age says whether
+// it can wait, and the footer says whether the owner can go and verify it themselves.
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
-import { FreshnessLabel, StatusPill, type StatusTone } from '../../design-system/components';
 import { useTheme } from '../../design-system/theme';
-import type { AttentionItem, AttentionKind } from '../attentionRanking';
+import { attentionTone, formatIncidentAge, type AttentionItem } from '../attentionRanking';
 
-const KIND_PRESENTATION: Record<AttentionKind, { tone: StatusTone; icon: string; label: string }> =
-  {
-    'urgent-alert': { tone: 'danger', icon: 'error', label: 'Urgent' },
-    'watchlist-match': { tone: 'intel', icon: 'person-search', label: 'Watchlist' },
-    'camera-fault': { tone: 'warning', icon: 'videocam-off', label: 'Needs attention' },
-    'vehicle-activity': { tone: 'intel', icon: 'directions-car', label: 'Vehicle' },
-  };
+const KIND_ICON: Record<AttentionItem['kind'], string> = {
+  'urgent-alert': 'error',
+  'watchlist-match': 'person-search',
+  'camera-fault': 'videocam-off',
+  'vehicle-activity': 'directions-car',
+};
+
+// The design's three tags, one word each (prototype 244). Colour never carries the state
+// on its own - the word is always there beside it.
+const TONE_LABEL = { urgent: 'Urgent', attention: 'Attention', watchlist: 'Watchlist' } as const;
+
+const TILE = 44;
 
 export function AttentionCard({
   item,
+  now,
   onPress,
 }: {
   item: AttentionItem;
+  // Injectable clock: the age is relative, so a test cannot assert it without one.
+  now?: Date;
   onPress: (item: AttentionItem) => void;
 }) {
   const theme = useTheme();
-  const presentation = KIND_PRESENTATION[item.kind];
+  const tone = attentionTone(item);
+  const accent = {
+    urgent: theme.color.danger,
+    attention: theme.color.warning,
+    watchlist: theme.color.intel,
+  }[tone];
+  const soft = {
+    urgent: theme.color.dangerSoft,
+    attention: theme.color.warningSoft,
+    watchlist: theme.color.intelSoft,
+  }[tone];
+  const age = formatIncidentAge(item.occurredAt, now);
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${item.title}. ${item.detail}`}
+      // The tag and the age are colour and 11px type on screen; a screen reader gets
+      // them as words, in the order the eye reads them.
+      accessibilityLabel={`${TONE_LABEL[tone]}, ${age}. ${item.title}. ${item.detail} ${item.evidence.label}`}
       onPress={() => onPress(item)}
       style={({ pressed }) => ({
-        gap: theme.spacing.xs,
-        padding: theme.spacing.md,
+        flexDirection: 'row',
+        gap: theme.spacing.sm,
+        padding: theme.spacing.sm,
         minHeight: theme.touch.minimum,
         borderRadius: theme.radius.lg,
         borderWidth: 1,
         borderColor: theme.color.border,
+        // The 4px severity bar the whole stack is scanned by.
+        borderLeftWidth: 4,
+        borderLeftColor: accent,
         backgroundColor: theme.color.surface,
         transform: [{ scale: pressed ? 0.98 : 1 }],
       })}
     >
-      <StatusPill icon={presentation.icon} label={presentation.label} tone={presentation.tone} />
-      <Text
+      <View
         style={{
-          color: theme.color.text,
-          fontSize: theme.fontSize.section,
-          fontWeight: theme.fontWeight.bold,
+          width: TILE,
+          height: TILE,
+          borderRadius: theme.radius.md,
+          backgroundColor: soft,
+          alignItems: 'center',
+          justifyContent: 'center',
         }}
       >
-        {item.title}
-      </Text>
-      {item.detail ? (
-        <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}>
-          {item.detail}
+        <MaterialIcons name={KIND_ICON[item.kind] as never} size={22} color={accent} />
+      </View>
+
+      <View style={{ flex: 1, gap: theme.spacing.xxs }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs }}>
+          <Text
+            style={{
+              color: accent,
+              fontSize: theme.fontSize.caption,
+              fontWeight: theme.fontWeight.bold,
+              fontFamily: theme.fontFamily.bold,
+              letterSpacing: 0.5,
+            }}
+          >
+            {TONE_LABEL[tone].toUpperCase()}
+          </Text>
+          <Text
+            style={{
+              color: theme.color.text3,
+              fontSize: theme.fontSize.caption,
+              fontFamily: theme.fontFamily.regular,
+            }}
+          >
+            {age}
+          </Text>
+        </View>
+
+        <Text
+          style={{
+            color: theme.color.text,
+            fontSize: theme.fontSize.body,
+            fontWeight: theme.fontWeight.bold,
+            fontFamily: theme.fontFamily.bold,
+          }}
+        >
+          {item.title}
         </Text>
-      ) : null}
-      <View>
-        <FreshnessLabel observedAt={item.occurredAt} />
+
+        {item.detail ? (
+          <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}>
+            {item.detail}
+          </Text>
+        ) : null}
+
+        {/* Stated before the tap, so a card that leads to nothing watchable never
+            becomes a dead end discovered on the next screen. */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xxs }}>
+          <MaterialIcons name={item.evidence.icon as never} size={14} color={theme.color.text2} />
+          <Text
+            style={{
+              color: theme.color.text2,
+              fontSize: theme.fontSize.caption,
+              fontWeight: theme.fontWeight.semibold,
+              fontFamily: theme.fontFamily.semibold,
+            }}
+          >
+            {item.evidence.label}
+          </Text>
+        </View>
       </View>
     </Pressable>
   );

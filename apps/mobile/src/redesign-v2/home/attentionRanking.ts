@@ -7,6 +7,7 @@
 // files do not exist in this repository yet, so this reads from the local `./records`
 // module built for this task instead - see the task report for the full reasoning.
 import {
+  readBoolean,
   readCameraHealth,
   readString,
   resolveCameraName,
@@ -24,15 +25,72 @@ export type AttentionTarget =
   | { screen: 'AlertDetail'; alertId: string }
   | { screen: 'CameraDetail'; cameraId: string };
 
+// "Can I check this myself, and how?" - the design puts the answer on the card's footer
+// so that a row leading to nothing watchable says so before the tap, not after
+// (prototype line 246; design ground truth "Evidence-availability state").
+export type AttentionEvidence = { label: string; icon: string };
+
 export type AttentionItem = {
   id: string;
   kind: AttentionKind;
   title: string;
   detail: string;
+  // Which site this happened at, so a page about one site can show only its own
+  // incidents. Without it Site overview rendered the whole portfolio's list under one
+  // site's name - open MG Road Store and be shown Apex Warehouse's intruder. Null when
+  // the row did not say, and a row that did not say is never attributed to a site.
+  siteId: string | null;
   occurredAt: string | null;
   severityRank: number;
+  evidence: AttentionEvidence;
   target: AttentionTarget | null;
 };
+
+// The card's tag answers "can this wait until morning?" - which is severity, not
+// category. A low-severity alert wearing a red URGENT tag is a false alarm the owner
+// learns to ignore, and then misses the real one.
+export type AttentionTone = 'urgent' | 'attention' | 'watchlist';
+
+export function attentionTone(item: AttentionItem): AttentionTone {
+  if (item.kind === 'watchlist-match') return 'watchlist';
+  // SEVERITY_RANK 0 and 1 are 'critical' and 'high'. An unreadable severity ranks 5 and
+  // is therefore never called urgent.
+  return item.kind === 'urgent-alert' && item.severityRank <= 1 ? 'urgent' : 'attention';
+}
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+// The design shows an incident's age as "4 min ago" (prototype line 244). This is not
+// `formatFreshness`, which says "Last seen 4 minutes ago" - that phrasing is about a
+// camera still being reachable, and reads as nonsense over an intruder.
+export function formatIncidentAge(occurredAt: string | null, now: Date = new Date()): string {
+  if (!occurredAt) return 'Time unknown';
+  const occurred = Date.parse(occurredAt);
+  if (Number.isNaN(occurred)) return 'Time unknown';
+
+  const elapsed = now.getTime() - occurred;
+  if (elapsed < MINUTE) return 'Just now';
+  if (elapsed < HOUR) return `${Math.floor(elapsed / MINUTE)} min ago`;
+  if (elapsed < DAY) return `${Math.floor(elapsed / HOUR)} hr ago`;
+  const days = Math.floor(elapsed / DAY);
+  return `${days} day${days === 1 ? '' : 's'} ago`;
+}
+
+// hasPreview and hasClip are required booleans on projectedAlertSchema
+// (contracts.ts:318-319) and already reach the device, so this needs no new contract.
+function evidenceForAlert(alert: unknown): AttentionEvidence {
+  const clip = readBoolean(alert, 'hasClip');
+  const still = readBoolean(alert, 'hasPreview');
+  if (clip && still) return { label: 'Video + still evidence', icon: 'videocam' };
+  if (clip) return { label: 'Video evidence', icon: 'videocam' };
+  if (still) return { label: 'Still image available', icon: 'image' };
+  // Both absent is off-contract, and "nothing was recorded" is a different statement
+  // from "we could not tell". Only one of them may be printed.
+  if (clip === null && still === null) return { label: 'Evidence unknown', icon: 'help-outline' };
+  return { label: 'No evidence recorded', icon: 'block' };
+}
 
 const SEVERITY_RANK: Record<string, number> = {
   critical: 0,
@@ -74,8 +132,11 @@ export function attentionFromAlert(names: NameMaps, alert: unknown): AttentionIt
     // key and is never rendered.
     title: readString(alert, 'title') ?? 'Something needs review',
     detail: locate(names, camera, alert),
+    // projectedAlertSchema.siteId already reaches the device (contracts.ts:313).
+    siteId: readString(alert, 'siteId'),
     occurredAt: readString(alert, 'occurredAt'),
     severityRank: severity ? (SEVERITY_RANK[severity] ?? 5) : 5,
+    evidence: evidenceForAlert(alert),
     target: { screen: 'AlertDetail', alertId: id },
   };
 }
@@ -93,8 +154,16 @@ export function attentionFromCameraFault(names: NameMaps, camera: unknown): Atte
     kind: 'camera-fault',
     title: health === 'offline' ? 'Camera unavailable' : 'Camera not working properly',
     detail: locate(names, resolveCameraName(names, id), camera),
+    siteId: readString(camera, 'siteId'),
     occurredAt: readString(camera, 'lastSeenAt', 'observedAt'),
     severityRank: 2,
+    // A camera fault has no recording to offer - what the owner needs to know is
+    // whether looking at it now is even possible. Both statements are facts read off
+    // the camera's own status.
+    evidence:
+      health === 'offline'
+        ? { label: 'No live feed available', icon: 'videocam-off' }
+        : { label: 'Live feed is unreliable', icon: 'warning' },
     target: { screen: 'CameraDetail', cameraId: id },
   };
 }
@@ -114,24 +183,35 @@ export function rankAttention(items: readonly AttentionItem[]): AttentionItem[] 
 
 const INCOMPLETE = 'Some information could not be loaded, so this is not the full picture.';
 
+// The one-glance answer to "do I need to do anything?" (SCREEN_INVENTORY.md Home
+// contract). It counts attention ITEMS, not sites: the owner asking "what needs me"
+// wants a number of things to look at, not a number of places. Reassurance ("looks
+// normal") is a claim about the whole portfolio and may only be made when every source
+// that could tell it otherwise actually answered - a failed fetch is not an absence of
+// trouble, so it suppresses the claim instead of quietly defaulting to it.
 export function summariseAttention(
   items: readonly AttentionItem[],
   siteCount: number | null,
   unavailable: readonly string[],
 ): string {
-  const found =
-    items.length === 1
-      ? '1 thing needs your attention.'
-      : items.length > 1
-        ? `${items.length} things need your attention.`
-        : null;
+  const count = items.length;
+  const needing =
+    count > 0
+      ? count === 1
+        ? '1 thing needs your attention'
+        : `${count} things need your attention`
+      : null;
 
   // Reassurance is a claim about everything, so it may only be made when everything
   // answered. A failed fetch is not an absence of trouble, and a portfolio the app
   // could not fully read is not a portfolio it can call normal.
-  if (unavailable.length > 0) return found ? `${found} ${INCOMPLETE}` : INCOMPLETE;
+  if (unavailable.length > 0) return needing ? `${needing}. ${INCOMPLETE}` : INCOMPLETE;
 
-  if (found) return found;
+  if (needing) return `${needing}.`;
+
+  // Nothing is in trouble. Whether that is reassurance or ignorance depends entirely on
+  // whether the site count itself is known - silence and an all-clear look identical on
+  // a screen and mean opposite things.
   if (siteCount === null) return 'Nothing needs your attention.';
   if (siteCount === 1) return 'Your site looks normal.';
   return `All ${siteCount} sites look normal.`;

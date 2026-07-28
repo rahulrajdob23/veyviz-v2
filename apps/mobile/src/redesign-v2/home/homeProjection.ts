@@ -10,6 +10,7 @@
 import {
   attentionFromAlert,
   attentionFromCameraFault,
+  attentionTone,
   rankAttention,
   summariseAttention,
   type AttentionItem,
@@ -30,6 +31,9 @@ export type SiteSummary = {
 export type HomeModel = {
   summary: string;
   attention: AttentionItem[];
+  // How many of the attention rows cannot wait until morning. The design puts this in
+  // the section header so the list is triaged before it is read (prototype line 238).
+  urgentCount: number;
   camerasOnline: number | null;
   camerasTotal: number | null;
   // The camera page was capped, so camerasTotal is a floor. Render it as `50+`.
@@ -170,6 +174,7 @@ export function projectHome(input: {
       unavailable,
     ),
     attention,
+    urgentCount: attention.filter((item) => attentionTone(item) === 'urgent').length,
     camerasOnline,
     camerasTotal,
     camerasPartial: capped.cameras,

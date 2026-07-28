@@ -32,6 +32,16 @@ export function readString(record: unknown, ...keys: string[]): string | null {
   return null;
 }
 
+// Same rule for booleans: a key that is absent or not a boolean is unknown, and unknown
+// is never false. `hasPreview`/`hasClip` are required on projectedAlertSchema, so null
+// here means the row arrived off-contract - which the caller must say, not paper over.
+export function readBoolean(record: unknown, key: string): boolean | null {
+  const row = asRecord(record);
+  if (!row) return null;
+  const value = row[key];
+  return typeof value === 'boolean' ? value : null;
+}
+
 // Camera health is a three-value string enum (contracts.ts:303), never a boolean. The
 // server normalises anything it does not recognise to 'degraded' (projection.ts:65-74),
 // so an unrecognised non-empty status is still a fault, not an unknown state. Only a

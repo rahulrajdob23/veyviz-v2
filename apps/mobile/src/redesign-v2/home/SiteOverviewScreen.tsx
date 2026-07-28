@@ -4,6 +4,7 @@ import { ScrollView, View } from 'react-native';
 
 import {
   AppShell,
+  EmptyState,
   MetricCard,
   ResourceBoundary,
   SecondaryButton,
@@ -41,7 +42,13 @@ export function SiteOverviewScreen({
     <AppShell title={site.name} onBack={onBack}>
       <ScrollView contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
         <View style={{ flexDirection: 'row', gap: theme.spacing.xs }}>
-          <MetricCard label="Cameras online" value={site.camerasOnline} />
+          {/* The denominator is not decoration: "26" alone says nothing, "26 of 27"
+              says the site is fine and "26 of 84" says half of it is dark. */}
+          <MetricCard
+            caption={site.camerasTotal === null ? undefined : `of ${site.camerasTotal}`}
+            label="Cameras online"
+            value={site.camerasOnline}
+          />
           <MetricCard label="Open alerts" value={site.openAlerts} />
         </View>
 
@@ -59,14 +66,29 @@ export function SiteOverviewScreen({
           emptyBody="Nothing has happened at this site recently."
           onRetry={onRetry}
         >
-          {(model) => (
-            <View style={{ gap: theme.spacing.xs }}>
-              <SectionHeader title="Recent incidents" />
-              {model.attention.map((item) => (
-                <AttentionCard item={item} key={item.id} onPress={onOpenAttention} />
-              ))}
-            </View>
-          )}
+          {(model) => {
+            // HomeModel.attention is portfolio-wide. Under this page's title - one
+            // site's name - every row of it read as that site's. A row whose payload
+            // named no site is dropped rather than attributed here: an incident shown
+            // at the wrong place is worse than an incident not shown at all.
+            const incidents = model.attention.filter((item) => item.siteId === site.id);
+            return (
+              <View style={{ gap: theme.spacing.xs }}>
+                <SectionHeader title="Recent incidents" />
+                {incidents.length === 0 ? (
+                  <EmptyState
+                    icon="check-circle"
+                    title="Nothing has happened here recently."
+                    body="Incidents at this site will appear here."
+                  />
+                ) : (
+                  incidents.map((item) => (
+                    <AttentionCard item={item} key={item.id} onPress={onOpenAttention} />
+                  ))
+                )}
+              </View>
+            );
+          }}
         </ResourceBoundary>
       </ScrollView>
     </AppShell>
