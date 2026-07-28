@@ -1,145 +1,121 @@
 # Current Task
 
-Updated 2026-07-27 evening. Full deployment history in
+Updated 2026-07-28 midday. Full deployment history in
 `context/CURRENT_TASK.archive.md` (355 entries, not auto-loaded — see the memory map
 in `CLAUDE.md`).
 
+## STOP-FIRST: kill the runaway workflow
+
+Workflow run `wf_3442b98e-493` ("veyviz-mobile-completion-audit") was launched with **613
+agents, all on Opus**, because its verify stage was three sceptics per finding per area
+with no cap and no explicit `model`. **Kill it from `/workflows`** if it is still running.
+Its 12 area-audit results may be worth harvesting from
+`.../subagents/workflows/wf_3442b98e-493/journal.jsonl` before deleting.
+
+Relaunch rules for any replacement: `model: 'sonnet'` on **every** `agent()` call, one
+verifier per finding not three, verify only `blocker`/`major` findings, and state the
+agent cap up front. The project rule is already in `CLAUDE.md` — set `model` explicitly,
+always.
+
 ## Where this stands in one paragraph
 
-Veyviz Mobile V2 runs on the Galaxy F22 and signs in against live `app.veyviz.com`.
-Home, Alerts and More work with real KGF Studio data; Live still shows a placeholder.
-**The blocking navigation defect is fixed:** the tab bar is now Home, Live, Alerts,
-Plates, More, and Insights is the top-bar overlay the design always had. Alerts no
-longer leaks `cam-03` or `crowd_threshold_exceeded`. Settings has the Appearance
-control and the app defaults to light instead of following the phone. Two departures
-remain open: Portfolio Home's structure against its screenshot, and the icon set.
-**Nothing since the last device session has been run on the phone** - all of it is
-proven by tests only.
+Veyviz Mobile V2 runs on the Galaxy F22 against live `app.veyviz.com`. **Live now works
+for real** — the phone reads "5 of 5 online" with a real zone tree (Corridor, Entrance,
+Gate Entrance, Reception) and real camera names, where it read "0 of 0 online / No cameras
+yet" before. Home no longer invents camera faults and no longer hides the tenant's 78
+alerts. The fingerprint flow is rewritten to cost one gesture instead of two, but **that
+change is not yet verified on the device.** The remaining Live gap is the video itself:
+preview tickets are granted (201) and tiles read "Connecting", so the missing piece is the
+player, not permission or data.
 
-## Read these first
+## The four commits from this session
 
-1. `docs/design/mobile-v2/CONFORMANCE-GAPS.md` — verified list of every departure from
-   the design, with prototype line numbers and a fix order. **Start here.**
-2. `docs/design/mobile-v2/` — the complete design package: `Veyviz Mobile v2.dc.html`,
-   `support.js`, five design docs, and **ten screenshots**.
-3. `docs/design/mobile-v2/docs/mobile-design-v2/DESIGN_SYSTEM.md` — tokens, type scale,
-   language rules. 73 lines, read it whole.
+| Commit     | What it fixed                                                                                                                                                                                                                                                         |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `176a4244` | `liveProjection` read a flat row; the wire nests under `identity`/`location` and calls health `sourceStatus`.                                                                                                                                                         |
+| `1b8aa3da` | **The real Live bug.** `canonicalId` found no top-level `id`, so `mapRows`' requireIds filter discarded all five cameras inside the transport. Also: `status: "unknown"` was being reported as a fault; and Home asked for alert `status=open`, which does not exist. |
+| `eaf3ce79` | Home printed `crowd_threshold_exceeded` and `cam-03` to screen, and reported the 50-row page size as "50 things need your attention" against a true 78. Also carries the `.eslintrc.cjs` fix (its message does not mention it).                                       |
+| `a6bb910b` | One fingerprint per unlock; a cancel no longer un-enrols; enrolment not re-offered when already on; the lock screen prompts on arrival.                                                                                                                               |
 
-**Build screens from the prototype markup and the screenshots.** Not from
-`docs/superpowers/specs/2026-07-27-veyviz-mobile-v2-design-copy.md`, which is only the
-strings. Building from that copy list is exactly how a whole tab bar went wrong while
-every test stayed green — see the gap document's opening note.
+## Gates at `a6bb910b`
 
-## What is left
+`pnpm run typecheck` 0 errors. `pnpm test` 609/609. `pnpm run test:render` 50 suites /
+286 tests. `pnpm run lint` clean. **`tools/checkV2Tokens.mjs` and `checkV2Contrast.mjs`
+printed nothing — not confirmed, re-run them.**
 
-Two departures from `CONFORMANCE-GAPS.md`, in order:
+## Uncommitted
 
-1. **Portfolio Home does not match `screenshots/01-batch1.png` / `03-batch1.png`.**
-   Missing: the "MG" avatar badge with "All businesses" + chevron as the scope
-   control, the notification bell, the full summary line ("3 sites need your
-   attention — everything else is running normally"), "2 urgent" in the danger
-   colour in the section header, and attention cards with a coloured left bar,
-   soft icon tile, uppercase severity label with a relative time, and an evidence
-   footer. Home also greets with the raw email rather than a person's name.
-2. **Icons are Material Icons, not the design's own SVG paths.** This one needs
-   `react-native-svg` added and a native rebuild — it is not a rename.
+`services/mobile-experience/src/mobile-experience.service.ts` and its `.spec.ts` — the
+plates scope fix, `resolveCameraScope(request, 'analytics.lnpr.read', true)`. It is now
+**lintable** (that was the blocker), so it can be committed. Patch also saved at
+`C:/Users/rahul/.claude/jobs/f2c047ac/tmp/mobile-experience-lpr-fix.patch`.
 
-Also open, found while fixing the Insights overlay: the design's Alerts screen has
-a search field and a Filter icon beside the Insights button, the same row Plates
-and Live have. Alerts still has a text "Filter" button in the body and no search.
-Filter itself (screen D4) has never been built.
+## Read the wire, never a fixture
 
-## What works, proven on the device
+Every mobile test fixture in this repo has been **proven** to encode shapes the server has
+never sent. Eighteen green tests, six investigation agents and a synthesis pass all agreed
+Live was a server fault; all were wrong. Capture first:
 
-Sign-in end to end against live GCP: discovery ("1 tenant found for this login" ->
-kgf-studio), password, fingerprint enrolment, fingerprint unlock with cancel falling
-back to password, and a wrong password saying "That password did not match."
-Home shows the real portfolio with human location chains and "Last seen — unknown"
-rather than a fabricated zero. Alerts shows real rows with "— critical now" and
-"Showing 50 · more not loaded". More shows the real account. Hardware Back returns to
-Home without leaving the app.
+```bash
+cd /e/vz && node rn-fetch.js install    # patches XMLHttpRequest over the Metro CDP socket
+cd /e/vz && node rn-fetch.js dump       # endpoints + row counts, no identifier values
+cd /e/vz && node sweep.js               # walks all five tabs, reads screen text back
+cd /e/vz && node shape2.js              # status-field vocabularies only
+cd /e/vz && node rn-reload.js           # reload JS without force-stopping the app
+```
 
-**Font scale 2.0 is now verified — the earlier note was wrong.**
-`adb shell settings put system font_scale 2.0` _does_ apply on this F22 (readback
-confirms `2.0`, and the layout visibly reflows). On Account Discovery at 2.0 every
-element stacks in order with no overlap and nothing clipped:
+Captured truths (2026-07-28, tenant `kgf-studio`):
 
-    Welcome back            227-338
-    body copy               368-579
-    field label             609-680
-    input                   690-806
-    Continue                841-924
-    security note          1032-1089
+- `GET /live/cameras` → 5 rows, **nested**: `identity.{resourceId,cameraId,agentId,siteId,zoneId}`, `location.cameraName`, `sourceStatus:"online"`, `capabilities.live:true`. No top-level `id` or `status`.
+- `GET /cameras?page=1&limit=50` → 5 rows, **flat**, and `status` is the literal string `"unknown"` for all five. The two endpoints disagree about the same cameras.
+- Alert status vocabulary is `new | ack | closed` (`libs/shared/src/domain/alert.ts:48`). **There is no `open`.** Rollup: total 78, `new:77 ack:1`, `high:77 medium:1`.
+- `POST /lpr/visits/search` → 201, `total: 0`, `completeness:"complete"`. Genuinely empty from the server while the web app shows plates — so the difference is in what mobile asks for.
+- `POST /live/preview-tickets` → 201 twice. Tickets **are** granted.
 
-Re-check the authenticated screens the same way; only A2 has been measured.
+## Confirmed open, in priority order
 
-**Still not verified, do not claim:** TalkBack, and live video (needs a camera
-actually streaming).
+1. **Live video never renders.** Tickets granted, tiles say "Connecting". Compare against the v1 implementation in `apps/mobile/src/native/` and find what v2 lacks. `capabilities.live` is on the wire — check whether anything reads it.
+2. **Verify `a6bb910b` on the device.** One prompt, opens by itself, cancel does not un-enrol.
+3. **Plates empty from the server.** Trace the mobile LPR scope against what the web app sends.
+4. **`kgf-studio` shown as the business name** on Home and More (sweep confirms 2 places; a third was previously reported). Rendering a tenant slug is rendering an internal identifier.
+5. **"Time unknown"** on every attention card — find which field should carry the time and whether the server sends it.
+6. **Icons half-migrated.** 8 files still import MaterialIcons; needs `react-native-svg` and a native rebuild.
+7. **Watchlist screen absent.** The match score stays withheld — do not add it.
+8. **Home missing sections** against `screenshots/01-batch1.png` / `03-batch1.png`: avatar badge + "All businesses" scope control, notification bell, full summary line, coloured left bar / icon tile / relative time / evidence footer on cards, and a person's name instead of the raw email.
+9. **Alerts Filter screen (D4) never built.** Search + Filter row exists on the device.
 
-## Gates
+## Working rules learned the hard way
 
-`pnpm run typecheck` 0 errors. `pnpm test` 571/571. `pnpm run test:render` 247/247
-across 48 suites, green both parallel and `--runInBand`. `pnpm run lint` clean.
-`node tools/checkV2Tokens.mjs` and `tools/checkV2Contrast.mjs` pass.
-
-**Fixed a pre-existing test-isolation bug** in `tests/render/v2/use-resource.render.test.tsx`:
-its netinfo mock was registered `{ virtual: true }` from when the package was not
-installed. It is installed now, so a virtual mock keyed to the test file's own
-directory stopped applying as soon as another suite in the same worker resolved the
-real module, and the offline case silently read as "unavailable". It passed alone and
-failed in a full run. The mock is non-virtual now.
-
-## Uncommitted, on disk, typechecking
-
-Live is the remaining unwired tab: `LiveGridScreen`, `FullscreenLiveScreen`,
-`CameraDetailScreen`, `CameraPreviewCard`, `useCameraDetail`,
-`cameraDetailProjection` still have no `LiveNavigator`, so `LiveTab` is a
-placeholder. `WorkspaceSwitcherSheet` (A6) and `BusinessOverviewScreen` (B2) are
-also unmounted. `insights/` is now wired: `PlatesNavigator` mounts the plates
-screens and `InsightsOverlay` mounts `InsightsHomeScreen`.
+- **Set `model` on every subagent.** A missing `model` inherits the session model; that is how 613 Opus agents got launched.
+- **Cap fan-out before launching.** 3 verifiers × ~17 findings × 12 areas = ~600. Do the arithmetic first.
+- Scope an agent to one screen, tell it to grep rather than read large files, and never make it loop on `typecheck`.
+- **Every JS reload costs a sign-in** until `a6bb910b` is proven — batch device checks behind one unlock.
+- Never claim a device result from a screenshot; read the text back with `uiautomator dump`.
+- `MSYS2_ARG_CONV_EXCL='*'` is required for `adb shell` paths in Git Bash, or `/sdcard/x.xml` becomes `/Files/Git/sdcard/x.xml`.
+- PowerShell here-strings (`@'...'@`) are a parse error in the Bash tool — use `git commit -F <file>`.
+- **Never `git add -A`** here: 350MB of binary indexes get staged and the pre-commit hook wipes the tree.
+- Commit in small batches; lint-staged OOM-kills eslint on large ones.
+- An `eslint-disable` naming a rule this repo does not configure fails the lint gate.
+- `npx expo install` breaks in this pnpm workspace. Use pnpm at the version in `node_modules/expo/bundledNativeModules.json`, always with `--virtual-store-dir E:/tmp/veyviz-mobile-brainstorm-pnpm-vstore`.
 
 ## How to run it
 
 ```bash
-# tests
-cd apps/mobile && pnpm run typecheck && pnpm test && pnpm run test:render
+cd apps/mobile && pnpm run typecheck && pnpm test && pnpm run test:render && pnpm run lint
 
-# build for the device - E:/vz is a short-path workspace; the repo path plus pnpm's
-# virtual store produces CMake paths of ~390 chars against a Windows limit of 260
-bash ~/.claude/jobs/<job>/tmp/sync-to-build.sh    # syncs source AND npm-installs if deps changed
-cd E:/vz/android && ./gradlew assembleDebug
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-
-# Metro MUST carry both env vars, and port 8081 must be free first -
-# a stale bundler is why the phone showed v1 with no network twice this session
+# E:/vz is a short-path build workspace; the worktree path plus pnpm's virtual store
+# produces CMake paths of ~390 chars against a Windows limit of 260.
+# Copy individual changed files into E:/vz/src/... — do NOT rm -rf src while Metro watches.
 cd E:/vz && EXPO_PUBLIC_MOBILE_DESIGN_VERSION=v2 EXPO_PUBLIC_API_BASE_URL=https://app.veyviz.com \
   npx expo start --dev-client --port 8081
 ```
 
-## Working rules learned the hard way
-
-- **Do not hand a whole tab to a Workflow agent.** One run returned nothing after
-  3.2M tokens; agents die on `Prompt is too long`. Scope an agent to one screen, tell
-  it to grep rather than read large files, and do not make it run full `typecheck` in
-  a loop — that loop is what fills its context.
-- `TaskList` does not show running workflows. Check
-  `.../subagents/workflows/wf_*/journal.jsonl` for `started` vs `result` counts.
-- `npx expo install` breaks in this pnpm workspace. Use pnpm at the version in
-  `node_modules/expo/bundledNativeModules.json`, and always pass
-  `--virtual-store-dir E:/tmp/veyviz-mobile-brainstorm-pnpm-vstore` — there is no
-  `.npmrc` recording it, so a plain install relocates the store into the worktree and
-  reintroduces the Windows path-length failure.
-- An `eslint-disable` naming a rule this repo does not configure fails the lint gate.
-- Never claim a device result from a screenshot. Read the screen text back with
-  `uiautomator dump`; a screenshot can look right while the strings are wrong.
-
 ## Standing constraints
 
-- Production changes go through Cloud Build, Terraform and Helm only.
-- **Mobile store release: NO_GO.** No signing identity, no EAS project, no iOS proof.
-  Push stays safe-default no-send until real FCM/APNs credentials are approved.
-- Credentials were used on-device this session under explicit operator authorisation,
-  overriding the standing no-ADB-credentials rule. **`kgf-studio-admin@veyviz.com`
-  should be rotated.**
-- `claude_design` MCP is configured and connects, but its tools only load at session
-  start. A fresh session gets them.
+- The biometric/watchlist **match score is withheld end to end**. Never displayed, inferred, approximated, or given a field — not even null. The design brief §F7 asks for it; security governs.
+- A number plate is personal data. Masking is the default.
+- Never render an internal identifier or machine key: camera/agent/tenant ids and slugs, raw snake_case keys, WHEP/SDP/ICE/SMTP terms, upstream service names, raw exceptions.
+- Tenant isolation is absolute. Server changes are **additive only** — the website reads the same responses.
+- **Deploy nothing.** Production changes go through Cloud Build, Terraform and Helm only, and were not in scope this session.
+- **Mobile store release: NO_GO.** Operator must supply: Play Console account + app entry for `ai.veyviz.mobile.v1`, an Android signing key (none exists), an Expo account and project (config expects one, nothing is linked), Apple Developer Program (iOS has never been compiled once), and FCM/APNs push credentials. Push stays safe-default no-send until those are approved, and must never claim a notification was delivered.
+- Credentials were used on-device under explicit operator authorisation. **`kgf-studio-admin@veyviz.com` should be rotated**, and the `__Host-next-auth.session-token` pasted into the transcript should be invalidated.
