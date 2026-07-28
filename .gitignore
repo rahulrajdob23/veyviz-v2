@@ -141,3 +141,4 @@ apps/mobile/ios/
 # on 2026-07-28: 287MB .archex/index.db + 74MB .tokensave/tokensave.db.
 .archex/
 .tokensave/
+.gstack/
