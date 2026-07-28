@@ -1,11 +1,11 @@
 // apps/mobile/src/redesign-v2/navigation/AppTabs.tsx
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
+import { Icon } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
 import { InsightsOverlayProvider } from '../insights/InsightsOverlay';
-import { TAB_ICONS, TAB_ORDER, type TabParamList } from './routes';
+import { TAB_ORDER, type TabParamList } from './routes';
 import AlertsTab from './tabs/AlertsTab';
 import HomeTab from './tabs/HomeTab';
 import LiveTab from './tabs/LiveTab';
@@ -43,8 +43,20 @@ export function AppTabs() {
             borderTopColor: theme.color.border,
             minHeight: theme.touch.minimum + theme.spacing.md,
           },
+          // The tab labels were the one strip of text on every screen still
+          // set in the phone's system font at a size the type scale doesn't
+          // define (Roboto 10px) - this is what makes them Inter, at the
+          // design's caption size, like everything else the owner reads.
+          tabBarLabelStyle: {
+            fontFamily: theme.fontFamily.semibold,
+            fontSize: theme.fontSize.caption,
+            lineHeight: theme.lineHeight.caption,
+          },
+          // Route names double as icon names one-for-one (Home -> 'home',
+          // Live -> 'live', ...) so the bottom bar draws the design's own
+          // shapes instead of Material's - see design-system/icons.ts.
           tabBarIcon: ({ color, size }: { color: string; size: number }) => (
-            <MaterialIcons color={color} name={TAB_ICONS[route.name] as never} size={size} />
+            <Icon color={color} name={route.name.toLowerCase()} size={size} />
           ),
         })}
       >

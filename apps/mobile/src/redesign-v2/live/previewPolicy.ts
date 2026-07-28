@@ -36,6 +36,10 @@ export function decidePreview(input: {
 export function previewStatusLabel(
   decision: PreviewDecision,
   feedStatus: PreviewFeedStatus,
+  // True only when the camera itself reported offline. Defaulted so the two
+  // existing call sites keep working; without it, every failure of this phone's
+  // own video connection was reported to the owner as a broken camera.
+  cameraKnownOffline = false,
 ): { label: string; tone: 'healthy' | 'warning' | 'danger' | 'neutral'; icon: string } {
   // Not a pause we chose - this camera is missing the agent id the transport needs.
   // Say that, rather than implying the user can fix it by scrolling back.
@@ -55,5 +59,12 @@ export function previewStatusLabel(
     return { label: 'Connecting', tone: 'neutral', icon: 'hourglass-empty' };
   }
   if (feedStatus === 'stale') return { label: 'Reconnecting', tone: 'warning', icon: 'sync' };
-  return { label: 'Camera unavailable', tone: 'danger', icon: 'videocam-off' };
+  // Everything left is 'unavailable', which means our own video connection failed.
+  // That is the camera's fault only when the camera itself said it was offline.
+  // Anything else is this phone's connection, and telling an owner a working camera
+  // is down is a false alarm in a product whose whole job is raising true ones.
+  if (cameraKnownOffline) {
+    return { label: 'Camera unavailable', tone: 'danger', icon: 'videocam-off' };
+  }
+  return { label: 'Unable to connect right now', tone: 'warning', icon: 'sync-problem' };
 }

@@ -5,11 +5,12 @@
 // docs/superpowers/specs/2026-07-27-veyviz-mobile-v2-design-copy.md, "## C3
 // Camera detail".
 import React from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import {
   AppShell,
   FreshnessLabel,
+  Icon,
   ResourceBoundary,
   SectionHeader,
   StatusPill,
@@ -18,16 +19,22 @@ import { PrimaryButton } from '../design-system/components/PrimaryButton';
 import { useTheme } from '../design-system/theme';
 import { RecordingCard } from '../more/components';
 import { cameraHealthPresentation, type CameraDetailModel } from './cameraDetailProjection';
+import type { LiveCamera } from './liveProjection';
 import { useCameraDetail } from './useCameraDetail';
 
 export function CameraDetailScreen({
   cameraId,
+  liveCamera,
   onBack,
   onOpenLive,
   onOpenRecording,
   onReauthenticate,
 }: {
   cameraId: string;
+  // Optional, and absent on a deep link: the detail endpoint's own row has no
+  // agent id, so only the Live tab's list can say whether this camera can be
+  // played at all.
+  liveCamera?: LiveCamera;
   onBack: () => void;
   onOpenLive: (cameraId: string) => void;
   onOpenRecording: (recordingId: string) => void;
@@ -48,6 +55,7 @@ export function CameraDetailScreen({
         >
           {(model) => (
             <CameraDetailBody
+              liveCamera={liveCamera}
               model={model}
               onOpenLive={onOpenLive}
               onOpenRecording={onOpenRecording}
@@ -59,12 +67,88 @@ export function CameraDetailScreen({
   );
 }
 
+// The screen opens on the camera, as the design draws it (C3, markup lines 822-826):
+// a frame with a play control in the middle of it. Before this the screen opened on a
+// line of text and the only way to see the camera was a button buried below three
+// sections of list.
+//
+// No picture is ever fabricated here. The frame is a plain surface until the owner
+// presses play, which opens the live view - and where the camera cannot be played at
+// all, there is no play control and the frame says why instead.
+//
+// The design draws a "Live" pill in this corner. It is not drawn here: nothing is
+// streaming until the owner presses play, so a Live badge over a still frame would be
+// the exact claim this app must never make. The camera's health is stated once, in the
+// Status card below, rather than twice with two different meanings.
+function CameraHero({
+  model,
+  liveCamera,
+  onOpenLive,
+}: {
+  model: CameraDetailModel;
+  liveCamera?: LiveCamera;
+  onOpenLive: (cameraId: string) => void;
+}) {
+  const theme = useTheme();
+  const offline = model.health === 'offline';
+  // Unknown streamability is not a refusal: a camera reached by deep link has no
+  // live row loaded yet, and the live view itself will say so honestly if it turns
+  // out it cannot be opened.
+  const playable = !offline && liveCamera?.streamable !== false;
+
+  return (
+    <View
+      style={{
+        alignItems: 'center',
+        backgroundColor: theme.color.surface2,
+        borderRadius: theme.radius.lg,
+        height: 200,
+        justifyContent: 'center',
+        overflow: 'hidden',
+      }}
+    >
+      {playable ? (
+        <Pressable
+          accessibilityLabel="Play live view"
+          accessibilityRole="button"
+          onPress={() => onOpenLive(model.cameraId)}
+          style={({ pressed }) => ({
+            alignItems: 'center',
+            backgroundColor: theme.color.primary,
+            borderRadius: theme.radius.pill,
+            height: 60,
+            justifyContent: 'center',
+            opacity: pressed ? 0.85 : 1,
+            width: 60,
+          })}
+        >
+          <Icon color={theme.color.surface} name="play" size={26} />
+        </Pressable>
+      ) : (
+        <Text
+          style={{
+            color: theme.color.text2,
+            fontFamily: theme.fontFamily.medium,
+            fontSize: theme.fontSize.label,
+            paddingHorizontal: theme.spacing.md,
+            textAlign: 'center',
+          }}
+        >
+          {offline ? 'This camera is not sending video.' : 'Live view not available'}
+        </Text>
+      )}
+    </View>
+  );
+}
+
 function CameraDetailBody({
   model,
+  liveCamera,
   onOpenLive,
   onOpenRecording,
 }: {
   model: CameraDetailModel;
+  liveCamera?: LiveCamera;
   onOpenLive: (cameraId: string) => void;
   onOpenRecording: (recordingId: string) => void;
 }) {
@@ -80,6 +164,8 @@ function CameraDetailBody({
 
   return (
     <View style={{ gap: theme.spacing.md }}>
+      <CameraHero liveCamera={liveCamera} model={model} onOpenLive={onOpenLive} />
+
       <Text
         style={{
           color: theme.color.text2,

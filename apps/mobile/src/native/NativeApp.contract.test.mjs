@@ -320,11 +320,17 @@ test('Android Back unwinds transient and nested native states before allowing ro
   assert.match(source, /Android may exit only from a true root[\s\S]*return false/);
 });
 
-test('mobile shell is adaptive and locked to the repository-approved dark appearance', async () => {
+// The shell used to be locked to dark. It no longer is, and the change is
+// deliberate: every EAS build profile now ships the v2 interface, whose own
+// default is light and whose only override is the owner's Settings choice. A
+// dark native shell meant the phone drew a dark splash and dark system bars and
+// then handed over to a light app, so the first thing anyone saw was a flash of
+// the wrong colour. The shell now matches the interface it launches.
+test('mobile shell is adaptive and matches the light appearance the app launches into', async () => {
   const config = JSON.parse(await readFile(new URL('../../app.json', import.meta.url), 'utf8'));
 
   assert.equal(config.expo.orientation, 'default');
-  assert.equal(config.expo.userInterfaceStyle, 'dark');
+  assert.equal(config.expo.userInterfaceStyle, 'light');
   assert.equal(config.expo.ios.supportsTablet, true);
   assert.deepEqual(config.expo.ios.associatedDomains, ['applinks:app.veyviz.com']);
   assert.equal(config.expo.android.intentFilters[0].autoVerify, true);

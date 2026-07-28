@@ -5,14 +5,14 @@
 // committed with nothing that mounted them - the Live tab still rendered its
 // placeholder. This file is that connection.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Image, Modal, StyleSheet, type AppStateStatus } from 'react-native';
+import { AppState, Modal, StyleSheet, type AppStateStatus } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type {
   NativeStackNavigationProp,
   NativeStackScreenProps,
 } from '@react-navigation/native-stack';
 
-import { useNativeSdPreview } from '../../native/hooks/useNativeSdPreview';
+import { RawLiveVideoView } from '../../native/media/NativeLiveVideoSurface';
 import { useScope } from '../state/ScopeContext';
 import { useServices } from '../state/ServicesContext';
 import { useResource, type LoaderResult } from '../state/useResource';
@@ -21,6 +21,7 @@ import { FullscreenLiveScreen } from './FullscreenLiveScreen';
 import { LiveGridScreen } from './LiveGridScreen';
 import { projectLiveCameras, type LiveCamera } from './liveProjection';
 import { decidePreview } from './previewPolicy';
+import { useLiveVideoSession } from './useLiveVideoSession';
 
 // Camera detail is reached from a notification tap and from a deep link, both
 // of which arrive with a cameraId and no loaded list, so the id travels in the
@@ -108,11 +109,9 @@ function FullscreenLiveOverlay({
   onOpenAlerts: () => void;
   onOpenDetails: () => void;
 }) {
-  const services = useServices();
   const [appActive, setAppActive] = useState(() => isForeground(AppState.currentState));
-  // Bumped by Try again. It is a dependency of requestTicket, which the preview
-  // hook watches, so a retry tears the failed socket down and builds a new one
-  // rather than re-rendering the same dead session.
+  // Bumped by Try again. The video hook watches it, so a retry tears the failed
+  // session down and negotiates a new one rather than re-rendering a dead one.
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -132,48 +131,38 @@ function FullscreenLiveOverlay({
     streamable: camera.streamable,
   });
 
-  const requestTicket = useCallback(
-    () =>
-      services.api.requestSdPreviewTicket(services.session, {
-        agentId: camera.agentId ?? '',
-        cameraId: camera.cameraId,
-      }),
-    // `attempt` is never read in the body. It is a dependency so that Try
-    // again produces a new callback identity, which is what makes the preview
-    // hook tear the failed socket down and build a fresh one instead of
-    // re-rendering a session that is already dead.
-    [services, camera.agentId, camera.cameraId, attempt],
-  );
-
-  const preview = useNativeSdPreview({
-    active: decision.active,
-    agentId: camera.agentId ?? undefined,
-    apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL,
-    cameraId: camera.cameraId,
-    requestTicket,
+  // The same short-circuit the grid tiles already had, and the reason the overlay
+  // could not previously tell a broken camera from a failed connection of ours: a
+  // camera the server reports offline is never dialled for fifteen seconds so it
+  // can say "Connecting" and then fail.
+  const offline = camera.health === 'offline';
+  const session = useLiveVideoSession({
+    camera,
+    active: decision.active && !offline,
+    attempt,
   });
 
   return (
     <FullscreenLiveScreen
       camera={{ name: camera.name, location: camera.location }}
-      // Straight from the socket. 'idle'/'connecting' read as Connecting,
-      // 'stale' as Recovering, 'unavailable' as Camera unavailable - so the
-      // screen never claims a frame arrived when none did.
-      feedStatus={preview.status}
+      cameraKnownOffline={offline}
+      // Straight from the session. 'idle'/'connecting' read as Connecting,
+      // 'stale' as Recovering - so the screen never claims a picture arrived
+      // when none did.
+      feedStatus={offline ? 'unavailable' : session.status}
       decision={decision}
       onClose={onClose}
       onOpenAlerts={onOpenAlerts}
       onOpenDetails={onOpenDetails}
       onOpenRecordings={onOpenRecordings}
       onRetry={() => setAttempt((previous) => previous + 1)}
-      // Only a frame that actually arrived is drawn. With none, the screen
-      // falls through to its own status pill rather than a blank black card.
+      // Only a stream that actually arrived is drawn. With none, the screen falls
+      // through to its own status pill rather than a blank black card.
       videoSurface={
-        preview.imageUri ? (
-          <Image
-            accessibilityIgnoresInvertColors
-            resizeMode="contain"
-            source={{ uri: preview.imageUri }}
+        session.streamUrl ? (
+          <RawLiveVideoView
+            objectFit="contain"
+            streamUrl={session.streamUrl}
             style={StyleSheet.absoluteFill}
           />
         ) : undefined
@@ -210,17 +199,6 @@ export default function LiveNavigator() {
     return () => subscription.remove();
   }, []);
 
-  // Memoised so a tile's own useMemo over it keeps a stable identity; a new function
-  // each render would tear down and rebuild every preview socket on every render.
-  const requestTicket = useCallback(
-    (camera: LiveCamera) =>
-      services.api.requestSdPreviewTicket(services.session, {
-        agentId: camera.agentId ?? '',
-        cameraId: camera.cameraId,
-      }),
-    [services],
-  );
-
   const openLive = useCallback(
     async (cameraId: string) => {
       const known = cameras.find((row) => row.cameraId === cameraId || row.id === cameraId);
@@ -228,9 +206,24 @@ export default function LiveNavigator() {
         setFullscreen(known);
         return;
       }
-      // A camera reached by deep link or notification is not in the loaded
-      // list, so its agent id - the thing the stream needs - has to be
-      // fetched before the overlay can be honest about whether it can stream.
+      // A camera reached by deep link or notification is not in the loaded list, so
+      // it has to be looked up. Ask the live endpoint first: it is the ONLY place the
+      // agent id exists, and the agent id is the one thing the video needs. Reading
+      // the flat camera row instead - which is all this did before - produced a camera
+      // that could never be played, and the overlay then told the owner "Live view not
+      // available" about a perfectly streamable camera.
+      const live = await services.api.getLiveGroups(services.session, undefined);
+      if (live.ok) {
+        const match = projectLiveCameras(live.data, services.names).find(
+          (row) => row.cameraId === cameraId || row.id === cameraId,
+        );
+        if (match) {
+          setFullscreen(match);
+          return;
+        }
+      }
+      // Still worth opening: the camera's name and place are honest even when the
+      // stream is not on offer, and the overlay says so plainly.
       const result = await services.api.getCameraDetail(services.session, cameraId);
       if (result.ok) setFullscreen(projectLiveCameras([result.data], services.names)[0] ?? null);
     },
@@ -247,20 +240,11 @@ export default function LiveNavigator() {
             navigationRef.current = navigation;
             return (
               <LiveGridScreen
-                apiBaseUrl={process.env.EXPO_PUBLIC_API_BASE_URL}
                 appActive={appActive}
-                filterActive={false}
                 onOpenCamera={setFullscreen}
-                // The filter sheet is screen D4, which the design marks as a
-                // later batch and no plan has built. Opening an empty sheet
-                // would be worse than not opening one, so the entry point is
-                // inert here and filterActive stays false rather than
-                // claiming a filter is applied.
-                onOpenFilter={() => undefined}
                 onReauthenticate={services.onRequestReauth}
                 onRetry={state.reload}
                 onSearchChange={setSearch}
-                requestTicket={requestTicket}
                 search={search}
                 // Fullscreen is a Modal, not a pushed screen, so navigation focus never
                 // changes when it opens. Saying so here is what stops the tiles behind
@@ -276,6 +260,13 @@ export default function LiveNavigator() {
           {({ navigation, route }: NativeStackScreenProps<LiveStackParamList, 'CameraDetail'>) => (
             <CameraDetailScreen
               cameraId={route.params.cameraId}
+              // The detail endpoint's row carries no agent id, so on its own the
+              // screen cannot tell a playable camera from an unplayable one. When
+              // the tab's own list already holds this camera, hand it over so the
+              // play control is offered only where it can actually lead somewhere.
+              liveCamera={cameras.find(
+                (row) => row.cameraId === route.params.cameraId || row.id === route.params.cameraId,
+              )}
               onBack={() => navigation.goBack()}
               onOpenLive={openLive}
               onOpenRecording={(recordingId: string) =>

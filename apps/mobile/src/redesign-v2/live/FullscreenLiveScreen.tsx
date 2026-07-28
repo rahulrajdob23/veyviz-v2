@@ -28,6 +28,7 @@ export function FullscreenLiveScreen({
   camera,
   decision,
   feedStatus,
+  cameraKnownOffline = false,
   onClose,
   onRetry,
   onOpenRecordings,
@@ -39,6 +40,10 @@ export function FullscreenLiveScreen({
   camera: FullscreenLiveCamera;
   decision: PreviewDecision;
   feedStatus: PreviewFeedStatus;
+  // True only when the camera itself reported offline. Without it this screen
+  // could not tell a broken camera from a video connection of ours that failed,
+  // and announced both as "Camera unavailable".
+  cameraKnownOffline?: boolean;
   onClose: () => void;
   onRetry: () => void;
   onOpenRecordings: () => void;
@@ -78,11 +83,15 @@ export function FullscreenLiveScreen({
   }, [onClose]);
 
   const isLive = decision.active && feedStatus === 'live';
-  const status = previewStatusLabel(decision, feedStatus);
+  const status = previewStatusLabel(decision, feedStatus, cameraKnownOffline);
   // Retry only helps a real, in-flight failure. It is never offered for a pause
-  // the app itself chose (offscreen/backgrounded/capability-gated) or for a
-  // camera with no agent id at all - none of those is fixed by trying again.
-  const canRetry = decision.active && (feedStatus === 'unavailable' || feedStatus === 'stale');
+  // the app itself chose (offscreen/backgrounded/capability-gated), for a camera
+  // with no agent id at all, or for a camera the server says is offline - none of
+  // those is fixed by trying again, and offering it implies otherwise.
+  const canRetry =
+    decision.active &&
+    !cameraKnownOffline &&
+    (feedStatus === 'unavailable' || feedStatus === 'stale');
 
   return (
     <View style={[styles.root, { backgroundColor: chrome.color.bg }]}>

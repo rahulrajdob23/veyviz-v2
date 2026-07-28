@@ -1,6 +1,6 @@
 // apps/mobile/src/redesign-v2/live/components/CameraPreviewCard.tsx
 import React from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 import { HumanLocationLabel, StatusPill } from '../../design-system/components';
@@ -23,6 +23,8 @@ export interface CameraPreviewCardProps {
   location: string;
   decision: PreviewDecision;
   feedStatus: PreviewFeedStatus;
+  /** True only when the camera itself reported offline, so a failure of this phone's own video connection is never announced as a broken camera. */
+  cameraKnownOffline?: boolean;
   /** A still frame for the data-saver / thumbnail path. Ignored while the preview is not active. */
   imageUri?: string | null;
   /** An active media surface (e.g. a live video view) supplied by the screen that owns the transport. Takes priority over imageUri. */
@@ -39,12 +41,20 @@ export function CameraPreviewCard({
   location,
   decision,
   feedStatus,
+  cameraKnownOffline = false,
   imageUri,
   children,
   onPress,
 }: CameraPreviewCardProps) {
   const theme = useTheme();
-  const status = previewStatusLabel(decision, feedStatus);
+  // The caption is absolutely positioned inside a fixed square, so its height is
+  // purely a function of the text's line height. At the phone's largest font
+  // setting an uncapped caption grows until it covers the picture entirely - the
+  // owner turns the text up and the video disappears. Above this scale the second
+  // line is dropped, and the scrim can never take more than a third of the tile.
+  const { fontScale } = useWindowDimensions();
+  const crowded = fontScale >= 1.3;
+  const status = previewStatusLabel(decision, feedStatus, cameraKnownOffline);
   const label = LABEL_OVERRIDE[status.label] ?? status.label;
   // A preview the app chose to stop, or one the policy marked inactive for any other
   // reason, never shows a frame - even if a screen passed one in anyway. Showing a
@@ -119,7 +129,7 @@ export function CameraPreviewCard({
           ]}
         >
           <ThemeProvider scheme="dark">
-            <ScrimLabel name={name} location={location} />
+            <ScrimLabel name={name} location={crowded ? '' : location} />
           </ThemeProvider>
         </View>
       </View>
@@ -166,6 +176,10 @@ const styles = StyleSheet.create({
     bottom: 0,
     gap: 2,
     left: 0,
+    // A hard ceiling, not a hope: whatever the font scale, two thirds of the tile
+    // stay picture. Without it the caption is free to grow over the whole square.
+    maxHeight: '34%',
+    overflow: 'hidden',
     paddingHorizontal: 12,
     paddingVertical: 8,
     position: 'absolute',

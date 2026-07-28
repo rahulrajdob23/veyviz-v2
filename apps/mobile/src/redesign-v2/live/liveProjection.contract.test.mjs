@@ -232,6 +232,20 @@ test('the site verdict counts only offline: recovering is not a place the owner 
   assert.equal(withOffline[0].offlineCount, 1);
 });
 
+test('a site whose cameras are all malfunctioning is counted, not called all online', () => {
+  // Degraded hit neither the offline branch nor the unknown branch, so a site whose
+  // every camera was broken carried offlineCount 0 and healthKnown true - and the
+  // verdict line read "all online" directly under a header that said otherwise.
+  const sites = tree([
+    { ...LIVE_ROW, cameraId: 'cam-01', status: 'degraded' },
+    { ...LIVE_ROW, id: 'camera-2', cameraId: 'cam-02', status: 'degraded' },
+  ]);
+  assert.equal(sites[0].degradedCount, 2);
+  assert.equal(sites[0].offlineCount, 0);
+  const healthy = tree([{ ...LIVE_ROW, cameraId: 'cam-01', status: 'online' }]);
+  assert.equal(healthy[0].degradedCount, 0);
+});
+
 test('a site with any unreadable status cannot be reported as all online', () => {
   const sites = tree([
     { ...LIVE_ROW, cameraId: 'cam-01', status: 'online' },
@@ -330,6 +344,18 @@ test('a nested row still yields no identifier as a display name', () => {
   assert.ok(camera, 'a nameless camera is still addressable and must be kept');
   assert.notEqual(camera.name, 'cam-09', 'an identifier must never become a label');
   assert.notEqual(camera.name, camera.resourceId);
+});
+
+test('a camera the server says does not offer live view is not offered as playable', () => {
+  // capabilities.live rides on every wire row and nothing read it, so the client's
+  // only test of playability was "does it have an agent id" - which would put a tile
+  // on screen that says "Connecting" and can never succeed.
+  const refused = { ...WIRE_ROW, capabilities: { ...WIRE_ROW.capabilities, live: false } };
+  assert.equal(m.projectLiveCameras([refused], maps)[0].streamable, false);
+  assert.equal(m.projectLiveCameras([WIRE_ROW], maps)[0].streamable, true);
+  // A gateway that sends no capabilities at all must not have every camera silently
+  // turned unplayable - the agent id still decides.
+  assert.equal(m.projectLiveCameras([LIVE_ROW], maps)[0].streamable, true);
 });
 
 test('an unreadable source status is not reported as a healthy camera', () => {

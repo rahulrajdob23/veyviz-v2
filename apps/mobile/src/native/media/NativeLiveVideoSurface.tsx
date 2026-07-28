@@ -1,7 +1,37 @@
+// apps/mobile/src/native/media/NativeLiveVideoSurface.tsx
+//
+// THIS FILE NEEDS A REBUILT DEV CLIENT AND HAS NOT BEEN RUN ON A DEVICE.
+// The picture is react-native-webrtc's RTCView, which exists only if the WebRTC
+// library was compiled into the installed binary. app.json already lists
+// @config-plugins/react-native-webrtc, so a client built from this config has it -
+// but a dev client installed before that plugin was wired in does not, and nothing
+// here has been checked on the phone. Until that check happens, "Live video works"
+// is unproven, whatever the tiles say.
+//
+// A build missing the library fails in one of two ways and neither names itself.
+// react-native-webrtc's own entry point throws on import when
+// NativeModules.WebRTCModule is exactly null; resolveNativeRtcView() swallows that
+// and the tile falls through to the caller's ordinary failure copy. When the module
+// is simply absent it reads as undefined instead, that guard never fires, and
+// RTCView is handed to a UIManager that has never heard of it. Both outcomes look
+// to the owner exactly like a bad connection - so a Live tab stuck on "Connecting"
+// or "Unable to connect right now" must be ruled out against the installed binary
+// before anyone treats it as a network or server problem.
 import React, { useEffect, useRef } from 'react';
-import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
+import {
+  BackHandler,
+  Pressable,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 
-import { MaterialIcon, VeyvizText } from '../components';
+// Imported from the two modules directly rather than through '../components'. The v2
+// Live tab now imports RawLiveVideoView from this file, and the barrel would drag
+// sixteen unrelated v1 screens' components in behind it for the sake of two.
+import { MaterialIcon } from '../components/MaterialIcon';
+import { VeyvizText } from '../components/VeyvizText';
 import { borders, colors, dimensions, radii, spacing } from '../theme';
 
 declare const require: (specifier: string) => {
@@ -17,6 +47,38 @@ declare const require: (specifier: string) => {
 const NativeRtcView = resolveNativeRtcView();
 
 export type NativeLiveSessionState = 'connecting' | 'live' | 'recovering' | 'unavailable';
+
+/**
+ * The video primitive on its own, with none of the surface below it: no header,
+ * no back button, no control bar. A caller that draws its own chrome - the v2
+ * Live tab does - would otherwise stack two sets of buttons over one feed.
+ *
+ * Renders nothing at all when there is no stream yet, or when the WebRTC module
+ * failed to load. The caller's own status copy is what tells the owner why, so a
+ * missing picture is never an unexplained black rectangle - but see the file
+ * header: that second case is only caught some of the time, so a silent tile is
+ * not proof that the module is present.
+ */
+export function RawLiveVideoView({
+  streamUrl,
+  objectFit = 'cover',
+  style,
+}: {
+  readonly streamUrl?: string;
+  readonly objectFit?: 'contain' | 'cover';
+  readonly style?: StyleProp<ViewStyle>;
+}) {
+  if (!NativeRtcView || !streamUrl) return null;
+  return (
+    <NativeRtcView
+      mirror={false}
+      objectFit={objectFit}
+      streamURL={streamUrl}
+      style={style ?? styles.video}
+      zOrder={1}
+    />
+  );
+}
 
 export interface NativeLiveVideoSurfaceProps {
   readonly streamUrl: string;
@@ -239,6 +301,10 @@ function FullscreenControl(props: {
   );
 }
 
+// Not a reliable "is WebRTC in this build" test - see the file header. Metro resolves
+// the JavaScript package whether or not the native library was ever compiled in, so
+// this catch only fires on the one failure shape the library reports as a thrown
+// import. Anything it misses surfaces later as an ordinary-looking failed connection.
 function resolveNativeRtcView() {
   try {
     return require('react-native-webrtc').RTCView;

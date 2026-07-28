@@ -50,6 +50,11 @@ export type LiveSite = {
   // and counting it here is the verdict line crying wolf - which is the one thing on
   // this screen an owner will actually act on (prototype line 1210: if(k==='down')sOff++).
   offlineCount: number;
+  // Cameras the server says are present but not working properly. Counted separately
+  // from offline because they are a different thing to act on - but counted at all,
+  // because without this a site whose every camera was degraded read "all online"
+  // directly underneath a header that said otherwise.
+  degradedCount: number;
   // False when any camera in the site reported no status at all, which is what stops
   // the verdict line saying "all online" about cameras it never heard from.
   healthKnown: boolean;
@@ -70,6 +75,14 @@ const UNGROUPED = 'Other cameras';
 // spec forbids twice. So read `name`, reject it when it is really an id, and only then
 // fall back. The key is `name`: there is no displayName and no label on this row.
 const UNNAMED = 'Unnamed camera';
+
+// Only an explicit `false` is a refusal. A gateway that omits capabilities entirely -
+// every fixture and every older build - must not have all its cameras silently turned
+// unplayable, so an absent flag stays unknown and the agent id decides.
+function refusesLive(row: unknown): boolean {
+  if (row === null || typeof row !== 'object') return false;
+  return (row as Record<string, unknown>).liveCapable === false;
+}
 
 // A name that equals the row's own identifier is the endpoint's fallback, not a name.
 function readRowName(row: unknown, cameraId: string | null, id: string | null): string | null {
@@ -111,9 +124,13 @@ function normaliseLiveRow(row: unknown): unknown {
 
   const id = identity as Record<string, unknown>;
   const location = (record.location ?? {}) as Record<string, unknown>;
+  const capabilities = (record.capabilities ?? {}) as Record<string, unknown>;
 
   return {
     ...record,
+    // The wire says per camera whether live view is offered at all. Nothing read it
+    // before, so the client's only test of playability was "does it have an agent id".
+    liveCapable: capabilities.live,
     cameraId: id.cameraId,
     id: id.resourceId ?? id.cameraId,
     resourceId: id.resourceId,
@@ -165,9 +182,11 @@ export function projectLiveCameras(rows: unknown[], maps: NameMaps): LiveCamera[
       // rejects it here.
       resourceId: id ?? addressable,
       agentId,
-      // No agent id means no preview socket and no WHEP peer - requestSdPreviewTicket
-      // throws on a blank agent id and gridKey returns undefined without one.
-      streamable: Boolean(agentId),
+      // No agent id means no video session at all - the playback pool cannot key one
+      // without it. A camera the server says does not offer live view is equally
+      // unplayable, and offering it anyway is how a "Connecting" tile that can never
+      // succeed gets put in front of an owner.
+      streamable: Boolean(agentId) && !refusesLive(row),
       name,
       location: resolveLocation(maps, row),
       site: resolveSiteName(maps, row),
@@ -215,6 +234,7 @@ export function buildLiveTree(cameras: readonly LiveCamera[]): LiveSite[] {
     const floors: LiveFloor[] = [];
     let cameraCount = 0;
     let offlineCount = 0;
+    let degradedCount = 0;
     let healthKnown = true;
     for (const [floorName, zoneMap] of Array.from(floorMap)) {
       const floorKey = `${siteKey}/floor:${floorName ?? ''}`;
@@ -223,6 +243,7 @@ export function buildLiveTree(cameras: readonly LiveCamera[]): LiveSite[] {
         cameraCount += zoneCameras.length;
         for (const camera of zoneCameras) {
           if (camera.health === 'offline') offlineCount += 1;
+          if (camera.health === 'degraded') degradedCount += 1;
           if (camera.health === null) healthKnown = false;
         }
         zones.push({
@@ -236,7 +257,15 @@ export function buildLiveTree(cameras: readonly LiveCamera[]): LiveSite[] {
       floors.push({ key: floorKey, name: floorName, zoneCount: zones.length, zones });
     }
     floors.sort(byName);
-    tree.push({ key: siteKey, name: siteName, cameraCount, offlineCount, healthKnown, floors });
+    tree.push({
+      key: siteKey,
+      name: siteName,
+      cameraCount,
+      offlineCount,
+      degradedCount,
+      healthKnown,
+      floors,
+    });
   }
   return tree.sort(byName);
 }

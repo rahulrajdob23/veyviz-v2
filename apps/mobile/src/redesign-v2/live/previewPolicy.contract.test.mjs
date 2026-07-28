@@ -54,10 +54,31 @@ test('a camera this client cannot stream says so, and does not blame the camera'
   assert.notEqual(label.label, 'Live view paused');
 });
 
-test('a genuinely failed camera reads as unavailable', () => {
-  const label = previewStatusLabel({ active: true, reason: 'streaming' }, 'unavailable');
+test('a camera the server itself reports offline reads as unavailable', () => {
+  const label = previewStatusLabel({ active: true, reason: 'streaming' }, 'unavailable', true);
   assert.equal(label.label, 'Camera unavailable');
   assert.equal(label.tone, 'danger');
+});
+
+test('our own video connection failing never accuses the camera of being down', () => {
+  // The camera is fine; this phone could not build a session to it. Telling an owner
+  // their camera is down when it is not is a false alarm in a security product, and
+  // it is what this branch used to do for every transport failure.
+  const label = previewStatusLabel({ active: true, reason: 'streaming' }, 'unavailable');
+  assert.notEqual(label.label, 'Camera unavailable');
+  assert.notEqual(label.tone, 'danger');
+  assert.equal(label.label, 'Unable to connect right now');
+});
+
+test('no failure copy leaks a machine term at the owner', () => {
+  // Never WHEP/SDP/ICE/TURN/STUN/RTSP or a codec name - the owner sees plain English.
+  const forbidden = /whep|sdp|\bice\b|turn|stun|rtsp|h264|codec|websocket|socket/i;
+  for (const known of [true, false]) {
+    for (const status of ['idle', 'connecting', 'live', 'stale', 'unavailable']) {
+      const label = previewStatusLabel({ active: true, reason: 'streaming' }, status, known);
+      assert.equal(forbidden.test(label.label), false, label.label);
+    }
+  }
 });
 
 test('the two states the hook actually starts in read as connecting, not as failure', () => {
