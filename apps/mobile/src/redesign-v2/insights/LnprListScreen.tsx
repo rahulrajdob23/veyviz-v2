@@ -10,13 +10,13 @@
 // they never imply a second fetch, so a capped page's own truncation banner
 // (via ResourceBoundary) still reads honestly.
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import {
   AppShell,
+  Icon,
   ResourceBoundary,
   StatusPill,
-  TextField,
   type StatusTone,
 } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
@@ -156,6 +156,8 @@ export function LnprListScreen({
     <AppShell title="Number plates">
       <ScrollView
         contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
         refreshControl={refreshControl}
       >
         {scopeLabel ? (
@@ -177,17 +179,43 @@ export function LnprListScreen({
         {/* Search, then Insights, then Filter, in one row - the design draws
             this exact trio on Plates (prototype line 437) and Live. Filter is
             screen D4, which no plan has built, so it is not faked here.
-            The instruction lives inside the box as placeholder text, not as
-            a caption above it - a caption plus an empty box read as a stray
-            sentence over nothing, not as a search field. `alignItems:
-            'flex-end'` lines the Insights button up with the box itself
-            instead of the label+box stack, now that there is no label. */}
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: theme.spacing.xs }}>
-          <View style={{ flex: 1 }}>
-            <TextField
-              label=""
+
+            This is not the form TextField the auth screens use. The design
+            draws a search box: a magnifier, then the instruction inside the
+            box as placeholder text, no caption above it (prototype line 437 -
+            a filled `surface2` pill, not a bordered labelled field). Passing
+            TextField an empty label got the shape roughly right but left the
+            input with an empty accessibility label, so a screen reader
+            announced an unnamed text box; the magnifier also has to come from
+            somewhere, and TextField has no slot for one. Both are fixed by
+            drawing the box here. */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs }}>
+          <View
+            style={{
+              alignItems: 'center',
+              backgroundColor: theme.color.surface2,
+              borderRadius: theme.radius.md,
+              flex: 1,
+              flexDirection: 'row',
+              gap: theme.spacing.xs,
+              minHeight: theme.touch.minimum,
+              paddingHorizontal: theme.spacing.sm,
+            }}
+          >
+            <Icon color={theme.color.text3} name="search" size={18} />
+            <TextInput
+              accessibilityLabel="Search a plate number"
+              autoCapitalize="characters"
+              autoCorrect={false}
               onChangeText={setSearch}
               placeholder="Search a plate number"
+              placeholderTextColor={theme.color.text3}
+              style={{
+                color: theme.color.text,
+                flex: 1,
+                fontFamily: theme.fontFamily.regular,
+                fontSize: theme.fontSize.body,
+              }}
               value={search}
             />
           </View>
@@ -250,9 +278,12 @@ export function LnprListScreen({
                     fontSize: theme.fontSize.body,
                   }}
                 >
-                  {search.trim()
-                    ? `No plates match "${search.trim()}".`
-                    : 'No plates match this filter.'}
+                  {/* The typed registration is deliberately not echoed back.
+                      It is still sitting in the box directly above, and every
+                      plate this screen prints is masked - quoting the full
+                      one the owner typed would put the only unmasked
+                      registration on the screen inside the failure message. */}
+                  {search.trim() ? 'No plates match that search.' : 'No plates match this filter.'}
                 </Text>
               ) : null}
             </View>

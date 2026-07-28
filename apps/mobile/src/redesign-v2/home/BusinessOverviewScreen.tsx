@@ -41,12 +41,14 @@ function toneForBusiness(sites: SiteSummary[]): { tone: StatusTone; icon: string
   return { tone: 'neutral', icon: 'help-outline', label: 'Status unknown' };
 }
 
-// "40 / 42 online" reads as one line: the value carries "40", this carries
-// the rest. A capped camera page is a floor, not a total, so it gets a "+".
-// An unknown total still says so in words rather than printing a bare "40".
-function camerasOnlineLabel(model: HomeModel): string {
-  if (model.camerasTotal === null) return '— online';
-  return `/ ${model.camerasTotal}${model.camerasPartial ? '+' : ''} online`;
+// The tile's label names what the value counts ("Cameras online"); the
+// caption underneath carries "of 42" the way PortfolioHomeScreen and
+// SiteOverviewScreen do. A capped camera page is a floor, not a total, so
+// it gets a "+". An unknown total omits the caption rather than printing a
+// second dash next to the value's own dash.
+function camerasOnlineCaption(model: HomeModel): string | undefined {
+  if (model.camerasTotal === null) return undefined;
+  return `of ${model.camerasTotal}${model.camerasPartial ? '+' : ''}`;
 }
 
 export function BusinessOverviewScreen({
@@ -107,7 +109,11 @@ export function BusinessOverviewScreen({
                     {model.unavailable.map((source) => (
                       <Text
                         key={source}
-                        style={{ color: theme.color.warning, fontSize: theme.fontSize.label }}
+                        style={{
+                          color: theme.color.warning,
+                          fontSize: theme.fontSize.label,
+                          fontFamily: theme.fontFamily.regular,
+                        }}
                       >
                         {`${source[0].toUpperCase()}${source.slice(1)} could not be loaded.`}
                       </Text>
@@ -129,7 +135,11 @@ export function BusinessOverviewScreen({
                       It is null when the rollup cannot establish it, which renders as a
                       dash rather than a reassuring zero. */}
                   <MetricCard label="Urgent" value={model.urgentCount} />
-                  <MetricCard label={camerasOnlineLabel(model)} value={model.camerasOnline} />
+                  <MetricCard
+                    label="Cameras online"
+                    caption={camerasOnlineCaption(model)}
+                    value={model.camerasOnline}
+                  />
                 </View>
 
                 <SectionHeader title="Sites" />

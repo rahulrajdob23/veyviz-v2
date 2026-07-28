@@ -22,14 +22,24 @@ import type { HomeModel, SiteCamera, SiteSummary } from './homeProjection';
 // The camera's own three-state health, in the owner's words. Unknown is its own
 // answer: the cameras endpoint really does send "unknown" for a healthy camera, so
 // reading it as a fault put "not working properly" on five working cameras.
+//
+// This wording matches live/cameraDetailProjection.ts's cameraHealthLabel exactly
+// (offline/degraded/unknown), because the same camera used to read as four different
+// conditions depending which screen you stood on: 'Offline' here but 'Camera
+// unavailable' on the camera's own page, for one fact. The one place they still
+// differ - 'Online' here vs 'Live · healthy' there - is deliberate: the site page
+// is reporting reachability, the camera page is reporting its own stream, and those
+// are different claims. A shared table one level up (home/records.ts, beside
+// CameraHealth) is the real fix and is out of scope for this file - see
+// crossFileRequests.
 const HEALTH_PRESENTATION: Record<
   'online' | 'offline' | 'degraded' | 'unknown',
   { tone: StatusTone; icon: string; label: string }
 > = {
   online: { tone: 'healthy', icon: 'online', label: 'Online' },
-  offline: { tone: 'danger', icon: 'offline', label: 'Offline' },
-  degraded: { tone: 'warning', icon: 'attention', label: 'Not working properly' },
-  unknown: { tone: 'neutral', icon: 'help', label: 'Status unknown' },
+  offline: { tone: 'danger', icon: 'offline', label: 'Camera unavailable' },
+  degraded: { tone: 'warning', icon: 'attention', label: 'Camera not working properly' },
+  unknown: { tone: 'neutral', icon: 'help', label: 'Status not reported' },
 };
 
 // One camera row. The design draws this section as a grid of tiles over the live
@@ -67,7 +77,12 @@ function CameraRow({
     >
       <Text
         numberOfLines={1}
-        style={{ color: theme.color.text, fontSize: theme.fontSize.body, flexShrink: 1 }}
+        style={{
+          color: theme.color.text,
+          fontSize: theme.fontSize.body,
+          fontFamily: theme.fontFamily.semibold,
+          flexShrink: 1,
+        }}
       >
         {camera.name}
       </Text>

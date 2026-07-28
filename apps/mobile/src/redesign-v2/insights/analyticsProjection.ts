@@ -220,12 +220,22 @@ const OVERVIEW_METRIC_LABELS: readonly MetricLabel[] = [
   { key: 'totalVisitors', label: 'visitors counted' },
 ];
 
+// The server computes one kpi set and packs it into both `overview` and
+// `occupancy` (mobile-experience.service.ts, kpiMetrics / occupancy filter), so
+// these three keys sit in the Overview section's own metrics too. The design
+// draws them once, in the Occupancy card - projectOccupancy below is where they
+// belong. Left in here, namedMetrics' "show every key the server sent" fallback
+// would print the same occupancy figure a second time under a different name.
+const OVERVIEW_EXCLUDED_KEYS = new Set(['currentOccupancy', 'avgDwellMinutes', 'activeZones']);
+
 export function projectOverview(
   section: MobileAnalyticsSection | null | undefined,
 ): ProjectedMetric[] | null {
   const source = readable(section);
   if (!source) return null;
-  const metrics = namedMetrics(source, OVERVIEW_METRIC_LABELS);
+  const metrics = namedMetrics(source, OVERVIEW_METRIC_LABELS).filter(
+    (metric) => !OVERVIEW_EXCLUDED_KEYS.has(metric.key),
+  );
   return metrics.length > 0 ? metrics : null;
 }
 
@@ -252,10 +262,14 @@ export type ProjectedAlertAnalytics = {
   groups: ProjectedShareGroup[];
 };
 
-// Statuses that mean the alert is finished with. Anything else - including a
-// status vocabulary this table has never seen - counts as still needing someone,
-// which is the safe direction to be wrong in for a security product.
-const RESOLVED_STATUSES = new Set(['resolved', 'closed', 'acknowledged', 'dismissed', 'cleared']);
+// Statuses that mean the alert no longer needs the owner. The real vocabulary is
+// 'new' | 'ack' | 'closed' (libs/shared/src/domain/alert.ts:48) - 'ack' means someone
+// has already taken it, so it belongs here alongside 'closed' or "still open" keeps
+// counting alerts the owner has already dealt with. 'acknowledged' never appears on
+// the wire (the field is always the three-letter 'ack') and was dead weight; the
+// extra guesses below are kept only because an unrecognised string must still count
+// as needing someone - the safe direction to be wrong in for a security product.
+const RESOLVED_STATUSES = new Set(['closed', 'ack', 'resolved', 'dismissed', 'cleared']);
 
 function bucketsIn(section: MobileAnalyticsSection, category: string): MobileAnalyticsBucket[] {
   return section.buckets.filter((bucket) => bucket.category === category);
@@ -436,7 +450,16 @@ export function projectPlateSummary(
 // Card 5: Occupancy (design elements 35-38)
 // ---------------------------------------------------------------------------
 
-export type ProjectedOccupancy = { peopleNow: string };
+export type ProjectedOccupancy = {
+  peopleNow: string;
+  // The occupancy section carries these alongside currentOccupancy (same server
+  // kpi computation, filtered to exactly these three keys). They belong here, not
+  // in Overview's fallback list above - that pairing is what stops one occupancy
+  // figure being printed twice on one scroll under two different names. Omitted,
+  // never defaulted, when the section did not send them.
+  avgDwellMinutes: string | null;
+  activeZones: string | null;
+};
 
 export function projectOccupancy(
   section: MobileAnalyticsSection | null | undefined,
@@ -445,7 +468,13 @@ export function projectOccupancy(
   if (!source) return null;
   const current = metricValue(source.metrics, 'currentOccupancy');
   if (!current) return null;
-  return { peopleNow: formatMetricValue(current.value, current.unit) };
+  const dwell = metricValue(source.metrics, 'avgDwellMinutes');
+  const zones = metricValue(source.metrics, 'activeZones');
+  return {
+    peopleNow: formatMetricValue(current.value, current.unit),
+    avgDwellMinutes: dwell ? formatMetricValue(dwell.value, dwell.unit) : null,
+    activeZones: zones ? formatMetricValue(zones.value, zones.unit) : null,
+  };
 }
 
 // ---------------------------------------------------------------------------

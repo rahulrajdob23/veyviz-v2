@@ -72,7 +72,9 @@ test('an alert is located by resolved names, never by the ids it actually carrie
     severity: 'critical',
     occurredAt: '2026-07-26T11:00:00.000Z',
   });
-  assert.equal(item.detail, 'Main Gate \u00B7 HQ \u00B7 Loading Bay');
+  // Site, then zone, then camera - the design's own order, so the place name always
+  // sits in the same spot whether the row came from Home, Notifications or Alerts.
+  assert.equal(item.detail, 'HQ \u00B7 Loading Bay \u00B7 Main Gate');
   assert.ok(!item.detail.includes('site-1'));
   assert.ok(!item.detail.includes('camera-1'));
 });
@@ -121,7 +123,8 @@ test('an offline camera becomes an attention item, read from the status string',
   assert.equal(item.kind, 'camera-fault');
   assert.equal(item.title, 'Camera unavailable');
   assert.deepEqual(plain(item.target), { screen: 'CameraDetail', cameraId: 'camera-1' });
-  assert.equal(item.detail, 'Main Gate \u00B7 HQ');
+  // Site before camera, matching the design's site \u00B7 zone \u00B7 camera order.
+  assert.equal(item.detail, 'HQ \u00B7 Main Gate');
 });
 
 test('a degraded camera is a fault, not an unknown state', () => {

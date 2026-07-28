@@ -209,6 +209,21 @@ test('the same alerts are never counted three times over in one flat list', () =
   assert.equal(rendered.includes('severity'), false);
 });
 
+test('an acknowledged alert no longer counts as still open', () => {
+  // Real vocabulary is 'new' | 'ack' | 'closed' - on a 77 new / 1 ack account the
+  // card must read 77, not 78, or the one figure that means "still needs me"
+  // drifts further out of true every time the owner acknowledges one.
+  const projected = m.projectAlertAnalytics(
+    section({
+      buckets: [
+        { key: 'new', value: 77, category: 'status' },
+        { key: 'ack', value: 1, category: 'status' },
+      ],
+    }),
+  );
+  assert.equal(projected.activeNow, 77);
+});
+
 test('an unknown status counts as still needing someone, never as finished', () => {
   const projected = m.projectAlertAnalytics(
     section({ buckets: [{ key: 'escalated_to_guard', value: 4, category: 'status' }] }),
@@ -362,10 +377,49 @@ test('no previous-period figure and no delta is ever produced', () => {
 // Occupancy
 // ---------------------------------------------------------------------------
 
-test('occupancy reports only the figure the wire carries', () => {
-  assert.deepEqual(plain(m.projectOccupancy(response.sections.occupancy)), { peopleNow: '8' });
-  // No peak and no average: neither has a metric key.
+test('occupancy reports only the figures the wire carries', () => {
+  assert.deepEqual(plain(m.projectOccupancy(response.sections.occupancy)), {
+    peopleNow: '8',
+    // The fixture section only sends currentOccupancy - the other two are
+    // omitted, never defaulted to a guessed figure.
+    avgDwellMinutes: null,
+    activeZones: null,
+  });
   assert.equal(m.projectOccupancy(section()), null);
+});
+
+test('avg dwell time and active zones surface in the Occupancy card when the wire sends them', () => {
+  const occupancy = m.projectOccupancy(
+    section({
+      metrics: [
+        { key: 'currentOccupancy', value: 142 },
+        { key: 'avgDwellMinutes', value: 9 },
+        { key: 'activeZones', value: 3 },
+      ],
+    }),
+  );
+  assert.deepEqual(plain(occupancy), {
+    peopleNow: '142',
+    avgDwellMinutes: '9',
+    activeZones: '3',
+  });
+});
+
+test('the same occupancy figures are never also printed in the Overview card', () => {
+  // The server packs currentOccupancy/avgDwellMinutes/activeZones into both the
+  // overview and occupancy sections (mobile-experience.service.ts). Overview must
+  // only ever show the one figure the design authored for it.
+  const overview = m.projectOverview(
+    section({
+      metrics: [
+        { key: 'totalVisitors', value: 14 },
+        { key: 'currentOccupancy', value: 142 },
+        { key: 'avgDwellMinutes', value: 9 },
+        { key: 'activeZones', value: 3 },
+      ],
+    }),
+  );
+  assert.deepEqual(plain(overview.map((metric) => metric.key)), ['totalVisitors']);
 });
 
 // ---------------------------------------------------------------------------

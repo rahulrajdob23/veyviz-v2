@@ -31,6 +31,7 @@ import {
 } from '../design-system/components';
 import { useTheme, type Theme } from '../design-system/theme';
 import type { ResourceState } from '../state/resourceState';
+import { useRefreshControl } from '../state/useRefreshControl';
 import type { MobileAnalyticsResponse, MobileAnalyticsSection } from '../../services/veyvizPorts';
 import {
   analyticsEmptyReason,
@@ -732,7 +733,10 @@ export function InsightsHomeScreen({
   siteNames?: ReadonlyMap<string, string>;
   window: AnalyticsWindow;
   onSelectWindow: (next: AnalyticsWindow) => void;
-  state: ResourceState<MobileAnalyticsResponse>;
+  // `refreshing` is optional the same way LnprListScreen.tsx:121 widens it:
+  // `useResource` has always returned it (state/useResource.ts:78), but this
+  // screen never read it, so pulling down on "Updated 4 min ago" did nothing.
+  state: ResourceState<MobileAnalyticsResponse> & { refreshing?: boolean };
   onRetry: () => void;
   // This screen is an overlay, not a tab (InsightsOverlay.tsx). The design's
   // overlay header carries a back chevron, which is exactly AppShell's onBack.
@@ -748,57 +752,88 @@ export function InsightsHomeScreen({
   const theme = useTheme();
   const scopeNotice = analyticsScopeNotice(siteId);
   const emptyReason = analyticsEmptyReason(state.data);
+  // Pulling down on "Updated 4 min ago" used to do nothing - the design draws
+  // it right at the top of a scroller, which is the one gesture an owner
+  // reaching for a newer figure will try unprompted.
+  const refreshControl = useRefreshControl(state.refreshing, onRetry);
 
   return (
     <AppShell onBack={onClose} title="Insights">
-      <ScrollView contentContainerStyle={{ gap: theme.spacing.md, padding: theme.spacing.md }}>
-        {scopeLabel ? (
-          <Text
-            style={{
-              color: theme.color.text2,
-              fontFamily: theme.fontFamily.medium,
-              fontSize: theme.fontSize.label,
-            }}
-          >
-            {scopeLabel}
-          </Text>
-        ) : null}
+      {/* The window switch and the freshness line used to live inside the
+          ScrollView, so an owner who scrolled down to Occupancy and wanted
+          the same numbers over 30 days had to scroll all the way back to the
+          top - losing their place - to find the switch, and could not see how
+          fresh the numbers were while reading them. The design's own header
+          (Veyviz Mobile v2.dc.html:568) is sticky above the scroller for the
+          same reason; this is that header, sitting between AppShell's TopBar
+          and the scroller instead. */}
+      {/* Nothing to pin when there is no site to scope to (analyticsScopeNotice
+          below fires and scopeLabel is never set alongside it) - an empty
+          bordered strip above the "no sites" message would be its own defect. */}
+      {scopeLabel || !scopeNotice ? (
+        <View
+          style={{
+            borderBottomColor: theme.color.border,
+            borderBottomWidth: 1,
+            gap: theme.spacing.sm,
+            padding: theme.spacing.md,
+          }}
+        >
+          {scopeLabel ? (
+            <Text
+              style={{
+                color: theme.color.text2,
+                fontFamily: theme.fontFamily.medium,
+                fontSize: theme.fontSize.label,
+              }}
+            >
+              {scopeLabel}
+            </Text>
+          ) : null}
+          {scopeNotice ? null : (
+            <>
+              <WindowControl onSelect={onSelectWindow} window={window} />
+              {state.data ? <FreshnessLine response={state.data} /> : null}
+            </>
+          )}
+        </View>
+      ) : null}
 
+      <ScrollView
+        contentContainerStyle={{ gap: theme.spacing.md, padding: theme.spacing.md }}
+        refreshControl={refreshControl}
+      >
         {scopeNotice ? (
           <EmptyState body={scopeNotice.body} icon="location-searching" title={scopeNotice.title} />
         ) : (
-          <>
-            <WindowControl onSelect={onSelectWindow} window={window} />
-            {state.data ? <FreshnessLine response={state.data} /> : null}
-            <ResourceBoundary
-              emptyBody={emptyReason.body}
-              emptyTitle={emptyReason.title}
-              onReauthenticate={onReauthenticate}
-              onRetry={onRetry}
-              state={state}
-            >
-              {(data) => (
-                <>
-                  <InsightsCards
-                    data={data}
-                    onReviewAlerts={onReviewAlerts}
-                    onViewPlates={onViewPlates}
-                    siteNames={siteNames}
-                  />
-                  {/* Inside the success branch on purpose: the design's own
-                      copy for these two (markup 674-681, rewritten above to
-                      drop the developer language) is a confident claim about
-                      a working feature, and it must never sit under a loading
-                      skeleton or a "could not load" error - the failure is
-                      the thing the owner needs to see first. */}
-                  <SectionHeader title="Planned" />
-                  {PLANNED_PANELS.map((panel) => (
-                    <PlannedPanel body={panel.body} key={panel.title} title={panel.title} />
-                  ))}
-                </>
-              )}
-            </ResourceBoundary>
-          </>
+          <ResourceBoundary
+            emptyBody={emptyReason.body}
+            emptyTitle={emptyReason.title}
+            onReauthenticate={onReauthenticate}
+            onRetry={onRetry}
+            state={state}
+          >
+            {(data) => (
+              <>
+                <InsightsCards
+                  data={data}
+                  onReviewAlerts={onReviewAlerts}
+                  onViewPlates={onViewPlates}
+                  siteNames={siteNames}
+                />
+                {/* Inside the success branch on purpose: the design's own
+                    copy for these two (markup 674-681, rewritten above to
+                    drop the developer language) is a confident claim about
+                    a working feature, and it must never sit under a loading
+                    skeleton or a "could not load" error - the failure is
+                    the thing the owner needs to see first. */}
+                <SectionHeader title="Planned" />
+                {PLANNED_PANELS.map((panel) => (
+                  <PlannedPanel body={panel.body} key={panel.title} title={panel.title} />
+                ))}
+              </>
+            )}
+          </ResourceBoundary>
         )}
       </ScrollView>
     </AppShell>

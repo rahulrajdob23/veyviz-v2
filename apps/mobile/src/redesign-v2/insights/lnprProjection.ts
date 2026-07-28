@@ -17,6 +17,7 @@
 // composition - every level that cannot be named is omitted, never a raw id.
 import type { CanonicalLprVisit } from '../../services/canonicalModels';
 import { lnprEvidenceMessage, mapNativeLnprMedia } from '../../services/mobileLnprPresentation';
+import { formatAlertAge } from '../alerts/alertProjection';
 import type { StatusTone } from '../design-system/components';
 import { readRecord, readString, resolveCameraName, resolveLocation } from './records';
 import type { NameMaps } from './records';
@@ -79,11 +80,24 @@ export function projectLnprVisits(
 
 // A raw timestamp is never shown unparsed, and a missing/unparseable one is never
 // rendered as blank or as an invented time (matches alerts/alertProjection.ts).
+//
+// This full date-and-time string is for F6's detail header and its screen-reader
+// label only, where there is room to read it and the owner has already opened one
+// specific visit. It is NOT for the list row or the entry/exit history rows below
+// it - every row there would print the same twenty-character date differing in a
+// few digits, which is why F5's list and F6's history use `formatLnprVisitAge`
+// instead (see alertProjection.ts:147-155 for why the Alerts tab made the same
+// split rather than reusing Home's prose "4 min ago").
 export function formatLnprOccurredAt(value: string | null): string {
   if (!value) return 'Time unknown';
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? 'Time unknown' : parsed.toLocaleString();
 }
+
+// The compact "34m" / "1h" / "2d" token the Alerts tab already uses for the same
+// problem: a scanning eye needs "how recent", not a full date repeated on every
+// row. Reused rather than reimplemented so the two tabs never drift apart again.
+export const formatLnprVisitAge = formatAlertAge;
 
 export const LNPR_DISPOSITION_PRESENTATION: Record<
   LnprDisposition,

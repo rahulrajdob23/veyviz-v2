@@ -189,7 +189,14 @@ export function projectHome(input: {
       // headline above already reads the server's own rollup; there is no per-site
       // rollup to read, so when the page is capped the number is withheld and the card
       // says the site needs attention without pretending to know how much.
-      openAlerts: !capped.alerts && siteAlerts.length > 0 ? siteAlerts.length : null,
+      //
+      // Zero counts as a real answer here, not an unknown one: this used to require
+      // `siteAlerts.length > 0` to say anything at all, so a site that genuinely had no
+      // open alerts fell through to the same dash as a site whose count could not be
+      // established - "Open alerts: -" on a business with 78 live alerts, on every site,
+      // forever. Once the whole open set was read (uncapped and not on the failed list)
+      // a zero here is the real, counted answer and gets to say so.
+      openAlerts: !capped.alerts && !failed.includes('alerts') ? siteAlerts.length : null,
       tone: toneForSite(siteAlerts.length, faulty, known),
       // Named cameras only. A camera the registry cannot name would have to be listed
       // by its identifier, which this app never does.

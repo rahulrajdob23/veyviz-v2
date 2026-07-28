@@ -8,6 +8,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
+import { useScope } from '../state/ScopeContext';
 import { useServices } from '../state/ServicesContext';
 import { PAGE_LIMIT, useResource, type LoaderResult } from '../state/useResource';
 import { AttentionCentreScreen } from './AttentionCentreScreen';
@@ -104,36 +105,92 @@ function useUnreadNotifications(): boolean {
   return unread;
 }
 
+// The unresolved statuses, named. `status=open` was sent here once and matched nothing,
+// because the vocabulary is 'new' | 'ack' | 'closed' (libs/shared/src/domain/alert.ts:48)
+// and there is no 'open' - which is how a tenant holding 78 alerts read as having none.
+// A comma list is not a second guess: the wire contract admits up to eight comma-joined
+// values (MobileAlertFilterListSchema) and the alerts service splits on the comma into a
+// Mongo `$in`. Asking unfiltered instead is what actually breaks, and quietly: a page
+// holds fifty rows newest-first, so a tenant with thousands of closed alerts would fill
+// all fifty with resolved ones and Home would show an empty attention list under a
+// headline saying three things need attention.
+//
+// The rollup is asked the same question, and that is what brings the red "77 urgent"
+// badge back. The rollup reports statuses and severities as two independent tallies with
+// no cross-tab, so an unfiltered rollup's "77 high" silently included alerts already
+// closed; the projection could not tell the two apart and withheld the badge outright
+// from the moment a tenant closed their first alert (homeProjection.ts:242-247). Asking
+// the server for the population the badge is about makes the severities answer for that
+// population, and the guard simply stops firing.
+const OPEN_ALERT_STATUSES = { status: 'new,ack' };
+
+// One page holds fifty alerts and this tenant has seventy-eight open, so Home used to
+// reason about the newest fifty and hedge everywhere else: every site's "needs attention"
+// count was withheld rather than stated, and "See everything needing attention" opened a
+// screen that stopped at fifty of seventy-eight with nothing on it saying so. The rollup
+// already knows the real total, so the pages after the first are asked for all at once -
+// the whole open set costs one extra round trip, not one round trip per page.
+//
+// ponytail: ceiling is four pages. A business holding more than two hundred open alerts
+// is back to reading a prefix; `capped.alerts` stays true there, so every count Home
+// cannot stand behind is still withheld rather than guessed.
+const MAX_ALERT_PAGES = 4;
+
 function useHomeModel() {
   const services = useServices();
+  // The site the owner picked governs the whole app - Live, Plates and Recordings all
+  // read it - and Home was the one tab that ignored it. Pick "Reception" on Live, come
+  // back to Home, and Home still counted every camera and every alert the business has,
+  // with nothing on the screen saying it was answering a wider question than the one
+  // just asked. Same expression as LiveNavigator.tsx:75 and RecordingsScreen.tsx:20.
+  const { scope } = useScope();
+  const scopedSiteId = scope.kind === 'site' ? scope.siteId : undefined;
+
+  // The three calls that have to be told which site to answer for. Asked once for the
+  // site the owner picked, and asked again for the whole business if that site turns
+  // out not to exist any more.
+  const askAbout = useCallback(
+    (siteId: string | undefined) =>
+      Promise.all([
+        services.api.getCameras(services.session, siteId),
+        services.api.getAlerts(services.session, siteId, 1, OPEN_ALERT_STATUSES),
+        services.api.getAlertAggregate(services.session, siteId, OPEN_ALERT_STATUSES),
+      ]),
+    [services.api, services.session],
+  );
 
   const loader = useCallback(async (): Promise<LoaderResult<HomeModel>> => {
-    const [sitesResult, camerasResult, zonesResult, alertsResult, aggregateResult] =
-      await Promise.all([
-        services.api.listSites(services.session),
-        services.api.getCameras(services.session),
-        services.api.listZones(services.session),
-        // The unresolved statuses, named. `status=open` was sent here once and matched
-        // nothing, because the vocabulary is 'new' | 'ack' | 'closed'
-        // (libs/shared/src/domain/alert.ts:48) and there is no 'open' - which is how a
-        // tenant holding 78 alerts read as having none. A comma list is not a second
-        // guess: the wire contract admits up to eight comma-joined values
-        // (MobileAlertFilterListSchema) and the alerts service splits on the comma into
-        // a Mongo `$in`. Asking unfiltered instead is what actually breaks, and quietly:
-        // this page holds fifty rows newest-first, so a tenant with thousands of closed
-        // alerts would fill all fifty with resolved ones and Home would show an empty
-        // attention list under a headline saying three things need attention.
-        services.api.getAlerts(services.session, undefined, 1, { status: 'new,ack' }),
-        services.api.getAlertAggregate(services.session),
-      ]);
+    const [sitesResult, zonesResult, scopedAnswers] = await Promise.all([
+      services.api.listSites(services.session),
+      services.api.listZones(services.session),
+      askAbout(scopedSiteId),
+    ]);
 
     // Sites are the backbone of Home - without them there is nothing to
     // project, so a failed sites fetch is the whole screen's failure.
     if (!sitesResult.ok) return { ok: false, error: sitesResult.error };
 
+    // The picked site is remembered on the device and outlives the site itself: what
+    // comes back out of storage is checked for its shape and nothing else
+    // (ScopeContext.tsx:20-35), never for whether the business still has that site. So
+    // a site since removed, or left behind by any other stale write, would narrow the
+    // list below to nothing - and an empty site list is exactly what makes Home render
+    // "Nothing to show yet", turning a business with cameras and alerts into a business
+    // that appears to have neither. A scope naming a site the business does not have is
+    // not a filter, it is stale, so this load answers for the whole business instead
+    // and re-asks the three scoped questions without it.
+    const siteId =
+      scopedSiteId !== undefined && sitesResult.data.some((site) => site.id === scopedSiteId)
+        ? scopedSiteId
+        : undefined;
+    const [camerasResult, alertsResult, aggregateResult] =
+      siteId === scopedSiteId ? scopedAnswers : await askAbout(undefined);
+
     const failed: string[] = [];
     const cameras = camerasResult.ok ? camerasResult.data : (failed.push('cameras'), []);
-    const alerts = alertsResult.ok ? alertsResult.data : (failed.push('alerts'), []);
+    // Copied, not aliased: the pages after the first are appended to this list, and the
+    // array inside the API result is not this screen's to grow.
+    const firstPage = alertsResult.ok ? [...alertsResult.data] : (failed.push('alerts'), []);
     const alertAggregate = aggregateResult.ok
       ? aggregateResult.data
       : (failed.push('alert totals'), null);
@@ -141,18 +198,58 @@ function useHomeModel() {
     // failed zone fetch degrades location labels rather than the model itself.
     const zones = zonesResult.ok ? zonesResult.data : [];
 
+    // The rollup was asked the same status question as the list, so its total is the
+    // number of open alerts and nothing else. Without it there is no way to know how
+    // many pages exist, so one page is all Home reads - which is what it always did.
+    const openTotal = alertAggregate?.total ?? null;
+    const pagesHolding = openTotal === null ? 1 : Math.ceil(openTotal / PAGE_LIMIT);
+    const remainingPages =
+      firstPage.length >= PAGE_LIMIT ? Math.max(0, Math.min(pagesHolding, MAX_ALERT_PAGES) - 1) : 0;
+    const laterPages = await Promise.all(
+      Array.from({ length: remainingPages }, (_unused, index) =>
+        services.api.getAlerts(services.session, siteId, index + 2, OPEN_ALERT_STATUSES),
+      ),
+    );
+    for (const page of laterPages) {
+      if (page.ok) firstPage.push(...page.data);
+      // A page that did not answer leaves the set a prefix again, which is exactly what
+      // `failed` already means to every count on this screen.
+      else if (!failed.includes('alerts')) failed.push('alerts');
+    }
+
+    // Alerts arriving between the first request and the rest shift the window, so the
+    // same alert can come back on two pages. Left in, it would be counted twice in its
+    // site's total and drawn twice in the list under one key.
+    const alerts = Array.from(
+      new Map(firstPage.map((alert) => [alert.id, alert] as const)).values(),
+    );
+
+    // Cameras and alerts were fetched for the scoped site, so listing every site beside
+    // them would put a card reading "we could not tell" against every other site the
+    // owner has, on a Home whose numbers describe only one of them. The list narrows
+    // with the scope so the cards under the numbers describe the same place. `siteId`,
+    // not the stored scope: a stale one filtered the list to nothing above.
+    const sites = siteId ? sitesResult.data.filter((site) => site.id === siteId) : sitesResult.data;
+
     const capped = {
       sites: sitesResult.data.length >= PAGE_LIMIT,
       cameras: cameras.length >= PAGE_LIMIT,
-      // The alerts page has always been capped at fifty and nothing said so, so every
-      // per-site "N need attention" was a share of page one presented as the site's
-      // total. This tenant has 78 open alerts and the page holds 50 of them.
-      alerts: alerts.length >= PAGE_LIMIT,
+      // Fifty is the page size, never a count, so every per-site "N need attention" used
+      // to be a share of page one presented as that site's total and was withheld for
+      // it. Home may state those counts only when it is holding the whole open set, and
+      // it knows it is holding the whole set when the rollup named a size and the pages
+      // delivered exactly that many. Any other answer - more pages than could be read,
+      // or a rollup and a list that disagree about how many there are - leaves the
+      // counts withheld rather than stated from a prefix.
+      alerts: openTotal === null ? alerts.length >= PAGE_LIMIT : alerts.length !== openTotal,
     };
 
     const model = projectHome({
+      // Name resolution reads every site the business has, never the scoped few: an
+      // alert whose site is filtered out of the list below must still be able to say
+      // where it happened in words rather than fall back to an identifier.
       names: buildNameMaps({ cameras, sites: sitesResult.data, zones }),
-      sites: sitesResult.data,
+      sites,
       cameras,
       alerts,
       alertAggregate,
@@ -167,17 +264,17 @@ function useHomeModel() {
       // Home has no single paginated list, so this is the closest honest
       // count to show in the "more not loaded" banner.
       //
-      // The alerts cap is deliberately not reported here. It is true on every load for
-      // any real tenant, and the banner would read "Showing 50 - more not loaded" over
-      // three attention cards, which describes nothing the owner can see. That cap is
-      // already told honestly where it matters: the per-site counts are withheld rather
-      // than stated, and the list says out loud that there is more behind it.
+      // The alerts cap is deliberately not reported here. Now that the whole open set is
+      // read, it is only true for a business holding more than two hundred open alerts,
+      // and the banner would read "Showing 200 - more not loaded" over three attention
+      // cards, which describes nothing the owner can see. That cap is already told
+      // honestly where it matters: the per-site counts are withheld rather than stated.
       truncation:
         capped.sites || capped.cameras
           ? { shown: capped.cameras ? cameras.length : sitesResult.data.length, capped: true }
           : undefined,
     };
-  }, [services.api, services.session]);
+  }, [askAbout, services.api, services.session, scopedSiteId]);
 
   return useResource<HomeModel>(loader, { isEmpty: (data) => data.sites.length === 0 });
 }

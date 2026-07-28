@@ -100,6 +100,17 @@ export default function PlatesNavigator() {
   const site = resolveAnalyticsSite(scope, services.sites ?? []);
   const summary = usePlateSummary(site?.siteId ?? null);
 
+  // Pulling to refresh used to re-ask only the list (state.reload below), so a
+  // new visit could appear in the rows while the headline count and its
+  // "watchlist hits" caption directly above them kept showing the read from
+  // before the pull - two numbers on one screen disagreeing about the same
+  // thing. Reloading the summary alongside the list is what keeps them
+  // answering the same question after every pull.
+  const reload = useCallback(() => {
+    state.reload();
+    summary.reload();
+  }, [state.reload, summary.reload]);
+
   // getAnalytics answers for exactly one site, but the list below covers
   // whatever the scope says - so at "All sites" the card and the list are
   // counting different things, and the big number reads as a portfolio total it
@@ -121,7 +132,7 @@ export default function PlatesNavigator() {
               navigation.navigate('VehicleVisitDetail', { visitId: visit.id })
             }
             onReauthenticate={services.onRequestReauth}
-            onRetry={state.reload}
+            onRetry={reload}
             /* The design's subtitle reads "LNPR · Mehta Group · {{currentSite}}".
                The acronym is off-limits and no tenant display name is on the
                wire, so what is left - and true - is the scope the list is

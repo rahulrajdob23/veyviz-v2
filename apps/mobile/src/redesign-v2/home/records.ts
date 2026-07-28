@@ -57,8 +57,18 @@ export function readBoolean(record: unknown, key: string): boolean | null {
 // entitled to make; everything else - 'unknown', a missing status, a value from a
 // future server - reads as null, and callers already render null as "status unknown"
 // rather than counting it against the site.
+//
+// `sourceStatus` is read first, `status` second. The two endpoints disagree about the
+// same cameras - `/cameras` says `status: "unknown"` for all five, `/live/cameras` says
+// `sourceStatus: "online"` for the same five - so whichever row a caller merges the live
+// answer onto, the fresher field must win over the stale one rather than the first key
+// present. A caller that never merges in the live row still falls back to `status`
+// exactly as before. See home/records.ts UX findings: Home's cameras tile reads "—"
+// against a Live tab that reports the same five cameras online, because nothing upstream
+// of this function was merging the live answer in - that half of the fix is
+// HomeNavigator's, not this file's.
 export function readCameraHealth(row: unknown): CameraHealth | null {
-  const status = readString(row, 'status');
+  const status = readString(row, 'sourceStatus', 'status');
   if (!status) return null;
   return status === 'online' || status === 'offline' || status === 'degraded' ? status : null;
 }

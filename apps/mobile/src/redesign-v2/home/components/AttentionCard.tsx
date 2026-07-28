@@ -68,6 +68,17 @@ export function AttentionCard({
         borderLeftColor: accent,
         backgroundColor: theme.color.surface,
         transform: [{ scale: pressed ? 0.98 : 1 }],
+        // The border-vs-fill contrast alone is 1.23:1 - invisible. A stack of
+        // same-severity cards (three urgent alerts in a row share one accent
+        // colour) needs the design's own elevation, not just the border, to
+        // read as separate cards. theme.color.text stands in for the design's
+        // literal shadow hex - both are the same near-black navy, and a raw
+        // hex here would fail the token gate.
+        shadowColor: theme.color.text,
+        shadowOpacity: 0.05,
+        shadowRadius: 22,
+        shadowOffset: { width: 0, height: 8 },
+        elevation: 2,
       })}
     >
       <View
@@ -119,7 +130,13 @@ export function AttentionCard({
         </Text>
 
         {item.detail ? (
-          <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}>
+          <Text
+            style={{
+              color: theme.color.text2,
+              fontSize: theme.fontSize.label,
+              fontFamily: theme.fontFamily.regular,
+            }}
+          >
             {item.detail}
           </Text>
         ) : null}

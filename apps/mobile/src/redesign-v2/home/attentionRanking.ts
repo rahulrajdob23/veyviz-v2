@@ -115,10 +115,16 @@ const SEVERITY_RANK: Record<string, number> = {
 // and carries no category/type/alertTypeKey, so a table keyed on one would never hit and
 // every alert would render its fallback string.
 
-// Builds the human location line for a row. Every level that cannot be named is
-// dropped; an identifier is never substituted for a name.
+// Builds the human location line for a row: site, then zone, then camera - the design's
+// own order ("Apex Warehouse \u00B7 Loading Dock"), so the owner can always find the place
+// name in the same spot while scanning a list instead of reading every row in full.
+// Every level that cannot be named is dropped; an identifier is never substituted for
+// a name. This used to read camera-first, which is why the same alert's location read
+// backwards on Home from how Notifications and the Alerts card show it - see the UX
+// finding on this file for the full cross-screen picture; the shared builder that fix
+// calls for belongs in HumanLocationLabel, not here (cross-file, recorded separately).
 function locate(names: NameMaps, cameraName: string | null, row: unknown): string {
-  return [cameraName, resolveLocation(names, row)].filter(Boolean).join(' \u00B7 ');
+  return [resolveLocation(names, row), cameraName].filter(Boolean).join(' \u00B7 ');
 }
 
 export function attentionFromAlert(names: NameMaps, alert: unknown): AttentionItem | null {

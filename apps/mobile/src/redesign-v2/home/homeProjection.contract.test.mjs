@@ -482,6 +482,33 @@ test('an uncapped alerts page still counts a site’s open alerts', () => {
   assert.equal(model.sites[0].openAlerts, 3);
 });
 
+// The major finding fixed here: "Open alerts" read a dash for every site, always, even
+// though this tenant has 78 live alerts, because the field required `> 0` to say
+// anything - a genuinely clean site and a site whose count could not be established
+// rendered the same dash. Once the whole open set has been read, zero is a real answer.
+test('a genuinely clean site reports zero open alerts, not the same dash as unknown', () => {
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }],
+    alerts: alertPage(3, 'site-2'),
+    alertAggregate: { byStatus: [{ status: 'new', count: 3 }] },
+  });
+  assert.equal(model.sites[0].openAlerts, 0);
+  assert.notEqual(model.sites[0].openAlerts, null);
+});
+
+test('a failed alerts fetch withholds the per-site count even when the page was not capped', () => {
+  // An empty array from a failed fetch is not the same as an empty array because the
+  // site truly has nothing open - `capped.alerts` alone could not tell those apart.
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }],
+    failed: ['alerts'],
+    capped: { sites: false, cameras: false, alerts: false },
+  });
+  assert.equal(model.sites[0].openAlerts, null);
+});
+
 test('a capped alerts page cannot call a quiet site all clear', () => {
   // Fifty rows arrived and every one of them belongs to another site. That does not
   // make this site clear - it makes it a site whose alerts never fitted on the page.
