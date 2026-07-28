@@ -433,6 +433,10 @@ export type MobileVeyvizApiOptions = {
 
 const DEFAULT_PAGE_LIMIT = 50;
 const MAX_PAGE_LIMIT = 50;
+// Sentinel lower bound meaning "no time filter" - the alerts list's own
+// unfiltered window - used to stop the aggregate endpoint from silently
+// defaulting to "since local midnight" when the caller wants all history.
+const ALL_TIME_FROM = 0;
 
 export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizApiPorts {
   const localState = new CanonicalDeviceLocalState(options.localStore);
@@ -590,13 +594,20 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
         ),
       ),
     getAlerts: alerts,
+    // The list below this rollup sends no from/to, so it is unbounded - all
+    // history. The server's own aggregate default (`from` = start of today)
+    // would then count a different, narrower window than the rows shown,
+    // which is exactly how "0 critical now" and 50 real rows disagreed. Pin
+    // `from` to epoch (all time) whenever the caller has not chosen an
+    // explicit window, so the rollup always describes the same alerts the
+    // list can show - never a same-day slice of them.
     getAlertAggregate: (session, siteId, filters = {}) =>
       clientFor(session).request<CanonicalAlertAggregate>(
         withQuery('/api/mobile/v1/alerts/aggregate', {
           page: 1,
           limit: 1,
           siteId: clean(siteId),
-          ...mobileAlertQuery(filters),
+          ...mobileAlertQuery({ ...filters, from: filters.from ?? ALL_TIME_FROM }),
         }),
       ),
     getAlertDetail: (session, alertId) =>

@@ -610,6 +610,24 @@ test('serializes combined Alerts filters and reads totals independently of loade
   }
 });
 
+test('alert aggregate defaults to all-time when the caller supplies no window, matching the unbounded list', async () => {
+  const { api, calls } = createHarness();
+
+  await api.getAlerts(session, 'site-1', 1, { severity: 'high' });
+  await api.getAlertAggregate(session, 'site-1', { severity: 'high' });
+
+  const listCall = calls.find((call) => call.url.includes('/api/mobile/v1/alerts?'));
+  const aggregateCall = calls.find((call) => call.url.includes('/api/mobile/v1/alerts/aggregate?'));
+
+  // The list is unbounded - it never sends from/to - so the rollup must not
+  // pick up the server's own "since local midnight" default either. It must
+  // pin an explicit all-time lower bound instead.
+  assert.doesNotMatch(listCall?.url ?? '', /[?&]from=/);
+  assert.doesNotMatch(listCall?.url ?? '', /[?&]to=/);
+  assert.match(aggregateCall?.url ?? '', /[?&]from=0(?:&|$)/);
+  assert.doesNotMatch(aggregateCall?.url ?? '', /[?&]to=/);
+});
+
 test('uses durable preference owner routes while keeping pins device-local and tenant-isolated', async () => {
   const { api, calls } = createHarness();
   const tenantB = { ...session, tenantId: 'tenant-b' };
