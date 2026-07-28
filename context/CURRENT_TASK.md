@@ -4,7 +4,19 @@ Updated 2026-07-28 midday. Full deployment history in
 `context/CURRENT_TASK.archive.md` (355 entries, not auto-loaded — see the memory map
 in `CLAUDE.md`).
 
-## STOP-FIRST: kill the runaway workflow
+## READ FIRST
+
+`docs/design/mobile-v2/AUDIT-2026-07-28.md` — the full 617-agent feature audit. 14
+blockers, 65 major, 75 minor, plus the 92 findings its adversarial pass **refuted** and
+why. Its screen inventory corrects three things this repo's own design docs get wrong:
+the tab bar really is Home/Live/Alerts/Plates/More, Live really is a tree not a grid, and
+**Alerts has no search field in the design** — earlier notes claiming it does were reading
+Live's markup. It also establishes that **F7 Watchlist is only a greyed teaser row**, so
+the "missing Watchlist screen" was never a defect.
+
+The blocker list supersedes the priority order further down this file. Start there.
+
+## The runaway workflow is finished
 
 Workflow run `wf_3442b98e-493` ("veyviz-mobile-completion-audit") was launched with **613
 agents, all on Opus**, because its verify stage was three sceptics per finding per area
