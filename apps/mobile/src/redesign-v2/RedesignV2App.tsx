@@ -29,6 +29,7 @@ import { isThemeScheme, THEME_KEY } from './more/settingsModel';
 import { RootNavigator } from './navigation/RootNavigator';
 import { resolveAccess } from './state/accessResolution';
 import { CapabilityProvider } from './state/CapabilityContext';
+import { ReduceMotionProvider } from './state/ReduceMotionContext';
 import { ServicesProvider, type ServiceNameMaps, type Services } from './state/ServicesContext';
 import { ScopeProvider } from './state/ScopeContext';
 
@@ -279,7 +280,9 @@ export function RedesignV2App({ auth, scheme }: RedesignV2AppProps = {}) {
   return (
     <GestureRootView style={styles.app}>
       <ThemeProvider scheme={activeScheme}>
-        {fontsLoaded ? <ResolvedApp controller={controller} /> : <SplashScreen />}
+        <ReduceMotionProvider>
+          {fontsLoaded ? <ResolvedApp controller={controller} /> : <SplashScreen />}
+        </ReduceMotionProvider>
       </ThemeProvider>
     </GestureRootView>
   );
