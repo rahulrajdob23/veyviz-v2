@@ -18,10 +18,10 @@
 // owning navigator holds the filter state and hands down already-built chips.
 // A capped alerts page is never presented as a total - ResourceBoundary's own
 // `partial`/`truncated` banner says so, and it is not re-derived here.
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
-import { AppShell, ResourceBoundary } from '../design-system/components';
+import { AppShell, ResourceBoundary, TextField } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
 import { InsightsButton } from '../insights/InsightsOverlay';
 import { type ResourceState } from '../state/resourceState';
@@ -30,6 +30,21 @@ import { AlertCard } from './components/AlertCard';
 import { AlertChipRail, AlertFilterButton } from './components/AlertChipRail';
 import { formatAlertsSubtitle, type AlertChip, type AlertSeverityKey } from './alertFilters';
 import type { ProjectedAlert } from './alertProjection';
+
+// Search only ever narrows the page already loaded (same rule as F5's
+// matchesSearch in LnprListScreen.tsx) - it must never read as a second fetch
+// over the estate, and a search that finds nothing must never be confused with
+// "no such alert exists". Matched fields are what an owner would actually type:
+// the title, the camera's human name, and the location chain - never an
+// identifier, and never a raw type key.
+function matchesAlertSearch(alert: ProjectedAlert, query: string): boolean {
+  if (!query) return true;
+  return (
+    alert.title.toLowerCase().includes(query) ||
+    Boolean(alert.cameraName?.toLowerCase().includes(query)) ||
+    alert.location.toLowerCase().includes(query)
+  );
+}
 
 export function AlertsListScreen({
   state,
@@ -62,17 +77,20 @@ export function AlertsListScreen({
 }) {
   const theme = useTheme();
   const refreshControl = useRefreshControl(state.refreshing, onRetry);
+  const [search, setSearch] = useState('');
+
+  // Narrows the page already loaded - see matchesAlertSearch's own note. Never a
+  // second fetch, and the truncation banner below (ResourceBoundary's own
+  // partial/truncated state) still describes what the server actually sent, not
+  // what search happens to leave on screen.
+  const alerts = state.data ?? [];
+  const filtered = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return alerts.filter((alert) => matchesAlertSearch(alert, query));
+  }, [alerts, search]);
 
   return (
-    <AppShell
-      title="Alerts"
-      trailing={
-        <View style={{ alignItems: 'center', flexDirection: 'row', gap: theme.spacing.xs }}>
-          <InsightsButton />
-          <AlertFilterButton active={filterActive} onPress={onOpenFilter} />
-        </View>
-      }
-    >
+    <AppShell title="Alerts">
       <ScrollView
         contentContainerStyle={{ gap: theme.spacing.sm, paddingVertical: theme.spacing.md }}
         refreshControl={refreshControl}
@@ -89,6 +107,26 @@ export function AlertsListScreen({
         >
           {formatAlertsSubtitle(categoryChips, criticalCount)}
         </Text>
+
+        {/* Search, then Insights, then Filter, in one row - the same trio the
+            design draws on Live and Plates (prototype line 437, copied in
+            LnprListScreen.tsx). Filter already has a screen here (unlike
+            Plates), so it rides along in the same row rather than sitting apart
+            in the header. */}
+        <View
+          style={{
+            alignItems: 'center',
+            flexDirection: 'row',
+            gap: theme.spacing.xs,
+            paddingHorizontal: theme.spacing.md,
+          }}
+        >
+          <View style={{ flex: 1 }}>
+            <TextField label="Search alerts" onChangeText={setSearch} value={search} />
+          </View>
+          <InsightsButton />
+          <AlertFilterButton active={filterActive} onPress={onOpenFilter} />
+        </View>
 
         <AlertChipRail
           accessibilityLabel="Filter alerts by kind"
@@ -109,11 +147,27 @@ export function AlertsListScreen({
             emptyBody="Nothing needs reviewing for the places you can see."
             onRetry={onRetry}
           >
-            {(alerts) => (
+            {() => (
               <View style={{ gap: theme.spacing.xs }}>
-                {alerts.map((alert) => (
+                {filtered.map((alert) => (
                   <AlertCard alert={alert} key={alert.id} onPress={onOpenAlert} />
                 ))}
+                {/* A loaded, non-empty page that a search narrows to nothing is
+                    not "no alerts" (ResourceBoundary's own empty state, which
+                    only fires when the server itself returned none) - it is "no
+                    match in what's loaded", worded so it is never mistaken for
+                    "no such alert exists". */}
+                {search.trim() && filtered.length === 0 ? (
+                  <Text
+                    style={{
+                      color: theme.color.text2,
+                      fontFamily: theme.fontFamily.regular,
+                      fontSize: theme.fontSize.body,
+                    }}
+                  >
+                    {`No loaded alerts match "${search.trim()}".`}
+                  </Text>
+                ) : null}
               </View>
             )}
           </ResourceBoundary>

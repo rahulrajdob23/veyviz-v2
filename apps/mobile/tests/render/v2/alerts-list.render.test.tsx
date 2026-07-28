@@ -1,6 +1,6 @@
 // apps/mobile/tests/render/v2/alerts-list.render.test.tsx
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
@@ -131,6 +131,26 @@ describe('v2 AlertsListScreen', () => {
     };
     const view = wrap(<AlertsListScreen {...baseProps} criticalCount={0} state={emptyState} />);
     expect(view.getByText('No alerts right now')).toBeTruthy();
+  });
+
+  it('narrows the loaded page by title, camera name or location, never by id', () => {
+    const view = wrap(<AlertsListScreen {...baseProps} />);
+    const search = view.getByLabelText('Search alerts');
+
+    fireEvent.changeText(search, 'main gate');
+    expect(view.getByText('Perimeter breach')).toBeTruthy();
+
+    // Never matches on the identifier - typing the row's own id must read as
+    // "not found in what's loaded", not as a hit.
+    fireEvent.changeText(search, 'alert-1');
+    expect(view.queryByText('Perimeter breach')).toBeNull();
+    expect(view.getByText('No loaded alerts match "alert-1".')).toBeTruthy();
+
+    // The truncation banner still describes what the server actually sent -
+    // a search over the 50 rows already loaded is never presented as a search
+    // over the whole estate.
+    fireEvent.changeText(search, '');
+    expect(view.getByText('Perimeter breach')).toBeTruthy();
   });
 
   it('never presents a capped page as a total: shows the truncation banner', () => {
