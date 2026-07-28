@@ -1,6 +1,7 @@
 // apps/mobile/tests/render/v2/camera-detail.render.test.tsx
 import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { RefreshControl, StyleSheet } from 'react-native';
 
 // useConnectivity loads this lazily; the installed native module has no
 // native side under jest, so it is stubbed to report "online" rather than
@@ -13,6 +14,7 @@ jest.mock('@react-native-community/netinfo', () => ({
 
 import { CameraDetailScreen } from '../../../src/redesign-v2/live/CameraDetailScreen';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
+import { fontFamily, fontSize } from '../../../src/redesign-v2/design-system/tokens';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
 
@@ -146,5 +148,60 @@ describe('CameraDetailScreen', () => {
     expect(view.queryByText('camera-1')).toBeNull();
     // No floor chip in the chain: there is no listFloors port to name floor-1.
     expect(view.queryByText(/floor-1/)).toBeNull();
+  });
+
+  it('reloads this camera on a pull down, the same as backing out and back in', async () => {
+    const api = buildApi();
+    const view = wrap(
+      <CameraDetailScreen
+        cameraId="camera-1"
+        onBack={jest.fn()}
+        onOpenLive={jest.fn()}
+        onOpenRecording={jest.fn()}
+      />,
+      api,
+    );
+
+    await waitFor(() => expect(view.getByRole('header', { name: 'Loading Dock C' })).toBeTruthy());
+    expect(api.getCameraDetail).toHaveBeenCalledTimes(1);
+
+    view.UNSAFE_getByType(RefreshControl).props.onRefresh();
+    await waitFor(() => expect(api.getCameraDetail).toHaveBeenCalledTimes(2));
+  });
+
+  it('shows "Status" and "Last frame" as small captions so the health and the time read as the answer', async () => {
+    const view = wrap(
+      <CameraDetailScreen
+        cameraId="camera-1"
+        onBack={jest.fn()}
+        onOpenLive={jest.fn()}
+        onOpenRecording={jest.fn()}
+      />,
+    );
+
+    await waitFor(() => expect(view.getByText('Just now')).toBeTruthy());
+
+    const statusLabel = StyleSheet.flatten(view.getByText('Status').props.style) as {
+      fontSize?: number;
+      fontFamily?: string;
+    };
+    const frameLabel = StyleSheet.flatten(view.getByText('Last frame').props.style) as {
+      fontSize?: number;
+      fontFamily?: string;
+    };
+    const frameValue = StyleSheet.flatten(view.getByText('Just now').props.style) as {
+      fontSize?: number;
+      fontFamily?: string;
+    };
+
+    expect(statusLabel.fontSize).toBe(fontSize.caption);
+    expect(statusLabel.fontFamily).toBe(fontFamily.semibold);
+    expect(frameLabel.fontSize).toBe(fontSize.caption);
+    expect(frameLabel.fontFamily).toBe(fontFamily.semibold);
+    // "Just now" is the answer to "when did we last see a picture" - it must
+    // read louder than the "Last frame" question above it, not the same size.
+    expect(frameValue.fontSize).toBe(fontSize.section);
+    expect(frameValue.fontFamily).toBe(fontFamily.bold);
+    expect(frameValue.fontSize).toBeGreaterThan(frameLabel.fontSize as number);
   });
 });

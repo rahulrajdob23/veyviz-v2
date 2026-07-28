@@ -1,8 +1,10 @@
 // apps/mobile/tests/render/v2/portfolio-home.render.test.tsx
 import React from 'react';
+import { Dimensions, StyleSheet } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
+import { fontFamily } from '../../../src/redesign-v2/design-system/tokens';
 import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityContext';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
@@ -15,7 +17,7 @@ const model = {
       id: 'alert-1',
       kind: 'urgent-alert' as const,
       title: 'Perimeter breach',
-      detail: 'Main Gate \u00B7 Warehouse',
+      detail: 'Main Gate · Warehouse',
       siteId: 'site-1',
       occurredAt: null,
       severityRank: 0,
@@ -29,6 +31,7 @@ const model = {
   camerasPartial: false,
   openAlerts: 2,
   sitesNeedingAttention: 1,
+  siteCount: 1,
   sites: [
     {
       id: 'site-1',
@@ -37,6 +40,7 @@ const model = {
       camerasTotal: 14,
       openAlerts: 2,
       tone: 'danger' as const,
+      cameras: [],
     },
   ],
   unavailable: [],
@@ -51,6 +55,7 @@ const props = {
   onOpenBusiness: jest.fn(),
   onOpenCameras: jest.fn(),
   onOpenNotifications: jest.fn(),
+  onOpenReports: jest.fn(),
   onOpenSite: jest.fn(),
   onRetry: jest.fn(),
 };
@@ -61,6 +66,19 @@ const services = {
   activeWorkspaceId: 'kgf-studio',
   onOpenAccount: jest.fn(),
 };
+
+// react-native's own jest mock reports the device as running at double the normal
+// font size, which is the setting this screen deliberately lays out differently.
+// Pinning it to the ordinary setting keeps every other test here describing the
+// phone as most owners hold it; the one test about large type sets its own.
+function setFontScale(fontScale: number) {
+  jest
+    .spyOn(Dimensions, 'get')
+    .mockReturnValue({ width: 393, height: 851, scale: 3, fontScale } as never);
+}
+
+beforeEach(() => setFontScale(1));
+afterEach(() => jest.restoreAllMocks());
 
 const wrap = (node: React.ReactElement, granted: string[] = ['live']) =>
   render(
@@ -84,6 +102,22 @@ describe('PortfolioHomeScreen', () => {
     expect(view.getByText('1 thing needs your attention.')).toBeTruthy();
     expect(view.getByText('Needs your attention')).toBeTruthy();
     expect(view.getByText('Perimeter breach')).toBeTruthy();
+  });
+
+  // The sentence under the greeting is the second-largest line on the screen and it
+  // carried no typeface at all, so it rendered in the phone's system font next to a
+  // greeting set in the design's own. One page, two faces.
+  it('sets the summary sentence in the design’s own typeface', () => {
+    const view = wrap(
+      <PortfolioHomeScreen
+        {...props}
+        state={{ status: 'ready', data: model, error: null, truncated: null }}
+      />,
+    );
+    const summary = StyleSheet.flatten(
+      view.getByText('1 thing needs your attention.').props.style,
+    ) as { fontFamily?: string };
+    expect(summary.fontFamily).toBe(fontFamily.medium);
   });
 
   it('shows portfolio health with real values', () => {
@@ -128,7 +162,10 @@ describe('PortfolioHomeScreen', () => {
         }}
       />,
     );
-    expect(view.getByText('Sites needing attention')).toBeTruthy();
+    // The design's own wording for this tile (prototype 1182). The build had grown it
+    // to "Sites needing attention", the longest of the three labels in the narrowest
+    // box on the screen.
+    expect(view.getByText('Sites need attention')).toBeTruthy();
     // A portfolio nobody could read is not a portfolio with nothing wrong in it.
     expect(view.queryByText('0')).toBeNull();
   });
@@ -171,7 +208,12 @@ describe('PortfolioHomeScreen', () => {
     expect(view.queryByText('Nothing needs your attention right now.')).toBeNull();
     expect(view.getByText('Alerts could not be loaded.')).toBeTruthy();
     // An unknown count is a dash, never a zero.
-    expect(view.getByText('\u2014')).toBeTruthy();
+    expect(view.getByText('—')).toBeTruthy();
+    // The one line that admits a number is missing was set in the system font too.
+    const warning = StyleSheet.flatten(
+      view.getByText('Alerts could not be loaded.').props.style,
+    ) as { fontFamily?: string };
+    expect(warning.fontFamily).toBe(fontFamily.medium);
   });
 
   // The design's right-hand slot on this header is a count, not an action
@@ -204,9 +246,49 @@ describe('PortfolioHomeScreen', () => {
     expect(props.onOpenAlerts).toHaveBeenCalled();
 
     fireEvent.press(
-      view.getByLabelText('Sites needing attention: 1. Opens everything needing attention'),
+      view.getByLabelText('Sites need attention: 1. Opens everything needing attention'),
     );
     expect(props.onOpenAttentionCentre).toHaveBeenCalled();
+  });
+
+  // Three tiles across a 393dp phone leave about 83dp of label width each. Turn the
+  // phone's font up and "attention" is wider than that on its own - one word cannot
+  // wrap, so it is simply cut in half, and a three-digit alert count goes with it.
+  it('keeps all three portfolio numbers whole when the phone’s font is turned up', () => {
+    setFontScale(1.8);
+    const view = wrap(
+      <PortfolioHomeScreen
+        {...props}
+        state={{ status: 'ready', data: model, error: null, truncated: null }}
+      />,
+    );
+
+    // Nothing has been dropped or abbreviated to make room.
+    expect(view.getByText('Cameras online')).toBeTruthy();
+    expect(view.getByText('Open alerts')).toBeTruthy();
+    expect(view.getByText('Sites need attention')).toBeTruthy();
+    expect(view.getByText('of 21')).toBeTruthy();
+
+    // Each tile now takes the whole width instead of a third of it.
+    const tile = StyleSheet.flatten(
+      view.getByLabelText('Sites need attention: 1. Opens everything needing attention').props
+        .style,
+    ) as { flex?: number };
+    expect(tile.flex).toBeUndefined();
+  });
+
+  it('shares the row three ways at the ordinary font size', () => {
+    const view = wrap(
+      <PortfolioHomeScreen
+        {...props}
+        state={{ status: 'ready', data: model, error: null, truncated: null }}
+      />,
+    );
+    const tile = StyleSheet.flatten(
+      view.getByLabelText('Sites need attention: 1. Opens everything needing attention').props
+        .style,
+    ) as { flex?: number };
+    expect(tile.flex).toBe(1);
   });
 
   // A tenant slug in this header - "Sites in kgf-studio" - breaks the register of the
@@ -238,6 +320,21 @@ describe('PortfolioHomeScreen', () => {
     );
     expect(view.getByText('Your sites')).toBeTruthy();
     expect(view.queryByText(/Sites in/)).toBeNull();
+  });
+
+  // The design's Home ends on the site cards (prototype 296-311). The build ended on a
+  // lone outlined button that appears nowhere in it, and Reports already has a row of
+  // its own in the More tab - so the button was a second front door to one room.
+  it('ends on the site cards, not on a Reports button the design never draws', () => {
+    const view = wrap(
+      <PortfolioHomeScreen
+        {...props}
+        state={{ status: 'ready', data: model, error: null, truncated: null }}
+      />,
+      ['live', 'reports'],
+    );
+    expect(view.getByText('Warehouse')).toBeTruthy();
+    expect(view.queryByText('Reports')).toBeNull();
   });
 
   it('tells the user it is offline rather than showing an empty portfolio', () => {

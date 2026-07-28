@@ -1,6 +1,7 @@
 // apps/mobile/tests/render/v2/evidence-viewer.render.test.tsx
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import React from 'react';
+import { StyleSheet } from 'react-native';
 
 jest.mock('../../../src/native/media/NativeAlertEvidenceVideoSurface', () => {
   const ReactLib = require('react');
@@ -19,6 +20,7 @@ import {
   type EvidenceViewerAlert,
 } from '../../../src/redesign-v2/alerts/EvidenceViewerScreen';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
+import { palette } from '../../../src/redesign-v2/design-system/tokens';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
 
 function evidence(overrides: Partial<EvidenceViewerAlert> = {}): EvidenceViewerAlert {
@@ -193,6 +195,83 @@ describe('EvidenceViewerScreen', () => {
       services,
     );
     expect(view.getByText('No video was captured for this alert.')).toBeTruthy();
+  });
+
+  // Sideways is the natural way to look at a photo. The frame used to take its
+  // height from the screen's width alone, so in landscape it was taller than the
+  // screen and the two media buttons sat off the bottom edge with no scroll to
+  // reach them. Capping it to the height actually available is what keeps them on
+  // screen; `contain` on the image means the cap never crops the evidence.
+  it('never lets the picture grow taller than the space it was given', () => {
+    const { services } = harness();
+    const view = wrap(<EvidenceViewerScreen evidence={evidence()} onClose={jest.fn()} />, services);
+    const frame = StyleSheet.flatten(view.getByTestId('evidence-viewer.frame').props.style);
+    expect(frame.maxHeight).toBe('100%');
+    expect(frame.aspectRatio).toBeCloseTo(16 / 9);
+    // Both media buttons are still there to press, whatever the frame does.
+    expect(view.getByLabelText('Still image')).toBeTruthy();
+    expect(view.getByLabelText('Play video')).toBeTruthy();
+  });
+
+  // A daylight camera - a loading bay, a forecourt, a gate - is nearly white
+  // behind the caption, and the scrim only darkens white to mid-grey. The softer
+  // secondary text colour measured 3.1:1 there and greyed out in exactly the
+  // sunlight this app gets used in; the full text colour measures 6.2:1.
+  it('writes both caption lines in the full text colour so they survive a bright still', async () => {
+    const { services, previewDeferred } = harness();
+    const view = wrap(<EvidenceViewerScreen evidence={evidence()} onClose={jest.fn()} />, services);
+    await act(async () => {
+      previewDeferred.resolve({
+        ok: true,
+        data: { alertId: 'alert-1', kind: 'preview', uri: 'file:///still.jpg', expiresAt: '' },
+        meta: {},
+      });
+      await Promise.resolve();
+    });
+
+    const name = StyleSheet.flatten(view.getByText('Main Entrance').props.style);
+    const place = StyleSheet.flatten(view.getByText('Apex Warehouse · Loading bay').props.style);
+    expect(name.color).toBe(palette.dark.text);
+    expect(place.color).toBe(palette.dark.text);
+    // Same colour, so size and weight are what keep the two lines apart - the
+    // place line must never end up reading as part of the camera's name.
+    expect(place.fontSize).toBeLessThan(name.fontSize as number);
+    expect(place.fontFamily).not.toBe(name.fontFamily);
+  });
+
+  it('stops the caption growing with the phone text setting, so it cannot swallow the picture', async () => {
+    const { services, previewDeferred } = harness();
+    const view = wrap(<EvidenceViewerScreen evidence={evidence()} onClose={jest.fn()} />, services);
+    await act(async () => {
+      previewDeferred.resolve({
+        ok: true,
+        data: { alertId: 'alert-1', kind: 'preview', uri: 'file:///still.jpg', expiresAt: '' },
+        meta: {},
+      });
+      await Promise.resolve();
+    });
+
+    expect(view.getByText('Main Entrance').props.maxFontSizeMultiplier).toBeLessThanOrEqual(1.5);
+    expect(
+      view.getByText('Apex Warehouse · Loading bay').props.maxFontSizeMultiplier,
+    ).toBeLessThanOrEqual(1.5);
+    expect(view.getByText('Still image').props.maxFontSizeMultiplier).toBeLessThanOrEqual(1.5);
+  });
+
+  it('keeps the whole "no evidence" sentence inside the frame at enlarged text', () => {
+    const { services } = harness();
+    const view = wrap(
+      <EvidenceViewerScreen
+        evidence={evidence({ hasPreview: false, hasClip: false })}
+        onClose={jest.fn()}
+      />,
+      services,
+    );
+    const message = view.getByText('No video was captured for this alert.');
+    expect(message.props.maxFontSizeMultiplier).toBeLessThanOrEqual(1.5);
+    // Never truncated: the sentence names what is missing, and half of it names
+    // nothing.
+    expect(message.props.numberOfLines).toBeUndefined();
   });
 
   it('calls onClose when the close button is pressed', () => {

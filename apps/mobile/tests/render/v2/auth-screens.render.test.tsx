@@ -203,6 +203,23 @@ describe('v2 auth screens', () => {
     expect(view.getByText('Enter your password')).toBeTruthy();
   });
 
+  it('makes "Enter your password" the headline and the business name the smaller subhead', () => {
+    // The business name was already chosen a screen ago; what the owner needs
+    // right now is the instruction. It must read bigger than the business name,
+    // not the other way round.
+    const view = wrap(
+      <PasswordLoginScreen
+        tenantLabel="KGF Studio"
+        email="owner@example.com"
+        onSubmit={jest.fn(async () => ({ ok: true }))}
+        onSwitchAccount={jest.fn()}
+      />,
+    );
+    const instructionSize = view.getByText('Enter your password').props.style.fontSize;
+    const tenantSize = view.getByText('KGF Studio').props.style.fontSize;
+    expect(instructionSize).toBeGreaterThan(tenantSize);
+  });
+
   it('sends the workspace picker back through the same back action as switch account', () => {
     const onSwitchAccount = jest.fn();
     const view = wrap(

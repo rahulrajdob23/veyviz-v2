@@ -56,6 +56,28 @@ describe('RecordingCard', () => {
     expect(view.getByLabelText('Not ready')).toBeTruthy();
   });
 
+  it('cannot be opened while pilled "Not ready", so it never blames the phone for a clip that is still preparing', () => {
+    const onPress = jest.fn();
+    const view = render(
+      withTheme(
+        <RecordingCard
+          onPress={onPress}
+          recording={{
+            id: 'rec-4',
+            cameraName: 'Main Gate',
+            startedAt: '2026-07-26T11:00:00.000Z',
+            durationSeconds: 65,
+            hasClip: false,
+          }}
+        />,
+      ),
+    );
+    const row = view.getByRole('button');
+    expect(row.props.accessibilityState?.disabled).toBe(true);
+    fireEvent.press(row);
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
   it('shows "Unknown camera" rather than a blank row when the name cannot be resolved', () => {
     const view = render(
       withTheme(
@@ -149,6 +171,106 @@ describe('NotificationRow', () => {
     fireEvent.press(view.getByLabelText('Perimeter breach'));
     expect(onPress).toHaveBeenCalledTimes(1);
   });
+
+  // The design prints a short stamp ('22m'), not FreshnessLabel's camera-health
+  // wording ('Last seen 22 minutes ago') - that phrase was long enough to
+  // truncate the title beside it, and was never true for a notification.
+  it('prints a short relative stamp instead of "Last seen ... ago"', () => {
+    const view = render(
+      withTheme(
+        <NotificationRow
+          notification={{
+            id: 'note-4',
+            title: 'Person detected after hours',
+            message: 'A person was detected.',
+            where: 'Main Gate',
+            tone: 'danger',
+            occurredAt: '2026-07-26T10:38:00.000Z',
+            read: false,
+            isReportDelivery: false,
+            destination: null,
+          }}
+        />,
+      ),
+    );
+    expect(view.getByText('22m')).toBeTruthy();
+    expect(view.queryByText(/Last seen/)).toBeNull();
+    expect(view.getByText('Person detected after hours')).toBeTruthy();
+  });
+
+  it('says "Time unknown" rather than "Last seen — unknown" when the event has no timestamp', () => {
+    const view = render(
+      withTheme(
+        <NotificationRow
+          notification={{
+            id: 'note-5',
+            title: 'Perimeter breach',
+            message: 'Motion detected',
+            where: 'Main Gate',
+            tone: 'warning',
+            occurredAt: null,
+            read: false,
+            isReportDelivery: false,
+            destination: null,
+          }}
+        />,
+      ),
+    );
+    expect(view.getByText('Time unknown')).toBeTruthy();
+  });
+
+  // In the light palette `surface2` sits within a shade of the page
+  // background, so an unread row that only changed its fill used to be the
+  // row that vanished while a read row (plain white) looked like the card.
+  // Every row now gets the same fill and a real border, and unread is
+  // carried by a left bar instead - a signal that survives either palette.
+  it('gives every row a real border in light mode, and marks unread with a left bar instead of a fill change', () => {
+    const view = render(
+      <ThemeProvider scheme="light">
+        <NotificationRow
+          notification={{
+            id: 'note-6',
+            title: 'Person detected after hours',
+            message: 'A person was detected.',
+            where: 'Main Gate',
+            tone: 'danger',
+            occurredAt: null,
+            read: false,
+            isReportDelivery: false,
+            destination: null,
+          }}
+        />
+      </ThemeProvider>,
+    );
+    const unreadStyle = view.getByLabelText('Person detected after hours').props.style;
+    const unreadFlat = Array.isArray(unreadStyle) ? Object.assign({}, ...unreadStyle) : unreadStyle;
+    expect(unreadFlat.borderWidth).toBe(1);
+    expect(unreadFlat.borderLeftWidth).toBeGreaterThan(1);
+    expect(unreadFlat.borderLeftColor).not.toBe(unreadFlat.borderColor);
+
+    const readView = render(
+      <ThemeProvider scheme="light">
+        <NotificationRow
+          notification={{
+            id: 'note-7',
+            title: 'Perimeter breach',
+            message: 'Motion detected',
+            where: 'Main Gate',
+            tone: 'warning',
+            occurredAt: null,
+            read: true,
+            isReportDelivery: false,
+            destination: null,
+          }}
+        />
+      </ThemeProvider>,
+    );
+    const readStyle = readView.getByLabelText('Perimeter breach').props.style;
+    const readFlat = Array.isArray(readStyle) ? Object.assign({}, ...readStyle) : readStyle;
+    // A read row still has the same border everywhere - it does not vanish either.
+    expect(readFlat.borderWidth).toBe(1);
+    expect(readFlat.backgroundColor).toBe(unreadFlat.backgroundColor);
+  });
 });
 
 describe('SettingRow', () => {
@@ -175,5 +297,25 @@ describe('SettingRow', () => {
     );
     fireEvent.press(view.getByLabelText('Settings'));
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  // A sighted owner scanning the More hub needs the unread count on screen,
+  // not only spoken to a screen reader - this was a real defect (badge was
+  // computed and announced but never drawn) before it was fixed.
+  it('shows an unread badge that a sighted owner can see, not only hear', () => {
+    const view = render(
+      withTheme(
+        <SettingRow badge="4" icon="notifications" label="Notifications" onPress={jest.fn()} />,
+      ),
+    );
+    expect(view.getByText('4')).toBeTruthy();
+    expect(view.getByLabelText('Notifications, 4 unread')).toBeTruthy();
+  });
+
+  it('draws no badge at all when the count is zero or not yet loaded', () => {
+    const view = render(
+      withTheme(<SettingRow icon="notifications" label="Notifications" onPress={jest.fn()} />),
+    );
+    expect(view.queryByText('0')).toBeNull();
   });
 });

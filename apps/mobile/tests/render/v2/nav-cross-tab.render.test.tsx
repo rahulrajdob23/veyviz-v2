@@ -122,10 +122,14 @@ async function launch() {
 }
 
 describe('cross-tab navigation', () => {
+  // The greeting is on screen before Home has read anything: the owner's name comes
+  // from the session the app already restored, while the portfolio numbers wait on
+  // five calls of their own. So the tiles have to be waited for, not grabbed the
+  // instant the heading appears - that is what these two were doing.
   it('opens the Alerts list from the Open alerts tile on Home', async () => {
     const view = await launch();
 
-    fireEvent.press(view.getByLabelText(/Opens alerts/));
+    fireEvent.press(await view.findByLabelText(/Opens alerts/));
 
     expect(await view.findByRole('header', { name: 'Alerts' })).toBeTruthy();
   });
@@ -133,7 +137,7 @@ describe('cross-tab navigation', () => {
   it('opens the Live tab from the Cameras online tile on Home', async () => {
     const view = await launch();
 
-    fireEvent.press(view.getByLabelText(/Opens live cameras/));
+    fireEvent.press(await view.findByLabelText(/Opens live cameras/));
 
     expect(await view.findByText('Search cameras or sites')).toBeTruthy();
   });
@@ -165,7 +169,11 @@ describe('cross-tab navigation', () => {
     const view = await launch();
 
     fireEvent.press(view.getByText('Plates'));
-    fireEvent.press(await view.findByRole('button', { name: /TEST 0001/ }));
+    // The row masks the plate (a number plate is personal data, and
+    // maskPlateForList in LnprListScreen.tsx keeps only the last two
+    // characters visible) - the row's accessible name is 'TEST ••01',
+    // never the plain 'TEST 0001' this fixture supplies as the wire value.
+    fireEvent.press(await view.findByRole('button', { name: /TEST ••01/ }));
 
     fireEvent.press(await view.findByRole('button', { name: 'Related alert' }));
     expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();

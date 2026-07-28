@@ -5,6 +5,7 @@ import { fireEvent, render } from '@testing-library/react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { AppShell } from '../../../src/redesign-v2/design-system/components';
+import { AppShellScopeRow } from '../../../src/redesign-v2/design-system/components/AppShell';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
 
@@ -119,5 +120,35 @@ describe('v2 shell', () => {
     expect(json.indexOf('"Home"')).toBeLessThan(json.indexOf('Change scope'));
     expect(title).toBeTruthy();
     expect(scope).toBeTruthy();
+  });
+
+  // The design scrolls the scope switcher and account button away with the list on a
+  // root tab; the pinned bar never did. A screen that has moved the row into its own
+  // list (via AppShellScopeRow) tells AppShell so with `scopeRowInContent`, and AppShell
+  // must stop drawing a second, pinned copy - otherwise the owner would see the switcher
+  // and account button twice.
+  it('leaves the scope switcher and account button out of the pinned bar once a screen owns them', () => {
+    const view = wrap(
+      <AppShell title="Alerts" scopeRowInContent>
+        <Text>content</Text>
+      </AppShell>,
+    );
+    expect(view.getByText('Alerts')).toBeTruthy();
+    expect(view.queryByLabelText('Change scope. Currently All sites')).toBeNull();
+    expect(view.queryByLabelText('Account and workspace')).toBeNull();
+  });
+
+  // Same reusable row TopBar draws, available to drop into a screen's own scrollable
+  // content (a FlatList's ListHeaderComponent) so it can scroll away with the list.
+  it('lets a screen render the scope switcher and account button inside its own content', () => {
+    const view = wrap(
+      <AppShell title="Alerts" scopeRowInContent>
+        <AppShellScopeRow />
+        <Text>content</Text>
+      </AppShell>,
+    );
+    expect(view.getByLabelText('Change scope. Currently All sites')).toBeTruthy();
+    fireEvent.press(view.getByLabelText('Account and workspace'));
+    expect(onOpenAccount).toHaveBeenCalled();
   });
 });

@@ -97,9 +97,25 @@ describe('v2 services seam', () => {
         },
         meta: {},
       });
+    // The renewal is refused too, so a password really is the only way back in. Left
+    // succeeding, the owner would never be interrupted at all - which is the point of
+    // renewing first, and is covered on its own in auth-controller.render.test.tsx.
+    environment.api.refreshSession.mockResolvedValue({
+      ok: false,
+      error: {
+        code: 'MOBILE_UNAUTHORIZED',
+        message: 'unauthorized',
+        retryable: false,
+        status: 401,
+      },
+      meta: {},
+    });
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
-    expect(await view.findByText('Welcome back')).toBeTruthy();
+    // Reauthentication means the password for the business already on this phone. It used to
+    // mean the email screen ("Welcome back"), which threw away everything the app knew.
+    expect(await view.findByLabelText('Password')).toBeTruthy();
     expect(view.queryByText('No mobile access')).toBeNull();
+    expect(view.queryByText('Welcome back')).toBeNull();
   });
 });

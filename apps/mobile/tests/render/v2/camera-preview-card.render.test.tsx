@@ -1,9 +1,11 @@
 // apps/mobile/tests/render/v2/camera-preview-card.render.test.tsx
 import React from 'react';
+import { View } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
 
 import { CameraPreviewCard } from '../../../src/redesign-v2/live/components/CameraPreviewCard';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
+import { palette } from '../../../src/redesign-v2/design-system/tokens';
 import type {
   PreviewDecision,
   PreviewFeedStatus,
@@ -94,5 +96,86 @@ describe('v2 CameraPreviewCard', () => {
     const view = wrap(card(streaming, 'live', onPress));
     fireEvent.press(view.getByRole('button'));
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the site and zone caption on the tile in every state', () => {
+    // The card used to delete the place line once the phone's text size passed
+    // 1.3x - the size this test environment reports by default - so the line
+    // that says which site and zone a camera sits in vanished for anyone who
+    // had turned their text up, and for every tile in this suite. Nothing about
+    // the caption depends on text size any more; it is capped, not dropped.
+    const states: Array<[PreviewDecision, PreviewFeedStatus]> = [
+      [streaming, 'live'],
+      [streaming, 'idle'],
+      [streaming, 'stale'],
+      [streaming, 'unavailable'],
+      [{ active: false, reason: 'offscreen' }, 'unavailable'],
+    ];
+    for (const [decision, feedStatus] of states) {
+      const view = wrap(card(decision, feedStatus));
+      expect(view.getByText('Loading Dock C')).toBeTruthy();
+      expect(view.getByText('Apex Warehouse · Loading bay')).toBeTruthy();
+      view.unmount();
+    }
+  });
+
+  it('draws the caption in the app own colours when the tile has no video to darken', () => {
+    // No tile has video until a session connects. The caption used to be drawn
+    // for a dark video backdrop regardless, which left the place line at 2.4:1
+    // over the card's pale surface in the light theme the app starts in.
+    const view = wrap(card(streaming, 'idle'));
+    expect(view.getByText('Loading Dock C').props.style).toEqual(
+      expect.objectContaining({ color: palette.light.text }),
+    );
+    expect(view.getByText('Apex Warehouse · Loading bay').props.style).toEqual(
+      expect.objectContaining({ color: palette.light.text2 }),
+    );
+  });
+
+  it('draws the caption light over live video even while the app is in its light theme', () => {
+    const view = render(
+      <ThemeProvider scheme="light">
+        <CameraPreviewCard
+          name="Loading Dock C"
+          location="Apex Warehouse · Loading bay"
+          decision={streaming}
+          feedStatus="live"
+          onPress={jest.fn()}
+        >
+          <View testID="media-surface" />
+        </CameraPreviewCard>
+      </ThemeProvider>,
+    );
+    expect(view.getByTestId('media-surface')).toBeTruthy();
+    expect(view.getByText('Loading Dock C').props.style).toEqual(
+      expect.objectContaining({ color: palette.dark.text }),
+    );
+    expect(view.getByText('Apex Warehouse · Loading bay').props.style).toEqual(
+      expect.objectContaining({ color: palette.dark.text2 }),
+    );
+  });
+
+  it('sets the place line smaller than the camera name so the two never read as one line', () => {
+    const view = wrap(card(streaming, 'idle'));
+    const name = view.getByText('Loading Dock C').props.style;
+    const place = view.getByText('Apex Warehouse · Loading bay').props.style;
+    expect(place.fontSize).toBeLessThan(name.fontSize);
+  });
+
+  it('shrinks a long camera name rather than cutting off the word that identifies it', () => {
+    // "Gate Entrance North" and "Gate Entrance South" are told apart by exactly
+    // the word a truncation eats first.
+    const view = wrap(
+      <CameraPreviewCard
+        name="Gate Entrance North"
+        location="Apex Warehouse · Gate"
+        decision={streaming}
+        feedStatus="idle"
+        onPress={jest.fn()}
+      />,
+    );
+    const name = view.getByText('Gate Entrance North');
+    expect(name.props.adjustsFontSizeToFit).toBe(true);
+    expect(name.props.numberOfLines).toBe(1);
   });
 });

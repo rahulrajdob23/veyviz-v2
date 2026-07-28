@@ -2,7 +2,7 @@
 import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
 
-import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
+import { ThemeProvider, buildTheme } from '../../../src/redesign-v2/design-system/theme';
 import { AttentionCard, SiteCard } from '../../../src/redesign-v2/home/components';
 
 const wrap = (node: React.ReactElement) =>
@@ -28,6 +28,19 @@ describe('v2 home cards', () => {
     expect(view.getByText('Main Gate \u00B7 Warehouse')).toBeTruthy();
     fireEvent.press(view.getByRole('button'));
     expect(onPress).toHaveBeenCalledWith(item);
+  });
+
+  // The 4px severity bar alone is not enough: three urgent cards in a row share
+  // one accent colour, so without a drop shadow the stack reads as a single
+  // slab. This is what actually separates one card from the next.
+  it('gives the card a shadow so it lifts off the ones next to it', () => {
+    const theme = buildTheme('dark');
+    const view = wrap(<AttentionCard item={item} onPress={jest.fn()} />);
+    const style = view.getByRole('button').props.style;
+    const flat = Array.isArray(style) ? Object.assign({}, ...style) : style;
+    expect(flat.shadowColor).toBe(theme.color.text);
+    expect(flat.shadowOpacity).toBeGreaterThan(0);
+    expect(flat.elevation).toBeGreaterThan(0);
   });
 
   it('never invents a time for an incident with none', () => {

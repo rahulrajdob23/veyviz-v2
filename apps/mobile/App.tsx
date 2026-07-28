@@ -3,7 +3,10 @@ import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { NativeApp } from './src/native/NativeApp';
+import { createBiometricFlagStorage } from './src/redesign-v2/auth/protectedStorage';
+import { palette } from './src/redesign-v2/design-system/tokens';
 import { isRedesignV2Enabled } from './src/redesign-v2/designVersion';
+import { isThemeScheme, THEME_KEY } from './src/redesign-v2/more/settingsModel';
 
 // Without this, a single throw anywhere in the tree unmounts everything and the
 // owner is left holding a blank white phone with no way forward and no report
@@ -58,6 +61,29 @@ export default function App() {
   );
 }
 
+// This SafeAreaView sits above ThemeProvider - RedesignV2App only mounts it
+// several renders further down, once fonts and auth are resolved - so the
+// frame behind the notch and the home indicator can't read useTheme(). It has
+// to go straight to the same storage key Settings writes to and RedesignV2App
+// itself reads (THEME_KEY), or dark mode keeps showing a light band top and
+// bottom while the app underneath it is black.
+export function useFrameScheme(): 'light' | 'dark' {
+  const [scheme, setScheme] = useState<'light' | 'dark'>('light');
+  useEffect(() => {
+    let cancelled = false;
+    void createBiometricFlagStorage()
+      .getItemAsync(THEME_KEY)
+      .then((value) => {
+        if (!cancelled && isThemeScheme(value)) setScheme(value);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return scheme;
+}
+
 function VeyvizApp() {
   const [active, setActive] = useState(AppState.currentState === 'active');
   useEffect(() => {
@@ -66,6 +92,8 @@ function VeyvizApp() {
     );
     return () => subscription.remove();
   }, []);
+  const frameScheme = useFrameScheme();
+  const frameColor = palette[frameScheme].bg;
 
   const proofScreen = process.env.EXPO_PUBLIC_STITCH_PROOF_START_SCREEN_ID;
   const proofRequested = __DEV__ && Boolean(proofScreen);
@@ -80,7 +108,18 @@ function VeyvizApp() {
 
   return (
     <SafeAreaProvider>
-      <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={styles.container}>
+      {/* No 'bottom' edge here: AppTabs' bottom tab bar already reserves the
+          home-indicator inset itself (React Navigation's BottomTabBar adds
+          insets.bottom on top of tabBarStyle automatically), so consuming it
+          again here was double-counting it - the tab bar floated a full
+          inset's height above the true bottom of the screen, with a strip of
+          this frame colour showing underneath it. Screens that render outside
+          the tab bar (auth screens, full-screen sheets) add their own
+          paddingBottom: insets.bottom where they need it instead. */}
+      <SafeAreaView
+        edges={['top', 'right', 'left']}
+        style={[styles.container, { backgroundColor: frameColor }]}
+      >
         <View
           accessibilityElementsHidden={!active}
           importantForAccessibility={active ? 'auto' : 'no-hide-descendants'}
@@ -118,11 +157,12 @@ function VeyvizApp() {
 }
 
 const styles = StyleSheet.create({
-  // The interface defaults to the light theme (design-system/theme.ts
-  // DEFAULT_SCHEME), so the strip behind the notch and the home indicator has to
-  // be the light background token too - otherwise the owner sees a dark frame
-  // around a light app.
-  container: { flex: 1, backgroundColor: '#F3F5F9' },
+  // backgroundColor is applied inline from useFrameScheme() above, not here -
+  // it has to track the owner's stored Appearance choice (light by default,
+  // same as design-system/theme.ts DEFAULT_SCHEME) or the strip behind the
+  // notch and the home indicator stays light grey while a dark-mode app
+  // renders underneath it.
+  container: { flex: 1 },
   application: { flex: 1 },
   recovery: {
     flex: 1,

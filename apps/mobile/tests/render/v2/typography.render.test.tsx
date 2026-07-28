@@ -46,6 +46,17 @@ describe('v2 typography', () => {
     expect(flatten(view.getByText('Sign in').props.style).fontFamily).toBe('Inter_600SemiBold');
   });
 
+  it('gives a section heading more room above it than below, so it reads as belonging to its own content', () => {
+    // Equal padding on both sides made every heading float halfway between the
+    // block above and the block below - nothing on a long scroll looked like
+    // it belonged to anything. More space above than below ties the heading
+    // to what follows it.
+    const view = wrap(<SectionHeader title="Sites in Bengaluru" />);
+    const row = view.getByText('Sites in Bengaluru').parent;
+    const style = flatten(row?.props.style);
+    expect(style.paddingTop).toBeGreaterThan(style.paddingBottom as number);
+  });
+
   it('holds the app splash until Inter is loaded, then names every weight it requested', async () => {
     // The redesign-v2-app render test already proves the authenticated app is
     // reachable; this asserts the specific mechanism - fonts gate first paint.

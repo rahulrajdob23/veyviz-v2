@@ -33,6 +33,16 @@ export const EXPIRED_SESSION = {
   expiresAt: '2030-01-01T11:00:00.000Z',
 };
 
+// What a renewal actually hands back: the same session, carrying a new token and a later
+// expiry. The stub here used to hand back SESSION itself - the very token that had just been
+// refused - so every renewal in a test renewed nothing, and the app, rightly, went on to ask
+// for a password. No refresh endpoint behaves that way; this is the shape one does.
+export const RENEWED_SESSION = {
+  ...SESSION,
+  accessToken: 'renewed-access-secret',
+  expiresAt: '2030-01-01T14:00:00.000Z',
+};
+
 export const ACCESS = {
   principalType: 'user' as const,
   principalIds: ['user-a'],
@@ -91,7 +101,7 @@ export function createApi() {
       meta: {},
     })),
     signIn: jest.fn(async () => ({ ok: true as const, data: SESSION, meta: {} })),
-    refreshSession: jest.fn(async () => ({ ok: true as const, data: SESSION, meta: {} })),
+    refreshSession: jest.fn(async () => ({ ok: true as const, data: RENEWED_SESSION, meta: {} })),
     logout: jest.fn(async () => ({ ok: true as const, data: {}, meta: {} })),
     me: jest.fn(async () => ({ ok: true as const, data: ACCESS, meta: {} })),
     listSites: jest.fn(async () => ({

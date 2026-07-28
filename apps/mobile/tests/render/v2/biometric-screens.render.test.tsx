@@ -4,6 +4,7 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
+import { fontFamily, fontSize } from '../../../src/redesign-v2/design-system/tokens';
 import {
   canOfferEnrollment,
   classifySecureStoreFailure,
@@ -118,6 +119,88 @@ describe('v2 biometric screens', () => {
     expect(view.getByText('Faster access to your portfolio')).toBeTruthy();
     expect(view.getByText('Password remains your backup, always')).toBeTruthy();
     expect(view.getByRole('button', { name: 'Enable fingerprint' })).toBeTruthy();
+  });
+
+  // The offer used to be a fixed centred column. At Android's larger font
+  // settings the explanation grew and pushed "Not now" - then "Enable
+  // fingerprint" - off the bottom, so the owner was asked a question with no
+  // visible way to answer it.
+  it('lets the enrolment offer scroll, so both answers survive a large system font', () => {
+    const view = wrap(
+      <BiometricEnrollmentScreen
+        availability="available"
+        onEnable={jest.fn()}
+        onSkip={jest.fn()}
+      />,
+    );
+    expect(view.UNSAFE_getByType(ScrollView).props.contentContainerStyle.flexGrow).toBe(1);
+  });
+
+  // The question this screen exists to ask has to look like the headline. It
+  // was `section` (17) against a `body` (15) paragraph - 2pt of difference,
+  // which read as another sentence in the copy rather than the question.
+  it('asks its question as a headline, not as another line of the paragraph', () => {
+    const view = wrap(
+      <BiometricEnrollmentScreen
+        availability="available"
+        onEnable={jest.fn()}
+        onSkip={jest.fn()}
+      />,
+    );
+    const question = view.getByText('Use fingerprint next time?');
+    const paragraph = view.getByText(
+      'Unlock Veyviz faster on this device. Your password is never stored, and your ' +
+        'fingerprint never leaves your phone.',
+    );
+    expect(question.props.style.fontSize).toBe(fontSize.title);
+    expect(question.props.style.fontSize).toBeGreaterThan(paragraph.props.style.fontSize);
+  });
+
+  // The two promises used to carry the identical style as the paragraph above
+  // them, so the reassurance the screen exists to deliver disappeared into the
+  // copy. Each is now its own bordered row with its own tick.
+  it('separates the two promises from the copy instead of leaving four grey lines', () => {
+    const view = wrap(
+      <BiometricEnrollmentScreen
+        availability="available"
+        onEnable={jest.fn()}
+        onSkip={jest.fn()}
+      />,
+    );
+    const paragraph = view.getByText(
+      'Unlock Veyviz faster on this device. Your password is never stored, and your ' +
+        'fingerprint never leaves your phone.',
+    );
+    const promises = ['Faster access to your portfolio', 'Password remains your backup, always'];
+    for (const promise of promises) {
+      const line = view.getByText(promise);
+      expect(line.props.style.fontSize).toBe(fontSize.label);
+      expect(line.props.style.fontFamily).toBe(fontFamily.medium);
+      expect(line.props.style.fontSize).not.toBe(paragraph.props.style.fontSize);
+    }
+    // A border and a fill around each promise are what make it readable as a
+    // promise rather than as more paragraph.
+    const rows = view.getAllByTestId('enrollment-benefit');
+    expect(rows).toHaveLength(promises.length);
+    for (const row of rows) {
+      expect(row.props.style.borderWidth).toBe(1);
+      expect(row.props.style.flexDirection).toBe('row');
+    }
+  });
+
+  // jest.setup.ts draws a Material glyph as a <Text> carrying its own name, so
+  // finding "fingerprint" back as text would prove the icon font rendered
+  // instead of the design's own shape.
+  it('draws the design own fingerprint and tick, not icon-font glyphs', () => {
+    const view = wrap(
+      <BiometricEnrollmentScreen
+        availability="available"
+        onEnable={jest.fn()}
+        onSkip={jest.fn()}
+      />,
+    );
+    expect(view.queryByText('fingerprint')).toBeNull();
+    expect(view.queryByText('check')).toBeNull();
   });
 
   it('skips itself entirely when there is no hardware, rather than showing a dead control', () => {

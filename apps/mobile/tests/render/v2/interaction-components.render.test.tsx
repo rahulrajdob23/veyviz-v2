@@ -2,7 +2,7 @@ import React from 'react';
 import { Text } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
 
-import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
+import { buildTheme, ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import {
   IconButton,
   PrimaryButton,
@@ -28,6 +28,20 @@ describe('v2 interaction components', () => {
     expect(onPress).not.toHaveBeenCalled();
   });
 
+  // A disabled "Continue"/"Sign in" used to be the blue fill at 50% opacity -
+  // ~2.25:1, unreadable outdoors, and it is the resting state of both
+  // sign-in screens until the owner types something. It must now be a solid,
+  // legible grey instead of a translucent one.
+  it('gives a disabled button solid readable colours instead of a translucent overlay', () => {
+    const theme = buildTheme('dark');
+    const view = wrap(<PrimaryButton label="Continue" disabled onPress={() => undefined} />);
+    const style = view.getByRole('button').props.style;
+    const flat = Array.isArray(style) ? Object.assign({}, ...style) : style;
+    expect(flat.backgroundColor).toBe(theme.color.surface2);
+    expect(flat.opacity).toBe(1);
+    expect(view.getByText('Continue').props.style.color).toBe(theme.color.text3);
+  });
+
   it('requires an accessibility label on every icon-only control', () => {
     const view = wrap(
       <IconButton icon="close" accessibilityLabel="Dismiss" onPress={() => undefined} />,
@@ -48,6 +62,17 @@ describe('v2 interaction components', () => {
     );
     fireEvent.press(view.getByLabelText('Show password'));
     expect(onToggle).toHaveBeenCalled();
+  });
+
+  it('sets the field label heavy enough to read on a bright screen', () => {
+    // The design draws this label at weight 600. 400 was the first thing to
+    // wash out outdoors, which is when a security app actually gets opened.
+    const view = wrap(<TextField label="Email" value="" onChangeText={() => undefined} />);
+    const label = view.getByText('Email');
+    const style = Array.isArray(label.props.style)
+      ? Object.assign({}, ...label.props.style)
+      : label.props.style;
+    expect(style.fontFamily).toBe('Inter_600SemiBold');
   });
 
   it('shows offline honestly rather than as empty', () => {

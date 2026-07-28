@@ -261,7 +261,11 @@ test('native App uses the React Native coordinator instead of the Stitch WebView
   const source = fs.readFileSync(path.resolve(currentDir, '../../App.tsx'), 'utf8');
   assert.match(source, /import \{ NativeApp \} from '\.\/src\/native\/NativeApp'/);
   assert.match(source, /<SafeAreaProvider>/);
-  assert.match(source, /<SafeAreaView edges=\{\['top', 'right', 'bottom', 'left'\]\}/);
+  // The bottom edge is deliberately absent: @react-navigation/bottom-tabs already
+  // adds insets.bottom itself (BottomTabBar.js:236,252), so consuming it here too
+  // counted it twice - the tab bar floated a full inset above the true bottom of
+  // the screen, with a strip of frame colour showing underneath it.
+  assert.match(source, /<SafeAreaView\s+edges=\{\['top', 'right', 'left'\]\}/);
   assert.match(source, /<NativeApp \/>/);
   assert.doesNotMatch(source, /WebView|iframe|buildExactScreenSource|runtimeScreenAssets/);
 });

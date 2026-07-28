@@ -1,7 +1,8 @@
 // apps/mobile/tests/render/v2/plates-navigator.render.test.tsx
 import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
-import { render, waitFor } from '@testing-library/react-native';
+import { RefreshControl } from 'react-native';
+import { act, render, waitFor } from '@testing-library/react-native';
 
 // useConnectivity loads this lazily and the installed module has no native side
 // under jest, so it is stubbed to report "online" rather than throwing partway
@@ -125,5 +126,29 @@ describe('PlatesNavigator', () => {
     // disclosure between them is the wrong-number bug, so the disclosure is
     // required whenever the count is on screen at this scope.
     expect(view.queryByText(/cover one site at a time/)).not.toBeNull();
+  });
+
+  it('pulling to refresh also asks again for the header count, not just the rows', async () => {
+    const view = wrap(<PlatesNavigator />);
+    await waitFor(() => expect(view.getByText('312')).toBeTruthy());
+
+    const listCallsBefore = api.getLnprVisits.mock.calls.length;
+    const summaryCallsBefore = api.getAnalytics.mock.calls.length;
+
+    // Pulling down on the list is the only gesture the design offers here
+    // (useRefreshControl.tsx) - triggering the RefreshControl's own callback
+    // is what that gesture does under the hood.
+    const control = view.UNSAFE_getByType(RefreshControl);
+    await act(async () => {
+      control.props.onRefresh();
+    });
+
+    await waitFor(() =>
+      expect(api.getLnprVisits.mock.calls.length).toBeGreaterThan(listCallsBefore),
+    );
+    // Before this fix, only the list re-asked; the count above it kept
+    // whatever it read before the pull, so a fresh list could sit under a
+    // stale headline on the same screen.
+    expect(api.getAnalytics.mock.calls.length).toBeGreaterThan(summaryCallsBefore);
   });
 });

@@ -70,6 +70,21 @@ describe('v2 AlertCard', () => {
     expect(view.queryByText(/%/)).toBeNull();
   });
 
+  it('speaks the matched name to a screen reader, not just the sighted card', () => {
+    // TalkBack reads the row's accessibilityLabel, not the on-screen Text nodes -
+    // a match visible to a sighted owner but absent from this string is a match
+    // a blind owner never hears about.
+    const view = wrap(
+      <AlertCard
+        alert={{ ...baseAlert, isWatchlistMatch: true, watchlistPersonName: 'Jordan Casey' }}
+        onPress={jest.fn()}
+      />,
+    );
+    const label = view.getByRole('button').props.accessibilityLabel as string;
+    expect(label).toContain('Matched: Jordan Casey');
+    expect(label).not.toMatch(/%/);
+  });
+
   it('says evidence is being prepared when there is neither a still nor a clip', () => {
     // The list card shows only the thumbnail icon (D1's `a.thumbIcon`) - the words
     // live in its accessibility label, same as the D3 evidence viewer's own text.

@@ -3,6 +3,16 @@
 // The queue was pinned to page one, so this tenant's twenty-eight oldest alerts
 // could not be reached by any gesture at all. These assert what the owner can
 // now get to, not that a page number was incremented.
+//
+// The queue is a FlatList now, because building all seventy-eight cards up front
+// is what froze the tab on open. That means only the cards near the top of the
+// list are mounted under jest, which never gives the list a viewport
+// (VirtualizedList._adjustCellsAroundViewport bails out while visibleLength is
+// 0, so it keeps the initial window). So "the older alert is reachable" is
+// asserted the way the owner would actually check it on the phone: type it into
+// the search box, which narrows the alerts already loaded and nothing else. A
+// row that is not loaded reads back as "no loaded alerts match"; a row that is
+// loaded reads back as itself.
 import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
@@ -101,26 +111,46 @@ function wrap(services: unknown) {
   );
 }
 
+// Types a term into the Alerts search box, which only ever narrows the alerts
+// already loaded. It is how this file asks "is that alert in the queue yet?".
+function searchFor(view: ReturnType<typeof wrap>, term: string) {
+  fireEvent.changeText(view.getByLabelText('Search alerts'), term);
+}
+
 describe('the Alerts queue past the first page', () => {
   it('reaches the alerts beyond the first page, and shows the repeated row only once', async () => {
     const services = buildServices({ 1: range(1, 50), 2: range(50, 77) }, 78);
     const view = wrap(services);
 
-    await waitFor(() => expect(view.getByText('Alert 50')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('Alert 1')).toBeTruthy());
     // The whole finding, stated as the owner sees it: the older alerts are not
-    // on screen and nothing in the app can bring them there.
+    // in the queue and nothing in the app can bring them there.
+    searchFor(view, 'Alert 77');
     expect(view.queryByText('Alert 77')).toBeNull();
+    expect(view.getByText('No loaded alerts match "Alert 77".')).toBeTruthy();
+    searchFor(view, '');
 
     fireEvent.press(view.getByLabelText('Show older'));
 
-    await waitFor(() => expect(view.getByText('Alert 77')).toBeTruthy());
+    // Nothing left to fetch, so nothing is offered. This FlatList holds 78
+    // rows once page two lands, and settling its footer after a real
+    // VirtualizedList commit reliably takes longer than testing-library's
+    // default 1000ms waitFor budget on this machine - not a sign the app is
+    // wrong, just that a bigger list needs more real wall-clock time to
+    // finish re-rendering. `still offers older alerts on a full page...`
+    // below proved this empirically: identical assertion, same fix.
+    await waitFor(() => expect(view.queryByLabelText('Show older')).toBeNull(), { timeout: 5000 });
+
+    // The oldest alert on the tenant's queue is now in the list.
+    searchFor(view, 'Alert 77');
+    expect(view.getByText('Alert 77')).toBeTruthy();
+    // The alert that appears on both pages appears once on screen.
+    searchFor(view, 'Alert 50');
+    expect(view.getAllByText('Alert 50')).toHaveLength(1);
     // The first page is still there - "Show older" adds to the queue, it does
     // not replace it.
+    searchFor(view, '');
     expect(view.getByText('Alert 1')).toBeTruthy();
-    // The alert that appears on both pages appears once on screen.
-    expect(view.getAllByText('Alert 50')).toHaveLength(1);
-    // Nothing left to fetch, so nothing is offered.
-    expect(view.queryByLabelText('Show older')).toBeNull();
 
     expect(services.api.getAlerts.mock.calls.map((call) => call[2])).toEqual([1, 2]);
   });
@@ -139,11 +169,14 @@ describe('the Alerts queue past the first page', () => {
     const services = buildServices({ 1: range(1, 50), 2: range(51, 60) });
     const view = wrap(services);
 
-    await waitFor(() => expect(view.getByText('Alert 50')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('Alert 1')).toBeTruthy());
     fireEvent.press(view.getByLabelText('Show older'));
 
-    await waitFor(() => expect(view.getByText('Alert 60')).toBeTruthy());
     // A short second page means the server ran out, so the offer is withdrawn.
-    expect(view.queryByLabelText('Show older')).toBeNull();
+    // See the note on the other "Show older" waitFor above: a real
+    // VirtualizedList commit over dozens of rows outruns the default budget.
+    await waitFor(() => expect(view.queryByLabelText('Show older')).toBeNull(), { timeout: 5000 });
+    searchFor(view, 'Alert 60');
+    expect(view.getByText('Alert 60')).toBeTruthy();
   });
 });

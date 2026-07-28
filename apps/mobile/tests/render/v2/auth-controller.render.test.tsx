@@ -433,6 +433,33 @@ describe('v2 auth controller bootstrap and unlock', () => {
     );
   });
 
+  it('never offers a business named after the key it is filed under', async () => {
+    // Nothing remembered on this phone, so the first screen is the email box.
+    const environment = await createEnvironment({ selectedAccount: false });
+    // What the live server actually sends: a business whose only "name" is its own
+    // identifier. That string was the first thing this app ever offered the owner, and the
+    // password screen then repeated it as the largest text on the page.
+    environment.api.discoverTenants.mockResolvedValue({
+      ok: true as const,
+      data: { tenants: [{ tenantId: 'kgf-studio', displayLabel: 'kgf-studio' }] },
+      meta: {},
+    });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    fireEvent.changeText(await view.findByLabelText('Email or username'), 'owner@example.com');
+    fireEvent.press(view.getByRole('button', { name: 'Continue' }));
+
+    expect(await view.findByText('Your business')).toBeTruthy();
+    expect(view.queryByText('kgf-studio')).toBeNull();
+
+    fireEvent.press(view.getByRole('button', { name: 'Your business' }));
+
+    // The heading above the password box says the same honest thing the picker did.
+    expect(await view.findByLabelText('Password')).toBeTruthy();
+    expect(view.getAllByText('Your business').length).toBeGreaterThan(0);
+    expect(view.queryByText('kgf-studio')).toBeNull();
+  });
+
   it('asks only for the password when the session cannot be renewed, and keeps the fingerprint', async () => {
     const environment = await createEnvironment({
       storedSession: true,
@@ -477,9 +504,10 @@ describe('v2 auth controller bootstrap and unlock', () => {
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
     expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
-    // The app is running on the renewed session, not the expired one the key held.
+    // The app is running on the renewed session, not the expired one the key held - and not
+    // on the session as it stood before the renewal either.
     await waitFor(async () =>
-      expect((await environment.sessions.loadSession())?.accessToken).toBe('access-secret'),
+      expect((await environment.sessions.loadSession())?.accessToken).toBe('renewed-access-secret'),
     );
   });
 

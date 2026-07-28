@@ -208,11 +208,13 @@ describe('v2 home detail screens', () => {
     expect(view.getByText('Cameras')).toBeTruthy();
     expect(view.getByText('Main Gate')).toBeTruthy();
     expect(view.getByText('Loading Bay')).toBeTruthy();
-    expect(view.getByText('Offline')).toBeTruthy();
+    // Same wording live/cameraDetailProjection.ts uses for this camera's own page -
+    // one fact, one sentence, wherever you read it.
+    expect(view.getByText('Camera unavailable')).toBeTruthy();
     // No identifier ever reaches the screen, only the name.
     expect(view.queryByText(/camera-/)).toBeNull();
 
-    fireEvent.press(view.getByLabelText('Loading Bay. Offline'));
+    fireEvent.press(view.getByLabelText('Loading Bay. Camera unavailable'));
     expect(onOpenCamera).toHaveBeenCalledWith('camera-2');
   });
 
@@ -239,8 +241,8 @@ describe('v2 home detail screens', () => {
         onRetry={jest.fn()}
       />,
     );
-    expect(view.getByText('Status unknown')).toBeTruthy();
-    expect(view.queryByText('Not working properly')).toBeNull();
+    expect(view.getByText('Status not reported')).toBeTruthy();
+    expect(view.queryByText('Camera not working properly')).toBeNull();
   });
 
   it('hides recordings when the tenant cannot use them', () => {

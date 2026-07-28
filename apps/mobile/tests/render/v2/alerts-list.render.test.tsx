@@ -1,7 +1,9 @@
 // apps/mobile/tests/render/v2/alerts-list.render.test.tsx
 import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
+import { FlatList, RefreshControl } from 'react-native';
 
+import { fontFamily } from '../../../src/redesign-v2/design-system/tokens';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
@@ -162,5 +164,90 @@ describe('v2 AlertsListScreen', () => {
     };
     const view = wrap(<AlertsListScreen {...baseProps} criticalCount={1} state={partialState} />);
     expect(view.getByText('Showing 1 · more not loaded')).toBeTruthy();
+  });
+
+  it('opens with a queue of 78 without building all 78 cards', () => {
+    // This tenant really has 78 alerts. Every one of those cards used to be
+    // built before the tab would draw anything, which is the freeze on open and
+    // the judder on the first flick. Only the cards near the top are built now -
+    // the rest are still in the queue and arrive as the owner scrolls, which is
+    // what the search below proves.
+    const many: ProjectedAlert[] = Array.from({ length: 78 }, (_, index) => ({
+      ...alert,
+      id: `alert-${index + 1}`,
+      title: `Alert ${index + 1}`,
+    }));
+    const view = wrap(
+      <AlertsListScreen
+        {...baseProps}
+        state={{ status: 'ready', data: many, error: null, truncated: null }}
+      />,
+    );
+
+    expect(view.getByText('Alert 1')).toBeTruthy();
+    expect(view.queryByText('Alert 78')).toBeNull();
+
+    // Not missing - loaded, and reachable. Searching narrows the loaded queue,
+    // so the oldest alert reads back as itself rather than as "no match".
+    fireEvent.changeText(view.getByLabelText('Search alerts'), 'Alert 78');
+    expect(view.getByText('Alert 78')).toBeTruthy();
+  });
+
+  it('lets a tap on an alert land while the keyboard is up', () => {
+    // jest cannot raise a soft keyboard, so the two settings that decide what a
+    // tap does while it is up are read off the list itself. Without
+    // "handled", the first tap after typing a search was swallowed closing the
+    // keyboard and the alert did not open until it was tapped a second time.
+    const view = wrap(<AlertsListScreen {...baseProps} />);
+    const list = view.UNSAFE_getByType(FlatList);
+    expect(list.props.keyboardShouldPersistTaps).toBe('handled');
+    // And dragging the list puts the keyboard away, so it stops covering the
+    // results the owner is scrolling through.
+    expect(list.props.keyboardDismissMode).toBe('on-drag');
+  });
+
+  it('sets the tab summary line in the same typeface as the rest of the screen', () => {
+    // It is the first sentence the owner reads on this tab and it was the only
+    // line on the header falling back to the system font.
+    const view = wrap(<AlertsListScreen {...baseProps} />);
+    const summary = view.getByText('Operational & Suspicious · 2 critical now');
+    expect(summary.props.style.fontFamily).toBe(fontFamily.medium);
+  });
+
+  it('separates "try again" from pulling to refresh, so older pages are not thrown away', () => {
+    // Pulling down goes back to the newest page on purpose. "Try again" must
+    // not: it re-asks for the page that failed, or every older page the owner
+    // pressed "Show older" to reach is lost along with their place in the list.
+    const onRetry = jest.fn();
+    const onRefresh = jest.fn();
+    const errorState: ResourceState<ProjectedAlert[]> = {
+      status: 'error',
+      data: null,
+      error: { code: 'request_failed', message: 'nope', retryable: true },
+      truncated: null,
+    };
+    const view = wrap(
+      <AlertsListScreen
+        {...baseProps}
+        onRefresh={onRefresh}
+        onRetry={onRetry}
+        state={errorState}
+      />,
+    );
+
+    fireEvent.press(view.getByLabelText('Try again'));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(onRefresh).not.toHaveBeenCalled();
+
+    view.UNSAFE_getByType(RefreshControl).props.onRefresh();
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('still refreshes on a pull when the caller only has one way to reload', () => {
+    const onRetry = jest.fn();
+    const view = wrap(<AlertsListScreen {...baseProps} onRetry={onRetry} />);
+    view.UNSAFE_getByType(RefreshControl).props.onRefresh();
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });

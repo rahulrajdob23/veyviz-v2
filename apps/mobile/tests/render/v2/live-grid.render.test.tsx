@@ -2,7 +2,7 @@
 import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
 
-import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
+import { buildTheme, ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
 import { LiveGridScreen } from '../../../src/redesign-v2/live/LiveGridScreen';
@@ -90,8 +90,27 @@ describe('v2 LiveGridScreen', () => {
         state={{ status: 'ready', data: [camera({})], error: null, truncated: null }}
       />,
     );
-    expect(view.getByText('Mehta Group · All businesses · 1 of 1 online')).toBeTruthy();
+    expect(view.getByText('Mehta Group · 1 of 1 online')).toBeTruthy();
     expect(view.queryByText(/tenant-1/)).toBeNull();
+  });
+
+  // These three used to expect an "All businesses" segment between the business name and
+  // the count, copied from the design's Live header (markup line 319: "Mehta Group · All
+  // businesses · 198 of 210 online"). The design puts no scope control on Live, so there
+  // that line is the only thing naming the scope. This build carries a tappable scope
+  // selector in the top bar of every tab root, one line above - so the owner was reading
+  // the same setting twice, in two different words, with the two disagreeing: the control
+  // said "All sites" while the line under it said "All businesses". The scope is named
+  // once now, by the control that can change it.
+  it('names the scope once, by the control that changes it - never twice in two words', () => {
+    const view = wrap(
+      <LiveGridScreen
+        {...baseProps}
+        state={{ status: 'ready', data: [camera({})], error: null, truncated: null }}
+      />,
+    );
+    expect(view.getAllByText('All sites')).toHaveLength(1);
+    expect(view.queryByText(/All businesses/)).toBeNull();
   });
 
   it('drops the business segment when the server sent the tenant id as the label', () => {
@@ -102,7 +121,7 @@ describe('v2 LiveGridScreen', () => {
       />,
       { workspaces: [{ tenantId: 'tenant-1', displayLabel: 'tenant-1' }] },
     );
-    expect(view.getByText('All businesses · 1 of 1 online')).toBeTruthy();
+    expect(view.getByText('1 of 1 online')).toBeTruthy();
     expect(view.queryByText(/tenant-1/)).toBeNull();
   });
 
@@ -114,7 +133,7 @@ describe('v2 LiveGridScreen', () => {
       />,
       { workspaces: [], activeWorkspaceId: null },
     );
-    expect(view.getByText('All businesses · 1 of 1 online')).toBeTruthy();
+    expect(view.getByText('1 of 1 online')).toBeTruthy();
   });
 
   // The screen's job is to answer "which of my places can I not see?" before it shows any
@@ -347,6 +366,108 @@ describe('v2 LiveGridScreen', () => {
     // filed under - still one tap away, never hidden.
     fireEvent.press(view.getByRole('button', { name: /Other cameras/ }));
     expect(view.getByText('Loading Dock C')).toBeTruthy();
+  });
+
+  // What the owner is looking for when they scroll a tree of buildings is where one
+  // building's cameras stop and the next building's start. These four hold that: an
+  // opened site's contents sit inside the site's own card, stepped in by how deep they
+  // are, and the card visibly closes before the next site begins.
+  it("an opened site's zone sits inside the site's card and closes it", () => {
+    const theme = buildTheme('light');
+    const view = wrap(
+      <LiveGridScreen
+        {...baseProps}
+        state={{ status: 'ready', data: [camera({})], error: null, truncated: null }}
+      />,
+    );
+    fireEvent.press(view.getByRole('button', { name: /Apex Warehouse/ }));
+
+    const zone = view.getByTestId('live-row-zone').props.style;
+    // Same fill and same left/right edge as the site header above it, so the two read as
+    // one card rather than two boxes stacked with a seam between them.
+    expect(zone.backgroundColor).toBe(theme.color.surface);
+    expect(zone.borderLeftWidth).toBe(1);
+    expect(zone.borderRightWidth).toBe(1);
+    // Nothing else is open, so this row is the one that closes the card's bottom edge.
+    expect(zone.borderBottomWidth).toBe(1);
+    expect(zone.borderBottomLeftRadius).toBe(theme.radius.lg);
+  });
+
+  it('steps each level further in than its parent, and moves the closing edge down as levels open', () => {
+    const view = wrap(
+      <LiveGridScreen
+        {...baseProps}
+        state={{
+          status: 'ready',
+          data: [camera({ floor: 'Level 1' })],
+          error: null,
+          truncated: null,
+        }}
+      />,
+    );
+    fireEvent.press(view.getByRole('button', { name: /Apex Warehouse/ }));
+    const floor = view.getByTestId('live-row-floor').props.style;
+    expect(floor.paddingLeft).toBe(8);
+    expect(floor.borderBottomWidth).toBe(1);
+
+    fireEvent.press(view.getByRole('button', { name: /Level 1/ }));
+    const zone = view.getByTestId('live-row-zone').props.style;
+    expect(zone.paddingLeft).toBe(16);
+    // The floor is no longer the last thing in the card, so it must stop drawing the
+    // bottom edge - otherwise a line cuts through the middle of the open site.
+    expect(view.getByTestId('live-row-floor').props.style.borderBottomWidth).toBe(0);
+
+    fireEvent.press(view.getByRole('button', { name: /LOADING BAY/ }));
+    const tiles = view.getByTestId('live-row-tiles').props.style;
+    expect(tiles.paddingLeft).toBe(20);
+    expect(tiles.borderBottomWidth).toBe(1);
+    expect(view.getByTestId('live-row-zone').props.style.borderBottomWidth).toBe(0);
+  });
+
+  it('puts a real gap between one site and the next, and none above the first', () => {
+    const view = wrap(
+      <LiveGridScreen
+        {...baseProps}
+        state={{
+          status: 'ready',
+          data: [
+            camera({ id: 'a', cameraId: 'a', site: 'Apex Warehouse' }),
+            camera({ id: 'b', cameraId: 'b', site: 'North Depot', zone: 'Gate' }),
+          ],
+          error: null,
+          truncated: null,
+        }}
+      />,
+    );
+    const sites = view.getAllByTestId('live-row-site');
+    expect(sites).toHaveLength(2);
+    expect(sites[0].props.style.marginTop).toBe(0);
+    expect(sites[1].props.style.marginTop).toBe(10);
+  });
+
+  it('marks the filter button when a filter is on, so a short tree is never read as missing cameras', () => {
+    const view = wrap(
+      <LiveGridScreen
+        {...baseProps}
+        state={{
+          status: 'ready',
+          data: [
+            camera({ id: 'a', cameraId: 'a', name: 'Loading Dock C', zone: 'Loading bay' }),
+            camera({ id: 'b', cameraId: 'b', name: 'Main Entrance', zone: 'Entrance' }),
+          ],
+          error: null,
+          truncated: null,
+        }}
+      />,
+    );
+    expect(view.queryByTestId('live-filter-active-dot')).toBeNull();
+
+    fireEvent.press(view.getByRole('button', { name: 'Filter cameras' }));
+    fireEvent.press(view.getByRole('button', { name: 'Entrance' }));
+    fireEvent.press(view.getByRole('button', { name: 'Apply filters' }));
+
+    expect(view.getByTestId('live-filter-active-dot')).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Filter cameras. Filter is active' })).toBeTruthy();
   });
 
   it('shows an unknown online count as a dash, never as zero, when no health is readable', () => {

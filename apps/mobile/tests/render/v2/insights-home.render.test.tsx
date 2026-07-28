@@ -1,6 +1,7 @@
 // apps/mobile/tests/render/v2/insights-home.render.test.tsx
 import React from 'react';
-import { render, fireEvent } from '@testing-library/react-native';
+import { render, fireEvent, within } from '@testing-library/react-native';
+import { RefreshControl, ScrollView } from 'react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityContext';
@@ -333,6 +334,30 @@ describe('InsightsHomeScreen', () => {
 
     fireEvent.press(view.getByText('Open plate activity'));
     expect(onViewPlates).toHaveBeenCalledTimes(2);
+  });
+
+  it('lets the owner pull down on the overlay to get a newer figure instead of closing and re-opening it', () => {
+    const onRetry = jest.fn();
+    const view = renderScreen({ onRetry, state: { ...ready(), refreshing: true } });
+    const control = view.UNSAFE_getByType(RefreshControl);
+    // `refreshing: true` on the resource must actually spin the pull gesture,
+    // not just be plumbed through and ignored.
+    expect(control.props.refreshing).toBe(true);
+    control.props.onRefresh();
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the window switch and the freshness line out of the scroller, so scrolling to the bottom card never hides them', () => {
+    const view = renderScreen();
+    // Both are on screen at all...
+    expect(view.getByLabelText('24h')).toBeTruthy();
+    expect(view.getByText(/^Updated .+ ·/)).toBeTruthy();
+    // ...but neither is a descendant of the ScrollView any more - they used to
+    // be its first two children, which is exactly what let them scroll away
+    // once the owner reached the bottom card.
+    const scrollView = view.UNSAFE_getByType(ScrollView);
+    expect(within(scrollView).queryByLabelText('24h')).toBeNull();
+    expect(within(scrollView).queryByText(/^Updated .+ ·/)).toBeNull();
   });
 
   it('shows no way out of the overlay when the caller gives it nowhere to go', () => {

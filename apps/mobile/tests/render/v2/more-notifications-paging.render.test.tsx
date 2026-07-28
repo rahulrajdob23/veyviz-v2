@@ -6,6 +6,7 @@
 // read, which happens on every tap into one, refetched from page one and
 // dropped every older page they had just pulled in.
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { FlatList } from 'react-native';
 import React from 'react';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
@@ -111,5 +112,21 @@ describe('paging back through notifications', () => {
     expect(view.getByText('Someone at the gate')).toBeTruthy();
     // Two pages were fetched to build this list and neither was fetched again.
     expect(listNotifications).toHaveBeenCalledTimes(2);
+  });
+
+  it('spaces rows once, not twice', async () => {
+    // A leftover ItemSeparatorComponent used to add a second gap on top of
+    // contentContainerStyle's gap, spreading rows to double the design's
+    // spacing so a third fewer notifications fit on a screenful.
+    const listNotifications = jest.fn(async () => ({
+      ok: true,
+      data: [alertNotification('n1', 'Someone at the gate')],
+      meta: {},
+    }));
+    const view = wrap({ listNotifications });
+
+    await waitFor(() => expect(view.getByText('Someone at the gate')).toBeTruthy());
+    const list = view.UNSAFE_getByType(FlatList);
+    expect(list.props.ItemSeparatorComponent).toBeUndefined();
   });
 });

@@ -83,8 +83,9 @@ describe('BusinessOverviewScreen', () => {
     // The urgent count, not the 2 open alerts. Label and value describe the same alerts.
     expect(view.getByText('Urgent')).toBeTruthy();
     expect(view.getByText('1')).toBeTruthy();
+    expect(view.getByText('Cameras online')).toBeTruthy();
     expect(view.getByText('40')).toBeTruthy();
-    expect(view.getByText('/ 42 online')).toBeTruthy();
+    expect(view.getByText('of 42')).toBeTruthy();
     expect(view.getByText('Edappally Warehouse')).toBeTruthy();
     expect(view.getByText('Dubbing Suite')).toBeTruthy();
   });
@@ -101,7 +102,7 @@ describe('BusinessOverviewScreen', () => {
     expect(view.queryByText('PK')).toBeNull();
   });
 
-  it('shows an unknown camera total as a dash, never a zero', () => {
+  it('shows an unknown camera total as a dash, never a zero, and omits the caption rather than pairing it with a second dash', () => {
     const view = wrap(
       <BusinessOverviewScreen
         {...props}
@@ -113,8 +114,9 @@ describe('BusinessOverviewScreen', () => {
         }}
       />,
     );
-    expect(view.getByText('— online')).toBeTruthy();
+    expect(view.getByText('Cameras online')).toBeTruthy();
     expect(view.getAllByText('—').length).toBeGreaterThan(0);
+    expect(view.queryByText(/online$/)).toBeNull();
   });
 
   it('marks a camera total taken off a capped page as a floor', () => {
@@ -129,7 +131,8 @@ describe('BusinessOverviewScreen', () => {
         }}
       />,
     );
-    expect(view.getByText('/ 50+ online')).toBeTruthy();
+    expect(view.getByText('Cameras online')).toBeTruthy();
+    expect(view.getByText('of 50+')).toBeTruthy();
   });
 
   it('shows an all-clear status only when every site is known healthy', () => {
