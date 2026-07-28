@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import {
@@ -53,5 +53,46 @@ describe('v2 typography', () => {
     const view = render(<RedesignV2App auth={environment.dependencies} scheme="dark" />);
     await waitFor(() => expect(view.queryByText('Starting Veyviz')).toBeNull());
     expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+  });
+
+  it('renders every line of the account sheet in Inter, not the platform default', async () => {
+    // Every line here used to be missing fontFamily, which React Native silently
+    // renders as Roboto - so the sheet where someone decides whether to sign out
+    // looked stitched together from two different apps.
+    const environment = await createEnvironment({ storedSession: true });
+    // A second tenant is what makes "Switch business" appear at all - the default
+    // harness account is the only workspace discovery returns.
+    environment.api.discoverTenants.mockResolvedValue({
+      ok: true,
+      data: {
+        tenants: [
+          { tenantId: 'tenant-a', displayLabel: 'KGF Studio' },
+          { tenantId: 'tenant-b', displayLabel: 'Mehta Group' },
+        ],
+      },
+      meta: {},
+    });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme="dark" />);
+    await view.findByRole('header', { name: HOME_HEADER_NAME });
+
+    // Home's own header already shows this business name in bold as part of its
+    // switcher control - this presses that control to reach the same AccountSheet
+    // the shared TopBar opens elsewhere, so "KGF Studio" appears twice afterwards
+    // and the sheet's own (regular-weight) line has to be picked out from the two.
+    fireEvent.press(view.getByLabelText(/Business · switch/));
+
+    const businessNameLines = await view.findAllByText('KGF Studio');
+    expect(
+      businessNameLines.some((line) => flatten(line.props.style).fontFamily === 'Inter_400Regular'),
+    ).toBe(true);
+    expect(flatten(view.getByText('Switch business').props.style).fontFamily).toBe(
+      'Inter_600SemiBold',
+    );
+
+    fireEvent.press(view.getByText('Sign out'));
+    expect(
+      flatten(view.getByText(/Signing out removes this account from the phone/).props.style)
+        .fontFamily,
+    ).toBe('Inter_400Regular');
   });
 });

@@ -79,4 +79,55 @@ describe('the v2 tab registry', () => {
     expect(TAB_ORDER).not.toContain('Insights');
     expect(TAB_ORDER).toContain('Plates');
   });
+
+  it('draws the tab bar in the design own icon shapes, not the Material font glyphs it used to fall back to', async () => {
+    const view = render(
+      <ThemeProvider scheme="dark">
+        <ServicesProvider value={SERVICES}>
+          <NavigationContainer>
+            <AppTabs />
+          </NavigationContainer>
+        </ServicesProvider>
+      </ThemeProvider>,
+    );
+    await view.findByRole('header', { name: /^Good (morning|afternoon|evening)/ });
+
+    // jest.setup.ts renders a MaterialIcons glyph as a <Text> carrying its
+    // icon name, so finding this text back would mean the tab bar fell
+    // through to the icon font instead of drawing the design's own shape.
+    // These four are the exact glyph names the old TAB_ICONS table asked
+    // for; none of them is a name design-system/icons.ts defines.
+    for (const materialGlyph of [
+      'videocam',
+      'notifications-active',
+      'directions-car',
+      'more-horiz',
+    ]) {
+      expect(view.queryByText(materialGlyph)).toBeNull();
+    }
+  });
+
+  it('sets the tab-bar labels in the app one typeface at the design caption size, not the platform default', async () => {
+    const view = render(
+      <ThemeProvider scheme="dark">
+        <ServicesProvider value={SERVICES}>
+          <NavigationContainer>
+            <AppTabs />
+          </NavigationContainer>
+        </ServicesProvider>
+      </ThemeProvider>,
+    );
+    await view.findByRole('header', { name: /^Good (morning|afternoon|evening)/ });
+
+    // Home is the only one of the five whose screen body never prints its
+    // own tab name as text (the others are still placeholders that do), so
+    // 'Home' here can only be the tab-bar label.
+    const label = view.getByText('Home');
+    const style = Array.isArray(label.props.style)
+      ? Object.assign({}, ...label.props.style.flat(Infinity).filter(Boolean))
+      : label.props.style;
+    expect(style.fontFamily).toBe('Inter_600SemiBold');
+    expect(style.fontSize).toBe(11);
+    expect(style.lineHeight).toBe(16);
+  });
 });

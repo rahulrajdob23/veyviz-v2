@@ -8,13 +8,14 @@ import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext
 import { LiveGridScreen } from '../../../src/redesign-v2/live/LiveGridScreen';
 import type { LiveCamera } from '../../../src/redesign-v2/live/liveProjection';
 
-// A camera actually streaming cannot be produced in a test environment, so the socket is
-// stood in for. What is under test here is what the screen does with a feed's reported
-// status, never that a frame arrives - that can only be proven on a device.
-jest.mock('../../../src/native/hooks/useNativeSdPreview', () => ({
-  useNativeSdPreview: jest.fn(({ active }: { active: boolean }) => ({
-    status: active ? 'live' : 'idle',
-  })),
+// A camera actually streaming cannot be produced in a test environment, so the video
+// session is stood in for. What is under test here is what the screen does with a
+// session's reported state, never that a picture arrives - that can only be proven on a
+// device.
+const mockVideoSession = { status: 'live' as string, streamUrl: undefined as string | undefined };
+jest.mock('../../../src/redesign-v2/live/useLiveVideoSession', () => ({
+  useLiveVideoSession: ({ active }: { active: boolean }) =>
+    active ? mockVideoSession : { status: 'idle' },
 }));
 
 const services = {
@@ -22,6 +23,14 @@ const services = {
   workspaces: [{ tenantId: 'tenant-1', displayLabel: 'Mehta Group' }],
   activeWorkspaceId: 'tenant-1',
   onOpenAccount: jest.fn(),
+  // The pool the tiles now play through. Mocked at the hook above, so nothing here is
+  // ever called - it exists so an unmocked path fails loudly rather than on undefined.
+  livePool: {
+    start: jest.fn(() => Promise.resolve({ ok: true, data: {}, meta: {} })),
+    stop: jest.fn(),
+    stopAll: jest.fn(),
+    size: jest.fn(() => 0),
+  },
 };
 
 const wrap = (node: React.ReactElement, overrides: Record<string, unknown> = {}) =>
@@ -54,11 +63,13 @@ const baseProps = {
   search: '',
   onSearchChange: jest.fn(),
   onOpenCamera: jest.fn(),
-  onOpenInsights: jest.fn(),
-  onOpenFilter: jest.fn(),
-  filterActive: false,
   onRetry: jest.fn(),
 };
+
+beforeEach(() => {
+  mockVideoSession.status = 'live';
+  mockVideoSession.streamUrl = undefined;
+});
 
 describe('v2 LiveGridScreen', () => {
   it('shows the header search field and the design copy exactly', () => {
@@ -147,7 +158,7 @@ describe('v2 LiveGridScreen', () => {
     expect(view.getByText('2 cameras · 1 offline')).toBeTruthy();
   });
 
-  it('never cries wolf: a recovering camera is not an offline one', () => {
+  it('never cries wolf: a malfunctioning camera is counted, but not as an offline one', () => {
     const view = wrap(
       <LiveGridScreen
         {...baseProps}
@@ -162,8 +173,100 @@ describe('v2 LiveGridScreen', () => {
         }}
       />,
     );
-    expect(view.getByText('2 cameras · all online')).toBeTruthy();
+    expect(view.getByText('2 cameras · 1 not working properly')).toBeTruthy();
     expect(view.queryByText(/offline/)).toBeNull();
+  });
+
+  it('a site whose cameras are all malfunctioning is never reported as all online', () => {
+    const view = wrap(
+      <LiveGridScreen
+        {...baseProps}
+        state={{
+          status: 'ready',
+          data: [
+            camera({ id: 'a', cameraId: 'a', health: 'degraded' }),
+            camera({ id: 'b', cameraId: 'b', health: 'degraded' }),
+          ],
+          error: null,
+          truncated: null,
+        }}
+      />,
+    );
+    expect(view.getByText('2 cameras · 2 not working properly')).toBeTruthy();
+    expect(view.queryByText(/all online/)).toBeNull();
+  });
+
+  it('searching narrows what is shown and never restates how many cameras a site has', () => {
+    const view = wrap(
+      <LiveGridScreen
+        {...baseProps}
+        search="Main"
+        state={{
+          status: 'ready',
+          data: [
+            camera({ id: 'a', cameraId: 'a', name: 'Loading Dock C', zone: 'Loading bay' }),
+            camera({ id: 'b', cameraId: 'b', name: 'Main Entrance', zone: 'Entrance' }),
+          ],
+          error: null,
+          truncated: null,
+        }}
+      />,
+    );
+    // Two cameras is what the site has. One matched the search; that does not change
+    // the answer to "how many cameras are at Apex Warehouse".
+    expect(view.getByText('2 cameras · all online')).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: /Apex Warehouse/ }));
+    expect(view.getByText('ENTRANCE')).toBeTruthy();
+    expect(view.queryByText('LOADING BAY')).toBeNull();
+  });
+
+  it('a tile the list has not measured yet reads Connecting, never paused', () => {
+    // The list has reported nothing about what is on screen here, which is exactly the
+    // first paint on a device. No session is opened for that beat - six is all the pool
+    // serves at once, and a whole windowful of tiles racing for them would leave most of
+    // them wrongly told they could not connect. What the owner reads meanwhile is
+    // Connecting, which is true; "Live view paused" would not be.
+    const view = wrap(
+      <LiveGridScreen
+        {...baseProps}
+        state={{ status: 'ready', data: [camera({})], error: null, truncated: null }}
+      />,
+    );
+    fireEvent.press(view.getByRole('button', { name: /Apex Warehouse/ }));
+    fireEvent.press(view.getByRole('button', { name: /LOADING BAY/ }));
+    expect(view.getByText('Connecting')).toBeTruthy();
+    expect(view.queryByText('Live view paused')).toBeNull();
+    expect(view.queryByText('Camera unavailable')).toBeNull();
+  });
+
+  it('the Filter control opens the sheet the design draws, and narrows to the place chosen', () => {
+    const view = wrap(
+      <LiveGridScreen
+        {...baseProps}
+        state={{
+          status: 'ready',
+          data: [
+            camera({ id: 'a', cameraId: 'a', name: 'Loading Dock C', zone: 'Loading bay' }),
+            camera({ id: 'b', cameraId: 'b', name: 'Main Entrance', zone: 'Entrance' }),
+          ],
+          error: null,
+          truncated: null,
+        }}
+      />,
+    );
+    fireEvent.press(view.getByRole('button', { name: 'Filter cameras' }));
+    expect(view.getByText('Narrow the view to a site, floor, or zone.')).toBeTruthy();
+    // No Floor group: no camera in this workspace carries a floor that can be named,
+    // and a heading over nothing is worse than no heading.
+    expect(view.queryByText('Floor')).toBeNull();
+
+    fireEvent.press(view.getByRole('button', { name: 'Entrance' }));
+    fireEvent.press(view.getByRole('button', { name: 'Apply filters' }));
+
+    expect(view.getByText('2 cameras · all online')).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: /Apex Warehouse/ }));
+    expect(view.getByText('ENTRANCE')).toBeTruthy();
+    expect(view.queryByText('LOADING BAY')).toBeNull();
   });
 
   it('claims nothing about a site whose cameras never reported a status', () => {

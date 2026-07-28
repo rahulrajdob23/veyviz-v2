@@ -12,17 +12,24 @@ jest.mock('@react-native-community/netinfo', () => ({
   fetch: () => Promise.resolve({ isConnected: true, isInternetReachable: true }),
 }));
 
-// The preview socket is the one thing these tests cannot honestly run: it is a
-// WebSocket to a live agent. Mocking it is what lets the overlay's state be
-// asserted at all - and every assertion below is about the state the socket
-// reports, never about a frame this suite pretends arrived.
-const mockPreviewState = {
+// The video session is the one thing these tests cannot honestly run: it negotiates a
+// real peer connection to a live agent. Mocking it is what lets the overlay's state be
+// asserted at all - and every assertion below is about the state that session reports,
+// never about a picture this suite pretends arrived.
+const mockVideoSession = {
   status: 'connecting' as string,
-  imageUri: undefined as string | undefined,
+  streamUrl: undefined as string | undefined,
 };
-jest.mock('../../../src/native/hooks/useNativeSdPreview', () => ({
-  useNativeSdPreview: () => mockPreviewState,
+jest.mock('../../../src/redesign-v2/live/useLiveVideoSession', () => ({
+  useLiveVideoSession: ({ active }: { active: boolean }) =>
+    active ? mockVideoSession : { status: 'idle' },
 }));
+
+// The video view itself is a native component with no JS side under jest. What is
+// asserted below is the state the owner reads, never the pixels, so it stands in as a
+// plain box - and its presence proves the stream reached a real surface rather than an
+// <Image> holding a one-frame-per-second still.
+jest.mock('react-native-webrtc', () => ({ RTCView: 'RTCView' }));
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import LiveNavigator from '../../../src/redesign-v2/live/LiveNavigator';
@@ -64,11 +71,21 @@ const api = {
   listZones: jest.fn(() => apiResult([])),
   getAlerts: jest.fn(() => apiResult([])),
   getRecordings: jest.fn(() => apiResult([])),
-  requestSdPreviewTicket: jest.fn(() => apiResult({})),
+};
+
+// The bounded pool the tiles and the overlay now play through. The hook above is
+// mocked, so nothing here is ever called - it exists so an unmocked path fails loudly
+// rather than on undefined.
+const livePool = {
+  start: jest.fn(() => Promise.resolve({ ok: true as const, data: {}, meta: {} })),
+  stop: jest.fn(),
+  stopAll: jest.fn(),
+  size: jest.fn(() => 0),
 };
 
 const services = {
   api,
+  livePool,
   session: {},
   names: { camera: new Map(), site: new Map([['site-1', 'Apex Warehouse']]), zone: new Map() },
   sites: [{ id: 'site-1', name: 'Apex Warehouse' }],
@@ -96,8 +113,11 @@ function wrap(initialState?: object) {
 }
 
 beforeEach(() => {
-  mockPreviewState.status = 'connecting';
-  mockPreviewState.imageUri = undefined;
+  mockVideoSession.status = 'connecting';
+  mockVideoSession.streamUrl = undefined;
+  api.getLiveGroups.mockClear();
+  api.getLiveGroups.mockImplementation(() => apiResult(LIVE_ROWS));
+  api.getCameraDetail.mockImplementation(() => apiResult(LIVE_ROWS[0]));
 });
 
 // Sites are collapsed on mount by design (LiveGridScreen.tsx: "Empty on mount:
@@ -169,9 +189,9 @@ describe('LiveNavigator', () => {
   });
 
   it('never claims LIVE without a frame: the overlay reads the socket, not the camera health', async () => {
-    // The camera reports status: 'online', so the grid tile says Live. The
-    // overlay must not inherit that - nothing has connected yet, and a LIVE
-    // badge over a black rectangle is the exact lie this screen exists to avoid.
+    // The camera reports status: 'online'. The overlay must not inherit that -
+    // nothing has connected yet, and a LIVE badge over a black rectangle is the
+    // exact lie this screen exists to avoid.
     const view = wrap();
     await expandSite(view);
     await expandZone(view, 'Loading bay');
@@ -202,7 +222,7 @@ describe('LiveNavigator', () => {
   });
 
   it('offers Try again only when a real session failed', async () => {
-    mockPreviewState.status = 'unavailable';
+    mockVideoSession.status = 'unavailable';
     const view = wrap();
     await expandSite(view);
     await expandZone(view, 'Loading bay');
@@ -230,6 +250,80 @@ describe('LiveNavigator', () => {
     // The overlay closed; it did not stay stacked behind the detail screen
     // holding its socket open.
     expect(view.queryByLabelText('Exit fullscreen')).toBeNull();
+  });
+
+  it('shows the picture, and says LIVE, once the video session actually carries one', async () => {
+    // The whole point of the tab. Before this the only render path was a one-frame-
+    // per-second still drawn in an <Image> and labelled LIVE, so the tile said Live
+    // over a picture that never moved - or, on the device, never arrived at all.
+    mockVideoSession.status = 'live';
+    mockVideoSession.streamUrl = 'veyviz-stream-handle-1';
+    const view = wrap();
+    await expandSite(view);
+    await expandZone(view, 'Loading bay');
+    await waitFor(() => expect(view.getByText('Loading Dock C')).toBeTruthy());
+    fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
+
+    await waitFor(() => expect(view.getByText('LIVE')).toBeTruthy());
+    expect(view.queryByText('Connecting')).toBeNull();
+    expect(view.queryByText('Camera unavailable')).toBeNull();
+  });
+
+  it('a video connection of ours that fails never tells the owner their camera is down', async () => {
+    // Loading Dock C reports status online. A failure inside this phone's own video
+    // transport must not be announced as a broken camera - that is a false alarm in a
+    // product whose entire job is raising true ones.
+    mockVideoSession.status = 'unavailable';
+    const view = wrap();
+    await expandSite(view);
+    await expandZone(view, 'Loading bay');
+    await waitFor(() => expect(view.getByText('Loading Dock C')).toBeTruthy());
+    fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
+
+    await waitFor(() => expect(view.getByText('Unable to connect right now')).toBeTruthy());
+    expect(view.queryByText('Camera unavailable')).toBeNull();
+  });
+
+  it('a camera reached by deep link can still be played: its agent id is looked up', async () => {
+    // The flat camera row carries no agent id at all - it exists only on the live
+    // endpoint. Settling for the flat row meant a deep link or a notification tap
+    // opened a camera that could never stream, and the overlay told the owner "Live
+    // view not available" about a camera that plays perfectly from the Live tab.
+    api.getLiveGroups.mockImplementationOnce(() => apiResult([]));
+    api.getCameraDetail.mockImplementationOnce(() =>
+      apiResult({
+        id: 'camera-1',
+        cameraId: 'cam-01',
+        name: 'Loading Dock C',
+        siteId: 'site-1',
+        status: 'online',
+      }),
+    );
+    const view = wrap({
+      routes: [{ name: 'LiveGrid' }, { name: 'CameraDetail', params: { cameraId: 'cam-01' } }],
+      index: 1,
+    });
+
+    await waitFor(() => expect(view.getByRole('button', { name: 'Open live view' })).toBeTruthy());
+    fireEvent.press(view.getByRole('button', { name: 'Open live view' }));
+
+    await waitFor(() => expect(view.getByLabelText('Exit fullscreen')).toBeTruthy());
+    expect(view.queryByText('Live view not available')).toBeNull();
+    expect(view.getByText('Connecting')).toBeTruthy();
+  });
+
+  it('camera detail opens on the camera, with a play control, not on a line of text', async () => {
+    // Design screen C3 leads with the camera's own frame and a play control. The
+    // screen used to lead with its location line and hide the only way to see the
+    // camera behind three sections of list.
+    const view = wrap({
+      routes: [{ name: 'LiveGrid' }, { name: 'CameraDetail', params: { cameraId: 'cam-01' } }],
+      index: 1,
+    });
+
+    await waitFor(() => expect(view.getByLabelText('Play live view')).toBeTruthy());
+    fireEvent.press(view.getByLabelText('Play live view'));
+    await waitFor(() => expect(view.getByLabelText('Exit fullscreen')).toBeTruthy());
   });
 
   it('opens camera detail straight from route params, as a notification tap does', async () => {

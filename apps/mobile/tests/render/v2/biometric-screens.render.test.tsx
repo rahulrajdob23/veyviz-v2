@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Text } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, Text } from 'react-native';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 
@@ -14,6 +14,7 @@ import {
 } from '../../../src/redesign-v2/auth/biometricState';
 import { BiometricEnrollmentScreen } from '../../../src/redesign-v2/auth/screens/BiometricEnrollmentScreen';
 import { FingerprintUnlockScreen } from '../../../src/redesign-v2/auth/screens/FingerprintUnlockScreen';
+import { Icon } from '../../../src/redesign-v2/design-system/components';
 
 // The screens under test never import expo-local-authentication themselves -
 // they render `availability` / `state` props the auth controller (Task 16 /
@@ -200,18 +201,80 @@ describe('v2 biometric screens', () => {
     ).toBeTruthy();
   });
 
-  it('shows the account and workspace being unlocked', () => {
+  it('shows the workspace being unlocked, and never the login email that unlocks it', () => {
     const onRetry = jest.fn();
     const view = wrap(
       <FingerprintUnlockScreen {...unlockProps} state={{ phase: 'prompting' }} onRetry={onRetry} />,
     );
     expect(view.getByText('KGF Studio')).toBeTruthy();
-    expect(view.getByText('owner@example.com')).toBeTruthy();
+    // The design never puts an email on this lock screen, and the More hub
+    // enforces the identical rule one screen away - it used to print
+    // unlockProps.accountName here even though it is always an email address.
+    expect(view.queryByText('owner@example.com')).toBeNull();
     // Workspace initials, derived from the workspace name - never a fabricated
     // person name the real account payload does not carry.
     expect(view.getByText('KS')).toBeTruthy();
     fireEvent.press(view.getByRole('button', { name: 'Touch to unlock' }));
     expect(onRetry).toHaveBeenCalled();
+  });
+
+  it('leads with the person once their name is known, and never shows the address at all', () => {
+    const view = wrap(
+      <FingerprintUnlockScreen
+        {...unlockProps}
+        displayName="Rajan Mehta"
+        state={{ phase: 'prompting' }}
+        onRetry={jest.fn()}
+      />,
+    );
+    // The name is the largest line; the workspace is still there as a
+    // supporting line, but the email is gone, not just demoted.
+    expect(view.getByText('Rajan Mehta')).toBeTruthy();
+    expect(view.getByText('KGF Studio')).toBeTruthy();
+    expect(view.queryByText('owner@example.com')).toBeNull();
+    // Initials follow the person too, so the avatar is not still the workspace.
+    expect(view.getByText('RM')).toBeTruthy();
+    expect(view.queryByText('KS')).toBeNull();
+  });
+
+  it('draws the fingerprint glyph once, inside the button, not again as a decoration above the name', () => {
+    const onRetry = jest.fn();
+    const view = wrap(
+      <FingerprintUnlockScreen {...unlockProps} state={{ phase: 'prompting' }} onRetry={onRetry} />,
+    );
+    // Before, a floating fingerprint sat above the avatar doing nothing, and
+    // "Touch to unlock" was a separate solid button below it - two heavy
+    // affordances for one action. Now the glyph is the button: exactly one
+    // fingerprint icon exists, and pressing its own button fires the gesture.
+    expect(view.UNSAFE_getAllByType(Icon)).toHaveLength(1);
+    fireEvent.press(view.getByRole('button', { name: 'Touch to unlock' }));
+    expect(onRetry).toHaveBeenCalled();
+  });
+
+  it('stops the sensor target from re-firing once the screen already reports unlocked', () => {
+    const onRetry = jest.fn();
+    const view = wrap(
+      <FingerprintUnlockScreen {...unlockProps} state={{ phase: 'unlocked' }} onRetry={onRetry} />,
+    );
+    // A lingering render of this screen after a real success must not let a
+    // stray tap fire the gesture again.
+    fireEvent.press(view.getByRole('button', { name: 'Unlocked' }));
+    expect(onRetry).not.toHaveBeenCalled();
+  });
+
+  it('can scroll and grow to fit the keyboard, instead of pinning the column to a fixed centre', () => {
+    const view = wrap(
+      <FingerprintUnlockScreen
+        {...unlockProps}
+        state={{ phase: 'password-fallback', reason: 'cancelled' }}
+      />,
+    );
+    // Without this, opening the password field - the one moment a locked-out
+    // owner has no other way in - shrank the window with nowhere to scroll,
+    // and could push "Sign in" off the bottom of a smaller phone.
+    expect(view.UNSAFE_getByType(KeyboardAvoidingView)).toBeTruthy();
+    const scrollView = view.UNSAFE_getByType(ScrollView);
+    expect(scrollView.props.contentContainerStyle.flexGrow).toBe(1);
   });
 
   it('reaches unlocked only after a real successful hardware gesture and a valid stored session', async () => {

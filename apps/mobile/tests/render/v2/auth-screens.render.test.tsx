@@ -1,5 +1,6 @@
 // apps/mobile/tests/render/v2/auth-screens.render.test.tsx
 import React from 'react';
+import { Keyboard } from 'react-native';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
@@ -29,7 +30,25 @@ describe('v2 auth screens', () => {
     expect(view.queryByText('tenant-uuid-1')).toBeNull();
     // Workspace initials, derived from the workspace name - never the tenant id.
     expect(view.getByText('KS')).toBeTruthy();
-    expect(view.getByText('1 tenant found for this login')).toBeTruthy();
+    // The app's own voice says "businesses" everywhere else (the field label,
+    // the subtitle) - "tenant" is an engineering word that has no business
+    // being the one place this screen breaks its own vocabulary.
+    expect(view.getByText('1 business found for this login')).toBeTruthy();
+  });
+
+  it('dismisses the keyboard on submit so the results are not hidden behind it', () => {
+    const dismissSpy = jest.spyOn(Keyboard, 'dismiss');
+    const view = wrap(
+      <AccountDiscoveryScreen
+        onDiscover={async () => ({ ok: true, data: { tenants: [] }, meta: {} })}
+        onSelectTenant={jest.fn()}
+      />,
+    );
+    fireEvent.changeText(view.getByLabelText('Email or username'), 'owner@example.com');
+    fireEvent.press(view.getByRole('button', { name: 'Continue' }));
+
+    expect(dismissSpy).toHaveBeenCalled();
+    dismissSpy.mockRestore();
   });
 
   it('shows the welcome heading, subtitle and footer from the design reference', () => {
@@ -63,26 +82,59 @@ describe('v2 auth screens', () => {
     fireEvent.changeText(view.getByLabelText('Email or username'), 'owner@example.com');
     fireEvent.press(view.getByRole('button', { name: 'Continue' }));
 
-    await waitFor(() => expect(view.getByText('2 tenants found for this login')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('2 businesses found for this login')).toBeTruthy());
   });
 
-  it('reports a human error when discovery fails', async () => {
+  it('blames a broken login only when the login is actually the problem, and never guesses that instead', async () => {
+    // The server call itself failed - a bad connection, a timeout, anything
+    // that never reached an actual answer about the address. The client's own
+    // message says so; the screen must show that, not the generic "we could
+    // not find an account" line, which would send the owner off re-typing an
+    // address that was never wrong.
     const view = wrap(
       <AccountDiscoveryScreen
         onDiscover={async () => ({
           ok: false,
-          error: { code: 'not_found', message: 'no match', retryable: false },
+          error: {
+            code: 'network_unreachable',
+            message: 'Could not reach the server. Check your connection and try again.',
+            retryable: true,
+          },
           meta: {},
         })}
         onSelectTenant={jest.fn()}
       />,
     );
-    fireEvent.changeText(view.getByLabelText('Email or username'), 'nobody@example.com');
+    fireEvent.changeText(view.getByLabelText('Email or username'), 'owner@example.com');
     fireEvent.press(view.getByRole('button', { name: 'Continue' }));
 
     await waitFor(() =>
-      expect(view.getByText('We could not find an account for that address.')).toBeTruthy(),
+      expect(
+        view.getByText('Could not reach the server. Check your connection and try again.'),
+      ).toBeTruthy(),
     );
+    expect(view.queryByText('We could not find an account for that address.')).toBeNull();
+    expect(view.getByRole('button', { name: 'Try again' })).toBeTruthy();
+  });
+
+  it('reports a human error, with no dead end, when discovery genuinely finds no account', async () => {
+    const onDiscover = jest.fn(async () => ({
+      ok: false as const,
+      error: { code: 'not_found', message: 'no match', retryable: false },
+      meta: {},
+    }));
+    const view = wrap(
+      <AccountDiscoveryScreen onDiscover={onDiscover} onSelectTenant={jest.fn()} />,
+    );
+    fireEvent.changeText(view.getByLabelText('Email or username'), 'nobody@example.com');
+    fireEvent.press(view.getByRole('button', { name: 'Continue' }));
+
+    await waitFor(() => expect(view.getByText('no match')).toBeTruthy());
+
+    // Retrying stays possible instead of leaving re-typing the address as the
+    // only way forward.
+    fireEvent.press(view.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(onDiscover).toHaveBeenCalledTimes(2));
   });
 
   it('refuses to let a tenant with no id be selected', async () => {

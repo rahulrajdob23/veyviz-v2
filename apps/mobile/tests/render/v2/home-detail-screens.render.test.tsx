@@ -1,6 +1,6 @@
 // apps/mobile/tests/render/v2/home-detail-screens.render.test.tsx
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityContext';
@@ -38,6 +38,7 @@ const model = {
   camerasPartial: false,
   openAlerts: 2,
   sitesNeedingAttention: 1,
+  siteCount: 0,
   sites: [],
   unavailable: [],
 };
@@ -96,10 +97,12 @@ describe('v2 home detail screens', () => {
           camerasTotal: 14,
           openAlerts: 2,
           tone: 'danger',
+          cameras: [{ id: 'camera-1', name: 'Main Gate', health: 'online' as const }],
         }}
         state={{ status: 'ready', data: model, error: null, truncated: null }}
         onOpenAttention={jest.fn()}
         onBack={jest.fn()}
+        onOpenCamera={jest.fn()}
         onOpenLive={jest.fn()}
         onOpenRecordings={jest.fn()}
         onRetry={jest.fn()}
@@ -125,6 +128,7 @@ describe('v2 home detail screens', () => {
           camerasTotal: 14,
           openAlerts: 2,
           tone: 'danger',
+          cameras: [{ id: 'camera-1', name: 'Main Gate', health: 'online' as const }],
         }}
         state={{
           status: 'ready',
@@ -134,6 +138,7 @@ describe('v2 home detail screens', () => {
         }}
         onOpenAttention={jest.fn()}
         onBack={jest.fn()}
+        onOpenCamera={jest.fn()}
         onOpenLive={jest.fn()}
         onOpenRecordings={jest.fn()}
         onRetry={jest.fn()}
@@ -153,6 +158,7 @@ describe('v2 home detail screens', () => {
           camerasTotal: 4,
           openAlerts: null,
           tone: 'healthy',
+          cameras: [],
         }}
         state={{
           status: 'ready',
@@ -162,6 +168,7 @@ describe('v2 home detail screens', () => {
         }}
         onOpenAttention={jest.fn()}
         onBack={jest.fn()}
+        onOpenCamera={jest.fn()}
         onOpenLive={jest.fn()}
         onOpenRecordings={jest.fn()}
         onRetry={jest.fn()}
@@ -169,6 +176,71 @@ describe('v2 home detail screens', () => {
     );
     expect(view.getByText('Nothing has happened here recently.')).toBeTruthy();
     expect(view.queryByText('Perimeter breach')).toBeNull();
+  });
+
+  // The screen named a site and then never said which cameras are at it - the design's
+  // main content for this page was simply not there.
+  it('lists the site’s own cameras, with what each one is doing', () => {
+    const onOpenCamera = jest.fn();
+    const view = wrap(
+      <SiteOverviewScreen
+        site={{
+          id: 'site-1',
+          name: 'Warehouse',
+          camerasOnline: 1,
+          camerasTotal: 2,
+          openAlerts: null,
+          tone: 'warning',
+          cameras: [
+            { id: 'camera-1', name: 'Main Gate', health: 'online' },
+            { id: 'camera-2', name: 'Loading Bay', health: 'offline' },
+          ],
+        }}
+        state={{ status: 'ready', data: model, error: null, truncated: null }}
+        onOpenAttention={jest.fn()}
+        onBack={jest.fn()}
+        onOpenCamera={onOpenCamera}
+        onOpenLive={jest.fn()}
+        onOpenRecordings={jest.fn()}
+        onRetry={jest.fn()}
+      />,
+    );
+    expect(view.getByText('Cameras')).toBeTruthy();
+    expect(view.getByText('Main Gate')).toBeTruthy();
+    expect(view.getByText('Loading Bay')).toBeTruthy();
+    expect(view.getByText('Offline')).toBeTruthy();
+    // No identifier ever reaches the screen, only the name.
+    expect(view.queryByText(/camera-/)).toBeNull();
+
+    fireEvent.press(view.getByLabelText('Loading Bay. Offline'));
+    expect(onOpenCamera).toHaveBeenCalledWith('camera-2');
+  });
+
+  // The cameras endpoint really does answer "unknown" for a working camera, so this
+  // must read as an unanswered question and never as a fault.
+  it('shows a camera of unknown status as unknown, not as broken', () => {
+    const view = wrap(
+      <SiteOverviewScreen
+        site={{
+          id: 'site-1',
+          name: 'Warehouse',
+          camerasOnline: null,
+          camerasTotal: 1,
+          openAlerts: null,
+          tone: 'unknown',
+          cameras: [{ id: 'camera-1', name: 'Reception', health: null }],
+        }}
+        state={{ status: 'ready', data: model, error: null, truncated: null }}
+        onOpenAttention={jest.fn()}
+        onBack={jest.fn()}
+        onOpenCamera={jest.fn()}
+        onOpenLive={jest.fn()}
+        onOpenRecordings={jest.fn()}
+        onRetry={jest.fn()}
+      />,
+    );
+    expect(view.getByText('Status unknown')).toBeTruthy();
+    expect(view.queryByText('Not working properly')).toBeNull();
   });
 
   it('hides recordings when the tenant cannot use them', () => {
@@ -181,10 +253,12 @@ describe('v2 home detail screens', () => {
           camerasTotal: 14,
           openAlerts: null,
           tone: 'healthy',
+          cameras: [],
         }}
         state={{ status: 'ready', data: model, error: null, truncated: null }}
         onOpenAttention={jest.fn()}
         onBack={jest.fn()}
+        onOpenCamera={jest.fn()}
         onOpenLive={jest.fn()}
         onOpenRecordings={jest.fn()}
         onRetry={jest.fn()}
@@ -215,10 +289,12 @@ describe('v2 home detail screens', () => {
           camerasTotal: 14,
           openAlerts: 2,
           tone: 'danger',
+          cameras: [{ id: 'camera-1', name: 'Main Gate', health: 'online' as const }],
         }}
         state={{ status: 'ready', data: model, error: null, truncated: null }}
         onOpenAttention={jest.fn()}
         onBack={jest.fn()}
+        onOpenCamera={jest.fn()}
         onOpenLive={jest.fn()}
         onOpenRecordings={jest.fn()}
         onRetry={jest.fn()}

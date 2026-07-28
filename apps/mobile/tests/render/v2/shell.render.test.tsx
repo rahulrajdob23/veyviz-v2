@@ -88,4 +88,36 @@ describe('v2 shell', () => {
     );
     expect(root.queryByLabelText('Go back')).toBeNull();
   });
+
+  // A pushed screen is looking at one alert/camera/site - the site-scope switcher and
+  // account switcher both act on the whole tenant, so neither belongs there, and the
+  // back control should not be stranded under chrome the screen cannot use.
+  it('drops the scope switcher and account button from a pushed screen', () => {
+    const view = wrap(
+      <AppShell title="Alert detail" onBack={jest.fn()}>
+        <Text>content</Text>
+      </AppShell>,
+    );
+    expect(view.queryByLabelText('Change scope. Currently All sites')).toBeNull();
+    expect(view.queryByLabelText('Account and workspace')).toBeNull();
+    expect(view.getByText('Alert detail')).toBeTruthy();
+  });
+
+  // The design puts the screen's own name ahead of the controls that operate on it -
+  // otherwise the eye meets "All sites" and the account icon before it meets the page.
+  it('puts the title ahead of the scope switcher on a tab root', () => {
+    const view = wrap(
+      <AppShell title="Home">
+        <Text>content</Text>
+      </AppShell>,
+    );
+    const title = view.getByText('Home');
+    const scope = view.getByLabelText('Change scope. Currently All sites');
+    // Both are text/pressable nodes rendered top-to-bottom; an ancestor walk isn't
+    // available through RNTL, so read the order back off the rendered JSON tree instead.
+    const json = JSON.stringify(view.toJSON());
+    expect(json.indexOf('"Home"')).toBeLessThan(json.indexOf('Change scope'));
+    expect(title).toBeTruthy();
+    expect(scope).toBeTruthy();
+  });
 });

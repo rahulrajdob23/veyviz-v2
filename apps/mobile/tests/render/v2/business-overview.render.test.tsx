@@ -14,7 +14,14 @@ const model = {
   camerasOnline: 40,
   camerasTotal: 42,
   camerasPartial: false,
-  openAlerts: 1,
+  // Deliberately larger than `sites.length`: the third site is one the app could not
+  // put a name to, so it cannot be listed below but still has to be counted. Counting
+  // the array instead told a three-site business it had two.
+  siteCount: 3,
+  // Deliberately smaller than `openAlerts`: the tile says "Urgent", so it has to show
+  // the urgent figure and not every unresolved alert at any severity.
+  urgentCount: 1,
+  openAlerts: 2,
   sitesNeedingAttention: 1,
   sites: [
     {
@@ -71,8 +78,10 @@ describe('BusinessOverviewScreen', () => {
     expect(view.getByText('Needs attention')).toBeTruthy();
     // "Sites" labels both the metric and the section header below it.
     expect(view.getAllByText('Sites').length).toBe(2);
-    expect(view.getByText('2')).toBeTruthy();
-    expect(view.getByText('Open urgent')).toBeTruthy();
+    // 3, not the 2 sites listed below it - the unnamed site still counts.
+    expect(view.getByText('3')).toBeTruthy();
+    // The urgent count, not the 2 open alerts. Label and value describe the same alerts.
+    expect(view.getByText('Urgent')).toBeTruthy();
     expect(view.getByText('1')).toBeTruthy();
     expect(view.getByText('40')).toBeTruthy();
     expect(view.getByText('/ 42 online')).toBeTruthy();

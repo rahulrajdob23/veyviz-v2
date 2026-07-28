@@ -1,3 +1,5 @@
+import type { AppStateStatus } from 'react-native';
+
 import type { AuthControllerDependencies } from '../../../src/redesign-v2/auth/useAuthController';
 import {
   createSelectedAccount,
@@ -19,6 +21,16 @@ export const SESSION = {
   tenantId: 'tenant-a',
   principalId: 'user-a',
   authMode: 'native-credential' as const,
+};
+
+// The same session, already dead. This is what the protected key really holds after a phone
+// has been put down for an hour: the fingerprint still opens it and what comes out is
+// expired. The session id has to match SESSION, because a renewal that came back under a
+// different session id would be rejected as belonging to somebody else.
+export const EXPIRED_SESSION = {
+  ...SESSION,
+  accessToken: 'stale-access-secret',
+  expiresAt: '2030-01-01T11:00:00.000Z',
 };
 
 export const ACCESS = {
@@ -123,16 +135,39 @@ export function createApi() {
   return api as unknown as VeyvizApiPorts & typeof api;
 }
 
+// Lets a test put the app down and pick it up again. The controller subscribes to this the
+// way it subscribes to the real AppState, so a resume runs exactly the code a resume runs.
+export function createAppState() {
+  const listeners = new Set<(status: AppStateStatus) => void>();
+  return {
+    subscribe: (listener: (status: AppStateStatus) => void) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    emit: (status: AppStateStatus) => {
+      for (const listener of [...listeners]) listener(status);
+    },
+  };
+}
+
 export async function createEnvironment({
   storedSession = false,
   biometricEnabled = false,
+  biometricSession = SESSION,
   backgroundedAt = null,
   selectedAccount = true,
+  appState = createAppState(),
 }: {
   storedSession?: boolean;
   biometricEnabled?: boolean;
+  // What the fingerprint actually opens. Defaults to the live session; pass EXPIRED_SESSION
+  // for the case that matters - a phone unlocked hours after it was last used.
+  biometricSession?: typeof SESSION;
   backgroundedAt?: number | null;
   selectedAccount?: boolean;
+  appState?: ReturnType<typeof createAppState>;
 } = {}) {
   const secureStore = createSecureStore();
   const api = createApi();
@@ -152,7 +187,7 @@ export async function createEnvironment({
   });
 
   if (account && selectedAccount) await saveSelectedAccount(secureStore.module, account);
-  if (biometricEnabled) await biometric.enable(SESSION);
+  if (biometricEnabled) await biometric.enable(biometricSession);
   if (storedSession) await sessions.saveSession(SESSION);
 
   const dependencies: AuthControllerDependencies = {
@@ -163,7 +198,7 @@ export async function createEnvironment({
     now: () => NOW,
     gracePeriodMs: GRACE_PERIOD_MS,
     initialBackgroundedAt: backgroundedAt,
-    subscribeToAppState: () => () => undefined,
+    subscribeToAppState: appState.subscribe,
     deviceInfo: async () => ({
       deviceId: SESSION.deviceId,
       platform: 'android',
@@ -171,5 +206,5 @@ export async function createEnvironment({
       osVersion: 'test',
     }),
   };
-  return { account, api, biometric, dependencies, secureStore, sessions };
+  return { account, api, appState, biometric, dependencies, secureStore, sessions };
 }

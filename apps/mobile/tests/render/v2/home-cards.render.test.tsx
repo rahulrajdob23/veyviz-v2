@@ -103,6 +103,7 @@ describe('v2 home cards', () => {
           camerasTotal: null,
           openAlerts: null,
           tone: 'unknown',
+          cameras: [],
         }}
         onPress={jest.fn()}
       />,
@@ -122,6 +123,7 @@ describe('v2 home cards', () => {
           camerasTotal: 14,
           openAlerts: null,
           tone: 'healthy',
+          cameras: [],
         }}
         onPress={jest.fn()}
       />,
@@ -140,10 +142,86 @@ describe('v2 home cards', () => {
           camerasTotal: 14,
           openAlerts: 2,
           tone: 'danger',
+          cameras: [],
         }}
         onPress={jest.fn()}
       />,
     );
     expect(view.getByText('2 need attention')).toBeTruthy();
+  });
+
+  // The alerts list arrives one page of fifty at a time against a tenant total of 78,
+  // so the share of that page carrying this site's id is not this site's total. The
+  // card still says the site needs attention; it just stops naming a number it cannot
+  // stand behind.
+  it('says a site needs attention without inventing a count it does not have', () => {
+    const view = wrap(
+      <SiteCard
+        site={{
+          id: 's1',
+          name: 'Warehouse',
+          camerasOnline: null,
+          camerasTotal: null,
+          openAlerts: null,
+          tone: 'danger',
+          cameras: [],
+        }}
+        onPress={jest.fn()}
+      />,
+    );
+    expect(view.getByText('Needs attention')).toBeTruthy();
+    expect(view.queryByText(/need attention$/)).toBeNull();
+  });
+
+  // Scanning a list of sites for the one in trouble should not require reading
+  // to the bottom of every card. The status has to render before the name,
+  // which has to render before the camera count in the footer.
+  it('reads the status pill before the name and the name before the camera count', () => {
+    const view = wrap(
+      <SiteCard
+        site={{
+          id: 's1',
+          name: 'Warehouse',
+          camerasOnline: 12,
+          camerasTotal: 14,
+          openAlerts: null,
+          tone: 'danger',
+          cameras: [],
+        }}
+        onPress={jest.fn()}
+      />,
+    );
+    const json = JSON.stringify(view.toJSON());
+    const statusIndex = json.indexOf('Needs attention');
+    const nameIndex = json.indexOf('Warehouse');
+    const cameraIndex = json.indexOf('12 of 14 cameras online');
+    expect(statusIndex).toBeGreaterThan(-1);
+    expect(statusIndex).toBeLessThan(nameIndex);
+    expect(nameIndex).toBeLessThan(cameraIndex);
+  });
+
+  // A site name in the phone's system font next to an Inter status pill reads
+  // as an unfinished screen even to someone who cannot name what is wrong.
+  it('renders the site name and camera count in the app’s own typeface', () => {
+    const view = wrap(
+      <SiteCard
+        site={{
+          id: 's1',
+          name: 'Warehouse',
+          camerasOnline: 12,
+          camerasTotal: 14,
+          openAlerts: null,
+          tone: 'healthy',
+          cameras: [],
+        }}
+        onPress={jest.fn()}
+      />,
+    );
+    const name = view.getByText('Warehouse');
+    expect(name.props.style).toEqual(expect.objectContaining({ fontFamily: 'Inter_700Bold' }));
+    const cameras = view.getByText('12 of 14 cameras online');
+    expect(cameras.props.style).toEqual(
+      expect.objectContaining({ fontFamily: 'Inter_600SemiBold' }),
+    );
   });
 });

@@ -14,11 +14,17 @@ const wrap = (node: React.ReactElement) =>
 
 const streaming: PreviewDecision = { active: true, reason: 'streaming' };
 
-function card(decision: PreviewDecision, feedStatus: PreviewFeedStatus, onPress = jest.fn()) {
+function card(
+  decision: PreviewDecision,
+  feedStatus: PreviewFeedStatus,
+  onPress = jest.fn(),
+  cameraKnownOffline = false,
+) {
   return (
     <CameraPreviewCard
       name="Loading Dock C"
       location="Apex Warehouse · Loading bay"
+      cameraKnownOffline={cameraKnownOffline}
       decision={decision}
       feedStatus={feedStatus}
       onPress={onPress}
@@ -54,8 +60,17 @@ describe('v2 CameraPreviewCard', () => {
     expect(view.queryByText('Reconnecting')).toBeNull();
   });
 
-  it('reads Camera unavailable for a genuinely failed feed', () => {
-    const view = wrap(card(streaming, 'unavailable'));
+  it('blames the camera only when the camera itself reported offline', () => {
+    // The tile is told, separately, whether the CAMERA is down. Without that it
+    // reported every failure of this phone's own video connection as a broken
+    // camera - a false alarm in the one product that must not raise them.
+    const failedConnection = wrap(card(streaming, 'unavailable'));
+    expect(failedConnection.getByText('Unable to connect right now')).toBeTruthy();
+    expect(failedConnection.queryByText('Camera unavailable')).toBeNull();
+  });
+
+  it('reads Camera unavailable for a camera the server says is offline', () => {
+    const view = wrap(card(streaming, 'unavailable', jest.fn(), true));
     expect(view.getByText('Camera unavailable')).toBeTruthy();
   });
 
