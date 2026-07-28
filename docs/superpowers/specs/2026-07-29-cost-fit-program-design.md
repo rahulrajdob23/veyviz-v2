@@ -48,13 +48,14 @@ right-sized requests. Authoritative cost analysis:
 
 ## Tracks
 
-| Track | Scope                                                                            | Spec                                      |
-| ----- | -------------------------------------------------------------------------------- | ----------------------------------------- |
-| A     | SD on-demand (connector branch + Hub demand policy)                              | `2026-07-29-sd-on-demand-design.md`       |
-| B     | ai_hd direct feed over tailnet, product-controlled                               | `2026-07-29-ai-hd-direct-feed-design.md`  |
-| C     | Infra cost execution (below)                                                     | this doc §Track C                         |
-| D     | Runtime efficiency + container hardening (below)                                 | this doc §Track D                         |
-| E     | Discovered-defect remediation (split-brain webhooks, silent WhatsApp failure, …) | `2026-07-29-defect-remediation-design.md` |
+| Track | Scope                                                                            | Spec                                             |
+| ----- | -------------------------------------------------------------------------------- | ------------------------------------------------ |
+| A     | SD on-demand (connector branch + Hub demand policy)                              | `2026-07-29-sd-on-demand-design.md`              |
+| B     | ai_hd direct feed over tailnet, product-controlled                               | `2026-07-29-ai-hd-direct-feed-design.md`         |
+| C     | Infra cost execution (below)                                                     | this doc §Track C                                |
+| D     | Runtime efficiency + container hardening (below)                                 | this doc §Track D                                |
+| E     | Discovered-defect remediation (split-brain webhooks, silent WhatsApp failure, …) | `2026-07-29-defect-remediation-design.md`        |
+| F     | Mobile-v2 held server work (12 items from HELD-SERVER-WORK.md)                   | `2026-07-29-mobile-v2-server-unblocks-design.md` |
 
 Guardrail documents binding on every implementation task:
 `docs/web-simplification/guardrails/workload-inventory.md`,
