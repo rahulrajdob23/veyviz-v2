@@ -1,133 +1,143 @@
 # Current Task
 
-Updated 2026-07-28 midday. Full deployment history in
-`context/CURRENT_TASK.archive.md` (355 entries, not auto-loaded — see the memory map
-in `CLAUDE.md`).
+Updated 2026-07-29, just after midnight IST. Full deployment history in
+`context/CURRENT_TASK.archive.md` (355 entries, not auto-loaded — see the memory map in
+`CLAUDE.md`).
+
+## STANDING ORDER FROM THE PRODUCT OWNER — 2026-07-29 00:20 IST
+
+**After 03:20 IST tonight, nothing resumes until the owner explicitly authorises it.**
+Model policy until then: Fable 5 and Opus alternate on the hardest work (choose by remaining
+quota), Sonnet for low/medium, and **every track is reviewed by Fable after it lands**. If
+Opus/Sonnet quota runs out but Fable still has balance, continue on Fable until 03:20, then
+full stop. If all quota runs out, pause immediately.
 
 ## READ FIRST
 
-`docs/design/mobile-v2/AUDIT-2026-07-28.md` — the full 617-agent feature audit. 14
-blockers, 65 major, 75 minor, plus the 92 findings its adversarial pass **refuted** and
-why. Its screen inventory corrects three things this repo's own design docs get wrong:
-the tab bar really is Home/Live/Alerts/Plates/More, Live really is a tree not a grid, and
-**Alerts has no search field in the design** — earlier notes claiming it does were reading
-Live's markup. It also establishes that **F7 Watchlist is only a greyed teaser row**, so
-the "missing Watchlist screen" was never a defect.
-
-The blocker list supersedes the priority order further down this file. Start there.
-
-## The runaway workflow is finished
-
-Workflow run `wf_3442b98e-493` ("veyviz-mobile-completion-audit") was launched with **613
-agents, all on Opus**, because its verify stage was three sceptics per finding per area
-with no cap and no explicit `model`. **Kill it from `/workflows`** if it is still running.
-Its 12 area-audit results may be worth harvesting from
-`.../subagents/workflows/wf_3442b98e-493/journal.jsonl` before deleting.
-
-Relaunch rules for any replacement: `model: 'sonnet'` on **every** `agent()` call, one
-verifier per finding not three, verify only `blocker`/`major` findings, and state the
-agent cap up front. The project rule is already in `CLAUDE.md` — set `model` explicitly,
-always.
+1. `docs/design/mobile-v2/AUDIT-2026-07-28.md` — the 617-agent feature audit (14 blockers,
+   65 major; 92 refuted findings recorded with reasons).
+2. `docs/design/mobile-v2/ux-audit/` — the 305-finding UX audit, split per area AND per source
+   file (`by-file/`), each finding adversarially verified. `_refuted.md` holds the 57 knocked
+   down.
+3. `docs/design/mobile-v2/HELD-SERVER-WORK.md` — **every server/web change the owner held**,
+   with root causes. The owner has read a summary of this. Server work stays held until they
+   lift it.
 
 ## Where this stands in one paragraph
 
-Veyviz Mobile V2 runs on the Galaxy F22 against live `app.veyviz.com`. **Live now works
-for real** — the phone reads "5 of 5 online" with a real zone tree (Corridor, Entrance,
-Gate Entrance, Reception) and real camera names, where it read "0 of 0 online / No cameras
-yet" before. Home no longer invents camera faults and no longer hides the tenant's 78
-alerts. The fingerprint flow is rewritten to cost one gesture instead of two, but **that
-change is not yet verified on the device.** The remaining Live gap is the video itself:
-preview tickets are granted (201) and tiles read "Connecting", so the missing piece is the
-player, not permission or data.
+All 14 app-side blockers and effectively all majors from both audits are implemented and
+committed (14 commits, `8b5a74ca..0d7da7ff`). Cross-tab navigation works, the session renews
+itself, sign-out is confirmed, every dead end has a button, the alerts queue pages and
+acknowledges, the evidence viewer is mounted, notification preferences exist, the EAS profiles
+ship v2, the screenshot guard fails loudly, Live is wired to real WebRTC video, and the UX
+pass (scrolling, Inter everywhere, card separation, safe-area sheets) is landed. **Live video
+has never shown a frame — it needs a native rebuild of the dev client and must not be claimed
+fixed until a frame is seen on the phone.** The fingerprint unlock default is now one minute.
+Critical alerts are now visually marked (triangle + soft red fill) so 77 High can never be
+mistaken for a Critical storm; the design's own High orange fails the repo's contrast floor,
+so the palette entry is an open item for the token owner.
 
-## The four commits from this session
+## Running right now
 
-| Commit     | What it fixed                                                                                                                                                                                                                                                         |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `176a4244` | `liveProjection` read a flat row; the wire nests under `identity`/`location` and calls health `sourceStatus`.                                                                                                                                                         |
-| `1b8aa3da` | **The real Live bug.** `canonicalId` found no top-level `id`, so `mapRows`' requireIds filter discarded all five cameras inside the transport. Also: `status: "unknown"` was being reported as a fault; and Home asked for alert `status=open`, which does not exist. |
-| `eaf3ce79` | Home printed `crowd_threshold_exceeded` and `cam-03` to screen, and reported the 50-row page size as "50 things need your attention" against a true 78. Also carries the `.eslintrc.cjs` fix (its message does not mention it).                                       |
-| `a6bb910b` | One fingerprint per unlock; a cancel no longer un-enrols; enrolment not re-offered when already on; the lock screen prompts on arrival.                                                                                                                               |
+`wf_8ce66585-d9d` — sequential repair of the remaining 6 failing-render-test groups
+(alerts → plates → home → auth → more → typography), all Sonnet/high, one agent at a time
+(six concurrent hit API rate limits). The alerts agent is mid-run. When it finishes:
+run the full gates, then a **Fable review pass per track**, then commit alerts files.
 
-## Gates at `a6bb910b`
+Previous runs already done: `wf_afa19ce5-3e4` (10 areas, 35 agents), `wf_e393ffc7-320`
+(UX audit, 217 agents), `wf_ed16bd76-bca` (50-file resume, 63/64), `wf_f4f516a8-725`
+(Inter sweep, 10/10), `wf_2ef2c0ec-89c` (nav + severity landed, 6 groups rate-limited →
+relaunched as `wf_8ce66585-d9d`).
 
-`pnpm run typecheck` 0 errors. `pnpm test` 609/609. `pnpm run test:render` 50 suites /
-286 tests. `pnpm run lint` clean. **`tools/checkV2Tokens.mjs` and `checkV2Contrast.mjs`
-printed nothing — not confirmed, re-run them.**
+## Gates at last full run
+
+Typecheck 0 errors. Contract 677/677. Tokens + contrast checkers silent.
+Render: 462/481 — the 19 failures are exactly what `wf_8ce66585-d9d` is repairing, listed
+with per-suite diagnosis in `docs/design/mobile-v2/ux-audit/_render-failures.md` (superseded
+in part by newer failures; the definitive list is in the workflow prompt).
 
 ## Uncommitted
 
-`services/mobile-experience/src/mobile-experience.service.ts` and its `.spec.ts` — the
-plates scope fix, `resolveCameraScope(request, 'analytics.lnpr.read', true)`. It is now
-**lintable** (that was the blocker), so it can be committed. Patch also saved at
-`C:/Users/rahul/.claude/jobs/f2c047ac/tmp/mobile-experience-lpr-fix.patch`.
+- `apps/mobile/src/redesign-v2/alerts/**` + two new alert contract tests — hot, the running
+  agent owns them. Commit after the run.
+- `services/mobile-experience/src/mobile-experience.service.ts` + `.spec.ts` — **the held
+  plates scope fix.** Ready, lintable, uncommitted on purpose. This is the entire reason
+  Plates is empty for the tenant.
+
+## Owner decisions taken this session
+
+- Fingerprint grace default: **one minute** (was "Immediately"; a glance at another app cost
+  a fingerprint).
+- High vs Critical: approved fixing; delivered as Critical-is-marked (glyph + soft fill),
+  no invented colour. Palette entry for the design's High orange (darkened to clear 4.5:1)
+  remains open for the token owner; `dangerHigh` tone key already exists as the hook.
+  AlertCard rows still paint High/Critical identically — same defect, separate file, open.
+
+## After the repair run, in order
+
+1. Full gates: typecheck, contract, render, tokens, contrast.
+2. Fable review pass over each of this session's tracks (owner's standing order).
+3. Commit alerts + any repair diffs, in small batches (lint-staged OOMs on big ones).
+4. **Native rebuild** of the dev client (WebRTC + SVG icons + FLAG_SECURE + light splash all
+   need it): `cd E:/vz`, sync changed files from the worktree (never rm -rf src while Metro
+   watches), `npx expo prebuild --platform android --clean --no-install` then build. Long
+   paths break CMake in the worktree — E:/vz exists precisely for this.
+   4b. **On-device proof**: Live shows a real frame; fingerprint = one gesture, one-minute
+   grace; cross-tab taps arrive; alerts page/acknowledge/evidence work. Read screen text
+   back with uiautomator dump, never claim from a screenshot.
+5. Persona testing on the device (owner asked for it explicitly): different user
+   personalities/characteristics — the anxious first-time owner, the daily triager, the
+   large-font older user, the colour-blind user, the intermittent-connectivity user.
+6. `/qa`, `/design-review`, `/careful` etc. were named by the owner and never run.
 
 ## Read the wire, never a fixture
 
-Every mobile test fixture in this repo has been **proven** to encode shapes the server has
-never sent. Eighteen green tests, six investigation agents and a synthesis pass all agreed
-Live was a server fault; all were wrong. Capture first:
-
-```bash
-cd /e/vz && node rn-fetch.js install    # patches XMLHttpRequest over the Metro CDP socket
-cd /e/vz && node rn-fetch.js dump       # endpoints + row counts, no identifier values
-cd /e/vz && node sweep.js               # walks all five tabs, reads screen text back
-cd /e/vz && node shape2.js              # status-field vocabularies only
-cd /e/vz && node rn-reload.js           # reload JS without force-stopping the app
-```
-
-Captured truths (2026-07-28, tenant `kgf-studio`):
-
-- `GET /live/cameras` → 5 rows, **nested**: `identity.{resourceId,cameraId,agentId,siteId,zoneId}`, `location.cameraName`, `sourceStatus:"online"`, `capabilities.live:true`. No top-level `id` or `status`.
-- `GET /cameras?page=1&limit=50` → 5 rows, **flat**, and `status` is the literal string `"unknown"` for all five. The two endpoints disagree about the same cameras.
-- Alert status vocabulary is `new | ack | closed` (`libs/shared/src/domain/alert.ts:48`). **There is no `open`.** Rollup: total 78, `new:77 ack:1`, `high:77 medium:1`.
-- `POST /lpr/visits/search` → 201, `total: 0`, `completeness:"complete"`. Genuinely empty from the server while the web app shows plates — so the difference is in what mobile asks for.
-- `POST /live/preview-tickets` → 201 twice. Tickets **are** granted.
-
-## Confirmed open, in priority order
-
-1. **Live video never renders.** Tickets granted, tiles say "Connecting". Compare against the v1 implementation in `apps/mobile/src/native/` and find what v2 lacks. `capabilities.live` is on the wire — check whether anything reads it.
-2. **Verify `a6bb910b` on the device.** One prompt, opens by itself, cancel does not un-enrol.
-3. **Plates empty from the server.** Trace the mobile LPR scope against what the web app sends.
-4. **`kgf-studio` shown as the business name** on Home and More (sweep confirms 2 places; a third was previously reported). Rendering a tenant slug is rendering an internal identifier.
-5. **"Time unknown"** on every attention card — find which field should carry the time and whether the server sends it.
-6. **Icons half-migrated.** 8 files still import MaterialIcons; needs `react-native-svg` and a native rebuild.
-7. **Watchlist screen absent.** The match score stays withheld — do not add it.
-8. **Home missing sections** against `screenshots/01-batch1.png` / `03-batch1.png`: avatar badge + "All businesses" scope control, notification bell, full summary line, coloured left bar / icon tile / relative time / evidence footer on cards, and a person's name instead of the raw email.
-9. **Alerts Filter screen (D4) never built.** Search + Filter row exists on the device.
+Every mobile fixture ever checked here has encoded a shape the server never sends; the latest
+was a refresh stub returning the same session it was asked to renew. Capture first:
+`cd /e/vz && node rn-fetch.js install|dump`, `node sweep.js`, `node shape2.js`,
+`node rn-reload.js`. Captured truths (2026-07-28, tenant kgf-studio): /live/cameras nests
+under identity/location with sourceStatus and capabilities.live; /cameras is flat with status
+"unknown" ×5; alert vocab is new|ack|closed (NO "open"), rollup 78 = new:77 ack:1, high:77
+medium:1; /lpr/visits/search 201 total:0 (server scope bug, fix uncommitted); preview tickets 201.
 
 ## Working rules learned the hard way
 
-- **Set `model` on every subagent.** A missing `model` inherits the session model; that is how 613 Opus agents got launched.
-- **Cap fan-out before launching.** 3 verifiers × ~17 findings × 12 areas = ~600. Do the arithmetic first.
-- Scope an agent to one screen, tell it to grep rather than read large files, and never make it loop on `typecheck`.
-- **Every JS reload costs a sign-in** until `a6bb910b` is proven — batch device checks behind one unlock.
-- Never claim a device result from a screenshot; read the text back with `uiautomator dump`.
-- `MSYS2_ARG_CONV_EXCL='*'` is required for `adb shell` paths in Git Bash, or `/sdcard/x.xml` becomes `/Files/Git/sdcard/x.xml`.
-- PowerShell here-strings (`@'...'@`) are a parse error in the Bash tool — use `git commit -F <file>`.
-- **Never `git add -A`** here: 350MB of binary indexes get staged and the pre-commit hook wipes the tree.
-- Commit in small batches; lint-staged OOM-kills eslint on large ones.
-- An `eslint-disable` naming a rule this repo does not configure fails the lint gate.
-- `npx expo install` breaks in this pnpm workspace. Use pnpm at the version in `node_modules/expo/bundledNativeModules.json`, always with `--virtual-store-dir E:/tmp/veyviz-mobile-brainstorm-pnpm-vstore`.
+- **Set `model` on every subagent, always.** 613 Opus agents happened.
+- **Cap fan-out; do the arithmetic first.** And ≤ ~5 concurrent agents — six hit rate limits.
+- **One file per agent** on Sonnet: a whole area (20+ findings + 40KB of context) blows its
+  window; six died with "Prompt is too long" and retries burned 17 more.
+- Sequential inside a directory bucket, or two agents race on the same render-test file.
+- Commit between waves. The session limit killed 113 agents mid-run once; committed work
+  survived, uncommitted mid-edits left typecheck broken (2 files, repaired by hand).
+- Never `git add -A` (350MB of binaries + hook wipes tree). Small batches; lint-staged OOMs.
+- PowerShell here-strings break the Bash tool; use `git commit -F -` heredoc.
+- MSYS: `MSYS2_ARG_CONV_EXCL='*'` for adb paths.
+- rtk compresses aggressively; use `rtk proxy` for output you must see verbatim.
+- checkV2Tokens scans comments too — a hex in a comment fails the gate.
+- react-native-safe-area-context's EdgeInsets type resolves to `{}` under this tsconfig;
+  use `design-system/safeArea.ts` (useScreenInsets), never the raw context.
+- jest.setup.ts has no expo-notifications mock; requireNativeModule('ExpoBadgeModule') throws
+  under jest-expo — push registration is lazily loaded for this reason.
 
 ## How to run it
 
 ```bash
-cd apps/mobile && pnpm run typecheck && pnpm test && pnpm run test:render && pnpm run lint
+cd apps/mobile && pnpm run typecheck && pnpm test && pnpm run test:render
+node tools/checkV2Tokens.mjs && node tools/checkV2Contrast.mjs
 
-# E:/vz is a short-path build workspace; the worktree path plus pnpm's virtual store
-# produces CMake paths of ~390 chars against a Windows limit of 260.
-# Copy individual changed files into E:/vz/src/... — do NOT rm -rf src while Metro watches.
+# E:/vz is the short-path build workspace (CMake dies on worktree path length).
 cd E:/vz && EXPO_PUBLIC_MOBILE_DESIGN_VERSION=v2 EXPO_PUBLIC_API_BASE_URL=https://app.veyviz.com \
   npx expo start --dev-client --port 8081
 ```
 
 ## Standing constraints
 
-- The biometric/watchlist **match score is withheld end to end**. Never displayed, inferred, approximated, or given a field — not even null. The design brief §F7 asks for it; security governs.
-- A number plate is personal data. Masking is the default.
-- Never render an internal identifier or machine key: camera/agent/tenant ids and slugs, raw snake_case keys, WHEP/SDP/ICE/SMTP terms, upstream service names, raw exceptions.
-- Tenant isolation is absolute. Server changes are **additive only** — the website reads the same responses.
-- **Deploy nothing.** Production changes go through Cloud Build, Terraform and Helm only, and were not in scope this session.
-- **Mobile store release: NO_GO.** Operator must supply: Play Console account + app entry for `ai.veyviz.mobile.v1`, an Android signing key (none exists), an Expo account and project (config expects one, nothing is linked), Apple Developer Program (iOS has never been compiled once), and FCM/APNs push credentials. Push stays safe-default no-send until those are approved, and must never claim a notification was delivered.
-- Credentials were used on-device under explicit operator authorisation. **`kgf-studio-admin@veyviz.com` should be rotated**, and the `__Host-next-auth.session-token` pasted into the transcript should be invalidated.
+- Match score withheld end to end; never displayed, inferred, or given a field.
+- Number plates are personal data; masking is the default (list shows last 2 chars only).
+- Never render an internal identifier or machine key; business name absent > slug shown.
+- Tenant isolation absolute. Server changes additive only. **Deploy nothing.**
+- Mobile store release NO_GO until operator supplies: Play Console + app entry
+  (ai.veyviz.mobile.v1), Android signing key, Expo account/project, Apple Developer Program,
+  FCM/APNs. Push stays no-send; never claim a delivery.
+- `kgf-studio-admin@veyviz.com` should be rotated; the session token pasted in an old
+  transcript should be invalidated.
