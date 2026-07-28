@@ -12,9 +12,15 @@ export type RecordingListItem = {
   cameraName: string | null;
   startedAt: string | null;
   durationSeconds: number | null;
-  status: string | null;
   hasClip: boolean;
 };
+
+// `status` is deliberately absent from the model above. It is free text on the
+// wire - the schema enumerates nothing - and the previous list row printed it
+// to the owner verbatim, which is the language rule's "never render a raw key"
+// broken in plain sight. The design's pill has three words (Ready / Preparing /
+// Expired) and nothing on the wire distinguishes the last two, so this maps the
+// one signal that is trustworthy: hasClip.
 
 export function projectRecording(row: unknown): RecordingListItem | null {
   const id = readString(row, 'id');
@@ -26,7 +32,6 @@ export function projectRecording(row: unknown): RecordingListItem | null {
     cameraName: readString(row, 'cameraName'),
     startedAt: readString(row, 'startedAt'),
     durationSeconds: readNumber(row, 'durationSeconds'),
-    status: readString(row, 'status'),
     // ponytail: hasClip is required (non-optional) on the strict schema, but a
     // row from an older or malformed payload might still omit it. Unreadable
     // defaults to false - hiding the "play" affordance - never true, which
@@ -37,6 +42,17 @@ export function projectRecording(row: unknown): RecordingListItem | null {
 
 export function projectRecordings(rows: readonly unknown[]): RecordingListItem[] {
   return rows.map(projectRecording).filter((item): item is RecordingListItem => item !== null);
+}
+
+/** The availability pill (prototype 905): can I press play on this, yes or no. */
+export function recordingAvailability(recording: RecordingListItem): {
+  tone: 'healthy' | 'neutral';
+  icon: string;
+  label: string;
+} {
+  return recording.hasClip
+    ? { tone: 'healthy', icon: 'check-circle', label: 'Ready' }
+    : { tone: 'neutral', icon: 'hourglass-empty', label: 'Not ready' };
 }
 
 export function formatDuration(seconds: number | null): string {

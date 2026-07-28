@@ -1,15 +1,15 @@
 import React from 'react';
-import { FlatList, RefreshControl, View } from 'react-native';
+import { FlatList, Pressable, Text, View } from 'react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CompositeNavigationProp } from '@react-navigation/native';
 
 import { ResourceBoundary } from '../design-system/components/ResourceBoundary';
-import { SecondaryButton } from '../design-system/components/SecondaryButton';
 import { useTheme } from '../design-system/theme';
 import type { RootStackParamList } from '../navigation/routes';
 import { NotificationRow } from './components';
 import type { MoreStackParamList } from './MoreNavigator';
 import { useNotifications } from './useNotifications';
+import { useRefreshControl } from '../state/useRefreshControl';
 
 export function NotificationsScreen({
   navigation,
@@ -21,6 +21,7 @@ export function NotificationsScreen({
 }) {
   const theme = useTheme();
   const state = useNotifications();
+  const refreshControl = useRefreshControl(state.refreshing, state.reload);
 
   const openDestination = (destination: {
     tab: string;
@@ -42,8 +43,29 @@ export function NotificationsScreen({
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
-      <View style={{ padding: theme.spacing.md, paddingBottom: 0 }}>
-        <SecondaryButton label="Mark all as read" onPress={() => void state.markAllRead()} />
+      {/* "Read all" is a small text action at the top right (prototype 918), not
+          a full-width button. Clearing the unread marks is a tidy-up, not the
+          reason the owner opened this screen, and it should not outrank the
+          notifications themselves. */}
+      <View style={{ alignItems: 'flex-end', paddingHorizontal: theme.spacing.md }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Read all"
+          hitSlop={theme.spacing.sm}
+          onPress={() => void state.markAllRead()}
+          style={{ minHeight: theme.touch.minimum, justifyContent: 'center' }}
+        >
+          <Text
+            style={{
+              color: theme.color.primary,
+              fontSize: theme.fontSize.label,
+              fontWeight: theme.fontWeight.semibold,
+              fontFamily: theme.fontFamily.semibold,
+            }}
+          >
+            Read all
+          </Text>
+        </Pressable>
       </View>
       <ResourceBoundary
         emptyBody="You are caught up. New notifications will show up here."
@@ -53,13 +75,11 @@ export function NotificationsScreen({
       >
         {(notifications) => (
           <FlatList
+            refreshControl={refreshControl}
             contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.xs }}
             data={notifications}
             ItemSeparatorComponent={() => <View style={{ height: theme.spacing.xs }} />}
             keyExtractor={(item) => item.id}
-            refreshControl={
-              <RefreshControl onRefresh={state.reload} refreshing={state.refreshing} />
-            }
             renderItem={({ item }) => {
               const destination = item.destination;
               return (

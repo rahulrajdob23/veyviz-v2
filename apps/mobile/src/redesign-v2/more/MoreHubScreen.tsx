@@ -1,13 +1,34 @@
-import React from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-import { SectionHeader } from '../design-system/components/SectionHeader';
+import { WorkspaceSwitcherSheet } from '../auth/WorkspaceSwitcherSheet';
+import { Avatar } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
 import { useCapability } from '../state/CapabilityContext';
 import { useServices } from '../state/ServicesContext';
 import { SettingRow } from './components';
 import type { MoreStackParamList } from './MoreNavigator';
+import { APP_BUILD_LABEL } from './settingsModel';
+
+// A login identifier is not a person's name. DESIGN_SYSTEM.md's language rule
+// forbids showing one as a label, and services.accountLabel falls back to the
+// account email whenever the gateway sends no displayName. This is the guard:
+// an email never reaches the card, and the business name stands in instead.
+function isLoginIdentifier(label: string): boolean {
+  return label.includes('@');
+}
+
+// Narrowed to the five hub-level destinations rather than the full
+// MoreStackParamList: RecordingPlayer takes a recordingId and MoreHub takes
+// nothing, so `navigation.navigate(row.to)` below only type-checks against
+// screens that, like these five, take no params.
+type MoreRow = {
+  icon: string;
+  label: string;
+  to: 'Recordings' | 'Reports' | 'Notifications' | 'Settings' | 'Help';
+};
 
 export function MoreHubScreen({
   navigation,
@@ -19,56 +40,167 @@ export function MoreHubScreen({
   const hasRecordings = useCapability('recordings');
   const hasNotifications = useCapability('notifications');
   const hasReports = useCapability('reports');
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+
+  const businessName =
+    services.workspaces.find((workspace) => workspace.tenantId === services.activeWorkspaceId)
+      ?.displayLabel ?? null;
+  const personName =
+    services.accountLabel && !isLoginIdentifier(services.accountLabel)
+      ? services.accountLabel
+      : null;
+  // The design's card reads "Rajan Mehta" over "Mehta Group - Owner". When no
+  // person's name arrives the business name moves up to the primary line rather
+  // than leaving the card unnamed, and the second line is dropped rather than
+  // filled with something the API never sent. The role word ("Owner") has no
+  // field behind it at all - /me sends role keys, which are forbidden here.
+  const cardTitle = personName ?? businessName ?? 'Your account';
+  const cardSubtitle = personName ? businessName : null;
+
+  // The design's order (prototype 1294-1301). Recordings and Reports come first
+  // because they answer "show me what happened"; Settings and Help are the
+  // things you go looking for, not the things you arrive for.
+  const candidateRows: Array<MoreRow | null> = [
+    hasRecordings ? { icon: 'recordings', label: 'Recordings', to: 'Recordings' } : null,
+    hasReports ? { icon: 'reports', label: 'Reports', to: 'Reports' } : null,
+    hasNotifications ? { icon: 'alerts', label: 'Notifications', to: 'Notifications' } : null,
+    { icon: 'settings', label: 'Settings', to: 'Settings' },
+    { icon: 'help', label: 'Help & support', to: 'Help' },
+  ];
+  // Annotating candidateRows above (rather than this predicate) is what gives
+  // the filter a param type and a return type built from the same MoreRow -
+  // a predicate written straight on the array literal narrows to a union of
+  // literal 'to' values that the inferred element type never had, and TS
+  // rejects the predicate as not assignable to its own parameter.
+  const rows = candidateRows.filter((row): row is MoreRow => row !== null);
 
   return (
     <ScrollView
       contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}
       style={{ backgroundColor: theme.color.bg }}
     >
-      <View>
-        <SectionHeader title="Account" />
-        <Text style={{ color: theme.color.text, fontSize: theme.fontSize.body }}>
-          {services.accountLabel}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${cardTitle}. Switch business.`}
+        onPress={() => setSwitcherOpen(true)}
+        style={({ pressed }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: theme.spacing.sm,
+          padding: theme.spacing.md,
+          borderRadius: theme.radius.lg,
+          borderWidth: 1,
+          borderColor: theme.color.border,
+          backgroundColor: theme.color.surface,
+          opacity: pressed ? 0.8 : 1,
+        })}
+      >
+        <Avatar name={cardTitle} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text
+            numberOfLines={1}
+            style={{
+              color: theme.color.text,
+              fontSize: theme.fontSize.section,
+              fontWeight: theme.fontWeight.bold,
+              fontFamily: theme.fontFamily.bold,
+            }}
+          >
+            {cardTitle}
+          </Text>
+          {cardSubtitle ? (
+            <Text
+              numberOfLines={1}
+              style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}
+            >
+              {cardSubtitle}
+            </Text>
+          ) : null}
+        </View>
+        <Text
+          style={{
+            color: theme.color.primary,
+            fontSize: theme.fontSize.label,
+            fontWeight: theme.fontWeight.semibold,
+            fontFamily: theme.fontFamily.semibold,
+          }}
+        >
+          Switch
         </Text>
-        {services.workspaces.length > 1 ? (
-          <SettingRow icon="swap-horiz" label="Switch workspace" onPress={services.onOpenAccount} />
-        ) : null}
+        <MaterialIcons color={theme.color.primary} name="chevron-right" size={18} />
+      </Pressable>
+
+      <View
+        style={{
+          borderRadius: theme.radius.lg,
+          borderWidth: 1,
+          borderColor: theme.color.border,
+          backgroundColor: theme.color.surface,
+          overflow: 'hidden',
+        }}
+      >
+        {rows.map((row, index) => (
+          <View
+            key={row.to}
+            style={
+              index === rows.length - 1
+                ? undefined
+                : { borderBottomWidth: 1, borderBottomColor: theme.color.border }
+            }
+          >
+            <SettingRow
+              icon={row.icon}
+              label={row.label}
+              onPress={() => navigation.navigate(row.to)}
+            />
+          </View>
+        ))}
       </View>
 
-      <View>
-        <SectionHeader title="Evidence" />
-        {hasRecordings ? (
-          <SettingRow
-            icon="video-library"
-            label="Recordings"
-            onPress={() => navigation.navigate('Recordings')}
-          />
-        ) : null}
-        {hasNotifications ? (
-          <SettingRow
-            icon="notifications"
-            label="Notifications"
-            onPress={() => navigation.navigate('Notifications')}
-          />
-        ) : null}
-        {hasReports ? (
-          <SettingRow
-            icon="description"
-            label="Reports"
-            onPress={() => navigation.navigate('Reports')}
-          />
-        ) : null}
-      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Sign out"
+        onPress={services.onSignOut}
+        style={({ pressed }) => ({
+          minHeight: theme.touch.minimum + 6,
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderRadius: theme.radius.md,
+          backgroundColor: theme.color.dangerSoft,
+          opacity: pressed ? 0.8 : 1,
+        })}
+      >
+        <Text
+          style={{
+            color: theme.color.danger,
+            fontSize: theme.fontSize.body,
+            fontWeight: theme.fontWeight.bold,
+            fontFamily: theme.fontFamily.bold,
+          }}
+        >
+          Sign out
+        </Text>
+      </Pressable>
 
-      <View>
-        <SectionHeader title="App" />
-        <SettingRow
-          icon="settings"
-          label="Settings"
-          onPress={() => navigation.navigate('Settings')}
-        />
-        <SettingRow icon="help-outline" label="Help" onPress={() => navigation.navigate('Help')} />
-      </View>
+      <Text
+        style={{
+          color: theme.color.text3,
+          fontSize: theme.fontSize.caption,
+          textAlign: 'center',
+        }}
+      >
+        {APP_BUILD_LABEL}
+      </Text>
+
+      <WorkspaceSwitcherSheet
+        activeTenantId={services.activeWorkspaceId}
+        onClose={() => setSwitcherOpen(false)}
+        onSelectWorkspace={services.onSelectWorkspace}
+        onSignOut={services.onSignOut}
+        onSwitchAccount={services.onOpenAccount}
+        visible={switcherOpen}
+        workspaces={services.workspaces}
+      />
     </ScrollView>
   );
 }

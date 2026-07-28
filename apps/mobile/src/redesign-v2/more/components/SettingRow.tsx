@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, Switch, Text, View } from 'react-native';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
+import { Icon } from '../../design-system/components/Icon';
 import { useTheme } from '../../design-system/theme';
 
 // A single row shape covers both a navigation row (onPress) and a toggle row
@@ -12,6 +12,8 @@ export function SettingRow({
   icon,
   label,
   detail,
+  badge,
+  iconTile = false,
   onPress,
   value,
   onValueChange,
@@ -20,6 +22,15 @@ export function SettingRow({
   icon: string;
   label: string;
   detail?: string;
+  /** A count the row is worth opening for - the design's unread badge
+   * (prototype 1285, 1297). Null or absent renders nothing; a caller must
+   * never pass "0", which would be a confident claim that there is nothing
+   * new when the count may simply not have loaded. */
+  badge?: string | null;
+  /** The More hub draws each row's icon in a soft 36dp tile (prototype 468);
+   * Settings draws the same icons bare (prototype 964). One flag rather than
+   * two components, because everything else about the row is identical. */
+  iconTile?: boolean;
   onPress?: () => void;
   value?: boolean;
   onValueChange?: (next: boolean) => void;
@@ -27,14 +38,16 @@ export function SettingRow({
 }) {
   const theme = useTheme();
   const isToggle = typeof value === 'boolean' && Boolean(onValueChange);
+  const glyph = <Icon color={theme.color.text2} name={icon} size={iconTile ? 20 : 22} />;
 
   return (
     <Pressable
       accessibilityRole={isToggle ? undefined : 'button'}
       // The Switch below carries its own accessibilityLabel once this is a
       // toggle row - giving the wrapping Pressable the same label too would
-      // leave two elements answering to one accessible name.
-      accessibilityLabel={isToggle ? undefined : label}
+      // leave two elements answering to one accessible name. The badge is read
+      // out as part of the row's name, not as a bare number floating beside it.
+      accessibilityLabel={isToggle ? undefined : badge ? `${label}, ${badge} unread` : label}
       accessibilityState={{ disabled }}
       disabled={disabled || isToggle}
       onPress={onPress}
@@ -47,7 +60,7 @@ export function SettingRow({
         paddingVertical: theme.spacing.sm,
       }}
     >
-      <MaterialIcons color={theme.color.text2} name={icon as never} size={22} />
+      {glyph}
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ color: theme.color.text, fontSize: theme.fontSize.body }}>{label}</Text>
         {detail ? (
@@ -66,7 +79,7 @@ export function SettingRow({
           value={value}
         />
       ) : onPress ? (
-        <MaterialIcons color={theme.color.text3} name="chevron-right" size={20} />
+        <Icon color={theme.color.text3} name="forward" size={20} />
       ) : null}
     </Pressable>
   );

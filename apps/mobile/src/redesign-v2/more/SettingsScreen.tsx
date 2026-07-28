@@ -1,14 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { createBiometricFlagStorage } from '../auth/protectedStorage';
 import { SectionHeader } from '../design-system/components/SectionHeader';
-import { SecondaryButton } from '../design-system/components/SecondaryButton';
-import { useTheme } from '../design-system/theme';
+import { useTheme, useThemeControl } from '../design-system/theme';
 import { useServices } from '../state/ServicesContext';
 import { SettingRow } from './components';
 import {
+  APP_BUILD_LABEL,
   biometricToggleRequiresConfirmation,
+  nextTheme,
+  THEME_KEY,
+  themeToggleLabel,
   UNLOCK_DELAY_KEY,
   UNLOCK_DELAY_OPTIONS,
   unlockDelayLabel,
@@ -19,6 +22,7 @@ const DEFAULT_UNLOCK_DELAY: UnlockDelayOption = 'immediately';
 
 export function SettingsScreen() {
   const theme = useTheme();
+  const { scheme, setScheme } = useThemeControl();
   const services = useServices();
   const flagStorage = useMemo(() => createBiometricFlagStorage(), []);
   const [biometricEnabled, setBiometricEnabled] = useState(false);
@@ -79,6 +83,15 @@ export function SettingsScreen() {
     }
   };
 
+  const toggleTheme = () => {
+    const next = nextTheme(scheme);
+    setScheme(next);
+    // A theme that forgets itself on every launch is not a setting. Storage
+    // failure is silent for the same reason as the unlock delay above: the
+    // choice still applies to this session either way.
+    void flagStorage.setItemAsync(THEME_KEY, next).catch(() => undefined);
+  };
+
   const selectUnlockDelay = (option: UnlockDelayOption) => {
     setUnlockDelay(option);
     void flagStorage.setItemAsync(UNLOCK_DELAY_KEY, option).catch(() => undefined);
@@ -90,41 +103,89 @@ export function SettingsScreen() {
       style={{ backgroundColor: theme.color.bg }}
     >
       <View>
+        <SectionHeader title="Appearance" />
+        <SettingRow
+          detail={themeToggleLabel(scheme)}
+          icon="dark-mode"
+          label="Theme"
+          onPress={toggleTheme}
+        />
+      </View>
+
+      <View>
         <SectionHeader title="Security" />
         <SettingRow
+          detail="Password stays your backup"
           disabled={busy}
           icon="fingerprint"
           label="Fingerprint unlock"
           onValueChange={(next) => void handleToggle(next)}
           value={biometricEnabled}
         />
-        {biometricEnabled ? (
-          <View style={{ gap: 2 }}>
-            <Text
-              style={{
-                color: theme.color.text2,
-                fontSize: theme.fontSize.label,
-                paddingHorizontal: theme.spacing.md,
-              }}
-            >
-              Require unlock after
-            </Text>
-            {UNLOCK_DELAY_OPTIONS.map((option) => (
-              <SettingRow
-                icon={option === unlockDelay ? 'radio-button-checked' : 'radio-button-unchecked'}
-                key={option}
-                label={unlockDelayLabel(option)}
-                onPress={() => selectUnlockDelay(option)}
-              />
-            ))}
+        {/* The delay chips stay visible whether or not fingerprint unlock is on
+            (prototype 977-982). The choice is stored either way and takes effect
+            the moment the toggle above is turned on, so hiding it only makes the
+            owner turn the feature on to discover the setting exists. */}
+        <View style={{ gap: theme.spacing.xs, paddingHorizontal: theme.spacing.md }}>
+          <Text
+            style={{
+              color: theme.color.text2,
+              fontSize: theme.fontSize.label,
+            }}
+          >
+            Require unlock after
+          </Text>
+          <View style={{ flexDirection: 'row', gap: theme.spacing.xs }}>
+            {UNLOCK_DELAY_OPTIONS.map((option) => {
+              const selected = option === unlockDelay;
+              return (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={unlockDelayLabel(option)}
+                  accessibilityState={{ selected }}
+                  key={option}
+                  onPress={() => selectUnlockDelay(option)}
+                  style={{
+                    flex: 1,
+                    minHeight: theme.touch.minimum,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderRadius: theme.radius.sm,
+                    borderWidth: 1,
+                    borderColor: selected ? theme.color.primary : theme.color.border,
+                    backgroundColor: selected ? theme.color.primarySoft : theme.color.surface,
+                  }}
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={{
+                      color: selected ? theme.color.primary : theme.color.text2,
+                      fontSize: theme.fontSize.label,
+                      fontWeight: theme.fontWeight.semibold,
+                      fontFamily: theme.fontFamily.semibold,
+                    }}
+                  >
+                    {unlockDelayLabel(option)}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
-        ) : null}
+        </View>
       </View>
 
-      <View>
-        <SectionHeader title="Account" />
-        <SecondaryButton label="Sign out" onPress={services.onSignOut} />
-      </View>
+      {/* No Sign out here. The design puts it in exactly one place, the More hub
+          (prototype 475); a second copy buried in Settings is a second way to
+          lose your session by accident. */}
+      <Text
+        style={{
+          color: theme.color.text3,
+          fontSize: theme.fontSize.caption,
+          textAlign: 'center',
+        }}
+      >
+        {APP_BUILD_LABEL}
+      </Text>
     </ScrollView>
   );
 }

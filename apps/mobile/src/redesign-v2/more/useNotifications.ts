@@ -16,7 +16,7 @@ export function useNotifications() {
       setLastRequestId(result.error.requestId);
       return result;
     }
-    const items = projectNotifications(result.data);
+    const items = projectNotifications(result.data, services.names);
     return {
       ok: true as const,
       data: items,

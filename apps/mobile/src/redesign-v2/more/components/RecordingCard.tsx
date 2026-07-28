@@ -2,8 +2,14 @@ import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
+import { StatusPill } from '../../design-system/components/StatusPill';
 import { useTheme } from '../../design-system/theme';
-import { formatDuration, formatStartedAt, type RecordingListItem } from '../recordingProjection';
+import {
+  formatDuration,
+  formatStartedAt,
+  recordingAvailability,
+  type RecordingListItem,
+} from '../recordingProjection';
 
 export function RecordingCard({
   recording,
@@ -14,6 +20,7 @@ export function RecordingCard({
 }) {
   const theme = useTheme();
   const cameraName = recording.cameraName ?? 'Unknown camera';
+  const availability = recordingAvailability(recording);
   return (
     <Pressable
       accessibilityRole="button"
@@ -47,16 +54,12 @@ export function RecordingCard({
           {cameraName}
         </Text>
         <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.caption }}>
-          {formatStartedAt(recording.startedAt)}
-          {'\u00B7'}
-          {formatDuration(recording.durationSeconds)}
+          {`${formatStartedAt(recording.startedAt)} \u00B7 ${formatDuration(
+            recording.durationSeconds,
+          )}`}
         </Text>
-        {recording.status ? (
-          <Text style={{ color: theme.color.text3, fontSize: theme.fontSize.caption }}>
-            {recording.status}
-          </Text>
-        ) : null}
       </View>
+      <StatusPill icon={availability.icon} label={availability.label} tone={availability.tone} />
     </Pressable>
   );
 }

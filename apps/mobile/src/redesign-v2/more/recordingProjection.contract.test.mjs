@@ -27,9 +27,12 @@ test('a well formed row projects every field from the strict schema', () => {
     cameraName: 'Main Gate',
     startedAt: '2026-07-26T11:00:00.000Z',
     durationSeconds: 305,
-    status: 'ready',
     hasClip: true,
   });
+  // `status` is deliberately absent from the model: it is free text on the wire
+  // and the list row used to print it to the owner verbatim, which the language
+  // rule forbids.
+  assert.equal('status' in plain(item), false);
 });
 
 test('a row with no id is dropped rather than shown unopenable', () => {
@@ -43,7 +46,20 @@ test('an unreadable camera name is null, never a fabricated placeholder string',
   assert.equal(item.cameraName, null);
   assert.equal(item.startedAt, null);
   assert.equal(item.durationSeconds, null);
-  assert.equal(item.status, null);
+});
+
+test('the availability pill answers "can I press play", in words not in a status key', () => {
+  const row = { id: 'rec-9', cameraName: null, startedAt: null, durationSeconds: null };
+
+  const ready = m.recordingAvailability({ ...row, hasClip: true });
+  assert.equal(ready.label, 'Ready');
+  assert.equal(ready.tone, 'healthy');
+
+  // hasClip false cannot tell the design's "Preparing" from its "Expired", so
+  // it claims neither rather than guessing one.
+  const notReady = m.recordingAvailability({ ...row, hasClip: false });
+  assert.equal(notReady.label, 'Not ready');
+  assert.equal(notReady.tone, 'neutral');
 });
 
 test('hasClip missing defaults to false, hiding the play affordance rather than offering a clip that may not exist', () => {

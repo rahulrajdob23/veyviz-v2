@@ -5,6 +5,12 @@ import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
 
 const m = loadServiceModule('../redesign-v2/more/notificationProjection.ts');
 
+const NAMES = {
+  camera: new Map([['camera-1', 'Loading Dock']]),
+  site: new Map([['site-1', 'Apex Warehouse']]),
+  zone: new Map([['zone-1', 'Bay 4']]),
+};
+
 function plain(value) {
   return JSON.parse(JSON.stringify(value));
 }
@@ -27,7 +33,7 @@ function baseNotification(overrides) {
 }
 
 test('a non report-delivery notification passes its own title, message and a real destination', () => {
-  const item = m.projectNotification(baseNotification());
+  const item = m.projectNotification(baseNotification(), NAMES);
   assert.equal(item.title, 'Original title');
   assert.equal(item.message, 'Original message');
   assert.equal(item.isReportDelivery, false);
@@ -46,6 +52,7 @@ test('a report-delivery notification gets its lifecycle copy, not its own title/
       title: 'raw title should be overridden',
       message: 'raw message should be overridden',
     }),
+    NAMES,
   );
   assert.equal(item.title, 'Report delivery failed');
   assert.ok(item.message.includes('provider handoff failed'));
@@ -55,30 +62,83 @@ test('a report-delivery notification gets its lifecycle copy, not its own title/
 test('a report-delivery notification has no destination, since nothing registers a report-delivery screen', () => {
   const item = m.projectNotification(
     baseNotification({ resource: { resourceType: 'report-delivery', resourceId: 'report-1' } }),
+    NAMES,
   );
   assert.equal(item.destination, null);
 });
 
 test('read and occurredAt pass through unchanged', () => {
-  const item = m.projectNotification(baseNotification({ read: true, occurredAt: undefined }));
+  const item = m.projectNotification(
+    baseNotification({ read: true, occurredAt: undefined }),
+    NAMES,
+  );
   assert.equal(item.read, true);
   assert.equal(item.occurredAt, null);
 });
 
 test('projectNotifications maps every row in order', () => {
-  const items = m.projectNotifications([
-    baseNotification({ id: 'a' }),
-    baseNotification({ id: 'b' }),
-  ]);
+  const items = m.projectNotifications(
+    [baseNotification({ id: 'a' }), baseNotification({ id: 'b' })],
+    NAMES,
+  );
   assert.deepEqual(
     items.map((i) => i.id),
     ['a', 'b'],
   );
 });
 
+test('the where line names the place, and never falls back to an identifier', () => {
+  const named = m.projectNotification(
+    baseNotification({ scope: { cameraId: 'camera-1', siteId: 'site-1', zoneId: 'zone-1' } }),
+    NAMES,
+  );
+  assert.equal(named.where, 'Apex Warehouse · Bay 4 · Loading Dock');
+
+  // A level that cannot be named is dropped, not printed as its id.
+  const partial = m.projectNotification(
+    baseNotification({ scope: { cameraId: 'camera-1', siteId: 'site-unknown' } }),
+    NAMES,
+  );
+  assert.equal(partial.where, 'Loading Dock');
+  assert.ok(!partial.where.includes('site-unknown'));
+
+  // Nothing resolvable at all is null, so the row omits the line entirely.
+  const none = m.projectNotification(
+    baseNotification({ scope: { cameraId: 'camera-unknown' } }),
+    NAMES,
+  );
+  assert.equal(none.where, null);
+
+  // A report delivery carries no camera, so its lifecycle message is the only
+  // second line it can have.
+  const report = m.projectNotification(
+    baseNotification({
+      resource: { resourceType: 'report-delivery', resourceId: 'report-1' },
+      scope: { cameraId: null },
+    }),
+    NAMES,
+  );
+  assert.equal(report.where, null);
+});
+
+test('severity decides the dot colour, and an unknown severity is never escalated', () => {
+  assert.equal(m.notificationTone('critical'), 'danger');
+  assert.equal(m.notificationTone('high'), 'danger');
+  assert.equal(m.notificationTone('medium'), 'warning');
+  assert.equal(m.notificationTone('low'), 'neutral');
+  assert.equal(m.notificationTone('something-new'), 'neutral');
+  assert.equal(m.notificationTone(undefined), 'neutral');
+
+  assert.equal(
+    m.projectNotification(baseNotification({ severity: 'critical' }), NAMES).tone,
+    'danger',
+  );
+});
+
 test('a camera, recording or lnpr notification resolves to its own registered destination', () => {
   const camera = m.projectNotification(
     baseNotification({ resource: { resourceType: 'camera', resourceId: 'camera-9' } }),
+    NAMES,
   );
   assert.deepEqual(plain(camera.destination), {
     tab: 'Live',
@@ -88,6 +148,7 @@ test('a camera, recording or lnpr notification resolves to its own registered de
 
   const recording = m.projectNotification(
     baseNotification({ resource: { resourceType: 'recording', resourceId: 'rec-9' } }),
+    NAMES,
   );
   assert.deepEqual(plain(recording.destination), {
     tab: 'More',
@@ -97,9 +158,10 @@ test('a camera, recording or lnpr notification resolves to its own registered de
 
   const lnpr = m.projectNotification(
     baseNotification({ resource: { resourceType: 'lnpr', resourceId: 'visit-9' } }),
+    NAMES,
   );
   assert.deepEqual(plain(lnpr.destination), {
-    tab: 'Insights',
+    tab: 'Plates',
     screen: 'VehicleVisitDetail',
     params: { visitId: 'visit-9' },
   });

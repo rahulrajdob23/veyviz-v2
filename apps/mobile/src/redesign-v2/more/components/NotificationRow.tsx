@@ -15,6 +15,18 @@ export function NotificationRow({
 }) {
   const theme = useTheme();
   const disabled = !onPress;
+  // The dot is filled while unread and hollow once read (prototype 1364), so a
+  // read row keeps its severity colour instead of losing the dot altogether.
+  const dotColor = {
+    danger: theme.color.danger,
+    warning: theme.color.warning,
+    neutral: theme.color.text3,
+  }[notification.tone];
+  // The second line answers "which camera do I go and look at". Only a report
+  // delivery, which carries no camera scope, falls back to its lifecycle
+  // message - that copy is the whole reason that row exists.
+  const secondLine = notification.where ?? notification.message;
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -29,16 +41,22 @@ export function NotificationRow({
         gap: theme.spacing.sm,
         paddingHorizontal: theme.spacing.md,
         paddingVertical: theme.spacing.sm,
-        backgroundColor: pressed ? theme.color.surface2 : theme.color.surface,
+        // Unread rows sit on a lifted surface (prototype 1364) so an owner sees
+        // what is new before reading a word. Press feedback moves opacity, not
+        // the background, so the two signals cannot mask each other.
+        backgroundColor: notification.read ? theme.color.surface : theme.color.surface2,
+        opacity: pressed ? 0.75 : 1,
         borderRadius: theme.radius.md,
       })}
     >
       <View
         style={{
-          width: 8,
-          height: 8,
-          borderRadius: 4,
-          backgroundColor: notification.read ? 'transparent' : theme.color.primary,
+          width: 10,
+          height: 10,
+          borderRadius: 5,
+          borderWidth: 1.5,
+          borderColor: dotColor,
+          backgroundColor: notification.read ? 'transparent' : dotColor,
         }}
       />
       <View style={{ flex: 1, gap: 2 }}>
@@ -53,13 +71,13 @@ export function NotificationRow({
           {notification.title}
         </Text>
         <Text
-          numberOfLines={2}
+          numberOfLines={notification.where ? 1 : 2}
           style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}
         >
-          {notification.message}
+          {secondLine}
         </Text>
-        <FreshnessLabel observedAt={notification.occurredAt} />
       </View>
+      <FreshnessLabel observedAt={notification.occurredAt} />
       {onPress ? <MaterialIcons color={theme.color.text3} name="chevron-right" size={20} /> : null}
     </Pressable>
   );

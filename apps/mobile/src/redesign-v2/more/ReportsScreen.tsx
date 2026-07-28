@@ -1,12 +1,13 @@
 import React, { useMemo } from 'react';
-import { FlatList, RefreshControl, View } from 'react-native';
+import { FlatList, Text, View } from 'react-native';
 
 import { EmptyState } from '../design-system/components/EmptyState';
 import { LoadingSkeleton } from '../design-system/components/LoadingSkeleton';
 import { ResourceBoundary } from '../design-system/components/ResourceBoundary';
 import { useTheme } from '../design-system/theme';
-import { NotificationRow } from './components';
+import { ReportRow } from './components';
 import { useNotifications } from './useNotifications';
+import { useRefreshControl } from '../state/useRefreshControl';
 
 // Reports has no dedicated port - a report is a report-delivery notification
 // (mobileReportDeliveryPresentation.ts), so this screen reuses the same
@@ -15,6 +16,7 @@ import { useNotifications } from './useNotifications';
 export function ReportsScreen() {
   const theme = useTheme();
   const state = useNotifications();
+  const refreshControl = useRefreshControl(state.refreshing, state.reload);
 
   const reportItems = useMemo(
     () => state.data?.filter((item) => item.isReportDelivery) ?? null,
@@ -42,14 +44,30 @@ export function ReportsScreen() {
           }
           return (
             <FlatList
+              refreshControl={refreshControl}
               contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.xs }}
               data={reportItems}
+              // The design's small uppercase section label (prototype 940). It
+              // is doing real work: it says these rows are the recent ones, not
+              // every report ever sent, which is all this screen can honestly
+              // claim from one page of notifications.
+              ListHeaderComponent={
+                <Text
+                  style={{
+                    color: theme.color.text3,
+                    fontSize: theme.fontSize.caption,
+                    fontWeight: theme.fontWeight.semibold,
+                    fontFamily: theme.fontFamily.semibold,
+                    letterSpacing: 0.5,
+                    marginBottom: theme.spacing.xs,
+                  }}
+                >
+                  RECENT REPORTS
+                </Text>
+              }
               ItemSeparatorComponent={() => <View style={{ height: theme.spacing.xs }} />}
               keyExtractor={(item) => item.id}
-              refreshControl={
-                <RefreshControl onRefresh={state.reload} refreshing={state.refreshing} />
-              }
-              renderItem={({ item }) => <NotificationRow notification={item} />}
+              renderItem={({ item }) => <ReportRow report={item} />}
             />
           );
         }}
