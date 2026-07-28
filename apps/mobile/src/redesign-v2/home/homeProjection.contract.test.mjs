@@ -72,24 +72,47 @@ test('cameras of wholly unknown health report unknown online, never zero online'
   assert.equal(model.camerasOnline, null);
 });
 
+// The status vocabulary is 'new' | 'ack' | 'closed' (libs/shared/src/domain/alert.ts:48).
+// Production's all-time rollup for kgf-studio, captured 2026-07-28, is exactly
+// `new: 77, ack: 1` with no 'open' bucket - which is why looking one up returned
+// undefined and Home reported no open alerts against 78 real ones.
 test('open alerts come from the server rollup, not from the capped first page', () => {
   const model = projectHome({
     ...empty,
-    alerts: [{ id: 'alert-1', status: 'open' }],
+    alerts: [{ id: 'alert-1', status: 'new' }],
     alertAggregate: {
       byStatus: [
-        { status: 'open', count: 90 },
-        { status: 'ack', count: 11 },
+        { status: 'new', count: 77 },
+        { status: 'ack', count: 1 },
       ],
     },
   });
-  assert.equal(model.openAlerts, 90);
+  assert.equal(model.openAlerts, 78);
+});
+
+test('a closed alert is not counted as needing attention', () => {
+  const model = projectHome({
+    ...empty,
+    alerts: [{ id: 'alert-1', status: 'closed' }],
+    alertAggregate: {
+      byStatus: [
+        { status: 'new', count: 3 },
+        { status: 'closed', count: 40 },
+      ],
+    },
+  });
+  assert.equal(model.openAlerts, 3);
+});
+
+test('an empty rollup is unknown, not a rollup that counted zero', () => {
+  const model = projectHome({ ...empty, alertAggregate: { byStatus: [] } });
+  assert.equal(model.openAlerts, null);
 });
 
 test('without the rollup the open-alert count is unknown rather than a page count', () => {
   const model = projectHome({
     ...empty,
-    alerts: [{ id: 'alert-1', status: 'open' }],
+    alerts: [{ id: 'alert-1', status: 'new' }],
     failed: ['alert totals'],
   });
   assert.equal(model.openAlerts, null);
@@ -145,16 +168,37 @@ test('a degraded camera raises the site tone and is never folded into all clear'
   assert.equal(model.attention[0].kind, 'camera-fault');
 });
 
-test('a status the client does not recognise is still a fault, not unknown', () => {
-  // The server has already mapped anything it could not classify to 'degraded', so a
-  // value like this arriving at all is a fault rather than an absence of information.
+test('a status the client does not recognise is unknown, never a fault', () => {
+  // The opposite of what this test used to assert. It was written on the belief that the
+  // server had already mapped anything unclassifiable to 'degraded', so any unfamiliar
+  // value must be a fault. Production disproves it: `GET /api/mobile/v1/cameras` sends
+  // `status: "unknown"` for every camera in kgf-studio while the live endpoint reports
+  // the same five as online. Treating that as a fault put "Camera not working properly"
+  // on five healthy cameras.
   const model = projectHome({
     ...empty,
     sites: [{ id: 'site-1', name: 'Warehouse' }],
     cameras: [{ id: 'camera-1', siteId: 'site-1', status: 'provisioning' }],
   });
-  assert.equal(model.sites[0].tone, 'warning');
-  assert.notEqual(model.sites[0].tone, 'unknown');
+  assert.equal(model.sites[0].tone, 'unknown');
+  assert.notEqual(model.sites[0].tone, 'warning');
+});
+
+test('the literal status production sends for an unmonitored camera is not a fault', () => {
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'KGF Studio Vennala' }],
+    cameras: [
+      { id: 'camera-1', siteId: 'site-1', status: 'unknown' },
+      { id: 'camera-2', siteId: 'site-1', status: 'unknown' },
+    ],
+  });
+  assert.equal(model.sites[0].tone, 'unknown');
+  // No invented fault reaches the attention feed, which is what listed five healthy
+  // cameras as "Camera not working properly" under "5 things need your attention".
+  assert.equal(model.attention.length, 0);
+  // And no online count is claimed either: nothing readable said online.
+  assert.equal(model.camerasOnline, null);
 });
 
 test('a site with every camera offline is never reported as all clear', () => {

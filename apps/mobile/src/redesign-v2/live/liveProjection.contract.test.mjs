@@ -94,6 +94,18 @@ test('health is the three-state string status, and degraded is a fault, not unkn
   assert.equal(m.projectLiveCameras([{ ...withoutStatus, online: true }], maps)[0].health, null);
 });
 
+test('the status production sends for an unmonitored camera reads as unknown, not degraded', () => {
+  // `GET /api/mobile/v1/cameras` - the endpoint Camera Detail reads - returns the literal
+  // string 'unknown' for all five of kgf-studio's cameras, captured 2026-07-28. Funnelling
+  // unrecognised values into 'degraded' turned that admission of ignorance into a reported
+  // fault on healthy cameras.
+  assert.equal(m.projectLiveCameras([{ ...LIVE_ROW, status: 'unknown' }], maps)[0].health, null);
+  assert.equal(
+    m.projectLiveCameras([{ ...LIVE_ROW, status: 'provisioning' }], maps)[0].health,
+    null,
+  );
+});
+
 test('the location chain is resolved from ids and omits what it cannot name', () => {
   assert.equal(m.projectLiveCameras([LIVE_ROW], maps)[0].location, 'HQ');
   assert.equal(

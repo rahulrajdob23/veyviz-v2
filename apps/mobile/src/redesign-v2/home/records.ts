@@ -42,14 +42,25 @@ export function readBoolean(record: unknown, key: string): boolean | null {
   return typeof value === 'boolean' ? value : null;
 }
 
-// Camera health is a three-value string enum (contracts.ts:303), never a boolean. The
-// server normalises anything it does not recognise to 'degraded' (projection.ts:65-74),
-// so an unrecognised non-empty status is still a fault, not an unknown state. Only a
-// missing/unreadable status is unknown, and unknown is never counted as a fault.
+// Camera health is a three-value string enum (contracts.ts:303), never a boolean.
+//
+// This used to map every unrecognised non-empty status to 'degraded', on the premise
+// that the server had already normalised anything it did not recognise. That premise
+// was wrong. Captured from production on 2026-07-28, `GET /api/mobile/v1/cameras`
+// returns `status: "unknown"` for all five of this tenant's cameras - while
+// `GET /api/mobile/v1/live/cameras` reports the same five as online. So the old rule
+// took the server explicitly saying "I do not know" and reported it to the owner as
+// "Camera not working properly" with "Live feed is unreliable" underneath: five
+// invented faults on the Home screen, for five healthy cameras.
+//
+// Unknown is not a fault. Only the three names the enum defines are claims this app is
+// entitled to make; everything else - 'unknown', a missing status, a value from a
+// future server - reads as null, and callers already render null as "status unknown"
+// rather than counting it against the site.
 export function readCameraHealth(row: unknown): CameraHealth | null {
   const status = readString(row, 'status');
   if (!status) return null;
-  return status === 'online' || status === 'offline' || status === 'degraded' ? status : 'degraded';
+  return status === 'online' || status === 'offline' || status === 'degraded' ? status : null;
 }
 
 // Built once from getCameras/listSites/listZones rows. Every id-like key on a row maps to

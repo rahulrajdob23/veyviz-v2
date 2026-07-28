@@ -186,14 +186,26 @@ function responseFor(url, body) {
     );
   }
   if (url.pathname === '/api/mobile/v1/live/cameras') {
+    // The shape production actually sends, captured on 2026-07-28 through the
+    // running app's own network layer. There is no `id` and no `status` at the
+    // top level; the identifiers sit under `identity` and the health under
+    // `sourceStatus`. The previous fixture here was flat and invented both, so
+    // mapRows' requireIds filter appeared to keep the row while in production it
+    // discarded every camera.
     return json({
       data: [
         {
-          id: 'camera-1',
-          cameraId: 'cam-01',
-          agentId: 'agent-1',
-          siteId: 'site-1',
-          status: 'online',
+          identity: {
+            resourceId: 'camera-1',
+            cameraId: 'cam-01',
+            agentId: 'agent-1',
+            siteId: 'site-1',
+            zoneId: 'zone-1',
+          },
+          location: { cameraName: 'Corridor', zoneName: 'Entrance' },
+          sourceStatus: 'online',
+          availability: 'available',
+          capabilities: { live: true },
         },
       ],
     });
@@ -451,7 +463,13 @@ test('maps adaptable capabilities to the mobile BFF with bounded queries', async
   assert.equal(dashboard.ok && dashboard.data.online, 2);
   assert.equal(analytics.ok && analytics.data.scope.window, '7d');
   assert.equal(analytics.ok && analytics.data.sections.alerts.buckets[0].key, 'critical');
-  assert.equal(live.ok && live.data[0].status, 'online');
+  // A row whose only identifier is nested under `identity` must survive mapRows'
+  // requireIds filter. This is the assertion that fails without the identity
+  // fallback in canonicalId, and it is the one that would have caught five real
+  // cameras being dropped inside the transport.
+  assert.equal(live.ok && live.data.length, 1);
+  assert.equal(live.ok && live.data[0].id, 'camera-1');
+  assert.equal(live.ok && live.data[0].sourceStatus, 'online');
   assert.equal(camera.ok && camera.data.id, 'camera-1');
   assert.equal(
     JSON.stringify(alerts.ok && alerts.data.map((row) => row.id)),

@@ -46,9 +46,21 @@ export type HomeModel = {
   unavailable: string[];
 };
 
+// The alert status vocabulary is 'new' | 'ack' | 'closed' (libs/shared/src/domain/alert.ts:48).
+// There is no 'open'. This asked for one anyway, so it matched nothing: production's
+// all-time rollup for this tenant is `new: 77, ack: 1` and Home reported no open alerts
+// at all while 77 high-severity alerts sat unread.
+//
+// 'Open' is therefore defined by what it is not. 'closed' is the only status that means
+// the work is finished, so anything else - including a status added by a future server -
+// still needs the owner's attention. An unreadable status is not claimed either way and
+// is not counted, because inventing an open alert is as wrong as hiding one.
+const CLOSED_STATUS = 'closed';
+
 function isOpen(alert: unknown): boolean {
   // 'status' only: projectedAlertSchema is .strict() and has no 'state'.
-  return readString(alert, 'status') === 'open';
+  const status = readString(alert, 'status');
+  return status !== null && status !== CLOSED_STATUS;
 }
 
 // Online is counted only where the status string actually parsed. When nothing parsed
@@ -93,8 +105,16 @@ export function projectHome(input: {
 
   // The headline open-alert count is the server's rollup. Counting the alerts list
   // instead would silently cap the headline at one page of 50 and call it the total.
-  const openAlerts =
-    alertAggregate?.byStatus.find((entry) => entry.status === 'open')?.count ?? null;
+  //
+  // Summed across every status except 'closed', for the same reason isOpen is written as
+  // a negation: there is no 'open' bucket in the rollup to look up. Searching for one
+  // returned undefined and the headline read as unknown against a rollup that plainly
+  // said 77 new and 1 acknowledged. An empty byStatus array stays null - no bucket to
+  // sum is not a rollup that counted zero.
+  const openBuckets = alertAggregate?.byStatus.filter((entry) => entry.status !== CLOSED_STATUS);
+  const openAlerts = openBuckets?.length
+    ? openBuckets.reduce((total, entry) => total + entry.count, 0)
+    : null;
 
   const siteSummaries: SiteSummary[] = [];
   for (const site of sites) {

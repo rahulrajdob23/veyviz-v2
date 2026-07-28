@@ -108,7 +108,14 @@ function useHomeModel() {
         services.api.listSites(services.session),
         services.api.getCameras(services.session),
         services.api.listZones(services.session),
-        services.api.getAlerts(services.session, undefined, 1, { status: 'open' }),
+        // No status filter. `status=open` was sent here and the server matched it
+        // exactly against its own vocabulary of 'new' | 'ack' | 'closed'
+        // (libs/shared/src/domain/alert.ts:48), so this request returned zero rows and
+        // total: 0 for a tenant holding 78 alerts. Asking for 'new,ack' instead would
+        // only move the guess, because nothing in the alert read path splits a comma
+        // list. The unresolved rows are selected by homeProjection's isOpen, which
+        // excludes 'closed' and therefore cannot be broken by a status being added.
+        services.api.getAlerts(services.session, undefined, 1),
         services.api.getAlertAggregate(services.session),
       ]);
 
