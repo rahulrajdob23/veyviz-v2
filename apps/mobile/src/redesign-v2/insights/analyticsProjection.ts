@@ -2,15 +2,19 @@
 //
 // Turns the already-parsed /analytics response (see veyvizPorts.ts's
 // parseMobileAnalyticsResponse) into the shapes the design's Insights overlay
-// actually draws - Veyviz Mobile v2.dc.html lines 566-685. The previous version
-// of this file produced one generic "section" shape rendered five times, which
-// is not a shape the design has: every card there answers a different owner
-// question and therefore has a different form.
+// actually draws - Veyviz Mobile v2.dc.html lines 566-685. Every card there
+// answers a different owner question and therefore has a different form; an
+// earlier version of this file produced one generic "section" shape rendered
+// five times, which is not a shape the design has.
 //
 // The API is deliberately generic per section (metrics/points/buckets/cameras),
 // so the work here is naming: mapping the keys the server is known to send onto
 // the labels the design authored, and refusing to invent the many figures the
-// design shows that no field carries. A section's `reason` ('owner_unavailable',
+// design shows that no field carries. Deliberately absent, in every card:
+// every previous-period figure ("total · prev 12"), every delta ("↓ 18%"), the
+// per-category alert *type* breakdown and the "Top contributor" line. None of
+// them has a field on MobileAnalyticsResponse, and a plausible-looking number
+// is worse than a missing one. A section's `reason` ('owner_unavailable',
 // 'disabled', 'forbidden', ...) is a diagnostic for support tooling, never
 // customer copy - it is read here, and never carried into the output.
 import type {
@@ -20,6 +24,7 @@ import type {
   MobileAnalyticsResponse,
   MobileAnalyticsSection,
 } from '../../services/veyvizPorts';
+import type { Scope } from '../state/ScopeContext';
 
 export type AnalyticsWindow = '24h' | '7d' | '30d';
 
@@ -58,6 +63,22 @@ export function humanizeKey(key: string | number): string {
   if (!spaced) return raw;
   const lower = spaced.toLowerCase();
   return lower[0].toUpperCase() + lower.slice(1);
+}
+
+// Every projector below starts here. A section the server never sent, or one
+// that failed outright, has nothing to draw; and a payload that omitted an
+// array field must not force each projector to guard the same four fields.
+function readable(
+  section: MobileAnalyticsSection | null | undefined,
+): MobileAnalyticsSection | null {
+  if (!section || section.status === 'unavailable') return null;
+  return {
+    ...section,
+    metrics: section.metrics ?? [],
+    points: section.points ?? [],
+    buckets: section.buckets ?? [],
+    cameras: section.cameras ?? [],
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -111,6 +132,104 @@ export function projectCompleteness(
 }
 
 // ---------------------------------------------------------------------------
+// Trend row: the little bar chart under Overview and Alert analytics
+// ---------------------------------------------------------------------------
+
+export type ProjectedTrendPoint = { label: string; total: number };
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+
+// A point's key is whatever the aggregation grouped by, and when that value is
+// neither a string nor a number the server substitutes the row's own array
+// index (mobile-experience.service.ts, settledAnalyticsPoints). An index is not
+// a figure the owner can read, so it is never printed as if it were one: its
+// position in the series is the only true thing left to say about it. A date
+// key becomes a weekday, matching the design's `d.day` bar labels; anything
+// else is de-slugged like every other machine key on this surface.
+export function pointLabel(key: string | number, index: number): string {
+  if (typeof key !== 'string') return `Day ${index + 1}`;
+  if (/^\d{4}-\d{2}-\d{2}/.test(key)) {
+    const parsed = Date.parse(key);
+    // getUTCDay, not getDay: a date-only key parses as UTC midnight, and reading
+    // it back in the phone's local zone shifts the weekday by one either side of
+    // the date line.
+    if (!Number.isNaN(parsed)) return WEEKDAYS[new Date(parsed).getUTCDay()];
+  }
+  return humanizeKey(key);
+}
+
+export function projectTrend(
+  section: MobileAnalyticsSection | null | undefined,
+): ProjectedTrendPoint[] {
+  const source = readable(section);
+  if (!source) return [];
+  return source.points.map((point, index) => ({
+    label: pointLabel(point.key, index),
+    total: Object.values(point.values ?? {}).reduce((sum, value) => sum + value, 0),
+  }));
+}
+
+// ---------------------------------------------------------------------------
+// Shared: naming metric keys
+// ---------------------------------------------------------------------------
+
+export type ProjectedMetric = { key: string; label: string; value: string; emphasis: boolean };
+
+type MetricLabel = { key: string; label: string; emphasis?: boolean };
+
+function metricValue(metrics: MobileAnalyticsMetric[], key: string): MobileAnalyticsMetric | null {
+  return metrics.find((metric) => metric.key === key) ?? null;
+}
+
+// The design authors every label on this surface; none is computed from a key.
+// A key the table has never seen is still shown, de-slugged, rather than
+// dropped - hiding a number the server chose to send is its own kind of lie.
+function namedMetrics(
+  section: MobileAnalyticsSection,
+  table: readonly MetricLabel[],
+): ProjectedMetric[] {
+  const named = table.flatMap(({ key, label, emphasis }) => {
+    const metric = metricValue(section.metrics, key);
+    if (!metric) return [];
+    return [
+      {
+        key,
+        label,
+        value: formatMetricValue(metric.value, metric.unit),
+        emphasis: emphasis === true,
+      },
+    ];
+  });
+  const known = new Set(table.map((entry) => entry.key));
+  const rest = section.metrics
+    .filter((metric) => !known.has(metric.key))
+    .map((metric) => ({
+      key: metric.key,
+      label: humanizeKey(metric.key).toLowerCase(),
+      value: formatMetricValue(metric.value, metric.unit),
+      emphasis: false,
+    }));
+  return [...named, ...rest];
+}
+
+// ---------------------------------------------------------------------------
+// Card 1: Overview - the design's "What changed this week" (elements 6-9)
+// ---------------------------------------------------------------------------
+
+const OVERVIEW_METRIC_LABELS: readonly MetricLabel[] = [
+  { key: 'totalVisitors', label: 'visitors counted' },
+];
+
+export function projectOverview(
+  section: MobileAnalyticsSection | null | undefined,
+): ProjectedMetric[] | null {
+  const source = readable(section);
+  if (!source) return null;
+  const metrics = namedMetrics(source, OVERVIEW_METRIC_LABELS);
+  return metrics.length > 0 ? metrics : null;
+}
+
+// ---------------------------------------------------------------------------
 // Card 2: Alert analytics (design elements 10-18)
 // ---------------------------------------------------------------------------
 
@@ -127,7 +246,9 @@ export type ProjectedAlertAnalytics = {
   // The design groups the breakdown by category and lists alert *types* inside
   // each group. `alerts.stats` has no byType facet, so the only two dimensions
   // that exist on the wire are category and severity. They are shown as the two
-  // groups rather than inventing the third.
+  // groups rather than inventing the third - and, critically, as two *separate*
+  // labelled groups: flattening status, category and severity into one caption
+  // list counts the same alerts three times over.
   groups: ProjectedShareGroup[];
 };
 
@@ -155,18 +276,22 @@ function toShareRows(buckets: MobileAnalyticsBucket[]): ProjectedShareRow[] {
   }));
 }
 
-function metricValue(metrics: MobileAnalyticsMetric[], key: string): MobileAnalyticsMetric | null {
-  return metrics.find((metric) => metric.key === key) ?? null;
-}
-
 export function projectAlertAnalytics(
   section: MobileAnalyticsSection | null | undefined,
 ): ProjectedAlertAnalytics | null {
-  if (!section || section.status === 'unavailable') return null;
-  const total = metricValue(section.metrics, 'total');
-  const statusBuckets = bucketsIn(section, 'status');
-  const categories = toShareRows(bucketsIn(section, 'category'));
-  const severities = toShareRows(bucketsIn(section, 'severity'));
+  const source = readable(section);
+  if (!source) return null;
+  const total = metricValue(source.metrics, 'total');
+  const statusBuckets = bucketsIn(source, 'status');
+  const categories = toShareRows(bucketsIn(source, 'category'));
+  const severities = toShareRows(bucketsIn(source, 'severity'));
+  // A bucket list that carries no `category` at all is still a breakdown, and
+  // dropping it would render an available card blank. It becomes its own group
+  // rather than being poured in with either named facet.
+  const uncategorised =
+    categories.length === 0 && severities.length === 0
+      ? toShareRows(source.buckets.filter((bucket) => !bucket.category))
+      : [];
   return {
     total: total ? formatMetricValue(total.value, total.unit) : null,
     activeNow:
@@ -175,12 +300,13 @@ export function projectAlertAnalytics(
         : statusBuckets
             .filter((bucket) => !RESOLVED_STATUSES.has(String(bucket.key).toLowerCase()))
             .reduce((sum, bucket) => sum + bucket.value, 0),
-    categories,
+    categories: categories.length > 0 ? categories : uncategorised,
     groups: [
       // Owner-facing headings, authored here. The bucket `category` values
       // themselves ('category', 'severity') are wire vocabulary and never shown.
       { key: 'category', label: 'What triggered them', rows: categories },
       { key: 'severity', label: 'How serious', rows: severities },
+      { key: 'breakdown', label: 'Breakdown', rows: uncategorised },
     ].filter((group) => group.rows.length > 0),
   };
 }
@@ -196,6 +322,9 @@ export type ProjectedCameraAvailability = {
   // The design's "3 are paused off-screen, not down" - a distinct state from
   // offline, and never folded into it.
   paused: number;
+  // available of total, as a whole percentage - the design's ring. "4" on its
+  // own means nothing; "4 of 5" and "80%" do.
+  percentage: number;
   // The response caps `cameras` at 100 (libs/contracts/src/mobile-v1.ts). Above
   // that, counting the array under-reports, so the screen must say "at least"
   // rather than print a portfolio total it cannot know.
@@ -207,34 +336,62 @@ const CAMERA_PAGE_CAP = 100;
 export function projectCameraAvailability(
   section: MobileAnalyticsSection | null | undefined,
 ): ProjectedCameraAvailability | null {
-  if (!section || section.status === 'unavailable') return null;
-  const cameras: MobileAnalyticsCamera[] = section.cameras;
+  const source = readable(section);
+  if (!source) return null;
+  const cameras: MobileAnalyticsCamera[] = source.cameras;
   if (cameras.length === 0) return null;
   const count = (status: MobileAnalyticsCamera['status']) =>
     cameras.filter((camera) => camera.status === status).length;
+  const available = count('online');
   return {
-    available: count('online'),
+    available,
     total: cameras.length,
     offline: count('offline'),
     paused: count('degraded'),
+    percentage: Math.round((available / cameras.length) * 100),
     capped: cameras.length >= CAMERA_PAGE_CAP,
   };
+}
+
+export type ProjectedSiteAvailability = { name: string; online: number; total: number };
+
+// The design's "By site" list (elements 23-25). Each camera row already carries
+// its own siteId, so this needs no new wire field - only a name per site. A site
+// this account has no name for is grouped under plain words; a raw site id is
+// never a label.
+export const UNNAMED_SITE_LABEL = 'Site not named';
+
+export function projectCameraSites(
+  section: MobileAnalyticsSection | null | undefined,
+  siteNames: ReadonlyMap<string, string>,
+): ProjectedSiteAvailability[] {
+  const source = readable(section);
+  if (!source) return [];
+  const groups = new Map<string, ProjectedSiteAvailability>();
+  for (const camera of source.cameras) {
+    const siteId = camera.siteId ?? '';
+    const entry = groups.get(siteId) ?? {
+      name: (siteId ? siteNames.get(siteId) : undefined) ?? UNNAMED_SITE_LABEL,
+      online: 0,
+      total: 0,
+    };
+    entry.total += 1;
+    if (camera.status === 'online') entry.online += 1;
+    groups.set(siteId, entry);
+  }
+  return Array.from(groups.values()).sort((left, right) => left.name.localeCompare(right.name));
 }
 
 // ---------------------------------------------------------------------------
 // Card 4: Vehicle activity (design elements 26-34)
 // ---------------------------------------------------------------------------
 
-export type ProjectedMetric = { key: string; label: string; value: string; emphasis: boolean };
-
-// The design authors every label on this surface; none is computed from a key.
-// These four are the keys the LPR summary is known to send and that the design
-// has somewhere to put. `monitoredHits` and `restrictedHits` are kept apart on
-// purpose - the design draws one "watchlist hits" figure and the wire carries
-// two fields, and merging them is a product decision nobody has made.
-const VEHICLE_METRIC_LABELS: readonly { key: string; label: string; emphasis: boolean }[] = [
-  { key: 'totalVisits', label: 'visits', emphasis: false },
-  { key: 'uniqueVehicles', label: 'unique plates', emphasis: false },
+// `monitoredHits` and `restrictedHits` are kept apart on purpose - the design
+// draws one "watchlist hits" figure and the wire carries two fields, and
+// merging them is a product decision nobody has made.
+const VEHICLE_METRIC_LABELS: readonly MetricLabel[] = [
+  { key: 'totalVisits', label: 'visits' },
+  { key: 'uniqueVehicles', label: 'unique plates' },
   { key: 'monitoredHits', label: 'watchlist matches', emphasis: true },
   { key: 'restrictedHits', label: 'restricted matches', emphasis: true },
 ];
@@ -242,26 +399,37 @@ const VEHICLE_METRIC_LABELS: readonly { key: string; label: string; emphasis: bo
 export function projectVehicleActivity(
   section: MobileAnalyticsSection | null | undefined,
 ): ProjectedMetric[] | null {
-  if (!section || section.status === 'unavailable') return null;
-  const named = VEHICLE_METRIC_LABELS.flatMap(({ key, label, emphasis }) => {
-    const metric = metricValue(section.metrics, key);
-    return metric
-      ? [{ key, label, value: formatMetricValue(metric.value, metric.unit), emphasis }]
-      : [];
-  });
-  // A key this table has never seen is still shown, de-slugged, rather than
-  // dropped - hiding a number the server chose to send is its own kind of lie.
-  const known = new Set(VEHICLE_METRIC_LABELS.map((entry) => entry.key));
-  const rest = section.metrics
-    .filter((metric) => !known.has(metric.key))
-    .map((metric) => ({
-      key: metric.key,
-      label: humanizeKey(metric.key).toLowerCase(),
-      value: formatMetricValue(metric.value, metric.unit),
-      emphasis: false,
-    }));
-  const all = [...named, ...rest];
-  return all.length > 0 ? all : null;
+  const source = readable(section);
+  if (!source) return null;
+  const metrics = namedMetrics(source, VEHICLE_METRIC_LABELS);
+  return metrics.length > 0 ? metrics : null;
+}
+
+// The Plates tab's own stat card reads "N plate reads · M watchlist hits"
+// (Veyviz Mobile v2.dc.html line 424). Both halves come from the same LPR
+// section the Insights card uses, so there is one source of truth for the two
+// screens rather than two ways of counting the same visits. Either half that
+// the server did not send is omitted from the line, never defaulted to zero.
+export type ProjectedPlateSummary = { headline: string | null; caption: string | null };
+
+export function projectPlateSummary(
+  section: MobileAnalyticsSection | null | undefined,
+): ProjectedPlateSummary | null {
+  const source = readable(section);
+  if (!source) return null;
+  const visits = metricValue(source.metrics, 'totalVisits');
+  const monitored = metricValue(source.metrics, 'monitoredHits');
+  const unique = metricValue(source.metrics, 'uniqueVehicles');
+  if (!visits && !monitored && !unique) return null;
+  const captionParts = [
+    visits ? 'plate reads' : null,
+    unique ? `${formatMetricValue(unique.value, unique.unit)} unique plates` : null,
+    monitored ? `${formatMetricValue(monitored.value, monitored.unit)} watchlist matches` : null,
+  ].filter((part): part is string => Boolean(part));
+  return {
+    headline: visits ? formatMetricValue(visits.value, visits.unit) : null,
+    caption: captionParts.length > 0 ? captionParts.join(' · ') : null,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -273,171 +441,91 @@ export type ProjectedOccupancy = { peopleNow: string };
 export function projectOccupancy(
   section: MobileAnalyticsSection | null | undefined,
 ): ProjectedOccupancy | null {
-  if (!section || section.status === 'unavailable') return null;
-  const current = metricValue(section.metrics, 'currentOccupancy');
+  const source = readable(section);
+  if (!source) return null;
+  const current = metricValue(source.metrics, 'currentOccupancy');
   if (!current) return null;
   return { peopleNow: formatMetricValue(current.value, current.unit) };
 }
 
 // ---------------------------------------------------------------------------
-// Unified section list: what InsightsHomeScreen actually renders. It draws one
-// shape (name/partial/metrics/points) for every card rather than the five
-// distinct shapes above, so this composes those existing per-domain
-// projectors into that one shape instead of replacing them.
+// Empty states
 // ---------------------------------------------------------------------------
 
 export type AnalyticsSectionName = 'overview' | 'alerts' | 'cameras' | 'occupancy' | 'lpr';
 
-// Response.sections order. A card the account is not entitled to, or that
-// failed outright ('unavailable'), is dropped here - never shown empty or
-// disabled. There is no watchlist entry: the analytics contract has no
-// watchlist section at all (matches surface inside Alerts, per the Planned
-// panel below), and a biometric/watchlist match score is never carried by any
-// section - it does not cross the service boundary by design.
-const SECTION_ORDER: readonly AnalyticsSectionName[] = [
-  'overview',
-  'alerts',
-  'cameras',
-  'occupancy',
-  'lpr',
-];
+// "Once activity is recorded here, insights appear" is the right answer to a
+// genuinely quiet site and the wrong answer to every other reason the cards can
+// come back empty - it sends the owner to watch a camera that is not there, or
+// to wait for a permission they will never be granted. The section `reason`
+// values that explain it are read here and never shown; only the copy is.
+export type AnalyticsEmptyReason = { title: string; body: string };
 
-export type ProjectedSectionMetric = { key: string; label: string; value: string };
-export type ProjectedSectionPoint = { key: string | number; total: number };
-
-export type ProjectedSection = {
-  name: AnalyticsSectionName;
-  visible: boolean;
-  partial: boolean;
-  metrics: ProjectedSectionMetric[];
-  points: ProjectedSectionPoint[];
-};
-
-// A handful of keys the design gives their own owner-facing wording rather
-// than the mechanical de-slug (Veyviz Mobile v2.dc.html: "142 now" / overview
-// summary). Anything not listed here still gets a readable label, just the
-// generic one.
-const KNOWN_METRIC_LABELS: Partial<Record<AnalyticsSectionName, Record<string, string>>> = {
-  overview: { totalVisitors: 'Visitors counted' },
-  occupancy: { currentOccupancy: 'People now' },
-};
-
-function genericMetrics(
-  name: AnalyticsSectionName,
-  metrics: MobileAnalyticsMetric[],
-): ProjectedSectionMetric[] {
-  const overrides = KNOWN_METRIC_LABELS[name] ?? {};
-  return metrics.map((metric) => ({
-    key: metric.key,
-    label: overrides[metric.key] ?? humanizeKey(metric.key),
-    value: formatMetricValue(metric.value, metric.unit),
-  }));
-}
-
-// Camera counts come from the camera list itself (see projectCameraAvailability),
-// not a metric key - and only the states actually present are shown. A camera
-// section with nothing offline does not get a "0 offline" line.
-const CAMERA_STATE_LABELS: readonly { key: 'available' | 'offline' | 'paused'; label: string }[] = [
-  { key: 'available', label: 'Cameras online' },
-  { key: 'offline', label: 'Cameras offline' },
-  { key: 'paused', label: 'Cameras with a problem' },
-];
-
-function cameraMetrics(section: MobileAnalyticsSection): ProjectedSectionMetric[] {
-  const availability = projectCameraAvailability(section);
-  if (!availability) return [];
-  return CAMERA_STATE_LABELS.filter(({ key }) => availability[key] > 0).map(({ key, label }) => ({
-    key,
-    label,
-    value: String(availability[key]),
-  }));
-}
-
-// Every card's secondary breakdown (a trend by day, a bucket by category) is
-// rendered as the same flat key/total list. `points` carries its own daily
-// values (summed here into one figure per key); a section with no points but
-// a bucket breakdown charts from the buckets instead, so an available section
-// with only `buckets` populated still renders rather than reading as empty.
-function sectionPoints(section: MobileAnalyticsSection): ProjectedSectionPoint[] {
-  const points = section.points ?? [];
-  if (points.length > 0) {
-    return points.map((point) => ({
-      key: point.key,
-      total: Object.values(point.values ?? {}).reduce((sum, value) => sum + value, 0),
-    }));
-  }
-  return (section.buckets ?? [])
-    .filter((bucket) => Number.isFinite(bucket.value))
-    .map((bucket) => ({ key: humanizeKey(bucket.key), total: bucket.value }));
-}
-
-// A section the server never sent, or one that failed/is not entitled, is
-// hidden outright - never an empty or disabled card. `normalizeSection`
-// defaults the array fields so the metric/point helpers above never have to
-// guard against a field a partial fixture omitted.
-function normalizeSection(section: MobileAnalyticsSection): MobileAnalyticsSection {
-  return {
-    ...section,
-    metrics: section.metrics ?? [],
-    points: section.points ?? [],
-    buckets: section.buckets ?? [],
-    cameras: section.cameras ?? [],
-  };
-}
-
-export function projectSection(
-  name: AnalyticsSectionName,
-  section: MobileAnalyticsSection | null | undefined,
-): Omit<ProjectedSection, 'name'> {
-  if (!section || section.status === 'unavailable') {
-    return { visible: false, partial: false, metrics: [], points: [] };
-  }
-  const normalized = normalizeSection(section);
-  let metrics: ProjectedSectionMetric[];
-  if (name === 'cameras') {
-    metrics = [...cameraMetrics(normalized), ...genericMetrics(name, normalized.metrics)];
-  } else if (name === 'lpr') {
-    // Reuses the design's own vehicle-activity labels ("visits", "unique
-    // plates", "watchlist matches") rather than de-slugging the wire keys.
-    metrics = (projectVehicleActivity(normalized) ?? []).map(({ key, label, value }) => ({
-      key,
-      label,
-      value,
-    }));
-  } else {
-    metrics = genericMetrics(name, normalized.metrics);
-  }
-  return {
-    visible: true,
-    partial: section.status === 'partial',
-    metrics,
-    points: sectionPoints(normalized),
-  };
-}
-
-export function projectAnalytics(
+export function analyticsEmptyReason(
   response: MobileAnalyticsResponse | null | undefined,
-): ProjectedSection[] {
-  if (!response) return [];
-  return SECTION_ORDER.map((name) => ({
-    name,
-    ...projectSection(name, response.sections[name]),
-  })).filter((section) => section.visible);
+): AnalyticsEmptyReason {
+  const sections: MobileAnalyticsSection[] = response
+    ? Object.values(response.sections).filter((section): section is MobileAnalyticsSection =>
+        Boolean(section),
+      )
+    : [];
+
+  if (sections.length > 0 && sections.every((section) => section.reason === 'forbidden')) {
+    return {
+      title: 'Not available to you',
+      body: 'This account cannot see insights for this site. An administrator can change that.',
+    };
+  }
+
+  const cameras = response?.sections?.cameras;
+  if (cameras && cameras.status !== 'unavailable' && (cameras.cameras ?? []).length === 0) {
+    return {
+      title: 'No cameras here yet',
+      body: 'Insights are built from what the cameras see, and this site has none yet.',
+    };
+  }
+
+  return {
+    title: 'Nothing to show yet',
+    body: 'Once activity is recorded at this site, insights appear here.',
+  };
 }
 
 // ---------------------------------------------------------------------------
+// Which site the figures are about
+// ---------------------------------------------------------------------------
 
-// Insights is scoped to one site because getAnalytics's client refuses an empty
-// siteId (veyvizPorts.ts requireIdentifier) - the server itself accepts none and
-// the design's default scope is all sites. Until that client-side gate is
-// widened this notice is the honest answer; it names the control to use rather
-// than showing an empty dashboard.
+export type AnalyticsSite = { siteId: string; siteName: string; chosenByOwner: boolean };
+
+// getAnalytics takes exactly one site (its client rejects an empty siteId,
+// veyvizPorts.ts requireIdentifier) and the app's default scope is all sites.
+// Refusing to fetch at that default is what left Insights showing "choose a
+// site" and loading nothing the instant it opened. Both surfaces that ask for
+// analytics - the Insights overlay and the Plates stat card - resolve the site
+// through here so they can never end up showing two different sites' numbers at
+// the same moment. Sorted by name because the server's own order is not
+// guaranteed stable, and a site that silently changes between opens reads as a
+// bug even when every figure in it is true.
+export function resolveAnalyticsSite(
+  scope: Scope,
+  sites: readonly { id: string; name: string }[],
+): AnalyticsSite | null {
+  if (scope.kind === 'site') {
+    return { siteId: scope.siteId, siteName: scope.siteName, chosenByOwner: true };
+  }
+  const first = [...sites].sort((left, right) => left.name.localeCompare(right.name))[0];
+  return first ? { siteId: first.id, siteName: first.name, chosenByOwner: false } : null;
+}
+
+// Reached only when resolveAnalyticsSite found nothing at all - a real, and
+// different, thing from "no activity here", so it says so rather than telling
+// the owner to use a site selector that has nothing in it.
 export function analyticsScopeNotice(
   siteId: string | null | undefined,
 ): { title: string; body: string } | null {
   if (siteId) return null;
   return {
-    title: 'Choose a site to see insights',
-    body: 'Insights are scoped to a single site. Use the site selector to pick one.',
+    title: 'No sites to report on',
+    body: 'Insights are reported one site at a time, and this account cannot see a site yet.',
   };
 }

@@ -4,6 +4,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CompositeNavigationProp } from '@react-navigation/native';
 
 import { ResourceBoundary } from '../design-system/components/ResourceBoundary';
+import { SecondaryButton } from '../design-system/components/SecondaryButton';
 import { useTheme } from '../design-system/theme';
 import type { RootStackParamList } from '../navigation/routes';
 import { NotificationRow } from './components';
@@ -70,7 +71,10 @@ export function NotificationsScreen({
       <ResourceBoundary
         emptyBody="You are caught up. New notifications will show up here."
         emptyTitle="No notifications"
-        onRetry={state.reload}
+        // "Try again" re-asks for the page that failed. Pointing it at the
+        // pull-to-refresh instead sent the owner back to page one and lost every
+        // older page they had pressed "Show older" to reach.
+        onRetry={state.retry}
         state={state}
       >
         {(notifications) => (
@@ -78,6 +82,20 @@ export function NotificationsScreen({
             refreshControl={refreshControl}
             contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.xs }}
             data={notifications}
+            // The list stopped at whatever fitted in the newest page, and
+            // ResourceBoundary's banner said so without offering a way past it.
+            ListFooterComponent={
+              state.hasMore ? (
+                <View style={{ paddingTop: theme.spacing.md }}>
+                  <SecondaryButton
+                    disabled={state.refreshing}
+                    disabledHint="Still loading"
+                    label="Show older"
+                    onPress={state.loadMore}
+                  />
+                </View>
+              ) : null
+            }
             ItemSeparatorComponent={() => <View style={{ height: theme.spacing.xs }} />}
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => {

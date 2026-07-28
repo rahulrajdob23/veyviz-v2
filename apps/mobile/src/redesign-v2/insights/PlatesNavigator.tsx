@@ -8,9 +8,16 @@ import React, { useCallback } from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
-import { useScope } from '../state/ScopeContext';
+import { scopeLabel, useScope } from '../state/ScopeContext';
 import { useServices } from '../state/ServicesContext';
 import { PAGE_LIMIT, useResource, type LoaderResult } from '../state/useResource';
+import {
+  DEFAULT_ANALYTICS_WINDOW,
+  projectPlateSummary,
+  resolveAnalyticsSite,
+  windowLabel,
+  type ProjectedPlateSummary,
+} from './analyticsProjection';
 import { LnprListScreen } from './LnprListScreen';
 import { projectLnprVisits, type ProjectedVehicleVisit } from './lnprProjection';
 import { VehicleVisitDetailScreen } from './VehicleVisitDetailScreen';
@@ -44,6 +51,34 @@ function useVehicleVisits() {
   return useResource<ProjectedVehicleVisit[]>(loader, { isEmpty: (rows) => rows.length === 0 });
 }
 
+// The design's Plates header carries a total and a watchlist count above the
+// list (Veyviz Mobile v2.dc.html line 424). Those figures were already on the
+// wire and already had labels - the analytics `lpr` section, which only the
+// Insights overlay ever asked for. This asks for the same section so the two
+// screens report the same counts rather than two ways of counting one visit.
+// A failure here leaves the card off; the list below is unaffected, and a
+// missing card is honest where a zero would not be.
+function usePlateSummary(siteId: string | null) {
+  const services = useServices();
+
+  const loader = useCallback(
+    async (signal: AbortSignal): Promise<LoaderResult<ProjectedPlateSummary | null>> => {
+      if (!siteId) return { ok: true, data: null };
+      const result = await services.api.getAnalytics(
+        services.session,
+        siteId,
+        DEFAULT_ANALYTICS_WINDOW,
+        signal,
+      );
+      if (!result.ok) return { ok: false, error: result.error };
+      return { ok: true, data: projectPlateSummary(result.data.sections.lpr) };
+    },
+    [services, siteId],
+  );
+
+  return useResource<ProjectedPlateSummary | null>(loader);
+}
+
 // Alerts owns AlertDetail, not this stack, and cross-tab param lists are
 // deliberately not imported here - see routes.ts's own note (R7 Step 2).
 type NavigatesAcrossTabs = { getParent: () => unknown };
@@ -60,7 +95,22 @@ function openRelatedAlert(navigation: NavigatesAcrossTabs, alertRef: string) {
 
 export default function PlatesNavigator() {
   const services = useServices();
+  const { scope } = useScope();
   const state = useVehicleVisits();
+  const site = resolveAnalyticsSite(scope, services.sites ?? []);
+  const summary = usePlateSummary(site?.siteId ?? null);
+
+  // getAnalytics answers for exactly one site, but the list below covers
+  // whatever the scope says - so at "All sites" the card and the list are
+  // counting different things, and the big number reads as a portfolio total it
+  // is not. Naming the site the card is for is what keeps the two honest on one
+  // screen; the same disclosure is what InsightsOverlay shows for the same
+  // narrowing. It stays off when the owner picked the site, because then the
+  // card and the list already agree.
+  const summaryScope =
+    site && !site.chosenByOwner
+      ? `Showing ${site.siteName} — plate counts cover one site at a time`
+      : null;
 
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
@@ -72,7 +122,15 @@ export default function PlatesNavigator() {
             }
             onReauthenticate={services.onRequestReauth}
             onRetry={state.reload}
+            /* The design's subtitle reads "LNPR · Mehta Group · {{currentSite}}".
+               The acronym is off-limits and no tenant display name is on the
+               wire, so what is left - and true - is the scope the list is
+               showing. */
+            scopeLabel={scopeLabel(scope)}
             state={state}
+            summary={summary.data ?? null}
+            summaryScope={summaryScope}
+            summaryWindow={windowLabel(DEFAULT_ANALYTICS_WINDOW)}
           />
         )}
       </Stack.Screen>

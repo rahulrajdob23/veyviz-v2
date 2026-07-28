@@ -51,24 +51,87 @@ export function SettingRow({
       accessibilityState={{ disabled }}
       disabled={disabled || isToggle}
       onPress={onPress}
-      style={{
+      style={({ pressed }) => ({
         minHeight: theme.touch.minimum + 8,
         flexDirection: 'row',
         alignItems: 'center',
         gap: theme.spacing.sm,
         paddingHorizontal: theme.spacing.md,
         paddingVertical: theme.spacing.sm,
-      }}
+        // Matches the two sibling rows on this screen (account card,
+        // recording card) that already dim on touch - without this a tap here
+        // gives no feedback at all, so a slow screen transition reads as a
+        // missed tap and the owner presses again.
+        opacity: disabled ? 0.5 : pressed ? 0.8 : 1,
+      })}
     >
-      {glyph}
+      {iconTile ? (
+        // The More hub draws every row's icon inside a soft tile (prototype
+        // 468); Settings draws the bare glyph. Without the tile, Recordings,
+        // Reports, Notifications and Settings all read as one undifferentiated
+        // grey stripe with nothing to tell the rows apart at a glance.
+        <View
+          style={{
+            width: 36,
+            height: 36,
+            borderRadius: theme.radius.sm,
+            backgroundColor: theme.color.surface2,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {glyph}
+        </View>
+      ) : (
+        glyph
+      )}
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ color: theme.color.text, fontSize: theme.fontSize.body }}>{label}</Text>
+        <Text
+          style={{
+            color: theme.color.text,
+            fontSize: theme.fontSize.body,
+            fontFamily: theme.fontFamily.semibold,
+          }}
+        >
+          {label}
+        </Text>
         {detail ? (
-          <Text style={{ color: theme.color.text3, fontSize: theme.fontSize.caption }}>
+          <Text
+            style={{
+              color: theme.color.text3,
+              fontSize: theme.fontSize.caption,
+              fontFamily: theme.fontFamily.regular,
+            }}
+          >
             {detail}
           </Text>
         ) : null}
       </View>
+      {badge ? (
+        // A count the row is worth opening for. It has been spoken to screen
+        // readers via accessibilityLabel above since this component existed -
+        // this is the sighted half of the same fact, drawn as the design's own
+        // solid-fill pill (prototype line 1285) rather than left invisible.
+        <View
+          style={{
+            backgroundColor: theme.color.danger,
+            borderRadius: theme.radius.pill,
+            paddingHorizontal: theme.spacing.xs,
+            paddingVertical: 2,
+          }}
+        >
+          <Text
+            style={{
+              color: theme.color.surface,
+              fontSize: theme.fontSize.caption,
+              fontFamily: theme.fontFamily.bold,
+              fontWeight: theme.fontWeight.bold,
+            }}
+          >
+            {badge}
+          </Text>
+        </View>
+      ) : null}
       {isToggle ? (
         <Switch
           accessibilityLabel={label}

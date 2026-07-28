@@ -21,6 +21,7 @@ import {
 } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
 import { InsightsButton } from './InsightsOverlay';
+import type { ProjectedPlateSummary } from './analyticsProjection';
 import type { ResourceState } from '../state/resourceState';
 import { useRefreshControl } from '../state/useRefreshControl';
 import {
@@ -68,6 +69,36 @@ export function presentDisposition(disposition: LnprDisposition | null): {
   };
 }
 
+// A number plate is personal data (context/CURRENT_TASK.md's standing
+// constraint: "masking is the default"). This list is a glance-past surface
+// - nobody taps a row before reading it - so it should not be less careful
+// with somebody's actual registration than it already is with the
+// watchlist confidence figure it withholds outright. Only the last two
+// characters stay legible, matching whoever already knows the vehicle;
+// everything else is masked, one bullet per hidden character, with any
+// space-separated grouping (e.g. state code) kept so the shape still reads
+// as a plate rather than a redacted blob. The unmasked value still travels
+// with the visit object into onOpenVisit, so VehicleVisitDetailScreen (a
+// sibling task) is where a reveal control belongs - never here.
+export function maskPlateForList(plate: string): string {
+  const trimmed = plate.trim();
+  if (trimmed.length <= 4) return trimmed; // too short to mask without hiding all of it
+  const groups = trimmed.split(' ');
+  if (groups.length === 1) {
+    return `${'•'.repeat(trimmed.length - 2)}${trimmed.slice(-2)}`;
+  }
+  const lastIndex = groups.length - 1;
+  return groups
+    .map((group, index) => {
+      if (index === 0) return group;
+      if (index === lastIndex) {
+        return group.length <= 2 ? group : `${'•'.repeat(group.length - 2)}${group.slice(-2)}`;
+      }
+      return '•'.repeat(group.length);
+    })
+    .join(' ');
+}
+
 function matchesTab(visit: ProjectedVehicleVisit, tab: LnprFilterTab): boolean {
   return tab === 'all' || visit.disposition === tab;
 }
@@ -82,11 +113,26 @@ export function LnprListScreen({
   onOpenVisit,
   onRetry,
   onReauthenticate,
+  scopeLabel,
+  summary,
+  summaryScope,
+  summaryWindow,
 }: {
   state: ResourceState<ProjectedVehicleVisit[]> & { refreshing?: boolean };
   onOpenVisit: (visit: ProjectedVehicleVisit) => void;
   onRetry: () => void;
   onReauthenticate?: () => void;
+  // Which sites the list covers, in words. Optional: a caller that cannot say
+  // shows no subtitle rather than an identifier or a guess.
+  scopeLabel?: string | null;
+  // The design's header counts. Optional and null-tolerant for the same reason:
+  // if the summary request failed there is no card, never a zero.
+  summary?: ProjectedPlateSummary | null;
+  // Which sites the counts cover, when that is narrower than the list beneath
+  // them. The counts come from an endpoint that answers one site at a time while
+  // the list can be all-sites, and an undisclosed narrowing is a wrong number.
+  summaryScope?: string | null;
+  summaryWindow?: string;
 }) {
   const theme = useTheme();
   const refreshControl = useRefreshControl(state.refreshing, onRetry);
@@ -102,29 +148,48 @@ export function LnprListScreen({
   return (
     /* "Number plates" is the design's own heading for this screen
        (Veyviz Mobile v2.dc.html line 415); "LNPR" is an acronym the design
-       system's language rule keeps off screen. */
+       system's language rule keeps off screen. AppShell/TopBar already
+       prints that title above this scroll view - a second, bigger "Plate
+       activity" heading here used to repeat it (and push scopeLabel's own
+       "All sites" line under a second, redundant one), which is why every
+       other tab (Live, Alerts) only ever shows the one screen name. */
     <AppShell title="Number plates">
       <ScrollView
         contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}
         refreshControl={refreshControl}
       >
-        <Text
-          style={{
-            color: theme.color.text,
-            fontFamily: theme.fontFamily.bold,
-            fontSize: theme.fontSize.title,
-            fontWeight: theme.fontWeight.bold,
-          }}
-        >
-          Plate activity
-        </Text>
+        {scopeLabel ? (
+          <Text
+            style={{
+              color: theme.color.text2,
+              fontFamily: theme.fontFamily.medium,
+              fontSize: theme.fontSize.label,
+            }}
+          >
+            {scopeLabel}
+          </Text>
+        ) : null}
+
+        {summary ? (
+          <PlateSummaryCard scope={summaryScope} summary={summary} window={summaryWindow} />
+        ) : null}
 
         {/* Search, then Insights, then Filter, in one row - the design draws
             this exact trio on Plates (prototype line 437) and Live. Filter is
-            screen D4, which no plan has built, so it is not faked here. */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs }}>
+            screen D4, which no plan has built, so it is not faked here.
+            The instruction lives inside the box as placeholder text, not as
+            a caption above it - a caption plus an empty box read as a stray
+            sentence over nothing, not as a search field. `alignItems:
+            'flex-end'` lines the Insights button up with the box itself
+            instead of the label+box stack, now that there is no label. */}
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: theme.spacing.xs }}>
           <View style={{ flex: 1 }}>
-            <TextField label="Search a plate number" onChangeText={setSearch} value={search} />
+            <TextField
+              label=""
+              onChangeText={setSearch}
+              placeholder="Search a plate number"
+              value={search}
+            />
           </View>
           <InsightsButton />
         </View>
@@ -198,6 +263,94 @@ export function LnprListScreen({
   );
 }
 
+// The design's stat card above the list: one big total, a caption naming what
+// it counts, and the window it covers (Veyviz Mobile v2.dc.html line 424).
+// Two things the design draws here are deliberately absent - the seven-day
+// trend bar and the "↑ 6% vs last week" delta. There is no previous-window
+// figure anywhere on the wire, so the delta cannot be computed from anything
+// true, and a green percentage nobody can source is worse than no percentage.
+function PlateSummaryCard({
+  summary,
+  scope,
+  window,
+}: {
+  summary: ProjectedPlateSummary;
+  scope?: string | null;
+  window?: string;
+}) {
+  const theme = useTheme();
+  if (!summary.headline && !summary.caption) return null;
+  return (
+    <View
+      style={{
+        alignItems: 'flex-start',
+        backgroundColor: theme.color.surface,
+        borderColor: theme.color.border,
+        borderRadius: theme.radius.lg,
+        borderWidth: 1,
+        flexDirection: 'row',
+        gap: theme.spacing.xs,
+        justifyContent: 'space-between',
+        padding: theme.spacing.md,
+      }}
+    >
+      <View style={{ flexShrink: 1, gap: theme.spacing.xxs }}>
+        {summary.headline ? (
+          <Text
+            accessibilityLabel={`${summary.headline} plate reads`}
+            style={{
+              color: theme.color.text,
+              fontFamily: theme.fontFamily.heavy,
+              fontSize: theme.fontSize.display,
+              fontVariant: ['tabular-nums'],
+              fontWeight: theme.fontWeight.heavy,
+              lineHeight: theme.lineHeight.display,
+            }}
+          >
+            {summary.headline}
+          </Text>
+        ) : null}
+        {summary.caption ? (
+          <Text
+            style={{
+              color: theme.color.text2,
+              fontFamily: theme.fontFamily.medium,
+              fontSize: theme.fontSize.label,
+            }}
+          >
+            {summary.caption}
+          </Text>
+        ) : null}
+        {/* Sits with the figures, not with the screen subtitle above, because it
+            is only true of these counts - the list below really does cover every
+            site the subtitle names. */}
+        {scope ? (
+          <Text
+            style={{
+              color: theme.color.text3,
+              fontFamily: theme.fontFamily.regular,
+              fontSize: theme.fontSize.caption,
+            }}
+          >
+            {scope}
+          </Text>
+        ) : null}
+      </View>
+      {window ? (
+        <Text
+          style={{
+            color: theme.color.text3,
+            fontFamily: theme.fontFamily.semibold,
+            fontSize: theme.fontSize.caption,
+          }}
+        >
+          {window}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 function LnprRow({
   visit,
   onPress,
@@ -210,7 +363,7 @@ function LnprRow({
   const time = formatLnprOccurredAt(visit.occurredAt);
   const direction = visit.direction ?? '—';
   const where = visit.where || '—';
-  const plate = visit.plateText ?? '—';
+  const plate = visit.plateText ? maskPlateForList(visit.plateText) : '—';
 
   return (
     <Pressable

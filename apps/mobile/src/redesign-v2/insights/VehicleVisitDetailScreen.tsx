@@ -8,8 +8,8 @@
 // or match-confidence value the server ever sends - so it is left out rather
 // than fabricated. Missing contract: a match-confidence/latency field, if the
 // product wants this line back.
-import React from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Image, ScrollView, Text, View } from 'react-native';
 
 import {
   AppShell,
@@ -19,9 +19,53 @@ import {
   StatusPill,
 } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
+import { useServices } from '../state/ServicesContext';
 import { formatLnprOccurredAt } from './lnprProjection';
 import { presentDisposition } from './LnprListScreen';
 import { useVehicleVisitDetail, type VehicleVisitDetailModel } from './useVehicleVisitDetail';
+
+// The design makes a photo the first thing on this screen, and until now none
+// ever arrived. LNPR snapshots cross the wire as a media *state* and an opaque
+// owner reference - no URL, no bytes - and mobile-experience has no route that
+// serves one. The exception is a visit linked to an alert: that alert's preview
+// is already an approved, authenticated endpoint and is already wired for the
+// Alerts tab, so the same runtime serves it here rather than a second download
+// path being invented. Every entry re-authorises, and the file lands in the
+// app's private evidence directory with a five-minute life
+// (services/mobileAlertEvidenceRuntime.ts) - a vehicle photo is never left
+// anywhere the owner did not ask for it, and the plate never appears in the
+// request, in a URL, or in any message this returns.
+function useVisitPhoto(alertRef: string | null) {
+  const services = useServices();
+  const [uri, setUri] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    // No linked alert, or a snapshot owned by recordings, means there is no
+    // endpoint that can answer - so nothing is attempted and nothing is claimed.
+    if (!alertRef || !services.evidenceRuntime) return undefined;
+    let cancelled = false;
+    setFailed(false);
+    services.evidenceRuntime
+      .loadPreview({ session: services.session, alertId: alertRef })
+      .then((result) => {
+        if (cancelled) return;
+        if (result.ok) setUri(result.data.uri);
+        // A refused preview (the linked alert is outside this account's camera
+        // scope) is a missing photo, not a broken screen: the text below still
+        // explains where the evidence stands.
+        else setFailed(true);
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [alertRef, services]);
+
+  return { uri, failed };
+}
 
 export function VehicleVisitDetailScreen({
   visitId,
@@ -83,9 +127,34 @@ function VehicleVisitDetailBody({
   // hasRelatedAlert = Boolean(alertRef)); this local narrows the type so the
   // button below never has to assert it.
   const alertRef = model.hasRelatedAlert ? model.alertRef : null;
+  const photo = useVisitPhoto(model.evidence?.available ? alertRef : null);
 
   return (
     <View style={{ gap: theme.spacing.md }}>
+      {photo.uri ? (
+        <Image
+          accessibilityLabel="Photo of this vehicle visit"
+          resizeMode="cover"
+          source={{ uri: photo.uri }}
+          style={{
+            backgroundColor: theme.color.surface2,
+            borderRadius: theme.radius.lg,
+            height: 200,
+            width: '100%',
+          }}
+        />
+      ) : photo.failed ? (
+        <Text
+          style={{
+            color: theme.color.text3,
+            fontFamily: theme.fontFamily.regular,
+            fontSize: theme.fontSize.body,
+          }}
+        >
+          The photo for this visit could not be loaded.
+        </Text>
+      ) : null}
+
       <View style={{ gap: theme.spacing.xs }}>
         {/* Plate numbers use a monospace treatment (DESIGN_SYSTEM.md, "Type"). */}
         <Text

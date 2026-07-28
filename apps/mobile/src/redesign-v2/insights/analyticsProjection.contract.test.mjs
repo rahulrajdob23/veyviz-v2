@@ -10,6 +10,16 @@ const m = loadServiceModule('../redesign-v2/insights/analyticsProjection.ts');
 // ("same structure but not reference-equal"). veyvizPorts.contract.test.mjs works around
 // the same issue by round-tripping through JSON before comparing; do the same here.
 const plain = (value) => JSON.parse(JSON.stringify(value));
+
+const section = (overrides = {}) => ({
+  status: 'available',
+  metrics: [],
+  points: [],
+  buckets: [],
+  cameras: [],
+  ...overrides,
+});
+
 // Copied verbatim from veyvizPorts.contract.test.mjs:117-169.
 const response = {
   generatedAt: '2026-07-18T10:00:00.000Z',
@@ -22,226 +32,428 @@ const response = {
     to: '2026-07-18T10:00:00.000Z',
   },
   sections: {
-    overview: {
-      status: 'available',
-      metrics: [{ key: 'totalVisitors', value: 14 }],
-      points: [],
-      buckets: [],
-      cameras: [],
-    },
-    alerts: {
-      status: 'available',
+    overview: section({ metrics: [{ key: 'totalVisitors', value: 14 }] }),
+    alerts: section({
       metrics: [{ key: 'total', value: 3 }],
-      points: [],
       buckets: [{ key: 'critical', value: 2, category: 'severity' }],
-      cameras: [],
-    },
-    cameras: {
-      status: 'available',
-      metrics: [],
-      points: [],
-      buckets: [],
-      cameras: [{ id: 'camera-1', name: 'Gate', status: 'online' }],
-    },
-    occupancy: {
+    }),
+    cameras: section({ cameras: [{ id: 'camera-1', name: 'Gate', status: 'online' }] }),
+    occupancy: section({
       status: 'partial',
       reason: 'owner_unavailable',
       metrics: [{ key: 'currentOccupancy', value: 8 }],
-      points: [],
-      buckets: [],
-      cameras: [],
-    },
-    lpr: {
-      status: 'unavailable',
-      reason: 'disabled',
-      metrics: [],
-      points: [],
-      buckets: [],
-      cameras: [],
-    },
+    }),
+    lpr: section({ status: 'unavailable', reason: 'disabled' }),
   },
 };
 
-test('the repo fixture projects exactly the sections the API reported', () => {
-  assert.deepEqual(plain(m.projectAnalytics(response).map((section) => section.name)), [
-    'overview',
-    'alerts',
-    'cameras',
-    'occupancy',
-  ]);
-});
-test('the unavailable section is removed from the layout entirely', () => {
-  assert.equal(m.projectSection('lpr', response.sections.lpr).visible, false);
-});
-test('the partial section is shown and flagged as incomplete', () => {
-  const section = m.projectSection('occupancy', response.sections.occupancy);
-  assert.equal(section.visible, true);
-  assert.equal(section.partial, true);
-});
-test('an available section is shown without a partial flag', () => {
-  const section = m.projectSection('overview', response.sections.overview);
-  assert.equal(section.visible, true);
-  assert.equal(section.partial, false);
-});
-test('no diagnostic reason ever reaches customer copy', () => {
-  const rendered = JSON.stringify(m.projectAnalytics(response));
-  for (const reason of ['owner_unavailable', 'disabled', 'upstream_service_timeout']) {
-    assert.equal(rendered.includes(reason), false, reason);
-  }
-  const other = m.projectSection('occupancy', {
-    status: 'unavailable',
-    reason: 'upstream_service_timeout',
-    metrics: [],
-    points: [],
-    buckets: [],
-    cameras: [],
-  });
-  assert.equal(JSON.stringify(other).includes('upstream_service_timeout'), false);
-});
-test('a missing section is treated as unavailable, not as empty data', () => {
-  assert.equal(m.projectSection('occupancy', undefined).visible, false);
-  assert.equal(m.projectSection('occupancy', null).visible, false);
-});
-test('camelCase keys the API actually sends become human labels', () => {
-  const overview = m.projectSection('overview', response.sections.overview);
-  assert.equal(overview.metrics[0].label, 'Visitors counted');
-  const occupancy = m.projectSection('occupancy', response.sections.occupancy);
-  assert.equal(occupancy.metrics[0].label, 'People now');
-});
-test('an unmapped key is de-slugged rather than shown raw, in either casing', () => {
-  const section = m.projectSection('cameras', {
-    status: 'available',
-    metrics: [
-      { key: 'cameras_online', value: 18 },
-      { key: 'peakVehicleCount', value: 4 },
-    ],
-    points: [],
-    buckets: [],
-    cameras: [],
-  });
-  assert.equal(section.metrics[0].label, 'Cameras online');
-  assert.equal(section.metrics[1].label, 'Peak vehicle count');
-  for (const metric of section.metrics) {
-    assert.equal(metric.label.includes('_'), false, metric.key);
-    assert.equal(/[a-z][A-Z]/.test(metric.label), false, metric.key);
-  }
-});
+// ---------------------------------------------------------------------------
+// Values
+// ---------------------------------------------------------------------------
+
 test('a numeric metric renders as a number and a unit is appended', () => {
   assert.equal(m.formatMetricValue(18), '18');
   assert.equal(m.formatMetricValue(94, '%'), '94%');
 });
+
 test('a string metric is passed through rather than coerced', () => {
   assert.equal(m.formatMetricValue('Not measured'), 'Not measured');
 });
+
 test('an unreadable metric is a dash, never a zero', () => {
   assert.equal(m.formatMetricValue(undefined), '—');
   assert.equal(m.formatMetricValue(null), '—');
   assert.equal(m.formatMetricValue(Number.NaN), '—');
 });
-test('points are summed per bucket so a chart has one total per key', () => {
-  const section = m.projectSection('alerts', {
-    status: 'available',
-    metrics: [],
-    buckets: [],
-    cameras: [],
-    points: [
-      { key: 'mon', values: { critical: 2, high: 1 } },
-      { key: 'tue', values: { critical: 1 } },
-    ],
-  });
-  assert.deepEqual(plain(section.points), [
-    { key: 'mon', total: 3 },
-    { key: 'tue', total: 1 },
+
+test('an unmapped key is de-slugged rather than shown raw, in either casing', () => {
+  assert.equal(m.humanizeKey('cameras_online'), 'Cameras online');
+  assert.equal(m.humanizeKey('peakVehicleCount'), 'Peak vehicle count');
+});
+
+test('the window control carries the design options and defaults to seven days', () => {
+  assert.deepEqual(plain(m.ANALYTICS_WINDOWS.map((option) => option.key)), ['24h', '7d', '30d']);
+  assert.equal(m.DEFAULT_ANALYTICS_WINDOW, '7d');
+  assert.equal(m.windowLabel('7d'), '7 days');
+  assert.equal(m.windowLabel('24h'), '24h');
+});
+
+// ---------------------------------------------------------------------------
+// Header
+// ---------------------------------------------------------------------------
+
+test('the header says when the figures were built, in words', () => {
+  const generated = '2026-07-18T10:00:00.000Z';
+  assert.equal(m.updatedLabel(generated, new Date('2026-07-18T10:00:30.000Z')), 'Updated just now');
+  assert.equal(
+    m.updatedLabel(generated, new Date('2026-07-18T10:04:00.000Z')),
+    'Updated 4 minutes ago',
+  );
+  assert.equal(m.updatedLabel(null), 'Updated — unknown');
+  assert.equal(m.updatedLabel('not a time'), 'Updated — unknown');
+});
+
+test('a section switched off for this tenant does not make the figures incomplete', () => {
+  // The repo fixture has occupancy 'partial', which genuinely is incomplete.
+  assert.equal(m.projectCompleteness(response).complete, false);
+  const entitledOnly = {
+    ...response,
+    sections: { ...response.sections, occupancy: section() },
+  };
+  const completeness = m.projectCompleteness(entitledOnly);
+  assert.equal(completeness.complete, true);
+  assert.equal(completeness.label, 'Complete');
+});
+
+test('no diagnostic reason ever reaches customer copy', () => {
+  const rendered = JSON.stringify([
+    m.projectCompleteness(response),
+    m.projectAlertAnalytics(response.sections.alerts),
+    m.projectCameraAvailability(response.sections.cameras),
+    m.projectOccupancy(response.sections.occupancy),
+    m.analyticsEmptyReason(response),
+  ]);
+  for (const reason of ['owner_unavailable', 'disabled', 'upstream_service_timeout', 'forbidden']) {
+    assert.equal(rendered.includes(reason), false, reason);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Trend labels - the finding this file's own comment names
+// ---------------------------------------------------------------------------
+
+test('a date bucket is labelled by its weekday, not by its raw key', () => {
+  const trend = m.projectTrend(
+    section({
+      points: [
+        { key: '2026-07-13', values: { critical: 2, high: 1 } },
+        { key: '2026-07-14T00:00:00.000Z', values: { critical: 1 } },
+      ],
+    }),
+  );
+  assert.deepEqual(plain(trend), [
+    { label: 'Mon', total: 3 },
+    { label: 'Tue', total: 1 },
   ]);
 });
-test('a section whose breakdown arrives as buckets still charts', () => {
-  // The repo fixture's alerts section has points: [] and buckets: [{key:'critical', value:2}].
-  // Reading only `points` renders an available section as a blank card.
-  const section = m.projectSection('alerts', response.sections.alerts);
-  // 'critical' is already a readable word, so it round-trips through humanizeKey
-  // as 'Critical' - this alone would pass even with the raw key leaking through.
-  assert.deepEqual(plain(section.points), [{ key: 'Critical', total: 2 }]);
-});
-test('a bucket-fallback key that is a real machine key is humanized, not shown raw', () => {
-  // Unlike 'critical' above, this is an actual wire key (this file's own header
-  // comment and alertProjection.ts both cite it as a leak already shipped once).
-  // If sectionPoints ever regresses to `key: bucket.key` raw, this must fail.
-  const section = m.projectSection('alerts', {
-    status: 'available',
-    metrics: [],
-    points: [],
-    cameras: [],
-    buckets: [{ key: 'crowd_threshold_exceeded', value: 5, category: 'category' }],
-  });
-  assert.deepEqual(plain(section.points), [{ key: 'Crowd threshold exceeded', total: 5 }]);
-  assert.equal(section.points[0].key.includes('_'), false);
-});
-test('a camera section with no metrics is summarised from the camera list it does carry', () => {
-  const section = m.projectSection('cameras', response.sections.cameras);
-  assert.deepEqual(plain(section.metrics.map((metric) => [metric.label, metric.value])), [
-    ['Cameras online', '1'],
+
+test('a bare array index is never printed as if it were a value', () => {
+  // settledAnalyticsPoints falls back to the row's own array index when the
+  // aggregation key is neither a string nor a number. "0" on a chart is a lie;
+  // its position in the series is the only true thing left to say.
+  const trend = m.projectTrend(
+    section({
+      points: [
+        { key: 0, values: { total: 5 } },
+        { key: 1, values: { total: 7 } },
+      ],
+    }),
+  );
+  assert.deepEqual(plain(trend), [
+    { label: 'Day 1', total: 5 },
+    { label: 'Day 2', total: 7 },
   ]);
 });
-test('degraded cameras are counted as their own state, never folded into offline', () => {
-  const section = m.projectSection('cameras', {
-    status: 'available',
-    metrics: [],
-    points: [],
-    buckets: [],
-    cameras: [
-      { id: 'c1', status: 'online' },
-      { id: 'c2', status: 'offline' },
-      { id: 'c3', status: 'degraded' },
-    ],
-  });
-  assert.deepEqual(plain(section.metrics.map((metric) => [metric.label, metric.value])), [
-    ['Cameras online', '1'],
-    ['Cameras offline', '1'],
-    ['Cameras with a problem', '1'],
+
+test('a machine key on a trend point is humanized, never shown raw', () => {
+  const trend = m.projectTrend(
+    section({ points: [{ key: 'crowd_threshold_exceeded', values: { total: 5 } }] }),
+  );
+  assert.equal(trend[0].label, 'Crowd threshold exceeded');
+  assert.equal(trend[0].label.includes('_'), false);
+});
+
+test('an already-readable short key is left alone apart from its capital', () => {
+  const trend = m.projectTrend(section({ points: [{ key: 'mon', values: { total: 3 } }] }));
+  assert.equal(trend[0].label, 'Mon');
+});
+
+// ---------------------------------------------------------------------------
+// Alert analytics
+// ---------------------------------------------------------------------------
+
+test('the same alerts are never counted three times over in one flat list', () => {
+  // status, category and severity are three facets of one set of alerts. The
+  // previous screen flattened all three into a single caption list.
+  const projected = m.projectAlertAnalytics(
+    section({
+      metrics: [{ key: 'total', value: 8 }],
+      buckets: [
+        { key: 'new', value: 6, category: 'status' },
+        { key: 'closed', value: 2, category: 'status' },
+        { key: 'crowd_threshold_exceeded', value: 5, category: 'category' },
+        { key: 'loitering', value: 3, category: 'category' },
+        { key: 'high', value: 7, category: 'severity' },
+        { key: 'medium', value: 1, category: 'severity' },
+      ],
+    }),
+  );
+  assert.equal(projected.total, '8');
+  // 'new' is not a resolved status; 'closed' is.
+  assert.equal(projected.activeNow, 6);
+  assert.deepEqual(plain(projected.groups.map((group) => group.label)), [
+    'What triggered them',
+    'How serious',
   ]);
+  assert.deepEqual(plain(projected.groups[0].rows.map((row) => [row.label, row.count])), [
+    ['Crowd threshold exceeded', 5],
+    ['Loitering', 3],
+  ]);
+  assert.deepEqual(plain(projected.groups[1].rows.map((row) => [row.label, row.count])), [
+    ['High', 7],
+    ['Medium', 1],
+  ]);
+  // The wire's own facet names are vocabulary, never headings.
+  const rendered = JSON.stringify(projected.groups.map((group) => group.label));
+  assert.equal(rendered.includes('category'), false);
+  assert.equal(rendered.includes('severity'), false);
 });
-test('a missing response yields nothing rather than an empty dashboard', () => {
-  assert.deepEqual(plain(m.projectAnalytics(null)), []);
+
+test('an unknown status counts as still needing someone, never as finished', () => {
+  const projected = m.projectAlertAnalytics(
+    section({ buckets: [{ key: 'escalated_to_guard', value: 4, category: 'status' }] }),
+  );
+  assert.equal(projected.activeNow, 4);
 });
-test('the all-sites scope asks for a site instead of reporting no activity', () => {
-  const notice = m.analyticsScopeNotice(undefined);
-  assert.ok(notice);
-  assert.equal(notice.title, 'Choose a site to see insights');
-  // The copy must name the control the user has to use, or it is a dead end.
-  assert.match(notice.body, /site selector/i);
-  assert.equal(m.analyticsScopeNotice(null).title, notice.title);
-  // An empty string is not a site either; getAnalytics would throw on it.
-  assert.equal(m.analyticsScopeNotice('').title, notice.title);
+
+test('a breakdown that carries no facet at all still renders rather than vanishing', () => {
+  const projected = m.projectAlertAnalytics(
+    section({ buckets: [{ key: 'tailgating', value: 2 }] }),
+  );
+  assert.deepEqual(plain(projected.groups.map((group) => group.label)), ['Breakdown']);
+  assert.equal(projected.groups[0].rows[0].label, 'Tailgating');
 });
-test('a chosen site produces no notice, so the dashboard renders', () => {
-  assert.equal(m.analyticsScopeNotice('site-1'), null);
+
+test('a section the server could not build shows nothing rather than an empty card', () => {
+  assert.equal(m.projectAlertAnalytics(section({ status: 'unavailable' })), null);
+  assert.equal(m.projectAlertAnalytics(undefined), null);
+  assert.equal(m.projectAlertAnalytics(null), null);
 });
-test("the plates section uses the design's own vehicle-activity wording, not a de-slugged key", () => {
-  const section = m.projectSection('lpr', {
-    status: 'available',
-    metrics: [
-      { key: 'totalVisits', value: 312 },
-      { key: 'uniqueVehicles', value: 186 },
-      { key: 'monitoredHits', value: 4 },
-    ],
-    points: [],
-    buckets: [],
-    cameras: [],
-  });
-  assert.deepEqual(plain(section.metrics.map((metric) => [metric.label, metric.value])), [
+
+// ---------------------------------------------------------------------------
+// Camera availability
+// ---------------------------------------------------------------------------
+
+test('camera availability carries a denominator and a percentage, not a bare count', () => {
+  const availability = m.projectCameraAvailability(
+    section({
+      cameras: [
+        { id: 'c1', status: 'online', siteId: 'site-1' },
+        { id: 'c2', status: 'online', siteId: 'site-1' },
+        { id: 'c3', status: 'online', siteId: 'site-2' },
+        { id: 'c4', status: 'offline', siteId: 'site-2' },
+        { id: 'c5', status: 'degraded', siteId: 'site-2' },
+      ],
+    }),
+  );
+  assert.equal(availability.available, 3);
+  assert.equal(availability.total, 5);
+  assert.equal(availability.percentage, 60);
+  // Paused is its own state and is never folded into offline.
+  assert.equal(availability.offline, 1);
+  assert.equal(availability.paused, 1);
+  assert.equal(availability.capped, false);
+});
+
+test('cameras are grouped by site under the site name, never under its identifier', () => {
+  const names = new Map([['site-1', 'Central Warehouse']]);
+  const sites = m.projectCameraSites(
+    section({
+      cameras: [
+        { id: 'c1', status: 'online', siteId: 'site-1' },
+        { id: 'c2', status: 'offline', siteId: 'site-1' },
+        { id: 'c3', status: 'online', siteId: 'site-2' },
+        { id: 'c4', status: 'online' },
+      ],
+    }),
+    names,
+  );
+  assert.deepEqual(plain(sites), [
+    { name: 'Central Warehouse', online: 1, total: 2 },
+    // 'site-2' has no name on this account and the camera with no site at all
+    // both fall to plain words. Neither prints an identifier.
+    { name: m.UNNAMED_SITE_LABEL, online: 1, total: 1 },
+    { name: m.UNNAMED_SITE_LABEL, online: 1, total: 1 },
+  ]);
+  const rendered = JSON.stringify(sites);
+  assert.equal(rendered.includes('site-1'), false);
+  assert.equal(rendered.includes('site-2'), false);
+});
+
+test('a camera section with no cameras has no availability card at all', () => {
+  assert.equal(m.projectCameraAvailability(section()), null);
+  assert.deepEqual(plain(m.projectCameraSites(section(), new Map())), []);
+});
+
+// ---------------------------------------------------------------------------
+// Vehicle activity and the Plates header
+// ---------------------------------------------------------------------------
+
+test("the plates figures use the design's own wording, not a de-slugged key", () => {
+  const metrics = m.projectVehicleActivity(
+    section({
+      metrics: [
+        { key: 'totalVisits', value: 312 },
+        { key: 'uniqueVehicles', value: 186 },
+        { key: 'monitoredHits', value: 4 },
+      ],
+    }),
+  );
+  assert.deepEqual(plain(metrics.map((metric) => [metric.label, metric.value])), [
     ['visits', '312'],
     ['unique plates', '186'],
     ['watchlist matches', '4'],
   ]);
+  // Only the two figures that imply a decision are emphasised.
+  assert.deepEqual(plain(metrics.map((metric) => metric.emphasis)), [false, false, true]);
 });
-test('a watchlist match score never crosses into a projected section', () => {
+
+test('a key the label table has never seen is still shown, de-slugged', () => {
+  const metrics = m.projectVehicleActivity(
+    section({ metrics: [{ key: 'peakHourReads', value: 9 }] }),
+  );
+  assert.deepEqual(plain(metrics), [
+    { key: 'peakHourReads', label: 'peak hour reads', value: '9', emphasis: false },
+  ]);
+});
+
+test('the Plates header reads its counts from the same section the Insights card does', () => {
+  const summary = m.projectPlateSummary(
+    section({
+      metrics: [
+        { key: 'totalVisits', value: 312 },
+        { key: 'uniqueVehicles', value: 186 },
+        { key: 'monitoredHits', value: 4 },
+      ],
+    }),
+  );
+  assert.equal(summary.headline, '312');
+  assert.equal(summary.caption, 'plate reads · 186 unique plates · 4 watchlist matches');
+});
+
+test('a count the server did not send is left out of the header, never defaulted to zero', () => {
+  const summary = m.projectPlateSummary(section({ metrics: [{ key: 'totalVisits', value: 12 }] }));
+  assert.equal(summary.headline, '12');
+  assert.equal(summary.caption, 'plate reads');
+  assert.equal(summary.caption.includes('0'), false);
+  assert.equal(m.projectPlateSummary(section()), null);
+  assert.equal(m.projectPlateSummary(section({ status: 'unavailable' })), null);
+});
+
+test('no previous-period figure and no delta is ever produced', () => {
+  const rendered = JSON.stringify([
+    m.projectAlertAnalytics(response.sections.alerts),
+    m.projectVehicleActivity(
+      section({
+        metrics: [
+          { key: 'totalVisits', value: 312 },
+          { key: 'monitoredHits', value: 4 },
+        ],
+      }),
+    ),
+    m.projectPlateSummary(section({ metrics: [{ key: 'totalVisits', value: 312 }] })),
+  ]);
+  for (const forbidden of ['prev', 'vs last', 'change', 'delta']) {
+    assert.equal(rendered.toLowerCase().includes(forbidden), false, forbidden);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Occupancy
+// ---------------------------------------------------------------------------
+
+test('occupancy reports only the figure the wire carries', () => {
+  assert.deepEqual(plain(m.projectOccupancy(response.sections.occupancy)), { peopleNow: '8' });
+  // No peak and no average: neither has a metric key.
+  assert.equal(m.projectOccupancy(section()), null);
+});
+
+// ---------------------------------------------------------------------------
+// Empty states - the reason has to match the cause
+// ---------------------------------------------------------------------------
+
+test('a permission wall says so, instead of blaming a quiet site', () => {
+  const forbidden = section({ status: 'unavailable', reason: 'forbidden' });
+  const reason = m.analyticsEmptyReason({
+    ...response,
+    sections: {
+      overview: forbidden,
+      alerts: forbidden,
+      cameras: forbidden,
+      occupancy: forbidden,
+      lpr: forbidden,
+    },
+  });
+  assert.equal(reason.title, 'Not available to you');
+  assert.match(reason.body, /administrator/i);
+});
+
+test('a site with no cameras says that, instead of blaming a lack of activity', () => {
+  const reason = m.analyticsEmptyReason({
+    ...response,
+    sections: { ...response.sections, cameras: section() },
+  });
+  assert.equal(reason.title, 'No cameras here yet');
+  assert.match(reason.body, /cameras/i);
+});
+
+test('a genuinely quiet site keeps the original wording', () => {
+  const reason = m.analyticsEmptyReason(response);
+  assert.equal(reason.title, 'Nothing to show yet');
+  assert.match(reason.body, /Once activity is recorded/);
+  assert.equal(m.analyticsEmptyReason(null).title, 'Nothing to show yet');
+});
+
+// ---------------------------------------------------------------------------
+// Which site the figures are about
+// ---------------------------------------------------------------------------
+
+test("the owner's own site choice always wins", () => {
+  const site = m.resolveAnalyticsSite({ kind: 'site', siteId: 'site-9', siteName: 'Gate House' }, [
+    { id: 'site-1', name: 'Annexe' },
+  ]);
+  assert.deepEqual(plain(site), {
+    siteId: 'site-9',
+    siteName: 'Gate House',
+    chosenByOwner: true,
+  });
+});
+
+test('the all-sites default picks one site rather than showing nothing', () => {
+  const site = m.resolveAnalyticsSite({ kind: 'all-sites' }, [
+    { id: 'site-2', name: 'Warehouse' },
+    { id: 'site-1', name: 'Annexe' },
+  ]);
+  // Sorted by name, so the same site comes up every time the overlay opens.
+  assert.deepEqual(plain(site), {
+    siteId: 'site-1',
+    siteName: 'Annexe',
+    chosenByOwner: false,
+  });
+});
+
+test('an account with no sites gets a notice, not an empty dashboard', () => {
+  assert.equal(m.resolveAnalyticsSite({ kind: 'all-sites' }, []), null);
+  const notice = m.analyticsScopeNotice(null);
+  assert.ok(notice);
+  assert.equal(notice.title, 'No sites to report on');
+  assert.equal(m.analyticsScopeNotice(undefined).title, notice.title);
+  // An empty string is not a site either; getAnalytics would throw on it.
+  assert.equal(m.analyticsScopeNotice('').title, notice.title);
+  assert.equal(m.analyticsScopeNotice('site-1'), null);
+});
+
+// ---------------------------------------------------------------------------
+
+test('a watchlist match score never crosses into a projected card', () => {
   // No section on the wire carries a score field - this locks the composition
   // so nobody adds one later, by name, without touching this test.
-  const rendered = JSON.stringify(m.projectAnalytics(response));
+  const rendered = JSON.stringify([
+    m.projectOverview(response.sections.overview),
+    m.projectAlertAnalytics(response.sections.alerts),
+    m.projectCameraAvailability(response.sections.cameras),
+    m.projectOccupancy(response.sections.occupancy),
+    m.projectVehicleActivity(section({ metrics: [{ key: 'monitoredHits', value: 4 }] })),
+  ]);
   assert.equal(/score/i.test(rendered), false);
-});
-test('there is no watchlist card in the unified section list - it is not an analytics section', () => {
-  for (const section of m.projectAnalytics(response)) {
-    assert.notEqual(section.name, 'watchlist');
-  }
 });

@@ -18,6 +18,11 @@ import { IconButton } from '../design-system/components';
 import { useScope } from '../state/ScopeContext';
 import { useServices } from '../state/ServicesContext';
 import { useResource, type LoaderResult } from '../state/useResource';
+import {
+  DEFAULT_ANALYTICS_WINDOW,
+  resolveAnalyticsSite,
+  type AnalyticsWindow,
+} from './analyticsProjection';
 import { InsightsHomeScreen } from './InsightsHomeScreen';
 
 const InsightsOverlayContext = createContext<{ open: () => void }>({ open: () => undefined });
@@ -34,10 +39,7 @@ export function InsightsButton() {
   return <IconButton accessibilityLabel="Insights" icon="bar-chart" onPress={open} />;
 }
 
-// getAnalytics takes a required siteId, and analyticsScopeNotice already answers
-// "no site chosen" with a real instruction rather than an empty chart, so an
-// all-sites scope is passed straight through as null and never fetched.
-function useAnalytics(siteId: string | null) {
+function useAnalytics(siteId: string | null, window: AnalyticsWindow) {
   const services = useServices();
 
   const loader = useCallback(
@@ -45,10 +47,10 @@ function useAnalytics(siteId: string | null) {
       if (!siteId) {
         return { ok: false, error: { code: 'no_site_scope', message: '', retryable: false } };
       }
-      const result = await services.api.getAnalytics(services.session, siteId, '7d', signal);
+      const result = await services.api.getAnalytics(services.session, siteId, window, signal);
       return result.ok ? { ok: true, data: result.data } : { ok: false, error: result.error };
     },
-    [services, siteId],
+    [services, siteId, window],
   );
 
   return useResource<MobileAnalyticsResponse>(loader);
@@ -56,10 +58,37 @@ function useAnalytics(siteId: string | null) {
 
 function InsightsOverlayBody({ onClose }: { onClose: () => void }) {
   const { scope } = useScope();
-  const siteId = scope.kind === 'site' ? scope.siteId : null;
-  const state = useAnalytics(siteId);
+  const services = useServices();
+  const [window, setWindow] = useState<AnalyticsWindow>(DEFAULT_ANALYTICS_WINDOW);
+
+  // The sites are already on the services context from sign-in, so resolving
+  // the analytics site needs no extra fetch.
+  const site = useMemo(
+    () => resolveAnalyticsSite(scope, services.sites ?? []),
+    [scope, services.sites],
+  );
+
+  // Never a silent narrowing: when the app picked the site rather than the
+  // owner, the header says so in the same breath as the name.
+  const scopeLabel = site
+    ? site.chosenByOwner
+      ? site.siteName
+      : `Showing ${site.siteName} — insights cover one site at a time`
+    : null;
+
+  const state = useAnalytics(site?.siteId ?? null, window);
+
   return (
-    <InsightsHomeScreen onClose={onClose} onRetry={state.reload} siteId={siteId} state={state} />
+    <InsightsHomeScreen
+      onClose={onClose}
+      onRetry={state.reload}
+      onSelectWindow={setWindow}
+      scopeLabel={scopeLabel}
+      siteId={site?.siteId ?? null}
+      siteNames={services.names?.site}
+      state={state}
+      window={window}
+    />
   );
 }
 

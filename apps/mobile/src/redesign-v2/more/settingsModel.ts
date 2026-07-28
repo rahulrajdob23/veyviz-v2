@@ -55,6 +55,62 @@ export function unlockDelayMs(option: UnlockDelayOption): number {
   return GRACE_PERIODS[option];
 }
 
+// The server's notification preferences (MobileV1NotificationPreferencesSchema)
+// carry six fields. Two of them are not a choice the owner can make here:
+// `defaultCameraQuality` is pinned to the single literal 'sd', and
+// `autoStartLive` is a Live-tab behaviour that no screen on the phone reads yet
+// - a switch for it would promise something nothing does. The four left are the
+// categories the owner is actually asking to be told about.
+export const NOTIFICATION_PREF_ROWS = [
+  {
+    key: 'criticalAlerts',
+    icon: 'attention',
+    label: 'Critical alerts',
+    detail: 'The ones worth interrupting you for',
+  },
+  {
+    key: 'systemUpdates',
+    icon: 'offline',
+    label: 'Camera and system problems',
+    detail: 'A camera going offline, and coming back',
+  },
+  {
+    key: 'lnprHits',
+    icon: 'plates',
+    label: 'Watchlist plate matches',
+    detail: 'A plate on your watchlist is seen',
+  },
+  {
+    key: 'backgroundPush',
+    icon: 'alerts',
+    label: 'Tell me while the app is closed',
+    detail: 'Otherwise you only see these when you open the app',
+  },
+] as const;
+
+export type NotificationPrefKey = (typeof NOTIFICATION_PREF_ROWS)[number]['key'];
+
+// Nothing on this phone has been registered to receive notifications yet, so a
+// switch left on here does not mean anything will arrive. Saying so is the
+// difference between a saved preference and a promise the app cannot keep.
+export const NOTIFICATION_DELIVERY_NOTE =
+  'Saved to your account now. Sending notifications to this phone is not switched on yet, so nothing will arrive until it is.';
+
+// Only a real boolean from the server becomes a switch position. A key the
+// server did not send stays absent, so the row can be left out rather than
+// drawn on or off in a position the owner never chose.
+export function readNotificationPreferences(
+  value: unknown,
+): Partial<Record<NotificationPrefKey, boolean>> {
+  const source = (value ?? {}) as Record<string, unknown>;
+  const prefs: Partial<Record<NotificationPrefKey, boolean>> = {};
+  for (const row of NOTIFICATION_PREF_ROWS) {
+    const current = source[row.key];
+    if (typeof current === 'boolean') prefs[row.key] = current;
+  }
+  return prefs;
+}
+
 // Turning fingerprint unlock OFF removes a security control, so it always
 // requires a reauthentication confirmation first. Turning it ON needs no
 // extra confirmation - enrollment already proved the fingerprint works.
