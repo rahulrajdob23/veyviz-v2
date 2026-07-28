@@ -48,6 +48,14 @@ module.exports = {
           'services/device-identity/tsconfig.json',
           'services/forensics/tsconfig.json',
           'services/iam/tsconfig.json',
+          // Every workspace under services/ and libs/ that has a tsconfig must be listed
+          // here, because the `files` glob above already claims all of them. A project on
+          // disk but absent from this list makes the TypeScript parser throw
+          // "file not found in any of the provided projects" for every file in it - which
+          // fails the lint gate, and therefore lint-staged, and therefore any commit that
+          // touches the workspace at all. mobile-experience and internal-rpc were both in
+          // that state: unlintable and uncommittable, with no error until someone tried.
+          'services/mobile-experience/tsconfig.json',
           'services/redis-publisher-bridge/tsconfig.json',
           'services/redis-publisher-lifecycle/tsconfig.json',
           'services/watchlist/tsconfig.json',
@@ -56,6 +64,7 @@ module.exports = {
           'services/runtime-config-controller/tsconfig.json',
           'libs/contracts/tsconfig.json',
           'libs/data-authority/tsconfig.json',
+          'libs/internal-rpc/tsconfig.json',
           'libs/shared/tsconfig.json',
           'libs/runtime-config/tsconfig.json',
         ],

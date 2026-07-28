@@ -109,6 +109,121 @@ test('an empty rollup is unknown, not a rollup that counted zero', () => {
   assert.equal(model.openAlerts, null);
 });
 
+// The three defects below were all read off the device on 2026-07-28, on the real
+// kgf-studio portfolio, after the alert-status fix let alerts reach Home's attention feed
+// for the first time. Home rendered:
+//
+//   50 things need your attention.        <- the alerts page limit, not the portfolio
+//   Needs your attention      50 urgent   <- likewise
+//   URGENT / 2 days ago
+//   crowd_threshold_exceeded              <- a machine key, as the card's headline
+//   cam-03 - KGF Studio Vennala - Reception   <- a camera identifier, as a camera name
+//
+// The Alerts tab, reading the very same rows, showed "Crowd threshold exceeded" and no
+// identifier - because it routes through humanizeAlertTitle and resolveDisplayCameraName
+// and Home did not.
+test('a machine key in the title is turned back into words, never printed raw', () => {
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }],
+    alerts: [
+      {
+        id: 'alert-1',
+        title: 'crowd_threshold_exceeded',
+        severity: 'high',
+        status: 'new',
+        siteId: 'site-1',
+      },
+    ],
+  });
+  assert.equal(model.attention.length, 1);
+  assert.equal(model.attention[0].title, 'Crowd threshold exceeded');
+  assert.equal(model.attention[0].title.includes('_'), false);
+});
+
+test('a camera identifier sitting in the name field never reaches an attention card', () => {
+  // The server emits `name || cameraId`, so an unnamed camera arrives with its own id in
+  // the name field. cam-03 is not in the registry above, so nothing can name it - and a
+  // row that cannot be named is shown without a camera, never with an identifier.
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }],
+    alerts: [
+      {
+        id: 'alert-1',
+        title: 'Crowd threshold exceeded',
+        severity: 'high',
+        status: 'new',
+        siteId: 'site-1',
+        cameraId: 'cam-03',
+        cameraName: 'cam-03',
+      },
+    ],
+  });
+  assert.equal(model.attention.length, 1);
+  assert.equal(model.attention[0].detail.includes('cam-03'), false);
+});
+
+test('the summary counts the portfolio from the rollup, not the page it was handed', () => {
+  // Fifty rows in hand, seventy-eight in the rollup. Announcing fifty would restate the
+  // page limit as a fact about the business.
+  const page = Array.from({ length: 50 }, (_unused, index) => ({
+    id: `alert-${index}`,
+    title: 'Crowd threshold exceeded',
+    severity: 'high',
+    status: 'new',
+    siteId: 'site-1',
+  }));
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }],
+    alerts: page,
+    alertAggregate: {
+      byStatus: [
+        { status: 'new', count: 77 },
+        { status: 'ack', count: 1 },
+      ],
+      bySeverity: [
+        { severity: 'high', count: 77 },
+        { severity: 'medium', count: 1 },
+      ],
+    },
+  });
+  assert.equal(model.attention.length, 50);
+  assert.equal(model.summary, '78 things need your attention.');
+  assert.equal(model.summary.includes('50'), false);
+  // 77 high, and high is urgent. Not 50, which is how many happened to be fetched.
+  assert.equal(model.urgentCount, 77);
+});
+
+test('the urgent badge is withheld when the rollup cannot establish it', () => {
+  // bySeverity has no status dimension, so once anything is closed it counts alerts that
+  // no longer need attention. Withheld beats guessed high: an inflated urgent badge is the
+  // section header crying wolf, and an owner learns to ignore it.
+  const withClosed = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }],
+    alertAggregate: {
+      byStatus: [
+        { status: 'new', count: 3 },
+        { status: 'closed', count: 40 },
+      ],
+      bySeverity: [{ severity: 'high', count: 43 }],
+    },
+  });
+  assert.equal(withClosed.urgentCount, null);
+
+  // And with no rollup at all there is nothing to count from.
+  assert.equal(projectHome({ ...empty }).urgentCount, null);
+
+  // A rollup that omits bySeverity entirely is also unknown, not zero.
+  const noSeverity = projectHome({
+    ...empty,
+    alertAggregate: { byStatus: [{ status: 'new', count: 5 }] },
+  });
+  assert.equal(noSeverity.urgentCount, null);
+});
+
 test('without the rollup the open-alert count is unknown rather than a page count', () => {
   const model = projectHome({
     ...empty,

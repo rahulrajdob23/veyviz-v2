@@ -33,7 +33,9 @@ export type HomeModel = {
   attention: AttentionItem[];
   // How many of the attention rows cannot wait until morning. The design puts this in
   // the section header so the list is triaged before it is read (prototype line 238).
-  urgentCount: number;
+  // Null when it cannot be established, because "50 urgent" counted from a fifty-row page
+  // is a portfolio claim the page cannot support.
+  urgentCount: number | null;
   camerasOnline: number | null;
   camerasTotal: number | null;
   // The camera page was capped, so camerasTotal is a floor. Render it as `50+`.
@@ -56,6 +58,11 @@ export type HomeModel = {
 // still needs the owner's attention. An unreadable status is not claimed either way and
 // is not counted, because inventing an open alert is as wrong as hiding one.
 const CLOSED_STATUS = 'closed';
+
+// The two severities the design paints in the danger colour. SEVERITY_RANK in
+// attentionRanking.ts ranks these 0 and 1, and attentionTone calls exactly these urgent -
+// the two must agree, or the badge counts a different population from the cards below it.
+const URGENT_SEVERITIES: ReadonlySet<string> = new Set(['critical', 'high']);
 
 function isOpen(alert: unknown): boolean {
   // 'status' only: projectedAlertSchema is .strict() and has no 'state'.
@@ -89,7 +96,13 @@ export function projectHome(input: {
   cameras: unknown[];
   alerts: unknown[];
   // Server-computed rollup from getAlertAggregate; null when it could not be read.
-  alertAggregate: { byStatus: Array<{ status: string; count: number }> } | null;
+  // bySeverity is optional because it is only needed for the urgent badge and an older
+  // gateway may not send it. Production does: the captured rollup carries
+  // bySeverity high:77 medium:1 alongside byStatus new:77 ack:1.
+  alertAggregate: {
+    byStatus: Array<{ status: string; count: number }>;
+    bySeverity?: Array<{ severity: string; count: number }>;
+  } | null;
   // Human labels of sources whose fetch failed, e.g. ['alerts'].
   failed: readonly string[];
   // Which lists came back at the server page cap, so their counts are floors.
@@ -182,6 +195,29 @@ export function projectHome(input: {
       ? knownSites.filter((site) => site.tone === 'danger' || site.tone === 'warning').length
       : null;
 
+  // `attention` is one capped page of alerts plus whatever this page of cameras revealed,
+  // so its length is a floor and never the portfolio's count. Home announced "50 things
+  // need your attention" and "50 urgent" - the alerts page limit, exactly - while the
+  // server's rollup put the real figure at 78. The rollup is the only source entitled to
+  // make a portfolio-wide claim.
+  const cameraFaults = attention.filter((item) => item.kind === 'camera-fault').length;
+  const attentionTotal = openAlerts !== null && !capped.cameras ? openAlerts + cameraFaults : null;
+
+  // The urgent badge must describe the same population as the summary line, so it comes
+  // from the rollup too. The rollup carries byStatus and bySeverity as separate arrays with
+  // no cross-tab, so bySeverity counts closed alerts as well - which makes it usable only
+  // when the rollup reports no closed alerts at all. Otherwise the count cannot be
+  // established and is withheld, rather than guessed high and crying wolf.
+  const closedAlerts =
+    alertAggregate?.byStatus.find((entry) => entry.status === CLOSED_STATUS)?.count ?? 0;
+  const urgentBuckets =
+    alertAggregate && closedAlerts === 0
+      ? alertAggregate.bySeverity?.filter((entry) => URGENT_SEVERITIES.has(entry.severity))
+      : undefined;
+  const urgentCount = urgentBuckets
+    ? urgentBuckets.reduce((total, entry) => total + entry.count, 0)
+    : null;
+
   return {
     // The site count is every site the tenant has, not just the ones that survived the
     // name filter. Counting the survivors let a 6-site tenant read "All 4 sites look
@@ -192,9 +228,10 @@ export function projectHome(input: {
       attention,
       !capped.sites && sites.length > 0 ? sites.length : null,
       unavailable,
+      attentionTotal,
     ),
     attention,
-    urgentCount: attention.filter((item) => attentionTone(item) === 'urgent').length,
+    urgentCount,
     camerasOnline,
     camerasTotal,
     camerasPartial: capped.cameras,

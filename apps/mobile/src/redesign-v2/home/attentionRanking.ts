@@ -14,6 +14,17 @@ import {
   resolveLocation,
   type NameMaps,
 } from './records';
+// Imported from the Alerts module rather than reimplemented, because both rules were
+// already solved correctly there and the third copy is what broke Home: on the device
+// Home printed `crowd_threshold_exceeded` as a card title and `cam-03` as a camera name
+// while the Alerts tab, reading the same rows through these two functions, printed
+// "Crowd threshold exceeded" and no identifier at all.
+//
+// ponytail: home/records.ts, live/records.ts and alerts/records.ts are three near-identical
+// copies, and every fix to one has had to be repeated in the others - readCameraHealth was
+// wrong in two of them at once. Merging them into one module is the real fix; until then,
+// import across rather than copy again.
+import { humanizeAlertTitle, resolveDisplayCameraName } from '../alerts/alertProjection';
 
 export type AttentionKind =
   | 'urgent-alert'
@@ -121,16 +132,20 @@ export function attentionFromAlert(names: NameMaps, alert: unknown): AttentionIt
   // value this plan branches on.
   const watchlist = readString(alert, 'typeKey') === 'watchlist_match';
   const severity = readString(alert, 'severity');
-  // An alert may carry cameraName; a camera row never does, so fall back to the map.
-  const camera =
-    readString(alert, 'cameraName') ?? resolveCameraName(names, readString(alert, 'cameraId'));
+  // The registry names the camera. The row's own cameraName is only a fallback, and never
+  // when it is the identifier repeated back: the server emits `name || cameraId`, so an
+  // unnamed camera arrives with its id sitting in the name field. Reading cameraName first
+  // and unguarded is how `cam-03` reached the screen, in the card text and in the
+  // accessibility label with it.
+  const camera = resolveDisplayCameraName(alert, names);
 
   return {
     id,
     kind: watchlist ? 'watchlist-match' : 'urgent-alert',
-    // The row's own title is the only human headline that exists. typeKey is a machine
-    // key and is never rendered.
-    title: readString(alert, 'title') ?? 'Something needs review',
+    // The server sometimes puts its own type key in `title` - production sends
+    // `crowd_threshold_exceeded` - so the same rule the Alerts list uses turns it back
+    // into words instead of printing a machine key or discarding a real alert.
+    title: humanizeAlertTitle(readString(alert, 'title')),
     detail: locate(names, camera, alert),
     // projectedAlertSchema.siteId already reaches the device (contracts.ts:313).
     siteId: readString(alert, 'siteId'),
@@ -189,12 +204,18 @@ const INCOMPLETE = 'Some information could not be loaded, so this is not the ful
 // normal") is a claim about the whole portfolio and may only be made when every source
 // that could tell it otherwise actually answered - a failed fetch is not an absence of
 // trouble, so it suppresses the claim instead of quietly defaulting to it.
+// `knownTotal` is how many things need attention across the whole portfolio, when that can
+// be established from the server's own rollup. It exists because `items` is ONE PAGE: the
+// alerts request returns fifty rows at most, so Home announced "50 things need your
+// attention" - the page limit, exactly - about a portfolio whose rollup said 78. Passing
+// null keeps the old behaviour of counting what is in hand, for callers that have no rollup.
 export function summariseAttention(
   items: readonly AttentionItem[],
   siteCount: number | null,
   unavailable: readonly string[],
+  knownTotal: number | null = null,
 ): string {
-  const count = items.length;
+  const count = knownTotal ?? items.length;
   const needing =
     count > 0
       ? count === 1

@@ -164,7 +164,10 @@ export function PortfolioHomeScreen({
                 }}
               >
                 <SectionHeader title="Needs your attention" />
-                {model.urgentCount > 0 ? (
+                {/* Null means the count could not be established from the server's rollup.
+                    The badge is then omitted rather than shown as 0 - "0 urgent" beside a
+                    list of alerts reads as an all-clear over the opposite. */}
+                {model.urgentCount !== null && model.urgentCount > 0 ? (
                   <Text
                     style={{
                       color: theme.color.danger,
