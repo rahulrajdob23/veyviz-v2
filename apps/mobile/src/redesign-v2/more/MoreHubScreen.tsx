@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { WorkspaceSwitcherSheet } from '../auth/WorkspaceSwitcherSheet';
-import { Avatar } from '../design-system/components';
+import { Avatar, Icon } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
 import { useCapability } from '../state/CapabilityContext';
 import { useServices } from '../state/ServicesContext';
@@ -111,14 +110,26 @@ export function MoreHubScreen({
           {cardSubtitle ? (
             <Text
               numberOfLines={1}
-              style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}
+              style={{
+                color: theme.color.text2,
+                fontSize: theme.fontSize.label,
+                fontFamily: theme.fontFamily.regular,
+              }}
             >
               {cardSubtitle}
             </Text>
           ) : null}
         </View>
+        {/* "Switch" is furniture (a label for the row's action), not the
+            content the owner came to read - so it gets a font-scale cap and
+            can shrink/truncate under Android's largest text setting rather
+            than pushing the person's or business's name (the actual content,
+            left uncapped above) down to two or three letters. */}
         <Text
+          maxFontSizeMultiplier={1.6}
+          numberOfLines={1}
           style={{
+            flexShrink: 1,
             color: theme.color.primary,
             fontSize: theme.fontSize.label,
             fontWeight: theme.fontWeight.semibold,
@@ -127,7 +138,11 @@ export function MoreHubScreen({
         >
           Switch
         </Text>
-        <MaterialIcons color={theme.color.primary} name="chevron-right" size={18} />
+        {/* Design's own stroked chevron (icons.ts `forward`), not Material's
+            filled triangle - the row below draws SettingRow's chevron the
+            same way, so the two chevrons on this screen match instead of
+            reading as two different icon systems. */}
+        <Icon color={theme.color.primary} name="forward" size={18} />
       </Pressable>
 
       <View
@@ -186,6 +201,7 @@ export function MoreHubScreen({
         style={{
           color: theme.color.text3,
           fontSize: theme.fontSize.caption,
+          fontFamily: theme.fontFamily.regular,
           textAlign: 'center',
         }}
       >

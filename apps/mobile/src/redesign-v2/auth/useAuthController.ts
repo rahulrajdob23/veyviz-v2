@@ -61,6 +61,13 @@ function humanWorkspaceLabel(tenantId: string, displayLabel: string): string | n
   return label;
 }
 
+// The sign-in screens have no choice but to print something where the business name goes -
+// the picker row, and the heading above the password box - so they get an honest stand-in
+// instead of the identifier. This is deliberately not what humanWorkspaceLabel returns:
+// null there is what tells the workspace switcher to list nothing at all, and a switcher
+// offering two rows both reading "Your business" would be worse than one offering none.
+const UNNAMED_WORKSPACE = 'Your business';
+
 export type AuthControllerDependencies = {
   api?: VeyvizApiPorts;
   secureStorage?: NativeSecureStorage;
@@ -272,7 +279,20 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
         setWorkspaces(
           tenants.filter((tenant) => humanWorkspaceLabel(tenant.tenantId, tenant.displayLabel)),
         );
-        return { ...result, data: { tenants } };
+        // These labels are the very first list anyone sees in this app, and whichever row is
+        // tapped becomes the heading above the password box. A workspace whose only label is
+        // its own identifier would put that identifier in both places, so it is replaced here,
+        // once, rather than at each screen that happens to render it.
+        return {
+          ...result,
+          data: {
+            tenants: tenants.map((tenant) => ({
+              ...tenant,
+              displayLabel:
+                humanWorkspaceLabel(tenant.tenantId, tenant.displayLabel) ?? UNNAMED_WORKSPACE,
+            })),
+          },
+        };
       } catch {
         return mobileLocalFailure('Account discovery is unavailable.');
       }
@@ -301,11 +321,17 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
 
       const nextAvailability = resolveAvailability(biometricCapability);
       const usable = biometricUsable && nextAvailability === 'available';
-      accountRef.current = storedAccount;
-      setAccount(storedAccount);
       const storedLabel = storedAccount
         ? humanWorkspaceLabel(storedAccount.tenantId, storedAccount.tenantLabel)
         : null;
+      // A phone that signed in before any of this existed has the identifier written into the
+      // account it remembers, and that account is what the lock screen greets the owner with
+      // every time they come back. Cleaned once on the way out of storage.
+      const remembered = storedAccount
+        ? { ...storedAccount, tenantLabel: storedLabel ?? UNNAMED_WORKSPACE }
+        : null;
+      accountRef.current = remembered;
+      setAccount(remembered);
       setWorkspaces(
         storedAccount && storedLabel
           ? [{ tenantId: storedAccount.tenantId, displayLabel: storedLabel }]

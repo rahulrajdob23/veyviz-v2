@@ -10,8 +10,9 @@
 // rather than a group of identifiers. Floor is that case on every tenant today
 // (records.ts: there is no floors endpoint to resolve a floorId against), so the
 // Floor group simply does not appear until the row carries a real floor label.
-import React, { useMemo } from 'react';
+import React, { useContext, useMemo } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { useScreenInsets } from '../../design-system/safeArea';
 
 import { useTheme } from '../../design-system/theme';
 import type { LiveCamera } from '../liveProjection';
@@ -54,6 +55,11 @@ export function LiveFilterSheet({
   visible: boolean;
 }) {
   const theme = useTheme();
+  // A Modal is its own native window, so the SafeAreaView the whole app sits in
+  // does not inset it. Without this the "Apply filters" button - a 48px target -
+  // lands under the phone's gesture bar, where a press either misses or triggers
+  // a system swipe-away instead of applying the filter. Read the inset through
+  const bottomInset = useScreenInsets().bottom;
   const groups = useMemo(
     () =>
       [
@@ -80,7 +86,9 @@ export function LiveFilterSheet({
           gap: theme.spacing.md,
           maxHeight: '80%',
           padding: theme.spacing.md,
+          paddingBottom: theme.spacing.md + bottomInset,
         }}
+        testID="live-filter-sheet"
       >
         <View
           style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }}

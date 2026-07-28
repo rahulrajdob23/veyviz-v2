@@ -32,7 +32,10 @@ export function TextField({
         style={{
           color: theme.color.text2,
           fontSize: theme.fontSize.label,
-          fontFamily: theme.fontFamily.regular,
+          // The prototype sets this label at 600; 400 was thin enough to
+          // wash out on a bright screen outdoors, which is when a security
+          // app actually gets opened.
+          fontFamily: theme.fontFamily.semibold,
         }}
       >
         {label}
@@ -93,7 +96,9 @@ export function TextField({
           style={{
             color: theme.color.danger,
             fontSize: theme.fontSize.label,
-            fontFamily: theme.fontFamily.regular,
+            // Medium, not the regular 400 the label tier shipped at — a
+            // rejection reason needs to survive a bright screen outdoors too.
+            fontFamily: theme.fontFamily.medium,
           }}
         >
           {error}

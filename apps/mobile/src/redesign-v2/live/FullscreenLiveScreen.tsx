@@ -1,10 +1,11 @@
 // apps/mobile/src/redesign-v2/live/FullscreenLiveScreen.tsx
-import React, { useEffect, useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { useScreenInsets } from '../design-system/safeArea';
 
 import { StatusPill, type StatusTone } from '../design-system/components';
-import { buildTheme, type Theme } from '../design-system/theme';
+import { ThemeProvider, useTheme, type Theme } from '../design-system/theme';
 import { previewStatusLabel, type PreviewDecision, type PreviewFeedStatus } from './previewPolicy';
 
 export type FullscreenLiveCamera = { name: string; location: string };
@@ -57,12 +58,6 @@ export function FullscreenLiveScreen({
   // Fixed clock for tests; omitted in the app so the clock actually ticks.
   now?: Date;
 }) {
-  // A fixed dark theme, not the ambient scheme: this chrome sits directly over
-  // live video and must stay readable in both the app's light and dark modes -
-  // exactly the design's own overlay, which never varies with theme. Every
-  // colour below still comes from theme.color.*, only from a pinned instance
-  // of it rather than the context one.
-  const chrome = buildTheme('dark');
   const [clock, setClock] = useState<Date>(now ?? new Date());
 
   useEffect(() => {
@@ -94,6 +89,65 @@ export function FullscreenLiveScreen({
     (feedStatus === 'unavailable' || feedStatus === 'stale');
 
   return (
+    // A fixed dark scheme, not the ambient one: this chrome sits directly over
+    // live video and must stay readable in both the app's light and dark modes -
+    // exactly the design's own overlay, which never varies with theme. Wrapping
+    // in the provider (rather than only building a local dark Theme object)
+    // matters because StatusPill below calls useTheme() itself - a local object
+    // never reaches it, so without this provider the pill drew from whatever
+    // scheme the rest of the app was in, including a light cream/pink chip on a
+    // black player.
+    <ThemeProvider scheme="dark">
+      <FullscreenLiveChrome
+        camera={camera}
+        canRetry={canRetry}
+        clock={clock}
+        isLive={isLive}
+        onClose={onClose}
+        onOpenAlerts={onOpenAlerts}
+        onOpenDetails={onOpenDetails}
+        onOpenRecordings={onOpenRecordings}
+        onRetry={onRetry}
+        status={status}
+        videoSurface={videoSurface}
+      />
+    </ThemeProvider>
+  );
+}
+
+function FullscreenLiveChrome({
+  camera,
+  canRetry,
+  clock,
+  isLive,
+  onClose,
+  onOpenAlerts,
+  onOpenDetails,
+  onOpenRecordings,
+  onRetry,
+  status,
+  videoSurface,
+}: {
+  camera: FullscreenLiveCamera;
+  canRetry: boolean;
+  clock: Date;
+  isLive: boolean;
+  onClose: () => void;
+  onOpenAlerts: () => void;
+  onOpenDetails: () => void;
+  onOpenRecordings: () => void;
+  onRetry: () => void;
+  status: ReturnType<typeof previewStatusLabel>;
+  videoSurface?: React.ReactNode;
+}) {
+  const chrome = useTheme();
+  // No SafeAreaInsetsContext.Provider under test, and a real device without one
+  // is a defect elsewhere, not a reason to crash this screen - so a missing
+  // provider costs the padding, never the screen. Same pattern already used by
+  // ScopeSelector and WorkspaceSwitcherSheet.
+  const insets = useScreenInsets();
+
+  return (
     <View style={[styles.root, { backgroundColor: chrome.color.bg }]}>
       <View style={styles.videoArea}>
         {videoSurface}
@@ -102,7 +156,7 @@ export function FullscreenLiveScreen({
           style={[StyleSheet.absoluteFill, { backgroundColor: chrome.color.scrim }]}
         />
 
-        <View style={styles.topRow}>
+        <View style={[styles.topRow, { top: 14 + (insets?.top ?? 0) }]} testID="fullscreen-top-row">
           <Pressable
             accessibilityLabel="Exit fullscreen"
             accessibilityRole="button"
@@ -126,20 +180,26 @@ export function FullscreenLiveScreen({
             >
               {camera.name}
             </Text>
+            {/* chrome.color.text, not text2: over an unpredictable live feed (a
+                bright doorway washes a mid-grey line out completely) this line
+                needs the same near-white the camera name above it already uses
+                and is legible in. Weight and size still separate the two lines
+                from each other. */}
             <Text
               numberOfLines={1}
               style={{
-                color: chrome.color.text2,
+                color: chrome.color.text,
                 fontSize: chrome.fontSize.label,
                 fontFamily: chrome.fontFamily.medium,
               }}
+              testID="fullscreen-location"
             >
               {camera.location}
             </Text>
           </View>
         </View>
 
-        <View style={styles.badgeRow}>
+        <View style={[styles.badgeRow, { top: 14 + (insets?.top ?? 0) }]}>
           {isLive ? (
             <View style={[styles.livePill, { backgroundColor: chrome.color.surface2 }]}>
               <View style={[styles.liveDot, { backgroundColor: chrome.color.danger }]} />
@@ -160,15 +220,21 @@ export function FullscreenLiveScreen({
         </View>
 
         {isLive ? (
+          // Same colour and size reasoning as the location line above: text2 at
+          // 11px was the smallest type in the app sitting on the least
+          // predictable backdrop it has. chrome.color.text plus the 13px label
+          // size (still the same mono family) reads over a bright frame the way
+          // 11px grey did not.
           <Text
             style={[
               styles.clock,
               {
-                color: chrome.color.text2,
+                color: chrome.color.text,
                 fontFamily: chrome.fontFamily.mono,
-                fontSize: chrome.fontSize.caption,
+                fontSize: chrome.fontSize.label,
               },
             ]}
+            testID="fullscreen-clock"
           >
             {formatClock(clock)}
           </Text>
@@ -199,7 +265,16 @@ export function FullscreenLiveScreen({
         ) : null}
       </View>
 
-      <View style={[styles.actionBar, { backgroundColor: chrome.color.surface }]}>
+      {/* + insets.bottom: without it the gesture-nav bar sits directly under
+          Recordings/Alerts/Details, so reaching "Recordings" competes with the
+          system's own swipe-up-from-bottom gesture. */}
+      <View
+        style={[
+          styles.actionBar,
+          { backgroundColor: chrome.color.surface, paddingBottom: 16 + (insets?.bottom ?? 0) },
+        ]}
+        testID="fullscreen-action-bar"
+      >
         <FullscreenAction
           chrome={chrome}
           icon="play-arrow"

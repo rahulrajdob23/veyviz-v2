@@ -34,17 +34,22 @@ export function PrimaryButton({
         justifyContent: 'center',
         paddingHorizontal: theme.spacing.lg,
         borderRadius: theme.radius.md,
-        backgroundColor: theme.color.primary,
-        opacity: inert ? 0.5 : pressed ? 0.9 : 1,
+        // A translucent disabled state (opacity 0.5 over the blue fill) blends
+        // with whatever sits behind the button and drops to ~2.25:1 -
+        // unreadable outdoors, which is the resting state of both sign-in
+        // screens until the owner types something. Solid inert colours fix
+        // that; opacity is then only ever the momentary pressed feedback.
+        backgroundColor: inert ? theme.color.surface2 : theme.color.primary,
+        opacity: pressed && !inert ? 0.9 : 1,
         transform: [{ scale: pressed && !inert ? 0.98 : 1 }],
       })}
     >
       {busy ? (
-        <ActivityIndicator color={theme.color.surface} />
+        <ActivityIndicator color={inert ? theme.color.text3 : theme.color.surface} />
       ) : (
         <Text
           style={{
-            color: theme.color.surface,
+            color: inert ? theme.color.text3 : theme.color.surface,
             fontSize: theme.fontSize.body,
             fontWeight: theme.fontWeight.semibold,
             fontFamily: theme.fontFamily.semibold,

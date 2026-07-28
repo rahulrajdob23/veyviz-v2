@@ -1,9 +1,8 @@
 // apps/mobile/src/redesign-v2/live/components/CameraPreviewCard.tsx
 import React from 'react';
-import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { HumanLocationLabel, StatusPill } from '../../design-system/components';
+import { Icon, StatusPill } from '../../design-system/components';
 import { ThemeProvider, useTheme } from '../../design-system/theme';
 import { previewStatusLabel, type PreviewDecision, type PreviewFeedStatus } from '../previewPolicy';
 
@@ -15,6 +14,15 @@ import { previewStatusLabel, type PreviewDecision, type PreviewFeedStatus } from
 // presentation edge, so the prototype's exact copy shows up without editing the
 // shared policy file two other screens already depend on.
 const LABEL_OVERRIDE: Record<string, string> = { Reconnecting: 'Recovering' };
+
+// The phone's text-size setting still enlarges everything inside a tile, but only
+// this far. A tile is a square half a phone wide; at the largest system setting an
+// uncapped caption grows until the tile is caption and no picture at all. The card
+// used to answer that by deleting the place line outright above a threshold, which
+// meant most owners never saw which site or zone a camera was in. Capping the growth
+// keeps both lines on every tile, and the full untruncated caption is always in the
+// tile's spoken label, so a screen-reader owner loses nothing to the cap.
+const TILE_MAX_FONT_SCALE = 1.5;
 
 export interface CameraPreviewCardProps {
   /** The camera's own name. Never a resource id or agent id - see house rules. */
@@ -47,13 +55,6 @@ export function CameraPreviewCard({
   onPress,
 }: CameraPreviewCardProps) {
   const theme = useTheme();
-  // The caption is absolutely positioned inside a fixed square, so its height is
-  // purely a function of the text's line height. At the phone's largest font
-  // setting an uncapped caption grows until it covers the picture entirely - the
-  // owner turns the text up and the video disappears. Above this scale the second
-  // line is dropped, and the scrim can never take more than a third of the tile.
-  const { fontScale } = useWindowDimensions();
-  const crowded = fontScale >= 1.3;
   const status = previewStatusLabel(decision, feedStatus, cameraKnownOffline);
   const label = LABEL_OVERRIDE[status.label] ?? status.label;
   // A preview the app chose to stop, or one the policy marked inactive for any other
@@ -80,78 +81,134 @@ export function CameraPreviewCard({
     >
       <View style={[styles.mediaFrame, { borderRadius: theme.radius.lg }]}>
         {showsMedia ? (
-          <View style={[styles.media, recovering && styles.recoveringMedia]}>
-            {children ?? (
-              <Image
-                accessibilityIgnoresInvertColors
-                resizeMode="cover"
-                source={{ uri: imageUri as string }}
-                style={styles.media}
-              />
-            )}
-          </View>
-        ) : (
-          // Never a blank black card: a surface fill plus an icon and its own word,
-          // never colour alone, fills the frame whenever there is no live frame to show.
-          <View style={styles.placeholder}>
-            <MaterialIcons name={status.icon as never} size={32} color={theme.color.text2} />
-            <Text
-              numberOfLines={2}
-              style={{
-                color: theme.color.text2,
-                fontSize: theme.fontSize.label,
-                fontFamily: theme.fontFamily.medium,
-                textAlign: 'center',
-              }}
+          <>
+            <View style={[styles.media, recovering && styles.recoveringMedia]}>
+              {children ?? (
+                <Image
+                  accessibilityIgnoresInvertColors
+                  resizeMode="cover"
+                  source={{ uri: imageUri as string }}
+                  style={styles.media}
+                />
+              )}
+            </View>
+
+            <View style={styles.statusRow}>
+              <StatusPill tone={status.tone} icon={status.icon} label={label} />
+            </View>
+
+            {/* Over live video the caption has no known backdrop. A camera pointed at
+                a white wall renders one pass of the scrim token to mid-grey, where the
+                place line measured 2.1:1 and the name 4.2:1 - both under AA, and the
+                exact reason an owner in a pale corridor could not tell two tiles apart.
+                Two passes of the same token take that worst case to 5.3:1 for the place
+                line and 10:1 for the name, in both app themes.
+                ponytail: two stacked views instead of the prototype's own top-to-bottom
+                fade (design markup line 358), because expo-linear-gradient is not a
+                dependency of this app. Upgrade path: one gradient view, at the design's
+                own fade, once that package lands.
+                Forcing the dark scheme inside is what makes the text reliably light in
+                both app themes without inventing a colour outside the token set. */}
+            <View
+              style={[
+                styles.scrim,
+                {
+                  backgroundColor: theme.color.scrim,
+                  borderBottomLeftRadius: theme.radius.lg,
+                  borderBottomRightRadius: theme.radius.lg,
+                },
+              ]}
             >
-              {label}
-            </Text>
-          </View>
+              <View
+                pointerEvents="none"
+                style={[StyleSheet.absoluteFillObject, { backgroundColor: theme.color.scrim }]}
+              />
+              <View style={styles.scrimContent}>
+                <ThemeProvider scheme="dark">
+                  <TileCaption name={name} location={location} />
+                </ThemeProvider>
+              </View>
+            </View>
+          </>
+        ) : (
+          <>
+            {/* Never a blank black card: a surface fill plus an icon and its own word,
+                never colour alone, fills the frame whenever there is no live frame to show. */}
+            <View style={styles.placeholder}>
+              <Icon name={status.icon} size={32} color={theme.color.text2} />
+              <Text
+                maxFontSizeMultiplier={TILE_MAX_FONT_SCALE}
+                numberOfLines={2}
+                style={{
+                  color: theme.color.text2,
+                  fontSize: theme.fontSize.label,
+                  fontFamily: theme.fontFamily.medium,
+                  textAlign: 'center',
+                }}
+              >
+                {label}
+              </Text>
+            </View>
+
+            {/* No video means no dark backdrop to write on. The scrim exists for video;
+                over the card's own pale surface it turned the place line to 2.4:1 in the
+                light theme, which is the theme the app starts in. With nothing to darken,
+                the caption sits below the placeholder in the ambient theme's own text
+                colours - the pair the token contract already proves at AA - instead of
+                floating over it in dark-on-light. */}
+            <View style={styles.caption}>
+              <TileCaption name={name} location={location} />
+            </View>
+          </>
         )}
-
-        {showsMedia ? (
-          <View style={styles.statusRow}>
-            <StatusPill tone={status.tone} icon={status.icon} label={label} />
-          </View>
-        ) : null}
-
-        {/* The scrim always sits over the media, never over the app chrome, so it needs
-            reliably light text in both app themes - forcing the dark scheme here reuses
-            the existing shared text components instead of adding a new colour token. */}
-        <View
-          style={[
-            styles.scrim,
-            {
-              backgroundColor: theme.color.scrim,
-              borderBottomLeftRadius: theme.radius.lg,
-              borderBottomRightRadius: theme.radius.lg,
-            },
-          ]}
-        >
-          <ThemeProvider scheme="dark">
-            <ScrimLabel name={name} location={crowded ? '' : location} />
-          </ThemeProvider>
-        </View>
       </View>
     </Pressable>
   );
 }
 
-function ScrimLabel({ name, location }: { name: string; location: string }) {
+// Name and place, drawn the same way whether they sit over video or under a
+// placeholder.
+//
+// One line each. The tile is half a phone wide, so the name is set at the design's
+// own tile size (nearest token to its 12px) and shrinks rather than losing its tail,
+// because "Gate Entrance North" and "Gate Entrance South" are told apart by exactly
+// the word a truncation would eat. The place line is a size smaller so the two never
+// read as one run-on line, and its tail is the safest thing on the tile to clip: the
+// zone is already the heading this tile sits under in the Live tree.
+//
+// Not HumanLocationLabel: `location` arrives here already joined into one human
+// string, so none of that component's site/floor/zone joining applies, and a tile
+// needs the line count and the scale cap that a full-width label does not.
+function TileCaption({ name, location }: { name: string; location: string }) {
   const theme = useTheme();
   return (
     <>
       <Text
+        adjustsFontSizeToFit
+        maxFontSizeMultiplier={TILE_MAX_FONT_SCALE}
+        minimumFontScale={0.85}
         numberOfLines={1}
         style={{
           color: theme.color.text,
-          fontSize: theme.fontSize.body,
+          fontSize: theme.fontSize.label,
           fontFamily: theme.fontFamily.bold,
         }}
       >
         {name}
       </Text>
-      {location ? <HumanLocationLabel site={location} /> : null}
+      {location ? (
+        <Text
+          maxFontSizeMultiplier={TILE_MAX_FONT_SCALE}
+          numberOfLines={1}
+          style={{
+            color: theme.color.text2,
+            fontSize: theme.fontSize.caption,
+            fontFamily: theme.fontFamily.regular,
+          }}
+        >
+          {location}
+        </Text>
+      ) : null}
     </>
   );
 }
@@ -166,23 +223,27 @@ const styles = StyleSheet.create({
   recoveringMedia: { opacity: 0.7 },
   placeholder: {
     alignItems: 'center',
+    // Takes whatever the caption below it does not, so the icon and its word centre
+    // in the space that is actually left instead of being pushed off the tile.
     flex: 1,
     gap: 8,
     justifyContent: 'center',
-    padding: 16,
+    padding: 8,
   },
   statusRow: { position: 'absolute', right: 8, top: 8 },
+  caption: { gap: 2, paddingBottom: 8, paddingHorizontal: 12, paddingTop: 4 },
+  // Carries no padding of its own, so the second tint pass above can cover the whole
+  // strip edge to edge. The padding lives on scrimContent instead.
   scrim: {
     bottom: 0,
-    gap: 2,
     left: 0,
-    // A hard ceiling, not a hope: whatever the font scale, two thirds of the tile
-    // stay picture. Without it the caption is free to grow over the whole square.
-    maxHeight: '34%',
+    // A hard ceiling, not a hope: even at the largest text this phone offers, half
+    // the tile stays picture. Both lines fit inside it at every scale the cap above
+    // allows, so this clips nothing - it is the backstop, not the mechanism.
+    maxHeight: '48%',
     overflow: 'hidden',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
     position: 'absolute',
     right: 0,
   },
+  scrimContent: { gap: 2, paddingHorizontal: 12, paddingVertical: 8 },
 });

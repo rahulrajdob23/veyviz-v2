@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Alert } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import type { AuthStackParamList } from '../navigation/routes';
@@ -82,7 +83,26 @@ export function AuthNavigator({ controller }: { controller: AuthController }) {
               state={controller.unlockState}
               onRetry={() => void controller.unlock()}
               onUsePassword={controller.usePassword}
-              onSwitchAccount={() => void controller.signOut()}
+              // This is the button 16px under the one the owner reaches for right after a
+              // failed fingerprint - and it does not just switch accounts, it signs the
+              // device out and drops its biometric enrolment, with no way back except the
+              // password. The account sheet (RedesignV2App.tsx) already asks this same
+              // question before doing this same thing; a stray tap here must not do it
+              // silently.
+              onSwitchAccount={() => {
+                Alert.alert(
+                  'Sign out?',
+                  'Signing out removes this account from the phone. You will need your password to come back in.',
+                  [
+                    { text: 'Cancel', style: 'cancel' },
+                    {
+                      text: 'Sign out',
+                      style: 'destructive',
+                      onPress: () => void controller.signOut(),
+                    },
+                  ],
+                );
+              }}
               onSubmitPassword={async (password) => {
                 const result = await controller.signIn(password);
                 if (!result.ok) return result;

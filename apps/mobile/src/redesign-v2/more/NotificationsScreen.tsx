@@ -96,7 +96,10 @@ export function NotificationsScreen({
                 </View>
               ) : null
             }
-            ItemSeparatorComponent={() => <View style={{ height: theme.spacing.xs }} />}
+            // ponytail: contentContainerStyle's `gap` above already spaces every
+            // row - an ItemSeparatorComponent used to add a second gap on top,
+            // doubling the row spacing the design calls for (see the linked
+            // finding for the design's 8px number).
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => {
               const destination = item.destination;

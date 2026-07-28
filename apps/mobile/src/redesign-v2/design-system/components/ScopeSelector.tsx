@@ -1,11 +1,25 @@
 // apps/mobile/src/redesign-v2/design-system/components/ScopeSelector.tsx
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
+import { useModalAnimationType } from '../../state/ReduceMotionContext';
 import { ALL_SITES, scopeLabel, useScope, type Scope } from '../../state/ScopeContext';
 import { useServices } from '../../state/ServicesContext';
 import { useTheme } from '../theme';
+import { useScreenInsets } from '../safeArea';
 import { Icon } from './Icon';
+
+// The design draws this sheet's drag handle 40 wide and 4 tall - prototype line
+// 551, inside the "Switch site" sheet that is this control's own design. That is
+// the authority for the shape; WorkspaceSwitcherSheet happens to draw the same
+// geometry because it is copying the same design, not because it is the source.
+//
+// Not yet true of every sheet: the account sheet the owner meets right beside
+// this one in the top bar (AccountSheet in RedesignV2App.tsx) has no handle at
+// all, so open one then the other and only one looks dismissible. Fixing that
+// means editing a file this component does not own.
+const HANDLE_WIDTH = 40;
+const HANDLE_HEIGHT = 4;
 
 export function ScopeSelector() {
   const theme = useTheme();
@@ -15,10 +29,61 @@ export function ScopeSelector() {
   const { scope, setScope } = useScope();
   const [open, setOpen] = useState(false);
   const label = scopeLabel(scope);
+  // An owner who has asked their phone to reduce motion gets no slide.
+  const animationType = useModalAnimationType();
+
+  // A Modal is its own native window, so the SafeAreaView the whole app sits in
+  // does not inset it; useScreenInsets explains the rest.
+  const bottomInset = useScreenInsets().bottom;
 
   function choose(next: Scope) {
     setScope(next);
     setOpen(false);
+  }
+
+  // One row shape for "All sites" and for every named site, so the one already
+  // in force is marked the same way whichever it is. Before this the sheet was
+  // an undifferentiated list of names: the owner opened it to check what they
+  // were looking at, could not tell, and had to close it and read the header.
+  // The mark is carried three ways - fill, outline and tick - so it does not
+  // depend on telling two blues apart.
+  function scopeRow(key: string, name: string, selected: boolean, onPress: () => void) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={name}
+        accessibilityState={{ selected }}
+        key={key}
+        onPress={onPress}
+        style={{
+          alignItems: 'center',
+          backgroundColor: selected ? theme.color.primarySoft : theme.color.surface,
+          borderColor: selected ? theme.color.primary : theme.color.border,
+          borderRadius: theme.radius.md,
+          borderWidth: 1.5,
+          flexDirection: 'row',
+          gap: theme.spacing.sm,
+          minHeight: theme.touch.minimum,
+          paddingHorizontal: theme.spacing.sm,
+          paddingVertical: theme.spacing.xs,
+        }}
+      >
+        <Text
+          style={{
+            color: theme.color.text,
+            flex: 1,
+            fontFamily: theme.fontFamily.semibold,
+            fontSize: theme.fontSize.body,
+            fontWeight: theme.fontWeight.semibold,
+          }}
+        >
+          {name}
+        </Text>
+        {selected ? (
+          <Icon color={theme.color.primary} name="check" size={20} testID="scope-current-check" />
+        ) : null}
+      </Pressable>
+    );
   }
 
   return (
@@ -30,13 +95,20 @@ export function ScopeSelector() {
         style={{
           flexDirection: 'row',
           alignItems: 'center',
+          // A real site name ("Gate Entrance", "Central Distribution") used to
+          // widen this button until the account button was pushed off the right
+          // edge of the phone. Shrinking here, and truncating below, keeps the
+          // controls beside it reachable.
+          flexShrink: 1,
           gap: 4,
           minHeight: theme.touch.minimum,
         }}
       >
         <Text
+          numberOfLines={1}
           style={{
             color: theme.color.text,
+            flexShrink: 1,
             fontSize: theme.fontSize.body,
             fontWeight: theme.fontWeight.semibold,
             fontFamily: theme.fontFamily.semibold,
@@ -48,21 +120,53 @@ export function ScopeSelector() {
       </Pressable>
 
       {/* Selection lives in a bottom sheet, in the thumb zone rather than a top-right menu. */}
-      <Modal animationType="slide" transparent visible={open} onRequestClose={() => setOpen(false)}>
+      <Modal
+        animationType={animationType}
+        transparent
+        visible={open}
+        onRequestClose={() => setOpen(false)}
+      >
         <Pressable
           accessibilityLabel="Close scope selection"
           onPress={() => setOpen(false)}
           style={{ flex: 1, backgroundColor: theme.color.scrim, justifyContent: 'flex-end' }}
         >
-          <View
+          {/* The sheet swallows its own taps. Without this, reaching for a site
+              and landing a few pixels off a row closed the whole sheet, and the
+              owner had to open it and aim again - on the one control that
+              decides what every other tab is showing.
+              It is also where the height cap lives: '80%' can only resolve
+              against a parent with a real height, which is the full-screen
+              scrim above. That cap is what gives the list below a viewport to
+              scroll inside; without it the sheet simply grew past the top of
+              the phone, taking "Show" with it, and dragging did nothing. */}
+          <Pressable
+            onPress={() => undefined}
+            testID="scope-sheet"
             style={{
               backgroundColor: theme.color.surface,
               borderTopLeftRadius: theme.radius.xl,
               borderTopRightRadius: theme.radius.xl,
-              padding: theme.spacing.md,
               gap: theme.spacing.xs,
+              maxHeight: '80%',
+              paddingBottom: theme.spacing.md + bottomInset,
+              paddingHorizontal: theme.spacing.md,
+              paddingTop: theme.spacing.md,
             }}
           >
+            {/* The only visible sign this panel can be dismissed, since the way
+                out is a tap on the dimmed area behind it. */}
+            <View
+              accessible={false}
+              testID="scope-sheet-handle"
+              style={{
+                alignSelf: 'center',
+                backgroundColor: theme.color.border,
+                borderRadius: theme.radius.pill,
+                height: HANDLE_HEIGHT,
+                width: HANDLE_WIDTH,
+              }}
+            />
             <Text
               style={{
                 color: theme.color.text,
@@ -73,44 +177,22 @@ export function ScopeSelector() {
             >
               Show
             </Text>
-            <ScrollView>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="All sites"
-                onPress={() => choose(ALL_SITES)}
-                style={{ minHeight: theme.touch.minimum, justifyContent: 'center' }}
-              >
-                <Text
-                  style={{
-                    color: theme.color.text,
-                    fontSize: theme.fontSize.body,
-                    fontFamily: theme.fontFamily.regular,
-                  }}
-                >
-                  All sites
-                </Text>
-              </Pressable>
-              {sites.map((site) => (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={site.name}
-                  key={site.id}
-                  onPress={() => choose({ kind: 'site', siteId: site.id, siteName: site.name })}
-                  style={{ minHeight: theme.touch.minimum, justifyContent: 'center' }}
-                >
-                  <Text
-                    style={{
-                      color: theme.color.text,
-                      fontSize: theme.fontSize.body,
-                      fontFamily: theme.fontFamily.regular,
-                    }}
-                  >
-                    {site.name}
-                  </Text>
-                </Pressable>
-              ))}
+            {/* flexShrink lets the list give way to the heading when the sheet
+                is at its cap, so the heading stays put and the rows scroll. */}
+            <ScrollView contentContainerStyle={{ gap: theme.spacing.xs }} style={{ flexShrink: 1 }}>
+              {scopeRow('all-sites', 'All sites', scope.kind === 'all-sites', () =>
+                choose(ALL_SITES),
+              )}
+              {sites.map((site) =>
+                scopeRow(
+                  site.id,
+                  site.name,
+                  scope.kind === 'site' && scope.siteId === site.id,
+                  () => choose({ kind: 'site', siteId: site.id, siteName: site.name }),
+                ),
+              )}
             </ScrollView>
-          </View>
+          </Pressable>
         </Pressable>
       </Modal>
     </>

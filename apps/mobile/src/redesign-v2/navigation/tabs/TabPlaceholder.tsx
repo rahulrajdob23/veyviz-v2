@@ -12,7 +12,13 @@ export function TabPlaceholder({ name }: { name: string }) {
   const theme = useTheme();
   return (
     <View style={[styles.placeholder, { backgroundColor: theme.color.bg }]}>
-      <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.body }}>
+      <Text
+        style={{
+          color: theme.color.text2,
+          fontSize: theme.fontSize.body,
+          fontFamily: theme.fontFamily.regular,
+        }}
+      >
         {name} is not built yet
       </Text>
     </View>

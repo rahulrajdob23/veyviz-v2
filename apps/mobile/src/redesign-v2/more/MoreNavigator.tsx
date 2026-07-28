@@ -43,7 +43,18 @@ export default function MoreNavigator() {
       screenOptions={{
         headerStyle: { backgroundColor: theme.color.surface },
         headerTintColor: theme.color.text,
-        headerTitleStyle: { color: theme.color.text },
+        // Without an explicit fontFamily, RN Navigation's header title falls
+        // back to the OS default (Roboto on Android) while every other piece
+        // of text on the screen is Inter - the one word telling the owner
+        // which screen they're on reads in a different typeface from
+        // everything below it. theme.fontSize.section (17) is the design's
+        // "font:700 16px Inter" overlay-header size, rounded to the nearest
+        // token (prototype lines 917, 936, 958).
+        headerTitleStyle: {
+          color: theme.color.text,
+          fontFamily: theme.fontFamily.bold,
+          fontSize: theme.fontSize.section,
+        },
       }}
     >
       <Stack.Screen component={MoreHubScreen} name="MoreHub" options={{ title: 'More' }} />

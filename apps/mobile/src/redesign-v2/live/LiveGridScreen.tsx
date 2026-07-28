@@ -12,7 +12,6 @@ import {
 } from '../design-system/components';
 import { InsightsButton } from '../insights/InsightsOverlay';
 import { useTheme, type Theme } from '../design-system/theme';
-import { scopeLabel, useScope } from '../state/ScopeContext';
 import { useServices } from '../state/ServicesContext';
 import { formatCountLabel, type ResourceState } from '../state/resourceState';
 import { useRefreshControl } from '../state/useRefreshControl';
@@ -56,6 +55,15 @@ const SITE_GAP = 10;
 const FLOOR_TOP_GAP = 4;
 const ZONE_TOP_GAP = 6;
 const TILES_TOP_GAP = 4;
+
+// What counts as "the owner is looking at this row". Without it a single pixel of a row
+// peeking over the edge counts as visible, so one flick opens and cancels a live video
+// session for every row it flashes past - and the pool only serves six at once, so the
+// tiles the owner actually stops on are the ones left with nothing. More than half the
+// row on screen, held for a quarter of a second, is the difference between looking and
+// scrolling past. Module-level because FlatList keeps the first one it is given for the
+// life of the list and warns if the value changes.
+const VIEWABILITY = { itemVisiblePercentThreshold: 60, minimumViewTime: 250 };
 
 // Unknown is never zero: an empty list is truly zero cameras online, but a list where no
 // row's status could be read at all is unknown, not zero.
@@ -421,7 +429,6 @@ export function LiveGridScreen({
 }) {
   const theme = useTheme();
   const refreshControl = useRefreshControl(state.refreshing, onRetry);
-  const { scope } = useScope();
   const { workspaces, activeWorkspaceId } = useServices();
   const { width } = useWindowDimensions();
 
@@ -432,6 +439,15 @@ export function LiveGridScreen({
   // useCameraDetail already uses. A server that was never handed the realm->name map
   // sends the tenant id back as the label, and useAuthController drops blank ones, so the
   // segment is omitted entirely rather than printing an id or a fabricated name.
+  //
+  // The middle segment the design shows there is deliberately NOT reproduced. The design
+  // has no scope control on Live, so its subtitle is the only thing naming the scope; this
+  // build puts a tappable scope selector in the top bar on every tab root, one line above.
+  // Printing the scope again underneath it gave the owner the same setting twice in two
+  // different words - "All sites" in the control, "All businesses" in the line below it -
+  // with only one of them tappable and neither agreeing with the other. The scope is still
+  // on screen and still says which places these cameras come from; it is now said once, by
+  // the control that can change it.
   const label =
     workspaces.find((workspace) => workspace.tenantId === activeWorkspaceId)?.displayLabel ?? null;
   const business = label && label !== activeWorkspaceId ? label : null;
@@ -491,6 +507,109 @@ export function LiveGridScreen({
     },
   ).current;
 
+  // Hoisted out of the FlatList's own JSX. As an inline arrow it was a brand-new function
+  // on every scroll tick, which is React's signal to rebuild every mounted row - a full
+  // square of video tiles among them - many times a second while the thumb is moving.
+  //
+  // Every non-site row is wrapped in the site card's own edges (childBoxStyle) and stepped
+  // in by its level, so an expanded site's floors, zones and cameras read as being inside
+  // that site rather than as loose rows stacked under it. Before this, two open sites made
+  // one undifferentiated grey column and the owner had to scroll back up and count carets
+  // to work out which building they were looking at.
+  const renderRow = useCallback(
+    ({ item, index }: { item: TreeRow; index: number }) => {
+      if (item.kind === 'site') {
+        const verdict = siteVerdict(item.site);
+        return (
+          // The only gap on this screen. Rows inside a site touch the row above them so
+          // the site reads as one card; a real gap appears only where the next site
+          // starts. The first site needs none - there is nothing above it to separate
+          // from, and a leading gap just pushes the tree away from the search box.
+          <View style={{ marginTop: index === 0 ? 0 : SITE_GAP }} testID="live-row-site">
+            <TreeRowButton
+              detail={verdict.text}
+              detailTone={verdict.tone}
+              level="site"
+              onToggle={toggle}
+              open={expanded.has(item.key)}
+              rowKey={item.key}
+              theme={theme}
+              title={item.site.name}
+            />
+          </View>
+        );
+      }
+      if (item.kind === 'floor') {
+        return (
+          <View
+            style={childBoxStyle(theme, INDENT_FLOOR, FLOOR_TOP_GAP, item.last)}
+            testID="live-row-floor"
+          >
+            <TreeRowButton
+              detail={plural(item.floor.zoneCount, 'zone', 'zones')}
+              level="floor"
+              onToggle={toggle}
+              open={expanded.has(item.key)}
+              rowKey={item.key}
+              theme={theme}
+              title={item.floor.name ?? ''}
+            />
+          </View>
+        );
+      }
+      if (item.kind === 'zone') {
+        return (
+          <View
+            style={childBoxStyle(theme, INDENT_ZONE, ZONE_TOP_GAP, item.last)}
+            testID="live-row-zone"
+          >
+            <TreeRowButton
+              // "2 cams" is the design's own abbreviation at 11px; only the singular is
+              // corrected, because "1 cams" is a defect rather than a register.
+              detail={plural(item.zone.cameraCount, 'camera', 'cams')}
+              level="zone"
+              onToggle={toggle}
+              open={expanded.has(item.key)}
+              rowKey={item.key}
+              theme={theme}
+              title={item.zone.name ?? ''}
+            />
+          </View>
+        );
+      }
+      return (
+        <View
+          style={childBoxStyle(theme, INDENT_TILES, TILES_TOP_GAP, item.last)}
+          testID="live-row-tiles"
+        >
+          <View style={{ flexDirection: 'row', gap: theme.spacing.xs }}>
+            {item.cameras.map((camera) => (
+              <View key={camera.id} style={{ flex: 1 }}>
+                <LiveTile
+                  appActive={appActive}
+                  camera={camera}
+                  measured={viewport !== null}
+                  onOpenCamera={onOpenCamera}
+                  screenFocused={screenFocused}
+                  visible={viewport === null || viewport.has(item.key)}
+                />
+              </View>
+            ))}
+            {/* Keeps a short final run the same tile width as a full one. */}
+            {/* Spacers have no identity of their own; the row's own key makes these
+                unique across rows. No disable comment: this repo does not configure
+                react/no-array-index-key, and naming an unconfigured rule is itself a
+                lint failure. */}
+            {Array.from({ length: columns - item.cameras.length }).map((_, spacer) => (
+              <View key={`${item.key}-spacer-${spacer}`} style={{ flex: 1 }} />
+            ))}
+          </View>
+        </View>
+      );
+    },
+    [appActive, columns, expanded, onOpenCamera, screenFocused, theme, toggle, viewport],
+  );
+
   return (
     <AppShell title="Live">
       {/* The search field and the filter stay put while the tree scrolls: they are how
@@ -504,11 +623,7 @@ export function LiveGridScreen({
             fontSize: theme.fontSize.label,
           }}
         >
-          {[
-            business,
-            scopeLabel(scope, 'All businesses'),
-            `${formatCountLabel(online)} of ${formatCountLabel(total)} online`,
-          ]
+          {[business, `${formatCountLabel(online)} of ${formatCountLabel(total)} online`]
             .filter(Boolean)
             .join(' · ')}
         </Text>
@@ -522,13 +637,39 @@ export function LiveGridScreen({
             />
           </View>
           <InsightsButton />
-          <IconButton
-            accessibilityLabel={
-              filterActive ? 'Filter cameras. Filter is active' : 'Filter cameras'
-            }
-            icon="filter"
-            onPress={() => setFilterOpen(true)}
-          />
+          {/* The design's own active-filter mark (markup line 322): a primary dot ringed
+              in the surface colour, sitting on the filter button's top-right corner. It
+              is the only thing on screen that answers "why is my tree suddenly short?" -
+              without it the owner comes back later to missing cameras and reads it as
+              cameras having gone away, not as a filter they left on. */}
+          <View>
+            <IconButton
+              accessibilityLabel={
+                filterActive ? 'Filter cameras. Filter is active' : 'Filter cameras'
+              }
+              icon="filter"
+              onPress={() => setFilterOpen(true)}
+            />
+            {filterActive ? (
+              <View
+                // Purely a marker: it must never swallow the tap meant for the button
+                // underneath it.
+                pointerEvents="none"
+                style={{
+                  backgroundColor: theme.color.primary,
+                  borderColor: theme.color.surface,
+                  borderRadius: 6,
+                  borderWidth: 2,
+                  height: 12,
+                  position: 'absolute',
+                  right: 6,
+                  top: 7,
+                  width: 12,
+                }}
+                testID="live-filter-active-dot"
+              />
+            ) : null}
+          </View>
         </View>
       </View>
 
@@ -550,83 +691,27 @@ export function LiveGridScreen({
         {() => (
           <FlatList
             contentContainerStyle={{
-              gap: theme.spacing.xs,
               paddingBottom: theme.spacing.md,
               paddingHorizontal: theme.spacing.md,
             }}
             refreshControl={refreshControl}
             data={rows}
+            // A tile row is a full square, so the default window keeps roughly ten screens
+            // of video tiles mounted. Eight rows to start and five screens of window is
+            // what stops the tree juddering under the thumb.
+            initialNumToRender={8}
+            windowSize={5}
+            // With the keyboard up, the first tap on a search result used to be spent
+            // closing the keyboard instead of opening the thing tapped, so the owner had
+            // to tap twice. And the keyboard covered the bottom half of the results the
+            // whole time they were scanning them, with no way to get rid of it but the
+            // back gesture.
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
             keyExtractor={(row) => row.key}
             onViewableItemsChanged={onViewableItemsChanged}
-            renderItem={({ item }) => {
-              if (item.kind === 'site') {
-                const verdict = siteVerdict(item.site);
-                return (
-                  <TreeRowButton
-                    detail={verdict.text}
-                    detailTone={verdict.tone}
-                    level="site"
-                    onToggle={toggle}
-                    open={expanded.has(item.key)}
-                    rowKey={item.key}
-                    theme={theme}
-                    title={item.site.name}
-                  />
-                );
-              }
-              if (item.kind === 'floor') {
-                return (
-                  <TreeRowButton
-                    detail={plural(item.floor.zoneCount, 'zone', 'zones')}
-                    level="floor"
-                    onToggle={toggle}
-                    open={expanded.has(item.key)}
-                    rowKey={item.key}
-                    theme={theme}
-                    title={item.floor.name ?? ''}
-                  />
-                );
-              }
-              if (item.kind === 'zone') {
-                return (
-                  <TreeRowButton
-                    // "2 cams" is the design's own abbreviation at 11px; only the singular is
-                    // corrected, because "1 cams" is a defect rather than a register.
-                    detail={plural(item.zone.cameraCount, 'camera', 'cams')}
-                    level="zone"
-                    onToggle={toggle}
-                    open={expanded.has(item.key)}
-                    rowKey={item.key}
-                    theme={theme}
-                    title={item.zone.name ?? ''}
-                  />
-                );
-              }
-              return (
-                <View style={{ flexDirection: 'row', gap: theme.spacing.xs }}>
-                  {item.cameras.map((camera) => (
-                    <View key={camera.id} style={{ flex: 1 }}>
-                      <LiveTile
-                        appActive={appActive}
-                        camera={camera}
-                        measured={viewport !== null}
-                        onOpenCamera={onOpenCamera}
-                        screenFocused={screenFocused}
-                        visible={viewport === null || viewport.has(item.key)}
-                      />
-                    </View>
-                  ))}
-                  {/* Keeps a short final run the same tile width as a full one. */}
-                  {/* Spacers have no identity of their own; the row's own key makes
-                      these unique across rows. No disable comment: this repo does not
-                      configure react/no-array-index-key, and naming an unconfigured
-                      rule is itself a lint failure. */}
-                  {Array.from({ length: columns - item.cameras.length }).map((_, index) => (
-                    <View key={`${item.key}-spacer-${index}`} style={{ flex: 1 }} />
-                  ))}
-                </View>
-              );
-            }}
+            viewabilityConfig={VIEWABILITY}
+            renderItem={renderRow}
             // The search field is the build's own addition - the prototype draws it as a
             // styled span with no handler and no results state - so this is the build's
             // copy for the hole it left.

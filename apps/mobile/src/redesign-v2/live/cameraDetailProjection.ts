@@ -84,6 +84,13 @@ export function projectCameraDetail(input: {
   recordings: RecordingListItem[];
   recordingsCapped: boolean;
   unavailable: string[];
+  // The Live tree already resolved this camera's health from a different
+  // endpoint (getLiveGroups) before the owner ever opened this screen. When
+  // getCameraDetail's own row has no status, falling back to that already-seen
+  // value stops the detail screen from contradicting the tree it was opened
+  // from - see the ux-audit finding for this file: two screens describing the
+  // same camera differently, one of them saying nothing.
+  liveHealth?: CameraHealth | null;
 }): CameraDetailModel {
   const {
     cameraId,
@@ -94,6 +101,7 @@ export function projectCameraDetail(input: {
     recordings,
     recordingsCapped,
     unavailable,
+    liveHealth,
   } = input;
   const siteId = readString(camera, 'siteId');
   const zoneId = readString(camera, 'zoneId');
@@ -104,7 +112,7 @@ export function projectCameraDetail(input: {
     business,
     site: siteId ? (names.site.get(siteId) ?? null) : null,
     zone: zoneId ? (names.zone.get(zoneId) ?? null) : null,
-    health: readCameraHealth(camera),
+    health: readCameraHealth(camera) ?? liveHealth ?? null,
     // updatedAt is the only timestamp projectedCameraSchema carries - there is
     // no lastSeenAt/observedAt on this row (that pair belongs to the live
     // endpoint's different projection).
@@ -126,7 +134,10 @@ export function cameraHealthLabel(health: CameraHealth | null): string {
   if (health === 'online') return 'Live · healthy';
   if (health === 'offline') return 'Camera unavailable';
   if (health === 'degraded') return 'Camera not working properly';
-  return '—';
+  // A bare "—" reads as a rendering glitch, not a fact. This is a fact: the
+  // detail endpoint sent no status for this camera. Say that plainly instead
+  // of a mark the owner has to guess the meaning of.
+  return 'Status not reported';
 }
 
 export function cameraHealthPresentation(health: CameraHealth | null): {

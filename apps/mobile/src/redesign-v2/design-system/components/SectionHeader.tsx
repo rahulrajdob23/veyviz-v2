@@ -14,7 +14,9 @@ export function SectionHeader({
 }) {
   const theme = useTheme();
   return (
-    <View style={[styles.row, { paddingVertical: theme.spacing.sm }]}>
+    // More space above than below: the heading has to read as belonging to
+    // the content under it, not floating evenly between two sections.
+    <View style={[styles.row, { paddingTop: theme.spacing.md, paddingBottom: theme.spacing.xxs }]}>
       <Text
         style={{
           color: theme.color.text,

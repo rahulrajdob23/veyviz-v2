@@ -64,7 +64,11 @@ export function ReportRow({ report }: { report: NotificationListItem }) {
         </Text>
         <Text
           numberOfLines={2}
-          style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}
+          style={{
+            color: theme.color.text2,
+            fontSize: theme.fontSize.label,
+            fontFamily: theme.fontFamily.regular,
+          }}
         >
           {report.where ?? report.message}
         </Text>

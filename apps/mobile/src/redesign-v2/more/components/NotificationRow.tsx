@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
-import { FreshnessLabel } from '../../design-system/components/FreshnessLabel';
+import { age } from '../../state/freshness';
 import { useTheme } from '../../design-system/theme';
 import type { NotificationListItem } from '../notificationProjection';
 
@@ -41,10 +41,17 @@ export function NotificationRow({
         gap: theme.spacing.sm,
         paddingHorizontal: theme.spacing.md,
         paddingVertical: theme.spacing.sm,
-        // Unread rows sit on a lifted surface (prototype 1364) so an owner sees
-        // what is new before reading a word. Press feedback moves opacity, not
-        // the background, so the two signals cannot mask each other.
-        backgroundColor: notification.read ? theme.color.surface : theme.color.surface2,
+        // Every row is the same fill and gets the same 1px border (prototype
+        // 1364's card outline) so a row is delimited from the page whether it
+        // is read or not - in the light palette `surface2` sits within a
+        // shade of the page background, so a fill-only signal made the
+        // unread rows the ones that vanished. Unread is instead carried by
+        // the left bar below, the same device Home's attention cards use.
+        backgroundColor: theme.color.surface,
+        borderWidth: 1,
+        borderColor: theme.color.border,
+        borderLeftWidth: notification.read ? 1 : 3,
+        borderLeftColor: notification.read ? theme.color.border : dotColor,
         opacity: pressed ? 0.75 : 1,
         borderRadius: theme.radius.md,
       })}
@@ -65,6 +72,7 @@ export function NotificationRow({
           style={{
             color: theme.color.text,
             fontSize: theme.fontSize.body,
+            fontFamily: notification.read ? theme.fontFamily.regular : theme.fontFamily.semibold,
             fontWeight: notification.read ? theme.fontWeight.regular : theme.fontWeight.semibold,
           }}
         >
@@ -72,12 +80,34 @@ export function NotificationRow({
         </Text>
         <Text
           numberOfLines={notification.where ? 1 : 2}
-          style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}
+          style={{
+            color: theme.color.text2,
+            fontFamily: theme.fontFamily.regular,
+            fontSize: theme.fontSize.label,
+          }}
         >
           {secondLine}
         </Text>
       </View>
-      <FreshnessLabel observedAt={notification.occurredAt} />
+      {/* The design prints a short stamp ('22m') here, not FreshnessLabel's
+          'Last seen 22 minutes ago' - that wording is true only for a camera
+          still checking in (design-system/components/FreshnessLabel.tsx),
+          and its length was eating the row width the title needed. A fixed
+          minWidth keeps the column from reflowing between short and long
+          notifications in the same list. */}
+      <Text
+        numberOfLines={1}
+        style={{
+          color: theme.color.text3,
+          fontFamily: theme.fontFamily.semibold,
+          fontSize: theme.fontSize.caption,
+          fontVariant: ['tabular-nums'],
+          minWidth: 28,
+          textAlign: 'right',
+        }}
+      >
+        {age(notification.occurredAt)}
+      </Text>
       {onPress ? <MaterialIcons color={theme.color.text3} name="chevron-right" size={20} /> : null}
     </Pressable>
   );

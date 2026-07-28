@@ -497,7 +497,9 @@ function useStoredUnlockDelay(): number {
       cancelled = true;
     };
   }, []);
-  return unlockDelayMs(stored ?? 'immediately');
+  // Must stay in step with SettingsScreen's DEFAULT_UNLOCK_DELAY: the chip drawn as
+  // selected and the delay actually applied have to be the same thing.
+  return unlockDelayMs(stored ?? 'oneMinute');
 }
 
 export function RedesignV2App({ auth, scheme }: RedesignV2AppProps = {}) {

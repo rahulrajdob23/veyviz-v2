@@ -86,8 +86,16 @@ test('formatDuration never goes negative even on a bad value', () => {
 });
 
 test('formatStartedAt falls back to an honest label rather than "Invalid Date"', () => {
-  assert.equal(m.formatStartedAt(null), 'Start time unknown');
-  assert.equal(m.formatStartedAt('not-a-date'), 'Start time unknown');
+  assert.equal(m.formatStartedAt(null), 'Time unknown');
+  assert.equal(m.formatStartedAt('not-a-date'), 'Time unknown');
   assert.equal(typeof m.formatStartedAt('2026-07-26T11:00:00.000Z'), 'string');
   assert.ok(!m.formatStartedAt('2026-07-26T11:00:00.000Z').includes('Invalid'));
+});
+
+test("formatStartedAt is day-relative with no seconds, matching every other screen's timestamp", () => {
+  const now = new Date(2026, 6, 28, 12, 0, 0);
+  const startedAt = new Date(2026, 6, 28, 9, 41, 0);
+  const yesterday = new Date(2026, 6, 27, 21, 4, 0);
+  assert.equal(m.formatStartedAt(startedAt.toISOString(), now), 'Today · 09:41');
+  assert.equal(m.formatStartedAt(yesterday.toISOString(), now), 'Yesterday · 21:04');
 });

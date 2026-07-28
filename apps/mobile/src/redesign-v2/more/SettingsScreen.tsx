@@ -23,7 +23,11 @@ import {
 } from './settingsModel';
 import { useNotificationPreferences } from './usePreferences';
 
-const DEFAULT_UNLOCK_DELAY: UnlockDelayOption = 'immediately';
+// One minute, not 'Immediately'. Immediately means a glance at another app - checking a
+// message, reading a number off an email - costs a fingerprint on the way back, which is
+// the friction the owner objected to. A minute is long enough to cover that and short
+// enough that a phone left on a counter still locks.
+const DEFAULT_UNLOCK_DELAY: UnlockDelayOption = 'oneMinute';
 
 // The design puts every row in a section inside one bordered card, with a
 // divider between rows and none after the last (prototype 968, 986).
@@ -171,7 +175,14 @@ export function SettingsScreen() {
             }}
           >
             <Icon color={theme.color.text2} name="dark-mode" size={22} />
-            <Text style={{ flex: 1, color: theme.color.text, fontSize: theme.fontSize.body }}>
+            <Text
+              style={{
+                flex: 1,
+                color: theme.color.text,
+                fontSize: theme.fontSize.body,
+                fontFamily: theme.fontFamily.regular,
+              }}
+            >
               Theme
             </Text>
             {/* A grey subtitle under "Theme" used to read as a claim about the
@@ -216,6 +227,7 @@ export function SettingsScreen() {
               style={{
                 color: theme.color.text2,
                 fontSize: theme.fontSize.label,
+                fontFamily: theme.fontFamily.medium,
               }}
             >
               Require unlock after
@@ -283,6 +295,7 @@ export function SettingsScreen() {
           style={{
             color: theme.color.text3,
             fontSize: theme.fontSize.caption,
+            fontFamily: theme.fontFamily.regular,
             paddingHorizontal: theme.spacing.xxs,
             paddingBottom: theme.spacing.xs,
           }}
@@ -333,6 +346,7 @@ export function SettingsScreen() {
         style={{
           color: theme.color.text3,
           fontSize: theme.fontSize.caption,
+          fontFamily: theme.fontFamily.regular,
           textAlign: 'center',
         }}
       >

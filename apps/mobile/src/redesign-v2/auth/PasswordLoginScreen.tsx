@@ -75,9 +75,12 @@ export function PasswordLoginScreen({
         <Text
           style={{
             color: theme.color.text,
-            fontSize: theme.fontSize.title,
-            fontWeight: theme.fontWeight.bold,
-            fontFamily: theme.fontFamily.bold,
+            // The business name was picked one tap ago on the account list; it
+            // is context here, not the headline. section + semibold keeps it
+            // readable without out-shouting the instruction below it.
+            fontSize: theme.fontSize.section,
+            fontWeight: theme.fontWeight.semibold,
+            fontFamily: theme.fontFamily.semibold,
             textAlign: 'center',
           }}
         >
@@ -97,7 +100,9 @@ export function PasswordLoginScreen({
         <Text
           style={{
             color: theme.color.text,
-            fontSize: theme.fontSize.section,
+            // This is the actual instruction on this screen - it should read as
+            // the headline, not as a caption under the business name.
+            fontSize: theme.fontSize.title,
             fontWeight: theme.fontWeight.bold,
             fontFamily: theme.fontFamily.bold,
           }}

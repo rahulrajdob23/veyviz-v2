@@ -18,6 +18,8 @@ import {
 import { PrimaryButton } from '../design-system/components/PrimaryButton';
 import { useTheme } from '../design-system/theme';
 import { RecordingCard } from '../more/components';
+import { formatFreshness } from '../state/freshness';
+import { useRefreshControl } from '../state/useRefreshControl';
 import { cameraHealthPresentation, type CameraDetailModel } from './cameraDetailProjection';
 import type { LiveCamera } from './liveProjection';
 import { useCameraDetail } from './useCameraDetail';
@@ -42,10 +44,17 @@ export function CameraDetailScreen({
 }) {
   const theme = useTheme();
   const state = useCameraDetail(cameraId);
+  // Pulling down is the one gesture a person tries without being taught, and
+  // this is the screen that answers "is this camera still working" - it must
+  // not need a back-and-forth navigation just to ask again.
+  const refreshControl = useRefreshControl(state.refreshing, state.reload);
 
   return (
     <AppShell title={state.data?.name ?? 'Camera'} onBack={onBack}>
-      <ScrollView contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
+      <ScrollView
+        contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}
+        refreshControl={refreshControl}
+      >
         <ResourceBoundary
           emptyBody="There is nothing to show for this camera yet."
           emptyTitle="No camera details"
@@ -191,8 +200,8 @@ function CameraDetailBody({
           <Text
             style={{
               color: theme.color.text2,
-              fontSize: theme.fontSize.label,
-              fontFamily: theme.fontFamily.medium,
+              fontSize: theme.fontSize.caption,
+              fontFamily: theme.fontFamily.semibold,
             }}
           >
             Status
@@ -213,13 +222,26 @@ function CameraDetailBody({
           <Text
             style={{
               color: theme.color.text2,
-              fontSize: theme.fontSize.label,
-              fontFamily: theme.fontFamily.medium,
+              fontSize: theme.fontSize.caption,
+              fontFamily: theme.fontFamily.semibold,
             }}
           >
             Last frame
           </Text>
-          <FreshnessLabel observedAt={model.lastFrameAt} />
+          {/* FreshnessLabel itself is styled for the small print role it plays
+              everywhere else it appears (the alert rows below); here it is the
+              answer to "when did we last see a picture", so it is rendered
+              inline at the emphasis the answer needs instead of borrowing
+              that shared small-print style. */}
+          <Text
+            style={{
+              color: theme.color.text,
+              fontSize: theme.fontSize.section,
+              fontFamily: theme.fontFamily.bold,
+            }}
+          >
+            {formatFreshness(model.lastFrameAt)}
+          </Text>
         </View>
       </View>
 

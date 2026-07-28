@@ -6,6 +6,7 @@
 // table listed those, but the strict schema it also cites is the higher
 // authority (see this task's report) and it does not send them.
 import { readBoolean, readNumber, readString } from './records';
+import { whenExact } from '../state/freshness';
 
 export type RecordingListItem = {
   id: string;
@@ -63,8 +64,10 @@ export function formatDuration(seconds: number | null): string {
   return `${minutes}:${String(secs).padStart(2, '0')}`;
 }
 
-export function formatStartedAt(value: string | null): string {
-  if (!value) return 'Start time unknown';
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? 'Start time unknown' : parsed.toLocaleString();
+// 'Today · 21:04' / 'Yesterday · 21:04' / '26 Jul · 21:04' - never the
+// machine locale string with seconds, which ran to two lines at this row's caption
+// size and made the timestamp taller than the camera name above it. `whenExact` is
+// the one day-relative formatter every other screen's timestamp already uses.
+export function formatStartedAt(value: string | null, now: Date = new Date()): string {
+  return whenExact(value, now);
 }
