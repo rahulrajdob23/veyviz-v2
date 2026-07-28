@@ -16,6 +16,7 @@ import {
   type MobileTenantDiscovery,
   type VeyvizApiPorts,
 } from '../../services/veyvizPorts';
+import { registerDeviceForPush, unregisterDeviceForPush } from '../push/registerDeviceForPush';
 import {
   clearSelectedAccount,
   createSelectedAccount,
@@ -42,6 +43,23 @@ const SIGN_IN_FAILURE = 'We could not sign you in. Please try again.';
 const INVALID_SIGN_IN_REQUEST =
   'The app sent a sign-in request the server could not read. Please update the app and try again.';
 const SELECT_WORKSPACE = 'Select a workspace before signing in.';
+// Renew a minute before the token dies rather than a moment after. The alternative is the
+// owner finding out from every screen failing at once.
+const REFRESH_LEAD_MS = 60_000;
+// Floor under the renewal timer. Without it a server that kept handing back an already-stale
+// expiry would have the phone renewing in a tight loop.
+const MIN_REFRESH_DELAY_MS = 5_000;
+
+// The discovery response is meant to carry a business name. When it carries the tenant's own
+// identifier instead - "kgf-studio" - that is not a name, and printing it puts an internal
+// key on Home and on the More hub. Returning null lets those screens do what they already do
+// when no name arrived: name the person, or say nothing. Compared as written, so a real name
+// whose slug happens to be the identifier ("KGF Studio") is kept.
+function humanWorkspaceLabel(tenantId: string, displayLabel: string): string | null {
+  const label = displayLabel.trim();
+  if (!label || label.toLowerCase() === tenantId.trim().toLowerCase()) return null;
+  return label;
+}
 
 export type AuthControllerDependencies = {
   api?: VeyvizApiPorts;
@@ -83,6 +101,25 @@ function sessionMatchesAccount(session: AuthSession, account: SelectedAccount): 
   return session.tenantId?.trim() === account.tenantId;
 }
 
+// Two sessions are the same session when they carry the same token, for the same login, until
+// the same moment. Every check of a stored session parses a brand new object out of storage,
+// so the app was handed a different object holding identical contents each time it came back
+// to the foreground - and a different object is a change as far as the screens are concerned.
+// Switching to another app for a second and back therefore emptied Home, Live and Alerts to a
+// loading skeleton and asked the server for everything again. Comparing the contents instead
+// of the object is what stops that.
+function sameSession(left: AuthSession | null, right: AuthSession | null): boolean {
+  if (left === right) return true;
+  if (!left || !right) return false;
+  return (
+    left.sessionId === right.sessionId &&
+    left.accessToken === right.accessToken &&
+    left.refreshToken === right.refreshToken &&
+    left.expiresAt === right.expiresAt &&
+    left.tenantId === right.tenantId
+  );
+}
+
 export function useAuthController(dependencies: AuthControllerDependencies = {}) {
   const runtime = useMemo(() => {
     const api = dependencies.api ?? createVeyvizApiFromEnv();
@@ -94,12 +131,26 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     return { api, secureStorage, sessions, biometric };
   }, [dependencies.api, dependencies.biometric, dependencies.secureStorage, dependencies.sessions]);
   const now = dependencies.now ?? Date.now;
-  const gracePeriodMs = dependencies.gracePeriodMs ?? GRACE_PERIODS.fiveMinutes;
   const subscribeToAppState = dependencies.subscribeToAppState ?? subscribeToNativeAppState;
   const backgroundedAt = useRef<number | null>(dependencies.initialBackgroundedAt ?? null);
   const accountRef = useRef<SelectedAccount | null>(null);
   const sessionRef = useRef<AuthSession | null>(null);
   const biometricEnabledRef = useRef(false);
+  // "Require unlock after" is a stored choice that arrives a beat after launch. Held in a ref
+  // and read at the moment a decision is made, because as an effect dependency it would
+  // re-run the whole launch bootstrap the instant the stored value landed.
+  const gracePeriodRef = useRef(dependencies.gracePeriodMs ?? GRACE_PERIODS.fiveMinutes);
+  gracePeriodRef.current = dependencies.gracePeriodMs ?? GRACE_PERIODS.fiveMinutes;
+  // Set when the session sealed behind the fingerprint is known to be dead. Re-sealing the
+  // protected key costs its own sensor prompt, so it is only worth doing when the copy in
+  // there is actually stale - see completePasswordFallback.
+  const protectedSessionStale = useRef(false);
+  // Resolver for whoever is waiting on "prove it is you" - today, the Settings screen, which
+  // will not turn fingerprint unlock off without it.
+  const pendingReauth = useRef<((confirmed: boolean) => void) | null>(null);
+  // The last session this handset was registered for push against. Renewing a token keeps the
+  // same session id, so this is what stops a registration call every time the token rolls.
+  const registeredSessionId = useRef<string | null>(null);
   const [destination, setDestination] = useState<LaunchDestination | null>(null);
   const [account, setAccount] = useState<SelectedAccount | null>(null);
   const [session, setSessionState] = useState<AuthSession | null>(null);
@@ -108,6 +159,11 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
   const [unlockState, setUnlockState] = useState<UnlockState>({ phase: 'prompting' });
 
   const setSession = useCallback((next: AuthSession | null) => {
+    // Nothing has changed for anybody if the session that came back says exactly what the one
+    // in hand already said, so it is not published as a change. Every caller routes through
+    // here - coming back to the app, a renewal, an unlock - which is why the guard lives here
+    // rather than at the one call site that happened to be noticed.
+    if (sameSession(sessionRef.current, next)) return;
     sessionRef.current = next;
     setSessionState(next);
   }, []);
@@ -130,6 +186,98 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       if (nextUnlockState) setUnlockState(nextUnlockState);
     },
     [runtime.biometric, runtime.sessions, setSession],
+  );
+
+  const settleReauth = useCallback((confirmed: boolean) => {
+    const resolve = pendingReauth.current;
+    pendingReauth.current = null;
+    resolve?.(confirmed);
+  }, []);
+
+  // Renew the token now, whatever the clock says. This is the answer to a rejected request,
+  // and it is what the timer further down fires just before expiry. It was already possible -
+  // the session carries a refresh token and the port has posted to the refresh endpoint since
+  // it was written - and nothing in v2 had ever called it.
+  const refreshSession = useCallback(async (): Promise<boolean> => {
+    const current = sessionRef.current;
+    if (!current) return false;
+    try {
+      // Turning fingerprint unlock on deliberately empties the plain session store, so the
+      // session runtime has nothing to renew from until the live session is put back.
+      await runtime.sessions.saveSession(current);
+      const result = await runtime.sessions.refreshStoredSession();
+      if (!result.ok) return false;
+      // A renewal that lands after a sign-out, or after a switch to another business, must
+      // not put the session it started from back on screen.
+      if (sessionRef.current?.sessionId !== current.sessionId) return false;
+      setSession(result.data);
+      // A renewal that hands back the very token that was already being refused has renewed
+      // nothing. Saying so lets the caller ask for a password instead of waiting on a screen
+      // whose reload is never coming, now that an unchanged session is not published.
+      return !sameSession(current, result.data);
+    } catch {
+      return false;
+    }
+  }, [runtime.sessions, setSession]);
+
+  // The one place that asks "is this session still good?". Both callers - coming back to the
+  // app, and a fingerprint unlock - used to simply trust what they were holding, which is why
+  // screens started failing about a quarter of an hour after signing in and why an unlock
+  // faithfully restored a session that had already died.
+  //
+  // 'offline' and 'rejected' are kept apart deliberately. Only a server that actually refused
+  // the session justifies asking for a password; a flat network does not.
+  const revalidateSession = useCallback(
+    async (
+      candidate: AuthSession,
+    ): Promise<
+      { status: 'ok'; session: AuthSession } | { status: 'offline' } | { status: 'rejected' }
+    > => {
+      try {
+        await runtime.sessions.saveSession(candidate);
+        const result = await runtime.sessions.bootstrapForForeground();
+        if (result.status === 'authenticated') return { status: 'ok', session: result.session };
+        // The runtime hands back the session it started with when the failure was retryable,
+        // and null when the server refused it outright.
+        return result.session ? { status: 'offline' } : { status: 'rejected' };
+      } catch {
+        return { status: 'offline' };
+      }
+    },
+    [runtime.sessions],
+  );
+
+  const pushPorts = useMemo(
+    () => ({
+      api: runtime.api,
+      secureStorage: runtime.secureStorage,
+      platform: (Platform.OS === 'ios' ? 'ios' : 'android') as MobileDeviceInfo['platform'],
+      appVersion: APP_VERSION,
+    }),
+    [runtime.api, runtime.secureStorage],
+  );
+
+  const discover = useCallback(
+    async (email: string): Promise<MobileApiResult<MobileTenantDiscovery>> => {
+      try {
+        const result = await runtime.api.discoverTenants({ email });
+        if (!result.ok) return result;
+        const tenants = result.data.tenants.filter(
+          (tenant) => tenant.tenantId.trim() && tenant.displayLabel.trim(),
+        );
+        // What the sign-in screen lists and what the rest of the app calls "your business"
+        // are not the same thing. The picker needs every workspace this login can reach;
+        // Home and the More hub need a name, and a workspace whose only label is its own
+        // identifier has not got one.
+        setWorkspaces(
+          tenants.filter((tenant) => humanWorkspaceLabel(tenant.tenantId, tenant.displayLabel)),
+        );
+        return { ...result, data: { tenants } };
+      } catch {
+        return mobileLocalFailure('Account discovery is unavailable.');
+      }
+    },
+    [runtime.api],
   );
 
   useEffect(() => {
@@ -155,18 +303,29 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       const usable = biometricUsable && nextAvailability === 'available';
       accountRef.current = storedAccount;
       setAccount(storedAccount);
+      const storedLabel = storedAccount
+        ? humanWorkspaceLabel(storedAccount.tenantId, storedAccount.tenantLabel)
+        : null;
       setWorkspaces(
-        storedAccount
-          ? [{ tenantId: storedAccount.tenantId, displayLabel: storedAccount.tenantLabel }]
+        storedAccount && storedLabel
+          ? [{ tenantId: storedAccount.tenantId, displayLabel: storedLabel }]
           : [],
       );
+      // The single stored business above is only what is known before anyone is asked. The
+      // full list came from discovery, discovery only ran while the owner was typing their
+      // email, and nothing re-ran it afterwards - so closing the app and opening it again,
+      // which is how people actually use a phone, left "Switch business" permanently hidden
+      // for anyone who has more than one. Asking again for the same email is what puts their
+      // other businesses back. Not awaited: it must not hold up the first screen, and if it
+      // cannot be asked at all the stored entry above simply stands.
+      if (storedAccount) void discover(storedAccount.email);
       setAvailability(nextAvailability);
       biometricEnabledRef.current = enabled;
       const requiresUnlock = shouldRequireUnlock({
         enabled,
         backgroundedAt: backgroundedAt.current,
         now: now(),
-        gracePeriodMs,
+        gracePeriodMs: gracePeriodRef.current,
       });
       const nextDestination = resolveLaunchDestination({
         bootstrapStatus: bootstrap.status,
@@ -193,7 +352,38 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     return () => {
       cancelled = true;
     };
-  }, [clearAuthority, gracePeriodMs, now, runtime, setSession]);
+  }, [clearAuthority, discover, now, runtime, setSession]);
+
+  // Asks for the password again, and for nothing else.
+  //
+  // This used to clear the fingerprint enrolment and drop the owner back at "enter your
+  // email" - a sign-in from scratch for something the app already knew the answer to. It is
+  // reached three ways (a rejected request, turning fingerprint unlock off in Settings, and
+  // any screen's "Sign in again"), and all three know exactly whose phone this is.
+  //
+  // The promise stays open until a password is actually accepted, because Settings decides
+  // whether to remove a security control from what it resolves to. It used to be handed a
+  // literal true without anything having been checked at all.
+  const requestReauth = useCallback(async (): Promise<boolean> => {
+    settleReauth(false);
+    const selected = accountRef.current;
+    // Nothing is known about who this is, so there is nothing to ask for short of everything.
+    if (!selected) {
+      await clearAuthority();
+      setUnlockState({ phase: 'prompting' });
+      setDestination({ route: 'Discovery' });
+      return false;
+    }
+    // Only the token that stopped working is thrown away. The account, the business and the
+    // fingerprint enrolment all survive.
+    await runtime.sessions.clearLocalState();
+    setSession(null);
+    setUnlockState({ phase: 'password-fallback', reason: 'cancelled' });
+    setDestination({ route: 'Unlock' });
+    return new Promise<boolean>((resolve) => {
+      pendingReauth.current = resolve;
+    });
+  }, [clearAuthority, runtime.sessions, setSession, settleReauth]);
 
   useEffect(
     () =>
@@ -203,40 +393,74 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
           if (biometricEnabledRef.current) void runtime.sessions.clearLocalState();
           return;
         }
-        if (status !== 'active' || !biometricEnabledRef.current) return;
-        const requiresUnlock = shouldRequireUnlock({
-          enabled: true,
-          backgroundedAt: backgroundedAt.current,
-          now: now(),
-          gracePeriodMs,
-        });
-        if (!requiresUnlock && sessionRef.current) {
-          setDestination({ route: 'Tabs' });
-          return;
-        }
-        setSession(null);
-        setUnlockState({ phase: 'prompting' });
-        setDestination({ route: 'Unlock' });
+        if (status !== 'active') return;
+        void (async () => {
+          const current = sessionRef.current;
+          // Settings turns fingerprint unlock on and off against the same store without going
+          // anywhere near this code, so the enrolment is re-read here rather than trusted from
+          // memory. Held stale, turning it off in Settings left the gate still armed against a
+          // key that was no longer there, and turning it on left no gate at all until relaunch.
+          biometricEnabledRef.current = await runtime.biometric.isEnabled();
+          if (
+            biometricEnabledRef.current &&
+            shouldRequireUnlock({
+              enabled: true,
+              backgroundedAt: backgroundedAt.current,
+              now: now(),
+              gracePeriodMs: gracePeriodRef.current,
+            })
+          ) {
+            setSession(null);
+            setUnlockState({ phase: 'prompting' });
+            setDestination({ route: 'Unlock' });
+            return;
+          }
+          if (!current) return;
+          // Inside the grace period no gesture is owed - but the token may well have died
+          // while the app was away. This is the check that was missing: the app walked
+          // straight back in on a session it had not looked at since it was put down.
+          const checked = await revalidateSession(current);
+          if (checked.status === 'ok') {
+            setSession(checked.session);
+            return;
+          }
+          // A flat network is not a reason to sign anyone out; the screens say so for
+          // themselves. Only an outright refusal costs a password.
+          if (checked.status === 'rejected') void requestReauth();
+        })();
       }),
-    [gracePeriodMs, now, runtime.sessions, setSession, subscribeToAppState],
+    [
+      now,
+      requestReauth,
+      revalidateSession,
+      runtime.biometric,
+      runtime.sessions,
+      setSession,
+      subscribeToAppState,
+    ],
   );
 
-  const discover = useCallback(
-    async (email: string): Promise<MobileApiResult<MobileTenantDiscovery>> => {
-      try {
-        const result = await runtime.api.discoverTenants({ email });
-        if (!result.ok) return result;
-        const tenants = result.data.tenants.filter(
-          (tenant) => tenant.tenantId.trim() && tenant.displayLabel.trim(),
-        );
-        setWorkspaces(tenants);
-        return { ...result, data: { tenants } };
-      } catch {
-        return mobileLocalFailure('Account discovery is unavailable.');
-      }
-    },
-    [runtime.api],
-  );
+  // Renew before the token dies rather than after it has. Without this the first thing the
+  // owner learns about an expired session is every screen failing at the same moment.
+  useEffect(() => {
+    const expiresAt = session?.expiresAt ? Date.parse(session.expiresAt) : Number.NaN;
+    if (!Number.isFinite(expiresAt)) return;
+    const timer = setTimeout(
+      () => void refreshSession(),
+      Math.max(MIN_REFRESH_DELAY_MS, expiresAt - REFRESH_LEAD_MS - now()),
+    );
+    return () => clearTimeout(timer);
+  }, [now, refreshSession, session]);
+
+  // Register the handset the moment there is a session to register it against. Fire and
+  // forget on purpose: a phone with notifications refused, or a build with no push
+  // credentials, must still sign in and work normally.
+  useEffect(() => {
+    const sessionId = session?.sessionId?.trim();
+    if (!session || !sessionId || registeredSessionId.current === sessionId) return;
+    registeredSessionId.current = sessionId;
+    void registerDeviceForPush(pushPorts, session);
+  }, [pushPorts, session]);
 
   const selectAccount = useCallback(
     async (input: {
@@ -306,9 +530,21 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
   const completePasswordFallback = useCallback(async (): Promise<boolean> => {
     const current = sessionRef.current;
     if (!current) return false;
+    // The password has just been accepted, so whatever was waiting on proof of identity has
+    // it - including Settings, which will not turn fingerprint unlock off without one.
+    settleReauth(true);
     if (await runtime.biometric.isEnabled()) {
+      // Re-sealing the protected key raises a fingerprint dialog of its own, because that key
+      // can only be written behind a gesture. That is worth one prompt when the session
+      // sealed inside it is known to be dead, and it is a third prompt for nothing when the
+      // owner simply dismissed the first one - which is what they were being given.
+      if (!protectedSessionStale.current) {
+        setDestination({ route: 'Tabs' });
+        return true;
+      }
       try {
         await runtime.biometric.enable(current);
+        protectedSessionStale.current = false;
         biometricEnabledRef.current = true;
         setDestination({ route: 'Tabs' });
         return true;
@@ -318,7 +554,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       }
     }
     return false;
-  }, [runtime.biometric]);
+  }, [runtime.biometric, settleReauth]);
 
   // ONE unlock, ONE fingerprint.
   //
@@ -355,39 +591,85 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       return;
     }
 
+    // The fingerprint proved who they are; it cannot prove the session behind it is still
+    // alive. A session sealed away yesterday is expired today, and restoring it unchecked is
+    // how an unlock landed the owner inside an app where nothing loaded.
+    const checked = await revalidateSession(stored.session);
+    if (checked.status === 'rejected') {
+      // The enrolment survives: the sensor did its job, the token behind it simply ran out.
+      // The password mints a live session and completePasswordFallback re-seals it into the
+      // same key, which is what this flag is for.
+      protectedSessionStale.current = true;
+      await runtime.sessions.clearLocalState();
+      setSession(null);
+      setUnlockState({ phase: 'password-fallback', reason: 'cancelled' });
+      return;
+    }
+
     setUnlockState({ phase: 'unlocked' });
-    await runtime.sessions.saveSession(stored.session);
-    setSession(stored.session);
+    // Offline keeps the session that was just read: the app is unreachable either way, and
+    // every screen already says so for itself. Locking the owner out adds nothing.
+    setSession(checked.status === 'ok' ? checked.session : stored.session);
     setDestination({ route: 'Tabs' });
-  }, [clearAuthority, runtime.biometric, runtime.sessions, setSession]);
+  }, [clearAuthority, revalidateSession, runtime.biometric, runtime.sessions, setSession]);
 
   const usePassword = useCallback(() => {
     setUnlockState({ phase: 'password-fallback', reason: 'cancelled' });
   }, []);
 
-  const requestReauth = useCallback(async (): Promise<boolean> => {
-    await clearAuthority();
-    setUnlockState({ phase: 'prompting' });
-    setDestination({ route: 'Discovery' });
-    return true;
-  }, [clearAuthority]);
-
   const signOut = useCallback(async () => {
+    const current = sessionRef.current;
+    settleReauth(false);
+    // Take the handset off the notification list before the session goes, or the account
+    // keeps a phone registered that nobody is signed in on any more.
+    if (current) void unregisterDeviceForPush(pushPorts, current);
+    registeredSessionId.current = null;
     await Promise.allSettled([
       runtime.sessions.logoutCurrentSession(),
       runtime.biometric.disable(),
       clearSelectedAccount(runtime.secureStorage),
     ]);
     biometricEnabledRef.current = false;
+    protectedSessionStale.current = false;
     accountRef.current = null;
     setAccount(null);
     setWorkspaces([]);
     setSession(null);
     setUnlockState({ phase: 'prompting' });
     setDestination({ route: 'Discovery' });
-  }, [runtime.biometric, runtime.secureStorage, runtime.sessions, setSession]);
+  }, [
+    pushPorts,
+    runtime.biometric,
+    runtime.secureStorage,
+    runtime.sessions,
+    setSession,
+    settleReauth,
+  ]);
 
   const switchAccount = useCallback(() => signOut(), [signOut]);
+
+  // Moving to another business is not a sign-out. The email is already known, so the only
+  // thing genuinely needed is the password for the business being opened - this used to cost
+  // a full trip back through email entry. The fingerprint enrolment does have to go: the
+  // session sealed behind it belongs to the business being left.
+  const switchWorkspace = useCallback(
+    async (workspace: { tenantId: string; displayLabel: string }) => {
+      const current = accountRef.current;
+      if (!current || workspace.tenantId.trim() === current.tenantId) return;
+      settleReauth(false);
+      const selected = await selectAccount({
+        tenantId: workspace.tenantId,
+        tenantLabel: workspace.displayLabel,
+        email: current.email,
+      });
+      if (!selected) return;
+      await clearAuthority();
+      protectedSessionStale.current = false;
+      setUnlockState({ phase: 'password-fallback', reason: 'cancelled' });
+      setDestination({ route: 'Unlock' });
+    },
+    [clearAuthority, selectAccount, settleReauth],
+  );
 
   return {
     destination,
@@ -409,7 +691,9 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     unlock,
     usePassword,
     requestReauth,
+    refreshSession,
     signOut,
     switchAccount,
+    switchWorkspace,
   };
 }

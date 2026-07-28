@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View, type ViewProps } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Modal, Pressable, StyleSheet, Text, View, type ViewProps } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import {
   Inter_400Regular,
@@ -23,9 +23,22 @@ import {
   type AuthController,
   type AuthControllerDependencies,
 } from './auth/useAuthController';
-import { ErrorState, LoadingSkeleton } from './design-system/components';
+import {
+  Avatar,
+  ErrorState,
+  LoadingSkeleton,
+  PrimaryButton,
+  SecondaryButton,
+} from './design-system/components';
 import { ThemeProvider, useTheme, type ThemeScheme } from './design-system/theme';
-import { isThemeScheme, THEME_KEY } from './more/settingsModel';
+import {
+  isThemeScheme,
+  THEME_KEY,
+  UNLOCK_DELAY_KEY,
+  UNLOCK_DELAY_OPTIONS,
+  unlockDelayMs,
+  type UnlockDelayOption,
+} from './more/settingsModel';
 import { RootNavigator } from './navigation/RootNavigator';
 import { resolveAccess } from './state/accessResolution';
 import { CapabilityProvider } from './state/CapabilityContext';
@@ -81,6 +94,177 @@ function statusOf(error: unknown): number | undefined {
   return typeof status === 'number' ? status : undefined;
 }
 
+// The account circle in the top bar used to be a sign-out button with no warning on it: one
+// tap ended the session and took the fingerprint enrolment with it, with nothing asked and
+// nothing to undo. This is what it opens instead - who is signed in, the other businesses if
+// there are any, and a sign out that has to be meant twice.
+//
+// The confirmation is in the sheet rather than a system alert so it is part of what the owner
+// is already looking at, and so it can be read back in a test the way they would see it.
+function AccountSheet({
+  visible,
+  personName,
+  email,
+  businessName,
+  workspaces,
+  activeWorkspaceId,
+  onClose,
+  onSelectWorkspace,
+  onSignOut,
+}: {
+  visible: boolean;
+  // The person, when the gateway has told us their name. Never a login address and never a
+  // tenant identifier - with neither a name nor an address there is simply nothing to show.
+  personName: string | null;
+  email: string;
+  businessName: string | null;
+  workspaces: Array<{ tenantId: string; displayLabel: string }>;
+  activeWorkspaceId: string | null;
+  onClose: () => void;
+  onSelectWorkspace: (workspace: { tenantId: string; displayLabel: string }) => void;
+  onSignOut: () => void;
+}) {
+  const theme = useTheme();
+  const [confirmingSignOut, setConfirmingSignOut] = useState(false);
+  const title = personName ?? email;
+  const others = workspaces.filter((workspace) => workspace.tenantId !== activeWorkspaceId);
+
+  function close() {
+    setConfirmingSignOut(false);
+    onClose();
+  }
+
+  return (
+    <Modal animationType="slide" transparent visible={visible} onRequestClose={close}>
+      <Pressable
+        accessibilityLabel="Close account"
+        onPress={close}
+        style={{ flex: 1, backgroundColor: theme.color.scrim, justifyContent: 'flex-end' }}
+      >
+        {/* Swallow taps inside the sheet so they do not fall through to the scrim. */}
+        <Pressable onPress={() => undefined}>
+          <View
+            style={{
+              backgroundColor: theme.color.surface,
+              borderTopLeftRadius: theme.radius.xl,
+              borderTopRightRadius: theme.radius.xl,
+              padding: theme.spacing.md,
+              gap: theme.spacing.sm,
+            }}
+          >
+            <View
+              style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}
+              accessible
+              accessibilityLabel={`Signed in as ${title}`}
+            >
+              <Avatar name={title} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    color: theme.color.text,
+                    fontSize: theme.fontSize.section,
+                    fontWeight: theme.fontWeight.bold,
+                    fontFamily: theme.fontFamily.bold,
+                  }}
+                >
+                  {title}
+                </Text>
+                {/* No business name arrived, so the line is left out rather than filled with
+                    the tenant's own identifier. */}
+                {businessName ? (
+                  <Text
+                    numberOfLines={1}
+                    style={{
+                      color: theme.color.text2,
+                      fontSize: theme.fontSize.label,
+                      fontFamily: theme.fontFamily.regular,
+                    }}
+                  >
+                    {businessName}
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+
+            {others.length > 0 ? (
+              <View style={{ gap: theme.spacing.xxs }}>
+                <Text
+                  style={{
+                    color: theme.color.text2,
+                    fontSize: theme.fontSize.label,
+                    fontFamily: theme.fontFamily.semibold,
+                  }}
+                >
+                  Switch business
+                </Text>
+                {others.map((workspace) => (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={workspace.displayLabel}
+                    key={workspace.tenantId}
+                    onPress={() => {
+                      close();
+                      onSelectWorkspace(workspace);
+                    }}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: theme.spacing.sm,
+                      minHeight: theme.touch.minimum,
+                    }}
+                  >
+                    <Avatar name={workspace.displayLabel} />
+                    <Text
+                      numberOfLines={1}
+                      style={{
+                        flex: 1,
+                        color: theme.color.text,
+                        fontSize: theme.fontSize.body,
+                        fontFamily: theme.fontFamily.regular,
+                      }}
+                    >
+                      {workspace.displayLabel}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+
+            {confirmingSignOut ? (
+              <View style={{ gap: theme.spacing.xs }}>
+                <Text
+                  style={{
+                    color: theme.color.text2,
+                    fontSize: theme.fontSize.body,
+                    fontFamily: theme.fontFamily.regular,
+                  }}
+                >
+                  Signing out removes this account from the phone. You will need your password to
+                  come back in.
+                </Text>
+                <PrimaryButton
+                  label="Yes, sign out"
+                  onPress={() => {
+                    close();
+                    onSignOut();
+                  }}
+                />
+                <SecondaryButton
+                  label="Stay signed in"
+                  onPress={() => setConfirmingSignOut(false)}
+                />
+              </View>
+            ) : (
+              <SecondaryButton label="Sign out" onPress={() => setConfirmingSignOut(true)} />
+            )}
+          </View>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
 function AuthenticatedApp({
   controller,
   session,
@@ -90,7 +274,11 @@ function AuthenticatedApp({
 }) {
   const theme = useTheme();
   const [revision, setRevision] = useState(0);
+  const [accountSheetOpen, setAccountSheetOpen] = useState(false);
   const [loaded, setLoaded] = useState<ServiceLoad>({ status: 'loading' });
+  // One renewal per session, so a token the server keeps refusing cannot put the app in a
+  // renew-retry-renew loop.
+  const renewedFor = useRef<AuthSession | null>(null);
   const runtimes = useMemo(
     () => ({
       evidenceRuntime: createExpoAlertEvidenceRuntimeFromEnv(),
@@ -125,7 +313,17 @@ function AuthenticatedApp({
       if (cancelled) return;
       const results = [access, sites, cameras, zones];
       if (results.some((result) => !result.ok && statusOf(result.error) === 401)) {
-        await controller.requestReauth();
+        // Renew once, then let the refreshed session re-run this effect and reissue the same
+        // four requests. Reaching straight for a sign-in prompt was the dead end: the refresh
+        // token in hand was never spent, so a session that only needed renewing cost the
+        // owner their password.
+        if (renewedFor.current !== session) {
+          renewedFor.current = session;
+          if (await controller.refreshSession()) return;
+        }
+        // Not awaited: the promise it returns stays open until a password is actually
+        // accepted, and this effect has nothing left to do either way.
+        void controller.requestReauth();
         return;
       }
       if (!access.ok) {
@@ -153,7 +351,12 @@ function AuthenticatedApp({
     return () => {
       cancelled = true;
     };
-  }, [controller, revision, session]);
+    // Deliberately the three stable pieces of the controller this uses, not the controller
+    // itself. The hook returns a fresh object on every render, so depending on the whole thing
+    // meant any unrelated change inside it - the stored theme landing, the stored unlock delay
+    // landing - emptied Home, Live and Alerts back to a loading skeleton and re-asked the
+    // server for the account, the sites, the cameras and the zones.
+  }, [controller.api, controller.refreshSession, controller.requestReauth, revision, session]);
 
   if (loaded.status === 'loading') {
     return (
@@ -191,6 +394,15 @@ function AuthenticatedApp({
   const sites = loaded.rows.sites
     .map((site) => ({ id: site.id.trim(), name: site.name?.trim() ?? '' }))
     .filter((site) => site.id && site.name);
+  const activeWorkspaceId = session.tenantId?.trim() || null;
+  // A login address is not a person's name. When the gateway sends one as the display name -
+  // and it does, for accounts created from an email - the sheet leads with the address itself
+  // rather than presenting it as who they are.
+  const personName =
+    loaded.displayName && !loaded.displayName.includes('@') ? loaded.displayName : null;
+  const businessName =
+    controller.workspaces.find((workspace) => workspace.tenantId === activeWorkspaceId)
+      ?.displayLabel ?? null;
   const services: Services = {
     api: controller.api,
     session,
@@ -205,20 +417,10 @@ function AuthenticatedApp({
     names: buildServiceNames(loaded.rows),
     sites,
     workspaces: controller.workspaces,
-    activeWorkspaceId: session.tenantId?.trim() || null,
+    activeWorkspaceId,
     accountLabel: loaded.displayName || controller.account?.email || '',
-    onOpenAccount: () => void controller.switchAccount(),
-    onSelectWorkspace: (workspace) => {
-      const email = controller.account?.email;
-      if (!email) return;
-      void controller.requestReauth().then(() =>
-        controller.selectAccount({
-          tenantId: workspace.tenantId,
-          tenantLabel: workspace.displayLabel,
-          email,
-        }),
-      );
-    },
+    onOpenAccount: () => setAccountSheetOpen(true),
+    onSelectWorkspace: (workspace) => void controller.switchWorkspace(workspace),
     onRequestReauth: controller.requestReauth,
     onSignOut: () => void controller.signOut(),
   };
@@ -230,6 +432,17 @@ function AuthenticatedApp({
           <RootNavigator controller={controller} />
         </ScopeProvider>
       </CapabilityProvider>
+      <AccountSheet
+        activeWorkspaceId={activeWorkspaceId}
+        businessName={businessName}
+        email={controller.account?.email ?? ''}
+        onClose={() => setAccountSheetOpen(false)}
+        onSelectWorkspace={(workspace) => void controller.switchWorkspace(workspace)}
+        onSignOut={() => void controller.signOut()}
+        personName={personName}
+        visible={accountSheetOpen}
+        workspaces={controller.workspaces}
+      />
     </ServicesProvider>
   );
 }
@@ -262,10 +475,39 @@ function useStoredScheme(): ThemeScheme | undefined {
   return stored;
 }
 
+// "Require unlock after" was a stored choice nothing ever read: the chips painted the owner's
+// answer back to them and the app went on waiting five minutes regardless. The controller has
+// to be handed the value before it can honour it, so it is read here beside the theme, from
+// the same store the Settings screen writes it to. Until it arrives - and when nothing was
+// ever chosen - the answer is the one Settings shows as selected, "Immediately", because
+// painting one answer and acting on another is the defect this fixes.
+function useStoredUnlockDelay(): number {
+  const [stored, setStored] = useState<UnlockDelayOption | undefined>(undefined);
+  useEffect(() => {
+    let cancelled = false;
+    void createBiometricFlagStorage()
+      .getItemAsync(UNLOCK_DELAY_KEY)
+      .then((value) => {
+        if (!cancelled && UNLOCK_DELAY_OPTIONS.includes(value as UnlockDelayOption)) {
+          setStored(value as UnlockDelayOption);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return unlockDelayMs(stored ?? 'immediately');
+}
+
 export function RedesignV2App({ auth, scheme }: RedesignV2AppProps = {}) {
   const storedScheme = useStoredScheme();
   const activeScheme = scheme ?? storedScheme;
-  const controller = useAuthController(auth);
+  const storedUnlockDelayMs = useStoredUnlockDelay();
+  const controller = useAuthController({
+    ...auth,
+    gracePeriodMs: auth?.gracePeriodMs ?? storedUnlockDelayMs,
+  });
   // A font pop on first paint is worse than a slightly longer splash: every
   // screen renders Inter, so nothing else in the tree renders until it is
   // loaded, not just the top-level app shell.

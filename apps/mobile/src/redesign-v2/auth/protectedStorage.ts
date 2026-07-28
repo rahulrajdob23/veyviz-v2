@@ -1,6 +1,12 @@
 export const PROTECTED_OPTIONS = {
   requireAuthentication: true as const,
   keychainService: 'veyviz.mobile.v2.biometric',
+  // Without this the system fingerprint sheet opens with a blank title, so the
+  // owner is asked for their fingerprint by something that never says who it is
+  // or what it wants. expo-secure-store gives one line only (SecureStoreOptions
+  // has `authenticationPrompt`, no separate subtitle), so it has to name the app
+  // and the reason together, in the owner's language.
+  authenticationPrompt: 'Unlock Veyviz with your fingerprint',
 };
 
 const FLAG_OPTIONS = {

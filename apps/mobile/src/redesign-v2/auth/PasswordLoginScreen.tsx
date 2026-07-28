@@ -19,8 +19,8 @@ export function PasswordLoginScreen({
   onSubmit: (password: string) => Promise<{ ok: boolean; message?: string }>;
   onSwitchAccount: () => void;
   // Optional: the reference design shows a "Forgot password?" link on this
-  // screen. There is no reset flow to wire it to yet, so it is a no-op unless
-  // a caller supplies one - it never silently claims a working reset.
+  // screen. There is no reset flow to wire it to yet, so the link is only drawn
+  // when a caller supplies one - it never silently claims a working reset.
   onForgotPassword?: () => void;
 }) {
   const theme = useTheme();
@@ -59,7 +59,15 @@ export function PasswordLoginScreen({
           onPress={onSwitchAccount}
           style={{ minHeight: theme.touch.minimum, justifyContent: 'center' }}
         >
-          <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.body }}>Back</Text>
+          <Text
+            style={{
+              color: theme.color.text2,
+              fontSize: theme.fontSize.body,
+              fontFamily: theme.fontFamily.regular,
+            }}
+          >
+            Back
+          </Text>
         </Pressable>
 
         <Avatar name={tenantLabel} />
@@ -69,6 +77,7 @@ export function PasswordLoginScreen({
             color: theme.color.text,
             fontSize: theme.fontSize.title,
             fontWeight: theme.fontWeight.bold,
+            fontFamily: theme.fontFamily.bold,
             textAlign: 'center',
           }}
         >
@@ -78,6 +87,7 @@ export function PasswordLoginScreen({
           style={{
             color: theme.color.text2,
             fontSize: theme.fontSize.body,
+            fontFamily: theme.fontFamily.regular,
             textAlign: 'center',
           }}
         >
@@ -89,6 +99,7 @@ export function PasswordLoginScreen({
             color: theme.color.text,
             fontSize: theme.fontSize.section,
             fontWeight: theme.fontWeight.bold,
+            fontFamily: theme.fontFamily.bold,
           }}
         >
           Enter your password
@@ -104,17 +115,33 @@ export function PasswordLoginScreen({
           value={password}
         />
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Forgot password?"
-          hitSlop={12}
-          onPress={onForgotPassword}
-          style={{ minHeight: theme.touch.minimum, justifyContent: 'center' }}
-        >
-          <Text style={{ color: theme.color.primary, fontSize: theme.fontSize.body }}>
-            Forgot password?
-          </Text>
-        </Pressable>
+        {/* Rendered only when a caller actually supplies a reset flow. It used to
+            render unconditionally with onPress undefined, so the one control an
+            already-locked-out owner would reach for did nothing at all while a
+            screen reader still announced it as a working button. Nothing to point
+            it at today: the Keycloak sign-in theme this product ships deliberately
+            carries no reset link (keycloak/themes/veyviz/login/login.ftl, guarded
+            by tools/deploy/keycloak-theme-packaging.test.mjs), so there is no
+            honest destination to open. */}
+        {onForgotPassword ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Forgot password?"
+            hitSlop={12}
+            onPress={onForgotPassword}
+            style={{ minHeight: theme.touch.minimum, justifyContent: 'center' }}
+          >
+            <Text
+              style={{
+                color: theme.color.primary,
+                fontSize: theme.fontSize.body,
+                fontFamily: theme.fontFamily.regular,
+              }}
+            >
+              Forgot password?
+            </Text>
+          </Pressable>
+        ) : null}
 
         <PrimaryButton
           busy={busy}
@@ -125,7 +152,13 @@ export function PasswordLoginScreen({
         />
         <SecondaryButton label="Switch account" onPress={onSwitchAccount} />
 
-        <Text style={{ color: theme.color.text3, fontSize: theme.fontSize.caption }}>
+        <Text
+          style={{
+            color: theme.color.text3,
+            fontSize: theme.fontSize.caption,
+            fontFamily: theme.fontFamily.regular,
+          }}
+        >
           Your password is sent securely and is never stored on this device.
         </Text>
       </ScrollView>

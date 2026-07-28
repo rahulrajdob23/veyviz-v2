@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import {
   Image,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -40,13 +41,23 @@ export function AccountDiscoveryScreen({
   const trimmedEmail = email.trim();
 
   async function discover() {
+    // The results strip that appears on success used to render underneath the
+    // Continue button, right where the keyboard was still covering it - the
+    // owner saw no visible change and assumed the tap had done nothing.
+    // Dismissing here clears that hiding place before the results ever draw.
+    Keyboard.dismiss();
     setBusy(true);
     setError(undefined);
     const result = await onDiscover(trimmedEmail);
     setBusy(false);
     if (!result.ok) {
+      // A transport failure ("could not reach the server") is a different
+      // claim than "no account uses that address" - showing DISCOVERY_FAILURE
+      // for both sent an owner on a weak connection off retyping an address
+      // that was never wrong. The client already tells the two apart in
+      // result.error.message; use that instead of guessing which one happened.
       setTenants([]);
-      setError(DISCOVERY_FAILURE);
+      setError(result.error.message);
       return;
     }
     // A tenant with an empty id can never be signed into safely - an empty tenant
@@ -67,7 +78,10 @@ export function AccountDiscoveryScreen({
       style={{ flex: 1, backgroundColor: theme.color.bg }}
     >
       <ScrollView
-        contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}
+        // flexGrow lets the trailing spacer (below) actually push the footer
+        // line to the bottom of a tall screen instead of it floating mid-page
+        // right under a form that only fills the top half.
+        contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md, flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
       >
         <Image
@@ -86,11 +100,18 @@ export function AccountDiscoveryScreen({
             color: theme.color.text,
             fontSize: theme.fontSize.title,
             fontWeight: theme.fontWeight.bold,
+            fontFamily: theme.fontFamily.bold,
           }}
         >
           Welcome back
         </Text>
-        <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.body }}>
+        <Text
+          style={{
+            color: theme.color.text2,
+            fontSize: theme.fontSize.body,
+            fontFamily: theme.fontFamily.regular,
+          }}
+        >
           Enter your email to find the businesses you can access.
         </Text>
 
@@ -104,6 +125,90 @@ export function AccountDiscoveryScreen({
           value={email}
         />
 
+        {/* A failed lookup with no retry left the owner nowhere to go but back
+            into the field to guess a different address. "Try again" replays
+            the same address - the right move when the phone, not the address,
+            was the problem. */}
+        {error ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Try again" onPress={discover}>
+            <Text
+              style={{
+                color: theme.color.primary,
+                fontSize: theme.fontSize.label,
+                fontWeight: theme.fontWeight.semibold,
+                fontFamily: theme.fontFamily.semibold,
+              }}
+            >
+              Try again
+            </Text>
+          </Pressable>
+        ) : null}
+
+        {/* Results sit directly under the field that produced them and above
+            Continue, as the design has it - previously they rendered below
+            the button, in the strip the keyboard was still covering, so a
+            successful search looked like nothing had happened. */}
+        {tenants.length > 0 ? (
+          <View
+            style={{
+              borderWidth: 1,
+              borderColor: theme.color.border,
+              borderRadius: theme.radius.lg,
+              backgroundColor: theme.color.surface,
+              overflow: 'hidden',
+            }}
+          >
+            <Text
+              style={{
+                color: theme.color.text2,
+                fontSize: theme.fontSize.label,
+                fontFamily: theme.fontFamily.regular,
+                padding: theme.spacing.md,
+                paddingBottom: theme.spacing.sm,
+              }}
+            >
+              {tenants.length} business{tenants.length === 1 ? '' : 'es'} found for this login
+            </Text>
+            {tenants.map((tenant) => (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={tenant.displayLabel}
+                key={tenant.tenantId}
+                onPress={() =>
+                  onSelectTenant({
+                    tenantId: tenant.tenantId,
+                    tenantLabel: tenant.displayLabel,
+                    email: trimmedEmail,
+                  })
+                }
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: theme.spacing.sm,
+                  minHeight: theme.touch.minimum,
+                  padding: theme.spacing.md,
+                  borderTopWidth: 1,
+                  borderTopColor: theme.color.border,
+                }}
+              >
+                <Avatar name={tenant.displayLabel} />
+                {/* Human workspace name only. The tenant identifier is never rendered.
+                    Discovery only carries { tenantId, displayLabel } - there is no role
+                    field here to show beside it without inventing one. */}
+                <Text
+                  style={{
+                    color: theme.color.text,
+                    fontSize: theme.fontSize.body,
+                    fontFamily: theme.fontFamily.regular,
+                  }}
+                >
+                  {tenant.displayLabel}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+
         <PrimaryButton
           busy={busy}
           disabled={trimmedEmail.length === 0}
@@ -114,51 +219,12 @@ export function AccountDiscoveryScreen({
           onPress={discover}
         />
 
-        {tenants.length > 0 ? (
-          <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}>
-            {tenants.length} tenant{tenants.length === 1 ? '' : 's'} found for this login
-          </Text>
-        ) : null}
-
-        {tenants.map((tenant) => (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={tenant.displayLabel}
-            key={tenant.tenantId}
-            onPress={() =>
-              onSelectTenant({
-                tenantId: tenant.tenantId,
-                tenantLabel: tenant.displayLabel,
-                email: trimmedEmail,
-              })
-            }
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: theme.spacing.sm,
-              minHeight: theme.touch.minimum,
-              padding: theme.spacing.md,
-              borderRadius: theme.radius.lg,
-              borderWidth: 1,
-              borderColor: theme.color.border,
-              backgroundColor: theme.color.surface,
-            }}
-          >
-            <Avatar name={tenant.displayLabel} />
-            {/* Human workspace name only. The tenant identifier is never rendered.
-                Discovery only carries { tenantId, displayLabel } - there is no role
-                field here to show beside it without inventing one. */}
-            <Text style={{ color: theme.color.text, fontSize: theme.fontSize.body }}>
-              {tenant.displayLabel}
-            </Text>
-          </Pressable>
-        ))}
-
         <View style={{ flex: 1, minHeight: theme.spacing.lg }} />
         <Text
           style={{
             color: theme.color.text3,
             fontSize: theme.fontSize.caption,
+            fontFamily: theme.fontFamily.regular,
             textAlign: 'center',
           }}
         >

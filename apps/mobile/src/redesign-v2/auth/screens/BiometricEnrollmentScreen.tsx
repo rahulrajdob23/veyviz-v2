@@ -26,6 +26,13 @@ export function BiometricEnrollmentScreen({
 }) {
   const theme = useTheme();
   const offerable = availability === 'available';
+  // Three identical body lines; without fontFamily the phone drew them in Roboto
+  // while the buttons beside them were already Inter.
+  const bodyStyle = {
+    color: theme.color.text2,
+    fontSize: theme.fontSize.body,
+    fontFamily: theme.fontFamily.regular,
+  };
 
   useEffect(() => {
     // No hardware, or hardware with nothing enrolled: the feature does not
@@ -67,20 +74,17 @@ export function BiometricEnrollmentScreen({
             color: theme.color.text,
             fontSize: theme.fontSize.section,
             fontWeight: theme.fontWeight.bold,
+            fontFamily: theme.fontFamily.bold,
           }}
         >
           Use fingerprint next time?
         </Text>
-        <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.body }}>
+        <Text style={bodyStyle}>
           Unlock Veyviz faster on this device. Your password is never stored, and your fingerprint
           never leaves your phone.
         </Text>
-        <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.body }}>
-          Faster access to your portfolio
-        </Text>
-        <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.body }}>
-          Password remains your backup, always
-        </Text>
+        <Text style={bodyStyle}>Faster access to your portfolio</Text>
+        <Text style={bodyStyle}>Password remains your backup, always</Text>
         <PrimaryButton busy={busy} label="Enable fingerprint" onPress={onEnable} />
         <SecondaryButton label="Not now" onPress={onSkip} />
       </View>
