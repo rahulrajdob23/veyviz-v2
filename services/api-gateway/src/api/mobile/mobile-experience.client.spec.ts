@@ -87,7 +87,12 @@ describe('MobileExperienceClient', () => {
 
   it('sends own-preference reads and replay-safe writes without broad domain lookups', async () => {
     const client = new MobileExperienceClient(permissionsResolver as never);
-    await client.preferences('tenant-a', user, '127.0.0.1', 'request-pref-read');
+    await client.preferences(
+      'tenant-a',
+      user,
+      '127.0.0.1',
+      'request-pref-read',
+    );
     await client.updatePreferences(
       'tenant-a',
       {
@@ -108,7 +113,10 @@ describe('MobileExperienceClient', () => {
       expect.objectContaining({
         tenantId: 'tenant-a',
         requestId: 'request-pref-read',
-        principal: expect.objectContaining({ sub: 'user-a', tenantId: 'tenant-a' }),
+        principal: expect.objectContaining({
+          sub: 'user-a',
+          tenantId: 'tenant-a',
+        }),
       }),
     );
     expect(send).toHaveBeenNthCalledWith(
@@ -171,7 +179,50 @@ describe('MobileExperienceClient', () => {
       ['camera-alert'],
     );
     expect(payload.principal.accessRevision).toMatch(/^[a-f0-9]{64}$/);
-    expect(permissionsResolver.resolveAllowedCameraIds).toHaveBeenCalledTimes(13);
+    expect(permissionsResolver.resolveAllowedCameraIds).toHaveBeenCalledTimes(
+      13,
+    );
+  });
+
+  describe('/me display name', () => {
+    const meFor = async (raw: RequestUser['raw']) => {
+      send.mockReturnValue(of({ id: 'user-a', email: 'user@example.com' }));
+      const client = new MobileExperienceClient(permissionsResolver as never);
+      return (await client.me(
+        { ...user, raw },
+        '127.0.0.1',
+        'request-me',
+      )) as Record<string, unknown>;
+    };
+
+    it('joins the verified given_name and family_name claims', async () => {
+      expect(
+        await meFor({ given_name: 'Rajan', family_name: 'Mehta' }),
+      ).toEqual({
+        id: 'user-a',
+        email: 'user@example.com',
+        displayName: 'Rajan Mehta',
+      });
+    });
+
+    it('falls back to the full name claim', async () => {
+      expect(await meFor({ name: 'Rajan Mehta' })).toEqual(
+        expect.objectContaining({ displayName: 'Rajan Mehta' }),
+      );
+    });
+
+    it('never renders preferred_username or email as a name', async () => {
+      expect(
+        await meFor({
+          preferred_username: 'rajan@mehtagroup.com',
+          email: 'rajan@mehtagroup.com',
+        }),
+      ).not.toHaveProperty('displayName');
+    });
+
+    it('omits the field entirely when the token carries no name claim', async () => {
+      expect(await meFor({})).not.toHaveProperty('displayName');
+    });
   });
 
   it('dashboard carries independent owner camera scopes instead of reusing dashboard scope', async () => {
@@ -226,7 +277,8 @@ describe('MobileExperienceClient', () => {
     permissionsResolver.resolveAllowedCameraIds.mockImplementation(
       async (_tenant, _type, _ids, permission) => {
         if (permission === 'analytics.lnpr.read') return ['kgf-registry-gate'];
-        if (permission === 'analytics.lnpr.full_plate.read') return ['kgf-transport-gate'];
+        if (permission === 'analytics.lnpr.full_plate.read')
+          return ['kgf-transport-gate'];
         if (permission === 'lpr.visits.annotate') return ['kgf-registry-gate'];
         return [];
       },

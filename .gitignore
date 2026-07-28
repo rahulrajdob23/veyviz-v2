@@ -135,3 +135,9 @@ apps/web/playwright-report/index.html
 apps/mobile/.expo/
 apps/mobile/android/
 apps/mobile/ios/
+
+# Local tool indexes - large binary databases, never committed.
+# Staging these is what made lint-staged fall over and wipe a working tree
+# on 2026-07-28: 287MB .archex/index.db + 74MB .tokensave/tokensave.db.
+.archex/
+.tokensave/

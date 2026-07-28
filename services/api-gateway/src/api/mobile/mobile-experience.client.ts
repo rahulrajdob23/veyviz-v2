@@ -29,6 +29,7 @@ import {
   type MobileV1PreferencesUpdateInput,
   type MobileV1SelectedSiteUpdateInput,
 } from '@veyviz/contracts';
+import type { JWTPayload } from 'jose';
 import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { firstValueFrom, timeout } from 'rxjs';
@@ -173,12 +174,17 @@ export class MobileExperienceClient implements OnModuleDestroy {
         accessRevision,
       },
     );
-    return this.send(MOBILE_EXPERIENCE_INTERNAL_COMMANDS.me, {
-      tenantId,
-      principal,
-      sourceIp,
-      requestId,
-    });
+    const projection = await this.send<Record<string, unknown>>(
+      MOBILE_EXPERIENCE_INTERNAL_COMMANDS.me,
+      {
+        tenantId,
+        principal,
+        sourceIp,
+        requestId,
+      },
+    );
+    const displayName = tokenDisplayName(authenticated.raw);
+    return displayName ? { ...projection, displayName } : projection;
   }
 
   async sites(
@@ -904,6 +910,23 @@ function readMobileExperienceToken() {
     );
   }
   return token;
+}
+
+// The design greets the owner by name. Derived only from the caller's own verified
+// token (auth/oidc.guard.ts attaches `raw`) - never a lookup, never another tenant's
+// data. Deliberately no preferred_username/email fallback: those ARE the email address
+// this field exists to stop rendering. Absent claim -> absent field -> the client keeps
+// today's behaviour.
+function tokenDisplayName(raw: JWTPayload | undefined): string | undefined {
+  const claim = (key: string) => {
+    const value = raw?.[key];
+    return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+  };
+  const full = [claim('given_name'), claim('family_name')]
+    .filter(Boolean)
+    .join(' ')
+    .trim();
+  return full || claim('name') || undefined;
 }
 
 function readTimeoutMs() {

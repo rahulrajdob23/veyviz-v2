@@ -15,6 +15,7 @@ describe('MobileReadController notification envelopes', () => {
     preferences: jest.fn(),
     updatePreferences: jest.fn(),
     selectPreferenceSite: jest.fn(),
+    me: jest.fn(),
   };
 
   const request = {
@@ -35,6 +36,29 @@ describe('MobileReadController notification envelopes', () => {
     jest.clearAllMocks();
   });
 
+  it('passes the /me display name through the envelope unaltered', async () => {
+    const projection = {
+      id: 'user-a',
+      email: 'user@example.com',
+      roles: ['viewer'],
+      displayName: 'Rajan Mehta',
+    };
+    mobileRead.me.mockResolvedValue(projection);
+    const controller = new MobileReadController(
+      mobileRead as never,
+      {} as never,
+    );
+
+    const response = await controller.me(request);
+
+    expect(mobileRead.me).toHaveBeenCalledWith(
+      expect.objectContaining({ sub: 'user-a', tenantId: 'tenant-a' }),
+      '127.0.0.1',
+      'request-1',
+    );
+    expect(response.data).toBe(projection);
+  });
+
   it('wraps the bounded analytics owner response without adding cacheable state', async () => {
     const analytics = {
       generatedAt: '2026-07-18T00:00:00.000Z',
@@ -49,7 +73,10 @@ describe('MobileReadController notification envelopes', () => {
       sections: {},
     };
     mobileRead.analytics.mockResolvedValue(analytics);
-    const controller = new MobileReadController(mobileRead as never, {} as never);
+    const controller = new MobileReadController(
+      mobileRead as never,
+      {} as never,
+    );
 
     const response = await controller.analytics(
       'tenant-a',
@@ -106,13 +133,19 @@ describe('MobileReadController notification envelopes', () => {
       revision: 3,
     };
     mobileRead.preferences.mockResolvedValue(preferences);
-    mobileRead.updatePreferences.mockResolvedValue({ ...preferences, revision: 4 });
+    mobileRead.updatePreferences.mockResolvedValue({
+      ...preferences,
+      revision: 4,
+    });
     mobileRead.selectPreferenceSite.mockResolvedValue({
       ...preferences,
       selectedSiteId: 'site-b',
       revision: 5,
     });
-    const controller = new MobileReadController(mobileRead as never, {} as never);
+    const controller = new MobileReadController(
+      mobileRead as never,
+      {} as never,
+    );
     const update = {
       mutationId: 'settings-mutation-0001',
       expectedRevision: 3,
@@ -121,12 +154,24 @@ describe('MobileReadController notification envelopes', () => {
     const site = { mutationId: 'site-mutation-000001', siteId: 'site-b' };
 
     const readResponse = await controller.preferences('tenant-a', request);
-    const updateResponse = await controller.updatePreferences('tenant-a', update, request);
-    const siteResponse = await controller.selectPreferenceSite('tenant-a', site, request);
+    const updateResponse = await controller.updatePreferences(
+      'tenant-a',
+      update,
+      request,
+    );
+    const siteResponse = await controller.selectPreferenceSite(
+      'tenant-a',
+      site,
+      request,
+    );
 
     expect(readResponse.data).toEqual(preferences);
     expect(updateResponse.data).toEqual({ ...preferences, revision: 4 });
-    expect(siteResponse.data).toEqual({ ...preferences, selectedSiteId: 'site-b', revision: 5 });
+    expect(siteResponse.data).toEqual({
+      ...preferences,
+      selectedSiteId: 'site-b',
+      revision: 5,
+    });
     expect(mobileRead.updatePreferences).toHaveBeenCalledWith(
       'tenant-a',
       update,
@@ -233,7 +278,10 @@ describe('MobileReadController notification envelopes', () => {
       meta: { page: 3, limit: 50, total: 101, aggregate },
     });
     mobileRead.alertAggregate.mockResolvedValue(aggregate);
-    const controller = new MobileReadController(mobileRead as never, {} as never);
+    const controller = new MobileReadController(
+      mobileRead as never,
+      {} as never,
+    );
     const query = {
       page: 3,
       limit: 50,
@@ -243,7 +291,11 @@ describe('MobileReadController notification envelopes', () => {
     };
 
     const list = await controller.alerts('tenant-a', query, request);
-    const aggregateOnly = await controller.alertAggregate('tenant-a', query, request);
+    const aggregateOnly = await controller.alertAggregate(
+      'tenant-a',
+      query,
+      request,
+    );
 
     expect(list.meta).toEqual(
       expect.objectContaining({ page: 3, limit: 50, total: 101, aggregate }),
@@ -283,7 +335,10 @@ describe('MobileReadController notification envelopes', () => {
       replayed: false,
       occurredAt: '2026-07-17T10:00:00.000Z',
     });
-    const controller = new MobileReadController(mobileRead as never, {} as never);
+    const controller = new MobileReadController(
+      mobileRead as never,
+      {} as never,
+    );
     const search = await controller.lprSearch(
       'tenant-a',
       { page: 1, limit: 20, plateText: 'KA01AB1234', order: 'occurredAt_desc' },
@@ -302,7 +357,9 @@ describe('MobileReadController notification envelopes', () => {
     );
 
     expect(search.meta).toEqual(expect.objectContaining({ total: 1 }));
-    expect(history.data).toEqual([{ id: 'visit-1-history', plateText: '****1234' }]);
+    expect(history.data).toEqual([
+      { id: 'visit-1-history', plateText: '****1234' },
+    ]);
     expect(triage.data).toEqual(
       expect.objectContaining({ visitId: 'visit-1', status: 'recorded' }),
     );
