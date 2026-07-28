@@ -1,5 +1,12 @@
 // apps/mobile/src/redesign-v2/live/liveProjection.ts
-import { readCameraHealth, readString, resolveCameraName, resolveLocation } from './records';
+import {
+  readCameraHealth,
+  readString,
+  resolveCameraName,
+  resolveFloorName,
+  resolveLocation,
+  resolveSiteName,
+} from './records';
 import type { CameraHealth, NameMaps } from './records';
 
 export type LiveCamera = {
@@ -10,14 +17,48 @@ export type LiveCamera = {
   streamable: boolean;
   name: string;
   location: string;
+  site: string | null;
+  floor: string | null;
   zone: string | null;
   // Three states plus absent. A boolean cannot hold 'degraded', and collapsing it is
   // how a genuinely degraded camera gets painted as "Status unknown".
   health: CameraHealth | null;
 };
 
-export type LiveGroup = { key: string; title: string; cameras: LiveCamera[] };
+// The Live tab is a place tree, not a camera wall. The prototype computes a flat
+// six-tile grid (line 1189) and never renders it - the wall is the design's rejected
+// option. The screen's job is to answer "which of my places can I not see?" before it
+// shows any video: three site cards and their verdict lines answer that, 210 tiles do
+// not. It is also the cheap default, because a collapsed node contributes no tiles and
+// therefore no preview sockets.
+//
+// A level whose name cannot be resolved is not rendered as a level at all - its
+// children rise to the parent - rather than being given an invented heading or, worse,
+// an identifier. Floor is that case today; see records.ts:resolveFloorName.
+export type LiveZone = {
+  key: string;
+  name: string | null;
+  cameraCount: number;
+  cameras: LiveCamera[];
+};
+export type LiveFloor = { key: string; name: string | null; zoneCount: number; zones: LiveZone[] };
+export type LiveSite = {
+  key: string;
+  name: string;
+  cameraCount: number;
+  // ONLY health === 'offline'. A recovering camera is not a camera the owner has lost,
+  // and counting it here is the verdict line crying wolf - which is the one thing on
+  // this screen an owner will actually act on (prototype line 1210: if(k==='down')sOff++).
+  offlineCount: number;
+  // False when any camera in the site reported no status at all, which is what stops
+  // the verdict line saying "all online" about cameras it never heard from.
+  healthKnown: boolean;
+  floors: LiveFloor[];
+};
 
+// A camera whose site cannot be named is still a camera the owner owns, so it is never
+// dropped and never filed under an identifier. This heading says exactly what is known:
+// these are cameras, and where they are is not.
 const UNGROUPED = 'Other cameras';
 
 // The row DOES carry a name: mobile-live.service.ts:97 emits
@@ -76,6 +117,8 @@ export function projectLiveCameras(rows: unknown[], maps: NameMaps): LiveCamera[
       streamable: Boolean(agentId),
       name,
       location: resolveLocation(maps, row),
+      site: resolveSiteName(maps, row),
+      floor: resolveFloorName(row),
       zone,
       // The row carries no timestamp of any kind, so this projection emits none. A
       // freshness field here would be null for every camera in every tenant.
@@ -85,20 +128,64 @@ export function projectLiveCameras(rows: unknown[], maps: NameMaps): LiveCamera[
   return cameras;
 }
 
-export function groupLiveCameras(cameras: readonly LiveCamera[]): LiveGroup[] {
-  const groups = new Map<string, LiveGroup>();
+// Unnamed levels sort first - their cameras render straight under the parent, so
+// pushing them below named siblings would separate a heading from the tiles that sit
+// under it. The catch-all site sorts last for the opposite reason: it is the least
+// informative card on the screen.
+function byName(left: { name: string | null }, right: { name: string | null }): number {
+  if (left.name === right.name) return 0;
+  if (left.name === null) return -1;
+  if (right.name === null) return 1;
+  if (left.name === UNGROUPED) return 1;
+  if (right.name === UNGROUPED) return -1;
+  return left.name.localeCompare(right.name);
+}
+
+export function buildLiveTree(cameras: readonly LiveCamera[]): LiveSite[] {
+  // site name -> floor name -> zone name, keyed by the resolved human name because that
+  // is what the owner is grouping by; ids never enter the key and never reach a heading.
+  const sites = new Map<string, Map<string | null, Map<string | null, LiveCamera[]>>>();
   for (const camera of cameras) {
-    const title = camera.zone ?? UNGROUPED;
-    const existing = groups.get(title);
-    if (existing) existing.cameras.push(camera);
-    else groups.set(title, { key: title, title, cameras: [camera] });
+    const siteName = camera.site ?? UNGROUPED;
+    let floors = sites.get(siteName);
+    if (!floors) sites.set(siteName, (floors = new Map()));
+    let zones = floors.get(camera.floor);
+    if (!zones) floors.set(camera.floor, (zones = new Map()));
+    const bucket = zones.get(camera.zone);
+    if (bucket) bucket.push(camera);
+    else zones.set(camera.zone, [camera]);
   }
-  // Named zones first in alphabetical order, with the catch-all last.
-  return Array.from(groups.values()).sort((left, right) => {
-    if (left.title === UNGROUPED) return 1;
-    if (right.title === UNGROUPED) return -1;
-    return left.title.localeCompare(right.title);
-  });
+
+  const tree: LiveSite[] = [];
+  for (const [siteName, floorMap] of Array.from(sites)) {
+    const siteKey = `site:${siteName}`;
+    const floors: LiveFloor[] = [];
+    let cameraCount = 0;
+    let offlineCount = 0;
+    let healthKnown = true;
+    for (const [floorName, zoneMap] of Array.from(floorMap)) {
+      const floorKey = `${siteKey}/floor:${floorName ?? ''}`;
+      const zones: LiveZone[] = [];
+      for (const [zoneName, zoneCameras] of Array.from(zoneMap)) {
+        cameraCount += zoneCameras.length;
+        for (const camera of zoneCameras) {
+          if (camera.health === 'offline') offlineCount += 1;
+          if (camera.health === null) healthKnown = false;
+        }
+        zones.push({
+          key: `${floorKey}/zone:${zoneName ?? ''}`,
+          name: zoneName,
+          cameraCount: zoneCameras.length,
+          cameras: zoneCameras,
+        });
+      }
+      zones.sort(byName);
+      floors.push({ key: floorKey, name: floorName, zoneCount: zones.length, zones });
+    }
+    floors.sort(byName);
+    tree.push({ key: siteKey, name: siteName, cameraCount, offlineCount, healthKnown, floors });
+  }
+  return tree.sort(byName);
 }
 
 export function filterLiveCameras(cameras: readonly LiveCamera[], search: string): LiveCamera[] {

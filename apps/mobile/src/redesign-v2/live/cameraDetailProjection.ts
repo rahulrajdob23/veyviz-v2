@@ -1,0 +1,142 @@
+// apps/mobile/src/redesign-v2/live/cameraDetailProjection.ts
+//
+// Pure projection for the C3 Camera detail screen. getCameraDetail shares
+// projectedCameraSchema with getCameras (payload ground truth doc, "Camera"
+// section): { id?, name?, siteId?, floorId?, zoneId?, status, updatedAt? }.
+// There is no agentId here - it only ever arrives from the live endpoint
+// (getLiveGroups) - and there is no listFloors port, so floorId can never be
+// turned into a floor name. Both gaps are reported by the screen, not hidden.
+import type { StatusTone } from '../design-system/components';
+import type { RecordingListItem } from '../more/recordingProjection';
+import { readCameraHealth, readString, type CameraHealth, type NameMaps } from './records';
+
+export type CameraAlertTone = 'Urgent' | 'Attention' | 'Needs review';
+
+export type CameraDetailAlert = {
+  id: string;
+  title: string;
+  toneLabel: CameraAlertTone;
+  tone: StatusTone;
+  occurredAt: string | null;
+};
+
+export type CameraDetailModel = {
+  cameraId: string;
+  name: string;
+  business: string | null;
+  site: string | null;
+  zone: string | null;
+  health: CameraHealth | null;
+  lastFrameAt: string | null;
+  alerts: CameraDetailAlert[];
+  alertsCapped: boolean;
+  recordings: RecordingListItem[];
+  recordingsCapped: boolean;
+  // Names of the sources that could not be read, so the screen never presents
+  // a page missing alerts or recordings as a page that has none.
+  unavailable: string[];
+};
+
+const UNNAMED = 'Unnamed camera';
+
+// A name that equals the row's own identifier is the endpoint's fallback,
+// not a name (mirrors liveProjection.ts's readRowName for the same reason).
+function cameraName(row: unknown, id: string): string {
+  const name = readString(row, 'name');
+  if (!name || name === id) return UNNAMED;
+  return name;
+}
+
+// There is no `category`/`type` on an alert row - severity is the only
+// classification that crosses the boundary (payload ground truth doc, "Alert"
+// section) - so tone is derived from severity, not fabricated from nothing.
+const URGENT_SEVERITY = new Set(['critical', 'high']);
+const KNOWN_SEVERITY = new Set(['critical', 'high', 'medium', 'low', 'info']);
+
+function alertTone(severity: string | null): { toneLabel: CameraAlertTone; tone: StatusTone } {
+  if (severity && URGENT_SEVERITY.has(severity)) return { toneLabel: 'Urgent', tone: 'danger' };
+  if (severity && KNOWN_SEVERITY.has(severity)) return { toneLabel: 'Attention', tone: 'warning' };
+  return { toneLabel: 'Needs review', tone: 'neutral' };
+}
+
+export function projectCameraAlert(row: unknown): CameraDetailAlert | null {
+  const id = readString(row, 'id');
+  // Without an identifier there is nothing to key the row on, so it is
+  // dropped rather than shown with a synthetic key.
+  if (!id) return null;
+  const { toneLabel, tone } = alertTone(readString(row, 'severity'));
+  return {
+    id,
+    title: readString(row, 'title') ?? 'Something needs review',
+    toneLabel,
+    tone,
+    occurredAt: readString(row, 'occurredAt'),
+  };
+}
+
+export function projectCameraDetail(input: {
+  cameraId: string;
+  camera: unknown;
+  names: NameMaps;
+  business: string | null;
+  alerts: readonly unknown[];
+  alertsCapped: boolean;
+  recordings: RecordingListItem[];
+  recordingsCapped: boolean;
+  unavailable: string[];
+}): CameraDetailModel {
+  const {
+    cameraId,
+    camera,
+    names,
+    business,
+    alertsCapped,
+    recordings,
+    recordingsCapped,
+    unavailable,
+  } = input;
+  const siteId = readString(camera, 'siteId');
+  const zoneId = readString(camera, 'zoneId');
+
+  return {
+    cameraId,
+    name: cameraName(camera, cameraId),
+    business,
+    site: siteId ? (names.site.get(siteId) ?? null) : null,
+    zone: zoneId ? (names.zone.get(zoneId) ?? null) : null,
+    health: readCameraHealth(camera),
+    // updatedAt is the only timestamp projectedCameraSchema carries - there is
+    // no lastSeenAt/observedAt on this row (that pair belongs to the live
+    // endpoint's different projection).
+    lastFrameAt: readString(camera, 'updatedAt'),
+    alerts: input.alerts
+      .map(projectCameraAlert)
+      .filter((alert): alert is CameraDetailAlert => alert !== null),
+    alertsCapped,
+    recordings,
+    recordingsCapped,
+    unavailable,
+  };
+}
+
+// Health is a three-state string enum plus "unknown", never a boolean and
+// never a fabricated fourth state. Wording matches DESIGN_SYSTEM.md's
+// language rules and the Home tab's camera-fault copy (attentionRanking.ts).
+export function cameraHealthLabel(health: CameraHealth | null): string {
+  if (health === 'online') return 'Live · healthy';
+  if (health === 'offline') return 'Camera unavailable';
+  if (health === 'degraded') return 'Camera not working properly';
+  return '—';
+}
+
+export function cameraHealthPresentation(health: CameraHealth | null): {
+  tone: StatusTone;
+  icon: string;
+  label: string;
+} {
+  const label = cameraHealthLabel(health);
+  if (health === 'online') return { tone: 'healthy', icon: 'videocam', label };
+  if (health === 'offline') return { tone: 'danger', icon: 'videocam-off', label };
+  if (health === 'degraded') return { tone: 'warning', icon: 'warning', label };
+  return { tone: 'neutral', icon: 'help-outline', label };
+}

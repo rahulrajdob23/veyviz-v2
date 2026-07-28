@@ -144,36 +144,89 @@ test('the zone name comes off the row, because the endpoint sends zoneLabel', ()
   assert.equal(m.projectLiveCameras([{ ...LIVE_ROW, zoneId: 'zone-1' }], maps)[0].zone, 'Entrance');
 });
 
-test('cameras group under their resolved zone, not an identifier', () => {
-  const zoned = buildNameMaps({
-    cameras: [
-      { cameraId: 'cam-01', name: 'Main Gate' },
-      { cameraId: 'cam-02', name: 'Bay 1' },
-      { cameraId: 'cam-03', name: 'Bay 2' },
-    ],
-    sites: [{ id: 'site-1', name: 'HQ' }],
-    zones: [
-      { id: 'zone-1', name: 'Entrance' },
-      { id: 'zone-2', name: 'Loading' },
-    ],
-  });
-  const groups = m.groupLiveCameras(
-    m.projectLiveCameras(
-      [
-        { ...LIVE_ROW, cameraId: 'cam-01', zoneId: 'zone-1' },
-        { ...LIVE_ROW, id: 'camera-2', cameraId: 'cam-02', zoneId: 'zone-2' },
-        { ...LIVE_ROW, id: 'camera-3', cameraId: 'cam-03', zoneId: 'zone-2' },
-      ],
-      zoned,
-    ),
-  );
-  assert.deepEqual(plain(groups.map((g) => g.title)), ['Entrance', 'Loading']);
-  assert.equal(groups[1].cameras.length, 2);
+const zoned = buildNameMaps({
+  cameras: [
+    { cameraId: 'cam-01', name: 'Main Gate' },
+    { cameraId: 'cam-02', name: 'Bay 1' },
+    { cameraId: 'cam-03', name: 'Bay 2' },
+  ],
+  sites: [
+    { id: 'site-1', name: 'HQ' },
+    { id: 'site-2', name: 'Apex Warehouse' },
+  ],
+  zones: [
+    { id: 'zone-1', name: 'Entrance' },
+    { id: 'zone-2', name: 'Loading' },
+  ],
 });
 
-test('cameras with no resolvable zone fall into a named catch-all, never a blank heading', () => {
-  const groups = m.groupLiveCameras(m.projectLiveCameras([LIVE_ROW], maps));
-  assert.equal(groups[0].title, 'Other cameras');
+const tree = (rows, names = zoned) => m.buildLiveTree(m.projectLiveCameras(rows, names));
+
+test('the tree is site over zone over cameras, each level named, never an identifier', () => {
+  const sites = tree([
+    { ...LIVE_ROW, cameraId: 'cam-01', zoneId: 'zone-1' },
+    { ...LIVE_ROW, id: 'camera-2', cameraId: 'cam-02', zoneId: 'zone-2' },
+    { ...LIVE_ROW, id: 'camera-3', cameraId: 'cam-03', zoneId: 'zone-2', siteId: 'site-2' },
+  ]);
+  assert.deepEqual(
+    plain(sites.map((site) => site.name)),
+    ['Apex Warehouse', 'HQ'],
+    'sites read as business names in alphabetical order',
+  );
+  const hq = sites.find((site) => site.name === 'HQ');
+  // One floor bucket, because no floor can be named - see the floor test below.
+  assert.equal(hq.floors.length, 1);
+  assert.equal(hq.floors[0].name, null);
+  assert.deepEqual(plain(hq.floors[0].zones.map((zone) => zone.name)), ['Entrance', 'Loading']);
+  assert.equal(hq.cameraCount, 2);
+  // No id from any level leaks into a key that could reach a heading.
+  assert.equal(JSON.stringify(plain(sites)).includes('site-1'), false);
+});
+
+test('a camera whose site cannot be named is kept, under a plain heading, never an id', () => {
+  const sites = tree([LIVE_ROW], buildNameMaps({ cameras: [], sites: [], zones: [] }));
+  assert.equal(sites.length, 1);
+  assert.equal(sites[0].name, 'Other cameras');
+  assert.equal(sites[0].cameraCount, 1);
+});
+
+test('the floor level stays out of the tree while only an identifier is available', () => {
+  // The gateway packs either a label or an id into floorId, and there is no floors
+  // endpoint to tell them apart, so an id must never become a heading.
+  const [onlyId] = m.projectLiveCameras([{ ...LIVE_ROW, floorId: 'flr_9a3c' }], zoned);
+  assert.equal(onlyId.floor, null);
+  // The day the row carries a real label, the middle level appears with no code change.
+  const [labelled] = m.projectLiveCameras(
+    [{ ...LIVE_ROW, floorId: 'flr_9a3c', floorLabel: 'Ground floor' }],
+    zoned,
+  );
+  assert.equal(labelled.floor, 'Ground floor');
+  const sites = tree([{ ...LIVE_ROW, floorLabel: 'Ground floor', zoneId: 'zone-1' }]);
+  assert.equal(sites[0].floors[0].name, 'Ground floor');
+  assert.equal(sites[0].floors[0].zoneCount, 1);
+});
+
+test('the site verdict counts only offline: recovering is not a place the owner lost', () => {
+  const sites = tree([
+    { ...LIVE_ROW, cameraId: 'cam-01', status: 'degraded' },
+    { ...LIVE_ROW, id: 'camera-2', cameraId: 'cam-02', status: 'online' },
+  ]);
+  assert.equal(sites[0].offlineCount, 0);
+  assert.equal(sites[0].healthKnown, true);
+  const withOffline = tree([
+    { ...LIVE_ROW, cameraId: 'cam-01', status: 'offline' },
+    { ...LIVE_ROW, id: 'camera-2', cameraId: 'cam-02', status: 'online' },
+  ]);
+  assert.equal(withOffline[0].offlineCount, 1);
+});
+
+test('a site with any unreadable status cannot be reported as all online', () => {
+  const sites = tree([
+    { ...LIVE_ROW, cameraId: 'cam-01', status: 'online' },
+    { ...LIVE_ROW, id: 'camera-2', cameraId: 'cam-02', status: undefined },
+  ]);
+  assert.equal(sites[0].healthKnown, false);
+  assert.equal(sites[0].offlineCount, 0);
 });
 
 test('search matches camera name and location, case-insensitively', () => {

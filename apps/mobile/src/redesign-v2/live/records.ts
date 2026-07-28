@@ -81,6 +81,26 @@ export function resolveCameraName(names: NameMaps, cameraId: string | null): str
   return names.camera.get(cameraId) ?? null;
 }
 
+// The Live tree's top level. Same rule as everywhere else here: a site that cannot be
+// named is null, never its own identifier.
+export function resolveSiteName(names: NameMaps, row: unknown): string | null {
+  const siteId = readString(row, 'siteId');
+  if (!siteId) return null;
+  return names.site.get(siteId) ?? null;
+}
+
+// The Live tree's middle level, and the one level that is usually absent. The gateway
+// emits `floorId: camera.floorId || camera.floorLabel` (mobile-live.service.ts:99), so
+// that single key holds either a human floor name or an opaque id and nothing on the row
+// says which. There is no floors endpoint anywhere in api-gateway to resolve it against,
+// so guessing would eventually print an id as a heading - the one thing DESIGN_SYSTEM.md
+// forbids outright. Only a field that is unambiguously a label is read. Today that field
+// does not exist, so every floor is null and the tree collapses to site -> zone -> cameras;
+// the day the row carries `floorLabel`, the middle level appears with no further change.
+export function resolveFloorName(row: unknown): string | null {
+  return readString(row, 'floorLabel');
+}
+
 // A location chain (site, zone): every level that cannot be named is omitted, never
 // replaced by its identifier. Floor is never resolvable - there is no listFloors port -
 // so floorId is never read here.
