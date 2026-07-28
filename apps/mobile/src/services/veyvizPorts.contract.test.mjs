@@ -88,6 +88,7 @@ function responseFor(url, body) {
         roles: ['viewer'],
         permissions: [],
         scopedPermissions: [],
+        displayName: 'Rajan Mehta',
       },
     });
   }
@@ -444,6 +445,7 @@ test('maps adaptable capabilities to the mobile BFF with bounded queries', async
   const audit = await api.listAdminAudit(session, 500);
 
   assert.equal(me.ok && me.data.principalIds[0], 'user-1');
+  assert.equal(me.ok && me.data.displayName, 'Rajan Mehta');
   assert.equal(sites.ok && sites.data[0].id, 'site-1');
   assert.equal(zones.ok && zones.data[0].id, 'zone-1');
   assert.equal(dashboard.ok && dashboard.data.online, 2);

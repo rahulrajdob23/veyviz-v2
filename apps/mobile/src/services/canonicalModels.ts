@@ -7,6 +7,8 @@ export type CanonicalAccess = {
   permissions: string[];
   scopedPermissions: string[];
   accessRevision?: string;
+  /** Human name from the caller's own token. Absent on older gateways. Never an email. */
+  displayName?: string;
 };
 
 export type CanonicalSite = CanonicalRecord & {
