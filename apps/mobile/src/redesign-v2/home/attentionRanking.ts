@@ -170,7 +170,11 @@ export function attentionFromCameraFault(names: NameMaps, camera: unknown): Atte
     title: health === 'offline' ? 'Camera unavailable' : 'Camera not working properly',
     detail: locate(names, resolveCameraName(names, id), camera),
     siteId: readString(camera, 'siteId'),
-    occurredAt: readString(camera, 'lastSeenAt', 'observedAt'),
+    // `updatedAt` is the only time a camera row carries (projectedCameraSchema, filled
+    // from the health record's own updatedAt). This asked for `lastSeenAt`/`observedAt`,
+    // which are not on the schema and never arrive, so every camera-fault card read
+    // "Time unknown" even though the wire said when the fault was last observed.
+    occurredAt: readString(camera, 'updatedAt'),
     severityRank: 2,
     // A camera fault has no recording to offer - what the owner needs to know is
     // whether looking at it now is even possible. Both statements are facts read off

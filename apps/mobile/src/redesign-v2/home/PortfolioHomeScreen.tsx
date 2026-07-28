@@ -11,15 +11,23 @@ import {
   EmptyState,
   MetricCard,
   ResourceBoundary,
+  SecondaryButton,
   SectionHeader,
 } from '../design-system/components';
 import { AttentionCard, HomeHeader, SiteCard } from './components';
 import { useTheme } from '../design-system/theme';
+import { useCapability } from '../state/CapabilityContext';
 import { formatCountLabel, type ResourceState } from '../state/resourceState';
 import { useRefreshControl } from '../state/useRefreshControl';
 import { useServices } from '../state/ServicesContext';
 import type { AttentionItem } from './attentionRanking';
 import type { HomeModel, SiteSummary } from './homeProjection';
+
+// The design shows a short ranked teaser here, not the whole feed (prototype 241,
+// `hint-placeholder-count="3"`). Home rendered every open alert instead - fifty cards
+// between the greeting and the portfolio numbers, which pushed every other section of
+// the screen below the fold. The full list already has its own screen.
+const ATTENTION_TEASER = 3;
 
 // "Every number on this screen is a door." A metric that answers "18 cameras online"
 // and then refuses to say which two are not is a dead end, so each tile carries the
@@ -62,6 +70,7 @@ export function PortfolioHomeScreen({
   onOpenBusiness,
   onOpenCameras,
   onOpenNotifications,
+  onOpenReports,
   onOpenSite,
   onRetry,
 }: {
@@ -74,11 +83,15 @@ export function PortfolioHomeScreen({
   onOpenBusiness: () => void;
   onOpenCameras: () => void;
   onOpenNotifications: () => void;
+  onOpenReports: () => void;
   onOpenSite: (site: SiteSummary) => void;
   onRetry: () => void;
 }) {
   const theme = useTheme();
   const refreshControl = useRefreshControl(state.refreshing, onRetry);
+  // Reports is behind a capability, exactly as it is in the More tab's own stack, so
+  // the shortcut only appears when the destination actually exists for this tenant.
+  const reportsEnabled = useCapability('reports');
   // The design closes the scroll with "Sites in Mehta Group" (prototype 296) so a long
   // page re-confirms whose sites these are at the bottom. `displayLabel` is a human
   // name from tenant discovery; when there is none the header stays generic rather than
@@ -188,9 +201,37 @@ export function PortfolioHomeScreen({
                 />
               ) : (
                 <View style={{ gap: theme.spacing.xs }}>
-                  {model.attention.map((item) => (
+                  {model.attention.slice(0, ATTENTION_TEASER).map((item) => (
                     <AttentionCard item={item} key={item.id} onPress={onOpenAttention} />
                   ))}
+                  {/* Deliberately no count in this label. The rows in hand are one
+                      capped page, so "See all 50" would put the page limit on screen
+                      as though it were the portfolio's figure - the exact mistake the
+                      summary line above was fixed for. The badge beside the section
+                      title already carries the number that is entitled to be there. */}
+                  {model.attention.length > ATTENTION_TEASER ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="See everything needing attention"
+                      onPress={onOpenAttentionCentre}
+                      style={({ pressed }) => ({
+                        minHeight: theme.touch.minimum,
+                        justifyContent: 'center',
+                        opacity: pressed ? 0.7 : 1,
+                      })}
+                    >
+                      <Text
+                        style={{
+                          color: theme.color.primary,
+                          fontSize: theme.fontSize.label,
+                          fontWeight: theme.fontWeight.semibold,
+                          fontFamily: theme.fontFamily.semibold,
+                        }}
+                      >
+                        See everything needing attention
+                      </Text>
+                    </Pressable>
+                  ) : null}
                 </View>
               )}
 
@@ -244,6 +285,11 @@ export function PortfolioHomeScreen({
                   <SiteCard key={site.id} onPress={onOpenSite} site={site} />
                 ))}
               </View>
+
+              {/* The design's last Home section is quick access to Insights and
+                  Reports. Insights is the chart button in the header above; Reports
+                  had no way in from Home at all, only from the More tab. */}
+              {reportsEnabled ? <SecondaryButton label="Reports" onPress={onOpenReports} /> : null}
             </View>
           )}
         </ResourceBoundary>

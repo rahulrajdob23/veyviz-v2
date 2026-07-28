@@ -5,13 +5,12 @@
 // go on - it must render correctly mounted straight at AlertDetail, not only
 // when reached by tapping through the app.
 import React, { useCallback, useEffect, useState } from 'react';
-import { Image, ScrollView, Text, View } from 'react-native';
+import { Alert, Image, ScrollView, Text, View } from 'react-native';
 
 import type { NativeAlertEvidenceVideoSurface as NativeAlertEvidenceVideoSurfaceComponent } from '../../native/media/NativeAlertEvidenceVideoSurface';
 import type { LocalAlertEvidenceClip } from '../../services/mobileAlertEvidenceRuntime';
 import {
   AppShell,
-  FreshnessLabel,
   HumanLocationLabel,
   PrimaryButton,
   ResourceBoundary,
@@ -19,11 +18,24 @@ import {
   StatusPill,
   type StatusTone,
 } from '../design-system/components';
-import { useTheme } from '../design-system/theme';
+import { ThemeProvider, useTheme } from '../design-system/theme';
 import { useCapability } from '../state/CapabilityContext';
 import { useServices } from '../state/ServicesContext';
 import { useResource, type LoaderResult } from '../state/useResource';
-import { projectAlertDetail, type AlertDetailModel } from './alertDetailProjection';
+import {
+  isAlertAcknowledged,
+  projectAlertDetail,
+  type AlertDetailModel,
+} from './alertDetailProjection';
+// `FreshnessLabel`'s words ("Last seen") are true for a camera's liveness and
+// false for an incident's own timestamp - it read "Last seen 4 minutes ago"
+// on a break-in alert, which sounds like the camera checked in four minutes
+// ago rather than that the intrusion happened then. `formatOccurredAt` is the
+// alert's own clock, already exported for the card that faces the same fact.
+import { formatOccurredAt } from './alertProjection';
+// Type-only, so the viewer's own module (and the native video surface it
+// lazily reaches for) is never pulled into this screen's graph.
+import type { EvidenceViewerAlert } from './EvidenceViewerScreen';
 
 declare const require: (specifier: string) => unknown;
 
@@ -36,6 +48,42 @@ function loadEvidenceVideoSurface(): typeof NativeAlertEvidenceVideoSurfaceCompo
     NativeAlertEvidenceVideoSurface: typeof NativeAlertEvidenceVideoSurfaceComponent;
   };
   return mod.NativeAlertEvidenceVideoSurface;
+}
+
+// The photo is a still, not a live feed, and the rewrite that moved the image
+// to the top of the screen (see the ScrollView note below) dropped the label
+// that used to say so as a caption above it - the design puts it back on the
+// image itself (dc.html:696). Forcing the dark scheme is the same trick
+// CameraPreviewCard already uses for its own media scrim: the badge sits on a
+// photograph, so it needs reliably light text and dot regardless of which app
+// theme the owner has chosen, not whatever `text` happens to resolve to.
+function StillEvidenceBadge() {
+  const theme = useTheme();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 5,
+        backgroundColor: theme.color.scrim,
+        paddingHorizontal: theme.spacing.xs,
+        paddingVertical: 4,
+        borderRadius: theme.radius.pill,
+      }}
+    >
+      <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: theme.color.text }} />
+      <Text
+        style={{
+          color: theme.color.text,
+          fontSize: theme.fontSize.caption,
+          fontWeight: theme.fontWeight.bold,
+          fontFamily: theme.fontFamily.bold,
+        }}
+      >
+        Still evidence
+      </Text>
+    </View>
+  );
 }
 
 const TONE_ICON: Record<StatusTone, string> = {
@@ -64,11 +112,31 @@ function openLiveCamera(navigation: AlertDetailNavigation, cameraId: string): vo
   });
 }
 
+// The evidence viewer takes an already-human record and resolves nothing for
+// itself, so the location chain is joined here from names that are already
+// names. It must never be handed an identifier to look up.
+function toEvidence(model: AlertDetailModel): EvidenceViewerAlert {
+  const location = [model.site, model.zone].filter(Boolean).join(' · ');
+  return {
+    alertId: model.id,
+    cameraName: model.camera,
+    location: location || null,
+    occurredAt: model.occurredAt,
+    hasPreview: model.hasPreview,
+    hasClip: model.hasClip,
+  };
+}
+
 export function AlertDetailScreen({
   navigation,
+  onOpenEvidence,
   route,
 }: {
   navigation: AlertDetailNavigation;
+  // Supplied by the route wrapper in AlertsNavigator. Optional because this
+  // screen is also mounted straight from a push notification or a deep link,
+  // where there may be no evidence route above it.
+  onOpenEvidence?: (evidence: EvidenceViewerAlert) => void;
   route: { params: AlertDetailRouteParams };
 }) {
   const theme = useTheme();
@@ -140,9 +208,118 @@ export function AlertDetailScreen({
 
   const EvidenceVideoSurface = clipSource ? loadEvidenceVideoSurface() : null;
 
+  // Acknowledging is how the triage queue is actually worked, and until now the
+  // action existed nowhere in v2 - the runtime was built, threaded onto every
+  // screen through services, and never called, so an alert could be read but
+  // never cleared.
+  const [acknowledging, setAcknowledging] = useState(false);
+  const [acknowledgedLocally, setAcknowledgedLocally] = useState(false);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const reload = resource.reload;
+
+  // The server accepted the request without saying so in its reply. Re-reading
+  // the alert and letting the runtime judge that answer is also what releases
+  // the pending record this phone is holding: sixteen unreleased ones and the
+  // device stops accepting acknowledgements at all.
+  const confirmPending = useCallback(async () => {
+    const detail = await services.api.getAlertDetail(services.session, alertId);
+    if (!detail.ok) return false;
+    const { tenantId, principalId } = services.session;
+    if (!tenantId || !principalId) return false;
+    const confirmation = await services.acknowledgement.confirmTerminalReceipt(
+      { tenantId, principalId },
+      alertId,
+      detail.data,
+    );
+    return confirmation.status === 'acknowledged';
+  }, [services, alertId]);
+
+  // Every branch's wording is the v1 app's, which has been in front of real
+  // owners: a second set of words here would let two screens describe the same
+  // failure differently, and one of them would be the wrong one.
+  const runAcknowledge = useCallback(async () => {
+    setAcknowledging(true);
+    setActionError(null);
+    setActionNotice(null);
+    // Optimistic: the action reads "Acknowledged" immediately and is rolled back
+    // below if the acknowledgement did not actually happen. Waiting for the
+    // round trip left the owner pressing a control that looked inert.
+    setAcknowledgedLocally(true);
+    try {
+      const result = await services.acknowledgement.acknowledge(services.session, alertId);
+      if (result.status === 'acknowledged') {
+        setActionNotice('Alert acknowledged.');
+        reload();
+        return;
+      }
+      if (result.status === 'pending-confirmation') {
+        const confirmed = await confirmPending();
+        // Never claims the alert was cleared when nothing has confirmed it.
+        setAcknowledgedLocally(confirmed);
+        setActionNotice(
+          confirmed ? 'Alert acknowledged.' : 'Acknowledgement sent. It is not confirmed yet.',
+        );
+        reload();
+        return;
+      }
+      setAcknowledgedLocally(false);
+      if (result.status === 'unauthorized') {
+        setActionError('Your session ended. Sign in again to acknowledge this alert.');
+        void services.onRequestReauth();
+        return;
+      }
+      if (result.status === 'forbidden') {
+        setActionError('You no longer have permission to acknowledge this alert.');
+        return;
+      }
+      if (result.status === 'retryable-error') {
+        setActionError('The acknowledgement could not be confirmed. Retry safely when connected.');
+        return;
+      }
+      if (result.status === 'rejected') {
+        setActionError('The alert changed before acknowledgement. Refresh it and retry.');
+        return;
+      }
+      // Everything above narrowed the server-side outcomes away, so the only
+      // arm left is the device's own protected-storage failure - the one that
+      // carries `reason`. Checking the tag rather than falling through keeps
+      // the union honest if a new server status is ever added.
+      if (result.status === 'local-error') {
+        setActionError(
+          result.reason === 'namespace-full'
+            ? 'Too many acknowledgements are waiting to be confirmed on this device. Reconnect before acknowledging more.'
+            : 'Protected acknowledgement state is unavailable on this device. No alert change was sent.',
+        );
+        return;
+      }
+      setActionError('The acknowledgement could not be completed. Try again in a moment.');
+    } finally {
+      setAcknowledging(false);
+    }
+  }, [services, alertId, confirmPending, reload]);
+
+  // Recorded and not undoable, so it is confirmed before anything is sent.
+  const confirmAcknowledge = useCallback(() => {
+    Alert.alert(
+      'Acknowledge alert?',
+      'Confirm that this alert has been reviewed. This action is recorded.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Acknowledge', onPress: () => void runAcknowledge() },
+      ],
+    );
+  }, [runAcknowledge]);
+
   return (
-    <AppShell title="Alert detail" onBack={navigation.goBack}>
-      <ScrollView contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
+    // The title names the record, not the screen - arriving from a
+    // notification with no memory of what was tapped used to land on a
+    // header that just said "Alert detail". Falls back to that generic name
+    // only while the alert has not loaded yet.
+    <AppShell title={resource.data?.title ?? 'Alert detail'} onBack={navigation.goBack}>
+      <ScrollView
+        contentContainerStyle={{ gap: theme.spacing.md, paddingBottom: theme.spacing.md }}
+      >
         <ResourceBoundary
           state={resource}
           emptyTitle="This alert could not be found."
@@ -151,117 +328,233 @@ export function AlertDetailScreen({
         >
           {(model) => (
             <View style={{ gap: theme.spacing.md }}>
-              <StatusPill icon={TONE_ICON[model.tone]} label={model.toneLabel} tone={model.tone} />
-
-              <Text
-                style={{
-                  color: theme.color.text,
-                  fontSize: theme.fontSize.title,
-                  fontWeight: theme.fontWeight.bold,
-                  fontFamily: theme.fontFamily.bold,
-                }}
-              >
-                {model.title}
-              </Text>
-
-              <FreshnessLabel observedAt={model.occurredAt} />
-
-              {model.site || model.zone ? (
-                <HumanLocationLabel site={model.site ?? ''} zone={model.zone ?? undefined} />
-              ) : null}
-
-              {model.camera ? (
-                <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}>
-                  {model.camera}
-                </Text>
-              ) : null}
-
-              {/* Watchlist person name only - never a match score. */}
-              {model.watchlistPersonName ? (
-                <Text
-                  style={{
-                    color: theme.color.intel,
-                    fontSize: theme.fontSize.body,
-                    fontWeight: theme.fontWeight.semibold,
-                    fontFamily: theme.fontFamily.semibold,
-                  }}
-                >
-                  {model.watchlistPersonName}
-                </Text>
-              ) : null}
-
+              {/* The photograph of what happened leads the screen, edge to
+                  edge, with the workflow pill overlaid on it - the design's
+                  own layout. Four lines of grey text used to sit above the
+                  image and push it past the middle of the phone; the one
+                  thing that answers "what happened" was the last thing
+                  reached. */}
               {model.hasPreview ? (
-                <View style={{ gap: theme.spacing.xs }}>
-                  <Text
-                    style={{
-                      color: theme.color.text2,
-                      fontSize: theme.fontSize.label,
-                      fontWeight: theme.fontWeight.medium,
-                      fontFamily: theme.fontFamily.medium,
-                    }}
-                  >
-                    Still evidence
-                  </Text>
-                  {/* The large still is visible immediately - never behind a tap. */}
+                <View>
                   {previewUri ? (
-                    <Image
-                      accessibilityLabel={`${model.title} still evidence`}
-                      resizeMode="cover"
-                      source={{ uri: previewUri }}
-                      style={{
-                        width: '100%',
-                        aspectRatio: 16 / 9,
-                        borderRadius: theme.radius.lg,
-                        backgroundColor: theme.color.surface2,
-                      }}
-                    />
+                    <>
+                      <Image
+                        accessibilityLabel={`${model.title} still evidence`}
+                        resizeMode="cover"
+                        source={{ uri: previewUri }}
+                        style={{
+                          width: '100%',
+                          aspectRatio: 16 / 9,
+                          backgroundColor: theme.color.surface2,
+                        }}
+                      />
+                      {/* It is a photograph, not a live feed - dc.html:696 puts this
+                          label on the image itself, bottom-right. */}
+                      <View
+                        style={{
+                          position: 'absolute',
+                          bottom: theme.spacing.sm,
+                          right: theme.spacing.sm,
+                        }}
+                      >
+                        <ThemeProvider scheme="dark">
+                          <StillEvidenceBadge />
+                        </ThemeProvider>
+                      </View>
+                    </>
                   ) : (
                     <View
                       style={{
                         width: '100%',
                         aspectRatio: 16 / 9,
-                        borderRadius: theme.radius.lg,
                         backgroundColor: theme.color.surface2,
                         alignItems: 'center',
                         justifyContent: 'center',
                       }}
                     >
-                      <Text style={{ color: theme.color.text3, fontSize: theme.fontSize.label }}>
+                      <Text
+                        style={{
+                          color: theme.color.text3,
+                          fontSize: theme.fontSize.label,
+                          fontFamily: theme.fontFamily.regular,
+                        }}
+                      >
                         {previewFailed
                           ? 'Evidence could not be loaded'
                           : 'Evidence is being prepared'}
                       </Text>
                     </View>
                   )}
+                  <View
+                    style={{ position: 'absolute', top: theme.spacing.sm, left: theme.spacing.md }}
+                  >
+                    <StatusPill
+                      icon={TONE_ICON[model.tone]}
+                      label={model.toneLabel}
+                      tone={model.tone}
+                    />
+                  </View>
                 </View>
-              ) : null}
-
-              {EvidenceVideoSurface ? (
-                <EvidenceVideoSurface
-                  label={model.title}
-                  onPlaybackError={() => setClipFailed(true)}
-                  source={clipSource!}
-                />
-              ) : clipFailed ? (
-                <Text style={{ color: theme.color.warning, fontSize: theme.fontSize.label }}>
-                  This video could not be loaded.
-                </Text>
-              ) : null}
-
-              <View style={{ flexDirection: 'row', gap: theme.spacing.sm, flexWrap: 'wrap' }}>
-                {liveEnabled && model.cameraId ? (
-                  <PrimaryButton
-                    label="Open live"
-                    onPress={() => openLiveCamera(navigation, model.cameraId!)}
+              ) : (
+                <View style={{ paddingHorizontal: theme.spacing.md }}>
+                  <StatusPill
+                    icon={TONE_ICON[model.tone]}
+                    label={model.toneLabel}
+                    tone={model.tone}
                   />
+                </View>
+              )}
+
+              <View style={{ paddingHorizontal: theme.spacing.md, gap: theme.spacing.md }}>
+                {/* Title and its own time read as one fact, not two lines an
+                    even 16px apart from everything else on the screen. */}
+                <View style={{ gap: theme.spacing.xxs }}>
+                  <Text
+                    style={{
+                      color: theme.color.text,
+                      fontSize: theme.fontSize.title,
+                      fontWeight: theme.fontWeight.bold,
+                      fontFamily: theme.fontFamily.bold,
+                    }}
+                  >
+                    {model.title}
+                  </Text>
+                  {/* The alert's own clock, not the camera's - see the import
+                      note above. An alert with no timestamp reads "Time
+                      unknown", never a blank. */}
+                  <Text
+                    style={{
+                      color: theme.color.text3,
+                      fontSize: theme.fontSize.caption,
+                      fontFamily: theme.fontFamily.regular,
+                    }}
+                  >
+                    {formatOccurredAt(model.occurredAt)}
+                  </Text>
+                </View>
+
+                {model.site || model.zone || model.camera ? (
+                  <View style={{ gap: theme.spacing.xs }}>
+                    {model.site || model.zone ? (
+                      <HumanLocationLabel site={model.site ?? ''} zone={model.zone ?? undefined} />
+                    ) : null}
+                    {model.camera ? (
+                      <Text
+                        style={{
+                          color: theme.color.text2,
+                          fontSize: theme.fontSize.label,
+                          fontFamily: theme.fontFamily.medium,
+                        }}
+                      >
+                        {model.camera}
+                      </Text>
+                    ) : null}
+                  </View>
                 ) : null}
-                {model.hasClip ? (
-                  <SecondaryButton
-                    disabled={clipLoading}
-                    disabledHint="Opening the video"
-                    label="View Video"
-                    onPress={onViewVideo}
+
+                {/* Watchlist person name only - never a match score. */}
+                {model.watchlistPersonName ? (
+                  <Text
+                    style={{
+                      color: theme.color.intel,
+                      fontSize: theme.fontSize.body,
+                      fontWeight: theme.fontWeight.semibold,
+                      fontFamily: theme.fontFamily.semibold,
+                    }}
+                  >
+                    {model.watchlistPersonName}
+                  </Text>
+                ) : null}
+
+                {EvidenceVideoSurface ? (
+                  <EvidenceVideoSurface
+                    label={model.title}
+                    onPlaybackError={() => setClipFailed(true)}
+                    source={clipSource!}
                   />
+                ) : clipFailed ? (
+                  <Text
+                    style={{
+                      color: theme.color.warning,
+                      fontSize: theme.fontSize.label,
+                      fontFamily: theme.fontFamily.regular,
+                    }}
+                  >
+                    This video could not be loaded.
+                  </Text>
+                ) : null}
+
+                <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
+                  {liveEnabled && model.cameraId ? (
+                    <View style={{ flex: 1 }}>
+                      <PrimaryButton
+                        label="Open live"
+                        onPress={() => openLiveCamera(navigation, model.cameraId!)}
+                      />
+                    </View>
+                  ) : null}
+                  {/* The design's secondary action here is "View evidence" - the
+                      full viewer, still and clip together, with pinch-zoom. It
+                      was built and no navigator mounted it, so the owner could
+                      never look at the evidence for an alert at all. */}
+                  {onOpenEvidence && (model.hasPreview || model.hasClip) ? (
+                    <View style={{ flex: 1 }}>
+                      <SecondaryButton
+                        label="View evidence"
+                        onPress={() => onOpenEvidence(toEvidence(model))}
+                      />
+                    </View>
+                  ) : model.hasClip ? (
+                    // Only reachable when this screen is mounted with no evidence
+                    // route above it - a push notification landing straight here.
+                    // Plays the clip in place, which is all there is without the
+                    // viewer.
+                    <View style={{ flex: 1 }}>
+                      <SecondaryButton
+                        disabled={clipLoading}
+                        disabledHint="Opening the video"
+                        label="View Video"
+                        onPress={onViewVideo}
+                      />
+                    </View>
+                  ) : null}
+                  {isAlertAcknowledged(model) || acknowledgedLocally ? (
+                    <StatusPill icon="check-circle" label="Acknowledged" tone="healthy" />
+                  ) : (
+                    <View style={{ flex: 1 }}>
+                      <SecondaryButton
+                        disabled={acknowledging}
+                        disabledHint="Sending the acknowledgement"
+                        label="Acknowledge"
+                        onPress={confirmAcknowledge}
+                      />
+                    </View>
+                  )}
+                </View>
+
+                {/* What actually happened, in the owner's own terms. A failure is
+                    never silent and a success is never claimed for one. */}
+                {actionNotice ? (
+                  <Text
+                    style={{
+                      color: theme.color.text2,
+                      fontSize: theme.fontSize.label,
+                      fontFamily: theme.fontFamily.regular,
+                    }}
+                  >
+                    {actionNotice}
+                  </Text>
+                ) : null}
+                {actionError ? (
+                  <Text
+                    style={{
+                      color: theme.color.warning,
+                      fontSize: theme.fontSize.label,
+                      fontFamily: theme.fontFamily.regular,
+                    }}
+                  >
+                    {actionError}
+                  </Text>
                 ) : null}
               </View>
             </View>

@@ -39,6 +39,12 @@ export type AlertDetailModel = {
   watchlistPersonName: string | null;
   hasPreview: boolean;
   hasClip: boolean;
+  // The workflow state, read defensively: unreadable is null, never a
+  // fabricated "new". Both are here so the screen can tell whether there is
+  // still anything to acknowledge - without them it offered the action on an
+  // alert that had already been dealt with, or hid it on one that had not.
+  status: string | null;
+  acknowledgedAt: string | null;
 };
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -115,5 +121,26 @@ export function projectAlertDetail(
     watchlistPersonName: isWatchlist ? readString(alert, 'watchlistPersonName') : null,
     hasPreview: readBool(alert, 'hasPreview'),
     hasClip: readBool(alert, 'hasClip'),
+    status: readString(alert, 'status'),
+    acknowledgedAt: readString(alert, 'acknowledgedAt'),
   };
+}
+
+// Whether anything is left to acknowledge. `acknowledgedAt` outranks `status`
+// because it is an event with a timestamp rather than a field that can lag
+// behind one - the same rule the card's status line already follows.
+//
+// The server's status vocabulary is exactly `new | ack | closed` (captured off
+// the wire, not from a fixture; there is no `open`). A closed alert is finished,
+// so offering "Acknowledge" on it would be offering an action with no effect.
+// `acknowledged` and `resolved` are here because the acknowledgement runtime
+// treats them as terminal too, and an alert the phone has already been told is
+// done must not be offered again.
+const SETTLED = new Set(['ack', 'acknowledged', 'closed', 'resolved']);
+
+export function isAlertAcknowledged(
+  alert: Pick<AlertDetailModel, 'status' | 'acknowledgedAt'>,
+): boolean {
+  if (alert.acknowledgedAt) return true;
+  return alert.status !== null && SETTLED.has(alert.status.trim().toLowerCase());
 }

@@ -182,13 +182,19 @@ export function resolveAlertEvidenceState(
 }
 
 // The design's own words for the workflow state (markup 410, sample data
-// 1249-1257: New / Acknowledged / Monitoring). Only `open` needs translating -
-// the gateway's default value (ground truth, canonical-models 141) reads "Open"
-// under humanizeKey, and "New" is what the design calls the same thing. Every
-// other status is humanized, never mapped: a status this map has not met is a
-// real workflow state and must reach the owner in its own word rather than be
-// silently dropped.
-const STATUS_LABEL: Record<string, string> = { open: 'New' };
+// 1249-1257: New / Acknowledged / Monitoring).
+//
+// The server's vocabulary is exactly `new | ack | closed` - read off the wire,
+// not from a fixture. There is no `open`, so the entry that used to translate it
+// was translating a value that never arrives; it only ever printed "New" for a
+// real `new` by accident. `new` and `closed` already read "New" and "Closed"
+// under humanizeKey and need no entry. `ack` does: humanizeKey turns it into
+// "Ack", a clipped machine word, where the design calls that state Acknowledged.
+//
+// Every other status is humanized, never mapped: a status this map has not met
+// is a real workflow state and must reach the owner in its own word rather than
+// be silently dropped.
+const STATUS_LABEL: Record<string, string> = { ack: 'Acknowledged' };
 
 // The card's bottom line: what has been done about this alert, and what there is
 // to look at. Together they are the two things that decide whether the row is

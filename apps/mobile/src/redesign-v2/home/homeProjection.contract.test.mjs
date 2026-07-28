@@ -38,8 +38,30 @@ const empty = {
   alerts: [],
   alertAggregate: null,
   failed: [],
-  capped: { sites: false, cameras: false },
+  capped: { sites: false, cameras: false, alerts: false },
 };
+
+// The rollup production really returns for kgf-studio: 78 unresolved alerts, of which
+// 77 are high severity. The alerts LIST alongside it can only carry fifty.
+const ROLLUP_78 = {
+  byStatus: [
+    { status: 'new', count: 77 },
+    { status: 'ack', count: 1 },
+  ],
+  bySeverity: [
+    { severity: 'high', count: 77 },
+    { severity: 'medium', count: 1 },
+  ],
+};
+
+const alertPage = (count, siteId) =>
+  Array.from({ length: count }, (_unused, index) => ({
+    id: `alert-${index}`,
+    title: 'Crowd threshold exceeded',
+    severity: 'high',
+    status: 'new',
+    siteId,
+  }));
 
 test('an empty portfolio reports unknown counts, never zeros', () => {
   const model = projectHome(empty);
@@ -384,7 +406,7 @@ test('a capped camera page reports a floor, never a confident total', () => {
     ...empty,
     sites: [{ id: 'site-1', name: 'Warehouse' }],
     cameras,
-    capped: { sites: false, cameras: true },
+    capped: { sites: false, cameras: true, alerts: false },
   });
   assert.equal(model.camerasPartial, true);
   assert.equal(model.camerasTotal, 50);
@@ -400,9 +422,110 @@ test('a capped site page never claims how many sites the tenant has', () => {
     id: `site-${index}`,
     name: `Site ${index}`,
   }));
-  const model = projectHome({ ...empty, sites, capped: { sites: true, cameras: false } });
+  const model = projectHome({
+    ...empty,
+    sites,
+    capped: { sites: true, cameras: false, alerts: false },
+  });
   assert.ok(!model.summary.includes('50'));
   assert.ok(!model.summary.includes('look normal'));
+  // And the business page's own "Sites" tile has nothing to state either.
+  assert.equal(model.siteCount, null);
+});
+
+test('the site count includes the sites that could not be named', () => {
+  // The list below it can only show the four it can name, but the business does have
+  // six, and a tile reading "Sites 4" is a fact about the app, not about the business.
+  const model = projectHome({
+    ...empty,
+    sites: [
+      { id: 'site-1', name: 'Warehouse' },
+      { id: 'site-2', name: 'Showroom' },
+      { id: 'site-3', name: 'Depot' },
+      { id: 'site-4', name: 'Yard' },
+      { id: 'site-5' },
+      { id: 'site-6' },
+    ],
+  });
+  assert.equal(model.sites.length, 4);
+  assert.equal(model.siteCount, 6);
+});
+
+// The blocker: the alerts list is one page of fifty against a tenant total of 78, and
+// nothing marked the page as capped. Every site card printed whatever share of those
+// fifty rows carried its id and called it that site's total - "12 need attention" over
+// a site with thirty. There is no per-site rollup to read, so the honest answer is to
+// withhold the number, not to restate a page count.
+test('a capped alerts page never states a site’s alert count as its total', () => {
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }],
+    alerts: alertPage(50, 'site-1'),
+    alertAggregate: ROLLUP_78,
+    capped: { sites: false, cameras: false, alerts: true },
+  });
+  assert.equal(model.sites[0].openAlerts, null);
+  assert.notEqual(model.sites[0].openAlerts, 50);
+  // The site is still plainly in trouble; only the size of the trouble is unknown.
+  assert.equal(model.sites[0].tone, 'danger');
+  // And the portfolio figure, which does have a rollup behind it, is still the truth.
+  assert.equal(model.openAlerts, 78);
+});
+
+test('an uncapped alerts page still counts a site’s open alerts', () => {
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }],
+    alerts: alertPage(3, 'site-1'),
+    alertAggregate: { byStatus: [{ status: 'new', count: 3 }] },
+  });
+  assert.equal(model.sites[0].openAlerts, 3);
+});
+
+test('a capped alerts page cannot call a quiet site all clear', () => {
+  // Fifty rows arrived and every one of them belongs to another site. That does not
+  // make this site clear - it makes it a site whose alerts never fitted on the page.
+  const model = projectHome({
+    ...empty,
+    sites: [
+      { id: 'site-1', name: 'Warehouse' },
+      { id: 'site-2', name: 'Showroom' },
+    ],
+    cameras: [{ id: 'camera-1', siteId: 'site-1', status: 'online' }],
+    alerts: alertPage(50, 'site-2'),
+    alertAggregate: ROLLUP_78,
+    capped: { sites: false, cameras: false, alerts: true },
+  });
+  assert.equal(model.sites[0].tone, 'unknown');
+  assert.notEqual(model.sites[0].tone, 'healthy');
+});
+
+test('a site carries its own cameras, by name, and never one it cannot name', () => {
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }],
+    cameras: [
+      { id: 'camera-1', siteId: 'site-1', name: 'Main Gate', status: 'online' },
+      // No name anywhere on the row, so there is nothing to show but an identifier.
+      { id: 'camera-9', siteId: 'site-1', status: 'offline' },
+      // Another site's camera must not appear under this one.
+      { id: 'camera-2', siteId: 'site-2', name: 'Rear Door', status: 'online' },
+    ],
+  });
+  assert.deepEqual(plain(model.sites[0].cameras), [
+    { id: 'camera-1', name: 'Main Gate', health: 'online' },
+  ]);
+});
+
+test('a camera the server calls unknown is listed with an unknown status, not a fault', () => {
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'KGF Studio Vennala' }],
+    cameras: [{ id: 'camera-1', siteId: 'site-1', name: 'Reception', status: 'unknown' }],
+  });
+  assert.deepEqual(plain(model.sites[0].cameras), [
+    { id: 'camera-1', name: 'Reception', health: null },
+  ]);
 });
 
 test('attention merges alerts and camera faults, most severe first', () => {

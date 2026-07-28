@@ -1,10 +1,40 @@
-import { useCallback } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import { PAGE_LIMIT, useResource } from '../state/useResource';
 import { useServices } from '../state/ServicesContext';
 import { projectAlerts, type ProjectedAlert } from './alertProjection';
 import { NO_ALERT_FACETS, type AlertFacetBuckets } from './alertFilters';
 import type { MobileAlertFilters } from '../../services/veyvizPorts';
+
+// The pages gathered so far, and the question they answer. The scope is stored
+// beside them because a page that lands after the owner has changed the filter
+// answers a question nobody is asking any more, and stacking it under the new
+// list would show alerts the filter is meant to exclude.
+type AlertPages = { scope: string; pages: Map<number, ProjectedAlert[]> };
+
+// The server's own count of everything the filter matches. `meta` is an untyped
+// bag, so anything that is not a real finite number stays unknown rather than
+// becoming a fabricated total.
+function readTotal(meta: Record<string, unknown> | undefined): number | null {
+  const total = meta?.total;
+  return typeof total === 'number' && Number.isFinite(total) ? total : null;
+}
+
+// Pages are flattened in page order and de-duplicated by id. A new alert landing
+// between two fetches shifts every row down one, which would otherwise repeat
+// the row straddling the page boundary and silently hide the one it pushed off.
+function flattenPages(pages: Map<number, ProjectedAlert[]>): ProjectedAlert[] {
+  const seen = new Set<string>();
+  const items: ProjectedAlert[] = [];
+  for (const number of Array.from(pages.keys()).sort((left, right) => left - right)) {
+    for (const alert of pages.get(number) ?? []) {
+      if (seen.has(alert.id)) continue;
+      seen.add(alert.id);
+      items.push(alert);
+    }
+  }
+  return items;
+}
 
 export function useAlerts(filters: MobileAlertFilters, siteId?: string) {
   const services = useServices();
@@ -14,26 +44,76 @@ export function useAlerts(filters: MobileAlertFilters, siteId?: string) {
   // on every keystroke of the parent's state, and useResource keys its effect on
   // the loader identity.
   const { severity, category, zoneId } = filters;
+  const scope = [siteId, severity, category, zoneId].map((part) => part ?? '').join('|');
+
+  const pagesRef = useRef<AlertPages>({ scope, pages: new Map() });
+  const [cursor, setCursor] = useState({ scope, page: 1 });
+  // Derived rather than stored: a new filter has to be back on page 1 on the
+  // very render that changes it. Resetting it from an effect instead would fire
+  // one request for page 3 of the new filter first, and those rows would reach
+  // the screen before the reset landed.
+  const page = cursor.scope === scope ? cursor.page : 1;
 
   const loader = useCallback(async () => {
-    const result = await services.api.getAlerts(services.session, siteId, 1, {
+    const result = await services.api.getAlerts(services.session, siteId, page, {
       severity,
       category,
       zoneId,
     });
     if (!result.ok) return result;
-    const items = projectAlerts(result.data, services.names);
+
+    const cache = pagesRef.current;
+    if (page === 1) {
+      // Page 1 always restarts the list: a pull-to-refresh, a new filter or a
+      // new site must not stack a fresh first page on top of the pages that
+      // were fetched before it.
+      cache.scope = scope;
+      cache.pages.clear();
+    } else if (cache.scope !== scope) {
+      // A later page belonging to a filter the owner has already moved on from.
+      return { ok: true as const, data: flattenPages(cache.pages) };
+    }
+    cache.pages.set(page, projectAlerts(result.data, services.names));
+
+    const items = flattenPages(cache.pages);
+    const total = readTotal(result.meta);
+    // Whether anything is left is the server's own count when it sends one, and
+    // a full page when it does not - never a guess that keeps offering "Show
+    // older" after the last alert has already been reached. This tenant has 78
+    // alerts against a 50-row page, so the twenty-eight beyond page one were
+    // unreachable by any gesture until the list started accumulating pages.
+    const hasMore = total === null ? result.data.length >= PAGE_LIMIT : page * PAGE_LIMIT < total;
     return {
       ok: true as const,
       data: items,
-      // Page 1 at the API's own cap. "capped" means there may be more than fits
-      // on one page - it is not a total, and the screen says so rather than
-      // presenting the page length as the number of alerts that exist.
-      truncation: { shown: items.length, capped: items.length >= PAGE_LIMIT },
+      // "capped" means there is more than has been loaded - it is not a total,
+      // and the screen says so rather than presenting what it holds as the
+      // number of alerts that exist.
+      truncation: { shown: items.length, capped: hasMore },
     };
-  }, [services, siteId, severity, category, zoneId]);
+  }, [services, siteId, scope, page, severity, category, zoneId]);
 
-  return useResource<ProjectedAlert[]>(loader, { isEmpty: (data) => data.length === 0 });
+  const state = useResource<ProjectedAlert[]>(loader, { isEmpty: (data) => data.length === 0 });
+
+  const loadMore = useCallback(() => {
+    // A second press while the page is still in flight would jump straight to
+    // page 3: useResource cancels the request it replaced, so nothing would ever
+    // fetch page 2 and the list would hide fifty alerts without saying so.
+    if (state.refreshing) return;
+    setCursor({ scope, page: page + 1 });
+  }, [state.refreshing, scope, page]);
+
+  const reload = useCallback(() => {
+    // Back to the top. Refetching only whichever page happens to be last would
+    // leave everything above it exactly as stale as it was before the pull.
+    if (page !== 1) setCursor({ scope, page: 1 });
+    else state.reload();
+  }, [page, scope, state.reload]);
+
+  // `truncated` is set only while the loader reported more to come, so it is the
+  // same fact the "more not loaded" banner reads - the button and the banner can
+  // never disagree about whether there is anything left.
+  return { ...state, reload, loadMore, hasMore: state.truncated !== null };
 }
 
 // The chip rails' counts and the chips themselves both come from the server's

@@ -68,7 +68,10 @@ function useOwnerFirstName(): string | null {
     return () => {
       live = false;
     };
-  }, [services]);
+    // The effect reads the API and the session, nothing else. Depending on the whole
+    // `services` object refetched /me on every re-render of the app shell, because
+    // RedesignV2App rebuilds that object as a fresh literal each time it renders.
+  }, [services.api, services.session]);
 
   return name;
 }
@@ -94,7 +97,9 @@ function useUnreadNotifications(): boolean {
     return () => {
       live = false;
     };
-  }, [services]);
+    // Same narrowing as useOwnerFirstName: the bell's dot was re-read from the server
+    // on every re-render of the shell, which is a request per keystroke elsewhere.
+  }, [services.api, services.session]);
 
   return unread;
 }
@@ -108,14 +113,17 @@ function useHomeModel() {
         services.api.listSites(services.session),
         services.api.getCameras(services.session),
         services.api.listZones(services.session),
-        // No status filter. `status=open` was sent here and the server matched it
-        // exactly against its own vocabulary of 'new' | 'ack' | 'closed'
-        // (libs/shared/src/domain/alert.ts:48), so this request returned zero rows and
-        // total: 0 for a tenant holding 78 alerts. Asking for 'new,ack' instead would
-        // only move the guess, because nothing in the alert read path splits a comma
-        // list. The unresolved rows are selected by homeProjection's isOpen, which
-        // excludes 'closed' and therefore cannot be broken by a status being added.
-        services.api.getAlerts(services.session, undefined, 1),
+        // The unresolved statuses, named. `status=open` was sent here once and matched
+        // nothing, because the vocabulary is 'new' | 'ack' | 'closed'
+        // (libs/shared/src/domain/alert.ts:48) and there is no 'open' - which is how a
+        // tenant holding 78 alerts read as having none. A comma list is not a second
+        // guess: the wire contract admits up to eight comma-joined values
+        // (MobileAlertFilterListSchema) and the alerts service splits on the comma into
+        // a Mongo `$in`. Asking unfiltered instead is what actually breaks, and quietly:
+        // this page holds fifty rows newest-first, so a tenant with thousands of closed
+        // alerts would fill all fifty with resolved ones and Home would show an empty
+        // attention list under a headline saying three things need attention.
+        services.api.getAlerts(services.session, undefined, 1, { status: 'new,ack' }),
         services.api.getAlertAggregate(services.session),
       ]);
 
@@ -136,6 +144,10 @@ function useHomeModel() {
     const capped = {
       sites: sitesResult.data.length >= PAGE_LIMIT,
       cameras: cameras.length >= PAGE_LIMIT,
+      // The alerts page has always been capped at fifty and nothing said so, so every
+      // per-site "N need attention" was a share of page one presented as the site's
+      // total. This tenant has 78 open alerts and the page holds 50 of them.
+      alerts: alerts.length >= PAGE_LIMIT,
     };
 
     const model = projectHome({
@@ -154,12 +166,18 @@ function useHomeModel() {
       // ponytail: "shown" reports whichever capped page produced the floor;
       // Home has no single paginated list, so this is the closest honest
       // count to show in the "more not loaded" banner.
+      //
+      // The alerts cap is deliberately not reported here. It is true on every load for
+      // any real tenant, and the banner would read "Showing 50 - more not loaded" over
+      // three attention cards, which describes nothing the owner can see. That cap is
+      // already told honestly where it matters: the per-site counts are withheld rather
+      // than stated, and the list says out loud that there is more behind it.
       truncation:
         capped.sites || capped.cameras
           ? { shown: capped.cameras ? cameras.length : sitesResult.data.length, capped: true }
           : undefined,
     };
-  }, [services]);
+  }, [services.api, services.session]);
 
   return useResource<HomeModel>(loader, { isEmpty: (data) => data.sites.length === 0 });
 }
@@ -218,6 +236,9 @@ export default function HomeNavigator() {
             onOpenBusiness={() => navigation.navigate('BusinessOverview')}
             onOpenCameras={() => openCrossTab(navigation, 'Live', 'LiveGrid', {})}
             onOpenNotifications={() => openCrossTab(navigation, 'More', 'Notifications', {})}
+            // The design's eighth Home section is quick access to Insights and Reports.
+            // Insights is the header button; Reports had no way in from Home at all.
+            onOpenReports={() => openCrossTab(navigation, 'More', 'Reports', {})}
             onOpenSite={(site: SiteSummary) => navigation.navigate('SiteOverview', { site })}
             onRetry={model.reload}
             state={model}
@@ -239,6 +260,9 @@ export default function HomeNavigator() {
           <SiteOverviewScreen
             onBack={() => navigation.goBack()}
             onOpenAttention={(item: AttentionItem) => openAttentionTarget(navigation, item.target)}
+            onOpenCamera={(cameraId: string) =>
+              openCrossTab(navigation, 'Live', 'CameraDetail', { cameraId })
+            }
             onOpenLive={(site: SiteSummary) =>
               openCrossTab(navigation, 'Live', 'LiveGrid', { siteId: site.id })
             }

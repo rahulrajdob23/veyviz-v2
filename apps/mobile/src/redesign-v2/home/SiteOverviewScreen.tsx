@@ -1,6 +1,6 @@
 // apps/mobile/src/redesign-v2/home/SiteOverviewScreen.tsx
 import React from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import {
   AppShell,
@@ -9,19 +9,79 @@ import {
   ResourceBoundary,
   SecondaryButton,
   SectionHeader,
+  StatusPill,
+  type StatusTone,
 } from '../design-system/components';
 import { AttentionCard } from './components';
 import { useTheme } from '../design-system/theme';
 import { useCapability } from '../state/CapabilityContext';
 import type { ResourceState } from '../state/resourceState';
 import type { AttentionItem } from './attentionRanking';
-import type { HomeModel, SiteSummary } from './homeProjection';
+import type { HomeModel, SiteCamera, SiteSummary } from './homeProjection';
+
+// The camera's own three-state health, in the owner's words. Unknown is its own
+// answer: the cameras endpoint really does send "unknown" for a healthy camera, so
+// reading it as a fault put "not working properly" on five working cameras.
+const HEALTH_PRESENTATION: Record<
+  'online' | 'offline' | 'degraded' | 'unknown',
+  { tone: StatusTone; icon: string; label: string }
+> = {
+  online: { tone: 'healthy', icon: 'online', label: 'Online' },
+  offline: { tone: 'danger', icon: 'offline', label: 'Offline' },
+  degraded: { tone: 'warning', icon: 'attention', label: 'Not working properly' },
+  unknown: { tone: 'neutral', icon: 'help', label: 'Status unknown' },
+};
+
+// One camera row. The design draws this section as a grid of tiles over the live
+// image; there is no working still or stream to put behind a tile yet, so this shows
+// what is true - the camera's name and whether it is reachable - and leads to the
+// camera's own screen for the picture.
+function CameraRow({
+  camera,
+  onPress,
+}: {
+  camera: SiteCamera;
+  onPress: (cameraId: string) => void;
+}) {
+  const theme = useTheme();
+  const presentation = HEALTH_PRESENTATION[camera.health ?? 'unknown'];
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${camera.name}. ${presentation.label}`}
+      onPress={() => onPress(camera.id)}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: theme.spacing.xs,
+        padding: theme.spacing.sm,
+        minHeight: theme.touch.minimum,
+        borderRadius: theme.radius.lg,
+        borderWidth: 1,
+        borderColor: theme.color.border,
+        backgroundColor: theme.color.surface,
+        opacity: pressed ? 0.7 : 1,
+      })}
+    >
+      <Text
+        numberOfLines={1}
+        style={{ color: theme.color.text, fontSize: theme.fontSize.body, flexShrink: 1 }}
+      >
+        {camera.name}
+      </Text>
+      <StatusPill icon={presentation.icon} label={presentation.label} tone={presentation.tone} />
+    </Pressable>
+  );
+}
 
 export function SiteOverviewScreen({
   site,
   state,
   onOpenAttention,
   onBack,
+  onOpenCamera,
   onOpenLive,
   onOpenRecordings,
   onRetry,
@@ -30,6 +90,7 @@ export function SiteOverviewScreen({
   state: ResourceState<HomeModel>;
   onOpenAttention: (item: AttentionItem) => void;
   onBack: () => void;
+  onOpenCamera: (cameraId: string) => void;
   onOpenLive: (site: SiteSummary) => void;
   onOpenRecordings: (site: SiteSummary) => void;
   onRetry: () => void;
@@ -59,6 +120,28 @@ export function SiteOverviewScreen({
         {recordingsEnabled ? (
           <SecondaryButton label="View recordings" onPress={() => onOpenRecordings(site)} />
         ) : null}
+
+        {/* The design's main content for this screen, and it was simply absent: the
+            page named a site and then never said which cameras are at it. The rows
+            come from the same camera payload the counts above are read from, so
+            nothing extra is fetched. */}
+        <View style={{ gap: theme.spacing.xs }}>
+          <SectionHeader title="Cameras" />
+          {site.cameras.length === 0 ? (
+            // Both reasons in one line, because the payload cannot tell them apart: a
+            // site with no cameras and a site whose cameras did not fit on the page
+            // both arrive as an empty list. Claiming either one would be a guess.
+            <EmptyState
+              icon="live"
+              title="No cameras to show here."
+              body="Either this site has none yet, or they could not be read this time."
+            />
+          ) : (
+            site.cameras.map((camera) => (
+              <CameraRow camera={camera} key={camera.id} onPress={onOpenCamera} />
+            ))
+          )}
+        </View>
 
         <ResourceBoundary
           state={state}

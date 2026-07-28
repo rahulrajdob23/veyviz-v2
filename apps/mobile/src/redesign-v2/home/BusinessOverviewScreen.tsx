@@ -116,8 +116,19 @@ export function BusinessOverviewScreen({
                 ) : null}
 
                 <View style={{ flexDirection: 'row', gap: theme.spacing.xs }}>
-                  <MetricCard label="Sites" value={model.sites.length} />
-                  <MetricCard label="Open urgent" value={model.openAlerts} />
+                  {/* Every site the business has, not just the ones listed below.
+                      `model.sites` drops any site the app could not put a name to, so
+                      counting it told a six-site business it had four - and the caveat
+                      above ("Sites could not be loaded") says which of the two this is. */}
+                  <MetricCard label="Sites" value={model.siteCount} />
+                  {/* The label and the value have to describe the same alerts. This
+                      tile said "Open urgent" over the count of every unresolved alert
+                      at any severity: 78, of which the server's own breakdown puts 1 at
+                      medium. `urgentCount` is the figure that means urgent, and is the
+                      one the Home badge already shows - so the two screens now agree.
+                      It is null when the rollup cannot establish it, which renders as a
+                      dash rather than a reassuring zero. */}
+                  <MetricCard label="Urgent" value={model.urgentCount} />
                   <MetricCard label={camerasOnlineLabel(model)} value={model.camerasOnline} />
                 </View>
 

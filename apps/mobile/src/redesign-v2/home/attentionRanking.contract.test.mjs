@@ -146,6 +146,25 @@ test('a boolean online field is not how this API reports health', () => {
   assert.equal(m.attentionFromCameraFault(names, { id: 'camera-1', online: false }), null);
 });
 
+test('a camera fault carries the time the wire really sends', () => {
+  // Every camera-fault card read "Time unknown" because this asked for `lastSeenAt` and
+  // `observedAt`, neither of which is on projectedCameraSchema. `updatedAt` is the one
+  // time field a camera row carries, and it was on the wire the whole time.
+  const item = m.attentionFromCameraFault(names, {
+    id: 'camera-1',
+    status: 'offline',
+    updatedAt: '2026-07-28T09:15:00.000Z',
+  });
+  assert.equal(item.occurredAt, '2026-07-28T09:15:00.000Z');
+  const now = new Date('2026-07-28T09:19:00.000Z');
+  assert.equal(m.formatIncidentAge(item.occurredAt, now), '4 min ago');
+
+  // And a row that genuinely carries no time still says so rather than guessing one.
+  const untimed = m.attentionFromCameraFault(names, { id: 'camera-1', status: 'offline' });
+  assert.equal(untimed.occurredAt, null);
+  assert.equal(m.formatIncidentAge(untimed.occurredAt), 'Time unknown');
+});
+
 test('a camera with no resolvable name is still reported, without a name', () => {
   const item = m.attentionFromCameraFault(names, { id: 'camera-77', status: 'offline' });
   assert.equal(item.title, 'Camera unavailable');

@@ -15,9 +15,17 @@ import {
   summariseAttention,
   type AttentionItem,
 } from './attentionRanking';
-import { readCameraHealth, readString, type NameMaps } from './records';
+import { readCameraHealth, readString, type CameraHealth, type NameMaps } from './records';
 
 export type SiteTone = 'healthy' | 'warning' | 'danger' | 'unknown';
+
+// One camera as the Site overview lists it. A camera nobody could name is left out
+// entirely rather than listed by its identifier, so this always carries a real name.
+export type SiteCamera = {
+  id: string;
+  name: string;
+  health: CameraHealth | null;
+};
 
 export type SiteSummary = {
   id: string;
@@ -26,6 +34,8 @@ export type SiteSummary = {
   camerasTotal: number | null;
   openAlerts: number | null;
   tone: SiteTone;
+  // The site's own cameras, which are the main content of the Site overview screen.
+  cameras: SiteCamera[];
 };
 
 export type HomeModel = {
@@ -43,6 +53,11 @@ export type HomeModel = {
   openAlerts: number | null;
   // null when no site's health could be established. Unknown is never zero.
   sitesNeedingAttention: number | null;
+  // How many sites the tenant has, counting the ones that could not be named. `sites`
+  // below only carries the ones this app can show, so counting that array reports a
+  // 6-site business as having 4. Null when the site page was capped, because page one
+  // is a floor and not a total.
+  siteCount: number | null;
   sites: SiteSummary[];
   // Human labels of everything Home could not read this load. Empty means complete.
   unavailable: string[];
@@ -106,7 +121,7 @@ export function projectHome(input: {
   // Human labels of sources whose fetch failed, e.g. ['alerts'].
   failed: readonly string[];
   // Which lists came back at the server page cap, so their counts are floors.
-  capped: { sites: boolean; cameras: boolean };
+  capped: { sites: boolean; cameras: boolean; alerts: boolean };
 }): HomeModel {
   const { names, sites, cameras, alerts, alertAggregate, failed, capped } = input;
 
@@ -151,11 +166,12 @@ export function projectHome(input: {
     // them said something readable about this site. Otherwise the card reads "unknown"
     // rather than "All clear" - which is what it printed over a site with every camera
     // down, because a boolean `online` field the API never sends read as null. A capped
-    // camera page has not answered in full: this site may own cameras that never
-    // arrived, so it cannot be called clear either.
+    // camera or alert page has not answered in full: this site may own cameras or
+    // alerts that never arrived, so it cannot be called clear either.
     const known =
       failed.length === 0 &&
       !capped.cameras &&
+      !capped.alerts &&
       (siteCameras.some((camera) => readCameraHealth(camera) !== null) || siteAlerts.length > 0);
 
     siteSummaries.push({
@@ -167,8 +183,23 @@ export function projectHome(input: {
       // arrive and is down is a fact.
       camerasTotal: !capped.cameras && siteCameras.length > 0 ? siteCameras.length : null,
       camerasOnline: capped.cameras ? null : countOnline(siteCameras),
-      openAlerts: siteAlerts.length > 0 ? siteAlerts.length : null,
+      // Exactly the same rule for alerts, and for the same reason. This printed the
+      // share of one fifty-row page that happened to land at this site and called it
+      // the site's total - "12 need attention" over a site with thirty. The portfolio
+      // headline above already reads the server's own rollup; there is no per-site
+      // rollup to read, so when the page is capped the number is withheld and the card
+      // says the site needs attention without pretending to know how much.
+      openAlerts: !capped.alerts && siteAlerts.length > 0 ? siteAlerts.length : null,
       tone: toneForSite(siteAlerts.length, faulty, known),
+      // Named cameras only. A camera the registry cannot name would have to be listed
+      // by its identifier, which this app never does.
+      cameras: siteCameras
+        .map((camera) => ({
+          id: readString(camera, 'id', 'cameraId'),
+          name: readString(camera, 'name', 'displayName', 'label'),
+          health: readCameraHealth(camera),
+        }))
+        .filter((camera): camera is SiteCamera => camera.id !== null && camera.name !== null),
     });
   }
 
@@ -218,18 +249,15 @@ export function projectHome(input: {
     ? urgentBuckets.reduce((total, entry) => total + entry.count, 0)
     : null;
 
+  // Every site the tenant has, not just the ones that survived the name filter. Counting
+  // the survivors let a 6-site tenant read "All 4 sites look normal." - a confident claim
+  // about a portfolio the app could not fully see - and put "Sites 4" on the business
+  // page beside it. A capped site page is not a count either, so it is null rather than
+  // the size of page one.
+  const siteCount = !capped.sites && sites.length > 0 ? sites.length : null;
+
   return {
-    // The site count is every site the tenant has, not just the ones that survived the
-    // name filter. Counting the survivors let a 6-site tenant read "All 4 sites look
-    // normal." - a confident claim about a portfolio the app could not fully see. A
-    // capped site page is not a count either, so it goes in as null rather than as the
-    // size of page one.
-    summary: summariseAttention(
-      attention,
-      !capped.sites && sites.length > 0 ? sites.length : null,
-      unavailable,
-      attentionTotal,
-    ),
+    summary: summariseAttention(attention, siteCount, unavailable, attentionTotal),
     attention,
     urgentCount,
     camerasOnline,
@@ -237,6 +265,7 @@ export function projectHome(input: {
     camerasPartial: capped.cameras,
     openAlerts,
     sitesNeedingAttention: needingAttention,
+    siteCount,
     sites: siteSummaries,
     unavailable,
   };

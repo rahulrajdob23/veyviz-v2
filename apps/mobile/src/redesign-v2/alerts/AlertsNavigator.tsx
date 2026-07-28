@@ -3,12 +3,18 @@
 // Owns the Alerts queue's filter state (alertFilters.ts) and feeds the pure
 // AlertsListScreen. Screens are pure props, navigators fetch - see
 // AlertsListScreen.tsx's own header note.
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { useServices } from '../state/ServicesContext';
 import { AlertsListScreen } from './AlertsListScreen';
-import { AlertDetailScreen } from './AlertDetailScreen';
+import {
+  AlertDetailScreen,
+  type AlertDetailNavigation,
+  type AlertDetailRouteParams,
+} from './AlertDetailScreen';
+import { EvidenceViewerScreen, type EvidenceViewerAlert } from './EvidenceViewerScreen';
 import { AlertFilterSheet, type AlertFilterFacet } from './components/AlertFilterSheet';
 import { useAlerts, useAlertFacets } from './useAlerts';
 import {
@@ -27,6 +33,9 @@ import type { ProjectedAlert } from './alertProjection';
 export type AlertsStackParamList = {
   AlertsList: undefined;
   AlertDetail: { alertId: string };
+  // The viewer is a pure-props screen, so the already-built, already-human
+  // record travels as the route parameter rather than being resolved again.
+  EvidenceViewer: { evidence: EvidenceViewerAlert };
 };
 
 const Stack = createNativeStackNavigator<AlertsStackParamList>();
@@ -41,6 +50,24 @@ function AlertsListRoute({
   const [filterOpen, setFilterOpen] = useState(false);
 
   const state = useAlerts(toAlertQuery(filters), filters.siteId ?? undefined);
+
+  // Coming back from the alert detail has to show what happened there: an alert
+  // acknowledged behind this screen still read "New" until the whole tab was
+  // left and re-entered.
+  //
+  // The callback is deliberately identity-stable. useFocusEffect re-runs
+  // whenever its callback changes, and `state.reload` changes with the page, so
+  // a fresh identity would send "Show older" straight back to page one.
+  const reloadRef = useRef(state.reload);
+  reloadRef.current = state.reload;
+  const focusedOnce = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      // The first focus is the mount, which has already fetched.
+      if (focusedOnce.current) reloadRef.current();
+      else focusedOnce.current = true;
+    }, []),
+  );
 
   // The category rail and the headline critical count both read a place-only
   // scope (alertFilters.ts's own note on toCategoryFacetQuery), so one request
@@ -83,6 +110,8 @@ function AlertsListRoute({
         categoryChips={categoryChips}
         criticalCount={criticalCount}
         filterActive={isPlaceFilterActive(filters)}
+        hasMore={state.hasMore}
+        onLoadMore={state.loadMore}
         onOpenAlert={onOpenAlert}
         onOpenFilter={() => setFilterOpen(true)}
         onRetry={state.reload}
@@ -108,6 +137,45 @@ function AlertsListRoute({
   );
 }
 
+// AlertDetailScreen keeps reading navigation and route itself - it deep-links
+// across to the Live tab's CameraDetail, which needs the parent navigator. This
+// wrapper only adds the one thing the screen cannot know on its own: where the
+// evidence viewer lives in this stack.
+function AlertDetailRoute({
+  navigation,
+  route,
+}: {
+  navigation: AlertDetailNavigation & {
+    navigate: (screen: 'EvidenceViewer', params: { evidence: EvidenceViewerAlert }) => void;
+  };
+  route: { params: AlertDetailRouteParams };
+}) {
+  return (
+    <AlertDetailScreen
+      navigation={navigation}
+      onOpenEvidence={(evidence) => navigation.navigate('EvidenceViewer', { evidence })}
+      route={route}
+    />
+  );
+}
+
+function EvidenceViewerRoute({
+  navigation,
+  route,
+}: {
+  navigation: { goBack: () => void };
+  route: { params: { evidence: EvidenceViewerAlert } };
+}) {
+  const services = useServices();
+  return (
+    <EvidenceViewerScreen
+      evidence={route.params.evidence}
+      onClose={navigation.goBack}
+      onReauthenticate={services.onRequestReauth}
+    />
+  );
+}
+
 // A DEFAULT export taking no props. AlertsTab re-exports this, and a
 // named-only export would make that re-export undefined - the tab would stay a
 // placeholder with every test still green.
@@ -115,9 +183,10 @@ export default function AlertsNavigator() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="AlertsList" component={AlertsListRoute} />
-      {/* AlertDetail reads navigation and route itself: it deep-links across to
-          the Live tab's CameraDetail, which needs the parent navigator. */}
-      <Stack.Screen name="AlertDetail" component={AlertDetailScreen} />
+      <Stack.Screen name="AlertDetail" component={AlertDetailRoute} />
+      {/* Design screen D3. It was fully built and mounted by nothing, so the
+          evidence for an alert was unreachable from anywhere in the app. */}
+      <Stack.Screen name="EvidenceViewer" component={EvidenceViewerRoute} />
     </Stack.Navigator>
   );
 }

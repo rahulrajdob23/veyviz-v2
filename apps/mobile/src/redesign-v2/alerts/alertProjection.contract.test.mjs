@@ -15,12 +15,17 @@ const { buildNameMaps } = loadServiceModule('../redesign-v2/alerts/records.ts');
 
 // The real getAlerts row as projectedAlertSchema (contracts.ts:307-323) emits it,
 // .strict(): exactly fifteen fields, and cameraName arrives directly.
+//
+// `status` is one of `new | ack | closed` - the vocabulary captured off the wire
+// for tenant kgf-studio, not a fixture's guess. This fixture said `open`, a value
+// the server has never sent, which is exactly the class of mistake this repo's
+// evidence rule exists to stop.
 const ALERT_ROW = {
   id: 'alert-1',
   title: 'Perimeter breach',
   typeKey: 'motion_detected',
   severity: 'critical',
-  status: 'open',
+  status: 'new',
   cameraId: 'cam-01',
   cameraName: 'Main Gate',
   siteId: 'site-1',
@@ -43,7 +48,7 @@ test('the real getAlerts row survives projection with every field it actually ca
   assert.equal(alert.id, 'alert-1');
   assert.equal(alert.title, 'Perimeter breach');
   assert.equal(alert.severity, 'critical');
-  assert.equal(alert.status, 'open');
+  assert.equal(alert.status, 'new');
   assert.equal(alert.cameraName, 'Main Gate');
   assert.equal(alert.location, 'HQ \u00B7 Entrance');
   assert.equal(alert.occurredAt, '2026-07-26T21:04:37.000Z');
@@ -192,6 +197,39 @@ test('evidence state: a clip outranks a still, and neither means evidence is bei
   assert.equal(m.resolveAlertEvidenceState({ hasPreview: true, hasClip: true }), 'clip');
   assert.equal(m.resolveAlertEvidenceState({ hasPreview: true, hasClip: false }), 'still');
   assert.equal(m.resolveAlertEvidenceState({ hasPreview: false, hasClip: false }), 'preparing');
+});
+
+test('the card names the workflow state in the words the design uses, never a clipped machine one', () => {
+  const evidence = { hasPreview: false, hasClip: false };
+  // The whole vocabulary the server actually sends. `ack` is the one that read
+  // "Ack" on the card - a clipped machine word in front of the owner.
+  assert.equal(
+    m.formatAlertStatusLine({ status: 'new', acknowledgedAt: null, ...evidence }),
+    'New · evidence is being prepared',
+  );
+  assert.equal(
+    m.formatAlertStatusLine({ status: 'ack', acknowledgedAt: null, ...evidence }),
+    'Acknowledged · evidence is being prepared',
+  );
+  assert.equal(
+    m.formatAlertStatusLine({ status: 'closed', acknowledgedAt: null, ...evidence }),
+    'Closed · evidence is being prepared',
+  );
+  // A status this build has never met still reaches the owner in its own word.
+  assert.equal(
+    m.formatAlertStatusLine({ status: 'under_review', acknowledgedAt: null, ...evidence }),
+    'Under review · evidence is being prepared',
+  );
+  // An acknowledgement that has actually happened outranks whatever status says.
+  assert.equal(
+    m.formatAlertStatusLine({
+      status: 'new',
+      acknowledgedAt: '2026-07-26T21:10:00.000Z',
+      hasPreview: true,
+      hasClip: true,
+    }),
+    'Acknowledged · video + still',
+  );
 });
 
 test('an unparseable or missing occurredAt formats to a stated unknown, never blank', () => {

@@ -21,7 +21,12 @@
 import React, { useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
-import { AppShell, ResourceBoundary, TextField } from '../design-system/components';
+import {
+  AppShell,
+  ResourceBoundary,
+  SecondaryButton,
+  TextField,
+} from '../design-system/components';
 import { useTheme } from '../design-system/theme';
 import { InsightsButton } from '../insights/InsightsOverlay';
 import { type ResourceState } from '../state/resourceState';
@@ -52,10 +57,12 @@ export function AlertsListScreen({
   severityChips,
   criticalCount,
   filterActive,
+  hasMore = false,
   onSelectCategory,
   onSelectSeverity,
   onOpenAlert,
   onOpenFilter,
+  onLoadMore,
   onRetry,
 }: {
   // `refreshing` rides along on the object `useResource` already returns, so the
@@ -69,10 +76,14 @@ export function AlertsListScreen({
   // that decides whether this is a scroll or an emergency.
   criticalCount: number | null;
   filterActive: boolean;
+  // Whether the server still has alerts this screen has not loaded. Optional so
+  // the screen renders unchanged for a caller that has no paging to offer.
+  hasMore?: boolean;
   onSelectCategory: (category: string | null) => void;
   onSelectSeverity: (severity: AlertSeverityKey) => void;
   onOpenAlert: (alert: ProjectedAlert) => void;
   onOpenFilter: () => void;
+  onLoadMore?: () => void;
   onRetry: () => void;
 }) {
   const theme = useTheme();
@@ -167,6 +178,21 @@ export function AlertsListScreen({
                   >
                     {`No loaded alerts match "${search.trim()}".`}
                   </Text>
+                ) : null}
+                {/* The queue stopped at whatever fitted in one page and the
+                    banner above said so without offering any way past it, so
+                    this tenant's twenty-eight oldest alerts could not be
+                    reached by any gesture. Same footer control the
+                    Notifications list already uses for the same reason. */}
+                {hasMore && onLoadMore ? (
+                  <View style={{ paddingTop: theme.spacing.sm }}>
+                    <SecondaryButton
+                      disabled={state.refreshing}
+                      disabledHint="Still loading"
+                      label="Show older"
+                      onPress={onLoadMore}
+                    />
+                  </View>
                 ) : null}
               </View>
             )}

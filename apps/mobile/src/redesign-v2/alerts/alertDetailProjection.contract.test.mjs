@@ -79,6 +79,36 @@ test('an alert without an identifier projects to nothing rather than an unopenab
   assert.equal(m.projectAlertDetail(names, null), null);
 });
 
+test('an alert that still needs working is offered the action; one already dealt with is not', () => {
+  // The server's vocabulary, captured off the wire: new | ack | closed. There
+  // is no `open`, and a fixture that used one would prove nothing.
+  const needsWork = m.projectAlertDetail(names, { id: 'alert-6', status: 'new' });
+  assert.equal(needsWork.status, 'new');
+  assert.equal(needsWork.acknowledgedAt, null);
+  assert.equal(m.isAlertAcknowledged(needsWork), false);
+
+  for (const status of ['ack', 'closed', 'acknowledged', 'resolved', 'ACK']) {
+    assert.equal(
+      m.isAlertAcknowledged(m.projectAlertDetail(names, { id: 'alert-7', status })),
+      true,
+      status,
+    );
+  }
+
+  // An acknowledgement that actually happened outranks a status field that can
+  // lag behind it.
+  const stamped = m.projectAlertDetail(names, {
+    id: 'alert-8',
+    status: 'new',
+    acknowledgedAt: '2026-07-26T11:30:00.000Z',
+  });
+  assert.equal(stamped.acknowledgedAt, '2026-07-26T11:30:00.000Z');
+  assert.equal(m.isAlertAcknowledged(stamped), true);
+
+  // An alert whose status cannot be read is never assumed to be finished.
+  assert.equal(m.isAlertAcknowledged(m.projectAlertDetail(names, { id: 'alert-9' })), false);
+});
+
 test('unknown severity never claims urgency it was not given', () => {
   const model = m.projectAlertDetail(names, { id: 'alert-5' });
   assert.equal(model.tone, 'neutral');
