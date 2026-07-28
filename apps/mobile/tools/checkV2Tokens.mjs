@@ -38,6 +38,49 @@ export function findRawColours(source, relativePath) {
   return found;
 }
 
+// A style object that sets fontSize without fontFamily renders in the
+// phone's own system font instead of the brand typeface (theme.fontFamily.*)
+// - the defect the audit found scattered across 19 files, one `fontSize:` at
+// a time. Rather than 19 separate fixes to re-find later, this single rule
+// catches every future one at the same place the colour rule already lives.
+//
+// This is plain brace-counting, not a real parser (ponytail: no AST for one
+// rule; upgrade to @babel/parser if template-literal braces ever produce a
+// false positive in practice). It works because `{`/`}` always nest in
+// balanced pairs even inside a template literal's `${...}` - the scan just
+// needs the *innermost* enclosing brace pair for each `fontSize:` match, and
+// style objects in this codebase are always flat (no nested object inside a
+// style literal), so "innermost enclosing object" and "the style object that
+// owns this fontSize" are the same thing.
+function findEnclosingBraces(source) {
+  const owner = new Array(source.length).fill(-1);
+  const closeFor = new Map();
+  const stack = [];
+  for (let i = 0; i < source.length; i += 1) {
+    const ch = source[i];
+    if (ch === '{') stack.push(i);
+    else if (ch === '}' && stack.length) closeFor.set(stack.pop(), i);
+    owner[i] = stack.length ? stack[stack.length - 1] : -1;
+  }
+  return { owner, closeFor };
+}
+
+export function findMissingFontFamily(source, relativePath) {
+  if (ALLOWED.has(toPosixPath(relativePath))) return [];
+  const { owner, closeFor } = findEnclosingBraces(source);
+  const found = [];
+  for (const match of source.matchAll(/\bfontSize\s*:/g)) {
+    const openIndex = owner[match.index];
+    if (openIndex === -1) continue; // fontSize outside any object literal - not a style
+    const closeIndex = closeFor.get(openIndex) ?? source.length;
+    const styleObject = source.slice(openIndex, closeIndex + 1);
+    if (!/\bfontFamily\s*:/.test(styleObject)) {
+      found.push({ line: source.slice(0, match.index).split('\n').length });
+    }
+  }
+  return found;
+}
+
 function walk(dir, root, results = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
@@ -52,8 +95,13 @@ function main() {
   if (!fs.existsSync(root)) return;
   let failed = false;
   for (const [full, relative] of walk(root, root)) {
-    for (const hit of findRawColours(fs.readFileSync(full, 'utf8'), relative)) {
+    const source = fs.readFileSync(full, 'utf8');
+    for (const hit of findRawColours(source, relative)) {
       console.error(`${relative}:${hit.line} raw colour ${hit.value} - use a design token`);
+      failed = true;
+    }
+    for (const hit of findMissingFontFamily(source, relative)) {
+      console.error(`${relative}:${hit.line} fontSize without fontFamily - add theme.fontFamily.*`);
       failed = true;
     }
   }

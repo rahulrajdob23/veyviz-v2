@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { findRawColours } from './checkV2Tokens.mjs';
+import { findMissingFontFamily, findRawColours } from './checkV2Tokens.mjs';
 
 test('flags hex colours in screen files', () => {
   const found = findRawColours("const s = { color: '#FF0000' };\n", 'home/HomeScreen.tsx');
@@ -48,4 +48,45 @@ test('reports the correct line number for a later match', () => {
     'home/HomeScreen.tsx',
   );
   assert.equal(found[0].line, 2);
+});
+
+test('flags a style object that sets fontSize with no sibling fontFamily', () => {
+  const found = findMissingFontFamily(
+    'const s = { fontSize: theme.fontSize.body, color: theme.color.text };\n',
+    'home/HomeScreen.tsx',
+  );
+  assert.equal(found.length, 1);
+  assert.equal(found[0].line, 1);
+});
+
+test('allows a style object that sets both fontSize and fontFamily', () => {
+  const found = findMissingFontFamily(
+    'const s = { fontSize: theme.fontSize.body, fontFamily: theme.fontFamily.regular };\n',
+    'home/HomeScreen.tsx',
+  );
+  assert.deepEqual(found, []);
+});
+
+test('does not require fontFamily on the same line - only in the same object', () => {
+  const found = findMissingFontFamily(
+    'const s = {\n  fontSize: theme.fontSize.body,\n  fontFamily: theme.fontFamily.regular,\n};\n',
+    'home/HomeScreen.tsx',
+  );
+  assert.deepEqual(found, []);
+});
+
+test('a fontFamily in a different, sibling style object does not excuse this one', () => {
+  const found = findMissingFontFamily(
+    'const a = { fontSize: theme.fontSize.body };\nconst b = { fontFamily: theme.fontFamily.regular };\n',
+    'home/HomeScreen.tsx',
+  );
+  assert.equal(found.length, 1);
+  assert.equal(found[0].line, 1);
+});
+
+test('the token file itself is exempt, since fontSize and fontFamily are separate token tables there', () => {
+  assert.deepEqual(
+    findMissingFontFamily('export const fontSize = { body: 15 };\n', 'design-system/tokens.ts'),
+    [],
+  );
 });
