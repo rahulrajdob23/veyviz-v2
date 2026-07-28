@@ -7,10 +7,14 @@ in `CLAUDE.md`).
 ## Where this stands in one paragraph
 
 Veyviz Mobile V2 runs on the Galaxy F22 and signs in against live `app.veyviz.com`.
-Home, Alerts and More work with real KGF Studio data; Live and Insights show honest
-placeholders. **The build does not match the design.** The bottom navigation is wrong
-at the structural level and five other departures are catalogued. Function is real,
-fidelity is not.
+Home, Alerts and More work with real KGF Studio data; Live still shows a placeholder.
+**The blocking navigation defect is fixed:** the tab bar is now Home, Live, Alerts,
+Plates, More, and Insights is the top-bar overlay the design always had. Alerts no
+longer leaks `cam-03` or `crowd_threshold_exceeded`. Settings has the Appearance
+control and the app defaults to light instead of following the phone. Two departures
+remain open: Portfolio Home's structure against its screenshot, and the icon set.
+**Nothing since the last device session has been run on the phone** - all of it is
+proven by tests only.
 
 ## Read these first
 
@@ -26,18 +30,24 @@ fidelity is not.
 strings. Building from that copy list is exactly how a whole tab bar went wrong while
 every test stayed green — see the gap document's opening note.
 
-## The blocking defect
+## What is left
 
-The design's bottom navigation is **Home, Live, Alerts, Plates, More**
-(`Veyviz Mobile v2.dc.html` line 1315). There is no Insights tab; Insights is a
-top-bar button with a bar-chart icon that opens an overlay. The build ships an
-Insights tab and no Plates tab, and that assumption is wired through
-`navigation/AppTabs.tsx`, `navigation/tabs/InsightsTab.tsx`, `navigation/linking.ts`,
-`state/capability.ts`, and all nine plan documents. Fix this before anything cosmetic.
+Two departures from `CONFORMANCE-GAPS.md`, in order:
 
-Second: Alerts renders `cam-03` and `crowd_threshold_exceeded` to the user. Both are
-forbidden by the design system's own language rule, and both are visible right now.
-Home resolves camera names correctly, so Alerts uses a different path.
+1. **Portfolio Home does not match `screenshots/01-batch1.png` / `03-batch1.png`.**
+   Missing: the "MG" avatar badge with "All businesses" + chevron as the scope
+   control, the notification bell, the full summary line ("3 sites need your
+   attention — everything else is running normally"), "2 urgent" in the danger
+   colour in the section header, and attention cards with a coloured left bar,
+   soft icon tile, uppercase severity label with a relative time, and an evidence
+   footer. Home also greets with the raw email rather than a person's name.
+2. **Icons are Material Icons, not the design's own SVG paths.** This one needs
+   `react-native-svg` added and a native rebuild — it is not a rename.
+
+Also open, found while fixing the Insights overlay: the design's Alerts screen has
+a search field and a Filter icon beside the Insights button, the same row Plates
+and Live have. Alerts still has a text "Filter" button in the body and no search.
+Filter itself (screen D4) has never been built.
 
 ## What works, proven on the device
 
@@ -49,21 +59,44 @@ rather than a fabricated zero. Alerts shows real rows with "— critical now" an
 "Showing 50 · more not loaded". More shows the real account. Hardware Back returns to
 Home without leaving the app.
 
-**Not verified, do not claim:** font scale 2.0 (Samsung ignores
-`settings put system font_scale`; set it in Settings > Display), TalkBack, and live
-video (needs a camera actually streaming).
+**Font scale 2.0 is now verified — the earlier note was wrong.**
+`adb shell settings put system font_scale 2.0` _does_ apply on this F22 (readback
+confirms `2.0`, and the layout visibly reflows). On Account Discovery at 2.0 every
+element stacks in order with no overlap and nothing clipped:
+
+    Welcome back            227-338
+    body copy               368-579
+    field label             609-680
+    input                   690-806
+    Continue                841-924
+    security note          1032-1089
+
+Re-check the authenticated screens the same way; only A2 has been measured.
+
+**Still not verified, do not claim:** TalkBack, and live video (needs a camera
+actually streaming).
 
 ## Gates
 
-`pnpm run typecheck` 0 errors. `pnpm test` 527/527. `pnpm run test:render` all green at
-last full run. `node tools/checkV2Tokens.mjs` and `checkV2Contrast.mjs` pass.
+`pnpm run typecheck` 0 errors. `pnpm test` 571/571. `pnpm run test:render` 247/247
+across 48 suites, green both parallel and `--runInBand`. `pnpm run lint` clean.
+`node tools/checkV2Tokens.mjs` and `tools/checkV2Contrast.mjs` pass.
+
+**Fixed a pre-existing test-isolation bug** in `tests/render/v2/use-resource.render.test.tsx`:
+its netinfo mock was registered `{ virtual: true }` from when the package was not
+installed. It is installed now, so a virtual mock keyed to the test file's own
+directory stopped applying as soon as another suite in the same worker resolved the
+real module, and the offline case silently read as "unavailable". It passed alone and
+failed in a full run. The mock is non-virtual now.
 
 ## Uncommitted, on disk, typechecking
 
-Three Live screens (grid, fullscreen, camera detail) plus `CameraPreviewCard`,
-`useCameraDetail`, `cameraDetailProjection`; `WorkspaceSwitcherSheet` (A6);
-`BusinessOverviewScreen` (B2); and `insights/` including LNPR. They need navigators
-and tab wiring — but wire them to the **corrected** tab structure, not the current one.
+Live is the remaining unwired tab: `LiveGridScreen`, `FullscreenLiveScreen`,
+`CameraDetailScreen`, `CameraPreviewCard`, `useCameraDetail`,
+`cameraDetailProjection` still have no `LiveNavigator`, so `LiveTab` is a
+placeholder. `WorkspaceSwitcherSheet` (A6) and `BusinessOverviewScreen` (B2) are
+also unmounted. `insights/` is now wired: `PlatesNavigator` mounts the plates
+screens and `InsightsOverlay` mounts `InsightsHomeScreen`.
 
 ## How to run it
 
