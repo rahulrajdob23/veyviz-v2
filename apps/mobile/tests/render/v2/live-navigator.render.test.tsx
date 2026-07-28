@@ -1,0 +1,250 @@
+// apps/mobile/tests/render/v2/live-navigator.render.test.tsx
+import React from 'react';
+import { NavigationContainer } from '@react-navigation/native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
+
+// useConnectivity loads this lazily; the installed native module has no native
+// side under jest, so it is stubbed to report "online" rather than throwing
+// partway through every fetch.
+jest.mock('@react-native-community/netinfo', () => ({
+  __esModule: true,
+  addEventListener: () => () => undefined,
+  fetch: () => Promise.resolve({ isConnected: true, isInternetReachable: true }),
+}));
+
+// The preview socket is the one thing these tests cannot honestly run: it is a
+// WebSocket to a live agent. Mocking it is what lets the overlay's state be
+// asserted at all - and every assertion below is about the state the socket
+// reports, never about a frame this suite pretends arrived.
+const mockPreviewState = {
+  status: 'connecting' as string,
+  imageUri: undefined as string | undefined,
+};
+jest.mock('../../../src/native/hooks/useNativeSdPreview', () => ({
+  useNativeSdPreview: () => mockPreviewState,
+}));
+
+import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
+import LiveNavigator from '../../../src/redesign-v2/live/LiveNavigator';
+import LiveTab from '../../../src/redesign-v2/navigation/tabs/LiveTab';
+import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityContext';
+import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
+import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
+
+function apiResult<T>(data: T) {
+  return Promise.resolve({ ok: true as const, data, meta: {} });
+}
+
+// The live-cameras payload as mobile-live.service.ts builds it: it carries
+// `name` and `zoneLabel`, and no timestamp of any kind.
+const LIVE_ROWS = [
+  {
+    id: 'camera-1',
+    cameraId: 'cam-01',
+    agentId: 'agent-1',
+    name: 'Loading Dock C',
+    siteId: 'site-1',
+    zoneLabel: 'Loading bay',
+    status: 'online',
+  },
+  {
+    id: 'camera-2',
+    cameraId: 'cam-02',
+    name: 'Side Gate',
+    siteId: 'site-1',
+    zoneLabel: 'Entrance',
+    status: 'online',
+  },
+];
+
+const api = {
+  getLiveGroups: jest.fn(() => apiResult(LIVE_ROWS)),
+  getCameraDetail: jest.fn(() => apiResult(LIVE_ROWS[0])),
+  listSites: jest.fn(() => apiResult([{ id: 'site-1', name: 'Apex Warehouse' }])),
+  listZones: jest.fn(() => apiResult([])),
+  getAlerts: jest.fn(() => apiResult([])),
+  getRecordings: jest.fn(() => apiResult([])),
+  requestSdPreviewTicket: jest.fn(() => apiResult({})),
+};
+
+const services = {
+  api,
+  session: {},
+  names: { camera: new Map(), site: new Map([['site-1', 'Apex Warehouse']]), zone: new Map() },
+  sites: [{ id: 'site-1', name: 'Apex Warehouse' }],
+  workspaces: [{ tenantId: 'tenant-1', displayLabel: 'Mehta Group' }],
+  activeWorkspaceId: 'tenant-1',
+  accountLabel: 'Rajan Mehta',
+  onOpenAccount: jest.fn(),
+  onRequestReauth: jest.fn(),
+};
+
+function wrap(initialState?: object) {
+  return render(
+    <ThemeProvider scheme="light">
+      <ServicesProvider value={services as never}>
+        <CapabilityProvider granted={['live', 'recordings']}>
+          <ScopeProvider>
+            <NavigationContainer initialState={initialState as never}>
+              <LiveNavigator />
+            </NavigationContainer>
+          </ScopeProvider>
+        </CapabilityProvider>
+      </ServicesProvider>
+    </ThemeProvider>,
+  );
+}
+
+beforeEach(() => {
+  mockPreviewState.status = 'connecting';
+  mockPreviewState.imageUri = undefined;
+});
+
+// Sites are collapsed on mount by design (LiveGridScreen.tsx: "Empty on mount:
+// everything is collapsed, which is both the design and the reason the screen
+// costs nothing to open"), so every assertion about a camera row first has to
+// open the one site this fixture has.
+async function expandSite(view: ReturnType<typeof wrap>) {
+  await waitFor(() => expect(view.getByRole('button', { name: /Apex Warehouse/ })).toBeTruthy());
+  fireEvent.press(view.getByRole('button', { name: /Apex Warehouse/ }));
+}
+
+// A named zone is its own collapsible node under the site (flattenTree in
+// LiveGridScreen.tsx), so a camera tile needs its zone opened too, not just
+// its site.
+async function expandZone(view: ReturnType<typeof wrap>, zoneLabel: string) {
+  const pattern = new RegExp(zoneLabel, 'i');
+  await waitFor(() => expect(view.getByRole('button', { name: pattern })).toBeTruthy());
+  fireEvent.press(view.getByRole('button', { name: pattern }));
+}
+
+describe('LiveNavigator', () => {
+  it('is the default export the tab entry file re-exports', () => {
+    // LiveTab.tsx is `export { default } from '../../live/LiveNavigator'`. A
+    // named export alone makes that undefined, the tab silently keeps its
+    // placeholder, and every other test here still passes because they mount
+    // the navigator directly and never go through AppTabs.
+    expect(LiveTab).toBe(LiveNavigator);
+    // No props: AppTabs renders it bare, so anything it expected would arrive
+    // undefined - which is how a site switcher once shipped permanently empty.
+    expect(LiveNavigator.length).toBe(0);
+  });
+
+  it('renders the real payload as named cameras grouped by the zone the row carries', async () => {
+    const view = wrap();
+    await expandSite(view);
+    await expandZone(view, 'Loading bay');
+    await expandZone(view, 'Entrance');
+    // The row's own name, not the id the endpoint falls back to.
+    await waitFor(() => expect(view.getByText('Loading Dock C')).toBeTruthy());
+    // zoneLabel, not zoneName: reading the wrong key put every camera in the
+    // estate under "Other cameras" while the real zone name sat unread. The
+    // zone heading itself renders upper-cased (LiveGridScreen's own zone-row
+    // styling), so match case-insensitively rather than the raw payload case.
+    expect(view.getByText(/^Loading bay$/i)).toBeTruthy();
+    expect(view.getByText(/^Entrance$/i)).toBeTruthy();
+    expect(view.queryByText('Other cameras')).toBeNull();
+    expect(view.queryByText('cam-01')).toBeNull();
+    expect(view.queryByText('camera-1')).toBeNull();
+  });
+
+  it('opens fullscreen as an overlay, not as a pushed screen that leaves the tab bar up', async () => {
+    const view = wrap();
+    await expandSite(view);
+    await expandZone(view, 'Loading bay');
+    await waitFor(() => expect(view.getByText('Loading Dock C')).toBeTruthy());
+    expect(view.queryByLabelText('Exit fullscreen')).toBeNull();
+
+    fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
+
+    // The overlay's own chrome: an exit, and the design's three actions.
+    await waitFor(() => expect(view.getByLabelText('Exit fullscreen')).toBeTruthy());
+    expect(view.getByRole('button', { name: 'Recordings' })).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Alerts' })).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Details' })).toBeTruthy();
+
+    // The grid is still underneath, because fullscreen is a Modal over it
+    // rather than a route that replaced it.
+    expect(view.getByText('Search cameras or sites')).toBeTruthy();
+  });
+
+  it('never claims LIVE without a frame: the overlay reads the socket, not the camera health', async () => {
+    // The camera reports status: 'online', so the grid tile says Live. The
+    // overlay must not inherit that - nothing has connected yet, and a LIVE
+    // badge over a black rectangle is the exact lie this screen exists to avoid.
+    const view = wrap();
+    await expandSite(view);
+    await expandZone(view, 'Loading bay');
+    await waitFor(() => expect(view.getByText('Loading Dock C')).toBeTruthy());
+    fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
+
+    await waitFor(() => expect(view.getByText('Connecting')).toBeTruthy());
+    expect(view.queryByText('LIVE')).toBeNull();
+  });
+
+  it('says Live view not available for a camera with no agent id, and offers no retry', async () => {
+    // Side Gate has no agentId, so this client cannot stream it at all. That is
+    // a gap on our side, not a camera fault - it must never read "Camera
+    // unavailable", and Try again cannot fix it so it is not offered.
+    const view = wrap();
+    await expandSite(view);
+    await expandZone(view, 'Entrance');
+    await waitFor(() => expect(view.getByText('Side Gate')).toBeTruthy());
+    const before = view.getAllByText('Live view not available').length;
+
+    fireEvent.press(view.getByRole('button', { name: /Side Gate/ }));
+
+    await waitFor(() =>
+      expect(view.getAllByText('Live view not available').length).toBe(before + 1),
+    );
+    expect(view.queryByText('Camera unavailable')).toBeNull();
+    expect(view.queryByLabelText('Try again')).toBeNull();
+  });
+
+  it('offers Try again only when a real session failed', async () => {
+    mockPreviewState.status = 'unavailable';
+    const view = wrap();
+    await expandSite(view);
+    await expandZone(view, 'Loading bay');
+    await waitFor(() => expect(view.getByText('Loading Dock C')).toBeTruthy());
+    fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
+
+    await waitFor(() => expect(view.getByLabelText('Try again')).toBeTruthy());
+    fireEvent.press(view.getByLabelText('Try again'));
+    // A retry rebuilds the session rather than re-rendering a dead one, so the
+    // overlay is still there afterwards.
+    expect(view.getByLabelText('Exit fullscreen')).toBeTruthy();
+  });
+
+  it('leaves fullscreen for camera detail when Details is pressed', async () => {
+    const view = wrap();
+    await expandSite(view);
+    await expandZone(view, 'Loading bay');
+    await waitFor(() => expect(view.getByText('Loading Dock C')).toBeTruthy());
+    fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
+    await waitFor(() => expect(view.getByLabelText('Exit fullscreen')).toBeTruthy());
+
+    fireEvent.press(view.getByRole('button', { name: 'Details' }));
+
+    await waitFor(() => expect(view.getByRole('button', { name: 'Open live view' })).toBeTruthy());
+    // The overlay closed; it did not stay stacked behind the detail screen
+    // holding its socket open.
+    expect(view.queryByLabelText('Exit fullscreen')).toBeNull();
+  });
+
+  it('opens camera detail straight from route params, as a notification tap does', async () => {
+    // The route arrives carrying a cameraId and nothing else: no tile was
+    // tapped, so there is no navigator-local selection to read. Depending on
+    // one meant every deep link and notification tap landed on a blank screen.
+    const view = wrap({
+      routes: [{ name: 'LiveGrid' }, { name: 'CameraDetail', params: { cameraId: 'cam-01' } }],
+      index: 1,
+    });
+
+    await waitFor(() => expect(view.getByRole('button', { name: 'Open live view' })).toBeTruthy());
+    expect(api.getCameraDetail).toHaveBeenCalled();
+    // The human location chain, joined into one line - never the site id.
+    expect(view.getByText(/Apex Warehouse/)).toBeTruthy();
+    expect(view.queryByText(/site-1/)).toBeNull();
+  });
+});

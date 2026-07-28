@@ -14,7 +14,7 @@ import {
   useServices,
   type Services,
 } from '../../../src/redesign-v2/state/ServicesContext';
-import { ACCESS, SESSION, createEnvironment } from './authControllerHarness';
+import { ACCESS, HOME_HEADER_NAME, SESSION, createEnvironment } from './authControllerHarness';
 
 function ServicesProbe() {
   const services = useServices();
@@ -58,7 +58,7 @@ describe('v2 services seam', () => {
     const environment = await createEnvironment({ storedSession: true });
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
-    expect(await view.findByRole('header', { name: 'Home' })).toBeTruthy();
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
     await waitFor(() => expect(environment.api.me).toHaveBeenCalledWith(SESSION));
     expect(view.queryByLabelText('Loading')).toBeNull();
   });

@@ -14,7 +14,13 @@ import {
   type AuthControllerDependencies,
 } from '../../../src/redesign-v2/auth/useAuthController';
 import { RedesignV2App } from '../../../src/redesign-v2/RedesignV2App';
-import { GRACE_PERIOD_MS, NOW, createEnvironment } from './authControllerHarness';
+import {
+  ACCESS,
+  GRACE_PERIOD_MS,
+  HOME_HEADER_NAME,
+  NOW,
+  createEnvironment,
+} from './authControllerHarness';
 
 jest.mock('expo-local-authentication', () => ({
   __esModule: true,
@@ -51,7 +57,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
     expect(await view.findByText('Welcome back')).toBeTruthy();
-    expect(view.queryByRole('header', { name: 'Home' })).toBeNull();
+    expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull();
   });
 
   it('a failed biometric capability probe fails closed to discovery', async () => {
@@ -60,7 +66,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
     expect(await view.findByText('Welcome back')).toBeTruthy();
-    expect(view.queryByRole('header', { name: 'Home' })).toBeNull();
+    expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull();
   });
 
   it('a stored session without account context is cleared before discovery', async () => {
@@ -82,8 +88,49 @@ describe('v2 auth controller bootstrap and unlock', () => {
     });
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
-    expect(await view.findByRole('header', { name: 'Home' })).toBeTruthy();
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
     expect(view.queryByRole('button', { name: 'Touch to unlock' })).toBeNull();
+  });
+
+  // The defect this guards: /me carries a human name but the app rendered the
+  // sign-in email address to the user instead. More > Account is where that
+  // label is shown whole, so it is the honest place to read it back.
+  async function accountBlock(displayName: string | undefined) {
+    const environment = await createEnvironment({
+      storedSession: true,
+      biometricEnabled: true,
+      backgroundedAt: NOW - 60_000,
+    });
+    environment.api.me.mockResolvedValue({
+      ok: true as const,
+      data: { ...ACCESS, displayName },
+      meta: {},
+    });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+    fireEvent.press(await view.findByText('More'));
+    // MoreHubScreen has no literal "Account" heading - Sign out is the stable,
+    // always-present element that proves the hub actually mounted.
+    expect(await view.findByLabelText('Sign out')).toBeTruthy();
+    return view;
+  }
+
+  it('shows the signed-in owner by name instead of their email address', async () => {
+    const view = await accountBlock('Rajan Mehta');
+
+    expect(view.getByText('Rajan Mehta')).toBeTruthy();
+    expect(view.queryByText('owner@example.com')).toBeNull();
+  });
+
+  it('falls back to the business name, never the raw email, when the server sends no display name', async () => {
+    // MoreHubScreen.tsx's own guard: accountLabel resolves to the login email
+    // when the server sends no displayName, but the card refuses to show an
+    // email as a person's name - the business name (this account's
+    // "KGF Studio") takes the primary line instead, and the email never
+    // reaches the screen at all.
+    const view = await accountBlock(undefined);
+
+    expect(view.getByText('KGF Studio')).toBeTruthy();
+    expect(view.queryByText('owner@example.com')).toBeNull();
   });
 
   it('a stored session past the grace period reaches Unlock', async () => {
@@ -96,7 +143,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
 
     expect(await view.findByRole('button', { name: 'Touch to unlock' })).toBeTruthy();
     expect(view.getByText('KGF Studio')).toBeTruthy();
-    expect(view.queryByRole('header', { name: 'Home' })).toBeNull();
+    expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull();
   });
 
   it('password fallback signs in only with the tenant selected during discovery', async () => {
@@ -134,7 +181,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     fireEvent.press(await view.findByRole('button', { name: 'Touch to unlock' }));
 
     expect(await view.findByLabelText('Password')).toBeTruthy();
-    expect(view.queryByRole('header', { name: 'Home' })).toBeNull();
+    expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull();
   });
 
   it('the controller refuses an empty tenant before any sign-in call', async () => {
@@ -255,7 +302,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
       expect(await environment.sessions.loadSession()).toBeNull();
       expect(await environment.biometric.isEnabled()).toBe(false);
     });
-    expect(view.queryByRole('header', { name: 'Home' })).toBeNull();
+    expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull();
   });
 
   it('sign-out clears protected state and returns to discovery', async () => {

@@ -27,7 +27,16 @@ export const ACCESS = {
   roles: ['admin'],
   permissions: ['*'],
   scopedPermissions: [],
+  displayName: 'Rajan Mehta',
 };
+
+// HomeNavigator greets with a time-of-day phrase computed from the real
+// wall clock (`new Date().getHours()`, not the mocked `now`), so the greeting
+// text itself is not deterministic across test runs - only the name is. This
+// matches whichever of the three phrases is live when the suite runs while
+// still proving the authenticated Home screen, with this account's name, was
+// reached.
+export const HOME_HEADER_NAME = /^(Good morning|Good afternoon|Good evening), Rajan$/;
 
 export function createSecureStore() {
   const values = new Map<string, string>();
@@ -72,6 +81,28 @@ export function createApi() {
     listZones: jest.fn(async () => ({
       ok: true as const,
       data: [{ id: 'zone-a', name: 'Reception', siteId: 'site-a' }],
+      meta: {},
+    })),
+    // HomeNavigator fetches these for the notification bell and the
+    // attention summary; every suite mounting it needs a real shape here.
+    listNotifications: jest.fn(async () => ({
+      ok: true as const,
+      data: [],
+      meta: {},
+    })),
+    getAlerts: jest.fn(async () => ({ ok: true as const, data: [], meta: {} })),
+    getAlertAggregate: jest.fn(async () => ({
+      ok: true as const,
+      data: {
+        total: 0,
+        byStatus: [{ status: 'open', count: 0 }],
+        bySeverity: [],
+        byCategory: [],
+        from: 0,
+        to: 0,
+        generatedAt: '',
+        completeness: 'complete' as const,
+      },
       meta: {},
     })),
   };

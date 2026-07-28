@@ -9,7 +9,7 @@ import {
 } from '../../../src/redesign-v2/design-system/components';
 import { SplashScreen } from '../../../src/redesign-v2/auth/SplashScreen';
 import { RedesignV2App } from '../../../src/redesign-v2/RedesignV2App';
-import { createEnvironment } from './authControllerHarness';
+import { HOME_HEADER_NAME, createEnvironment } from './authControllerHarness';
 
 const wrap = (node: React.ReactElement) =>
   render(<ThemeProvider scheme="dark">{node}</ThemeProvider>);
@@ -52,6 +52,6 @@ describe('v2 typography', () => {
     const environment = await createEnvironment({ storedSession: true });
     const view = render(<RedesignV2App auth={environment.dependencies} scheme="dark" />);
     await waitFor(() => expect(view.queryByText('Starting Veyviz')).toBeNull());
-    expect(await view.findByRole('header', { name: 'Home' })).toBeTruthy();
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
   });
 });

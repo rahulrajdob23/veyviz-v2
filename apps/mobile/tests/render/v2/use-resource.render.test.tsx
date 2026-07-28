@@ -2,9 +2,17 @@ import React from 'react';
 import { Text } from 'react-native';
 import { act, render, waitFor } from '@testing-library/react-native';
 
-// Manual, virtual mock of the connectivity module: the real dependency is
-// not installed yet, so this proves the hook's wiring against the same
-// listener/fetch contract the real module exposes, controllable per test.
+// Manual mock of the connectivity module, controllable per test, so every
+// reachable state of the hook is provable without a device.
+//
+// This used to be registered with `{ virtual: true }`, from back when
+// @react-native-community/netinfo was not installed. It is installed now
+// (package.json), and a virtual mock is keyed by the specifier resolved
+// against THIS file's directory - a path that useConnectivity.ts's own
+// require never produces. The mock therefore stopped applying as soon as any
+// earlier suite in the same worker resolved the real module, and the offline
+// case silently read as "unavailable" instead. Order-dependent, so it passed
+// alone and failed in a full run. Keep this mock non-virtual.
 type NetInfoListener = (state: { isConnected: boolean; isInternetReachable: boolean }) => void;
 
 let mockNetInfoListeners: NetInfoListener[] = [];
@@ -13,20 +21,16 @@ let mockNetInfoFetchState = { isConnected: true, isInternetReachable: true };
 // The factory below runs hoisted, above these declarations, so it may only
 // close over identifiers starting with `mock` - babel-plugin-jest-hoist's
 // allowlist for exactly this pattern.
-jest.mock(
-  '@react-native-community/netinfo',
-  () => ({
-    __esModule: true,
-    addEventListener: (listener: NetInfoListener) => {
-      mockNetInfoListeners.push(listener);
-      return () => {
-        mockNetInfoListeners = mockNetInfoListeners.filter((entry) => entry !== listener);
-      };
-    },
-    fetch: () => Promise.resolve(mockNetInfoFetchState),
-  }),
-  { virtual: true },
-);
+jest.mock('@react-native-community/netinfo', () => ({
+  __esModule: true,
+  addEventListener: (listener: NetInfoListener) => {
+    mockNetInfoListeners.push(listener);
+    return () => {
+      mockNetInfoListeners = mockNetInfoListeners.filter((entry) => entry !== listener);
+    };
+  },
+  fetch: () => Promise.resolve(mockNetInfoFetchState),
+}));
 
 function setConnectivity(state: { isConnected: boolean; isInternetReachable: boolean }) {
   mockNetInfoFetchState = state;

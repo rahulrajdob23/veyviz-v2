@@ -14,9 +14,20 @@ const item = {
   kind: 'urgent-alert' as const,
   title: 'Perimeter breach',
   detail: 'Main Gate \u00B7 Warehouse',
+  siteId: 'site-1',
   occurredAt: null,
   severityRank: 0,
+  evidence: { label: 'Video + still evidence', icon: 'videocam' },
   target: { screen: 'AlertDetail' as const, alertId: 'alert-1' },
+};
+
+// An incident at a different site of the same portfolio.
+const elsewhere = {
+  ...item,
+  id: 'alert-2',
+  title: 'Loading bay door forced',
+  detail: 'Dock 3 \u00B7 Apex Warehouse',
+  siteId: 'site-2',
 };
 
 const model = {
@@ -96,6 +107,68 @@ describe('v2 home detail screens', () => {
     );
     expect(view.getByText('Warehouse')).toBeTruthy();
     expect(view.getByText('12')).toBeTruthy();
+    // "12" on its own says nothing. The denominator is what makes it readable.
+    expect(view.getByText('of 14')).toBeTruthy();
+  });
+
+  // The screen is titled with one site's name, so every row beneath it is read as that
+  // site's. It used to render the portfolio-wide list: open MG Road Store and be shown
+  // Apex Warehouse's intruder. Answering the question wrongly and confidently is worse
+  // than not answering it.
+  it('shows only this site’s incidents, never the whole portfolio’s', () => {
+    const view = wrap(
+      <SiteOverviewScreen
+        site={{
+          id: 'site-1',
+          name: 'Warehouse',
+          camerasOnline: 12,
+          camerasTotal: 14,
+          openAlerts: 2,
+          tone: 'danger',
+        }}
+        state={{
+          status: 'ready',
+          data: { ...model, attention: [item, elsewhere] },
+          error: null,
+          truncated: null,
+        }}
+        onOpenAttention={jest.fn()}
+        onBack={jest.fn()}
+        onOpenLive={jest.fn()}
+        onOpenRecordings={jest.fn()}
+        onRetry={jest.fn()}
+      />,
+    );
+    expect(view.getByText('Perimeter breach')).toBeTruthy();
+    expect(view.queryByText('Loading bay door forced')).toBeNull();
+  });
+
+  it('says this site is quiet rather than leaving the list blank', () => {
+    const view = wrap(
+      <SiteOverviewScreen
+        site={{
+          id: 'site-9',
+          name: 'MG Road Store',
+          camerasOnline: 4,
+          camerasTotal: 4,
+          openAlerts: null,
+          tone: 'healthy',
+        }}
+        state={{
+          status: 'ready',
+          data: { ...model, attention: [item, elsewhere] },
+          error: null,
+          truncated: null,
+        }}
+        onOpenAttention={jest.fn()}
+        onBack={jest.fn()}
+        onOpenLive={jest.fn()}
+        onOpenRecordings={jest.fn()}
+        onRetry={jest.fn()}
+      />,
+    );
+    expect(view.getByText('Nothing has happened here recently.')).toBeTruthy();
+    expect(view.queryByText('Perimeter breach')).toBeNull();
   });
 
   it('hides recordings when the tenant cannot use them', () => {

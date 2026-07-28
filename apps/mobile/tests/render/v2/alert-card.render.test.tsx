@@ -9,6 +9,10 @@ import type { ProjectedAlert } from '../../../src/redesign-v2/alerts/alertProjec
 const wrap = (node: React.ReactElement) =>
   render(<ThemeProvider scheme="dark">{node}</ThemeProvider>);
 
+// `formatAlertAge` measures against the real clock, so the fixture is relative
+// rather than a frozen literal that would drift into "2d" and then "37d".
+const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+
 const baseAlert: ProjectedAlert = {
   id: 'alert-1',
   title: 'Perimeter breach',
@@ -43,8 +47,16 @@ describe('v2 AlertCard', () => {
   });
 
   it('renders a dash for an unknown severity, never a fabricated label', () => {
-    const view = wrap(<AlertCard alert={{ ...baseAlert, severity: null }} onPress={jest.fn()} />);
+    // A readable age is given so the only dash on the card is the severity's -
+    // an unknown time renders a dash too, and the two must not be confused.
+    const view = wrap(
+      <AlertCard
+        alert={{ ...baseAlert, severity: null, occurredAt: twoHoursAgo }}
+        onPress={jest.fn()}
+      />,
+    );
     expect(view.getByText('\u2014')).toBeTruthy();
+    expect(view.queryByText(/unknown severity|Unknown/)).toBeNull();
   });
 
   it('tells the owner who was matched on a watchlist alert, never a similarity score', () => {
@@ -76,7 +88,19 @@ describe('v2 AlertCard', () => {
   });
 
   it('never renders a raw occurred-at timestamp unformatted, and never blank when absent', () => {
-    const view = wrap(<AlertCard alert={baseAlert} onPress={jest.fn()} />);
-    expect(view.getByText('Time unknown')).toBeTruthy();
+    // The card carries age as a compact token (30px of room); the exact time
+    // lives in the screen-reader label and on the detail screen. Both halves
+    // are asserted, because dropping either is how a raw ISO string or a blank
+    // gets onto the card unnoticed.
+    const known = wrap(
+      <AlertCard alert={{ ...baseAlert, occurredAt: twoHoursAgo }} onPress={jest.fn()} />,
+    );
+    expect(known.getByText('2h')).toBeTruthy();
+    expect(known.queryByText(twoHoursAgo)).toBeNull();
+    expect(known.queryByText(/\d{4}-\d{2}-\d{2}T/)).toBeNull();
+
+    const unknown = wrap(<AlertCard alert={baseAlert} onPress={jest.fn()} />);
+    expect(unknown.getByText('—')).toBeTruthy();
+    expect(unknown.getByLabelText(/Time unknown/)).toBeTruthy();
   });
 });

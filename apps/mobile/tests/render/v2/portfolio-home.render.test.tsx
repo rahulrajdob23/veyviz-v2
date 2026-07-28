@@ -16,11 +16,14 @@ const model = {
       kind: 'urgent-alert' as const,
       title: 'Perimeter breach',
       detail: 'Main Gate \u00B7 Warehouse',
+      siteId: 'site-1',
       occurredAt: null,
       severityRank: 0,
+      evidence: { label: 'Video + still evidence', icon: 'videocam' },
       target: { screen: 'AlertDetail' as const, alertId: 'alert-1' },
     },
   ],
+  urgentCount: 1,
   camerasOnline: 18,
   camerasTotal: 21,
   camerasPartial: false,
@@ -40,15 +43,24 @@ const model = {
 };
 
 const props = {
-  greeting: 'Good evening',
+  greeting: 'Good evening, Rajan',
+  hasUnreadNotifications: false,
+  onOpenAlerts: jest.fn(),
   onOpenAttention: jest.fn(),
   onOpenAttentionCentre: jest.fn(),
+  onOpenBusiness: jest.fn(),
+  onOpenCameras: jest.fn(),
+  onOpenNotifications: jest.fn(),
   onOpenSite: jest.fn(),
-  onOpenInsights: jest.fn(),
   onRetry: jest.fn(),
 };
 
-const services = { sites: [{ id: 'site-1', name: 'Warehouse' }], onOpenAccount: jest.fn() };
+const services = {
+  sites: [{ id: 'site-1', name: 'Warehouse' }],
+  workspaces: [{ tenantId: 'kgf-studio', displayLabel: 'Mehta Group' }],
+  activeWorkspaceId: 'kgf-studio',
+  onOpenAccount: jest.fn(),
+};
 
 const wrap = (node: React.ReactElement, granted: string[] = ['live']) =>
   render(
@@ -162,15 +174,70 @@ describe('PortfolioHomeScreen', () => {
     expect(view.getByText('\u2014')).toBeTruthy();
   });
 
-  it('opens the attention centre from the section header', () => {
+  // The design's right-hand slot on this header is a count, not an action
+  // (prototype 238): it triages the list before the list is read. A "See all" here
+  // sends the owner away from the very rows they were about to read.
+  it('triages the attention list with an urgent count, not an escape hatch', () => {
     const view = wrap(
       <PortfolioHomeScreen
         {...props}
         state={{ status: 'ready', data: model, error: null, truncated: null }}
       />,
     );
-    fireEvent.press(view.getByText('See all'));
+    expect(view.getByText('1 urgent')).toBeTruthy();
+    expect(view.queryByText('See all')).toBeNull();
+  });
+
+  // "Every number on this screen is a door." A count with no follow-up is a dead end:
+  // "18 cameras online" is useless if it will not say which two are not.
+  it('makes every portfolio number lead somewhere', () => {
+    const view = wrap(
+      <PortfolioHomeScreen
+        {...props}
+        state={{ status: 'ready', data: model, error: null, truncated: null }}
+      />,
+    );
+    fireEvent.press(view.getByLabelText('Cameras online: 18. Opens live cameras'));
+    expect(props.onOpenCameras).toHaveBeenCalled();
+
+    fireEvent.press(view.getByLabelText('Open alerts: 2. Opens alerts'));
+    expect(props.onOpenAlerts).toHaveBeenCalled();
+
+    fireEvent.press(
+      view.getByLabelText('Sites needing attention: 1. Opens everything needing attention'),
+    );
     expect(props.onOpenAttentionCentre).toHaveBeenCalled();
+  });
+
+  // A tenant slug in this header - "Sites in kgf-studio" - breaks the register of the
+  // whole page in one string, so the name has to be the human one or nothing.
+  it('names the business whose sites these are', () => {
+    const view = wrap(
+      <PortfolioHomeScreen
+        {...props}
+        state={{ status: 'ready', data: model, error: null, truncated: null }}
+      />,
+    );
+    expect(view.getByText('Sites in Mehta Group')).toBeTruthy();
+  });
+
+  it('stays generic rather than inventing a business name', () => {
+    const view = render(
+      <ThemeProvider scheme="dark">
+        <ServicesProvider value={{ ...services, workspaces: [], activeWorkspaceId: null } as never}>
+          <CapabilityProvider granted={['live']}>
+            <ScopeProvider>
+              <PortfolioHomeScreen
+                {...props}
+                state={{ status: 'ready', data: model, error: null, truncated: null }}
+              />
+            </ScopeProvider>
+          </CapabilityProvider>
+        </ServicesProvider>
+      </ThemeProvider>,
+    );
+    expect(view.getByText('Your sites')).toBeTruthy();
+    expect(view.queryByText(/Sites in/)).toBeNull();
   });
 
   it('tells the user it is offline rather than showing an empty portfolio', () => {

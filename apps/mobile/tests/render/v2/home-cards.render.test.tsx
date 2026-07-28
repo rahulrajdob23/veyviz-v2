@@ -13,8 +13,10 @@ const item = {
   kind: 'urgent-alert' as const,
   title: 'Perimeter breach',
   detail: 'Main Gate \u00B7 Warehouse',
+  siteId: 'site-1',
   occurredAt: null,
   severityRank: 0,
+  evidence: { label: 'Video + still evidence', icon: 'videocam' },
   target: { screen: 'AlertDetail' as const, alertId: 'alert-1' },
 };
 
@@ -30,7 +32,45 @@ describe('v2 home cards', () => {
 
   it('never invents a time for an incident with none', () => {
     const view = wrap(<AttentionCard item={item} onPress={jest.fn()} />);
-    expect(view.getByText('Last seen \u2014 unknown')).toBeTruthy();
+    expect(view.getByText('Time unknown')).toBeTruthy();
+  });
+
+  // The design reads this card in four passes and each one is a separate element
+  // (prototype 240-249). Asserting the strings alone is what let a card ship looking
+  // nothing like the design while every copy test stayed green, so this asserts the
+  // parts: severity as a word, the age beside it, and what can actually be watched.
+  it('triages by severity, age and available evidence before the tap', () => {
+    const view = wrap(
+      <AttentionCard
+        item={{ ...item, occurredAt: '2026-07-27T18:56:00.000Z' }}
+        now={new Date('2026-07-27T19:00:00.000Z')}
+        onPress={jest.fn()}
+      />,
+    );
+    // The word carries the state; the colour only reinforces it.
+    expect(view.getByText('URGENT')).toBeTruthy();
+    expect(view.getByText('4 min ago')).toBeTruthy();
+    expect(view.getByText('Video + still evidence')).toBeTruthy();
+  });
+
+  it('says a camera fault has nothing to watch, rather than staying silent', () => {
+    const view = wrap(
+      <AttentionCard
+        item={{
+          ...item,
+          kind: 'camera-fault',
+          title: 'Camera unavailable',
+          severityRank: 2,
+          evidence: { label: 'No live feed available', icon: 'videocam-off' },
+        }}
+        onPress={jest.fn()}
+      />,
+    );
+    // A camera fault is not urgent, and a red URGENT tag on one teaches the owner to
+    // ignore the tag that matters.
+    expect(view.queryByText('URGENT')).toBeNull();
+    expect(view.getByText('ATTENTION')).toBeTruthy();
+    expect(view.getByText('No live feed available')).toBeTruthy();
   });
 
   it('labels a camera fault in human words', () => {

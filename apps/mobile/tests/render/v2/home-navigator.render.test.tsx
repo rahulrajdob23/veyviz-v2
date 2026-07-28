@@ -23,6 +23,18 @@ function apiResult<T>(data: T) {
 }
 
 const api = {
+  // The design greets a person. `displayName` is the only field that carries one.
+  me: jest.fn(() =>
+    apiResult({
+      principalType: 'user' as const,
+      principalIds: ['u1'],
+      roles: [],
+      permissions: [],
+      scopedPermissions: [],
+      displayName: 'Rajan Mehta',
+    }),
+  ),
+  listNotifications: jest.fn(() => apiResult([{ id: 'n1', read: false }])),
   listSites: jest.fn(() => apiResult([{ id: 'site-1', name: 'Warehouse' }])),
   getCameras: jest.fn(() =>
     apiResult([{ id: 'cam-1', siteId: 'site-1', status: 'online', name: 'Cam 1' }]),
@@ -47,7 +59,10 @@ const services = {
   api,
   session: {},
   sites: [{ id: 'site-1', name: 'Warehouse' }],
-  accountLabel: 'Rajan Mehta',
+  workspaces: [{ tenantId: 'kgf-studio', displayLabel: 'Mehta Group' }],
+  activeWorkspaceId: 'kgf-studio',
+  // What the app really holds when the gateway sends no display name.
+  accountLabel: 'kgf-studio-admin@veyviz.com',
   onOpenAccount: jest.fn(),
 };
 
@@ -68,7 +83,15 @@ function wrap(node: React.ReactElement) {
 describe('HomeNavigator', () => {
   it('mounts Portfolio Home as the root screen and greets the owner by name', async () => {
     const view = wrap(<HomeNavigator />);
-    await waitFor(() => expect(view.getByRole('header', { name: 'Home' })).toBeTruthy());
+    // The design gives Home no title bar (prototype 207-316) - the greeting is
+    // the heading, and carries accessibilityRole="header" so a screen reader
+    // still lands on one. Asserting a 'Home' title here was asserting a bar the
+    // design does not have.
+    await waitFor(() =>
+      expect(
+        view.getByRole('header', { name: /^Good (morning|afternoon|evening), Rajan$/ }),
+      ).toBeTruthy(),
+    );
     // Time-of-day varies with the clock the test runs on; the name never does.
     expect(view.getByText(/, Rajan$/)).toBeTruthy();
     expect(view.getByText('Warehouse')).toBeTruthy();
