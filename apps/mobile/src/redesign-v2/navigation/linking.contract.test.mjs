@@ -39,10 +39,11 @@ test('a recording notification targets the route the app really registers', () =
 });
 
 test('a vehicle notification names the tab that actually owns the screen', () => {
-  // VehicleVisitDetail lives in the Insights stack, not in whichever stack is
-  // doing the navigating.
+  // VehicleVisitDetail lives in the Plates stack, not in whichever stack is
+  // doing the navigating. It used to name an 'Insights' tab, which the design
+  // does not have at all.
   assert.deepEqual(plain(resolveNotificationRoute({ type: 'lnpr', id: 'visit-1' })), {
-    tab: 'Insights',
+    tab: 'Plates',
     screen: 'VehicleVisitDetail',
     params: { visitId: 'visit-1' },
   });
@@ -70,8 +71,12 @@ test('every notification destination names a route this app actually registers',
   }
 });
 
-test('the tab registry lists all five tabs, each with an icon', () => {
-  assert.deepEqual(plain(TAB_ORDER), ['Home', 'Live', 'Alerts', 'Insights', 'More']);
+test('the tab bar is the five tabs the design defines, in the design order', () => {
+  // 'Veyviz Mobile v2.dc.html' line 1315 defines tabDef once and explicitly.
+  // The fourth tab is Plates. There is no Insights tab in the prototype at
+  // all - Insights is a top-bar button opening an overlay - so this assertion
+  // is the guard against that whole structure drifting back.
+  assert.deepEqual(plain(TAB_ORDER), ['Home', 'Live', 'Alerts', 'Plates', 'More']);
   for (const name of TAB_ORDER) {
     assert.equal(typeof TAB_ICONS[name], 'string', name);
     assert.ok(TAB_ICONS[name].length > 0, name);

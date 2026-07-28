@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, useColorScheme, View, type ViewProps } from 'react-native';
+import { StyleSheet, View, type ViewProps } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import {
   Inter_400Regular,
@@ -16,6 +16,7 @@ import { createExpoAlertEvidenceRuntimeFromEnv } from '../services/mobileAlertEv
 import { NativeMobileLnprTriageRuntime } from '../services/mobileLnprTriageRuntime';
 import { createExpoRecordingPlaybackRuntimeFromEnv } from '../services/mobileRecordingPlaybackRuntime';
 import type { AuthSession } from '../services/veyvizPorts';
+import { createBiometricFlagStorage } from './auth/protectedStorage';
 import { SplashScreen } from './auth/SplashScreen';
 import {
   useAuthController,
@@ -24,6 +25,7 @@ import {
 } from './auth/useAuthController';
 import { ErrorState, LoadingSkeleton } from './design-system/components';
 import { ThemeProvider, useTheme, type ThemeScheme } from './design-system/theme';
+import { isThemeScheme, THEME_KEY } from './more/settingsModel';
 import { RootNavigator } from './navigation/RootNavigator';
 import { resolveAccess } from './state/accessResolution';
 import { CapabilityProvider } from './state/CapabilityContext';
@@ -49,7 +51,12 @@ type ServiceLoad =
   | { status: 'loading' }
   | { status: 'denied' }
   | { status: 'error' }
-  | { status: 'ready'; access: ReturnType<typeof resolveAccess>; rows: ServiceRows };
+  | {
+      status: 'ready';
+      access: ReturnType<typeof resolveAccess>;
+      displayName: string;
+      rows: ServiceRows;
+    };
 
 function nameMap(rows: NamedRow[]): ReadonlyMap<string, string> {
   return new Map(
@@ -132,6 +139,7 @@ function AuthenticatedApp({
       setLoaded({
         status: 'ready',
         access: resolved,
+        displayName: access.data.displayName?.trim() ?? '',
         rows: {
           sites: sites.ok ? sites.data : [],
           cameras: cameras.ok ? cameras.data : [],
@@ -197,7 +205,7 @@ function AuthenticatedApp({
     sites,
     workspaces: controller.workspaces,
     activeWorkspaceId: session.tenantId?.trim() || null,
-    accountLabel: controller.account?.email ?? '',
+    accountLabel: loaded.displayName || controller.account?.email || '',
     onOpenAccount: () => void controller.switchAccount(),
     onSelectWorkspace: (workspace) => {
       const email = controller.account?.email;
@@ -232,9 +240,30 @@ function ResolvedApp({ controller }: { controller: AuthController }) {
   return <RootNavigator controller={controller} />;
 }
 
+// The design's default is light and the owner changes it in Settings, so the
+// only thing that overrides the default here is that stored choice. The phone's
+// own colour scheme is deliberately not consulted - reading useColorScheme() is
+// what made the app dark whenever the phone was.
+function useStoredScheme(): ThemeScheme | undefined {
+  const [stored, setStored] = useState<ThemeScheme | undefined>(undefined);
+  useEffect(() => {
+    let cancelled = false;
+    void createBiometricFlagStorage()
+      .getItemAsync(THEME_KEY)
+      .then((value) => {
+        if (!cancelled && isThemeScheme(value)) setStored(value);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return stored;
+}
+
 export function RedesignV2App({ auth, scheme }: RedesignV2AppProps = {}) {
-  const systemScheme = useColorScheme();
-  const activeScheme = scheme ?? (systemScheme === 'light' ? 'light' : 'dark');
+  const storedScheme = useStoredScheme();
+  const activeScheme = scheme ?? storedScheme;
   const controller = useAuthController(auth);
   // A font pop on first paint is worse than a slightly longer splash: every
   // screen renders Inter, so nothing else in the tree renders until it is

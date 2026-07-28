@@ -1,8 +1,8 @@
 import React from 'react';
 import { Text, View } from 'react-native';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 import { useTheme } from '../theme';
+import { Icon } from './Icon';
 import { SecondaryButton } from './SecondaryButton';
 
 export function ErrorState({
@@ -21,7 +21,7 @@ export function ErrorState({
   const theme = useTheme();
   return (
     <View style={{ alignItems: 'center', gap: theme.spacing.xs, padding: theme.spacing.lg }}>
-      <MaterialIcons name={'error-outline' as never} size={32} color={theme.color.warning} />
+      <Icon color={theme.color.warning} name="attention" size={32} />
       <Text
         style={{
           color: theme.color.text,

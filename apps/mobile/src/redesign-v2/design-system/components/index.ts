@@ -1,4 +1,6 @@
 export { Avatar, initialsFromName } from './Avatar';
+export { Icon } from './Icon';
+export { iconMarkup, type IconName } from '../icons';
 export { StatusPill, type StatusTone } from './StatusPill';
 export { MetricCard } from './MetricCard';
 export { SectionHeader } from './SectionHeader';

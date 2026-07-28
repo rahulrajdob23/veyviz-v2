@@ -1,11 +1,11 @@
 // apps/mobile/src/redesign-v2/design-system/components/ScopeSelector.tsx
 import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 import { ALL_SITES, scopeLabel, useScope, type Scope } from '../../state/ScopeContext';
 import { useServices } from '../../state/ServicesContext';
 import { useTheme } from '../theme';
+import { Icon } from './Icon';
 
 export function ScopeSelector() {
   const theme = useTheme();
@@ -44,7 +44,7 @@ export function ScopeSelector() {
         >
           {label}
         </Text>
-        <MaterialIcons name={'expand-more' as never} size={20} color={theme.color.text2} />
+        <Icon color={theme.color.text2} name="expand" size={20} />
       </Pressable>
 
       {/* Selection lives in a bottom sheet, in the thumb zone rather than a top-right menu. */}

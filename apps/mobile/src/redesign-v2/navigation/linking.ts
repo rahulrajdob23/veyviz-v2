@@ -9,8 +9,9 @@ export type NotificationDestination = {
 
 // Each entry names the tab that owns the screen, because a notification tap
 // almost always crosses tabs: a recording opens in More, a vehicle visit in
-// Insights. Recording used to resolve to 'RecordingDetail', a screen nothing
-// registers - the registered route is 'RecordingPlayer' (R7 Step 3).
+// Plates. Recording used to resolve to 'RecordingDetail', a screen nothing
+// registers - the registered route is 'RecordingPlayer' (R7 Step 3). The
+// vehicle visit used to resolve to an 'Insights' tab the design never had.
 const NOTIFICATION_ROUTES: Record<
   string,
   { tab: keyof typeof REGISTERED_ROUTES; screen: string; paramName: string }
@@ -18,7 +19,7 @@ const NOTIFICATION_ROUTES: Record<
   alert: { tab: 'Alerts', screen: 'AlertDetail', paramName: 'alertId' },
   recording: { tab: 'More', screen: 'RecordingPlayer', paramName: 'recordingId' },
   camera: { tab: 'Live', screen: 'CameraDetail', paramName: 'cameraId' },
-  lnpr: { tab: 'Insights', screen: 'VehicleVisitDetail', paramName: 'visitId' },
+  lnpr: { tab: 'Plates', screen: 'VehicleVisitDetail', paramName: 'visitId' },
 };
 
 export function resolveNotificationRoute(target: {
@@ -41,7 +42,9 @@ export function buildLinkingConfig() {
             Home: 'home',
             Live: 'live',
             Alerts: { screens: { AlertsList: 'alerts', AlertDetail: 'alerts/:alertId' } },
-            Insights: 'insights',
+            Plates: {
+              screens: { PlatesList: 'plates', VehicleVisitDetail: 'plates/:visitId' },
+            },
             More: {
               screens: {
                 MoreHub: 'more',

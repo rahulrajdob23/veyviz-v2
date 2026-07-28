@@ -1,8 +1,8 @@
 import React from 'react';
 import { Pressable } from 'react-native';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 import { useTheme } from '../theme';
+import { Icon } from './Icon';
 
 // accessibilityLabel is required, never optional - every icon must announce a name.
 export function IconButton({
@@ -29,7 +29,7 @@ export function IconButton({
         opacity: pressed ? 0.7 : 1,
       })}
     >
-      <MaterialIcons name={icon as never} size={22} color={theme.color.text2} />
+      <Icon color={theme.color.text2} name={icon} size={22} />
     </Pressable>
   );
 }

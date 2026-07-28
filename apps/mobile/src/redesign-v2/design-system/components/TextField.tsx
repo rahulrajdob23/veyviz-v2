@@ -1,8 +1,8 @@
 import React from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 import { useTheme } from '../theme';
+import { Icon } from './Icon';
 
 export function TextField({
   label,
@@ -73,10 +73,10 @@ export function TextField({
             hitSlop={12}
             onPress={onToggleSecure}
           >
-            <MaterialIcons
-              name={(secureTextEntry ? 'visibility' : 'visibility-off') as never}
-              size={20}
+            <Icon
               color={theme.color.text3}
+              name={secureTextEntry ? 'reveal' : 'conceal'}
+              size={20}
             />
           </Pressable>
         ) : null}

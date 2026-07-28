@@ -6,6 +6,12 @@ import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
 const theme = loadServiceModule('../redesign-v2/design-system/theme.ts');
 const motion = loadServiceModule('../redesign-v2/design-system/motion.ts');
 
+test('the default theme is light, as the design declares - never the phone scheme', () => {
+  // 'Veyviz Mobile v2.dc.html' line 1071 declares defaultTheme: 'light'. The app
+  // used to call useColorScheme(), so it went dark whenever the phone was.
+  assert.equal(theme.DEFAULT_SCHEME, 'light');
+});
+
 test('both schemes resolve a complete colour set', () => {
   const light = theme.buildTheme('light');
   const dark = theme.buildTheme('dark');

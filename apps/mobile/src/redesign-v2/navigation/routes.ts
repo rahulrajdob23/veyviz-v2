@@ -8,11 +8,18 @@ export type AuthStackParamList = {
   Unlock: undefined;
 };
 
+// The five tabs are fixed by the design and defined once, at
+// `docs/design/mobile-v2/Veyviz Mobile v2.dc.html` line 1315:
+// home, live, alerts, plates, more. There is no Insights tab anywhere in the
+// prototype - Insights is a top-bar button that opens an app-wide overlay
+// (insights/InsightsOverlay.tsx). Do not add a sixth tab, and do not swap
+// Plates back out: `tabPlates` (line 1410) and `goPlates` (line 1431) are how
+// the design reaches vehicle plates.
 export type TabParamList = {
   Home: undefined;
   Live: undefined;
   Alerts: undefined;
-  Insights: undefined;
+  Plates: undefined;
   More: undefined;
 };
 
@@ -32,16 +39,21 @@ export const TAB_ORDER: readonly (keyof TabParamList)[] = [
   'Home',
   'Live',
   'Alerts',
-  'Insights',
+  'Plates',
   'More',
 ];
 
+// Placeholders. The design draws every one of these as its own SVG path - the
+// plate is a rect with three vertical strokes, More is three filled circles -
+// and swapping Material Icons out for those paths is its own task
+// (CONFORMANCE-GAPS.md item 5). These names are the closest Material shape in
+// the meantime, not a decision.
 export const TAB_ICONS: Record<keyof TabParamList, string> = {
   Home: 'home',
   Live: 'videocam',
   Alerts: 'notifications-active',
-  Insights: 'insights',
-  More: 'menu',
+  Plates: 'directions-car',
+  More: 'more-horiz',
 };
 
 // The screens each tab's own stack navigator really registers. A feature plan
@@ -53,7 +65,7 @@ export const TAB_ICONS: Record<keyof TabParamList, string> = {
 export const REGISTERED_ROUTES = {
   Alerts: ['AlertsList', 'AlertDetail'],
   Live: ['LiveGrid', 'CameraDetail'],
-  Insights: ['InsightsHub', 'VehicleActivity', 'VehicleVisitDetail'],
+  Plates: ['PlatesList', 'VehicleVisitDetail'],
   More: [
     'MoreHub',
     'Recordings',

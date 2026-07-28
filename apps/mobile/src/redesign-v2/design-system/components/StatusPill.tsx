@@ -1,8 +1,8 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 import { useTheme } from '../theme';
+import { Icon } from './Icon';
 
 export type StatusTone = 'healthy' | 'warning' | 'danger' | 'intel' | 'neutral';
 
@@ -39,7 +39,7 @@ export function StatusPill({
       accessibilityRole="text"
       style={[styles.pill, { backgroundColor: background, borderRadius: theme.radius.pill }]}
     >
-      <MaterialIcons name={icon as never} size={14} color={foreground} />
+      <Icon color={foreground} name={icon} size={14} />
       <Text
         style={{
           color: foreground,
