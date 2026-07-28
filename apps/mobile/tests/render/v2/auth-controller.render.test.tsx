@@ -139,11 +139,22 @@ describe('v2 auth controller bootstrap and unlock', () => {
       biometricEnabled: true,
       backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
     });
+    // Past the grace period the app may not walk in on the strength of a stored session: it
+    // has to pass the biometric gate. The gate is the protected read - the key requires a
+    // per-use gesture - and the screen now opens that dialog on arrival rather than waiting
+    // to be pressed, so this reaches the app through the gate without a tap.
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
-    expect(await view.findByRole('button', { name: 'Touch to unlock' })).toBeTruthy();
-    expect(view.getByText('KGF Studio')).toBeTruthy();
-    expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull();
+    await waitFor(() =>
+      expect(environment.secureStore.module.getItemAsync).toHaveBeenCalledWith(
+        BIOMETRIC_SESSION_KEY,
+        expect.objectContaining({ requireAuthentication: true }),
+      ),
+    );
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+    // One gesture, not two. The call that used to precede the protected read - and cost the
+    // owner a second sensor dialog for the same unlock - must never come back.
+    expect(mockAuthenticate).not.toHaveBeenCalled();
   });
 
   it('password fallback signs in only with the tenant selected during discovery', async () => {
@@ -152,10 +163,12 @@ describe('v2 auth controller bootstrap and unlock', () => {
       biometricEnabled: true,
       backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
     });
-    mockAuthenticate.mockResolvedValueOnce({ success: false, error: 'user_cancel' });
+    // The owner dismisses the sensor dialog. That dialog belongs to the protected read now,
+    // so this is where a cancellation enters the controller.
+    environment.secureStore.failNextProtectedRead.message =
+      'Could not Authenticate the user: User canceled the authentication';
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
-    fireEvent.press(await view.findByRole('button', { name: 'Touch to unlock' }));
     fireEvent.changeText(await view.findByLabelText('Password'), 'transient-password');
     fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
 
@@ -175,13 +188,18 @@ describe('v2 auth controller bootstrap and unlock', () => {
       biometricEnabled: true,
       backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
     });
-    mockAuthenticate.mockRejectedValueOnce(new Error('native prompt unavailable'));
+    // A failure the sensor cannot explain. The owner must still get in by password, and must
+    // NOT be silently un-enrolled on the way - an unrecognised error is not evidence that
+    // their fingerprints changed.
+    environment.secureStore.failNextProtectedRead.message = 'native prompt unavailable';
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
-
-    fireEvent.press(await view.findByRole('button', { name: 'Touch to unlock' }));
 
     expect(await view.findByLabelText('Password')).toBeTruthy();
     expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull();
+    expect(
+      view.queryByText('Your device fingerprints changed. Sign in with your password to continue.'),
+    ).toBeNull();
+    await waitFor(async () => expect(await environment.biometric.isEnabled()).toBe(true));
   });
 
   it('the controller refuses an empty tenant before any sign-in call', async () => {
@@ -311,6 +329,12 @@ describe('v2 auth controller bootstrap and unlock', () => {
       biometricEnabled: true,
       backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
     });
+    // Switch account lives on the lock screen, so the owner has to still be on it. The
+    // screen now opens the sensor dialog on arrival, and a successful read would take them
+    // straight into the app - so this dismisses that dialog, which is exactly how someone
+    // reaches "Switch account" in practice.
+    environment.secureStore.failNextProtectedRead.message =
+      'Could not Authenticate the user: User canceled the authentication';
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
     fireEvent.press(await view.findByRole('button', { name: 'Switch account' }));

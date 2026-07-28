@@ -41,7 +41,16 @@ export function AuthNavigator({ controller }: { controller: AuthController }) {
             }}
             onSubmit={async (password) => {
               const result = await controller.signIn(password);
-              if (result.ok) navigation.navigate('Enrollment');
+              if (!result.ok) return result;
+              // Only offer enrolment to someone who is not already enrolled. This used to
+              // navigate here unconditionally, so every password sign-in ended on "turn on
+              // fingerprint" - which is the second fingerprint prompt the owner reported,
+              // and it appeared even when their fingerprint was already set up.
+              // completePasswordFallback re-seals the new session into protected storage and
+              // goes straight to the app when biometrics is already on.
+              if (!(await controller.completePasswordFallback())) {
+                navigation.navigate('Enrollment');
+              }
               return result;
             }}
           />

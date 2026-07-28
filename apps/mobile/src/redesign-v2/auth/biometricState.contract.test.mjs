@@ -17,6 +17,85 @@ test('enrollment is only offered when the device can actually do it', () => {
   assert.equal(m.canOfferEnrollment({ hasHardware: false, isEnrolled: false }), false);
 });
 
+// Only 'enrollment-changed' entitles the caller to destroy the stored session, and that
+// costs the owner a full sign-in with email and password. The product owner hit exactly
+// this: "first it asks for fingerprint then it takes to the discovery of tenant, once
+// discovered and selected, the user must enter the password and again the next page asks
+// for fingerprint." A dismissed prompt must never be read as a changed enrolment.
+//
+// The strings are expo-secure-store's own, from AuthenticationPrompt.kt's error map and
+// the CodedException wrappers in SecureStoreExceptions.kt.
+test('a dismissed or failed prompt never destroys the enrolment', () => {
+  assert.equal(
+    m.classifySecureStoreFailure(
+      new Error('Could not Authenticate the user: User canceled the authentication'),
+    ),
+    'cancelled',
+  );
+  assert.equal(
+    m.classifySecureStoreFailure(new Error('Could not Authenticate the user: Lockout')),
+    'lockout',
+  );
+  assert.equal(
+    m.classifySecureStoreFailure(new Error('Could not Authenticate the user: Lockout permanent')),
+    'lockout',
+  );
+  assert.equal(
+    m.classifySecureStoreFailure(new Error('Could not Authenticate the user: Timeout')),
+    'failed',
+  );
+  assert.equal(
+    m.classifySecureStoreFailure(new Error('Could not Authenticate the user: Unable to process')),
+    'failed',
+  );
+  // None of the above may reach the one outcome that wipes the session.
+  for (const message of [
+    'User canceled the authentication',
+    'Lockout',
+    'Timeout',
+    'Vendor error',
+    'Hardware unavailable',
+  ]) {
+    assert.notEqual(m.classifySecureStoreFailure(new Error(message)), 'enrollment-changed');
+  }
+});
+
+test('a genuinely changed enrolment is recognised so the stale session is dropped', () => {
+  assert.equal(
+    m.classifySecureStoreFailure(
+      new Error('Could not Authenticate the user: No biometrics are currently enrolled'),
+    ),
+    'enrollment-changed',
+  );
+  assert.equal(
+    m.classifySecureStoreFailure(
+      new Error('Could not Authenticate the user: No biometrics enrolled'),
+    ),
+    'enrollment-changed',
+  );
+  assert.equal(
+    m.classifySecureStoreFailure(
+      new Error(
+        "Could not decrypt the value for key 'x' under keychain 'y'. Caused by: KeyPermanentlyInvalidatedException",
+      ),
+    ),
+    'enrollment-changed',
+  );
+});
+
+test('an unrecognised failure defaults to the harmless class', () => {
+  // The default is the whole safety property: mis-classifying something unknown as a changed
+  // enrolment costs a full re-login, while mis-classifying it as a failure costs one retry.
+  assert.equal(
+    m.classifySecureStoreFailure(new Error('something nobody has seen before')),
+    'failed',
+  );
+  assert.equal(m.classifySecureStoreFailure(undefined), 'failed');
+  assert.equal(m.classifySecureStoreFailure(null), 'failed');
+  assert.equal(m.classifySecureStoreFailure({}), 'failed');
+  assert.equal(m.classifySecureStoreFailure('plain string with no clue'), 'failed');
+});
+
 // Objects returned across the vm sandbox boundary carry a different realm's
 // Object prototype, so a plain-literal deepEqual reports "same structure but
 // not reference-equal" even when correct. Normalize through JSON, matching

@@ -6,6 +6,7 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import {
   canOfferEnrollment,
+  classifySecureStoreFailure,
   nextUnlockState,
   resolveAvailability,
   type UnlockOutcome,
@@ -33,22 +34,32 @@ const mockAuthenticate = jest.mocked(LocalAuthentication.authenticateAsync);
 const wrap = (node: React.ReactElement) =>
   render(<ThemeProvider scheme="dark">{node}</ThemeProvider>);
 
-// Mirrors the raw-result-to-outcome mapping R4 Step 5 gives to useAuthController's
-// unlock(). It is test scaffolding standing in for that not-yet-built controller,
-// never production code, and it never invents a state biometricState.ts does not
-// already define.
-function toOutcome(result: LocalAuthentication.LocalAuthenticationResult): UnlockOutcome {
-  if (result.success) return 'success';
-  if (result.error === 'lockout') return 'lockout';
-  if (
-    result.error === 'user_cancel' ||
-    result.error === 'system_cancel' ||
-    result.error === 'app_cancel'
-  ) {
-    return 'cancelled';
-  }
-  return 'failed';
-}
+// The gesture moved. It used to be LocalAuthentication.authenticateAsync, and this file
+// mocked that call to drive the five outcomes. The controller no longer calls it: the
+// protected session's key is created with setUserAuthenticationRequired(true) and no
+// validity window, so reading it is what opens the sensor dialog, and doing both meant two
+// dialogs for one unlock - proven on the device by two BiometricPrompt windows.
+//
+// So the harness below drives the same five outcomes through the read instead, running the
+// real errors expo-secure-store throws through the real classifier, the real state machine
+// and the real screen. Every requirement these tests protected still holds; only the entry
+// point they are driven through has changed.
+type StoredRead =
+  | { status: 'ok' }
+  | { status: 'retry'; reason: UnlockOutcome }
+  | { status: 'unreadable' };
+
+// Turns one of expo-secure-store's own error messages into what BiometricSessionStore.read
+// returns for it, using the production classifier rather than a copy of its rules. The
+// distinction under test: only a changed enrolment reports 'unreadable', which is the one
+// result that destroys the stored session and costs the owner a full sign-in.
+const readRejecting = (message: string) => {
+  const spy = jest.fn(async (): Promise<StoredRead> => {
+    const reason = classifySecureStoreFailure(new Error(message));
+    return reason === 'enrollment-changed' ? { status: 'unreadable' } : { status: 'retry', reason };
+  });
+  return spy;
+};
 
 const unlockProps = {
   accountName: 'owner@example.com',
@@ -58,32 +69,23 @@ const unlockProps = {
   onSubmitPassword: jest.fn(async () => ({ ok: true })),
 };
 
-// Simulates the controller driving the real screen: a press calls the real
-// (mocked) hardware entry point, runs the result through the real
-// nextUnlockState, and only re-renders the real FingerprintUnlockScreen.
-// `completeAfterSuccess` stands in for the protected-storage read R4 Step 5
-// performs after a successful gesture - resolving false is how
-// 'enrollment-changed' is reached honestly, without inventing a sixth
-// expo-local-authentication result the real API does not have.
-function UnlockHarness({
-  completeAfterSuccess = async () => true,
-}: {
-  completeAfterSuccess?: () => Promise<boolean>;
-}) {
+// Mirrors useAuthController.unlock() as it now stands: read the protected session, and let
+// that read's own result be the outcome. No separate authentication step exists to mirror.
+function UnlockHarness({ read }: { read: () => Promise<StoredRead> }) {
   const [state, setState] = useState<UnlockState>({ phase: 'prompting' });
   const retry = async () => {
-    const result = await LocalAuthentication.authenticateAsync({
-      promptMessage: 'Unlock Veyviz',
-      disableDeviceFallback: false,
-    });
-    const outcome = toOutcome(result);
-    const next = nextUnlockState(outcome);
-    if (next.phase === 'unlocked') {
-      const ok = await completeAfterSuccess();
-      setState(ok ? next : nextUnlockState('enrollment-changed'));
+    const stored = await read();
+    // The branch the old code did not have. A read that failed without proving the enrolment
+    // changed leaves the enrolment alone and offers the sensor again.
+    if (stored.status === 'retry') {
+      setState(nextUnlockState(stored.reason));
       return;
     }
-    setState(next);
+    if (stored.status !== 'ok') {
+      setState(nextUnlockState('enrollment-changed'));
+      return;
+    }
+    setState({ phase: 'unlocked' });
   };
   return (
     <>
@@ -213,24 +215,50 @@ describe('v2 biometric screens', () => {
   });
 
   it('reaches unlocked only after a real successful hardware gesture and a valid stored session', async () => {
-    mockAuthenticate.mockResolvedValueOnce({ success: true });
-    const view = wrap(<UnlockHarness />);
-    fireEvent.press(view.getByRole('button', { name: 'Touch to unlock' }));
+    const read = jest.fn(async (): Promise<StoredRead> => ({ status: 'ok' }));
+    const view = wrap(<UnlockHarness read={read} />);
     await waitFor(() => expect(view.getByText('unlocked')).toBeTruthy());
+    // The gesture is the read. Nothing else may stand in for it.
+    expect(read).toHaveBeenCalled();
+  });
+
+  it('opens the sensor dialog on arrival, without waiting to be asked twice', async () => {
+    // The owner came back to the app to use their fingerprint. Nothing called onRetry on
+    // mount before, so the screen sat on "Touch to unlock" and the dialog only appeared
+    // after a tap - a press to be asked for a press.
+    const read = jest.fn(async (): Promise<StoredRead> => ({ status: 'ok' }));
+    wrap(<UnlockHarness read={read} />);
+    await waitFor(() => expect(read).toHaveBeenCalled());
+  });
+
+  it('costs exactly one gesture per arrival, never two', async () => {
+    // The defect this exists to prevent, measured on the device: two BiometricPrompt windows
+    // and two FingerprintAuthenticationClient requests for a single unlock, because the
+    // controller authenticated once and then read a key that authenticates again.
+    const read = jest.fn(async (): Promise<StoredRead> => ({ status: 'ok' }));
+    const view = wrap(<UnlockHarness read={read} />);
+    await waitFor(() => expect(view.getByText('unlocked')).toBeTruthy());
+    expect(read).toHaveBeenCalledTimes(1);
+    // And the call that used to be the first of the two prompts is gone for good.
+    expect(mockAuthenticate).not.toHaveBeenCalled();
   });
 
   it('a cancelled gesture falls back to the password, never to unlocked', async () => {
-    mockAuthenticate.mockResolvedValueOnce({ success: false, error: 'user_cancel' });
-    const view = wrap(<UnlockHarness />);
-    fireEvent.press(view.getByRole('button', { name: 'Touch to unlock' }));
+    const read = readRejecting('Could not Authenticate the user: User canceled the authentication');
+    const view = wrap(<UnlockHarness read={read} />);
     await waitFor(() => expect(view.getByLabelText('Password')).toBeTruthy());
     expect(view.queryByText('unlocked')).toBeNull();
+    // A cancel must not read as a changed enrolment: that is the branch that wipes the
+    // stored session and sends the owner back to email and password.
+    expect(
+      view.queryByText('Your device fingerprints changed. Sign in with your password to continue.'),
+    ).toBeNull();
   });
 
   it('a lockout falls back to the password and says so, without retrying silently', async () => {
-    mockAuthenticate.mockResolvedValueOnce({ success: false, error: 'lockout' });
-    const view = wrap(<UnlockHarness />);
-    fireEvent.press(view.getByRole('button', { name: 'Touch to unlock' }));
+    const view = wrap(
+      <UnlockHarness read={readRejecting('Could not Authenticate the user: Lockout')} />,
+    );
     await waitFor(() =>
       expect(
         view.getByText('Too many fingerprint attempts. Use your password to continue.'),
@@ -240,20 +268,26 @@ describe('v2 biometric screens', () => {
   });
 
   it('an unreadable sensor falls back to the password rather than freezing on the prompt', async () => {
-    mockAuthenticate.mockResolvedValueOnce({ success: false, error: 'authentication_failed' });
-    const view = wrap(<UnlockHarness />);
-    fireEvent.press(view.getByRole('button', { name: 'Touch to unlock' }));
+    const view = wrap(
+      <UnlockHarness read={readRejecting('Could not Authenticate the user: Unable to process')} />,
+    );
     await waitFor(() =>
       expect(
         view.getByText('We could not read your fingerprint. Use your password to continue.'),
       ).toBeTruthy(),
     );
+    expect(view.queryByText('unlocked')).toBeNull();
   });
 
   it('a successful gesture over an invalidated key forces re-authentication, not a retry of the same prompt', async () => {
-    mockAuthenticate.mockResolvedValueOnce({ success: true });
-    const view = wrap(<UnlockHarness completeAfterSuccess={async () => false} />);
-    fireEvent.press(view.getByRole('button', { name: 'Touch to unlock' }));
+    const view = wrap(
+      <UnlockHarness
+        read={readRejecting(
+          "Could not decrypt the value for key 'session' under keychain 'veyviz'. " +
+            'Caused by: KeyPermanentlyInvalidatedException',
+        )}
+      />,
+    );
     await waitFor(() =>
       expect(
         view.getByText('Your device fingerprints changed. Sign in with your password to continue.'),

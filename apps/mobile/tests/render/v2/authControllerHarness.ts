@@ -40,13 +40,27 @@ export const HOME_HEADER_NAME = /^(Good morning|Good afternoon|Good evening), Ra
 
 export function createSecureStore() {
   const values = new Map<string, string>();
+  // Set to an expo-secure-store error message to make the next read of the protected
+  // session reject, the way the real module does when the owner dismisses the sensor
+  // dialog or the keystore key has been invalidated. That read is where the fingerprint
+  // gesture happens, so it is the only place a sensor outcome can enter the controller -
+  // there is no separate authenticate call left to mock.
+  const failNextProtectedRead = { message: null as string | null };
   return {
     values,
+    failNextProtectedRead,
     module: {
       AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 6,
       WHEN_UNLOCKED_THIS_DEVICE_ONLY: 7,
       canUseBiometricAuthentication: jest.fn(() => true),
-      getItemAsync: jest.fn(async (key: string) => values.get(key) ?? null),
+      getItemAsync: jest.fn(async (key: string, options?: { requireAuthentication?: boolean }) => {
+        if (failNextProtectedRead.message && options?.requireAuthentication) {
+          const message = failNextProtectedRead.message;
+          failNextProtectedRead.message = null;
+          throw new Error(message);
+        }
+        return values.get(key) ?? null;
+      }),
       setItemAsync: jest.fn(async (key: string, value: string) => {
         values.set(key, value);
       }),

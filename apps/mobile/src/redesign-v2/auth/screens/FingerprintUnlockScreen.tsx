@@ -1,5 +1,5 @@
 // apps/mobile/src/redesign-v2/auth/screens/FingerprintUnlockScreen.tsx
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
@@ -54,9 +54,23 @@ export function FingerprintUnlockScreen({
   const [secure, setSecure] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
+  const prompted = useRef(false);
 
   const needsPassword =
     state.phase === 'password-fallback' || state.phase === 'reauthenticate-required';
+
+  // The design opens the sensor dialog as the owner arrives - they came back to the app to
+  // use it, so asking them to press a button to be asked for a fingerprint is a step that
+  // buys nothing. Nothing called onRetry on mount before, so the screen sat waiting on
+  // "Touch to unlock" and the fingerprint only ever appeared after a tap.
+  //
+  // Once per mount, and only from the resting state: after a cancel the phase moves to
+  // password-fallback and re-firing here would reopen the dialog the owner just dismissed.
+  useEffect(() => {
+    if (prompted.current || state.phase !== 'prompting') return;
+    prompted.current = true;
+    onRetry();
+  }, [onRetry, state.phase]);
 
   async function submit() {
     setBusy(true);

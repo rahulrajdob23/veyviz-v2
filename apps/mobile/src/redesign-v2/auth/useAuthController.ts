@@ -62,18 +62,11 @@ function subscribeToNativeAppState(listener: (status: AppStateStatus) => void): 
   return () => subscription.remove();
 }
 
-function toOutcome(result: LocalAuthentication.LocalAuthenticationResult): UnlockOutcome {
-  if (result.success) return 'success';
-  const reason = result.error;
-  if (reason === 'user_cancel' || reason === 'system_cancel' || reason === 'app_cancel') {
-    return 'cancelled';
-  }
-  if (reason === 'lockout') return 'lockout';
-  if (reason === 'invalid_context' || reason === 'not_enrolled') {
-    return 'enrollment-changed';
-  }
-  return 'failed';
-}
+// There was a toOutcome() here mapping LocalAuthentication's error codes onto UnlockOutcome.
+// It went with the authenticateAsync call it existed to interpret; the outcome now comes from
+// classifySecureStoreFailure, which reads the error thrown by the read that actually holds
+// the gesture. LocalAuthentication is still used below - hasHardwareAsync and isEnrolledAsync
+// are how the app knows whether to offer enrolment at all - but it no longer authenticates.
 
 function signInMessage(status?: number): string {
   // 401 is a credential mismatch, never a permission refusal - keep it distinct
@@ -327,28 +320,32 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     return false;
   }, [runtime.biometric]);
 
+  // ONE unlock, ONE fingerprint.
+  //
+  // This used to call LocalAuthentication.authenticateAsync first and then read the
+  // protected session, which raised its own prompt - two sensor dialogs for one unlock,
+  // confirmed on the device by two BiometricPrompt windows and two separate
+  // FingerprintAuthenticationClient requests from this app.
+  //
+  // The first prompt proved nothing the second did not. The protected key is created with
+  // setUserAuthenticationRequired(true) and no validity window, so only a gesture bound to
+  // that key's own CryptoObject can decrypt it; authenticateAsync returns a boolean this
+  // code could simply have ignored. Removing it takes nothing away from the guarantee - the
+  // keystore is still the thing standing between an attacker and the session, and
+  // requireAuthentication stays on. It removes a prompt, not a lock.
   const unlock = useCallback(async () => {
     setUnlockState({ phase: 'prompting' });
-    let outcome: UnlockOutcome;
-    try {
-      const result = await LocalAuthentication.authenticateAsync({
-        promptMessage: 'Unlock Veyviz',
-        disableDeviceFallback: false,
-      });
-      outcome = toOutcome(result);
-    } catch {
-      outcome = 'failed';
-    }
-    const next = nextUnlockState(outcome);
-    setUnlockState(next);
-    if (next.phase === 'reauthenticate-required') {
-      await clearAuthority(next);
-      return;
-    }
-    if (next.phase !== 'unlocked') return;
 
     const stored = await runtime.biometric.read();
     const selected = accountRef.current;
+
+    // Could not read it this time, but the enrolment survives: say what happened and leave
+    // the owner able to try the sensor again. This is the branch that used to un-enrol them.
+    if (stored.status === 'retry') {
+      setUnlockState(nextUnlockState(stored.reason));
+      return;
+    }
+
     if (stored.status !== 'ok' || !selected || !sessionMatchesAccount(stored.session, selected)) {
       const reauthenticate: UnlockState = {
         phase: 'reauthenticate-required',
@@ -358,6 +355,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       return;
     }
 
+    setUnlockState({ phase: 'unlocked' });
     await runtime.sessions.saveSession(stored.session);
     setSession(stored.session);
     setDestination({ route: 'Tabs' });

@@ -1,4 +1,5 @@
 import type { AuthSession } from '../../services/veyvizPorts';
+import { classifySecureStoreFailure, type UnlockOutcome } from './biometricState';
 import {
   createBiometricFlagStorage,
   createProtectedStorage,
@@ -9,9 +10,19 @@ import {
 export const BIOMETRIC_SESSION_KEY = 'veyviz.mobile.v2.biometric-session';
 export const BIOMETRIC_ENABLED_KEY = 'veyviz.mobile.v2.biometric-enabled';
 
+// 'retry' is the case this type used to be missing, and its absence was the defect: every
+// failed read invalidated the enrolment, so cancelling the prompt - or one bad sensor read -
+// permanently un-enrolled the owner and sent them back to email and password. A cancel is
+// not evidence that the stored session is untrustworthy; it is evidence of nothing at all.
+//
+//   ok         -> the session was read
+//   absent     -> biometric protection was never enabled
+//   retry      -> could not read it right now; THE ENROLMENT IS INTACT, offer another go
+//   unreadable -> the key or the device's fingerprints changed; the enrolment is destroyed
 export type BiometricReadResult =
   | { status: 'ok'; session: AuthSession }
   | { status: 'absent' }
+  | { status: 'retry'; reason: UnlockOutcome }
   | { status: 'unreadable' };
 
 export type SessionStateCleaner = {
@@ -92,14 +103,22 @@ export class BiometricSessionStore {
       return { status: 'unreadable' };
     }
 
+    // This read is where the biometric prompt happens: the key requires per-use
+    // authentication, so getItemAsync shows the sensor dialog itself and throws whatever
+    // the owner did to it. Only a changed enrolment or an undecryptable key destroys the
+    // stored session; a cancel, a lockout or a bad read leaves it exactly where it was.
     let raw: string | null;
     try {
       raw = await this.protectedStorage.getItemAsync(BIOMETRIC_SESSION_KEY);
-    } catch {
+    } catch (error) {
+      const reason = classifySecureStoreFailure(error);
+      if (reason !== 'enrollment-changed') return { status: 'retry', reason };
       await this.invalidate();
       return { status: 'unreadable' };
     }
 
+    // No error and no value means the entry itself is gone, which no amount of retrying
+    // will recover.
     if (!raw) {
       await this.invalidate();
       return { status: 'unreadable' };

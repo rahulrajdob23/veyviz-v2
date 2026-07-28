@@ -37,6 +37,52 @@ export function canOfferEnrollment(capability: BiometricCapability): boolean {
   return resolveAvailability(capability) === 'available';
 }
 
+// Classifies the error expo-secure-store throws when reading the protected session.
+//
+// The protected key is created with setUserAuthenticationRequired(true) and no validity
+// duration (expo-secure-store AESEncryptor.kt:63), so reading it requires a per-use
+// biometric gesture through a CryptoObject. That read IS the authentication. A separate
+// LocalAuthentication.authenticateAsync call cannot satisfy the key and only costs the
+// owner a second fingerprint prompt for one unlock - which is exactly what the device log
+// showed: two BiometricPrompt windows, two FingerprintAuthenticationClient requests.
+//
+// With that call gone, the outcome has to be read off this error instead. The strings come
+// from expo-secure-store's own AuthenticationPrompt.kt error map and its
+// SecureStoreExceptions.kt wrappers, matched case-insensitively on substrings so a reworded
+// prefix does not silently reclassify anything.
+//
+// THE DEFAULT MATTERS MORE THAN THE ACCURACY. Only 'enrollment-changed' entitles a caller
+// to destroy the stored session, and destroying it costs the owner a full re-login with
+// email and password. Every unrecognised error therefore lands on 'failed', which keeps the
+// enrolment and lets them simply try again. Calling a cancelled prompt 'enrollment-changed'
+// is how a single mistaken tap turned into signing in from scratch.
+export function classifySecureStoreFailure(error: unknown): UnlockOutcome {
+  // Duck-typed rather than `error instanceof Error`. The rejection crossing the native
+  // bridge is expo's own CodedException, which is not guaranteed to be an instance of this
+  // realm's Error - and an instanceof check that quietly fails reads every error as
+  // unrecognised, which is how a cancel would land on 'failed' instead of 'cancelled'.
+  // Anything carrying a string `message` is good enough to classify.
+  const carrier = error as { message?: unknown } | null | undefined;
+  const raw =
+    typeof error === 'string' ? error : typeof carrier?.message === 'string' ? carrier.message : '';
+  const message = raw.toLowerCase();
+
+  // The device's own fingerprint records changed, or the key they protected is gone. This
+  // is the only branch where the stored session is genuinely untrustworthy.
+  if (
+    message.includes('no biometrics') ||
+    message.includes('not enrolled') ||
+    message.includes('keypermanentlyinvalidated') ||
+    message.includes('key permanently invalidated') ||
+    message.includes('could not decrypt')
+  ) {
+    return 'enrollment-changed';
+  }
+  if (message.includes('cancel')) return 'cancelled';
+  if (message.includes('lockout')) return 'lockout';
+  return 'failed';
+}
+
 export function nextUnlockState(outcome: UnlockOutcome): UnlockState {
   if (outcome === 'success') return { phase: 'unlocked' };
   // Changed enrollment means the protected key is untrustworthy, so a local
