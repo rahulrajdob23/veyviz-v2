@@ -44,6 +44,59 @@ export type ProjectedAlert = {
 
 const FALLBACK_TITLE = 'Something needs review';
 
+// A lowercase word joined to another by . _ or - and nothing else: `cam-03`,
+// `crowd_threshold_exceeded`, `watchlist_match`. Both of those first two reached
+// a real screen on a real phone. DESIGN_SYSTEM.md's language rule forbids camera
+// resource ids and raw keys outright, so they are caught here, in the one place
+// every Alerts surface reads through, rather than in each screen.
+//
+// The pattern is deliberately lowercase-only and separator-only: a human name
+// like "Loading Dock" has a space, and "Gate-2" has a capital, so neither is
+// mistaken for a key.
+const MACHINE_TOKEN = /^[a-z0-9]+(?:[._-][a-z0-9]+)+$/;
+
+// The same language rule as humanizeAlertTitle, for the short keys that arrive as
+// filter facets and severity levels rather than as titles: `operational` reads
+// "Operational", `very_high` reads "Very high". Only the separators and the
+// leading capital change - no word is invented, dropped or translated. It is
+// exported because two surfaces need it (the category chips and AlertCard's
+// severity label) and a key must not leak from either.
+export function humanizeKey(key: string): string {
+  const words = key
+    .trim()
+    .split(/[._-]+/)
+    .join(' ')
+    .trim();
+  if (!words) return '';
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+// The server sometimes puts its own type key in `title`. Rather than drop a real
+// (if badly worded) alert to the generic fallback, the key is turned back into
+// words: `crowd_threshold_exceeded` reads "Crowd threshold exceeded". Nothing is
+// invented - only the separators change.
+export function humanizeAlertTitle(title: string | null): string {
+  const raw = title?.trim();
+  if (!raw) return FALLBACK_TITLE;
+  if (!MACHINE_TOKEN.test(raw)) return raw;
+  const words = raw.split(/[._-]+/).join(' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+// The camera registry is the authority on a camera's human name - it is what Home
+// resolves against, and Home was right on the device where Alerts was wrong. The
+// row's own `cameraName` is only a fallback, and never when it is the identifier
+// repeated back or a machine token in its own right.
+export function resolveDisplayCameraName(row: unknown, names: NameMaps): string | null {
+  const cameraId = readString(row, 'cameraId');
+  const resolved = resolveCameraName(names, cameraId);
+  if (resolved) return resolved;
+
+  const rowName = readString(row, 'cameraName')?.trim() ?? null;
+  if (!rowName || rowName === cameraId || MACHINE_TOKEN.test(rowName)) return null;
+  return rowName;
+}
+
 export function projectAlert(row: unknown, names: NameMaps): ProjectedAlert | null {
   const id = readString(row, 'id');
   // Without an identifier the card could not be opened, so the row is dropped
@@ -51,12 +104,11 @@ export function projectAlert(row: unknown, names: NameMaps): ProjectedAlert | nu
   // more/recordingProjection.ts).
   if (!id) return null;
 
-  const cameraName =
-    readString(row, 'cameraName') ?? resolveCameraName(names, readString(row, 'cameraId'));
+  const cameraName = resolveDisplayCameraName(row, names);
 
   return {
     id,
-    title: readString(row, 'title') ?? FALLBACK_TITLE,
+    title: humanizeAlertTitle(readString(row, 'title')),
     severity: readString(row, 'severity'),
     status: readString(row, 'status'),
     isWatchlistMatch: readString(row, 'typeKey') === 'watchlist_match',
@@ -88,6 +140,33 @@ export function formatOccurredAt(value: string | null): string {
   return Number.isNaN(parsed.getTime()) ? 'Time unknown' : parsed.toLocaleString();
 }
 
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+// The design's card carries age as a compact tabular token on the pill row -
+// `34m`, `1h`, `2d` (markup 407, sample data 1249-1257). It answers one question
+// while scrolling: is this still happening. `formatOccurredAt`'s full
+// `toLocaleString()` wraps that row and makes the owner do the subtraction, which
+// is why the two live side by side rather than one replacing the other: the exact
+// time still belongs on the detail screen and in the screen-reader label.
+//
+// Home's `formatIncidentAge` says "4 min ago" and is deliberately not reused - it
+// is prose for a card that has room for prose. This one has 30px.
+export function formatAlertAge(occurredAt: string | null, now: Date = new Date()): string {
+  if (!occurredAt) return '—';
+  const occurred = Date.parse(occurredAt);
+  if (Number.isNaN(occurred)) return '—';
+
+  // A clock skewed ahead of the server must not print "-3m", which reads as a
+  // future alert. Anything not yet a minute old is "now".
+  const elapsed = now.getTime() - occurred;
+  if (elapsed < MINUTE) return 'now';
+  if (elapsed < HOUR) return `${Math.floor(elapsed / MINUTE)}m`;
+  if (elapsed < DAY) return `${Math.floor(elapsed / HOUR)}h`;
+  return `${Math.floor(elapsed / DAY)}d`;
+}
+
 export type AlertEvidenceState = 'clip' | 'still' | 'preparing';
 
 // hasClip and hasPreview are independent booleans; a clip outranks a still when
@@ -100,4 +179,45 @@ export function resolveAlertEvidenceState(
   if (alert.hasClip) return 'clip';
   if (alert.hasPreview) return 'still';
   return 'preparing';
+}
+
+// The design's own words for the workflow state (markup 410, sample data
+// 1249-1257: New / Acknowledged / Monitoring). Only `open` needs translating -
+// the gateway's default value (ground truth, canonical-models 141) reads "Open"
+// under humanizeKey, and "New" is what the design calls the same thing. Every
+// other status is humanized, never mapped: a status this map has not met is a
+// real workflow state and must reach the owner in its own word rather than be
+// silently dropped.
+const STATUS_LABEL: Record<string, string> = { open: 'New' };
+
+// The card's bottom line: what has been done about this alert, and what there is
+// to look at. Together they are the two things that decide whether the row is
+// worth a tap, and neither was on the card before - the evidence half lived only
+// inside the thumbnail's screen-reader label, invisible to a sighted owner.
+//
+// `acknowledgedAt` outranks `status` because it is an event with a timestamp
+// rather than a field that can lag behind one. Nothing is invented: an alert
+// whose status cannot be read and which has not been acknowledged simply shows
+// the evidence half alone.
+export function formatAlertStatusLine(
+  alert: Pick<ProjectedAlert, 'status' | 'acknowledgedAt' | 'hasPreview' | 'hasClip'>,
+): string {
+  const workflow = alert.acknowledgedAt
+    ? 'Acknowledged'
+    : alert.status
+      ? (STATUS_LABEL[alert.status] ?? humanizeKey(alert.status))
+      : null;
+
+  // "Evidence is being prepared" is the language rule's phrasing for the state
+  // before either lands - never a blank, which reads as "there is nothing here".
+  const evidence =
+    alert.hasClip && alert.hasPreview
+      ? 'video + still'
+      : alert.hasClip
+        ? 'video'
+        : alert.hasPreview
+          ? 'still image'
+          : 'evidence is being prepared';
+
+  return workflow ? `${workflow} · ${evidence}` : evidence;
 }

@@ -3,13 +3,24 @@ import { useCallback } from 'react';
 import { PAGE_LIMIT, useResource } from '../state/useResource';
 import { useServices } from '../state/ServicesContext';
 import { projectAlerts, type ProjectedAlert } from './alertProjection';
-import type { AlertSeverityCounts } from './AlertsListScreen';
+import { NO_ALERT_FACETS, type AlertFacetBuckets } from './alertFilters';
+import type { MobileAlertFilters } from '../../services/veyvizPorts';
 
-export function useAlerts(siteId?: string) {
+export function useAlerts(filters: MobileAlertFilters, siteId?: string) {
   const services = useServices();
 
+  // The query object is rebuilt on every render by the caller, so it is spread
+  // into primitives here. Depending on the object itself would refetch the list
+  // on every keystroke of the parent's state, and useResource keys its effect on
+  // the loader identity.
+  const { severity, category, zoneId } = filters;
+
   const loader = useCallback(async () => {
-    const result = await services.api.getAlerts(services.session, siteId, 1);
+    const result = await services.api.getAlerts(services.session, siteId, 1, {
+      severity,
+      category,
+      zoneId,
+    });
     if (!result.ok) return result;
     const items = projectAlerts(result.data, services.names);
     return {
@@ -20,33 +31,49 @@ export function useAlerts(siteId?: string) {
       // presenting the page length as the number of alerts that exist.
       truncation: { shown: items.length, capped: items.length >= PAGE_LIMIT },
     };
-  }, [services, siteId]);
+  }, [services, siteId, severity, category, zoneId]);
 
   return useResource<ProjectedAlert[]>(loader, { isEmpty: (data) => data.length === 0 });
 }
 
-// The headline count is the server's rollup, never a count of the page above.
-// Counting the loaded list would silently cap the headline at one page and
-// present it as the total. When the rollup cannot be read the count stays null,
-// and formatCountLabel renders a dash - an unknown is never shown as zero.
-export function useAlertSeverityCounts(siteId?: string): AlertSeverityCounts {
+// The chip rails' counts and the chips themselves both come from the server's
+// rollup, never from the page above. Counting the loaded list would cap every
+// count at one page and present it as a total.
+//
+// A rollup that could not be read stays `null` - "we do not know" - and never
+// collapses to `[]`, which means "we asked and there are none". The two render
+// as a dash and as a zero, and only one of them is a claim.
+export function useAlertFacets(
+  filters: MobileAlertFilters,
+  siteId?: string,
+  // The severity rail is counted inside the chosen category, the category rail
+  // over the place alone. With no category chosen those are the same question,
+  // and asking the server twice for one answer is a wasted round trip on the
+  // view that is open by default. `enabled: false` skips the request and the
+  // caller reuses the other rollup.
+  enabled = true,
+): AlertFacetBuckets {
   const services = useServices();
+  const { severity, category, zoneId } = filters;
 
   const loader = useCallback(async () => {
-    const result = await services.api.getAlertAggregate(services.session, siteId);
+    if (!enabled) return { ok: true as const, data: NO_ALERT_FACETS };
+    const result = await services.api.getAlertAggregate(services.session, siteId, {
+      severity,
+      category,
+      zoneId,
+    });
     if (!result.ok) return result;
-    const bySeverity = result.data?.bySeverity ?? [];
-    const find = (name: string) =>
-      bySeverity.find((entry: { severity: string }) => entry.severity === name)?.count ?? null;
     return {
       ok: true as const,
-      data: { critical: find('critical'), high: find('high'), medium: find('medium') },
+      data: {
+        bySeverity: result.data?.bySeverity ?? null,
+        byCategory: result.data?.byCategory ?? null,
+      } satisfies AlertFacetBuckets,
     };
-  }, [services, siteId]);
+  }, [services, siteId, severity, category, zoneId, enabled]);
 
-  const state = useResource<AlertSeverityCounts>(loader);
-  // data can be null even at ready; an unknown count stays null and renders a dash.
-  return state.status === 'ready' && state.data
-    ? state.data
-    : { critical: null, high: null, medium: null };
+  const state = useResource<AlertFacetBuckets>(loader);
+  // data can be null even at ready; an unreadable rollup stays unknown.
+  return state.status === 'ready' && state.data ? state.data : NO_ALERT_FACETS;
 }

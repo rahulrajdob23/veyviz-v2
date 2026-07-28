@@ -104,12 +104,64 @@ test('a row with no id cannot be opened and is dropped, not shown unopenable', (
   ]);
 });
 
-test('cameraName on the row is used directly; the camera map is only the fallback', () => {
-  const [alert] = m.projectAlerts([ALERT_ROW], noNames);
-  assert.equal(alert.cameraName, 'Main Gate');
+test('the camera registry names the camera; the row is only the fallback', () => {
   const { cameraName, ...withoutCameraName } = ALERT_ROW;
-  const [fallback] = m.projectAlerts([withoutCameraName], maps);
-  assert.equal(fallback.cameraName, 'Main Gate');
+  const [fromRegistry] = m.projectAlerts([withoutCameraName], maps);
+  assert.equal(fromRegistry.cameraName, 'Main Gate');
+  const [fromRow] = m.projectAlerts([ALERT_ROW], noNames);
+  assert.equal(fromRow.cameraName, 'Main Gate');
+});
+
+test('a camera identifier in the name field never reaches the user', () => {
+  // Observed on the device: an alert row rendered `cam-03`. The row carried the
+  // identifier in its own cameraName field and the old order preferred it, so
+  // the registry - which Home reads and gets right - was never consulted.
+  const leaking = { ...ALERT_ROW, cameraId: 'cam-01', cameraName: 'cam-03' };
+  assert.equal(m.projectAlert(leaking, maps).cameraName, 'Main Gate');
+
+  // With nothing in the registry there is no human name to show, so the field is
+  // empty. A card with no camera line is honest; `cam-03` is not.
+  assert.equal(m.projectAlert(leaking, noNames).cameraName, null);
+  assert.equal(m.projectAlert({ ...ALERT_ROW, cameraName: 'cam-01' }, noNames).cameraName, null);
+});
+
+test('a real camera name with a space or a capital is never mistaken for an identifier', () => {
+  for (const name of ['Loading Dock', 'Gate-2', 'Cold Storage', 'Bay 1']) {
+    assert.equal(m.projectAlert({ ...ALERT_ROW, cameraName: name }, noNames).cameraName, name);
+  }
+});
+
+test('a raw type key in the title is turned back into words, never shown as a key', () => {
+  // Observed on the device alongside `cam-03`: `crowd_threshold_exceeded`.
+  assert.equal(
+    m.projectAlert({ ...ALERT_ROW, title: 'crowd_threshold_exceeded' }, maps).title,
+    'Crowd threshold exceeded',
+  );
+  assert.equal(
+    m.projectAlert({ ...ALERT_ROW, title: 'watchlist_match' }, maps).title,
+    'Watchlist match',
+  );
+  // A sentence a person wrote is left exactly as it is.
+  assert.equal(m.projectAlert(ALERT_ROW, maps).title, 'Perimeter breach');
+  const { title, ...untitled } = ALERT_ROW;
+  assert.equal(m.projectAlert(untitled, maps).title, 'Something needs review');
+});
+
+test('nothing an Alerts card renders contains an underscore-joined key or a camera id', () => {
+  // The whole-card guard: whatever the server sends, no projected field may
+  // carry a raw key or resource id. DESIGN_SYSTEM.md forbids both outright.
+  const hostile = {
+    ...ALERT_ROW,
+    title: 'crowd_threshold_exceeded',
+    cameraName: 'cam-03',
+    cameraId: 'cam-99',
+  };
+  const alert = m.projectAlert(hostile, noNames);
+  for (const value of [alert.title, alert.cameraName, alert.location]) {
+    if (typeof value !== 'string') continue;
+    assert.equal(/_/.test(value), false, value);
+    assert.equal(value.includes('cam-'), false, value);
+  }
 });
 
 test('the location chain omits what it cannot name, never a raw identifier', () => {

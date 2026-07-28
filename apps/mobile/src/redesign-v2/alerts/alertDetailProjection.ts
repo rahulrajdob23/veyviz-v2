@@ -15,6 +15,10 @@
 // device (see README.md "Missing contracts"). Floor is never resolvable -
 // there is no listFloors port.
 import type { StatusTone } from '../design-system/components';
+// Two pure readers shared with the list projection on purpose: an identifier
+// that leaks on the card leaks on the detail screen too, so both read the same
+// rule from one place.
+import { humanizeAlertTitle, resolveDisplayCameraName } from './alertProjection';
 
 export type AlertDetailNames = {
   camera: ReadonlyMap<string, string>;
@@ -91,17 +95,20 @@ export function projectAlertDetail(
   return {
     id,
     // The row's own title is the only human headline that exists - typeKey is
-    // a machine key and is never rendered.
-    title: readString(alert, 'title') ?? 'Something needs review',
+    // a machine key and is never rendered. When the server puts its own key in
+    // `title` anyway, humanizeAlertTitle turns it back into words rather than
+    // letting `crowd_threshold_exceeded` reach a screen, which it did.
+    title: humanizeAlertTitle(readString(alert, 'title')),
     tone,
     toneLabel: label,
     occurredAt: readString(alert, 'occurredAt'),
     site: siteId ? (names.site.get(siteId) ?? null) : null,
     zone: zoneId ? (names.zone.get(zoneId) ?? null) : null,
-    // The row's own cameraName is preferred; a camera row's own record never
-    // carries this field, so the resolved name map is the fallback.
-    camera:
-      readString(alert, 'cameraName') ?? (cameraId ? (names.camera.get(cameraId) ?? null) : null),
+    // The registry name wins, and the row's own cameraName is only a fallback.
+    // The other order put `cam-03` on screen: the row carries the identifier in
+    // its name field, and the registry - which Home reads and gets right - was
+    // never consulted.
+    camera: resolveDisplayCameraName(alert, names),
     cameraId,
     // Never a match score: only typeKey and watchlistPersonName cross the
     // boundary for a watchlist match, and only when it really is one.
