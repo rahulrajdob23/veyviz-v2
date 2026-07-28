@@ -24,6 +24,45 @@ Tests: `node --test` contract tests plus `jest-expo` render tests.
 real biometric gate, R5 the reachable resource layer, R6 the services seam, R7 chrome and cross-tab
 navigation), and the shell/home plan.
 
+## Status — corrected 2026-07-27
+
+**Tasks 1 through 8 are built and on disk.** `apps/mobile/src/redesign-v2/more/` contains
+`recordingProjection.ts`, `notificationProjection.ts`, `settingsModel.ts`, `supportReference.ts`,
+`useRecordings.ts`, `useNotifications.ts`, `components/{RecordingCard,NotificationRow,SettingRow}`,
+and all seven screens plus `MoreNavigator.tsx`. `navigation/tabs/MoreTab.tsx` re-exports it, so the
+tab is mounted. Contract tests exist for all three projections; `tests/render/v2/more-components.render.test.tsx`
+and `appearance.render.test.tsx` cover the components and the theme control. **Task 9 (device
+verification) is the only original task still open**, and its Step 3 was corrected below.
+
+**Re-verified 2026-07-28 against the working tree, and most of the 2026-07-27 gap list has since
+been closed in code.** Do not re-execute it either. `MoreHubScreen.tsx` is now the design's shape —
+profile card, one card of rows, full-width Sign out, version line — and it **mounts**
+`WorkspaceSwitcherSheet` itself (`MoreHubScreen.tsx:6`, `:185`). `SettingsScreen.tsx` has dropped
+Sign out (`:177-179`), gained the always-visible unlock-delay chip row (`:125-174`), the
+`Password stays your backup` subtitle (`:118`) and the version line (`:187`).
+`notificationProjection.ts` now resolves a `where` line and a severity tone, and
+`NotificationRow.tsx` renders the severity-coloured hollow-when-read dot and an unread row
+background. `recordingProjection.recordingAvailability` renders the Ready/Preparing/Expired pill.
+Each gap section below is marked with what is left. **Tasks 7 and 8 are superseded on one point:
+their code samples put Sign out in Settings (`:2224`, `:2367`). The design puts it on the hub only.
+Do not restore it.**
+
+Read those tasks as a record of decisions already taken. Do not re-execute them. What remains is in
+the four new sections at the end of this document:
+
+- **Design conformance gaps — More group.** What the built screens still do not match in the
+  prototype markup. This is the real remaining work.
+- **Backend wiring.** Endpoint, permission, fields and projection for every screen here.
+- **Missing contracts.** What the design shows that no endpoint sends.
+- **Web application impact.** What each proposed contract change could break at `app.veyviz.com`.
+
+**One structural correction runs through this document.** Notification destinations used to name an
+`Insights` tab. There is no Insights tab. The design's bottom navigation is Home, Live, Alerts,
+**Plates**, More (`docs/design/mobile-v2/Veyviz Mobile v2.dc.html` line 1315), and Insights is a
+top-bar button opening an app-wide overlay. `VehicleVisitDetail` is registered by the **Plates**
+stack. The repo is already correct (`navigation/routes.ts:65-78`, `navigation/linking.ts:15-23`); the passages
+below were not, and now are.
+
 ## Two deliberate omissions
 
 **Recording export is not built here.** The API does expose it — `startExport`, `getExportStatus`,
@@ -101,7 +140,7 @@ Every constraint in the foundation plan applies unchanged. In addition:
 
 `MobileNotification` carries `{ id, type, tenantId?, title, message, source, resource:
 { resourceType, resourceId }, scope: { cameraId, siteId?, floorId?, zoneId? }, category, occurredAt?,
-expiresAt?, severity, read, readAt? }` — confirmed at `veyvizPorts.ts:249-262` and
+expiresAt?, severity, read, readAt? }` — confirmed at `veyvizPorts.ts:249-269` and
 `veyvizPorts.contract.test.mjs:215-238`.
 
 **Not consumed, deliberately.** `getPreferences` / `updatePreferences` exist, but
@@ -134,7 +173,20 @@ apps/mobile/src/redesign-v2/
     relock.ts                         persists the unlock delay; locks on foreground
 ```
 
-`AccountSwitcherSheet.tsx` already lives in `more/` from the shell and home plan.
+**Corrected 2026-07-27.** There is no `AccountSwitcherSheet.tsx` and there never was. The sheet the
+design calls for is `redesign-v2/auth/WorkspaceSwitcherSheet.tsx` — it exists, it renders the
+design's own strings ("Switch tenant", "Each business is a separate tenant with its own login.",
+"Add another account"), and `tests/render/v2/workspace-switcher-sheet.render.test.tsx`
+covers it. It **also** renders a "Sign out" button (`WorkspaceSwitcherSheet.tsx:174`, `:190`) that
+the design's sheet does **not** have: prototype 495-513 ends at "+ Add another account", and Sign out
+is a More-hub element (475). That extra button is part of open decision 2, not a design string.
+
+**Re-verified 2026-07-28 — the sheet is mounted.** `MoreHubScreen.tsx:6` imports it and `:185`
+renders it, with the hub owning `switcherOpen` state and the profile card opening it (`:75`).
+`services.onOpenAccount` (`RedesignV2App.tsx:209`) still calls `controller.switchAccount()`, and
+that is now correct: it is what the sheet's "+ Add another account" button does, not what the
+profile row does. The earlier "mounted nowhere / wire it in Task 10" text was written before that
+landed and is void.
 
 ---
 
@@ -200,7 +252,7 @@ export function formatDuration(seconds: number | null): string;
 ```
 
 **The row shape is fixed and short.** `projectedRecordingSchema`
-(`services/mobile-experience/src/contracts.ts:324-335`) is `.strict()` with exactly eight fields:
+(`services/mobile-experience/src/contracts.ts:322-333`) is `.strict()` with exactly eight fields:
 `id?`, `cameraId?`, `cameraName?`, `startedAt?`, `endedAt?`, `durationSeconds?`, `status?`,
 `hasClip`. Because the schema is strict, a field it does not list cannot reach the device: there is
 no `recordingId`, no `startTime`, no `createdAt`, no `duration`, and **no `siteId` and no `zoneId`**.
@@ -279,7 +331,7 @@ test('no clip and no status is unknown, and is never assumed playable', () => {
 });
 
 test('the whole real payload is read, and nothing outside it', () => {
-  // projectedRecordingSchema is .strict() (contracts.ts:324-335). These eight fields
+  // projectedRecordingSchema is .strict() (contracts.ts:322-333). These eight fields
   // are all a recording can carry: no recordingId, no startTime, no createdAt, no
   // duration, no siteId, no zoneId.
   const [row] = m.projectRecordings(names, [
@@ -462,7 +514,7 @@ export function projectReports(rows: MobileNotification[]): ReportRowModel[];
 export const REGISTERED_ROUTES = {
   Alerts: ['AlertsList', 'AlertDetail'],
   Live: ['LiveGrid', 'CameraDetail'],
-  Insights: ['InsightsHub', 'VehicleActivity', 'VehicleVisitDetail'],
+  Plates: ['PlatesList', 'VehicleVisitDetail'],
   More: [
     'MoreHub',
     'Recordings',
@@ -490,9 +542,21 @@ export function resolveNotificationRoute(target: {
 **Why this changes.** The original table mapped `recording → 'RecordingDetail'`, a screen no navigator
 registers — the registered route is `RecordingPlayer` (Task 8). The `as never` cast at the call site
 silenced the type error that was correct, so tapping a recording notification silently did nothing.
-`lnpr → VehicleVisitDetail` failed for a second reason: that screen lives in the **Insights** stack,
+`lnpr → VehicleVisitDetail` failed for a second reason: that screen lives in another tab's stack,
 not in the More stack doing the navigating. Every destination therefore names its owning tab, and a
 contract test asserts every destination is a route `REGISTERED_ROUTES` actually lists.
+
+**Corrected 2026-07-27.** That owning tab is **Plates**, not Insights. The design's bottom
+navigation is Home, Live, Alerts, Plates, More — defined once at
+`docs/design/mobile-v2/Veyviz Mobile v2.dc.html` line 1315. There is no Insights tab and there
+never was; Insights is a top-bar button that opens an app-wide overlay
+(`redesign-v2/insights/InsightsOverlay.tsx`). `VehicleVisitDetail` is mounted by
+`redesign-v2/insights/PlatesNavigator.tsx`, which `navigation/tabs/PlatesTab.tsx` mounts as the
+fourth tab. Both files below are **already written this way in the repo**
+(`navigation/routes.ts:63-75`, `navigation/linking.ts:12-25`); the code blocks in this task are
+kept as a record of the reasoning, not as work to do. Verified line ranges:
+`navigation/routes.ts:65-78` (`REGISTERED_ROUTES`) and `navigation/linking.ts:15-23`
+(`NOTIFICATION_ROUTES`).
 
 **A route name alone is not a destination; the params are load-bearing.** This plan depends on the
 alerts plan declaring `AlertDetail: { alertId: string }` in `AlertsStackParamList`, with
@@ -565,9 +629,9 @@ test('a recording notification targets the route this app really registers', () 
 });
 
 test('a vehicle notification carries the tab that owns the screen', () => {
-  // VehicleVisitDetail lives in the Insights stack, not in the stack doing the navigating.
+  // VehicleVisitDetail lives in the Plates stack, not in the stack doing the navigating.
   assert.deepEqual(resolveNotificationRoute({ type: 'lnpr', id: 'visit-1' }), {
-    tab: 'Insights',
+    tab: 'Plates',
     screen: 'VehicleVisitDetail',
     params: { visitId: 'visit-1' },
   });
@@ -599,6 +663,11 @@ test('a notification with no routable target has no destination rather than a gu
   ]);
   assert.equal(row.destination, null);
 });
+// Superseded 2026-07-27 — see "Backend wiring > NotificationsScreen". The design DOES
+// route report-delivery (prototype 1356, 1364: dest:'reports'). When that lands, this
+// case must move to an unroutable type the design really has no destination for, and a
+// new case must assert report-delivery resolves to { tab: 'More', screen: 'Reports' }.
+// Do not leave this test asserting the old behaviour while the screen does the new one.
 
 test('a notification with no target identifier lands nowhere', () => {
   assert.equal(resolveNotificationRoute({ type: 'alert' }), null);
@@ -661,7 +730,7 @@ First correct the route table, so a destination names a route that exists and th
 export const REGISTERED_ROUTES = {
   Alerts: ['AlertsList', 'AlertDetail'],
   Live: ['LiveGrid', 'CameraDetail'],
-  Insights: ['InsightsHub', 'VehicleActivity', 'VehicleVisitDetail'],
+  Plates: ['PlatesList', 'VehicleVisitDetail'],
   More: [
     'MoreHub',
     'Recordings',
@@ -686,7 +755,7 @@ export type NotificationDestination = {
 
 // Each entry names the tab that owns the screen, because a notification tap
 // almost always crosses tabs: a recording opens in More, a vehicle visit in
-// Insights. 'RecordingDetail' was previously listed here and registered nowhere.
+// Plates. 'RecordingDetail' was previously listed here and registered nowhere.
 const NOTIFICATION_ROUTES: Record<
   string,
   { tab: keyof typeof REGISTERED_ROUTES; screen: string; paramName: string }
@@ -694,7 +763,7 @@ const NOTIFICATION_ROUTES: Record<
   alert: { tab: 'Alerts', screen: 'AlertDetail', paramName: 'alertId' },
   recording: { tab: 'More', screen: 'RecordingPlayer', paramName: 'recordingId' },
   camera: { tab: 'Live', screen: 'CameraDetail', paramName: 'cameraId' },
-  lnpr: { tab: 'Insights', screen: 'VehicleVisitDetail', paramName: 'visitId' },
+  lnpr: { tab: 'Plates', screen: 'VehicleVisitDetail', paramName: 'visitId' },
 };
 
 export function resolveNotificationRoute(target: {
@@ -840,6 +909,23 @@ export function readUnlockDelayMs(raw: string | null): number;
 rendered none of them — account and workspace live on the More hub, and there is no appearance
 control anywhere in v2. They are removed rather than left as a passing test for an absent feature.
 `notifications` is removed for the reason given under **Interfaces consumed**.
+
+> **Corrected 2026-07-27 — "there is no appearance control anywhere in v2" is now false.**
+> The design has one: `Veyviz Mobile v2.dc.html` line 961 is an `Appearance` section whose Theme row
+> shows `{{ themeLabel }} mode`, backed by `toggleTheme` at line 1375 reading
+> `s.theme==='dark' ? 'Light' : 'Dark'` — the row names the theme you would switch **to**. That is
+> built: `design-system/theme.ts` owns the scheme, defaults to `light` (the prototype's own brand
+> `defaultTheme`), exposes `useThemeControl()`, and `more/SettingsScreen.tsx:105-113` renders the
+> Appearance section. `useColorScheme()` is gone. See `docs/design/mobile-v2/CONFORMANCE-GAPS.md`
+> items 4 and 5.
+>
+> **The shipped `settingsModel.ts` also has a different shape from the one specified here.** What
+> exists (`more/settingsModel.ts`): `UnlockDelayOption = keyof typeof GRACE_PERIODS` (a string union,
+> not `{ ms, label }`), `UNLOCK_DELAY_OPTIONS` as a string array, `unlockDelayLabel`, `unlockDelayMs`,
+> `biometricToggleRequiresConfirmation(nextEnabled)`, plus `THEME_KEY`, `themeToggleLabel`,
+> `nextTheme` and `isThemeScheme`. There is no `requiresReauthToChange`, no `visibleSettingKeys` and
+> no `readUnlockDelayMs`. The Step 1 test below is a record of the intended behaviour, not the test
+> that runs — `more/settingsModel.contract.test.mjs` is written against the shipped names.
 
 - [ ] **Step 1: Write failing test**
 
@@ -3193,7 +3279,8 @@ A 401 here means the source object was flattened to a bare `uri` somewhere.
   **recording** notification and confirm it opens the player rather than doing nothing; tap an
   **alert** notification and confirm the alert detail screen loads that alert rather than opening
   blank, which proves the `alertId` param travelled; tap a **vehicle** notification and confirm it
-  crosses into the Insights tab. With more than 25 notifications, confirm the list says it is showing
+  crosses into the **Plates** tab (not Insights — Insights is an overlay, not a tab). With more than
+  25 notifications, confirm the list says it is showing
   a subset, that **Show older notifications** appends an older page rather than re-showing the same
   rows, and that the control disappears once the server stops returning a cursor.
 
@@ -3242,6 +3329,418 @@ A 401 here means the source object was flattened to a bare `uri` somewhere.
 git add apps/mobile/src/redesign-v2/README.md
 git commit -m "docs(mobile): record v2 more tab device verification"
 ```
+
+---
+
+## Design conformance gaps — More group
+
+Added 2026-07-27, read out of the prototype markup rather than the extracted copy list. Every line
+number below is `docs/design/mobile-v2/Veyviz Mobile v2.dc.html`, and every one of them was
+re-checked against the markup on 2026-07-28 and holds.
+
+**Re-checked against the code on 2026-07-28 as well, and the picture changed.** D1 is mostly closed,
+D2 and D4 are closed, D6 is down to one card. What is actually left in this group:
+
+1. **D3** — Recordings has no filter control, no `Today / 7 days / 30 days` chips and no poster
+   thumbnail, and its location line cannot be rendered at all (M4).
+2. **D5** — Reports has no scope line and no status pill (M8), and no `Send a report` (M9).
+3. **D6** — the whole General card (985-991) is missing.
+4. **D1 remainder** — the Watchlist row (open decision 1), the unread badge (M3), and `2.0.0` in the
+   version string.
+5. **The `report-delivery` notification still routes nowhere** — see the Destination note under
+   NotificationsScreen. `NOTIFICATION_ROUTES` (`navigation/linking.ts:19-23`) has four entries and
+   none of them is `report-delivery`.
+
+### D1 — the More hub is the wrong shape (prototype 457-478) — **mostly closed 2026-07-28**
+
+**Status.** The hub has since been rebuilt to the design's shape. `MoreHubScreen.tsx` now renders
+the profile card with an `Avatar` and a `Switch ›` affordance (`:72-121`), one bordered card of rows
+(`:123-148`), a full-width `dangerSoft`/`danger` Sign out (`:150-173`) and the centred version line
+(`:175-183`), and it mounts the switcher sheet (`:185-193`). Row order is now Recordings / Reports /
+Notifications / Settings / Help (`:53-65`) — the design's order minus Watchlist. **Three things are
+still open**, and only these: the **Watchlist** row (open decision 1), the **unread badge** on
+Notifications (M3), and the version string itself — `settingsModel.APP_BUILD_LABEL` is
+`'Veyviz Mobile v2 · preview'` where the design reads `Veyviz Mobile v2 · 2.0.0 (preview)` (476).
+Read the table below as the record of what was wrong, not as work to do.
+
+| The design draws                                                                                                                                                                                                       | The build renders                                                                                                                         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| A profile card at the top (460-464): avatar tile with initials, the **person's name** in bold, `Mehta Group · Owner` beneath (both on 462), and `Switch ›` in the primary colour (463). Tapping it opens the switcher. | `MoreHubScreen.tsx:28-36` — an "Account" section header, `services.accountLabel` as plain text, and a conditional "Switch workspace" row. |
+| One card, **six rows in this order** (`moreItems`, 1294-1301): Recordings, Reports, Notifications _(unread badge)_, Watchlist, Settings, Help & support. Each row is icon tile, label, badge, chevron.                 | Three sections ("Account", "Evidence", "App"), order Recordings / Notifications / Reports / Settings / Help. No Watchlist row. No badge.  |
+| A full-width **Sign out** button in `--dangerSoft` on `--danger` (475).                                                                                                                                                | Sign out lives inside Settings instead.                                                                                                   |
+| A centred version line, `Veyviz Mobile v2 · 2.0.0 (preview)` (476).                                                                                                                                                    | Nowhere in the app.                                                                                                                       |
+
+**`accountLabel` can still be a raw email address, but it no longer reaches the screen.**
+`RedesignV2App.tsx:208` now sets it to `loaded.displayName || controller.account?.email || ''`, and
+`MoreHubScreen.tsx:19-48` refuses any label containing `@`, falling back to the active workspace's
+`displayLabel` and then to `'Your account'`. So the login identifier is fenced off at the screen
+rather than at the source. It stays a live defect only while the gateway sends no `displayName`
+(M1) — every phone on the current backend shows a **business** name where the design shows a
+**person's** name, and the design's `Mehta Group · Owner` second line is dropped entirely because
+the role word has no field (M2). DESIGN_SYSTEM.md's human/owner-first language rule is satisfied;
+the design's content is not yet.
+
+**What each row is for** — an element whose purpose cannot be stated is a finding, not a thing to
+build:
+
+- _Recordings_ — "show me what the camera saw at the time I care about." Answers: is there footage,
+  and can I play it now.
+- _Reports_ — "did the summary I asked for actually go out." Answers a delivery question, not an
+  analysis one.
+- _Notifications_ — "what has the system told me since I last looked." The badge is the reason to
+  open it; without an unread count the row answers nothing the list does not.
+- _Settings_ — "how does this phone let me in, and how does it look."
+- _Help & support_ — "something is broken and I need to tell someone which failure it was." The
+  request reference is the only load-bearing content.
+- _Watchlist_ — **purpose unstated in the design.** `onMoreTap` (1425) maps Recordings, Reports,
+  Notifications, Settings and Help & support and falls through to `setState({tab:'insights'})` for
+  anything else — a tab that does not exist. The Insights overlay labels "People watchlist
+  analytics" **Planned** and says it "Needs a dedicated Watchlist mobile contract before it can be
+  wired — matches currently surface inside Alerts" (675-676). **Open decision, see below.** Do not
+  ship a row that leads nowhere.
+
+**One difference nobody has recorded: the design has no Help screen.** `onMoreTap` (1425) maps
+`'Help & support'` to the **Settings** overlay, and Settings' own General card carries a
+`Help & support` row (990). The build has a whole `HelpScreen` behind the row instead. Keep it —
+the request reference is real content the design never worked out where to put — but record it as a
+decision rather than letting it read as conformance.
+
+### D2 — the switcher sheet is built and mounted nowhere (prototype 495-513) — **closed 2026-07-28**
+
+`auth/WorkspaceSwitcherSheet.tsx` renders the design's own strings, is covered by
+`tests/render/v2/workspace-switcher-sheet.render.test.tsx`, **and is now mounted**:
+`MoreHubScreen.tsx:6` imports it, `:185-193` renders it, `:33` and `:75` own the open state, and the
+profile card is what opens it — exactly the design's `openSwitcher` on 460.
+`services.onOpenAccount` (`RedesignV2App.tsx:209`) still calls `controller.switchAccount()` and is
+now wired to the sheet's "+ Add another account", which is the right destination for it.
+The design's per-account role line (`Owner · 5 businesses`, markup 507, data 1305) has no field
+behind it and the component correctly omits it (M10). **Still open:** the sheet renders a Sign out
+button the design's sheet does not have (`WorkspaceSwitcherSheet.tsx:174`, `:190`) — open decision 2.
+
+### D3 — Recordings is missing its whole header and row furniture (prototype 887-912)
+
+Design: a filter button in the header; a `Today / 7 days / 30 days` range chip row; each row is a
+96×64 poster with a play glyph and a duration badge, then camera name, a **location line**, a
+timestamp, and an availability pill reading `Ready` / `Preparing` / `Expired`.
+Build (`RecordingsScreen.tsx`, `components/RecordingCard.tsx`): a plain list, no header control, no
+range chips, no poster. The location line **cannot** be rendered — see Missing contracts M4.
+
+### D4 — Notifications differs in header and row (prototype 913-931) — **closed 2026-07-28**
+
+**Status.** All four differences below have been fixed. `NotificationsScreen.tsx:44-64` renders
+`Read all` as a small text action at the top right. `notificationProjection.ts:32-71` resolves a
+`where` line from `scope.siteId` / `scope.zoneId` / `scope.cameraId` through `services.names` and
+maps `severity` to a tone; `NotificationRow.tsx:18-59` colours the dot by that tone, keeps it hollow
+with a border once read rather than dropping it, and changes the row background for unread.
+The second line is `where ?? message` (`:28`), i.e. the design's `where` when scope resolves and the
+message only as a fallback — which is the right answer to "what is the second line for". Nothing in
+D4 is outstanding; the text below is the record.
+
+Design: a `Read all` text button on the right of the header; each row is an unread dot coloured by
+severity (hollow when read), title, a `where` line, and a right-aligned relative time, with the row
+background changing for unread.
+Build: a full-width "Mark all as read" `SecondaryButton` above the list, and `NotificationRow`
+without a `where` line — the notification's `scope.siteId` / `scope.cameraId` are never resolved to
+names even though `services.names` holds the maps.
+
+Three more differences in the same row, found 2026-07-27:
+
+- The build renders a **two-line `message`** where the design renders the one-line `where`
+  (`NotificationRow.tsx` second `<Text>`, prototype 924). The design's row is dot / title / where /
+  time — there is no message body. Ask what the second line is _for_ before keeping it: "Apex
+  Warehouse · Loading Dock" tells the owner which camera to go look at; a restatement of the title
+  tells them nothing.
+- The design's dot is **coloured by severity** and **hollow with a border when read**
+  (`dotBg`/`dotBorder`, 1364). The build's is always `theme.color.primary` and goes fully
+  `transparent` when read, so a read row loses the dot entirely and a critical row looks like a
+  routine one. `severity` is on the wire (`veyvizPorts.ts:266`) and the projection drops it.
+- The design changes the **row background** for unread (`rowBg`, 1364). The build uses `surface`
+  for both.
+
+### D5 — Reports (prototype 932-953)
+
+Design: a primary `Send a report` button (939), a `RECENT REPORTS` uppercase section label (940),
+then rows with a document icon, title, a **scope** line (`All businesses · Jul 19–25`), and a status
+pill (`Delivered` / `Generating` / `Submitted`) — 945-946, data at 1360-1363.
+Build: no send action (deliberate — see "Two deliberate omissions"), and `NotificationRow` reused,
+so there is no scope line and no pill. Both need fields nothing sends; see M8.
+
+### D6 — Settings is missing the General card and the version line (prototype 954-996)
+
+**Status 2026-07-28: only the General card is still open.** `SettingsScreen.tsx` now renders the
+unlock-delay chips as a four-across `flex:1` row that stays visible whether or not fingerprint
+unlock is on (`:125-174`), with the design's own short labels via `settingsModel.unlockDelayLabel`
+(`Immediately` / `1 min` / `5 min` / `15 min`, `settingsModel.ts:42-52`); the fingerprint row carries
+`Password stays your backup` (`:118`); the version line renders `APP_BUILD_LABEL` (`:187`); and Sign
+out has been removed with a comment saying why (`:177-179`). The remaining items are struck through
+below.
+
+Built: Appearance (Theme) and Security (Fingerprint unlock, Require unlock after). Correct, and
+items 4 and 5 of `CONFORMANCE-GAPS.md` are closed by it. Still missing or different:
+
+- The whole **General** card (985-991): `Notification preferences` (987),
+  `Clear private cache · 48 MB` (988), `Privacy & data` (989), `Help & support` (990).
+- ~~The version line `Veyviz Mobile v2 · 2.0.0 (preview build)` (992).~~ **Done** — but
+  `APP_BUILD_LABEL` reads `Veyviz Mobile v2 · preview`, without the `2.0.0` the design carries here
+  and on the hub (476). One string, two screens; decide it once.
+- ~~`Require unlock after` is a **four-across chip row inside the security card and always visible**
+  (977-982). The build renders four radio rows and only when fingerprint is already on.~~ **Done.**
+- ~~**The chip labels are wrong.**~~ **Done — the short labels shipped.** `requireOpts` (1365) is
+  `['Immediately','1 min','5 min','15 min']`. `settingsModel.unlockDelayLabel` returns
+  `Immediately` / `After 1 minute` / `After 5 minutes` / `After 15 minutes`. Those are radio-row
+  labels; four of them will not fit a `flex:1`, 38px-high, 12px chip row on a 360dp phone. Shorten
+  them when the chip row is built, and keep the `settingsModel` contract test in step with the
+  change.
+- ~~The fingerprint row's subtitle `Password stays your backup` (971) is not rendered.~~ **Done**
+  (`SettingsScreen.tsx:118`).
+- ~~The design has **no Sign out in Settings** — it lives on the More hub. The build has it here.~~
+  **Done** — removed at `SettingsScreen.tsx:177-179`, and the hub now has it. Note this contradicts
+  Task 7/8's code samples above; those are history, not instructions.
+
+---
+
+## Backend wiring
+
+Every citation verified 2026-07-27 against the files named. A wrong citation here becomes wrong code.
+
+### Shared
+
+All mobile routes hang off `@Controller('api/mobile/v1')`
+(`services/api-gateway/src/api/mobile/mobile-read.controller.ts:66`), guarded by
+`MobileAvailabilityGuard` (`:67`). Capabilities are resolved once from
+`GET /api/mobile/v1/me` (`mobile-read.controller.ts:74-82` — **no `@Roles` and no
+`@RequirePermission`**; only `@Header('Cache-Control', …)` sits on it, so the class-level
+`MobileAvailabilityGuard` (`:67`) and the global auth guard are its whole gate) into `CanonicalAccess`
+(`apps/mobile/src/services/canonicalModels.ts:3-12`), then mapped by
+`apps/mobile/src/redesign-v2/state/accessResolution.ts:18-38`:
+`recordings → recording.files.read`, `notifications → alerts.alerts.read`,
+`reports → alerts.alerts.read` (there is no reports port, so the notification read is the real gate).
+
+### MoreHubScreen
+
+No endpoint of its own. Reads `services.accountLabel`, `services.workspaces`,
+`services.onOpenAccount`, `services.onSignOut` from `state/ServicesContext.tsx:19-38`, all supplied
+by `RedesignV2App.tsx:197-217`. `workspaces` comes from `discoverTenants`
+(`apps/mobile/src/services/veyvizPorts.ts:490-495`) → `POST /api/mobile/v1/auth/config`
+(`mobile-auth.controller.ts:69`), which is unauthenticated and carries no permission. Its payload is
+`{ tenants: Array<{ tenantId, displayLabel }> }` (`veyvizPorts.ts:64-66`) — **`displayLabel` only**.
+Row visibility comes from `useCapability('recordings' | 'notifications' | 'reports')`.
+
+### RecordingsScreen
+
+- Port: `getRecordings(session, siteId?, page?)` — `veyvizPorts.ts:372-376`, implemented at
+  `:739-748` as `GET /api/mobile/v1/recordings?page=&limit=50&siteId=`.
+- Route and permission: `mobile-read.controller.ts:445` `@Get('recordings')`,
+  `@Roles('admin','viewer')` (`:446`), `@RequirePermission('recording.files.read')` (`:447`),
+  `Cache-Control: private, no-store, max-age=0` (`:448`).
+- Query contract: `MobileV1ListQuerySchema` (`libs/contracts/src/mobile-v1.ts:5-16`) — `page`
+  (1..10 000, default 1), `limit` (1..50, **default 20**), `siteId`, `floorId`, `zoneId`,
+  `cameraId`, `from`, `to`; `.strict()`. The client always sends `limit = DEFAULT_PAGE_LIMIT = 50`
+  (`veyvizPorts.ts:434`, `:744`) and never sends `from`/`to`.
+- Row contract: `projectedRecordingSchema` (`services/mobile-experience/src/contracts.ts:322-333`),
+  `.strict()`, produced by `projectRecording` (`services/mobile-experience/src/projection.ts:114-125`).
+  Exactly eight keys: `id?`, `cameraId?`, `cameraName?`, `startedAt?`, `endedAt?`,
+  `durationSeconds?`, `status?`, `hasClip`.
+- Projection: `more/recordingProjection.ts` consumes `id`, `cameraName`, `startedAt`,
+  `durationSeconds`, `status`, `hasClip`. A row with no `id` is dropped rather than shown
+  unopenable; an unreadable `hasClip` becomes `false`, never `true`.
+- Scope: `useRecordings(siteId)` (`more/useRecordings.ts:13-31`) passes the site only when
+  `ScopeContext` is on a single site. `truncation.capped` is `items.length >= PAGE_LIMIT`
+  (`state/useResource.ts:7`).
+
+### RecordingPlayerScreen
+
+- Playback source: `createExpoRecordingPlaybackRuntimeFromEnv(setSource)` builds
+  `${origin}/api/mobile/v1/recordings/{id}/clip`
+  (`apps/mobile/src/services/mobileRecordingPlaybackRuntime.ts:80`) with headers
+  `{ authorization: 'Bearer …', 'cache-control': 'no-store' }` (`:6`, `:50`).
+- Route and permission: `mobile-media.controller.ts:28` `@Get('recordings/:recordingId/clip')`,
+  `@RequirePermission('recording.files.read')` (`:30`).
+- The sibling `@Get('recordings/:recordingId/thumbnail')` (`mobile-media.controller.ts:50-52`, same
+  permission) exists and `getRecordingDetail` already builds its path (`veyvizPorts.ts:764`), but no
+  v2 screen calls it. That is the poster in D3.
+- `requestRecordingPlaybackToken` (`veyvizPorts.ts:770-778`) is a local stub that returns
+  `{ recordingId, status: 'ready', playbackVariant: 'mp4-proxy' }` without a network call. Do not
+  read it as server confirmation that a clip exists.
+
+### NotificationsScreen
+
+- Port: `listNotifications(session, query?)` — `veyvizPorts.ts:402-405`, implemented at `:789-797`
+  as `GET /api/mobile/v1/notifications?cursor=&limit=`.
+- Route and permission: `mobile-read.controller.ts:146` `@Get('notifications')`,
+  `@RequirePermission('alerts.alerts.read')` (`:148`), `Cache-Control: no-store` (`:149`).
+- Query contract: `MobileV1NotificationListQuerySchema` (`libs/contracts/src/mobile-v1.ts:359-371`)
+  — `cursor`, `limit` (1..100, default 20), and **`unreadOnly` (default `false`)**. The mobile port
+  forwards only `cursor` and `limit`, clamped to 25 by `boundedInteger(query.limit, 25, 1, 50)`
+  (`veyvizPorts.ts:794`) and requested as `NOTIFICATION_LIMIT = 25`
+  (`state/useResource.ts:8`). **`unreadOnly` is never sent.** See M3.
+- Payload: `MobileNotification` (`veyvizPorts.ts:249-269`) — `id`, `type`, `title`, `message`,
+  `source`, `resource: { resourceType, resourceId }`, `scope: { cameraId, siteId?, floorId?,
+zoneId? }`, `category`, `occurredAt?`, `severity`, `read`, `readAt?`.
+- Projection: `more/notificationProjection.ts` consumes `id`, `title`, `message`, `occurredAt`,
+  `read`, `resource.resourceType`, `resource.resourceId`. `severity`, `category` and the whole
+  `scope` object are read by nothing — that is why there is no `where` line (D4).
+- Destination: `resolveNotificationRoute` (`navigation/linking.ts:25-33`) checked against
+  `REGISTERED_ROUTES` (`navigation/routes.ts:65-78`). `alert → Alerts/AlertDetail`,
+  `recording → More/RecordingPlayer`, `camera → Live/CameraDetail`,
+  `lnpr → **Plates**/VehicleVisitDetail`. `report-delivery` has no entry and routes nowhere.
+  **Corrected 2026-07-27 — "by design" was wrong.** The prototype's own notification data routes it:
+  `{title:'Weekly report is ready', …, dest:'reports'}` (1356) and `onOpen` does
+  `this.setState({overlay:n.dest})` (1364), i.e. tapping it opens the Reports screen. A "your report
+  is ready" notification whose only purpose is to send the owner to the report is the one destination
+  that must not be dropped. The fix is client-only and needs no contract: add
+  `'report-delivery': { tab: 'More', screen: 'Reports' }` to `NOTIFICATION_ROUTES`
+  (`navigation/linking.ts:15-23`) — `Reports` is already in `REGISTERED_ROUTES.More`
+  (`routes.ts:65-78`), so the contract test passes. It needs no `paramName`: Reports is a list, not a
+  detail, so `resolveNotificationRoute`'s `if (!route || !target.id) return null` guard has to allow a
+  param-less destination rather than reject it for having no id.
+  Same class of gap, lower stakes: the design sends camera-health notifications to the **Live tab**
+  (`dest:'live'` → `setState({overlay:null,tab:'live'})`, 1358, 1360, 1364) while the build sends them
+  to `Live/CameraDetail`. The build's is the better answer — it names the camera that went down — so
+  keep it; recorded here only so the difference is a decision, not an accident.
+- Mark read: `POST /api/mobile/v1/notifications/read` (`mobile-read.controller.ts:168`,
+  `alerts.alerts.read` at `:170`), body `{ notificationIds }` with 1..100 ids
+  (`mobile-v1.ts:375-377`); client de-dupes and slices to 100 (`veyvizPorts.ts:798-805`).
+- Mark all read: `POST /api/mobile/v1/notifications/read-all` (`:190`, `alerts.alerts.read` at
+  `:192`), optional ISO-8601 `cutoff` (`mobile-v1.ts:381-383`). The screen sends no cutoff.
+- `resolveNotification` (`POST .../notifications/resolve`, `:212`) and the device routes
+  (`GET/POST .../devices`, `:234`, `:256`, `:278`) exist and this group calls none of them.
+
+### ReportsScreen
+
+**No endpoint.** It mounts the same `useNotifications()` resource and filters client-side on
+`resource.resourceType === 'report-delivery'` (`more/notificationProjection.ts`,
+`more/ReportsScreen.tsx:19-22`). Wording comes from `reportDeliveryPresentation`
+(`apps/mobile/src/services/mobileReportDeliveryPresentation.ts`), which is the module that keeps
+"accepted by the provider" from reading as "delivered".
+
+A real reports API does exist, but on the **web** prefix, not the mobile one:
+`services/api-gateway/src/api/reports/reports.controller.ts:255` `@Controller('api/reports')` —
+`POST /run` (`report.jobs.execute`, `:263-264`), `POST /summary` (`report.summary.read`,
+`:279-280`), `GET /:reportId/deliveries` (`report.summary.read`, `:341-342`),
+`GET /recipients` (`report.recipients.read`, `:334-336`). No mobile port targets any of them and no
+mobile capability resolves those permissions.
+
+### SettingsScreen
+
+**No endpoint.** Theme and unlock delay persist through `createBiometricFlagStorage()`
+(`auth/protectedStorage.ts`) under `veyviz.mobile.v2.theme` and `veyviz.mobile.v2.unlock-delay`
+(`more/settingsModel.ts`). Fingerprint enable/disable goes through `services.biometric`
+(`auth/biometricStore.ts`), built on `createProtectedStorage()`. Sign out is
+`services.onSignOut` → `controller.signOut()` → `POST /api/mobile/v1/auth/logout`
+(`mobile-auth.controller.ts:102`).
+
+`getPreferences` / `updatePreferences` (`veyvizPorts.ts:288-292`) →
+`GET/POST /api/mobile/v1/preferences` (`mobile-read.controller.ts:84`, `:93`) are deliberately not
+called; see M12.
+
+### HelpScreen
+
+**No endpoint.** Renders the most recent `MobileApiError.requestId` captured by
+`more/supportReference.ts`, set from each failing loader in `useRecordings` / `useNotifications`.
+`requestId` is a support-trace value, never a session or principal id.
+
+---
+
+## Missing contracts
+
+Values the design displays that no endpoint sends today.
+
+| #   | The design shows                                                                | What would have to be added                                                                                                                                                                                                                                                                                                                                                                                                                            | Additive-safe?                                                                                                               |
+| --- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| M1  | The person's name — `Rajan Mehta`, `Good evening, Rajan` (462)                  | **Half-landed 2026-07-28: the client is ready, the server is not.** `CanonicalAccess` now declares `displayName?: string` (`canonicalModels.ts:11`) and `RedesignV2App.tsx:142`, `:208` read it. Nothing on the gateway emits it — `MobileExperienceClient.me()` (`api/mobile/mobile-experience.client.ts:104-135`) returns principal ids, roles, permissions and scoped permissions only. Add the field to that response from the caller's own token. | **Additive-safe.** `/api/mobile/v1/me` has no web caller. Until it lands the hub shows the _business_ name, never the email. |
+| M2  | The role word — `Owner` (462)                                                   | Nothing. `me` already returns `roles: string[]`, but those are role **keys** (`admin`, `viewer`) which the language rule forbids rendering. Map key → word on the device.                                                                                                                                                                                                                                                                              | **No contract change.** Prefer this over a server `roleLabel`.                                                               |
+| M3  | The unread badge `3` on the Notifications row (**1297**)                        | Either (a) forward the `unreadOnly` flag the gateway already accepts (`mobile-v1.ts:369`) and count the returned page — honest only up to the page cap — or (b) add `meta.unreadCount` to the notifications envelope.                                                                                                                                                                                                                                  | (a) **client-only, additive-safe.** (b) touches `mobileEnvelope`, shared by every mobile route.                              |
+| M4  | The recording location line — `Apex · Central Distribution` (904, data at 1346) | `siteId` / `zoneId` on `projectedRecordingSchema` (`contracts.ts:322-333`) **and** on `projectRecording` (`projection.ts:114-125`). The schema is `.strict()`, so the field cannot arrive today even when the upstream row carries it.                                                                                                                                                                                                                 | **Additive on the wire**, but it changes a `mobile-experience` contract. Prove with that service's own spec suite.           |
+| M5  | The availability pill — `Ready` / `Preparing` / `Expired` (905)                 | An enumerated availability. The wire gives `hasClip: boolean` plus an optional free-text `status`. Either map `status` on the device with an explicit **unknown** branch, or enumerate it server-side.                                                                                                                                                                                                                                                 | Device mapping: **no contract change**. Server enum: additive but needs upstream agreement.                                  |
+| M6  | The recording poster with play glyph and duration (903)                         | Nothing new — `GET /api/mobile/v1/recordings/:id/thumbnail` already exists (`mobile-media.controller.ts:50-52`, `recording.files.read`). Needs a list-row path and an image loader that carries the bearer header.                                                                                                                                                                                                                                     | **No contract change.**                                                                                                      |
+| M7  | The `Today / 7 days / 30 days` range chips (896-898)                            | Nothing new — `MobileV1ListQuerySchema` already has `from` / `to` as epoch integers (`mobile-v1.ts:13-14`). `getRecordings(session, siteId, page)` has no parameter for them.                                                                                                                                                                                                                                                                          | **Client-only widening of the port signature.**                                                                              |
+| M8  | Report scope line and status pill (945-946, data at 1360-1363)                  | A reports resource. `/api/reports` exists on the web prefix with `GET /:reportId/deliveries` and `POST /summary`; nothing mobile reaches it. A report-delivery notification carries no scope and no lifecycle beyond what `reportDeliveryPresentation` derives.                                                                                                                                                                                        | **Not additive.** New mobile routes over a web-shared service — see Web application impact.                                  |
+| M9  | The `Send a report` button (939)                                                | `POST /api/reports/run` requires `report.jobs.execute` (`reports.controller.ts:263-264`), which no mobile capability resolves.                                                                                                                                                                                                                                                                                                                         | **Not additive.** Same as M8, plus a new permission on the mobile token.                                                     |
+| M10 | Switcher role and business count — `Owner · 5 businesses` (505)                 | `discoverTenants` returns `{ tenantId, displayLabel }` only (`veyvizPorts.ts:64-66`). The sheet already omits the line rather than inventing it.                                                                                                                                                                                                                                                                                                       | Additive, but it is an **unauthenticated** endpoint — do not put role or portfolio size on it.                               |
+| M11 | `Clear private cache · 48 MB` (988)                                             | A device-local number, not a contract.                                                                                                                                                                                                                                                                                                                                                                                                                 | **No endpoint needed.**                                                                                                      |
+| M12 | `Notification preferences` (987)                                                | `CanonicalPreferences.notificationPrefs` is `Record<string, unknown>` (`canonicalModels.ts:115-119`) — an untyped bag. A screen built over it would be guessing at the payload.                                                                                                                                                                                                                                                                        | **Not additive.** Typing it is shared with whatever else writes preferences.                                                 |
+| M13 | The `Watchlist` More row (1298)                                                 | No mobile route enforces `watchlist.matches.read` — `state/accessResolution.ts:31-33` says so in a comment, and the Insights overlay marks people-watchlist **Planned** (675-676).                                                                                                                                                                                                                                                                     | **Not additive.** Needs a watchlist mobile contract that does not exist.                                                     |
+
+---
+
+## Web application impact
+
+The api-gateway serves this phone app **and** the website at `app.veyviz.com`. Scoping, per change:
+
+**Mobile-only, no web caller.** Everything under `/api/mobile/v1` — `mobile-read.controller.ts:67`,
+`mobile-live.controller.ts:80`, `mobile-auth.controller.ts:54`, `mobile-media.controller.ts:23`.
+`apps/web` contains no reference to `api/mobile/v1`. The `mobileEnvelope` helper is imported only by
+those four mobile controllers. So M1, M3(a), M6 and M7 cannot reach web behaviour at all.
+
+**Shared through a service, not a route.** M4 (recording `siteId`/`zoneId`) changes
+`services/mobile-experience` contracts. That service is consumed only by
+`services/api-gateway/src/api/mobile/mobile-experience.client.ts` — it is not on the web path — but
+it has its own spec suite (`contracts.spec.ts`, `mobile-experience.service.spec.ts`) that must pass.
+Adding an **optional** key to a `.strict()` Zod object is backward-compatible for parsing; removing
+or renaming one is not. Only add.
+
+**Genuinely web-shared.** M8 and M9 touch `/api/reports`, which the website calls through its own
+proxy routes (`apps/web/app/web-api/reports/summary/route.ts`,
+`.../template-data/route.ts`, `.../template-html/route.ts`, plus
+`apps/web/lib/report-delivery-status.ts` and `apps/web/hooks/use-report-recipients-offline.ts`).
+Risks and how to avoid them:
+
+- **Do not change `/api/reports` response shapes.** The web's delivery-status logic reads them.
+  Build any mobile Reports surface as a **new** route under `/api/mobile/v1` that calls the existing
+  reports service internally, so the web contract is untouched.
+- **Do not widen the mobile token's permissions to include `report.jobs.execute`** as a side effect.
+  A phone that can execute report jobs is a new authorisation decision, not a UI change.
+- **Do not type `CanonicalPreferences.notificationPrefs` (M12) from a mobile change.** Whatever
+  writes preferences today writes free-form keys; giving it a schema is a cross-surface migration.
+
+**Where this gets built and proven.** Locally only. Focused tests for the changed area, then
+`pnpm run release:docker:verify`. **Nothing is deployed.** Production changes go through Cloud Build,
+Terraform and Helm, on a separate explicit instruction — no exceptions from this plan.
+
+---
+
+## Task 10: Wire the switcher sheet and correct the More hub — **Steps 1-3 done 2026-07-28**
+
+**Files:** `apps/mobile/src/redesign-v2/more/MoreHubScreen.tsx`,
+`apps/mobile/src/redesign-v2/RedesignV2App.tsx` (the `onOpenAccount` binding only).
+
+- [x] **Step 1:** Mount `auth/WorkspaceSwitcherSheet.tsx`. Done — `MoreHubScreen.tsx:6`, `:33`,
+      `:75`, `:185-193`. `onSwitchAccount` is still `services.onOpenAccount` →
+      `controller.switchAccount()`, so the "each business is a separate tenant with its own login"
+      rule still holds.
+- [x] **Step 2:** Rebuild the hub to the design's shape (D1). Done — profile card `:72-121`, one
+      card of rows `:123-148`, Sign out `:150-173`, version line `:175-183`; Sign out removed from
+      `SettingsScreen.tsx:177-179`.
+- [x] **Step 3:** Stop rendering the email. Done, though not the way this step described it:
+      `MoreHubScreen.tsx:19-48` rejects any label containing `@` and falls back to the active
+      workspace's `displayLabel`, then to `'Your account'`. `SelectedAccount.tenantLabel` was not
+      used. The guard lives on the screen, so any future caller of `services.accountLabel` is
+      unprotected — if a second screen needs it, move the guard into `RedesignV2App.tsx:208`.
+- [ ] **Step 4:** Decide the Watchlist row before building it (see Open decisions). Do not ship a
+      row that leads nowhere.
+- [ ] **Step 5 (new):** The unread badge on the Notifications row (M3) and the `2.0.0` in the
+      version string are the only other D1 items left. Neither is started.
+
+## Open decisions — need a human
+
+1. **The Watchlist row on More.** The design lists it; the prototype gives it no destination; the
+   Insights overlay calls people-watchlist "Planned" and says matches surface inside Alerts. Options:
+   omit the row until a watchlist contract exists; or ship it pointing at Alerts filtered to
+   watchlist matches. No repository file decides this.
+2. **Where Sign out lives.** The design puts it in exactly **one** place: the More hub (475). Its
+   switcher sheet (495-513) has none, and its Settings screen (954-996) has none. **Half-resolved
+   2026-07-28:** the hub now has it (`MoreHubScreen.tsx:150-173`) and Settings no longer does
+   (`:177-179`). One copy the design does not have survives — `WorkspaceSwitcherSheet.tsx:174,190`.
+   Deleting it changes a shipped, render-tested component
+   (`tests/render/v2/workspace-switcher-sheet.render.test.tsx`), so it still needs a call. Keeping it
+   is defensible: the sheet is where an owner goes when the wrong account is loaded, and signing out
+   is the other thing they might want there.
+3. **Whether Reports stays a delivery history.** The read-only history is honest and needs no new
+   route. A real Reports surface with scope, status and "Send a report" is new mobile routes over a
+   web-shared service (M8, M9). That is a product call, not a technical one.
+4. **Notification preferences (M12).** The Settings row is in the design; the payload behind it is
+   an untyped bag. Type it, or leave the row out.
 
 ---
 

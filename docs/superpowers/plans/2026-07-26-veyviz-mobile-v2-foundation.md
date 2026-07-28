@@ -58,6 +58,41 @@
 >
 > Tasks 3, 5, 10, 11, 12, 14, 15 and 17 stand as written.
 
+> ## ✅ BUILT — and one structural correction (2026-07-27)
+>
+> **Tasks 1–16 are implemented and on disk.** `apps/mobile/src/redesign-v2/` holds the tokens,
+> theme, state layer, component library, navigation shell and the whole auth flow. This document
+> is now a record of how it was built plus the corrections below — not a to-do list. Task 17
+> (device verification) ran: sign-in, discovery, fingerprint enrolment, fingerprint unlock and
+> password fallback are all proven on the Galaxy F22. Font scale 2.0 and TalkBack are **not**
+> verified; do not claim them.
+>
+> **The one thing this plan got structurally wrong: there is no Insights tab.**
+> `docs/design/mobile-v2/Veyviz Mobile v2.dc.html` line 1315 defines the bottom navigation once —
+> `home, live, alerts, plates, more`. Insights is a 42×42 top-bar button (`openAnalytics`,
+> prototype line 217) that opens an app-wide overlay. This plan was written from an extracted list
+> of copy strings rather than from the prototype markup, so every task below that names an
+> `Insights` tab is wrong. **Already corrected in code** — `navigation/routes.ts`,
+> `navigation/linking.ts`, `navigation/tabs/PlatesTab.tsx`, `insights/InsightsOverlay.tsx` — and
+> corrected in place in Tasks 7, 8 and 16 below. Do not reintroduce it.
+>
+> Three further departures were found the same day and fixed: the theme now defaults to light and
+> is owner-chosen in Settings (it followed the phone's `useColorScheme()`), Settings gained an
+> Appearance control, and Alerts no longer renders camera identifiers or raw type keys.
+> Full list and current state: `docs/design/mobile-v2/CONFORMANCE-GAPS.md`.
+>
+> **Still open against the design, and this plan owns them:** the bottom-nav icons are still
+> Material glyphs, not the prototype's own SVG paths — but this is **no longer a dependency
+> decision** (corrected 2026-07-28): `react-native-svg` is installed, `design-system/icons.ts`
+> holds the design's geometry and `Icon.tsx` renders it; only `TAB_ICONS`/`AppTabs` and a native
+> rebuild remain;
+> **the design has no shared top bar at all** — each of the five tabs draws its own header, and the
+> business switcher, the site card and the notifications bell are on Home and nowhere else
+> (`openNotifications` and `openSitePick` each occur exactly once in the prototype, lines 218 and
+> 225); and Home's own header is a business switcher where the build renders a title bar. See
+> "Where the shell still departs from the design" below. Making `TopBar` a switcher-everywhere
+> component would be a second wrong structure, not a fix.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: `superpowers:subagent-driven-development` (recommended)
 > or `superpowers:executing-plans` to implement this plan task-by-task. Steps use checkbox (`- [ ]`)
 > syntax for tracking.
@@ -117,45 +152,76 @@ apps/mobile/
   src/env.d.ts                                MODIFY: add EXPO_PUBLIC_MOBILE_DESIGN_VERSION
   src/redesign-v2/
     RedesignV2App.tsx                         root: providers + navigator
+    designVersion.ts                          isRedesignV2Enabled() - the flag App.tsx branches on
     design-system/
       tokens.ts                               colour/spacing/radius/typography primitives
-      theme.ts                                light + dark theme objects, ThemeProvider, useTheme
+      theme.ts                                light + dark themes, ThemeProvider, useTheme,
+                                              DEFAULT_SCHEME='light', useThemeControl
       motion.ts                               durations, easings, reduced-motion helper
+      icons.ts                                the design's own SVG geometry, verbatim from the
+                                              prototype - not an icon font
+      brand.ts                                logo assets + aspect ratios per scheme
+      brand/                                  the logo PNGs themselves
       components/
         index.ts
         StatusPill.tsx  MetricCard.tsx  SectionHeader.tsx  EmptyState.tsx
         ErrorState.tsx  LoadingSkeleton.tsx  ResourceBoundary.tsx
         PrimaryButton.tsx  SecondaryButton.tsx  IconButton.tsx  TextField.tsx
-        HumanLocationLabel.tsx  FreshnessLabel.tsx  BiometricPromptCard.tsx
+        HumanLocationLabel.tsx  FreshnessLabel.tsx
+        AppShell.tsx  TopBar.tsx  ScopeSelector.tsx  Avatar.tsx
+        Icon.tsx                              one icon component for the whole app: draws
+                                              icons.ts through react-native-svg, falls back to
+                                              MaterialIcons for names not yet migrated
     state/
       resourceState.ts                        pure resolver - the truthfulness rules
       useResource.ts                          React binding over resourceState
       freshness.ts                            pure relative-time formatting
       capability.ts                           pure capability resolution
+      accessResolution.ts                     permission strings -> capabilities
       CapabilityContext.tsx                   provider
       ScopeContext.tsx                        provider
+      ServicesContext.tsx                     ports, session, name maps, account actions
+      useConnectivity.ts                      offline detection for resourceState
     navigation/
       RootNavigator.tsx                       Splash / Auth / Tabs
       AppTabs.tsx                             five bottom tabs
+      tabs/                                   one entry file per tab, imported by AppTabs
       linking.ts                              deep-link config for notification taps
       routes.ts                               route name + param type unions
+    insights/
+      InsightsOverlay.tsx                     shell-level: one Modal above the tab
+                                              navigator, plus <InsightsButton />.
+                                              Shell scope, not a feature - the design's
+                                              Insights is a top-bar button, not a tab.
     auth/
       biometricState.ts                       pure unlock state machine
       biometricStore.ts                       biometric-gated SecureStore wrapper
+      protectedStorage.ts                     SecureStore wrapper that keeps requireAuthentication
       authFlow.ts                             pure launch-destination resolution
+      authAccount.ts                          workspace/account selection
       useAuthController.ts                    binds session runtime + biometric
       AuthNavigator.tsx                       discovery/password/enrollment/unlock stack
       SplashScreen.tsx  AccountDiscoveryScreen.tsx  PasswordLoginScreen.tsx
-      BiometricEnrollmentScreen.tsx  FingerprintUnlockScreen.tsx
+      WorkspaceSwitcherSheet.tsx
+      screens/BiometricEnrollmentScreen.tsx  screens/FingerprintUnlockScreen.tsx
   tests/render/v2/                            render tests for v2 screens/components
   tools/checkV2Tokens.mjs                     raw-hex guard
 ```
 
-Deferred to the Batch 2 plan, because their shape depends on the screens that consume them:
-`AppShell`, `TopBar`, `ScopeSelector`, `FilterSheet`, `ActionSheet`, `AccountSwitcherSheet`,
-`AttentionCard`, `SiteCard`, `CameraPreviewCard`, `AlertCard`, `RecordingCard`,
-`VehicleVisitCard`, `EvidenceViewer`. Until then `Switch account` returns to account discovery,
-which signs the user out of the current workspace and back into another.
+**Built since:** `AppShell`, `TopBar`, `ScopeSelector` and `Avatar` are in
+`design-system/components/` and exported from `index.ts`. `WorkspaceSwitcherSheet` lives in
+`auth/` and replaced the "sign out and back in" workaround — `Switch account` now switches
+workspace in place.
+
+**Still deferred** to the feature plans, because their shape depends on the screens that consume
+them: `FilterSheet`, `ActionSheet`, `AttentionCard`, `SiteCard`, `CameraPreviewCard`, `AlertCard`,
+`RecordingCard`, `VehicleVisitCard`, `EvidenceViewer`. `CameraPreviewCard` is on disk under
+`live/components/` awaiting navigator wiring.
+
+**Never built, and correctly so:** `BiometricPromptCard`. Task 15 Step 3 specifies it; nothing in
+the tree imports it, and `auth/screens/BiometricEnrollmentScreen.tsx` renders the design's two
+reassurance rows (prototype lines 143–150) inline. A one-use component is not worth the file.
+Treat Task 15 Step 3 and the `components/index.ts` export in Task 15 Step 6 as void.
 
 Contract tests live beside their module as `*.contract.test.mjs` and are loaded through the existing
 `src/services/mobileMediaTestLoader.mjs` helper using a relative path, e.g.
@@ -448,8 +514,15 @@ git commit -m "feat(mobile): add v2 design tokens for light and dark themes"
 - Consumes: `palette`, `spacing`, `radius`, `fontSize`, `lineHeight`, `fontWeight`, `touch` from `./tokens`.
 - Produces:
   - `buildTheme(scheme: 'light' | 'dark'): Theme` where
-    `Theme = { scheme; color: Record<PaletteToken, string>; spacing; radius; fontSize; lineHeight; fontWeight; touch }`
-  - `ThemeProvider({ scheme, children })` and `useTheme(): Theme` from the same module.
+    `Theme = { scheme; color: Record<PaletteToken, string>; spacing; radius; fontSize; lineHeight; fontWeight; fontFamily; touch }`
+  - `ThemeProvider({ scheme?, children })` and `useTheme(): Theme` from the same module.
+  - `DEFAULT_SCHEME: ThemeScheme = 'light'` and `useThemeControl(): { scheme, setScheme }`.
+    **Added 2026-07-27.** The prototype's own brand prop declares `defaultTheme: 'light'`
+    (`Veyviz Mobile v2.dc.html` line 1071) and the theme is changed in Settings, not by changing
+    the phone. `scheme` on `ThemeProvider` is optional: the app passes the owner's stored choice
+    once at boot, tests pass a fixed scheme, and omitting it falls back to `DEFAULT_SCHEME`.
+    `useThemeControl` is read only by the Settings Appearance row (`toggleTheme`, prototype
+    line 1375); every other consumer wants resolved tokens from `useTheme()`.
   - From `motion.ts`: `duration = { fast: 120, base: 200, slow: 320 }` and
     `resolveDuration(ms: number, reduceMotion: boolean): number`.
 
@@ -1195,11 +1268,24 @@ git commit -m "feat(mobile): add v2 resource, scope and capability React binding
 
 - Consumes: `useTheme` from `../design-system/theme`.
 - Produces:
-  - `type RootStackParamList = { Splash: undefined; Auth: undefined; Tabs: undefined }`
-  - `type TabParamList = { Home: undefined; Live: undefined; Alerts: undefined; Insights: undefined; More: undefined }`
+  - `type RootStackParamList = { Splash: undefined; Auth: undefined; Tabs: NavigatorScreenParams<TabParamList> | undefined }`
+    — `Tabs` carries the nested tab/screen so a cross-tab `navigate('Tabs', { screen, params })`
+    type-checks without an `as never` cast.
+  - `type TabParamList = { Home: undefined; Live: undefined; Alerts: undefined; Plates: undefined; More: undefined }`
+    — **corrected 2026-07-27.** This said `Insights`. The design has no Insights tab; the fourth
+    slot is Plates (`Veyviz Mobile v2.dc.html` line 1315, `tabPlates` line 1410, `goPlates`
+    line 1431). Insights is a top-bar button opening an overlay.
+  - `REGISTERED_ROUTES` — the screens each tab's stack really mounts. `linking.ts` may only point
+    at a name in this table, so a notification can never resolve to a screen nothing renders.
   - `type AuthStackParamList = { Discovery: undefined; Password: { tenantId: string; tenantLabel: string; email: string }; Enrollment: undefined; Unlock: undefined }`
   - `buildLinkingConfig(): { prefixes: string[]; config: object }`
-  - `resolveNotificationRoute(target: { type: string; id?: string }): { screen: string; params?: object } | null`
+  - `resolveNotificationRoute(target: { type: string; id?: string }): NotificationDestination | null`,
+    where `NotificationDestination = { tab: keyof typeof REGISTERED_ROUTES; screen: string; params: Record<string, string> }`
+    — **corrected 2026-07-28 by adversarial review.** This line still published the pre-correction
+    signature with no `tab` and an optional `params`, contradicting Step 1 and Step 4 in the same
+    task. A builder reading only the Interfaces list would rebuild the tabless destination, and
+    a notification tap that crosses tabs (recording → More, vehicle visit → Plates) would land
+    on whatever tab happened to be showing.
   - `RootNavigator` and `AppTabs` components.
 
 - [ ] **Step 1: Write failing test**
@@ -1213,14 +1299,24 @@ import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
 
 const { resolveNotificationRoute } = loadServiceModule('../redesign-v2/navigation/linking.ts');
 
+// Corrected 2026-07-27: a notification tap almost always crosses tabs, so the
+// destination names the owning tab as well as the screen. 'RecordingDetail' was a
+// screen nothing registers - the registered route is 'RecordingPlayer', in More.
 test('a notification tap resolves to the screen that shows the evidence', () => {
   assert.deepEqual(resolveNotificationRoute({ type: 'alert', id: 'alert-1' }), {
+    tab: 'Alerts',
     screen: 'AlertDetail',
     params: { alertId: 'alert-1' },
   });
   assert.deepEqual(resolveNotificationRoute({ type: 'recording', id: 'rec-1' }), {
-    screen: 'RecordingDetail',
+    tab: 'More',
+    screen: 'RecordingPlayer',
     params: { recordingId: 'rec-1' },
+  });
+  assert.deepEqual(resolveNotificationRoute({ type: 'lnpr', id: 'visit-1' }), {
+    tab: 'Plates',
+    screen: 'VehicleVisitDetail',
+    params: { visitId: 'visit-1' },
   });
 });
 
@@ -1239,10 +1335,15 @@ test('an unroutable or identifier-less notification lands nowhere rather than gu
 
 ```ts
 // apps/mobile/src/redesign-v2/navigation/routes.ts
+import type { NavigatorScreenParams } from '@react-navigation/native';
+
+// `Tabs` must carry the nested tab/screen, or a cross-tab notification tap needs
+// an `as never` cast to compile - the Interfaces list above already says so and
+// this block used to contradict it with `Tabs: undefined`.
 export type RootStackParamList = {
   Splash: undefined;
   Auth: undefined;
-  Tabs: undefined;
+  Tabs: NavigatorScreenParams<TabParamList> | undefined;
 };
 
 export type AuthStackParamList = {
@@ -1256,7 +1357,7 @@ export type TabParamList = {
   Home: undefined;
   Live: undefined;
   Alerts: undefined;
-  Insights: undefined;
+  Plates: undefined;
   More: undefined;
 };
 
@@ -1264,7 +1365,7 @@ export const TAB_ORDER: readonly (keyof TabParamList)[] = [
   'Home',
   'Live',
   'Alerts',
-  'Insights',
+  'Plates',
   'More',
 ];
 
@@ -1272,35 +1373,92 @@ export const TAB_ICONS: Record<keyof TabParamList, string> = {
   Home: 'home',
   Live: 'videocam',
   Alerts: 'notifications-active',
-  Insights: 'insights',
-  More: 'menu',
+  Plates: 'directions-car',
+  More: 'more-horiz',
 };
+
+// Placeholders, not a decision. The design draws every tab icon as its own SVG
+// path - the plate is a rect with three vertical strokes, More is three filled
+// circles, Alerts is a bell (`M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6Z`).
+//
+// Corrected 2026-07-28 by adversarial review: this said the paths "need
+// react-native-svg, which this app does not depend on yet". They do not need
+// anything added. `react-native-svg@15.12.1` is already a dependency
+// (apps/mobile/package.json:49, installed in node_modules), all five design
+// shapes are already transcribed verbatim in `design-system/icons.ts`, and
+// `design-system/components/Icon.tsx` already renders them through `SvgXml`
+// with a Material fallback for names it does not know. What is left is a
+// rename, not a dependency decision: point these five values at the design
+// names ('home', 'live', 'alerts', 'plates', 'more') and have AppTabs draw them
+// with `<Icon />` instead of importing MaterialIcons directly. A native rebuild
+// is still required before the next device run, because react-native-svg has
+// native code and the installed APK predates it.
+// CONFORMANCE-GAPS.md item 3 - that document is stale on the same point.
+
+// REGISTERED_ROUTES is the other half of routes.ts: the screens each tab's stack
+// actually mounts. A feature plan adds its tab's entry in the same task that
+// replaces the tab's placeholder. linking.ts may only name a screen listed here.
+export const REGISTERED_ROUTES = {
+  Alerts: ['AlertsList', 'AlertDetail'],
+  Live: ['LiveGrid', 'CameraDetail'],
+  Plates: ['PlatesList', 'VehicleVisitDetail'],
+  More: [
+    'MoreHub',
+    'Recordings',
+    'RecordingPlayer',
+    'Notifications',
+    'Reports',
+    'Settings',
+    'Help',
+  ],
+} as const;
 ```
 
 - [ ] **Step 4: Write `linking.ts`**
 
 ```ts
 // apps/mobile/src/redesign-v2/navigation/linking.ts
-const NOTIFICATION_ROUTES: Record<string, { screen: string; paramName: string }> = {
-  alert: { screen: 'AlertDetail', paramName: 'alertId' },
-  recording: { screen: 'RecordingDetail', paramName: 'recordingId' },
-  camera: { screen: 'CameraDetail', paramName: 'cameraId' },
-  lnpr: { screen: 'VehicleVisitDetail', paramName: 'visitId' },
+import { REGISTERED_ROUTES } from './routes';
+
+export type NotificationDestination = {
+  tab: keyof typeof REGISTERED_ROUTES;
+  screen: string;
+  params: Record<string, string>;
+};
+
+// Each entry names the owning tab, because a notification tap almost always
+// crosses tabs: a recording opens in More, a vehicle visit in Plates. Two
+// corrections, 2026-07-27: 'RecordingDetail' is a screen nothing registers (the
+// route is 'RecordingPlayer'), and the vehicle visit used to resolve to an
+// 'Insights' tab the design never had.
+const NOTIFICATION_ROUTES: Record<
+  string,
+  { tab: keyof typeof REGISTERED_ROUTES; screen: string; paramName: string }
+> = {
+  alert: { tab: 'Alerts', screen: 'AlertDetail', paramName: 'alertId' },
+  recording: { tab: 'More', screen: 'RecordingPlayer', paramName: 'recordingId' },
+  camera: { tab: 'Live', screen: 'CameraDetail', paramName: 'cameraId' },
+  lnpr: { tab: 'Plates', screen: 'VehicleVisitDetail', paramName: 'visitId' },
 };
 
 export function resolveNotificationRoute(target: {
   type: string;
   id?: string;
-}): { screen: string; params?: Record<string, string> } | null {
+}): NotificationDestination | null {
   const route = NOTIFICATION_ROUTES[target.type];
   // Without a target identifier there is no honest destination, so route nowhere.
   if (!route || !target.id) return null;
-  return { screen: route.screen, params: { [route.paramName]: target.id } };
+  // The tab must be in the return value, not only in the table. The correction pass
+  // added `tab` to the type and to Step 1's assertions but left this line returning
+  // only { screen, params}, which fails the very test above.
+  return { tab: route.tab, screen: route.screen, params: { [route.paramName]: target.id } };
 }
 
 export function buildLinkingConfig() {
   return {
-    prefixes: ['veyviz://'],
+    // Both prefixes: the custom scheme for push taps, and the https origin so a
+    // link in an email or the website opens the app rather than a browser tab.
+    prefixes: ['veyviz://', 'https://app.veyviz.com'],
     config: {
       screens: {
         Tabs: {
@@ -1308,8 +1466,8 @@ export function buildLinkingConfig() {
             Home: 'home',
             Live: 'live',
             Alerts: { screens: { AlertsList: 'alerts', AlertDetail: 'alerts/:alertId' } },
-            Insights: 'insights',
-            More: { screens: { MoreHub: 'more', RecordingDetail: 'recordings/:recordingId' } },
+            Plates: { screens: { PlatesList: 'plates', VehicleVisitDetail: 'plates/:visitId' } },
+            More: { screens: { MoreHub: 'more', RecordingPlayer: 'recordings/:recordingId' } },
           },
         },
       },
@@ -1322,6 +1480,17 @@ export function buildLinkingConfig() {
 
   Each tab renders a placeholder that later batches replace. The placeholder must state plainly that
   the section is not built yet — it must never imitate empty data.
+
+  **Superseded by R6 Step 2, and this is how it is built.** `AppTabs.tsx` is a registry: it
+  imports one entry file per tab from `navigation/tabs/` (`HomeTab`, `LiveTab`, `AlertsTab`,
+  `PlatesTab`, `MoreTab`), so a feature plan replaces its own file and never edits `AppTabs`.
+  `TabPlaceholder.tsx` is the shared not-built-yet screen.
+
+  **Also built here, and not in this plan originally:** `AppTabs` wraps the navigator in
+  `<InsightsOverlayProvider>` (`insights/InsightsOverlay.tsx`). One `Modal` is mounted once,
+  above the tab navigator, and `useInsightsOverlay().open()` is what the `<InsightsButton />` in
+  the top bar of Home, Alerts, Live and Plates calls. That is the design's `openAnalytics`
+  (prototype line 217) — an overlay, not a tab.
 
 ```tsx
 // apps/mobile/src/redesign-v2/navigation/AppTabs.tsx
@@ -1433,7 +1602,7 @@ git commit -m "feat(mobile): add v2 navigation skeleton and notification route r
 
 - Create: `apps/mobile/src/redesign-v2/RedesignV2App.tsx`
 - Modify: `apps/mobile/App.tsx`
-- Test: `apps/mobile/tests/render/v2/redesign-app.render.test.tsx`
+- Test: `apps/mobile/tests/render/v2/redesign-v2-app.render.test.tsx`
 
 **Interfaces:**
 
@@ -1444,7 +1613,7 @@ git commit -m "feat(mobile): add v2 navigation skeleton and notification route r
 - [ ] **Step 1: Write failing render test**
 
 ```tsx
-// apps/mobile/tests/render/v2/redesign-app.render.test.tsx
+// apps/mobile/tests/render/v2/redesign-v2-app.render.test.tsx
 import React from 'react';
 import { render } from '@testing-library/react-native';
 
@@ -1453,7 +1622,7 @@ import { RedesignV2App } from '../../../src/redesign-v2/RedesignV2App';
 describe('RedesignV2App', () => {
   it('boots the five-tab shell', () => {
     const view = render(<RedesignV2App />);
-    for (const tab of ['Home', 'Live', 'Alerts', 'Insights', 'More']) {
+    for (const tab of ['Home', 'Live', 'Alerts', 'Plates', 'More']) {
       expect(view.getAllByText(tab).length).toBeGreaterThan(0);
     }
   });
@@ -1462,39 +1631,52 @@ describe('RedesignV2App', () => {
 
 - [ ] **Step 2: Run test and verify it fails**
 
-  Run: `cd apps/mobile && pnpm run test:render -- tests/render/v2/redesign-app.render.test.tsx`
+  Run: `cd apps/mobile && pnpm run test:render -- tests/render/v2/redesign-v2-app.render.test.tsx`
   Expected: FAIL — module does not exist.
 
 - [ ] **Step 3: Write `RedesignV2App.tsx`**
 
+**This code block is void — two defects, both fixed in the built file.** Kept only so the
+mistakes are legible.
+
+1. `granted={NO_CAPABILITIES}` never becomes anything else, so every capability stays off and the
+   app boots with each tab reporting the feature unavailable (R3 + R6). The built file calls
+   `GET /api/mobile/v1/me` once after sign-in and passes `resolveAccess(access.data).granted`.
+2. `useColorScheme()` makes the app dark whenever the phone is. The design's own brand prop
+   declares `defaultTheme: 'light'` and the owner changes it in Settings
+   (CONFORMANCE-GAPS.md item 5). `useColorScheme` is gone from the tree.
+
+The shape actually built, in `RedesignV2App.tsx`:
+
 ```tsx
-// apps/mobile/src/redesign-v2/RedesignV2App.tsx
-import React from 'react';
-import { useColorScheme } from 'react-native';
-
-import { ThemeProvider } from './design-system/theme';
-import { RootNavigator } from './navigation/RootNavigator';
-import { CapabilityProvider } from './state/CapabilityContext';
-import { ScopeProvider } from './state/ScopeContext';
-
-const NO_CAPABILITIES: readonly string[] = [];
-
-export function RedesignV2App() {
-  const scheme = useColorScheme() === 'light' ? 'light' : 'dark';
+export function RedesignV2App({ auth, scheme }: RedesignV2AppProps = {}) {
+  const storedScheme = useStoredScheme(); // owner's saved choice, DEFAULT_SCHEME='light'
+  const activeScheme = scheme ?? storedScheme; // prop only for tests
   return (
-    <ThemeProvider scheme={scheme}>
-      {/* Capabilities start empty and fail closed until the session reports what the tenant has. */}
-      <CapabilityProvider granted={NO_CAPABILITIES}>
-        <ScopeProvider>
-          <RootNavigator />
-        </ScopeProvider>
-      </CapabilityProvider>
+    <ThemeProvider scheme={activeScheme}>
+      {/* ... splash / auth / ready branch ... */}
     </ThemeProvider>
   );
 }
 
-export default RedesignV2App;
+// once the session is ready:
+<ServicesProvider value={services}>
+  <CapabilityProvider granted={services.access.granted}>
+    <ScopeProvider>
+      <RootNavigator />
+    </ScopeProvider>
+  </CapabilityProvider>
+</ServicesProvider>;
 ```
+
+`ServicesProvider` is not in this plan's original file list and carries what every screen needs
+without prop-drilling: `api`, `session`, the media/session runtimes, `access`, the camera/site/zone
+name maps, `sites`, `workspaces`, `activeWorkspaceId`, `accountLabel`, and the account actions
+(`onOpenAccount`, `onSelectWorkspace`, `onRequestReauth`, `onSignOut`).
+
+If `resolveAccess` returns an empty `granted` the app must say so rather than render five dead
+tabs — that branch exists at `RedesignV2App.tsx:135-138` (`resolved.granted.length === 0` →
+`setLoaded({ status: 'denied' })`).
 
 - [ ] **Step 4: Add the flag branch to `App.tsx`**
 
@@ -4092,18 +4274,20 @@ Then update `RedesignV2App.tsx` to own the controller:
 ```tsx
 // apps/mobile/src/redesign-v2/RedesignV2App.tsx
 import React, { useCallback, useState } from 'react';
-import { useColorScheme } from 'react-native';
+// Corrected 2026-07-27: no `useColorScheme`. The scheme comes from the owner's
+// stored choice (design-system/theme.ts DEFAULT_SCHEME = 'light'), not the phone.
 
 import { useAuthController } from './auth/useAuthController';
-import { ThemeProvider } from './design-system/theme';
+import { ThemeProvider, type ThemeScheme } from './design-system/theme';
 import { RootNavigator } from './navigation/RootNavigator';
+import { resolveAccess } from './state/accessResolution';
 import { CapabilityProvider } from './state/CapabilityContext';
 import { ScopeProvider } from './state/ScopeContext';
+import { ServicesProvider } from './state/ServicesContext';
 
-const NO_CAPABILITIES: readonly string[] = [];
-
-export function RedesignV2App() {
-  const scheme = useColorScheme() === 'light' ? 'light' : 'dark';
+export function RedesignV2App({ scheme }: { scheme?: ThemeScheme } = {}) {
+  // Owner's stored choice, defaulting to light. Never the phone's scheme.
+  const activeScheme = scheme ?? useStoredScheme();
   const controller = useAuthController();
   const [entered, setEntered] = useState(false);
   const onAuthenticated = useCallback(() => setEntered(true), []);
@@ -4113,9 +4297,10 @@ export function RedesignV2App() {
     : controller;
 
   return (
-    <ThemeProvider scheme={scheme}>
-      {/* Capabilities start empty and fail closed until the session reports what the tenant has. */}
-      <CapabilityProvider granted={NO_CAPABILITIES}>
+    <ThemeProvider scheme={activeScheme}>
+      {/* Once /me answers, granted comes from resolveAccess(access.data).granted.
+          An empty result must say so, not render five dead tabs. */}
+      <CapabilityProvider granted={access.granted}>
         <ScopeProvider>
           <RootNavigator controller={resolved} onAuthenticated={onAuthenticated} />
         </ScopeProvider>
@@ -4127,9 +4312,9 @@ export function RedesignV2App() {
 export default RedesignV2App;
 ```
 
-Update `tests/render/v2/redesign-app.render.test.tsx` from Task 8 to mock
+Update `tests/render/v2/redesign-v2-app.render.test.tsx` from Task 8 to mock
 `expo-local-authentication` and the session runtime so the shell test still asserts the five tabs
-once the controller resolves to `Tabs`.
+— Home, Live, Alerts, **Plates**, More — once the controller resolves to `Tabs`.
 
 - [ ] **Step 8: Run the full suite and verify it passes**
 
@@ -4145,7 +4330,20 @@ git commit -m "feat(mobile): wire the v2 auth controller, splash bootstrap and a
 
 ---
 
-## Task 17: Device verification on the Galaxy F22
+## Task 17: Device verification on the Galaxy F22 — DONE, with two gaps
+
+**Ran 2026-07-27 against live `app.veyviz.com`, tenant `kgf-studio`.** Passed: discovery
+("1 tenant found for this login" → kgf-studio), password sign-in, fingerprint enrolment,
+fingerprint unlock, cancelling the system prompt falling back to password, a wrong password
+reading "That password did not match.", hardware Back returning to Home without leaving the app.
+
+**Step 3 did NOT run and must not be claimed.** Font scale 2.0 is unverified — Samsung ignores
+`adb shell settings put system font_scale`, so it has to be set by hand in
+Settings → Display → Font size. TalkBack is unverified. Live video is unverified; it needs a
+camera actually streaming.
+
+Never claim a device result from a screenshot. Read the screen text back with `uiautomator dump`;
+a screenshot can look right while the strings are wrong.
 
 **Files:**
 
@@ -4197,6 +4395,316 @@ git commit -m "docs(mobile): record v2 foundation scope and device verification"
 
 ## Follow-on plans
 
-Batch 2 (Home, Live, Alerts, Insights, More) and Batch 3 (responsive, accessibility, screenshots)
-are planned separately once the interfaces above exist, so their tasks can reference real component
-signatures rather than predicted ones.
+Batch 2 (Home, Live, Alerts, **Plates**, More, plus the Insights **overlay**) and Batch 3
+(responsive, accessibility, screenshots) are planned separately once the interfaces above exist, so
+their tasks can reference real component signatures rather than predicted ones.
+
+Corrected 2026-07-27: this line said "Insights" where the design's fourth tab is Plates. Insights
+is not a batch-2 tab; it is one overlay reachable from four top bars.
+
+---
+
+## Where the shell still departs from the design
+
+Three open items this plan owns. All structural, not cosmetic — see
+`docs/design/mobile-v2/CONFORMANCE-GAPS.md`.
+
+### There is no shared top bar in the design — found 2026-07-27 by adversarial review
+
+**Read this before the next item, which is otherwise misleading.** The build mounts one
+`TopBar` on every screen. The design does not have a shared top bar at all. Each tab draws
+its own header, and they are not variants of one component:
+
+| Tab    | Header the design draws                                                                                                                                                                                                                       | Prototype        |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| Home   | avatar + business name + "Business · switch" button, then Insights **and** a notifications bell, then a separate "VIEWING SITE" card. No screen title.                                                                                        | 211–228          |
+| Live   | title "Live" 700/22 with "Mehta Group · All businesses · 198 of 210 online" beneath, then a search field, an Insights button (42×42) and a filter button                                                                                      | 319–322          |
+| Alerts | title "Alerts" with "Operational · 2 now" beneath, then a **38×38** Insights button and a "Filter" pill with a label                                                                                                                          | 381–383          |
+| Plates | title "Number plates" 700/22 with "LNPR · Mehta Group · {{ currentSite }}" beneath, then a "7 days" range pill on the same row; a search field with a 42×42 Insights button and a 42×42 filter button sit in a later row, below the day strip | 421–422, 435–437 |
+| More   | title "More" alone, then the account card (`openSwitcher`, 460)                                                                                                                                                                               | 459–460          |
+
+Verified by locating every handler: `openNotifications` occurs **once**, at line 218 —
+the bell is Home-only. `openSwitcher` is Home's top bar (212), More's account card (460)
+and the lock screen (199) — never on Live, Alerts or Plates. `openSitePick` occurs once,
+at 225. `openAnalytics` is on Home (217), Live (322), Alerts (383), Plates (437) and — a
+fifth occurrence this table missed until 2026-07-28 — the LNPR plates-list overlay (1006),
+which carries the same 42×42 Insights + filter pair as the Plates tab. Not on More, and at
+two different sizes (42×42 everywhere except Alerts, which is 38×38).
+
+**Why this matters.** A screen title is what answers "where am I" on Live, Alerts, Plates
+and More; the business switcher is not on those screens because the question there is
+"which cameras / which alerts", not "which business". Rebuilding `TopBar` as a
+switcher-everywhere component — the shape the next item's table implies — would put an
+"MG · Mehta Group · Business · switch" row on four screens that the design deliberately
+gives a large screen title instead. The correct shape is a **per-tab header**, with a
+shared `<InsightsButton />` and a shared filter button as the only reused pieces.
+`TopBar` as a single component is itself the departure.
+
+### Home's header specifically: `TopBar` is a title bar; the design's is a business switcher
+
+Scoped to **Home only**, per the item above.
+`design-system/components/TopBar.tsx` renders `<ScopeSelector />` on the left, an optional back
+arrow and a title below it, and an `account-circle` `IconButton` on the right. The prototype's
+Home top bar (lines 211–222) is a different thing entirely:
+
+| Slot  | Design, Home only (`Veyviz Mobile v2.dc.html` 211–222)                                                                                                                                                        | Built today                       |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| Left  | 34×34 avatar tile, radius 10, `--primary` fill, white 700/13 initials ("MG"), then the business name 700/15 and "Business · switch" 500/12 with a chevron — the whole thing one button calling `openSwitcher` | `<ScopeSelector />` text row      |
+| Right | Insights button (42×42, radius 12, `--surface`, 1px `--border`) then a notifications bell of the same size, carrying an 8px `--danger` unread dot                                                             | `account-circle` icon button      |
+| Title | none — the screen's heading is the greeting in the body                                                                                                                                                       | `accessibilityRole="header"` text |
+| Below | separate "VIEWING SITE" card button (`openSitePick`), pin icon in `--primary`, uppercase 600/11 `--text3` label over the site name 700/15                                                                     | folded into `ScopeSelector`       |
+
+**What each element is for.** The avatar-plus-name button answers "whose cameras am I looking at,
+and how do I change that" in one tap — it is the only way to reach the workspace switcher, so
+hiding it behind a generic account icon costs an owner with several businesses a tap on every
+screen. The bell answers "has anything happened while I was away" and its dot is the only
+unread-count surface in the app — and it is on Home and nowhere else, because Home is the screen
+an owner opens to catch up. The separate site card answers "am I looking at everything or one
+site", which is a different question from "which business" and is why the design gives it its own
+row rather than nesting it in the switcher. The built `TopBar` collapses three distinct questions
+into one control and drops the bell entirely.
+
+### Icons: the machinery is built, the bottom nav still draws Material glyphs
+
+**Rewritten 2026-07-28 by adversarial review.** This section said "fixing it means adding
+`react-native-svg` … a dependency decision, not a rename". That is no longer true and reading it
+would send someone to re-do work already on disk:
+
+- `react-native-svg@15.12.1` is a declared dependency (`apps/mobile/package.json:49`) and is
+  installed in `apps/mobile/node_modules/`.
+- `design-system/icons.ts` transcribes the design's geometry verbatim — the five bottom-nav
+  shapes from prototype 1316–1320, plus `insights` (`M4 20V10M10 20V4M16 20v-7M22 20H2`) and
+  `filter` (`M3 5h18M6 12h12M10 19h4`).
+- `design-system/components/Icon.tsx` renders them with `SvgXml` and falls back to
+  `@expo/vector-icons/MaterialIcons` for any name it does not recognise, deliberately, so screens
+  can migrate one at a time instead of in one repo-wide edit. `IconButton` already routes through
+  it, so an `IconButton` given a design name already draws the design's shape.
+
+What actually remains is a rename plus a rebuild:
+
+1. `TAB_ICONS` (`navigation/routes.ts`) still maps to Material names (`home`, `videocam`,
+   `notifications-active`, `directions-car`, `more-horiz`), and `AppTabs.tsx` still imports
+   `MaterialIcons` directly rather than using `<Icon />`. So the bottom nav — the one icon row an
+   owner sees on every screen — is the last surface still on the wrong set. Point `TAB_ICONS` at
+   `home` / `live` / `alerts` / `plates` / `more` from `icons.ts` and swap the `tabBarIcon`
+   renderer to `<Icon />`.
+2. Audit the remaining callers still passing Material names and switch them; the fallback in
+   `Icon.tsx` is migration scaffolding and should be deleted (narrowing `name` to `IconName`)
+   once nothing passes a Material name.
+3. A native rebuild is still required before the next device session — react-native-svg ships
+   native code and the APK on the phone predates the dependency. `npx expo install` is broken in
+   this pnpm workspace; use pnpm at the version in `node_modules/expo/bundledNativeModules.json`
+   and pass `--virtual-store-dir E:/tmp/veyviz-mobile-brainstorm-pnpm-vstore`.
+
+`docs/design/mobile-v2/CONFORMANCE-GAPS.md` item 5 still describes this as blocked on the
+dependency. It is stale in the same way and should be corrected when that document is next
+touched.
+
+---
+
+## Backend wiring
+
+Every route below is under `services/api-gateway/src/api/mobile/`. Auth routes are on
+`MobileAuthController` (`@Controller('api/mobile/v1/auth')`, `mobile-auth.controller.ts:54`);
+live-video routes are on `MobileLiveController` (`@Controller('api/mobile/v1/live')`,
+`mobile-live.controller.ts:80`); everything else is on `MobileReadController`
+(`@Controller('api/mobile/v1')`, `mobile-read.controller.ts:67`). There is also
+`MobileMediaController` for media bytes. The phone never calls any of them directly — it goes through
+`VeyvizApiPorts` (`apps/mobile/src/services/veyvizPorts.ts:271`), which is the only network
+surface `redesign-v2/` is allowed to touch.
+
+### Splash (prototype 64–77)
+
+**No network call.** `auth/authFlow.ts` reads the biometric-gated session store and resolves a
+destination: `Unlock` if a session is stored and fingerprint is enrolled, `Discovery` otherwise,
+`Tabs` if already entered. "Securing your session…" is honest only because there is genuinely
+nothing to fetch — do not add a call here to make the spinner feel earned.
+
+### Account discovery (prototype 78–111)
+
+|            |                                                                                                                                                                                                                                                      |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Port       | `discoverTenants({ email })` — `veyvizPorts.ts:490`                                                                                                                                                                                                  |
+| Route      | `POST /api/mobile/v1/auth/config` — `mobile-auth.controller.ts:69-78`                                                                                                                                                                                |
+| Permission | **none.** Unauthenticated by necessity. Gated by `mobileDiscoveryAvailabilityGuard` (`mobile-auth.controller.ts:35-51`), which 404s unless `MOBILE_API_V1_ENABLED=true` and `MOBILE_API_V1_ALLOWED_TENANTS` is non-empty. `Cache-Control: no-store`. |
+| Sends      | `{ email }`, lower-cased and trimmed client-side (`veyvizPorts.ts:493`)                                                                                                                                                                              |
+| Receives   | `{ tenants: Array<{ tenantId, displayLabel }> }` — `MobileTenantDiscovery`, `veyvizPorts.ts:64`. Built at `mobile-auth.service.ts:80-87` from realms the IAM service matched.                                                                        |
+| Projection | `auth/authAccount.ts`. `displayLabel` is the row title; initials come from `initialsFromName()` in `design-system/components/Avatar.tsx` — the design's "MG" tile is derived on device, not sent.                                                    |
+
+The header counts what came back: "1 tenant found for this login". This is the screen that answers
+"which of my businesses does this login open", so an empty `tenants` array must say the login has
+no workspace here, never an empty list.
+
+### Password sign-in (prototype 112–134)
+
+|            |                                                                                                                                                                                                                |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Port       | `signIn({ tenantId, email?, operatorId?, password, device })` — `veyvizPorts.ts:503`                                                                                                                           |
+| Route      | `POST /api/mobile/v1/auth/login` — `mobile-auth.controller.ts:80-89`, guarded by `MobileAvailabilityGuard`                                                                                                     |
+| Permission | **none** — this is where the principal is established. Tenant allowlist, rate limits and audit live in `mobile-auth.service.ts` under the 2026-07-18 transitional decision.                                    |
+| Receives   | `AuthSession` = `{ accessToken, refreshToken?, expiresAt?, sessionId?, deviceId?, tenantId?, principalId?, authMode? }` — `veyvizPorts.ts:29-38`                                                               |
+| Projection | `auth/useAuthController.ts:275`. The session goes straight into `auth/biometricStore.ts`. The password exists only in the `TextField` state and this one request — never stored, never logged, never in a URL. |
+
+The business name and email on this screen come from the discovery selection already in memory.
+No second call.
+
+### Fingerprint enrolment (prototype 135–158) and unlock (159–206)
+
+**No network call on either screen.** Enrolment is `expo-local-authentication` plus
+`auth/protectedStorage.ts`, which re-persists the stored session with
+`requireAuthentication: true` — that flag is the fingerprint gate, and dropping it (the original
+Task 13 defect) removes the gate silently while every test still passes. Unlock runs the local
+prompt, then `auth/biometricState.ts` decides `pending → ok` or falls back to password.
+
+Session renewal after a successful unlock is `refreshSession({ tenantId, refreshToken, sessionId,
+deviceId, authMode })` → `POST /api/mobile/v1/auth/refresh` (`veyvizPorts.ts:521`,
+`mobile-auth.controller.ts:91-100`). Sign-out is `logout(session)` →
+`POST /api/mobile/v1/auth/logout` with `{ mode: 'session' }` (`veyvizPorts.ts:527`); "sign out
+everywhere" is the same route with `{ mode: 'all' }`.
+
+### Capability resolution — what every tab is allowed to render
+
+|            |                                                                                                                                                                    |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Port       | `me(session)` — `veyvizPorts.ts:539`                                                                                                                               |
+| Route      | `GET /api/mobile/v1/me` — `mobile-read.controller.ts:75`. **No `@RequirePermission`** — it is the endpoint that reports what the principal holds.                  |
+| Receives   | `CanonicalAccess` = `{ principalType, principalIds, roles, permissions, scopedPermissions, accessRevision? }` — `apps/mobile/src/services/canonicalModels.ts:3-10` |
+| Projection | `state/accessResolution.ts` → `{ granted, canAcknowledge, canTriage }`, then `state/capability.ts` `resolveCapabilities()`                                         |
+
+The permission catalogue is thirteen literal strings. Never pattern-match on words like `live` or
+`acknowledge` — none of them appear in a real permission, so a word matcher grants nothing and the
+app boots with every tab saying the feature is unavailable.
+
+| Capability      | Permission(s) required, all of them             | Enforced at                                                                                 |
+| --------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `live`          | `camera.streams.read`                           | `mobile-live.controller.ts:91,112,133`                                                      |
+| `recordings`    | `recording.files.read`                          | `mobile-read.controller.ts:447,467`                                                         |
+| `analytics`     | `analytics.kpis.read`                           | `mobile-read.controller.ts:321`                                                             |
+| `lnpr`          | `analytics.lnpr.read`                           | `mobile-read.controller.ts:573,593,618,637,679`                                             |
+| `watchlist`     | `watchlist.matches.read` + `alerts.alerts.read` | no mobile route enforces `watchlist.matches.read`; the feed is `getAlerts` filtered by type |
+| `notifications` | `alerts.alerts.read`                            | `mobile-read.controller.ts:148,170,192,214`                                                 |
+| `reports`       | `alerts.alerts.read`                            | there is no reports port; report delivery is a notification `type` (`veyvizPorts.ts:251`)   |
+
+`camera.registry.read` (`mobile-read.controller.ts:343`) opens `GET /api/mobile/v1/cameras` and is
+**not** the live permission — they are separate canonical permissions. Granting `live` on it hands
+the owner a tab that 403s on every call. Write permissions are separate again:
+`alerts.alerts.write` → `canAcknowledge` (`mobile-read.controller.ts:426`), `lpr.visits.annotate` →
+`canTriage` (`mobile-read.controller.ts:656`). A `*` wildcard satisfies any of them.
+
+A route answering `denied` or `unavailable` removes the section from the layout rather than
+leaving a dead control (`state/capability.ts:22-27`). That is the truthfulness rule: an owner must
+never tap something that cannot work.
+
+### `ScopeSelector` / `TopBar` — which business, which site
+
+| Question               | Port                                                           | Route                                  | Permission                                              |
+| ---------------------- | -------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------- |
+| Which sites can I see? | `listSites(session)` — `veyvizPorts.ts:299`                    | `GET /api/mobile/v1/sites`             | `topology.sites.read` (`mobile-read.controller.ts:137`) |
+| Which site am I on?    | `getPreferences(session)` — `veyvizPorts.ts:540`               | `GET /api/mobile/v1/preferences`       | none                                                    |
+| Change site            | `selectSite(session, siteId)` — `veyvizPorts.ts:301`           | `POST /api/mobile/v1/preferences/site` | `topology.sites.read` (`mobile-read.controller.ts:115`) |
+| Which businesses?      | `discoverTenants` result, held in `ServicesContext.workspaces` | —                                      | —                                                       |
+
+Site choice is server-side preference, so it survives a reinstall and matches what the website
+shows the same owner. `ServicesContext.sites` is `{ id, name }[]`; the name map in
+`ServicesContext.names` is what keeps identifiers off the screen.
+
+**Where these are actually rendered.** In the design, the business switcher and the "VIEWING SITE"
+card are on **Home only** (`openSwitcher` line 212, `openSitePick` line 225 — each once), plus the
+account card in More (line 460) and "Switch account" on the lock screen (line 199). Live, Alerts
+and Plates state the scope as read-only text in their own subtitle ("Mehta Group · All businesses ·
+198 of 210 online", line 319) rather than offering a control. So `listSites` and `selectSite` are
+called from Home; the other tabs only need the resolved names. Fetching them per screen is work
+nothing asks for.
+
+---
+
+## Missing contracts
+
+Values the design renders that no endpoint sends today. Each names the endpoint and field that
+would have to carry it. **Additive-safe** means a new optional field on an existing response that
+no current consumer reads.
+
+### 1. The person's name — Unlock screen, and Home's greeting
+
+The design shows an "RM" tile (prototype line 165), "Rajan Mehta" (line 166), and on Home
+"Good evening, Rajan" (line 232). `CanonicalAccess` has `principalIds`, `roles` and permissions —
+no display name, no email. The app therefore renders the raw sign-in email as `accountLabel`
+(`state/ServicesContext.tsx:34`), which breaks the design system's own "human, owner-first"
+language rule.
+
+- **Add:** `displayName?: string` and `email?: string` to `GET /api/mobile/v1/me`.
+- **Source:** Keycloak already holds both; `mobile-experience.client.ts:103` builds the principal
+  and could carry them through.
+- **Additive-safe:** yes. Nothing reads these fields today.
+- **Fallback until then:** keep showing the email. Do not invent a name from the local part of the
+  address — "Good evening, kgf-studio-admin" is worse than no greeting.
+
+### 2. Business count — Unlock screen
+
+"Mehta Group · 5 businesses" (prototype line 167). The device is locked, so there is no session to
+call with; the count would have to be cached from the last discovery.
+
+- **Add:** nothing server-side. Persist `tenants.length` from the last successful
+  `POST /auth/config` alongside the stored session.
+- **Additive-safe:** yes — device-local only.
+- **Open question for a human:** is a possibly-stale count better than no count? A stale "5
+  businesses" on a lock screen is a small lie. Recommend showing the workspace name only until
+  someone decides.
+
+### 3. Role per workspace — discovery list
+
+Each workspace row shows a role under the name (`w.role`, prototype line 98).
+`MobileTenantDiscovery` is `{ tenantId, displayLabel }` only (`veyvizPorts.ts:64`,
+`mobile-auth.service.ts:83-86`).
+
+- **Add:** `role?: string` to each tenant in `POST /api/mobile/v1/auth/config`.
+- **Additive-safe:** **no — treat as sensitive.** This route is unauthenticated. Returning a role
+  per tenant for an arbitrary email tells an unauthenticated caller what a person can do inside a
+  business. The existing response already leaks tenant membership, which is why the route is
+  allowlist- and rate-limited; roles widen that materially.
+- **Recommendation:** do not add it. Render the workspace name alone, and show the role after
+  sign-in where `/me` already carries `roles`. Needs a Product Security decision, not a code change.
+
+### 4. Unread notification count — the top-bar bell dot
+
+The design's bell (prototype line 218) carries an 8px `--danger` dot (line 220). `GET /api/mobile/v1/notifications`
+(`mobile-read.controller.ts:146`, `alerts.alerts.read`) returns rows each with `read: boolean`
+(`veyvizPorts.ts:267`), so the count is derivable by fetching a page of notifications.
+
+**Corrected 2026-07-27 by adversarial review:** this said the count was needed "from every screen
+that shows a top bar". It is not. `openNotifications` appears exactly once in the prototype, at
+line 218 — the bell is on **Home only**. Live, Alerts, Plates and More have no bell.
+
+- **Add:** nothing. One fetch on Home covers it.
+- **Only if that proves costly:** an unread count in the existing notifications envelope's `meta`
+  (additive-safe), never in the `data` array. A dedicated
+  `GET /api/mobile/v1/notifications/count` is a new route for one integer and is not warranted.
+
+### 5. Nothing is missing for capabilities, sites, or sign-in
+
+Stated explicitly so no one re-opens it: discovery, login, refresh, logout, `/me`, `/sites` and
+`/preferences` all carry every field the auth flow and the shell render today.
+
+---
+
+## Web application impact
+
+`api-gateway` serves both this phone app and `app.veyviz.com`. Everything in "Missing contracts"
+is a change to a shared service, so each one is assessed here.
+
+**Standing decision: build and prove locally only.** Nothing here is deployed. Production changes
+go through Cloud Build, Terraform and Helm, and only on a separate explicit instruction. Local
+proof is `pnpm run release:docker:verify` plus the focused tests for the changed area.
+
+| Change                                             | What could break on the website                                                                                                                                                                           | How to avoid it                                                                                                                                                        |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `displayName` / `email` on `GET /api/mobile/v1/me` | Nothing. The route is mobile-only (`api/mobile/v1`); the web app has its own session endpoint. Risk is confined to the Zod response schema in `@veyviz/contracts` — a strict schema rejects unknown keys. | Add the fields as `.optional()` on the mobile `/me` response schema in the same commit. Run `pnpm --filter @veyviz/api-gateway test` and the `mobile-read` spec files. |
+| Unread count in the notifications envelope `meta`  | Nothing, if it goes in `meta`. Adding it to the row array would change list length semantics for any consumer paginating on it.                                                                           | Put it in `meta`, never in `data`. `mobile-read.controller.spec.ts` asserts the envelope shape — extend that test rather than relaxing it.                             |
+| `role` on `POST /api/mobile/v1/auth/config`        | Not a web-app break — a security widening on an unauthenticated route the website does not use.                                                                                                           | Do not build it. Escalate to Product Security.                                                                                                                         |
+| Cached business count                              | None — device-local.                                                                                                                                                                                      | —                                                                                                                                                                      |
+| `react-native-svg` (for the design's icons)        | None. Mobile-only dependency, no gateway involvement. **Already installed** (`apps/mobile/package.json:49`, `15.12.1`) — this row is retained only so nobody re-opens it as a decision.                   | Nothing to install. The outstanding work is a native rebuild before the next device run, since the APK on the phone predates the dependency.                           |
+
+The general rule this plan already carries and should not be traded away: `redesign-v2/` may not
+modify `apps/web`, `services/`, `libs/` or `deploy/`. A missing contract is therefore always a
+separate, reviewed change to the gateway — never a mobile-side workaround that reaches past
+`VeyvizApiPorts`.

@@ -33,9 +33,42 @@ R1 → R2 → R3 → R4 → R5 → R6 → R7 → R8, strictly serial. **No Batch
 complete.** These tasks all touch shared files; running them in parallel reproduces the collision
 this revision exists to remove.
 
+## Execution status, verified against the tree on 2026-07-27
+
+This revision has been **built**. The checkboxes below are historical; the table is the
+truth. Verified by reading `apps/mobile/src/redesign-v2/`, `apps/mobile/package.json`
+and `services/api-gateway/src/api/mobile/`, not by trusting the plan.
+
+| Task | State               | Note                                                                                        |
+| ---- | ------------------- | ------------------------------------------------------------------------------------------- |
+| R0   | Done                | `test` is a glob. No `.nvmrc`, no `engines` bump; `checkV2Tokens` runs as its own command.  |
+| R1   | Done, **diverged**  | Shipped as five per-feature `records.ts` copies, not one `state/nameResolution.ts`.         |
+| R2   | Done, **diverged**  | `readCameraHealth` lives in each `records.ts`, not `state/cameraHealth.ts`.                 |
+| R3   | Done                | `state/accessResolution.ts`. Reads permissions locally; see the R1 divergence.              |
+| R4   | Done                | `auth/protectedStorage.ts` forwards `requireAuthentication: true`.                          |
+| R5   | Done                | `useResource` carries truncation, staleness, offline, `refreshing`, `reauthenticate`.       |
+| R6   | Done, **corrected** | Fourth tab is **Plates**, not Insights. Step 2c (root-mounted switcher) is **not** done.    |
+| R7   | Done                | `routes.ts`, `linking.ts`, `TopBar` title + `onBack`. TopBar still departs from the design. |
+| R8   | Partly done         | `@gorhom/bottom-sheet` never added; `react-native-svg` still missing for the design icons.  |
+
+**The correction that matters.** This document was written from an extracted list of
+copy strings, never from the design's markup. It therefore names an `InsightsTab.tsx`
+and a five-tab order ending `Insights, More`. **The design has no Insights tab and never
+did.** `docs/design/mobile-v2/Veyviz Mobile v2.dc.html` line 1315 defines the tab bar
+once: `home, live, alerts, plates, more`. Insights is a 42×42 top-bar button
+(`openAnalytics`, prototype lines 217, 322, 383, 437) that opens an app-wide overlay.
+Every passage below has been corrected to Plates; do not reverse it.
+
 ---
 
-## Task R0: Remove the shared-file collisions
+## Task R0: Remove the shared-file collisions — **DONE**
+
+`apps/mobile/package.json:14` is now
+`node --test "src/**/*.contract.test.mjs" "plugins/*.contract.test.mjs" "tools/*.contract.test.mjs" && tsc --noEmit`.
+Two deviations from Step 1, both deliberate and harmless: `node tools/checkV2Tokens.mjs`
+is not chained into `test` (it is run on its own), and neither the `engines` bump nor a
+`.nvmrc` was added — the machine runs Node 22, where the glob works. If the suite is ever
+run on Node 20 it will error on a literal path, so add `.nvmrc` before any CI change.
 
 **Files:**
 
@@ -92,11 +125,30 @@ git commit -m "chore(mobile): discover v2 contract tests by glob"
 
 ---
 
-## Task R1: Name resolution
+## Task R1: Name resolution — **DONE, but not where this task said**
 
 Rows carry `siteId`, `zoneId`, `cameraId` — **not names** — and cameras carry no name at all. The
 spec forbids rendering an identifier as a label, so v2 must resolve names and **omit** what it cannot
 resolve. v1 falls back to raw ids; do not copy that.
+
+> **What was actually built.** `state/records.ts` and `state/nameResolution.ts` do **not
+> exist**. The same functions — `readString`, `readNumber`, `readBoolean`, `readRows`,
+> `readRecord`, `buildNameMaps`, `resolveCameraName`, `resolveLocation`,
+> `readCameraHealth` — were copied into **five** per-feature files:
+> `alerts/records.ts`, `home/records.ts`, `insights/records.ts`, `live/records.ts`,
+> `more/records.ts`. `state/accessResolution.ts:47-57` carries a sixth, private copy of
+> the array reader with a `ponytail:` comment pointing at this task.
+>
+> This divergence is not cosmetic and it has already cost the product once. Alerts
+> rendered `cam-03` to the user while Home rendered "Corridor" — two copies of the same
+> resolver drifting apart (`docs/design/mobile-v2/CONFORMANCE-GAPS.md` item 7). The
+> alert path now reads through `alerts/alertProjection.ts`, but the five copies remain
+> and the next drift is free.
+>
+> **The remaining work is a consolidation, not a build:** collapse the five copies into
+> `state/records.ts`, re-point the five feature `records.ts` files at it, and delete
+> `stringRows` in `accessResolution.ts`. One resolver means one place a name can be
+> wrong. Do this before any Batch-2 screen adds a sixth copy.
 
 **Files:**
 
@@ -410,7 +462,13 @@ git commit -m "feat(mobile): resolve human names and never render an identifier"
 
 ---
 
-## Task R2: Camera health
+## Task R2: Camera health — **DONE, in the five `records.ts` copies**
+
+`state/cameraHealth.ts` does not exist. `readCameraHealth` with the exact three-state
+body below ships inside each feature `records.ts` (`home/records.ts:39` and its four
+siblings) and is consumed by `home/homeProjection.ts:54,110,122` and
+`home/attentionRanking.ts:88`. Behaviour matches this task; the file location does not.
+Fold it into `state/records.ts` as part of the R1 consolidation.
 
 Replaces the `readBoolean(camera, 'online')` used by the home and live plans, which reads a field
 that does not exist and consequently renders "All clear" on a site where every camera is offline.
@@ -519,7 +577,27 @@ git commit -m "feat(mobile): read camera health from the status field the API re
 
 ---
 
-## Task R3: Capability and permission resolution
+## Task R3: Capability and permission resolution — **DONE**
+
+`apps/mobile/src/redesign-v2/state/accessResolution.ts` ships the map below verbatim, and
+`RedesignV2App.tsx:227` feeds `CapabilityProvider granted={services.access.granted}`.
+
+Three corrections to what this task assumed:
+
+1. **`lnpr` is the Plates tab's gate, not an Insights tab's.** The capability name in
+   `state/capability.ts:7` is unchanged and correct; what it opens is `Plates`
+   (`navigation/tabs/PlatesTab.tsx` → `insights/PlatesNavigator.tsx`). The Insights
+   overlay is gated by `analytics`, and it is not a tab.
+2. **Permissions are not the only gate.** Every mobile read route also carries
+   `@Roles('admin', 'viewer')` (`mobile-read.controller.ts:300, 320, 342, 362, …`).
+   A principal holding `camera.streams.read` under any other role still gets 403, and
+   `resolveAccess` will have told the app the tab is available. If a non-viewer role is
+   ever issued, the tab must be resolved from `roles` as well.
+3. **`camera.registry.read` gates nothing in `CAPABILITY_PERMISSIONS`, yet the app cannot
+   name a camera without it.** `RedesignV2App.tsx:121` calls `getCameras` at boot purely
+   to build the camera name map. Without that permission the call 403s, the map is empty,
+   and every screen falls back to "Camera" or omits the name — silently, with no error
+   state. See "Missing contracts" below.
 
 Nothing in the original plans populated capabilities, `canAcknowledge` or `canTriage`. Five plans
 consume them; zero produce them. v2 therefore boots with every tab reporting the feature is
@@ -594,7 +672,7 @@ test('a missing or malformed access payload grants nothing gated', () => {
 });
 
 test('capabilities are granted by the real permission strings', () => {
-  // mobile-experience.client.ts:39-53 - the actual catalogue, not invented names.
+  // mobile-experience.client.ts:40-54 - the actual catalogue, not invented names.
   const access = resolveAccess({
     permissions: ['camera.streams.read', 'recording.files.read', 'analytics.kpis.read'],
     scopedPermissions: [],
@@ -745,7 +823,7 @@ export type ResolvedAccess = {
 };
 
 // The real permission catalogue is thirteen literal strings, enumerated in
-// services/api-gateway/src/api/mobile/mobile-experience.client.ts:39-53.
+// services/api-gateway/src/api/mobile/mobile-experience.client.ts:40-54.
 // Do NOT pattern-match on segments like 'live' or 'acknowledge' - none of those
 // words appear in any real permission, so a matcher built on them grants nothing
 // and the app boots with every tab reporting the feature unavailable.
@@ -810,7 +888,7 @@ export function resolveAccess(access: unknown): ResolvedAccess {
 ```
 
 These are the thirteen real permissions, read from
-`services/api-gateway/src/api/mobile/mobile-experience.client.ts:39-53`:
+`services/api-gateway/src/api/mobile/mobile-experience.client.ts:40-54`:
 
 `topology.sites.read` · `dashboard.snapshots.read` · `analytics.kpis.read` ·
 `camera.registry.read` · `alerts.alerts.read` · `alerts.alerts.write` · `recording.files.read` ·
@@ -848,7 +926,12 @@ git commit -m "feat(mobile): resolve v2 capabilities and permissions from the ac
 
 ---
 
-## Task R4: A biometric gate that actually gates
+## Task R4: A biometric gate that actually gates — **DONE**
+
+`auth/protectedStorage.ts:2` declares `requireAuthentication: true as const`, and
+`auth/protectedStorage.contract.test.mjs:45,52` asserts it at the module boundary.
+Fingerprint enrolment, fingerprint unlock, and cancel-falls-back-to-password were all
+proven on the Galaxy F22 against live `app.veyviz.com`.
 
 `createExpoSecureSessionStorage()` discards its options argument and hard-codes
 `requireAuthentication: false` (`mobileSessionRuntime.ts:383-390`). The original biometric store
@@ -1158,7 +1241,13 @@ git commit -m "feat(mobile): gate the v2 resume session on the device keystore f
 
 ---
 
-## Task R5: A reachable resource layer
+## Task R5: A reachable resource layer — **DONE**
+
+`state/useResource.ts` takes `truncation` and `stale` from the loader, reads
+`useConnectivity()` itself, depends on `[loader, attempt]`, and exposes `refreshing`
+while holding previous data. `state/resourceState.ts:10,39` adds the `reauthenticate`
+status that splits 401 from 403. `@react-native-community/netinfo@11.4.1` is installed.
+"Showing 50 · more not loaded" was read back off the device.
 
 `partial`, `stale` and `offline` were unreachable: `useResource` never accepted `truncation` or
 `isStale`, no caller passed `isOffline`, and every list fetched page 1 against a server cap of 50
@@ -1254,7 +1343,23 @@ git commit -m "feat(mobile): make the offline, stale and partial states reachabl
 
 ---
 
-## Task R6: The services seam and the tab registry
+## Task R6: The services seam and the tab registry — **DONE, with the tab bar corrected**
+
+`state/ServicesContext.tsx` and `navigation/AppTabs.tsx` ship. Two things this task got
+wrong, both now fixed in code:
+
+- **The fourth tab.** This task named `InsightsTab.tsx` and an order ending
+  `Insights, More`. The design's order is `Home, Live, Alerts, Plates, More`
+  (prototype line 1315). `navigation/tabs/InsightsTab.tsx` is deleted;
+  `navigation/tabs/PlatesTab.tsx` mounts `insights/PlatesNavigator.tsx`, which finally
+  renders `LnprListScreen` and `VehicleVisitDetailScreen` — both were written, tested and
+  mounted by nothing. Insights is `insights/InsightsOverlay.tsx`: one `Modal` mounted
+  once by `InsightsOverlayProvider` inside `AppTabs`, opened by an `<InsightsButton />`
+  in the top bar of Home, Live, Alerts and Plates. The snippets below are corrected.
+- **Step 2c is not done.** `RedesignV2App.tsx:209` wires `onOpenAccount` to
+  `controller.switchAccount()`; no sheet is mounted at the root.
+  `auth/WorkspaceSwitcherSheet.tsx` exists on disk, typechecks, and nothing renders it.
+  Mounting it is the remaining work in this task.
 
 The five feature plans require sixteen values threaded "from `RedesignV2App`" — a component none of
 them modifies — and all five rewrite `AppTabs.tsx`. This is the collision that makes parallel
@@ -1328,7 +1433,9 @@ export default function AlertsTab() {
 }
 ```
 
-and identically for `HomeTab.tsx`, `LiveTab.tsx`, `InsightsTab.tsx`, `MoreTab.tsx`.
+and identically for `HomeTab.tsx`, `LiveTab.tsx`, `PlatesTab.tsx`, `MoreTab.tsx`. **Not
+`InsightsTab.tsx`** — the design has no Insights tab, and building one is how a whole
+wrong tab bar shipped past every green test.
 
 `TabPlaceholder` must say plainly that the section is not built yet. It must never imitate an empty
 data state, or an unbuilt tab is indistinguishable from a tenant that genuinely has no data.
@@ -1337,11 +1444,12 @@ data state, or an unbuilt tab is indistinguishable from a tenant that genuinely 
 
 ```tsx
 // apps/mobile/src/redesign-v2/navigation/AppTabs.tsx
+import { InsightsOverlayProvider } from '../insights/InsightsOverlay';
 import AlertsTab from './tabs/AlertsTab';
 import HomeTab from './tabs/HomeTab';
-import InsightsTab from './tabs/InsightsTab';
 import LiveTab from './tabs/LiveTab';
 import MoreTab from './tabs/MoreTab';
+import PlatesTab from './tabs/PlatesTab';
 
 const Tab = createBottomTabNavigator<TabParamList>();
 
@@ -1349,18 +1457,22 @@ const TAB_SCREENS: Record<keyof TabParamList, React.ComponentType> = {
   Home: HomeTab,
   Live: LiveTab,
   Alerts: AlertsTab,
-  Insights: InsightsTab,
+  Plates: PlatesTab,
   More: MoreTab,
 };
 
 export function AppTabs() {
   const theme = useTheme();
   return (
-    <Tab.Navigator screenOptions={/* as before */}>
-      {TAB_ORDER.map((name) => (
-        <Tab.Screen component={TAB_SCREENS[name]} key={name} name={name} />
-      ))}
-    </Tab.Navigator>
+    // One Insights overlay for the whole app, above the tabs. Home, Live,
+    // Alerts and Plates each show the button; all four open this one Modal.
+    <InsightsOverlayProvider>
+      <Tab.Navigator screenOptions={/* as before */}>
+        {TAB_ORDER.map((name) => (
+          <Tab.Screen component={TAB_SCREENS[name]} key={name} name={name} />
+        ))}
+      </Tab.Navigator>
+    </InsightsOverlayProvider>
   );
 }
 ```
@@ -1369,12 +1481,20 @@ A feature plan's final task replaces the body of its own `<Tab>Tab.tsx` — one 
 `AppTabs.tsx` and `RedesignV2App.tsx` are written once, here, and are off-limits to Batch 2
 thereafter. This is what actually makes the five plans parallel-safe.
 
-- [ ] **Step 2c: Mount the account switcher once, at the root**
+- [ ] **Step 2c: Mount the account switcher once, at the root — STILL OPEN**
 
   `Services` exposes `onOpenAccount`, so `RedesignV2App` owns the sheet it opens. Mount
-  `AccountSwitcherSheet` there — beside `AppTabs`, not inside any tab — holding its `visible` state
-  and supplying `workspaces`, `activeWorkspaceId`, `onSelect` and `onSignOut` from the same values it
-  already provides through the context.
+  `auth/WorkspaceSwitcherSheet.tsx` there — beside `AppTabs`, not inside any tab — holding its
+  `visible` state and supplying `workspaces`, `activeWorkspaceId`, `onSelect` and `onSignOut` from
+  the same values it already provides through the context.
+
+  Today `RedesignV2App.tsx:209` sets `onOpenAccount: () => void controller.switchAccount()`,
+  which restarts discovery instead of showing the sheet. The design's control is the
+  **left-hand** avatar-and-business button (`openSwitcher`, prototype line 212), not a
+  right-hand account icon: "MG" tile, business name, "Business · switch" with a chevron.
+  Its purpose is to answer "whose cameras am I looking at?" and to change the answer in
+  one tap — a second business is the single most common reason an owner opens this app
+  and sees the wrong thing.
 
   Mounting it inside a tab navigator instead would mean five independent sheets, only one of which
   the top-bar button could ever open. `onOpenAccount` simply sets `visible` to true.
@@ -1401,29 +1521,65 @@ git commit -m "feat(mobile): add the v2 services seam and a collision-free tab r
 
 ---
 
-## Task R7: Chrome — title, back, and cross-tab navigation
+## Task R7: Chrome — title, back, and cross-tab navigation — **DONE, chrome still wrong**
+
+`navigation/routes.ts` types `RootStackParamList` with a nested `Tabs`, so cross-tab
+navigation no longer needs `as never`. `navigation/linking.ts` derives every notification
+destination from `REGISTERED_ROUTES` and points the vehicle-visit destination at
+**Plates**, not at an Insights tab that does not exist.
+`design-system/components/TopBar.tsx` renders the title at `fontSize.section` and a
+44×44 "Go back" `IconButton` when `onBack` is supplied.
+
+**What still departs from the design.** `TopBar.tsx:39-46` puts a `ScopeSelector` on the
+left and a single "Account and workspace" icon on the right. The design's Home top bar
+(prototype lines 211–222) is: avatar + business name + "Business · switch" on the left
+(`openSwitcher`, line 212), then **Insights** (line 217) and a **notification bell with
+an unread dot** (lines 218–221) on the right. There is no account icon. The bell is the
+only thing in the app that answers "did anything happen while I was away?" without
+opening a list, and it is missing (`CONFORMANCE-GAPS.md` item 6).
+
+The scope selector is not wrong, it is misplaced: the design keeps it, as a full-width
+"Viewing site" card **below** the bar (`openSitePick`, lines 225–229), not inside it. Do
+not delete `ScopeSelector` — move it out of `TopBar`.
+
+The other three tabs are three different shapes, not one:
+
+- **Live** (317–323): a title row "Live" + "… 198 of 210 online", then a second row with
+  a "Search cameras or sites" field, Insights (322) and Filter.
+- **Alerts** (379–384): a title row "Alerts" + "Operational & Suspicious · 2 critical now"
+  with Insights (383) and Filter on the **same** row. **There is no search field on
+  Alerts** — an earlier draft of this note claimed there was.
+- **Plates** (418–437): a title row "Number plates" + a "7 days" range button (420–423),
+  then a summary card (424–434), and only then a row with "Search a plate number",
+  Insights (437) and Filter. The search is not in the header at all.
+
+One shared `TopBar` cannot serve four shapes. Either give it `leading`/`below` slots, or
+let each tab own its own header and keep `TopBar` for pushed screens (title + back).
 
 **Files:**
 
 - Modify: `apps/mobile/src/redesign-v2/navigation/routes.ts`, `linking.ts`
 - Test: `apps/mobile/tests/render/v2/shell.render.test.tsx`
 
-**Ordering note.** `TopBar.tsx` and `AppShell.tsx` do not exist yet — the shell/home plan creates
-them, and Batch 2 runs after R8. So Step 1 is not a modification here; it is the **required end
-state** that the shell/home plan must produce when it creates those files. Steps 2–4 act on
-`routes.ts` and `linking.ts`, which the foundation plan already created, and do apply now.
+**Ordering note — corrected.** An earlier draft said `TopBar.tsx` and `AppShell.tsx` "do
+not exist yet" and deferred Step 1 to Batch 2. Both files exist today
+(`design-system/components/TopBar.tsx`, `AppShell.tsx`), which is what the opening
+paragraph of this task already states. Step 1 is **done**; Steps 2–4 act on `routes.ts`
+and `linking.ts` and are done too. The only open work in R7 is the header shape above.
 
-- [ ] **Step 1: Render the title and a back control**
+- [x] **Step 1: Render the title and a back control — DONE**
 
-  `AppShell` declares `title: string` and never destructures it, so roughly fifteen screens pass a
-  title that is discarded and no pushed screen has a visible way back. Render the title in `TopBar`
-  at `fontSize.section`, and add `onBack?: () => void` that renders a 44×44 labelled back
-  `IconButton` when supplied. Every pushed screen passes it.
+  `AppShell` declared `title: string` and never destructured it, so roughly fifteen screens passed a
+  title that was discarded and no pushed screen had a visible way back. `TopBar.tsx:55-67` now
+  renders the title at `fontSize.section`, and `:52-54` renders a labelled "Go back"
+  `IconButton` when `onBack` is supplied. Every pushed screen passes it.
 
 - [ ] **Step 2: Fix cross-tab navigation**
 
-  `navigate('Live' as never)`, `'AlertDetail' as never`, `'Recordings' as never` and
-  `'Insights' as never` target routes that do not exist in the calling stack. The `as never` casts
+  `navigate('Live' as never)`, `'AlertDetail' as never` and `'Recordings' as never` target routes
+  that do not exist in the calling stack. (An earlier draft listed `'Insights' as never` here; there
+  is no Insights route to navigate to — Insights is an overlay opened by
+  `useInsightsOverlay().open()`, and the vehicle-plate destination is `Plates`.) The `as never` casts
   silence the error that was correct. These are the highest-intent actions in the product — an alert
   at 2am leads to "Open live view".
 
@@ -1447,7 +1603,27 @@ git commit -m "feat(mobile): give v2 screens a title, a way back, and working cr
 
 ---
 
-## Task R8: Dependency and tooling corrections
+## Task R8: Dependency and tooling corrections — **PARTLY DONE**
+
+Verified in `apps/mobile/package.json`: `react-native-screens ~4.16.0`,
+`react-native-gesture-handler ~2.28.0`, `expo-local-authentication ~17.0.8` and
+`@react-native-community/netinfo 11.4.1` are all installed at SDK-54-compatible ranges.
+`@gorhom/bottom-sheet` and `react-native-reanimated` are absent — Step 2 stands.
+`GestureHandlerRootView` wraps the root (`RedesignV2App.tsx:280`).
+
+Two corrections to Step 1. `npx expo install` **does not work in this pnpm workspace**;
+use pnpm at the version in `node_modules/expo/bundledNativeModules.json` and always pass
+`--virtual-store-dir E:/tmp/veyviz-mobile-brainstorm-pnpm-vstore`, or the store relocates
+into the worktree and the Windows 260-character path limit breaks the CMake build.
+
+- [ ] **Step 8: Add `react-native-svg` — the design's icons need it — STILL OPEN**
+
+  Every tab and action icon in the prototype is a hand-drawn path: the plate is a rect
+  with three vertical strokes, More is three filled circles, Alerts is
+  `M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6Z`, Insights is `M4 20V10M10 20V4M16 20v-7M22 20H2`.
+  The build substitutes `@expo/vector-icons/MaterialIcons` throughout — a different set,
+  different weights, different shapes (`navigation/routes.ts:46-57` says so in a comment).
+  This is a dependency add plus a native rebuild, not a rename, which is why it is last.
 
 - [ ] **Step 1: Install native modules the Expo way**
 
@@ -1501,6 +1677,203 @@ git commit -m "chore(mobile): correct v2 dependency installation and tooling"
 
 ---
 
+## Backend wiring
+
+Every route and permission below was read from
+`services/api-gateway/src/api/mobile/` and `apps/mobile/src/services/veyvizPorts.ts` on
+2026-07-27. A wrong citation here becomes wrong code, so cite this table, not memory.
+
+### The boot sequence this plan owns
+
+`RedesignV2App.AuthenticatedApp` fires four calls in one `Promise.all`
+(`RedesignV2App.tsx:118-123`, the four calls at `:119-122`) before any tab renders. This
+is the whole foundation's backend surface; the feature plans own everything else.
+
+**Line numbers in this section were re-verified on 2026-07-28.** An earlier pass cited
+`RedesignV2App.tsx` six lines short throughout (`:112-117`, `:120-122`, `:124-131`,
+`:137-139`, `:184-186`, `:203`); the file has since grown. If a citation below does not
+land on the line it names, re-read the file rather than trusting this document.
+
+| Call                      | Port                     | Route                                     | Permission enforced                                                   | Fields consumed                    | Projection                                                                                  |
+| ------------------------- | ------------------------ | ----------------------------------------- | --------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------- |
+| `api.me(session)`         | `veyvizPorts.ts:287,539` | `GET /api/mobile/v1/me`                   | **none** — `mobile-read.controller.ts:75` has no `@RequirePermission` | `permissions`, `scopedPermissions` | `resolveAccess` → `{ granted, canAcknowledge, canTriage }` (`state/accessResolution.ts:74`) |
+| `api.listSites(session)`  | `veyvizPorts.ts:299,565` | `GET /api/mobile/v1/sites`                | `topology.sites.read` (`mobile-read.controller.ts:137`)               | `id`, `name`                       | `sites[]` for the scope picker + `names.site` (`RedesignV2App.tsx:190-192`, `nameMap`)      |
+| `api.getCameras(session)` | `veyvizPorts.ts:329,464` | `GET /api/mobile/v1/cameras`              | `camera.registry.read` (`mobile-read.controller.ts:343`)              | `id`, `name`                       | `names.camera` — the map that stops `cam-03` reaching a user                                |
+| `api.listZones(session)`  | `veyvizPorts.ts:300,566` | **`GET /api/zones`** — not a mobile route | `topology.zones.read` (`zones.controller.ts:28`)                      | `id`, `name`                       | `names.zone`, consumed by `resolveLocation` for the human location chain                    |
+
+Answer each of these for the owner: `me` decides which tabs exist at all; `sites` decides
+what "All sites" means and what the scope picker offers; `cameras` and `zones` exist only
+so that no screen ever shows an identifier where a place name belongs.
+
+**Failure handling that is already correct and must not be loosened.** A 401 on any of
+the four triggers `controller.requestReauth()` (`RedesignV2App.tsx:126-128`). A 403 on
+`me`, or an empty `granted`, renders "No mobile access" rather than an app of dead tabs
+(`:130-137`). `sites`, `cameras` and `zones` fail **soft** to `[]` (`:143-147`) — the app
+still runs, it just omits names it cannot resolve. That is the design system's rule
+(omit, never guess), and it is why any zone failure is silent by design.
+
+### Route and permission reference for the feature plans
+
+Shared chrome, and the table every Batch-2 plan must cite instead of inventing routes.
+
+**Read the prefix column literally.** Some rows below are written short (`/live/cameras`,
+`/lpr/visits`, `/recordings`, `/notifications`, `/preferences`). **Every one of them is
+actually under `/api/mobile/v1`** — `MobileReadController` is `@Controller('api/mobile/v1')`
+(`mobile-read.controller.ts:67`), `MobileMediaController` likewise (`:23`), and
+`MobileLiveController` is `@Controller('api/mobile/v1/live')` (`mobile-live.controller.ts:80`),
+so `GET /live/cameras` is `GET /api/mobile/v1/live/cameras`. The one route in this whole
+document that genuinely has no mobile prefix is `GET /api/zones` — see Missing contracts
+item 4.
+
+| Tab / surface        | Route                                                                                           | Permission                          | Controller line                             |
+| -------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------- |
+| Home                 | `GET /api/mobile/v1/dashboard`                                                                  | `dashboard.snapshots.read`          | `mobile-read.controller.ts:299`             |
+| Home / Alerts        | `GET /api/mobile/v1/alerts`, `/alerts/aggregate`, `/alerts/:id`                                 | `alerts.alerts.read`                | `:361`, `:381`, `:403`                      |
+| Alerts (acknowledge) | `POST /api/mobile/v1/alerts/:id/acknowledge`                                                    | `alerts.alerts.write`               | `:424`                                      |
+| Alert evidence       | `GET /api/mobile/v1/alerts/:alertId/{preview,clip,download}`                                    | `alerts.alerts.read`                | `mobile-media.controller.ts:71,84,97`       |
+| Live                 | `GET /live/cameras`, `POST /live/sessions`, `POST /live/preview-tickets`                        | `camera.streams.read`               | `mobile-live.controller.ts:89,110,131`      |
+| Plates               | `GET /lpr/visits`, `GET /lpr/visits/:id`, `POST /lpr/visits/search`, `POST /lpr/plates/history` | `analytics.lnpr.read`               | `mobile-read.controller.ts:571,677,616,635` |
+| Plates (triage)      | `POST /api/mobile/v1/lpr/hits/:id/triage`                                                       | `lpr.visits.annotate`               | `:654`                                      |
+| Insights overlay     | `GET /api/mobile/v1/analytics?siteId&window`                                                    | `analytics.kpis.read`               | `:319`                                      |
+| More → Recordings    | `GET /recordings`, `GET /recordings/:id`                                                        | `recording.files.read`              | `:445`, `:465`                              |
+| More → export        | `POST /recordings/:id/exports`, `GET /recording-exports/:id[/content]`                          | `recording.signed_urls.export`      | `:486`, `:510`, `:531`                      |
+| More → Notifications | `GET /notifications`, `POST /notifications/{read,read-all,resolve}`                             | `alerts.alerts.read`                | `:146`, `:168`, `:190`, `:212`              |
+| More → Settings      | `GET/POST /preferences`, `POST /preferences/site`                                               | none / none / `topology.sites.read` | `:84`, `:93`, `:113`                        |
+| Auth                 | `GET/POST /auth/config`, `POST /auth/{login,refresh,logout}`                                    | unauthenticated                     | `mobile-auth.controller.ts:58,69,80,91,102` |
+
+**Every permission-guarded route also carries `@Roles('admin', 'viewer')`** — verified
+across `mobile-read.controller.ts`, `mobile-live.controller.ts` and
+`mobile-media.controller.ts`. The three exceptions are the three routes the table marks
+"none": `GET /me` (`:75`), `GET /preferences` (`:84`) and `POST /preferences` (`:93`)
+carry **neither** `@Roles` nor `@RequirePermission`. There is no class-level `@Roles`;
+`MobileReadController` is guarded only by `MobileAvailabilityGuard` (`:68`).
+
+That combination is the trap. `resolveAccess` models permissions and not roles, and `/me`
+— the one call that decides which tabs exist — is exactly the call that does **not**
+check the role. So a permission-holding principal outside `admin`/`viewer` boots
+successfully, is handed a full set of tabs, and then 403s on the first real call inside
+every one of them. Nothing in the tenant issues such a role today; it bites the moment a
+third role exists. `resolveAccess` must read `roles` as well as `permissions`, or `/me`
+must refuse the login outright.
+
+## Missing contracts
+
+Values the design puts on screen that no endpoint sends today. Each names the endpoint
+and field that would have to be added, and whether that is additive-safe.
+
+**Every item here was re-checked against the running controllers on 2026-07-28, and one
+was struck.** Item 1 claimed `displayName` was missing; it ships today. Check the
+controller before adding to this list — an invented gap costs a backend change nobody
+needed.
+
+1. **A person's name for the greeting — NOT missing. This item was wrong.** The design
+   says "Good evening, Rajan" (prototype line 232). An earlier pass of this document
+   claimed `GET /me` returns only permissions and principal identifiers and that
+   `displayName` had to be added. **It already ships, end to end**, and was verified on
+   2026-07-28:
+   - the gateway reads it off the caller's own token and merges it into the `me`
+     projection — `mobile-experience.client.ts:186-187`,
+     `const displayName = tokenDisplayName(authenticated.raw)`;
+   - the client type carries it — `CanonicalAccess.displayName?: string`,
+     `apps/mobile/src/services/canonicalModels.ts:10-11`, commented "Human name from the
+     caller's own token. Absent on older gateways. Never an email.";
+   - the app already consumes it — `RedesignV2App.tsx:142` stores
+     `access.data.displayName?.trim() ?? ''` and `:208` renders
+     `loaded.displayName || controller.account?.email || ''`.
+
+   **Do not propose a backend change for this.** The remaining work is entirely on the
+   phone and belongs to Home: use the name for the greeting, and when the token carries
+   none, omit the name rather than substituting the email — `MoreHubScreen.tsx:17` already
+   guards exactly that case and Home must do the same. The design system's rule is omit,
+   never guess; falling back to an email address is guessing.
+
+   _Open question this leaves:_ "Rajan" is a **given** name, and `displayName` is a full
+   name. Splitting it on the phone is a guess about name order. If a given name is wanted,
+   that is a real additive `/me` field (`givenName`) — but greet with the full name first
+   and see whether anyone minds.
+
+2. **A business name and initials for the switcher.** The design's left-hand control
+   shows "MG" and "Mehta Group" (lines 213–214). The phone has `session.tenantId` and a
+   `displayLabel` from discovery, which is a login-time label, not the tenant's own name.
+   **Add `tenantDisplayName` to `/me`.** _Additive-safe._ Initials are derived on the
+   phone; do not add a field for them.
+
+3. **A tenant-wide analytics rollup.** `getAnalytics` requires a `siteId`
+   (`veyvizPorts.ts:586` calls `requireIdentifier`), but the app's default scope is
+   `all-sites` (`state/ScopeContext.tsx:13`) and Insights opens from that scope. The
+   build is honest about it — `analyticsScopeNotice` tells the user which site it is
+   showing — but the design's Insights overlay is portfolio-wide.
+   **Make `siteId` optional on `GET /mobile/v1/analytics` and aggregate across the
+   tenant's sites when it is absent.** _Not purely additive:_ it changes an existing
+   route's validation and adds a query shape the analytics service must support. Build
+   and prove it locally.
+
+4. **Zone names come from a route that is not the phone's.** `api.listZones` calls
+   `GET /api/zones` (`veyvizPorts.ts:567`), guarded by `topology.zones.read`
+   (`zones.controller.ts:28`) — a web route, not a mobile one.
+
+   **Correction to an earlier draft of this item.** It claimed the phone 403s at boot
+   because `topology.zones.read` is absent from `mobile-experience.client.ts:40-54`. That
+   reasoning is wrong and contradicts Task R3 above (lines 904–909): that list is
+   `MOBILE_PERMISSIONS`, the filter applied to `scopedPermissions` and to camera scoping
+   only. `permissions` is resolved unfiltered
+   (`mobile-experience.client.ts:116` → `permissions-resolver.service.ts:222`
+   `resolvePermissions`; there is no `permissions-resolver.ts` — `context` passed as
+   `undefined`), and `/api/zones` is guarded on the principal's real IAM grants, not on
+   that list. `topology.zones.read` ships in the same `topology.view` group as
+   `topology.sites.read` (`iam.service.ts:114`), so a principal that can list sites almost
+   certainly can list zones. **Do not cite a boot-time zone 403 as proven — it is not.**
+
+   The defect that _is_ real is architectural. `/api/zones` sits outside
+   `MobileAvailabilityGuard` (`mobile-read.controller.ts:68`), so the mobile kill switch
+   does not cover it; it is outside the mobile contract tests; and its response shape can
+   change under the web without any mobile signal. **Add
+   `GET /api/mobile/v1/zones` returning `{ id, name, siteId }` under `topology.sites.read`
+   and point `listZones` at it.** That grants the phone nothing it does not already hold,
+   and brings the last boot call inside the mobile surface. Do **not** widen the mobile
+   catalogue — that was the earlier draft's other suggestion and it buys nothing.
+
+   Either way the failure stays soft (`RedesignV2App.tsx:143-147`): no zone names means
+   the location chain omits its middle term, never guesses one.
+
+5. **Unread notification count for the bell.** The design's bell carries an unread dot
+   (line 220). `GET /notifications` returns rows; the phone would have to fetch and count
+   a page to know. **Add `unreadCount` to the notifications list meta.**
+   _Additive-safe_ — a new field in an envelope the web ignores.
+
+6. **Evidence availability before opening an alert.** The design's attention cards say
+   "Video + still evidence" or "No live feed available" (`CONFORMANCE-GAPS.md` item 6) so
+   an owner knows at 2am whether opening the alert is worth it. The alert list rows do
+   not say whether media exists; today the app finds out by requesting it.
+   **Add `hasClip` / `hasStill` booleans to the alert list row.** _Additive-safe._
+
+7. **A site-level "needs attention" count.** The design's summary line is "3 sites need
+   your attention · everything else is running normally" (line 233). The phone computes
+   this by cross-referencing alerts against cameras client-side, which is why it
+   truncates at the 50-row page cap. **Add per-site attention counts to
+   `GET /dashboard`.** _Additive-safe_, but it is real aggregation work in the dashboard
+   service, not a field rename.
+
+## Web application impact
+
+`api-gateway` serves both this phone app and `app.veyviz.com`. Nothing here is deployed.
+**Changes are built and proven locally only** (`.env.local.vm`, `docker-compose.vm.yml`,
+`pnpm run release:docker:verify`). Production changes go through Cloud Build, Terraform
+and Helm, and only on a separate explicit instruction.
+
+| Proposed change                                                                                     | What could break on the web                                                                                                                                                             | How to avoid it                                                                                                                                                                                |
+| --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tenantDisplayName` on `/mobile/v1/me` (`displayName` already ships — see Missing contracts item 1) | Nothing. `/api/mobile/v1/*` is a mobile-only controller; the web does not call it.                                                                                                      | Additive fields only. Do not change the shape of `permissions` or `scopedPermissions` — `resolveAccess` and the gateway's own guards read them.                                                |
+| `unreadCount`, `hasClip`/`hasStill` on list envelopes                                               | Nothing directly, but any web code doing strict schema validation on a shared DTO would reject an unknown key.                                                                          | Add the field to the mobile response mapper, not to a DTO the web imports. Keep zod schemas non-strict on the read path.                                                                       |
+| `siteId` optional on `GET /mobile/v1/analytics`                                                     | The analytics service is shared. A tenant-wide aggregation is a heavier query; a slow or unbounded one degrades the web dashboard through the same service and the same database.       | Bound the rollup to the sites already returned by `/sites`, cap it, and load-test locally before proposing a deploy. Keep the single-site path byte-identical.                                 |
+| New `GET /api/mobile/v1/zones` under `topology.sites.read`                                          | Nothing. A new mobile-only route inside `services/api-gateway/src/api/mobile/`, reading the same zone data the web already reads. It grants the phone nothing it does not already hold. | Add the route; point `listZones` at it. Do **not** instead widen `MOBILE_PERMISSIONS` with `topology.zones.read` — that changes what every mobile token's _scoped_ surface covers for no gain. |
+| Per-site attention counts on `GET /dashboard`                                                       | `dashboard.snapshots.read` and the dashboard service back the web dashboard too. New aggregation there is the highest-risk item on this list.                                           | Compute in the mobile read service from data the dashboard already returns, not in the shared snapshot builder. If that is impossible, stop and ask.                                           |
+
+**Rule for anyone executing this.** If a change cannot be made inside
+`services/api-gateway/src/api/mobile/`, it is not additive-safe by definition — it is
+touching something the website shares. Say so and stop rather than proving it locally and
+calling it done.
+
 ## Definition of done for this revision
 
 - `pnpm --filter @veyviz/mobile run test:all` passes, discovering ≥ 31 contract test files by glob.
@@ -1512,13 +1885,34 @@ git commit -m "chore(mobile): correct v2 dependency installation and tooling"
 - No file outside `redesign-v2/` is modified except `App.tsx`, `package.json`, `src/env.d.ts`,
   `tools/`, `jest.config.cjs`, `jest.setup.ts`, `index.js` and `babel.config.js`.
 - No feature plan needs to touch `AppTabs.tsx`, `RedesignV2App.tsx` or `package.json`.
+- The bottom navigation reads **Home, Live, Alerts, Plates, More**, and no file names an
+  Insights tab. `navigation/tabs/InsightsTab.tsx` does not exist.
+
+**Met today**, except the four items below, which are what "done" still needs:
+
+- [ ] One `state/records.ts`; the five per-feature copies deleted (R1/R2 consolidation).
+- [ ] `WorkspaceSwitcherSheet` mounted at the root and opened by `onOpenAccount` (R6 Step 2c).
+- [ ] Headers matching the design (R7). Home: business switcher on the left, Insights and
+      a notification bell on the right, with the "Viewing site" card moved **below** the
+      bar rather than inside it. Live, Alerts and Plates each have a different header
+      shape — Alerts has no search field — so `TopBar` cannot be one component for all
+      four. Title + back stays; the rest belongs to each tab.
+- [ ] `react-native-svg` and the design's own icon paths (R8 Step 8).
 
 ## What Batch 2 must adopt
 
-Each feature plan is revised in Phase 3 to: read the ground-truth document; use `readCameraHealth`,
-`resolveLocation` and `resolveCameraName` instead of invented fields; call `useServices()` instead of
-taking props; report truncation; drop `sites={[]}`; pass `onBack`; and build every test fixture from
-`veyvizPorts.contract.test.mjs` rather than from what the projection expects.
+Each feature plan is revised in Phase 3 to: **read the design's markup and the ten
+screenshots in `docs/design/mobile-v2/screenshots/` before writing a screen** — not
+`docs/superpowers/specs/2026-07-27-veyviz-mobile-v2-design-copy.md`, which is strings only
+and is how a wrong tab bar passed every test; read the ground-truth document; use
+`readCameraHealth`, `resolveLocation` and `resolveCameraName` instead of invented fields;
+call `useServices()` instead of taking props; report truncation; drop `sites={[]}`; pass
+`onBack`; cite the route table in "Backend wiring" above rather than inventing endpoints;
+and build every test fixture from `veyvizPorts.contract.test.mjs` rather than from what
+the projection expects.
+
+The fourth tab is **Plates**. Insights is an overlay reached from the top bar of Home,
+Live, Alerts and Plates. No feature plan adds a tab.
 
 `readCameraHealth` is the only camera-health reader, and it returns the three-state server enum
 (R2). `readCameraOnline` and `isCameraOnline` were earlier names for a boolean version that could not

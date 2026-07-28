@@ -33,6 +33,61 @@ that document disagree, that document is right. Two rules from it bind every tas
 supersedes `…-v2-foundation.md`) — every task below consumes interfaces R1–R8 produce. Do not start
 until R8 is complete and its tests pass.
 
+---
+
+## ⚠ Status and corrections, 2026-07-27 — read before any task below
+
+This plan was written from an extracted list of copy strings, never from the design's own
+markup. That is how it shipped an Insights tab the design never had. Corrected here against
+`docs/design/mobile-v2/Veyviz Mobile v2.dc.html` (tab-home 207–316, overlay-business 732–768,
+overlay-site 769–816), `screenshots/01-batch1.png`, `screenshots/03-batch1.png`, and
+`docs/design/mobile-v2/CONFORMANCE-GAPS.md`.
+
+### Established facts this plan must not reverse
+
+- The bottom navigation is **Home · Live · Alerts · Plates · More**, defined once at prototype
+  line 1315. **There is no Insights tab and there never was.** Insights is a 42×42 top-bar
+  button (prototype line 217 on Home) that opens an app-wide overlay.
+- In the shipped code that is `apps/mobile/src/redesign-v2/insights/InsightsOverlay.tsx`,
+  reached from `<InsightsButton />` passed to `AppShell`'s `trailing` prop. `InsightsTab.tsx`
+  is deleted. `navigation/routes.ts:19-24` and `:37-43` pin the five tabs;
+  `navigation/linking.ts:22` routes vehicle-plate notifications to the **Plates** tab.
+- Every `onOpenInsights` prop, every `actionLabel="Insights"` section header and every
+  `openInTab(navigation, 'Insights')` has been **removed** from the task bodies below; verified
+  2026-07-27, zero occurrences remain. If one reappears in an edit, it is a regression.
+
+### Where the code actually is
+
+Foundation revision R1/R2 were never built as separate modules. `state/records.ts`,
+`state/nameResolution.ts` and `state/cameraHealth.ts` **do not exist**. Every symbol they were
+to export (`readString`, `readCameraHealth`, `NameMaps`, `buildNameMaps`, `resolveCameraName`,
+`resolveLocation`) ships in `apps/mobile/src/redesign-v2/home/records.ts`. Read every
+`../state/records`, `../state/nameResolution` and `../state/cameraHealth` import path below as
+`./records`. `state/` really holds `CapabilityContext.tsx`, `ScopeContext.tsx`,
+`ServicesContext.tsx`, `accessResolution.ts`, `capability.ts`, `freshness.ts`,
+`resourceState.ts`, `useConnectivity.ts`, `useResource.ts` and nothing else.
+
+`useHomeModel.ts` was never created as its own file — `useHomeModel()` lives inside
+`home/HomeNavigator.tsx`. `more/AccountSwitcherSheet.tsx` was never created either; see Task 7.
+
+### Task state
+
+| Task                                   | State                                 | Where it landed                                                                                                                                                                                                                                                                                       |
+| -------------------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 Attention ranking                    | **Done**                              | `home/attentionRanking.ts` + `.contract.test.mjs`                                                                                                                                                                                                                                                     |
+| 2 Home projection                      | **Done**                              | `home/homeProjection.ts` + `.contract.test.mjs`                                                                                                                                                                                                                                                       |
+| 3 Shell chrome                         | **Done, but departs from the design** | `design-system/components/AppShell.tsx` (28 lines), `TopBar.tsx` (71), `ScopeSelector.tsx` (118). See Design conformance backlog.                                                                                                                                                                     |
+| 4 AttentionCard / SiteCard             | **Done, but departs from the design** | `home/components/` + `tests/render/v2/home-cards.render.test.tsx`                                                                                                                                                                                                                                     |
+| 5 Portfolio Home                       | **Done, partly conformed**            | `home/PortfolioHomeScreen.tsx` (178 lines) + `portfolio-home.render.test.tsx`. No `onOpenInsights`. **It no longer uses `AppShell` at all** — Home has its own header, `home/components/HomeHeader.tsx` (untracked), which holds the workspace badge, `<InsightsButton />` and the notification bell. |
+| 6 Attention centre / Site overview     | **Done, but departs from the design** | `home/AttentionCentreScreen.tsx` (62), `home/SiteOverviewScreen.tsx` (74) + `home-detail-screens.render.test.tsx`                                                                                                                                                                                     |
+| 7 Account switcher sheet               | **Built and now mounted**             | `auth/WorkspaceSwitcherSheet.tsx` + `workspace-switcher-sheet.render.test.tsx`, uncommitted. Mounted by `more/MoreHubScreen.tsx:185`; `HomeHeader` opens it via `useServices().onOpenAccount` when the account has more than one business.                                                            |
+| 8 Home navigator and wiring            | **Done**                              | `home/HomeNavigator.tsx`, mounted by `navigation/tabs/HomeTab.tsx`                                                                                                                                                                                                                                    |
+| 9 Device verification                  | **Partly done**                       | Home verified on the Galaxy F22 against live `app.veyviz.com`. Font scale 2.0 and TalkBack **not verified** — do not claim them.                                                                                                                                                                      |
+| — Business overview (overlay-business) | **Built and now mounted**             | `home/BusinessOverviewScreen.tsx` + `business-overview.render.test.tsx`, uncommitted. Registered by `home/HomeNavigator.tsx:15`; `HomeHeader` opens it when the account has exactly one business. No task in this plan created it.                                                                    |
+
+The remaining work in this plan is not "build the screens". It is the **Design conformance
+backlog** and the **Backend wiring / Missing contracts** sections at the end of this document.
+
 ## Global Constraints
 
 Every constraint in the foundation plan applies unchanged. In addition:
@@ -134,6 +189,7 @@ apps/mobile/src/redesign-v2/
   design-system/components/
     AppShell.tsx  TopBar.tsx  ScopeSelector.tsx
   home/
+    records.ts                              readString / readCameraHealth / name maps
     homeProjection.ts                       pure: canonical records -> Home view model
     attentionRanking.ts                     pure: ranks what needs attention first
     components/
@@ -141,11 +197,16 @@ apps/mobile/src/redesign-v2/
     PortfolioHomeScreen.tsx
     SiteOverviewScreen.tsx
     AttentionCentreScreen.tsx
-    HomeNavigator.tsx
-    useHomeModel.ts
-  more/
-    AccountSwitcherSheet.tsx
+    BusinessOverviewScreen.tsx              overlay-business (built, not yet mounted)
+    HomeNavigator.tsx                       also holds useHomeModel()
+  auth/
+    WorkspaceSwitcherSheet.tsx              Task 7, built here (built, not yet mounted)
 ```
+
+**Corrected 2026-07-27 against the tree on disk.** `useHomeModel.ts` was never a separate file —
+`useHomeModel()` is defined inside `HomeNavigator.tsx`. `more/AccountSwitcherSheet.tsx` does not
+exist. `home/records.ts` exists because foundation revision R1/R2 never produced
+`state/records.ts`, `state/nameResolution.ts` or `state/cameraHealth.ts`.
 
 `AttentionCard` and `SiteCard` live under `home/components/`, not in the design system. They consume
 `AttentionItem` and `SiteSummary`, which are Home types; putting them in `design-system/` would make
@@ -161,8 +222,12 @@ built** (foundation revision R6 Step 2). Any instruction later in this document 
 editing `RedesignV2App.tsx`, adding an entry to a `screens` map, or creating a `homeTab.ts`
 re-export — is **void**.
 
-R6 Step 2 creates five placeholder entry files. `AppTabs.tsx` statically imports all five and is
-never edited again. To mount this tab, **replace the body of one file you alone own**:
+R6 Step 2 creates five placeholder entry files, one per tab. The five tabs are fixed by the
+design at prototype line 1315 and are **Home, Live, Alerts, Plates, More** — so the five files
+are `HomeTab.tsx`, `LiveTab.tsx`, `AlertsTab.tsx`, `PlatesTab.tsx`, `MoreTab.tsx`. There is no
+`InsightsTab.tsx`; it existed, it was wrong, and it is deleted. `AppTabs.tsx` statically imports
+all five and is never edited again. To mount this tab, **replace the body of one file you alone
+own**:
 
 ```tsx
 // apps/mobile/src/redesign-v2/navigation/tabs/HomeTab.tsx
@@ -1903,12 +1968,25 @@ export function PortfolioHomeScreen(props: {
   onOpenAttention: (item: AttentionItem) => void;
   onOpenAttentionCentre: () => void;
   onOpenSite: (site: SiteSummary) => void;
-  onOpenInsights: () => void;
   onRetry: () => void;
 }): JSX.Element;
 ```
 
 No `sites` and no `onOpenAccount`: `AppShell` reads both from `useServices()`.
+
+**Corrected 2026-07-27:** this signature originally carried `onOpenInsights`. It does not, and
+must not. Insights is a top-bar button in the design (prototype line 217), not a tab and not a
+section action.
+
+**Re-verified 2026-07-28 against the tree — the 2026-07-27 wording was already out of date.**
+Home does **not** pass `trailing={<InsightsButton />}` to `AppShell`, and does not render
+`AppShell` at all. The design gives Home no title bar (the greeting is the title, backlog row
+H15), so Home has its own header: `home/components/HomeHeader.tsx`, which holds the workspace
+badge on the left and `<InsightsButton />` plus the notification bell on the right, and which
+imports `InsightsButton` from `../../insights/InsightsOverlay` at `:15`. The screen's props are
+therefore `greeting`, `hasUnreadNotifications`, `onOpenAttention`, `onOpenBusiness`,
+`onOpenNotifications`, `onOpenSite`, `onRetry`, `state`. `AppShell trailing` remains the correct
+pattern on Alerts, Live and Plates — just not here.
 
 The screen is presentational: it receives an already-resolved `ResourceState`. The container that
 calls `useResource` is Task 8, which keeps this screen render-testable without mocking the network.
@@ -1962,7 +2040,6 @@ const props = {
   onOpenAttention: jest.fn(),
   onOpenAttentionCentre: jest.fn(),
   onOpenSite: jest.fn(),
-  onOpenInsights: jest.fn(),
   onRetry: jest.fn(),
 };
 
@@ -2134,7 +2211,6 @@ export function PortfolioHomeScreen({
   onOpenAttention,
   onOpenAttentionCentre,
   onOpenSite,
-  onOpenInsights,
   onRetry,
 }: {
   state: ResourceState<HomeModel>;
@@ -2142,13 +2218,14 @@ export function PortfolioHomeScreen({
   onOpenAttention: (item: AttentionItem) => void;
   onOpenAttentionCentre: () => void;
   onOpenSite: (site: SiteSummary) => void;
-  onOpenInsights: () => void;
   onRetry: () => void;
 }) {
   const theme = useTheme();
 
   return (
-    <AppShell title="Home">
+    // Insights is the top-bar button of prototype line 217, not a tab and not a
+    // section action. `InsightsButton` comes from `../insights/InsightsOverlay`.
+    <AppShell title="Home" trailing={<InsightsButton />}>
       <ScrollView contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
         <ResourceBoundary
           state={state}
@@ -2207,11 +2284,10 @@ export function PortfolioHomeScreen({
                 </View>
               )}
 
-              <SectionHeader
-                title="Portfolio status"
-                actionLabel="Insights"
-                onAction={onOpenInsights}
-              />
+              {/* No action beside this header. The design's "Portfolio status"
+                  header is bare (prototype line 254); the only "See all" on Home
+                  belongs to Live favorites (header 266, action 267 -> tabLive). */}
+              <SectionHeader title="Portfolio status" />
               <View style={{ flexDirection: 'row', gap: theme.spacing.xs }}>
                 {/* The caption carries the total. When the camera page came back at the
                     server cap it reads "of 50+", because one page of 50 is a floor and
@@ -2648,10 +2724,29 @@ git commit -m "feat(mobile): add v2 attention centre and site overview screens"
 
 ## Task 7: Account switcher sheet
 
+> **Corrected 2026-07-27 — built, but not where this task says.**
+> The sheet exists as `apps/mobile/src/redesign-v2/auth/WorkspaceSwitcherSheet.tsx` with
+> `apps/mobile/tests/render/v2/workspace-switcher-sheet.render.test.tsx`, both uncommitted.
+> There is no `more/AccountSwitcherSheet.tsx` and no `account-switcher.render.test.tsx`.
+>
+> **Re-verified 2026-07-28: it is now reachable.** `more/MoreHubScreen.tsx:185` mounts it, and
+> Home's own header reaches it through `useServices().onOpenAccount` when the account has more
+> than one business. The 2026-07-27 line that "no file imports either" is no longer true.
+> Home no longer uses `TopBar` at all, so the `TopBar.tsx:42-46` wiring note below applies to
+> Alerts, Live and Plates, not to Home.
+>
+> Remaining work is wiring, not building: `TopBar.tsx:42-46` still renders a generic
+> `account-circle` `IconButton` calling `services.onOpenAccount`. The design's element is a
+> 34×34 initials avatar plus the business name plus the line `Business · switch` and a chevron
+> (prototype lines 212–215, handler `openSwitcher`), and it is the **top-left** of the bar, not
+> a trailing icon.
+> `useServices()` already supplies everything it needs — `workspaces`, `activeWorkspaceId`,
+> `accountLabel` (`state/ServicesContext.tsx:32-35`).
+
 **Files:**
 
-- Create: `apps/mobile/src/redesign-v2/more/AccountSwitcherSheet.tsx`
-- Test: `apps/mobile/tests/render/v2/account-switcher.render.test.tsx`
+- Built at: `apps/mobile/src/redesign-v2/auth/WorkspaceSwitcherSheet.tsx`
+- Test: `apps/mobile/tests/render/v2/workspace-switcher-sheet.render.test.tsx`
 
 **Interfaces:**
 
@@ -3276,7 +3371,6 @@ export default function HomeNavigator() {
               greeting={greetingFor(new Date())}
               onOpenAttention={(item) => openAttention(navigation, item)}
               onOpenAttentionCentre={() => navigation.navigate('AttentionCentre')}
-              onOpenInsights={() => openInTab(navigation, 'Insights')}
               onOpenSite={(selected) => {
                 setSite(selected);
                 navigation.navigate('SiteOverview');
@@ -3381,6 +3475,14 @@ git commit -m "feat(mobile): wire the v2 home tab to real portfolio data"
 
 ## Task 9: Device verification of the Home tab
 
+> **Partly done, 2026-07-27.** Step 1 passed on a Galaxy F22 signed in against live
+> `app.veyviz.com` as `kgf-studio`: real portfolio, human location chains, `Last seen — unknown`
+> rather than a fabricated zero, and hardware Back returning to Home without leaving the app.
+> **Step 3 is NOT done and must not be claimed** — font scale 2.0 was never reached (Samsung
+> ignores `settings put system font_scale`; set it in Settings > Display) and TalkBack was never
+> run. Never claim a device result from a screenshot; read the screen text back with
+> `uiautomator dump`.
+
 - [ ] **Step 1: Run against a real tenant**
 
 ```bash
@@ -3429,10 +3531,299 @@ git commit -m "docs(mobile): record v2 home tab device verification"
 
 ---
 
+## Design conformance backlog — what this plan still owes the design
+
+Added 2026-07-27 from the prototype markup and `screenshots/01-batch1.png` / `03-batch1.png`.
+Every row names the owner question the element answers; an element whose question cannot be
+stated does not get built.
+
+**Where the two sources disagree, the markup wins.** The screenshots are labelled "batch 1
+prototype" and predate the markup on Home's top bar in three ways: they show the workspace
+subtitle as `All businesses ⌄` (markup line 213 says `Business · switch`), they show **only**
+the bell — no bar-chart Insights button (markup line 217 adds it), and they show **no
+"Viewing site" card** at all (markup lines 225–229 add it, greeting follows it). Build H1, H2
+and H3 from the markup. Use the screenshots for what they are authoritative on: type
+hierarchy, colour, the accent bar and tone tag on attention cards, and `2 urgent` sitting
+right-aligned in `--danger` as inert text.
+
+### Portfolio Home (prototype 207–316)
+
+Design order is: workspace → Insights/bell → Viewing site → greeting → summary sentence →
+**Needs your attention** → **Portfolio status** → **Live favorites** → **Recent activity** →
+**Sites in {business}**. The build renders attention → metrics → sites. Two of five content
+blocks are missing, so the altitude progression from alarming to routine collapses.
+
+> **Re-verified against the tree, 2026-07-28.** Eight rows below have since landed and are
+> **no longer open**: **H1** (workspace badge — `home/components/HomeHeader.tsx`, untracked),
+> **H2** (bell + presence-only `--danger` dot, same file), **H4** (greeting is now the largest
+> type), **H6** (the `· everything else is running normally` clause —
+> `homeProjection.ts:165`), **H7** (`2 urgent` is inert `--danger` text, not a `See all`
+> button — `PortfolioHomeScreen.tsx:105-120`), **H8** (4px accent bar, tinted kind tile and
+> evidence footer — `AttentionCard.tsx:63-64,127-139`; `AttentionItem` now carries
+> `evidence`), **H9** (`Urgent` / `Attention` / `Watchlist` — `AttentionCard.tsx:23`), and
+> **H15** (Home dropped `AppShell` and its title).
+>
+> **Still open, and this is the live worklist:** **H3** (no "Viewing site" card), **H5**
+> (greeting still has no name to use on-device — but see the correction to M1, the contract
+> gap is closed), **H10** (all three `MetricCard`s still take no press handler —
+> `PortfolioHomeScreen.tsx:152-164`), **H11**, **H12**, **H13**, and **H14** (the header still
+> reads `Your sites`, not `Sites in {business}` — `PortfolioHomeScreen.tsx:166`).
+>
+> Do not re-do the eight. Re-check them against the file before assuming either list is
+> current: this section has now been overtaken by the build twice.
+
+| #   | Missing / wrong                                                                                                                                                                                          | Owner question it answers                                                                                                                                                                                                                                       | Fix                                                                                                                                                                                                        |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| H1  | Workspace switcher: 34×34 initials avatar, business name, `Business · switch`, chevron — top-**left** (proto 212–215, `openSwitcher`)                                                                    | "Whose cameras am I about to be told about?" On a multi-business account, reading a clean Home for the wrong company is the worst failure this screen can produce.                                                                                              | Replace `TopBar.tsx:42-46`'s generic `account-circle` trailing icon. Data already in `useServices()`. Mount `auth/WorkspaceSwitcherSheet.tsx` behind it.                                                   |
+| H2  | Notifications bell + 8px `--danger` unread dot (proto 218, `openNotifications`)                                                                                                                          | "Has anything arrived that I have not looked at?" Presence only, deliberately not a number, so a busy night does not read as a crisis.                                                                                                                          | `GET /api/mobile/v1/notifications`, any row with `read === false`. See Backend wiring.                                                                                                                     |
+| H3  | "Viewing site" scope card — uppercase caption, value, chevron (proto 227, `openSitePick`)                                                                                                                | "Is this the whole portfolio or one place?" Business is _who_, site is _where_; every count below is filtered by it, so it sits above them as their premise.                                                                                                    | Currently merged into `ScopeSelector` inside `TopBar`. Split it out as its own full-width card under the bar.                                                                                              |
+| H4  | Greeting/summary hierarchy is **inverted**                                                                                                                                                               | The greeting is the design's largest, heaviest type (700/24) and the summary is secondary (500/15 `--text2`). The human frame outranks the metrics.                                                                                                             | `PortfolioHomeScreen.tsx:48-59` does the opposite. Swap.                                                                                                                                                   |
+| H5  | Greeting renders the raw email                                                                                                                                                                           | Same question, wrong answer: `Good evening, kgf-studio-admin@veyviz.com` breaks the design system's own "human, owner-first" language rule.                                                                                                                     | **The contract gap is closed** — `CanonicalAccess.displayName` now exists and the gateway fills it from the token (M1). Read it, and when it is absent greet with **no** name rather than with an address. |
+| H6  | Summary's second clause `· everything else is running normally.`                                                                                                                                         | Converts silence into an explicit all-clear so the owner can put the phone down. Without it, absence of alarm is indistinguishable from absence of data.                                                                                                        | `homeProjection.ts` truncates to the first clause.                                                                                                                                                         |
+| H7  | `2 urgent` in `--danger`, right of the attention header (proto 238; header at 237)                                                                                                                       | "How many of these can't wait until morning?" It triages the list before it is read. It is a `<span>`, **not a button**.                                                                                                                                        | The build put `See all` → `AttentionCentreScreen` there. The design has no such action on Home. Keep the screen if wanted, but the header slot is a count.                                                 |
+| H8  | Attention card: 4px left accent bar, 44×44 tone-tinted category tile, uppercase tone tag beside the relative time, evidence footer                                                                       | Accent bar = severity scannable down the stack without reading. Tile = kind of problem recognisable before reading. Evidence footer = "can I verify this myself, and how", stated **before** the tap so a dead link is never a surprise.                        | `hasPreview` / `hasClip` already reach the device (`contracts.ts:318-319`); `AttentionItem` drops them.                                                                                                    |
+| H9  | Tone labels: design is `Urgent` / `Attention` / `Watchlist`; build says `Needs attention` / `Vehicle`                                                                                                    | One word, paired with colour, so colour never carries state alone.                                                                                                                                                                                              | `home/components/AttentionCard.tsx` `KIND_PRESENTATION`.                                                                                                                                                   |
+| H10 | Metrics: baseline pair `198` + `/210`; copy `Active alerts`, `Sites need attention`; 30×30 tinted icon tiles; **all three tappable**                                                                     | The denominator is mandatory — `198` alone is meaningless, `3` alone is alarming where `3 /23` is reassuring. "Every number on this screen is a door."                                                                                                          | `PortfolioHomeScreen.tsx:103-115` passes no press handler: all three metrics are dead. Route #1 → Live, #2 → Alerts with filters reset, #3 → Alerts.                                                       |
+| H11 | **Live favorites** section (proto 266–267): header, `See all` → `tabLive` (the only `See all` on this screen), horizontal carousel of 220×132 tiles with state pill, scrim, camera name + human location | "Show me the handful of views I always check." Favorites, not all cameras — Home is not a camera wall.                                                                                                                                                          | `live/components/CameraPreviewCard.tsx` exists uncommitted and is not wired here. Needs M4/M5/M6.                                                                                                          |
+| H12 | **Recent activity** section (proto 285): 3 rows, one card, tone dot, title, location, absolute clock time                                                                                                | "What has been going on while I wasn't watching?" A **diary, not a task list** — the third design row reports a _non-event_ (`Shutter opened on schedule`), which is what makes it a diary. Clock times, not "2h ago", because a diary is read chronologically. | Entirely absent. Needs M7 — there is no non-alert event feed today.                                                                                                                                        |
+| H13 | Site card: kind icon tile, kind/locality line (`Bhiwandi · Logistics`), divider + signal icon above the count, status one word (`Urgent` / `Attention` / `All clear`)                                    | Locality + type is what tells two same-named stores apart. Status stays one word; the count lives elsewhere.                                                                                                                                                    | `SiteSummary` (`homeProjection.ts:21-28`) has no location or kind field. Needs M2.                                                                                                                         |
+| H14 | Section header `Sites in {business}` (proto 296, `Sites in Mehta Group`); build says `Your sites`                                                                                                        | Re-confirms which business is in scope at the bottom of a long scroll. **If a tenant slug is substituted here, "Sites in kgf-studio" breaks the whole screen's register in one string.**                                                                        | `services.workspaces` / `activeWorkspaceId` already carry the display label.                                                                                                                               |
+| H15 | `AppShell title="Home"`                                                                                                                                                                                  | The design's Home has no title bar — the greeting is the title.                                                                                                                                                                                                 | Drop the title on this screen only.                                                                                                                                                                        |
+
+### Site overview (prototype 769–816)
+
+Build is `home/SiteOverviewScreen.tsx`, 74 lines, a list of two metrics and an incident list.
+The design is a visual site console answering four questions in a fixed order: **can I see it**
+(180px live hero) → **how bad is it** (three tiles) → **which camera** (square grid, every camera
+with its live state) → **what just happened** (event log). Two doors out: `Open live` (filled
+primary) and `Recordings` (outlined).
+
+Missing: the hero and its `N cameras live` trust pill; the site's human location
+(`Bhiwandi · Maharashtra`); the `Site` header eyebrow; the whole camera grid and its four state
+labels; the zones tile; the denominator (`26` renders without `of 27` although
+`SiteSummary.camerasTotal` already exists); a primary button; and site-scoped recordings —
+`HomeNavigator.tsx:158` opens all recordings everywhere with empty params.
+
+**The defect that matters more than any missing element.** `SiteOverviewScreen.tsx:65` renders
+`model.attention` — the **portfolio-wide** attention list — under a header that says
+`Recent incidents` on a page titled with one site's name. Open _MG Road Store_ and you are shown
+_Apex Warehouse_'s intruder. A missing element leaves a question unanswered; this one answers it
+**wrongly and confidently**, which is the worse failure and the reason a business owner stops
+trusting the screen. It cannot be filtered today: `AttentionItem`
+(`home/attentionRanking.ts:27-35`) carries `id`, `kind`, `title`, `detail`, `occurredAt`,
+`severityRank`, `target` and **no `siteId`** — even though the alert row already arrives with one
+(`projectedAlertSchema.siteId`, `contracts.ts:313`). This is a **projection gap, not a contract
+gap**: add `siteId` to `AttentionItem` in the ranking step and filter here. Same applies to the
+two metric cards, which read from the route param and are correctly site-scoped — so the page
+currently mixes site-scoped numbers with portfolio-scoped rows, which is worse than either alone.
+
+Two further copy/scope departures on this screen: the design's tiles are `Open incident`,
+`of 27 online` and `Zones`, the build's are `Cameras online` and `Open alerts`; and the design's
+event log header is `Recent events`, not `Recent incidents` — a diary, matching Home's H12.
+
+Three things the build does **better** than the prototype and must keep: back is
+`navigation.goBack()` (the design hardcodes a return to Business overview regardless of entry
+path); event rows are tappable (the design's are dead); `—` for unknown counts.
+
+Two design bugs **not** to reproduce: the hero is inert in the prototype (the largest, most
+inviting target on the screen doing nothing), and `4 cameras live` is a hardcoded literal that
+contradicts the grid beneath it — 2 of its 4 cameras are `Live`. Bind it honestly or leave it out.
+
+### Business overview (prototype 732–768)
+
+`home/BusinessOverviewScreen.tsx` is built and tested. No task in this plan created it.
+**Re-verified 2026-07-28: it is now mounted** — `home/HomeNavigator.tsx:15` registers it, and the
+entry point chosen was Home's workspace badge, which opens Business overview when the account has
+exactly one business and the workspace switcher when it has more than one
+(`home/components/HomeHeader.tsx`). That answers the open question this paragraph used to raise;
+the paragraph is kept because the reasoning still applies if the entry point is revisited.
+In the prototype the only inbound path is Site overview's back button (proto 772), whose handler is
+`backSite:()=>this.setState({overlay:'business'})` (proto 1418). That hardcoded return is itself
+a design bug: it lands on Business overview no matter which of the three paths opened the site.
+The build's `navigation.goBack()` is better and should stay.
+
+Design elements: status pill (uppercase, tinted) → business name 700/24 → kind line → three tiles
+(`2 Sites`, `1 Open urgent`, `40 / 42 online`) → `Sites` list of tappable rows, each with a
+44×44 kind tile, name, location, and `{state} · {cams}` in the tone colour → **`Responsible
+contact`** card: 44×44 initials circle, person name, `Regional Manager · Logistics`, and a
+filled `--primary` call button.
+
+The tiles are derivable from `HomeModel` today. The responsible contact is not — see M9. Do not
+build a contact card with placeholder data; an empty card that says nothing is worse than no card.
+
+---
+
+## Backend wiring
+
+Verified 2026-07-27 against `services/api-gateway/src/api/mobile/` and
+`apps/mobile/src/services/veyvizPorts.ts`. Every mobile route hangs off
+`@Controller('api/mobile/v1')` (`mobile-read.controller.ts:67`) and every one below also carries
+`@Roles('admin', 'viewer')`.
+
+### Portfolio Home
+
+One `Promise.all` in `useHomeModel()` (`home/HomeNavigator.tsx:44-53`) makes five calls:
+
+| Port call                                              | Port decl            | HTTP request                                                                       | Controller                                                  | Permission                      |
+| ------------------------------------------------------ | -------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------- |
+| `listSites(session)`                                   | `veyvizPorts.ts:299` | `GET /api/mobile/v1/sites` (`veyvizPorts.ts:564-565`)                              | `mobile-read.controller.ts:135`                             | `topology.sites.read` (`:137`)  |
+| `getCameras(session)`                                  | `veyvizPorts.ts:329` | `GET /api/mobile/v1/cameras?page=1&limit=50` (`veyvizPorts.ts:461-470`)            | `mobile-read.controller.ts:341`                             | `camera.registry.read` (`:343`) |
+| `listZones(session)`                                   | `veyvizPorts.ts:300` | `GET /api/zones` (`veyvizPorts.ts:566-567`)                                        | `services/api-gateway/src/api/zones/zones.controller.ts:26` | `topology.zones.read` (`:28`)   |
+| `getAlerts(session, undefined, 1, { status: 'open' })` | `veyvizPorts.ts:309` | `GET /api/mobile/v1/alerts?page=1&limit=50&status=open` (`veyvizPorts.ts:472-486`) | `mobile-read.controller.ts:361`                             | `alerts.alerts.read` (`:363`)   |
+| `getAlertAggregate(session)`                           | `veyvizPorts.ts:315` | `GET /api/mobile/v1/alerts/aggregate?page=1&limit=1` (`veyvizPorts.ts:593-600`)    | `mobile-read.controller.ts:381`                             | `alerts.alerts.read` (`:383`)   |
+
+**Fields consumed.** All three row schemas are `.strict()` Zod objects in
+`services/mobile-experience/src/contracts.ts`, so a field absent from them cannot reach the phone:
+
+- Site (`contracts.ts:281-287`): `id`, `name`, `groupId`. **That is the entire site payload.**
+- Camera (`contracts.ts:288-298`): `id`, `name`, `siteId`, `floorId`, `zoneId`,
+  `status: z.enum(['online','offline','degraded'])` (`:295`), `updatedAt`.
+- Alert (`contracts.ts:299-321`): `id`, `title`, `typeKey`, `watchlistPersonName`, `severity`,
+  `status`, `cameraId`, `cameraName`, `siteId`, `floorId`, `zoneId`, `occurredAt`,
+  `acknowledgedAt`, `hasPreview`, `hasClip`.
+- Aggregate (`canonicalModels.ts:43-52`): `total`, `byStatus[]`, `bySeverity[]`, `byCategory[]`.
+
+**Projection.** `buildNameMaps({cameras, sites, zones})` (`home/records.ts:47`) builds the
+id→human-name maps; `projectHome(...)` (`home/homeProjection.ts`) turns the four payloads into
+`HomeModel` — `summary`, `attention[]`, `camerasOnline`/`camerasTotal`/`camerasPartial`,
+`openAlerts`, `sitesNeedingAttention`, `sites[]`, `unavailable[]`. Open-alert count comes from
+the server's `byStatus` entry where `status === 'open'`, never from `alerts.length`.
+
+**Known defect in this wiring:** camera counts are computed client-side from a page capped at 50
+(`MAX_PAGE_LIMIT = 50`, `veyvizPorts.ts:434`), which is why the metric renders `of 50+`. The
+design's `198 /210` is unreachable this way. `GET /api/mobile/v1/dashboard` returns
+server-computed `cameras: { total, online, offline, needsAttention }`
+(`mobile-experience.service.ts:631-636`), counted over the resolved camera scope at `:582`. Home
+should read totals from there — but it is **not the unconditionally-uncapped number** an earlier
+draft of this section claimed, and both caveats change what the screen must do:
+
+- **Hard ceiling at 2,000 cameras.** `resolveCameraScope` is called with `requireRows = true`
+  (`:500`), which pulls the whole topology camera registry and then
+  `if (registryRows.length > MAX_AUTHORIZED_CAMERAS) throw cameraScopeTooLarge()`
+  (`MAX_AUTHORIZED_CAMERAS = 2_000`, `:60`, thrown at `:959`). Past that a tenant gets an
+  **error, not a number**. Same degrade-don't-fail rule as the permission case below.
+- **The denominator's source can flip.** `cameraRows = liveCameraRows.length ? liveCameraRows :
+topologyCameraRows` (`:582`) — whenever the analytics live-cameras call answers with any rows
+  at all, `total` becomes _that_ set rather than the registry. So `total` is a count of what the
+  live layer currently knows, not a stable count of the tenant's installed cameras. For the
+  design's `/210` that is the wrong denominator: `210` is what the owner **paid for**, and it
+  must not shrink because a service was slow. Read `total` from the registry side, or state
+  plainly that the number is "cameras reporting" and drop the ownership framing.
+
+Note its `activeAlerts` (`:608`) is counted over a 20-row alert page (`:552`) and is a floor, not
+a total — keep using the aggregate for that.
+
+### Site overview and Attention centre
+
+**Neither makes an API call.** Both re-render the same `HomeModel`
+(`home/HomeNavigator.tsx:150-164` and `:165-174`); the site arrives as the route param
+`{ site: SiteSummary }`.
+
+Of what the design's site console needs beyond that, sort the two kinds apart — they have
+different owners:
+
+- **Already fetched, not projected.** Zone count: `listZones` is the third call in Home's
+  `Promise.all` (`HomeNavigator.tsx:48`), rows carry `siteId`, and `buildNameMaps` consumes them
+  for names only. Group by `siteId` and keep the count on `SiteSummary`. **No backend work** —
+  M3 says the same; the sentence that once claimed zones had "no request behind it" was wrong.
+  The site-scoped incident list is the same class of problem: the rows are on the device, the
+  projection throws away the `siteId` that would let the screen filter them.
+- **No request exists.** Hero frame (M5), per-camera live state (M4), the camera grid itself
+  (needs cameras filtered to the site — the rows are already on the device from `getCameras`,
+  but only the first 50), and site-scoped recordings (`HomeNavigator.tsx:158` opens the whole
+  recordings list with `{}`).
+
+### Business overview
+
+Also no API call: `HomeModel` plus `useServices().workspaces` / `activeWorkspaceId`
+(`BusinessOverviewScreen.tsx:67-69`), whose display label originates in tenant discovery
+(`MobileTenantDiscovery.tenants[].displayLabel`, `veyvizPorts.ts:64-66`).
+
+### Endpoints Home should call and does not
+
+| Need                             | Port call                                                   | HTTP                                             | Permission                                                   | Note                                                                                                                                                                                                                                                                                                                          |
+| -------------------------------- | ----------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| H2 unread bell                   | `listNotifications` (`veyvizPorts.ts:402`, impl `:789-798`) | `GET /api/mobile/v1/notifications`               | `alerts.alerts.read` (`mobile-read.controller.ts:148`)       | Row carries `read: boolean` (`more/notificationProjection.ts:16`). Nothing else needed.                                                                                                                                                                                                                                       |
+| H10 honest camera totals         | `getDashboard` (`veyvizPorts.ts:302`, impl `:578-581`)      | `GET /api/mobile/v1/dashboard`                   | `dashboard.snapshots.read` (`mobile-read.controller.ts:301`) | Also returns `sections{...}` and `warnings[]`, which name _why_ a source is missing — better than the client's `unavailable[]` guesswork. Must degrade, not fail, on **three** paths: missing permission, `camera_scope_empty`, and the 2,000-camera `cameraScopeTooLarge()` throw. See the two caveats under Portfolio Home. |
+| Insights overlay (not this plan) | `getAnalytics` (`veyvizPorts.ts:303`, impl `:582-590`)      | `GET /api/mobile/v1/analytics?siteId=…&window=…` | `analytics.kpis.read` (`mobile-read.controller.ts:321`)      | **Requires a siteId** (`requireIdentifier(siteId)`), so an "All sites" Insights view has no request today.                                                                                                                                                                                                                    |
+
+---
+
+## Missing contracts
+
+Values the design displays that no endpoint sends today. "Already available" entries are
+projection gaps, not contract gaps — do not open a backend ticket for them.
+
+**Paths, so nobody hunts for the wrong file.** `contracts.ts` in this table is
+`services/mobile-experience/src/contracts.ts` — a **server** file. There is no `contracts.ts`
+anywhere under `apps/mobile/`. `canonicalModels.ts` is `apps/mobile/src/services/canonicalModels.ts`
+and `veyvizPorts.ts` is `apps/mobile/src/services/veyvizPorts.ts` — both **client** files.
+`mobile-read.controller.ts` is `services/api-gateway/src/api/mobile/mobile-read.controller.ts`.
+Line numbers in this table and in Backend wiring were re-checked against those files on
+2026-07-28 and are correct.
+
+| #   | Design value                                                                                                   | Status                                                | What would have to be added                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| --- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M1  | Owner's first name (`Good evening, Rajan`)                                                                     | **No longer missing — landed 2026-07-28, wire it up** | `CanonicalAccess` now carries an optional `displayName` (`apps/mobile/src/services/canonicalModels.ts:11`, "Human name from the caller's own token. Absent on older gateways. Never an email."), and the gateway populates it from the token at `services/api-gateway/src/api/mobile/mobile-experience.client.ts:186-187`. `GET /api/mobile/v1/me` (`mobile-read.controller.ts:75`) is still the source. Nothing on the device reads it yet — that is what H5 now owes. It is optional, so Home must still fall back to a greeting with **no** name (never the email) when an older gateway omits it. |
+| M2  | Site locality + kind (`Bhiwandi · Logistics`), and the site's place for the Site overview hero                 | **Missing**                                           | `projectedSiteSchema` (`contracts.ts:281-287`) is `.strict()` with `id`, `name`, `groupId`. Add optional `locality`, `region`, `kind`. Additive-safe **on the wire**; the field must first exist on the topology site record the website also reads.                                                                                                                                                                                                                                                                                                                                                  |
+| M3  | Zone count per site (Site overview tile)                                                                       | **Already available and already fetched**             | `GET /api/zones` rows carry `siteId` (`canonicalModels.ts:17-21`) and `listZones` is already the third call in Home's `Promise.all` (`HomeNavigator.tsx:48`) — `buildNameMaps` uses the rows for names and discards the rest. Group by `siteId` client-side. No contract change, no new request.                                                                                                                                                                                                                                                                                                      |
+| M3b | Site-scoped attention rows (Site overview incident list)                                                       | **Already available, thrown away in projection**      | `projectedAlertSchema.siteId` (`contracts.ts:313`) reaches the device; `AttentionItem` (`attentionRanking.ts:27-35`) does not carry it, so `SiteOverviewScreen.tsx:65` shows the whole portfolio's incidents under one site's name. Add `siteId` to `AttentionItem`. No contract change.                                                                                                                                                                                                                                                                                                              |
+| M4  | Live vs online — `4 cameras live`, and the four states `Live` / `Recovering` / `Paused` / `Camera unavailable` | **Missing**                                           | `projectedCameraSchema.status` is only `online \| offline \| degraded` (`contracts.ts:295`). _Online_ means registered and reachable; _live_ means streaming to you now — the design treats them as different facts and the hero pill is the screen's main trust signal. The value must come from the live layer (`mobile-live.service.ts`), not the registry. Adding an optional field to the strict schema is additive-safe; sourcing it is the real work.                                                                                                                                          |
+| M5  | A preview frame for favourites tiles, the site hero, and site camera grid tiles                                | **Missing**                                           | No camera field carries an image. The existing path is a live preview ticket (`mobile-live-preview-ticket.contract.ts`), mobile-only. Until it exists, the design system's "no blank black cards" rule is satisfied by the state-coloured gradients, not by a placeholder image.                                                                                                                                                                                                                                                                                                                      |
+| M6  | Which cameras the owner favourited                                                                             | **Device-local only**                                 | `listPins` / `upsertPin` (`veyvizPorts.ts:293-298`) resolve to `local(session, …)` → device storage (`veyvizPorts.ts:552-563`). Favourites do not follow the owner to a second phone. Either accept that and say so, or add server-side pins — which touches preferences, shared with the web.                                                                                                                                                                                                                                                                                                        |
+| M7  | Recent activity that is **not** an alert (`Shutter opened on schedule`)                                        | **Missing, and needs a product decision**             | Every feed the API exposes is alerts: `GET /api/mobile/v1/alerts` and the dashboard's `recentIncidents` (`mobile-experience.service.ts:639`). There is no "site day" event stream. This is the largest gap on Home: without it, "Recent activity" is just a second alert list and the block loses its whole point.                                                                                                                                                                                                                                                                                    |
+| M8  | Evidence line on attention cards                                                                               | **Already available**                                 | `hasPreview` and `hasClip` (`contracts.ts:318-319`) reach the device and `AttentionItem` drops them. Map both booleans to `Video + still evidence` / `Still image available` / `No live feed available`.                                                                                                                                                                                                                                                                                                                                                                                              |
+| M9  | Responsible contact on Business overview (name, role, call button)                                             | **Missing entirely**                                  | No endpoint returns a contact for a business or a site. Needs a new field or route **and** a decision on whether the app may place a call. Do not ship the card with placeholder data.                                                                                                                                                                                                                                                                                                                                                                                                                |
+| M10 | Business display name and initials                                                                             | **Already available**                                 | `MobileTenantDiscovery.tenants[].displayLabel` (`veyvizPorts.ts:64-66`) → `services.workspaces` / `activeWorkspaceId` (`state/ServicesContext.tsx:32-34`).                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| M11 | Notification unread boolean                                                                                    | **Already available**                                 | See Backend wiring.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| M12 | `2 urgent`, `3 /23`, business-level tiles                                                                      | **Already available**                                 | Derivable from `HomeModel.attention` and `HomeModel.sites`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+
+---
+
+## Web application impact
+
+The api-gateway serves both this phone app and the website at `app.veyviz.com`. For each change
+proposed above:
+
+- **`/api/zones` is a shared web route, not a mobile one.** `listZones` calls it directly
+  (`veyvizPorts.ts:566-567`) and it is `@Controller('api/zones')`
+  (`zones.controller.ts:22`) with `topology.zones.read` (`:28`). Changing its shape or its
+  permission changes the website. **Do not touch it.** Derive the zone count (M3) client-side
+  from the response as it stands.
+- **`/api/mobile/v1/*` is mobile-only** (`mobile-read.controller.ts:67`). Fields added to those
+  responses cannot break the website. M1 and the dashboard read are in this class.
+- **Adding an optional field to a `.strict()` Zod object in
+  `services/mobile-experience/src/contracts.ts` is additive-safe.** What is _not_ safe: making
+  an existing field required, or narrowing `camera.status`. `projection.ts` funnels every value
+  the server did not recognise into `degraded`, and `degraded` is treated as a known fault by
+  the phone — a narrower enum would silently reclassify real faults.
+- **M2 is the one that reaches past the gateway.** Site locality and kind have to exist on the
+  topology record before the mobile projection can pass them through, and that record is the
+  website's too. Confirm the fields exist (or are added as nullable) before changing the mobile
+  schema, or the phone will ship a field that is always empty.
+- **M6, if it becomes server-side, touches preferences.** `preferences` is mobile-scoped
+  (`mobile-read.controller.ts:84`, `:93`), but `preferences/site` enforces
+  `topology.sites.read` (`:115`) and writes selected-site state. Check nothing on the website
+  reads the same preference document before adding favourites to it.
+- **Permissions are the real coupling, not the payloads.** `dashboard.snapshots.read` and
+  `analytics.kpis.read` are shared role permissions the website's dashboard and analytics pages
+  also use. Home must **not require** them: a viewer without `dashboard.snapshots.read` still
+  has to get sites, cameras and alerts. Gate the dashboard call and degrade the metric, do not
+  fail the screen.
+
+**Deployment stance — already decided.** Everything above is built and proven **locally only**:
+focused tests for the changed area, then `pnpm run release:docker:verify`. **Nothing is
+deployed.** Production changes go through Cloud Build, Terraform and Helm, against
+`veyviz-product` only, and only on a separate explicit instruction.
+
+---
+
 ## Follow-on plans
 
 - Live and Alerts groups, including `CameraPreviewCard`, `AlertCard`, `EvidenceViewer`,
   `FilterSheet` and `ActionSheet`. Live previews on Portfolio Home, if wanted, are added there
   with a working preview card — this plan ships no placeholder for them.
-- Insights and More groups, including the people-watchlist match feed and vehicle activity.
+- The **Plates** tab (fourth in the bar) and the More group, including the people-watchlist match
+  feed and vehicle activity. **Insights is not a group and not a tab** — it is one overlay,
+  `insights/InsightsOverlay.tsx`, opened from the top-bar button on Home, Alerts, Live and Plates.
 - Responsive, accessibility and release readiness.

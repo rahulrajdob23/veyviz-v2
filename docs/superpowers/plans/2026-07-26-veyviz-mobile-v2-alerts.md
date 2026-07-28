@@ -47,7 +47,10 @@ Every constraint in the foundation plan and the foundation revision applies unch
 - Never render a signed URL, object reference, or storage path. Evidence is reached only through
   `ExpoAlertEvidenceRuntime`, which writes to a private directory with a TTL.
 - Acknowledge is visible only when the user is authorised. An unauthorised user sees no control at
-  all, not a disabled one.
+  all, not a disabled one. **This constrains the control's _visibility_, and must not be read as
+  authorising a _placement_: the design draws no acknowledge control on Alerts list, alert detail or
+  the Evidence viewer (C6). Where it goes is Open decision 1.** Authorisation is the
+  `alerts.alerts.write` permission, not the role — the route carries `@Roles('admin','viewer')` too.
 - `provider submission ≠ delivery`. A dispatched notification reads as _submitted_ until the API
   says delivered.
 - Filters live in a bottom sheet in the thumb zone, never a top-right menu.
@@ -57,21 +60,21 @@ Every constraint in the foundation plan and the foundation revision applies unch
 
 ## Interfaces consumed
 
-| Symbol                                                                                                                           | Module                                             |
-| -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `getAlerts(session, siteId?, page?, filters?): Promise<MobileApiResult<CanonicalAlert[]>>`                                       | `src/services/veyvizPorts`                         |
-| `getAlertAggregate(session, siteId?, filters?): Promise<MobileApiResult<CanonicalAlertAggregate>>`                               | `src/services/veyvizPorts`                         |
-| `getAlertDetail(session, alertId): Promise<MobileApiResult<CanonicalAlertDetail>>` (`veyvizPorts.ts:320-323`)                    | `src/services/veyvizPorts`                         |
-| `MobileAlertFilters`, `AuthSession`, `VeyvizApiPorts`                                                                            | `src/services/veyvizPorts`                         |
-| `MobileApiError = { code: string; message: string; requestId?: string; retryable: boolean; status?: number; details?: unknown }` | `src/services/mobileApiClient`                     |
-| `ExpoAlertEvidenceRuntime.loadPreview(input)`, `.prepareClipPlayback(input)`, `.handleNavigationAway()`                          | `src/services/mobileAlertEvidenceRuntime`          |
-| `NativeAlertEvidenceVideoSurface({ source, label, onPlaybackError })`                                                            | `src/native/media/NativeAlertEvidenceVideoSurface` |
-| `NativeMobileAlertAcknowledgementRuntime.acknowledge(session, alertId, input?)`                                                  | `src/services/mobileAlertAcknowledgementRuntime`   |
-| `readNumber`, `readRecord`, `readRows`, `readString`                                                                             | `redesign-v2/state/records` (R1)                   |
-| `buildNameMaps`, `resolveCameraName`, `resolveLocation`, `NameMaps`                                                              | `redesign-v2/state/nameResolution` (R1)            |
-| `useResource`, `PAGE_LIMIT`, `LoaderResult`                                                                                      | `redesign-v2/state/useResource` (R5)               |
-| `useServices`                                                                                                                    | `redesign-v2/state/ServicesContext` (R6)           |
-| `ResourceState`, `resolveResourceState`                                                                                          | `redesign-v2/state/resourceState`                  |
+| Symbol                                                                                                                           | Module                                                                                                                                                                                                    |
+| -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getAlerts(session, siteId?, page?, filters?): Promise<MobileApiResult<CanonicalAlert[]>>`                                       | `src/services/veyvizPorts`                                                                                                                                                                                |
+| `getAlertAggregate(session, siteId?, filters?): Promise<MobileApiResult<CanonicalAlertAggregate>>`                               | `src/services/veyvizPorts`                                                                                                                                                                                |
+| `getAlertDetail(session, alertId): Promise<MobileApiResult<CanonicalAlertDetail>>` (`veyvizPorts.ts:320-323`)                    | `src/services/veyvizPorts`                                                                                                                                                                                |
+| `MobileAlertFilters`, `AuthSession`, `VeyvizApiPorts`                                                                            | `src/services/veyvizPorts`                                                                                                                                                                                |
+| `MobileApiError = { code: string; message: string; requestId?: string; retryable: boolean; status?: number; details?: unknown }` | `src/services/mobileApiClient`                                                                                                                                                                            |
+| `ExpoAlertEvidenceRuntime.loadPreview(input)`, `.prepareClipPlayback(input)`, `.handleNavigationAway()`                          | `src/services/mobileAlertEvidenceRuntime`                                                                                                                                                                 |
+| `NativeAlertEvidenceVideoSurface({ source, label, onPlaybackError })`                                                            | `src/native/media/NativeAlertEvidenceVideoSurface`                                                                                                                                                        |
+| `NativeMobileAlertAcknowledgementRuntime.acknowledge(session, alertId, input?)`                                                  | `src/services/mobileAlertAcknowledgementRuntime`                                                                                                                                                          |
+| `readString`, `readBoolean`                                                                                                      | `redesign-v2/alerts/records.ts` — **not** `state/records`, which does not exist. `readNumber`, `readRecord` and `readRows` are **not** exported there either; do not import them.                         |
+| `buildNameMaps`, `resolveCameraName`, `resolveLocation`, `NameMaps`                                                              | `redesign-v2/alerts/records.ts` — **not** `state/nameResolution`, which does not exist. Each feature folder owns its own `records.ts` (`home/`, `live/`, `insights/`, `more/`); Alerts reads `./records`. |
+| `useResource`, `PAGE_LIMIT`, `LoaderResult`                                                                                      | `redesign-v2/state/useResource` (R5)                                                                                                                                                                      |
+| `useServices`                                                                                                                    | `redesign-v2/state/ServicesContext` (R6)                                                                                                                                                                  |
+| `ResourceState`, `resolveResourceState`                                                                                          | `redesign-v2/state/resourceState`                                                                                                                                                                         |
 
 ## The alert row — authoritative field list
 
@@ -80,18 +83,18 @@ Every fixture, every reader and every test in this document uses **these fields 
 field that is not in this list cannot reach the device — a fixture that invents one makes the whole
 suite pass against a wrong implementation.
 
-| Field                                                   | Type      | Note                                                                                                        |
-| ------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------- |
-| `id`                                                    | `string?` |                                                                                                             |
-| `title`                                                 | `string?` | prose **or** the machine key: `projection.ts:311` reads `title`/`name`/`type`/`typeKey` into this one field |
-| `typeKey`                                               | `string?` | machine-readable type; added by commit `a6403641`                                                           |
-| `watchlistPersonName`                                   | `string?` | top-level on the row, **not** under a payload; added by commit `a6403641`                                   |
-| `severity`                                              | `string`  | required                                                                                                    |
-| `status`                                                | `string`  | required                                                                                                    |
-| `cameraId`, `cameraName`, `siteId`, `floorId`, `zoneId` | `string?` |                                                                                                             |
-| `occurredAt`, `acknowledgedAt`                          | `string?` |                                                                                                             |
-| `hasPreview`                                            | `boolean` | required; `Boolean(row.snapshotUrl \|\| row.previewObjectRef)` (`projection.ts:105`)                        |
-| `hasClip`                                               | `boolean` | required; `Boolean(row.alertRecordingUrl \|\| row.clipObjectRef)` (`projection.ts:106`)                     |
+| Field                                                   | Type      | Note                                                                                                       |
+| ------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------- |
+| `id`                                                    | `string?` |                                                                                                            |
+| `title`                                                 | `string?` | prose **or** the machine key: `projection.ts:91` reads `title`/`name`/`type`/`typeKey` into this one field |
+| `typeKey`                                               | `string?` | machine-readable type; added by commit `a6403641`                                                          |
+| `watchlistPersonName`                                   | `string?` | top-level on the row, **not** under a payload; added by commit `a6403641`                                  |
+| `severity`                                              | `string`  | required                                                                                                   |
+| `status`                                                | `string`  | required                                                                                                   |
+| `cameraId`, `cameraName`, `siteId`, `floorId`, `zoneId` | `string?` |                                                                                                            |
+| `occurredAt`, `acknowledgedAt`                          | `string?` |                                                                                                            |
+| `hasPreview`                                            | `boolean` | required; `Boolean(row.snapshotUrl \|\| row.previewObjectRef)` (`projection.ts:109`)                       |
+| `hasClip`                                               | `boolean` | required; `Boolean(row.alertRecordingUrl \|\| row.clipObjectRef)` (`projection.ts:110`)                    |
 
 There is **no** `category`, no `type`, no `alertTypeKey`, no `payload` and no similarity or match
 score. Commit `a6403641` deliberately keeps the biometric confidence score off the wire, so nothing
@@ -112,48 +115,108 @@ union of `acknowledged`, `pending-confirmation`, `unauthorized`, `forbidden`, `r
 
 ## File Structure
 
+Verified against disk 2026-07-27. `[built]` = on disk and wired; `[dead]` = on disk, imported by
+nothing; `[todo]` = does not exist.
+
 ```
 apps/mobile/src/redesign-v2/
-  state/
-    alertTitles.ts                    pure: alert type key -> human title (SHARED with home/)
   alerts/
-    alertProjection.ts                pure: canonical alerts -> list model
-    alertFilters.ts                   pure: filter state, active count, reset
-    acknowledgeMessages.ts            pure: result union -> human message
+    records.ts                        [built] readString/readBoolean/buildNameMaps/
+                                              resolveCameraName/resolveLocation - lives HERE,
+                                              not in state/. `state/records.ts` and
+                                              `state/nameResolution.ts` DO NOT EXIST - every
+                                              feature folder owns its own records.ts. Alerts
+                                              imports `./records`. `readNumber`/`readRecord`/
+                                              `readRows` are NOT exported here.
+    alertProjection.ts                [built] canonical alerts -> list model, and it owns
+                                              humanizeAlertTitle + MACHINE_TOKEN scrubbing
+    alertDetailProjection.ts          [built] not in the original plan; projects the detail row
+    alertFilters.ts                   [todo]  Task 2 - and its shape is wrong, see below
+    acknowledgeMessages.ts            [todo]  Task 3 - and the design draws no acknowledge control
     components/
-      AlertCard.tsx  AlertFilterSheet.tsx  index.ts
-    AlertsListScreen.tsx
-    AlertDetailScreen.tsx
-    EvidenceViewerScreen.tsx
-    AlertsNavigator.tsx
-    useAlerts.ts
-    useAlertEvidence.ts
+      AlertCard.tsx                   [built] but not to the design's layout (Task 4)
+      AlertFilterSheet.tsx  index.ts  [todo]  Task 5
+    AlertsListScreen.tsx              [built] but not to the design's layout (Task 6)
+    AlertDetailScreen.tsx             [built] but a text column, not a media hero (Task 7)
+    EvidenceViewerScreen.tsx          [dead]  18 KB, no route, unreachable (Task 8/9)
+    AlertsNavigator.tsx               [built] 2 routes only; no Evidence route
+    useAlerts.ts                      [built] but makes a redundant second call, see Backend wiring
+    useAlertEvidence.ts               [todo]  Task 7
 ```
 
-Files this plan touches outside `alerts/`: `state/alertTitles.ts` (created, Task 1),
-`home/attentionRanking.ts` (Task 1 deletes its duplicate title table and imports the shared one),
-`navigation/routes.ts` (Task 9 Step 2 types the stack), and
-`navigation/tabs/AlertsTab.tsx` — one file this plan alone owns, whose whole body becomes a
-re-export (Task 9 Step 5). **`RedesignV2App.tsx` and `AppTabs.tsx` are never opened.**
+**Re-verified 2026-07-28 — three of the `[todo]`s above are now stale.** `alerts/alertFilters.ts`
+(196 lines), `alerts/components/AlertChipRail.tsx` and `alerts/components/AlertFilterSheet.tsx` are
+on disk untracked, and `AlertsListScreen.tsx` has already been rewritten to the C1 header + rails
+(it imports `AlertChipRail`/`AlertFilterButton`/`formatAlertsSubtitle`). **Read those three files
+before starting Task 2, 5 or 6; do not rebuild them.**
 
-No `AlertActionSheet` is built here. The design inventory marks D4 as a later batch, and the actions
-it would hold — acknowledge and open live — are already reachable directly on the detail screen.
-Putting a sheet in front of them would add a tap between the user and the action, which the design
-explicitly forbids. Revisit only once assign and escalate exist to justify the extra layer.
+One live disagreement to settle rather than paper over: the on-disk `alertFilters.ts` builds the
+Filter sheet as **Site + Zone only** and omits the FLOOR group entirely, on the ground that M4 says
+nothing enumerates floors — and it omits the type rail for the same reason (M3). C2 above still
+specifies three groups and a `floorId` in `AlertFilterState`. **The on-disk choice is the honest
+one and should stand until M3/M4 land**: a FLOOR rail filled with invented values is exactly the
+"control that filters nothing" failure C2 exists to prevent. Keep `floorId` in the state type so the
+group can be switched on without a refactor, but do not render an empty group.
 
-**Video is in this batch, and it is gated on `hasClip`.** The row carries `hasClip: boolean`
-(`projection.ts:106`), which is exactly the field that says whether a clip exists, so "View video"
-is rendered **if and only if `alert.hasClip`** and never as a dead button. It is fed by
-`prepareClipPlayback(...).data.source` on the **one shared `useAlertEvidence` instance** this plan
-hoists above both screens — a second runtime consumer would reintroduce the shared-directory wipe
-that instance exists to prevent.
+**`state/alertTitles.ts` was never created and should not be.** Task 1 planned a shared
+type-key -> title table; the build instead put `humanizeAlertTitle` inside `alertProjection.ts`
+(the one place every Alerts surface reads through) after `cam-03` and `crowd_threshold_exceeded`
+reached a real phone screen. That is the better place for it — one choke point, not a lookup table
+that silently misses an unknown key. Task 1's Step for `state/alertTitles.ts` is **superseded**;
+`home/attentionRanking.ts` is **not** to be modified by this plan.
 
-`hasPreview` gates the still the same way. An alert with `hasPreview: false` has no picture at all,
-so saying "Evidence is being prepared" about it is false and it never becomes true.
+Files this plan still touches outside `alerts/`: `navigation/routes.ts`
+(`REGISTERED_ROUTES.Alerts` needs `'EvidenceViewer'` added — Task 9 Step 2) and
+`navigation/linking.ts` only if an evidence deep link is wanted (it is not, today).
+`navigation/tabs/AlertsTab.tsx` is **already** the one-line re-export.
+**`RedesignV2App.tsx` and `AppTabs.tsx` are never opened.**
+
+No `AlertActionSheet` is built here. The design inventory marks D4 as a later batch. **The reason
+given here was wrong and is corrected:** it said acknowledge and open live "are already reachable
+directly on the detail screen". `Open live` is (markup 705). **Acknowledge is not on the detail
+screen, or on any of these three surfaces** — the design draws exactly two buttons and both are
+"show me more" (C6). So the sheet is not being skipped because its contents live elsewhere; it is
+being skipped because one of its two contents has **no placement at all yet** (Open decision 1) and
+the other already has a dedicated button. Do not read this paragraph as authorising an acknowledge
+control on the detail screen. Revisit once acknowledge is placed, or once assign and escalate exist.
+
+**Video is in this batch. `hasClip` chooses the button's _label_, it does not decide whether the
+button exists — corrected 2026-07-27, C4 wins over the paragraph this replaces.** The earlier text
+here said "View video" renders _if and only if_ `alert.hasClip`, which directly contradicts C4: the
+design draws both 52px buttons unconditionally, equal width, and varies only the secondary's label
+(`View video` / `View recording` / `Vehicle history`, default `View evidence`). Hiding it produces
+the dead end C4 names — a still-only alert on a tenant without live shows **no action at all**,
+which the design never produces.
+
+The button is not dead when there is no clip because it opens the Evidence viewer, and the viewer
+already owns the honest states ("nothing was captured", "being prepared", "no access"). Answering
+"what evidence is there?" _inside_ the viewer is better than answering it by removing the control:
+a missing button tells the owner nothing, a viewer that says "no video was recorded for this alert"
+tells them exactly what they need to know at 2am.
+
+`hasClip` (`projection.ts:110`) therefore drives the **label** and the viewer's initial mode. The
+clip itself is fed by `prepareClipPlayback(...).data.source` on the **one shared `useAlertEvidence`
+instance** this plan hoists above both screens — a second runtime consumer would reintroduce the
+shared-directory wipe that instance exists to prevent.
+
+`hasPreview` reads the same way: it decides what the hero and the viewer _say_, not whether they
+render. An alert with `hasPreview: false` has no picture at all, so saying "Evidence is being
+prepared" about it is false and it never becomes true — say that instead, do not show nothing.
 
 ---
 
 ## ⚠ Tab registration — authoritative, overrides anything later in this file
+
+**STATUS: DONE (2026-07-27).** `navigation/tabs/AlertsTab.tsx` is already the one-line re-export
+below, `AlertsNavigator` is already a props-free default export, and `AppTabs.tsx` already mounts
+five tabs. Nothing in this section is remaining work; it is kept because the _rule_ it states
+(never edit `AppTabs.tsx`/`RedesignV2App.tsx` from a feature plan) still binds every task below.
+
+The tab bar is **Home · Live · Alerts · Plates · More** — `routes.ts:TAB_ORDER`, matching prototype
+line 1315. There is no Insights tab and there never was. Insights is a top-bar icon button that
+opens the app-wide overlay `insights/InsightsOverlay.tsx`, mounted once in `AppTabs.tsx` as
+`InsightsOverlayProvider`. Alerts shows that button in its own header (design element 3,
+markup line 383). Any passage below that names an Insights tab is a defect, not an instruction.
 
 Four incompatible tab-registration designs existed across the plan set. **This is the one that gets
 built** (foundation revision R6 Step 2). Any instruction later in this document that says otherwise —
@@ -187,7 +250,533 @@ silent — the app ships with a placeholder where this tab should be.
 
 ---
 
+## ⚠ Design conformance — authoritative, overrides anything later in this file
+
+Added 2026-07-27. **Every task below this line was written from an extracted list of copy strings
+(`docs/superpowers/specs/2026-07-27-veyviz-mobile-v2-design-copy.md`), not from the design's own
+markup.** That is how a whole wrong tab bar passed every test and every review. Where a task below
+disagrees with this section, this section wins.
+
+The surfaces this plan owns and their only visual authority:
+
+| Surface         | Prototype markup                                                                                                                                                                                                | Screenshot      |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| Alerts list     | `Veyviz Mobile v2.dc.html` 379–417; state/handlers 1244–1270, 1394–1440                                                                                                                                         | **none exists** |
+| Filter sheet    | 514–547                                                                                                                                                                                                         | none            |
+| Alert detail    | 686–712; data model 1171–1177; **derived values 1413–1414** (`selTone`/`selTitle`/`selWhere`/`selCam`/`selTime`/`selDesc`/`selSecondary`); handlers 1418–1420 (`backEvidence`, `openEvidence`, `openAlertLive`) | none            |
+| Evidence viewer | 866–886                                                                                                                                                                                                         | none            |
+
+There is **no screenshot of any of them**. All ten PNGs in `docs/design/mobile-v2/screenshots/` are
+Home, sign-in, lock, or Insights breakdowns. The markup is the sole authority here, so nothing on
+these three screens may be inferred from a picture.
+
+### C1. The Alerts list is a triage queue, and its controls are three chip rails
+
+The design's header is **one row**: title + subtitle on the left, an Insights icon button and a
+compact Filter pill on the right, both 38px (markup 381–383). Below it are **three horizontally
+scrolling chip rails**, then the cards. The build has four stacked blocks — `AppShell`, a body-text
+subtitle, a three-tile metric strip, and a full-width `SecondaryButton label="Filter"` — and no
+rails at all.
+
+| Rail                      | Chips                                                                            | State                                             | Intent — the question it answers                                                                                                                                                               |
+| ------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Category (markup 385–389) | `All` · `Operational` · `Suspicious`                                             | `alertCat`                                        | "Is my business running badly, or is someone behaving badly?" Two different mindsets, two different responses. **This is the most important cut on the surface and the build has none of it.** |
+| Severity (390–394)        | `All` · `Critical` · `High` · `Medium` · `Low`, each carrying its own live count | `alertSev`                                        | "How urgent, and how many of each?" The counts make the rail the queue's own summary — the owner sees the shape of the night before scrolling one row.                                         |
+| Type (395–401)            | `All <category> types` + the per-category taxonomy                               | `alertType`, shown only when `alertCat !== 'all'` | "Is the cold-store door the recurring problem?"                                                                                                                                                |
+
+Binding rules the markup states and a build must not lose:
+
+- **`setAlertCat` resets `alertType` to `'all'`.** A type chosen under the other category would
+  filter the list to nothing while the UI still looks filtered.
+- **Severity counts are computed over the category-filtered set, not the severity-filtered set**, so
+  the rail always shows the full distribution of the current category. A count that responded to its
+  own filter would always read as itself.
+- **Internal key `mid` renders as `Medium`.** The design demonstrates the discipline the build broke.
+  The build's `AlertCard.presentSeverity` capitalised an unrecognised severity verbatim, so a raw
+  `very_high` rendered as `Very_high`. **Re-verified 2026-07-28: already fixed** —
+  `AlertCard.tsx:35-39` now falls through to `humanizeKey(severity)`, keeping the unfamiliar
+  severity visible without leaking the raw key. Nothing to do; do not re-open it.
+- The type taxonomy is **server data, not an app constant.** The prototype's own comment: _"dynamic
+  alert-type taxonomy per category (configured in web app; shown dynamically here)"_.
+
+The **three `MetricCard` tiles are a regression, not a feature**: the design puts these counts inside
+the tappable severity chips. A read-only tile where the design has a control removes the ability to
+filter by urgency entirely. Delete them.
+
+### C2. The Filter sheet narrows place, not severity — Task 2 and Task 5 have the wrong model
+
+Markup 514–547. Title `Filter`, a `Clear all` text action, subtitle
+`Narrow the view to a site, floor, or zone.`, three chip groups headed **SITE / FLOOR / ZONE**, and a
+`Clear` / `Apply filters` footer pair (flex 1 / flex 2).
+
+Task 2's `AlertFilterState` is `{ severity, status, cameraId, search, order }`. **That is the wrong
+sheet.** Severity is a chip rail on the list (C1); status, camera, free-text search and sort order
+are not in the design anywhere on this surface. The state this plan builds is:
+
+```ts
+// alertFilters.ts - corrected to markup 514-547 and 385-401
+export type AlertFilterState = {
+  // the Filter sheet
+  siteId: string | null;
+  floorId: string | null;
+  zoneId: string | null;
+  // the three list chip rails
+  category: 'all' | 'operational' | 'suspicious';
+  // NOT 'mid'. The prototype's internal key is `mid` (data model line 1246) and
+  // it renders as `Medium` - but that key is the PROTOTYPE's, not this product's.
+  // The wire and the app both say `medium`: projectAlert lowercases the upstream
+  // severity (projection.ts:98) and AlertCard's SEVERITY_PRESENTATION is keyed
+  // critical|high|medium|low|info (AlertCard.tsx:15-21). A filter state carrying
+  // 'mid' would give the Medium chip zero matches, forever, silently - the exact
+  // shape of failure this plan exists to stop: a control that looks right and
+  // filters nothing.
+  severity: 'all' | 'critical' | 'high' | 'medium' | 'low';
+  typeKey: string | null;
+};
+```
+
+**Two vocabularies, one rule.** The design's _labels_ are `Critical / High / Medium / Low`; the
+_keys_ are `critical / high / medium / low`. Never send a label to the server and never render a key
+to the owner. `severity` reaches the gateway through `MobileAlertFilterListSchema`, whose regex
+rejects spaces, so any label containing one is refused before it reaches the owner service.
+
+**And there is a fifth value the design has no chip for:** `projectAlert` defaults an unreadable
+upstream severity to `'unknown'` (`projection.ts:98`), and `AlertCard` also knows `info`. Neither
+appears in the design's five chips. An `info` or `unknown` alert must still be reachable — it lands
+under `All` and nowhere else, which is acceptable, but the `All` count must include it or the counts
+will not sum to the list length. Decide this before writing the count assertion.
+
+`filterActive` — the 7px `--primary` dot inside the Filter pill (markup 383) — is true when **any of
+site / floor / zone** is set. It exists so an owner can never read an empty list as "nothing
+happened" while a filter is silently hiding sites. The chip rails do **not** feed the dot; they are
+visible on screen and speak for themselves.
+
+Keep the existing free-text search and sort work only if a product decision adds them; they are
+inventions relative to the design and belong in "Open decisions" until then.
+
+### C3. Every alert card loses three things the design shows
+
+Markup 402–413. One row: 76×76 media-first thumbnail on the left, then a pill row
+(severity pill · category pill · right-aligned relative time), the headline, the location chain, and
+the status line. The build renders a 56×56 flat grey tile, a lone `StatusPill` stacked above the
+title, a full `toLocaleString()` datetime, a camera name the design deliberately omits, and **no
+status line at all**.
+
+| Missing                                                                                                                                     | What the owner loses                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Status line** — `New · video + still` / `New · still evidence` / `New` / `Needs review` / `Acknowledged` / `Auto-resolved` / `Monitoring` | The biggest information loss on the surface: **the queue has no workflow state.** `alertProjection.ts` already reads `status` and `acknowledgedAt`; `AlertCard.tsx` never renders either. The evidence half of the line also stops a fruitless tap into an alert whose video has not landed. The build hides that inside a thumbnail `accessibilityLabel`, invisible to a sighted user. |
+| **Category pill**                                                                                                                           | Cannot tell an operational alert from a security alert while scrolling. Suspicious is deliberately louder (`--intel` on `--intelSoft`) than Operational (`--text2` on `--surface2`).                                                                                                                                                                                                    |
+| **Relative time** (`4m`, `1h`), tabular, right-aligned on the pill row                                                                      | `toLocaleString()` wraps the pill row and makes age arithmetic the owner's job. Age is the second-strongest triage signal after severity.                                                                                                                                                                                                                                               |
+
+Two build inventions to **remove**: the camera name line (the design shows only site · area — at
+triage time the place matters, the device does not) and the `Matched: <person name>` line (the
+design carries `tag:'Watchlist'` in the data and renders nothing for it in the list — see Open
+decisions).
+
+Three build inventions to **keep**, because they fill real gaps the prototype never drew:
+`Showing N · more not loaded`, the `EmptyState` copy, and the `ErrorState`/offline copy. The design
+system requires those component families (`AlertCard · EmptyState · ErrorState · LoadingSkeleton ·
+FilterSheet`) and the markup draws none of them. Their wording needs design sign-off, not removal.
+
+### C4. Alert detail is a picture with text under it, not a text column
+
+Markup 686–712, in order: back chevron + `Alert detail` title bar; **a 230px full-bleed media hero**
+carrying a scrim, a tone pill top-left (`Urgent` / `Attention` / `Watchlist`) and an evidence badge
+bottom-right; then timestamp (`Today · 4 min ago`), 22px title, a pin-icon location row, a
+camera-icon `Camera: Dock C` row, a **description card**, and two equal 52px buttons.
+
+The build opens with a `StatusPill` in a padded `ScrollView` and pushes a 16:9 frame below four
+lines of text. **The design lets an owner see before they read; the build makes them read before
+they can see.** That is the headline change, and it is the whole reason the screen exists.
+
+Specific corrections to Task 7:
+
+- **The description card is the single largest omission and it is a server gap, not a screen bug.**
+  `{{ selDesc }}` answers "why did the system decide this?" — the trust question — and no field on
+  `projectedAlertSchema` can carry it. See Missing contracts M1.
+- **Both buttons render always, equal width.** The build conditions each independently: `Open live`
+  needs `liveEnabled && cameraId`, the secondary needs `hasClip`. An alert with a still, no clip, on
+  a tenant without live shows **no actions at all** — a dead end the design never produces.
+- **The secondary label varies**: `View video` / `View recording` / `Vehicle history`, defaulting to
+  `View evidence`. The build hardcodes `"View Video"` — also mis-cased against the design's sentence
+  case. `Vehicle history` must land in the **Plates** tab (`PlatesNavigator.tsx`), which now exists.
+- **`Open live` opens the fullscreen live player seeded with this alert's camera.** The build
+  navigates to a different screen in a different tab (`Tabs → Live → CameraDetail`).
+- **Day-anchored time**: `Today · 4 min ago`, so "4 min ago" can never be read as 4 minutes on a
+  different day. The build's `FreshnessLabel` is relative only.
+- Keep the build's `ResourceBoundary` states and its **self-fetch by `alertId`**. The prototype
+  passes a whole record by index (`sel`), which cannot survive a real push notification; the build's
+  approach is correct and the design's is not.
+
+Two prototype defects **not** to copy: the hero's `Still evidence` badge is hardcoded (it is wrong on
+an alert whose own data says `Video + still evidence`, and simply false on `No live feed available`),
+and its dot pulses with the same `vzpulse` used for live indicators — reading as "this is live" over
+a frozen frame. Bind the badge to the alert's evidence kind, and do not pulse it.
+
+### C5. The Evidence viewer is built, correct in most details, and unreachable
+
+Markup 866–886. `EvidenceViewerScreen.tsx` is 573 lines of well-built, typechecking, **dead code** —
+no `Evidence` route in `AlertsNavigator.tsx`, no entry in `REGISTERED_ROUTES`, no path in
+`linking.ts`. Both design entry points are broken: alert detail loads the clip inline instead of
+opening the viewer, and `insights/PlatesNavigator.tsx` wires the vehicle-visit `onOpenEvidence` to
+`() => undefined`. **Routing it is the first and largest fix in Task 8/9, ahead of every cosmetic
+item below.**
+
+Then, against the markup:
+
+- **The header is a dismiss, not a back.** Markup 869: a 42px button drawing an **X**
+  (`M6 6l12 12M18 6 6 18`), the word `Evidence` centred, and a 42px spacer holding the centre. Not a
+  back chevron, and not a left-aligned title — this screen is a modal over the alert, and the icon
+  says so.
+- **It closes onto the alert detail, not onto the list.** `backEvidence` is
+  `()=>this.setState({overlay:'alert'})` (prototype line **1418**, not 1428). Route it as a push on the Alerts
+  stack above `AlertDetail`, so hardware Back gives Evidence → Detail → List (which is what Task 10
+  Step 6 already checks). Presenting it from the list, or popping to the root, breaks that chain.
+- Chrome is `#05070a` — a near-black that is **not** `--bg` in either theme, so evidence looks
+  identical in light and dark. The build uses `theme.color.bg`.
+- Media frame is **4:3**, not 16:9 — most alert evidence is a snapshot, not a clip.
+- A 64px circular play button sits on the media. The build has no centre affordance.
+- The timestamp is **burned into the media, bottom-left, JetBrains Mono** — it stays attached to the
+  frame it describes. The build puts it in the header in the body font. The format
+  `2026-07-26 · 21:04:37` is already exact in `formatEvidenceTimestamp`; keep it. This is the one
+  place the app deliberately breaks its own relative-time habit, because this is the number an owner
+  reads out to a guard, an insurer, or the police. It must never be raw ISO 8601.
+- Both action buttons render **always**, 48px, `gap:10`, with bottom safe-area padding. The build
+  renders them only when `hasPreview && hasClip`, so a still-only alert gets no controls.
+- `Play video` is the **only** primary-coloured element on the surface. The build's neutral toggle
+  pair leaves nothing on screen as the primary action.
+- Keep the build's camera-name + location scrim overlay falling back to `Camera unavailable`: the
+  prototype omits it but `DESIGN_SYSTEM.md` line 61 requires it over media, and the design system is
+  the normative document. Never fall back to a camera ID — that is the `cam-03` defect again.
+- **Fix one language violation already in the build**: `"Something went wrong. This is not an empty
+result."` The second sentence is engineering language about a data distinction the owner does not
+  have. Cut it.
+
+### C6. Acknowledgement is not in the design at all
+
+The design draws **no acknowledge, dismiss, assign, share or comment control** anywhere on these
+three surfaces. Alert detail has exactly two buttons and they are both "show me more". The design
+treats this as a **look-and-decide** screen, not case management.
+
+But the capability is real (`alerts.alerts.write`, `POST /alerts/:id/acknowledge`), the card status
+line renders `Acknowledged`, and `alertProjection.ts` already reads `acknowledgedAt` — so something
+must be able to set it. **Task 3 is therefore not cancelled, it is unplaced.** Do not invent a
+button position; see Open decisions.
+
+---
+
+## Backend wiring
+
+Every route, permission and line number below was verified against
+`services/api-gateway/src/api/mobile/` and `apps/mobile/src/services/veyvizPorts.ts` on 2026-07-27.
+
+### Alerts list — `AlertsListScreen.tsx` via `useAlerts.ts`
+
+|                   |                                                                                                     |
+| ----------------- | --------------------------------------------------------------------------------------------------- |
+| Endpoint          | `GET /api/mobile/v1/alerts` — `mobile-read.controller.ts:361`                                       |
+| Permission        | `alerts.alerts.read` + `@Roles('admin','viewer')` — `mobile-read.controller.ts:362-363`             |
+| Client            | `getAlerts(session, siteId?, page?, filters?)` — `veyvizPorts.ts:471-487`, registered at `:592`     |
+| Query schema      | `MobileV1AlertQuerySchema` — `libs/contracts/src/mobile-v1.ts:27-39`                                |
+| Page cap          | `DEFAULT_PAGE_LIMIT` applied at `veyvizPorts.ts:482`; the schema's own max is 50 (`mobile-v1.ts:8`) |
+| Row schema        | `projectedAlertSchema` — `services/mobile-experience/src/contracts.ts:299-321`, `.strict()`         |
+| Row projection    | `projectAlert` — `services/mobile-experience/src/projection.ts:86-112`                              |
+| Device projection | `projectAlerts` → `ProjectedAlert` — `alerts/alertProjection.ts:83-119`                             |
+
+**The query already supports every filter the design draws.** `MobileAlertFilters`
+(`veyvizPorts.ts:136-148`) carries `severity`, `status`, **`type`**, **`category`**, `search`,
+`floorId`, `zoneId`, `cameraId`, `from`, `to`, `order`, and `mobile-experience.service.ts:170-183`
+forwards `type` and `category` upstream. So C1's category and type rails and C2's floor/zone
+narrowing are **server-side filterable today** — no contract change needed to make the chips work.
+`siteId` is a separate top-level parameter, not part of `MobileAlertFilters`.
+
+**`useAlerts.ts` currently sends none of them.** It calls `getAlerts(session, siteId, 1)` with the
+filters argument omitted entirely. Wiring `toApiFilters(state)` into that fourth argument is the
+whole of the server side of C1 and C2.
+
+### Severity counts — `useAlertSeverityCounts` in `useAlerts.ts`
+
+|            |                                                                                                        |
+| ---------- | ------------------------------------------------------------------------------------------------------ |
+| Endpoint   | `GET /api/mobile/v1/alerts/aggregate` — `mobile-read.controller.ts:381`                                |
+| Permission | `alerts.alerts.read` — `mobile-read.controller.ts:383`                                                 |
+| Client     | `getAlertAggregate(session, siteId?, filters?)` — `veyvizPorts.ts:593-601`                             |
+| Response   | `CanonicalAlertAggregate` — `apps/mobile/src/services/canonicalModels.ts:43-52`                        |
+| Fields     | `total`, `byStatus[]`, `bySeverity[]`, **`byCategory[]`**, `from`, `to`, `generatedAt`, `completeness` |
+
+**`byCategory` already exists** (`contracts.ts:273`, projected at
+`mobile-experience.service.ts:1087-1090`, defaulting to `'operational'`). C1's category rail can be
+counted from it without a contract change.
+
+**This second call is redundant and can disagree with the list.** `GET /alerts` already returns the
+identical aggregate in its envelope: `mobile-experience.service.ts:187` returns
+`meta: { ...page.meta, aggregate }`, `pageMeta` passes `meta.aggregate` through at
+`mobile-read.controller.ts:711-714`, and `mapRows` preserves `meta` at `veyvizPorts.ts:1079`. Two
+independent requests against a live queue will drift, so the header's "2 critical now" can contradict
+the chip that says otherwise. **Read the counts from `getAlerts`'s own `meta.aggregate` and delete
+the second call.** One request, one consistent picture — which is also what C1 requires, since the
+counts must track the category filter.
+
+**And the envelope aggregate is already scoped exactly the way C1 requires — verified.**
+`mobile-experience.service.ts:169-183` issues the stats call alongside the list call and pins
+**`severity: 'all'`** while forwarding `status`, `type`, `category`, `floorId`, `zoneId`, `search`,
+`from` and `to`. Its own comment says why: _"Severity cards are an overview of the current scope. The
+result list applies the selected severity, but the distribution must remain stable while switching
+cards."_ So `meta.aggregate` is the distribution of the **current category**, unaffected by the
+severity chip — which is C1's binding rule, already implemented server-side.
+
+That makes `meta.aggregate` not merely the cheaper source but the **only correct** one. Do not
+compute the chip counts on-device from the returned rows: the page is capped at 50, so counting rows
+would show `Critical 50` on an estate with 400 criticals. And do not pass the selected severity into
+a separate `getAlertAggregate` call — that call takes the same query and would collapse every chip
+to its own count.
+
+Caveat to prove before relying on it: `meta.aggregate` is typed `unknown` through `pageMeta`, so add
+a contract test that asserts it survives the envelope before removing the aggregate call.
+
+### Alert detail — `AlertDetailScreen.tsx`
+
+|                |                                                                                                                    |
+| -------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Endpoint       | `GET /api/mobile/v1/alerts/:id` — `mobile-read.controller.ts:403`                                                  |
+| Permission     | `alerts.alerts.read` — `mobile-read.controller.ts:405`                                                             |
+| Client         | `getAlertDetail(session, alertId)` — `veyvizPorts.ts:602-609`                                                      |
+| Response       | `CanonicalAlertDetail = { alert, evidence: { previewPath, clipPath, downloadPath } }` — `canonicalModels.ts:54-61` |
+| Paths built at | `mobile-experience.service.ts:207-218`                                                                             |
+
+All three evidence paths are **required strings but not necessarily truthy**: `previewPath` is `''`
+unless `hasPreview`, and `clipPath`/`downloadPath` are `''` unless `hasClip`
+(`mobile-experience.service.ts:209-217`). Branch on `hasPreview`/`hasClip` on the row — they are
+already in hand when the list renders, and they are what drives C4's button labels.
+
+### Evidence media — `EvidenceViewerScreen.tsx` via `ExpoAlertEvidenceRuntime`
+
+|                        |                                                                                                                                                     |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Still                  | `GET /api/mobile/v1/alerts/:alertId/preview` — `mobile-media.controller.ts:71`                                                                      |
+| Clip                   | `GET /api/mobile/v1/alerts/:alertId/clip` — `mobile-media.controller.ts:84`                                                                         |
+| Download               | `GET /api/mobile/v1/alerts/:alertId/download` — `mobile-media.controller.ts:97`                                                                     |
+| Permission (all three) | `alerts.alerts.read` + `@Roles('admin','viewer')` — `mobile-media.controller.ts:72-73`, `:85-86`, `:98-99`                                          |
+| Runtime                | `ExpoAlertEvidenceRuntime.loadPreview` / `.prepareClipPlayback` / `.handleNavigationAway` — `services/mobileAlertEvidenceRuntime.ts:85, :103, :184` |
+| URL helpers            | `evidencePreviewUrl` / `evidenceClipUrl` — `mobileAlertEvidenceRuntime.ts:352, :356`                                                                |
+
+Note the **download** route exists and is permissioned, but the design draws no "keep / share /
+download" control anywhere (`SCREEN_INVENTORY.md` lists D3 as just "Evidence viewer"). The capability
+is ahead of the design here — see Open decisions.
+
+### Acknowledge
+
+|            |                                                                                                                                                                                                                                                                                                                                                                         |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Endpoint   | `POST /api/mobile/v1/alerts/:id/acknowledge` — `mobile-read.controller.ts:424`                                                                                                                                                                                                                                                                                          |
+| Permission | **`alerts.alerts.write`** — `mobile-read.controller.ts:426`, the only write permission this plan touches. Note the route **also** carries `@Roles('admin','viewer')` (`:425`), so role alone does not gate it: a `viewer` reaches this route and is refused by the permission, not the role. Capability must be read from the permission, never inferred from the role. |
+| Client     | `acknowledgeAlert(session, alertId, input)` — `veyvizPorts.ts:610-615`, `retry: false`                                                                                                                                                                                                                                                                                  |
+| Runtime    | `NativeMobileAlertAcknowledgementRuntime.acknowledge` — owns idempotency and offline intent                                                                                                                                                                                                                                                                             |
+
+`alerts.alerts.write` is what gates C6's "authorised user sees the control, unauthorised sees no
+control at all". Resolve it through the existing capability layer, never by attempting the call and
+reading the 403.
+
+### Filter facets — site / floor / zone
+
+The Filter sheet's three chip groups need lists of names, not ids.
+
+- **Sites**: `GET /api/mobile/v1/sites` — `mobile-read.controller.ts:135`, permission
+  `topology.sites.read` (`:137`). Already read into the services context by `AppShell` after R6.
+- **Floors and zones: there is no endpoint.** See Missing contracts M4.
+
+---
+
+## Missing contracts
+
+Values the design displays that no endpoint sends today. Ordered by how much the screen breaks
+without them.
+
+### M1. Alert description — the trust paragraph (blocking for C4)
+
+The design's description card (`{{ selDesc }}`, markup **703** — 705 is the button row) is a plain-English paragraph that
+explains _why the system decided this_, gives the likely cause where known, and states what evidence
+was kept. Examples from the design's own data: _"Motion classified as a person was detected in a
+restricted loading area outside operating hours. A short video clip and a still image are
+available."_; for offline cameras, _"usually indicates a local network or power issue at the store…
+No live feed is available until they reconnect"_; for a watchlist match, the plate and a
+**qualitative** confidence (_"Confidence is high"_ — never a number).
+
+Nothing on `projectedAlertSchema` can carry it. `alertDetailProjection.ts` says so in its own header.
+
+- **Add**: `description: optionalBoundedString` to `projectedAlertSchema`
+  (`services/mobile-experience/src/contracts.ts:299-320`), read in `projectAlert`
+  (`projection.ts:86-112`) from the upstream row.
+- **Additive-safe on the mobile contract** — the schema is `.strict()` on the way _out_, so adding a
+  key widens what is allowed, and no existing client reads it.
+- **Not additive upstream.** Whatever generates the prose must have the language rule applied _at the
+  source_: it is server-authored text going straight to a non-technical owner with no client-side
+  defence. A vendor-generated string carrying a raw exception or an upstream service name would land
+  on screen verbatim. `MACHINE_TOKEN` scrubbing in `alertProjection.ts` catches single tokens, not
+  sentences.
+- **The confidence band is part of this field, not a separate one.** Commit `a6403641` deliberately
+  keeps the numeric biometric score off the wire; do not reintroduce it as `confidence: 0.94` in
+  order to render "high". Send the band, or send the prose.
+
+### M2. Alert category — Operational vs Suspicious (blocking for C1 and C3)
+
+The design's category rail and the per-card category pill both need the row to say which of the two
+groups an alert belongs to. `projectedAlertSchema` has **no `category`**, and `projectAlert` reads
+none — confirmed by inspection of `projection.ts:86-112`.
+
+The asymmetry is the finding: the **aggregate** already has `byCategory` (`contracts.ts:273`) and the
+**query** already accepts `category` (`mobile-v1.ts:31`). The server can count categories and filter
+by them, but cannot tell the client which category a given alert is. So the rail can be built and
+counted today, and the card pill cannot.
+
+- **Add**: `category: optionalBoundedString` to `projectedAlertSchema`, read from
+  `stringField(row, 'category')` with the `payload` record as a fallback — `projectAlert` already
+  destructures `payload` at `projection.ts:88`.
+- **Additive-safe** on the mobile contract.
+- Until it lands, **do not derive category from `typeKey` on the device.** The taxonomy is
+  server-configured (M3); a client-side mapping would go stale silently and mis-file alerts into the
+  wrong half of the queue.
+
+### M3. The per-category type taxonomy (blocking for C1's third rail)
+
+The type chips are `typeTax[alertCat]` and the prototype's own comment calls them _"configured in
+web app; shown dynamically here"_. There is no endpoint that returns them. The row carries `typeKey`
+but nothing carries the _label_ for a key, nor the _set_ of keys valid for a category.
+
+- **Add**: either a small `GET /api/mobile/v1/alerts/types` returning
+  `[{ category, typeKey, label }]`, or — cheaper, and preferred — a `types` array inside the existing
+  aggregate response, since the aggregate is already fetched, already scoped to the tenant, and
+  already carries `byCategory`.
+- Additive-safe either way. A new key on `ownerAlertAggregateResponseSchema`
+  (`contracts.ts:267-275`) is the smaller change and adds no route.
+- **Do not hardcode the eight sample labels from the prototype.** They are one tenant's
+  configuration, not a product constant.
+
+### M4. Floor and zone facets for the Filter sheet (blocking for C2)
+
+The sheet's FLOOR and ZONE chip groups need lists of human floor and zone names within the selected
+site. Sites come from `GET /sites` (`mobile-read.controller.ts:135`). Floors and zones have **no
+endpoint** — `MobileV1ListQuerySchema` accepts `floorId` and `zoneId` as _filters_ (`mobile-v1.ts:10-11`)
+but nothing enumerates them.
+
+**And the facet values must be ids, not the labels the prototype chips carry.** The prototype's chips
+are literal strings with spaces (`'Ground floor'`, `'Loading bay'`) sent as `data-val="{{ c.label }}"`.
+`floorId`/`zoneId` are `z.string().trim().min(1).max(160)` so a label would pass validation and match
+nothing. Chips render the human name and carry the id. The same trap is sharper on the chip rails:
+`severity`, `status`, `type` and `category` all go through `MobileAlertFilterListSchema`
+(`mobile-v1.ts:20-25`), whose regex is `^[A-Za-z0-9_.:-]+(?:,…){0,7}$` — **no spaces, max 8
+comma-separated values**. A type chip whose key contains a space is rejected by the gateway before it
+reaches the owner service, so M3's taxonomy must return space-free `typeKey`s alongside their labels.
+
+- **Add**: floors and zones to the existing `GET /api/mobile/v1/sites` response, nested under each
+  site. Additive, no new route, and it keeps the facet list consistent with the site list the sheet
+  already shows.
+- Alternative if the site response must stay small: a `GET /api/mobile/v1/topology` scoped to the
+  caller. More code, one more round trip, no benefit the nested form does not give.
+- **Never render a floor or zone the user cannot name.** The design's rule is that an unnameable
+  level is dropped, not filled with an id — same rule `resolveLocation` already applies
+  (`alerts/records.ts:87`).
+
+### M5. The hero still image (blocking for C4's 230px hero)
+
+The alert detail hero and the Evidence viewer frame both need a poster image. `hasPreview` says
+whether one exists and `previewPath` says where to get it, so the **contract is complete** — the gap
+is that `AlertDetailScreen` never renders it at hero size and `EvidenceViewerScreen` is unrouted.
+Listed here only so it is not mistaken for a server gap. **No contract change needed.**
+
+### M6. Camera reachability, for "Open live"
+
+The design renders `Open live` unconditionally, including on the "3 cameras went offline" alert whose
+own description says no live feed is available. To offer the button honestly the row needs to know
+whether its camera is currently reachable. `projectedCameraSchema` has
+`status: 'online' | 'offline' | 'degraded'` (`contracts.ts:295`) but the alert row carries only
+`cameraId`.
+
+- **Cheapest correct fix, no contract change**: the Live tab already loads cameras; resolve the
+  status from the camera map the app holds, the same way `resolveCameraName` already resolves names
+  (`alerts/records.ts:79`). When unknown, show the button — an unknown is not an "offline".
+- Only add `cameraStatus` to the alert row if that resolution proves unreliable on device.
+
+### M7. Watchlist tag on the list row — do not build yet
+
+`a.tag: 'Watchlist'` exists in the design's data and is **never rendered in the Alerts list markup**.
+`watchlistPersonName` is already on the wire. Either the design intends a list badge it did not draw,
+or the tag belongs only to the detail overlay. **Do not invent a list-level watchlist badge**; the
+build's current `Matched: <person name>` line is unsanctioned. See Open decisions.
+
+---
+
+## Web application impact
+
+`api-gateway` serves both this phone app and the website at `app.veyviz.com`. Every change proposed
+above is **built and proven locally only** — nothing here is deployed. Production changes go through
+Cloud Build, Terraform and Helm, and only on a separate explicit instruction.
+
+**The good news, verified:** `/api/mobile/v1/*` is a mobile-only surface. `MobileReadController`,
+`MobileMediaController` and `MobileLiveController` are the only things mounted under that prefix, and
+`grep -rn "api/mobile/v1" apps/web/src` returns **nothing**. `projectedAlertSchema` and `projectAlert`
+are referenced only inside `services/mobile-experience/` (`mobile-experience.service.ts:46, :186, :204`
+and `projection.ts:86`). The web application does not read either.
+
+The boundary that matters is therefore **not** the mobile contract but the **upstream owner service**
+underneath it, which mobile and web share. `mobile-experience.service.ts:170-183` sends its query to
+the `alerts` owner command, and the same owner data backs the web dashboard.
+
+| Change                                             | Layer                                                        | Web risk                                                                                                                                                    | How to avoid it                                                                                                                                                                                                                                                |
+| -------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M1 `description` on `projectedAlertSchema`         | mobile-only                                                  | **None.** No web reader.                                                                                                                                    | —                                                                                                                                                                                                                                                              |
+| M1 prose _generated upstream_                      | shared owner service                                         | Medium. A new field on the owner alert row is additive, but only if the web's own parsers are not `.strict()` over that row.                                | Read the field from the owner row if it exists; do not require the owner service to change before the mobile screen can ship a graceful "no explanation available yet". Verify the web's alert parser tolerates unknown keys before touching the owner schema. |
+| M2 `category` on `projectedAlertSchema`            | mobile-only                                                  | **None.**                                                                                                                                                   | Prefer reading an existing upstream `category`/`payload.category` over adding one. `projectAlert` already destructures `payload` (`projection.ts:88`).                                                                                                         |
+| M3 type taxonomy in the aggregate                  | `ownerAlertAggregateResponseSchema` (`contracts.ts:267-275`) | Low–medium. This schema is `.parse()`d in **two** places (`mobile-experience.service.ts:1076` and `:1299`). Adding a required key breaks the second reader. | Add it **optional**. Then both `.parse()` calls keep working whether or not the upstream sends it. The taxonomy is configured in the web app, so the web is the _producer_ here, not a consumer — coordinate the config shape with whoever owns that screen.   |
+| M4 floors/zones nested in `GET /sites`             | shared topology data, mobile route                           | Low. The route is mobile-only, but it is backed by `topology.sites.read` and the same topology service the web reads.                                       | Nest under each site rather than changing the site row's existing keys. Additive nesting cannot break a reader that ignores it.                                                                                                                                |
+| M6 camera status                                   | **no change**                                                | None.                                                                                                                                                       | Resolve on-device from the camera map.                                                                                                                                                                                                                         |
+| Reading counts from `getAlerts`'s `meta.aggregate` | **no change**                                                | None — the data already ships.                                                                                                                              | Contract test that `meta.aggregate` survives `pageMeta` (`mobile-read.controller.ts:711-714`) before deleting the second call.                                                                                                                                 |
+
+Standing rules for all of the above:
+
+- **Additive and optional only.** Never make a new field required on a schema the web also parses,
+  and never rename or re-type an existing one.
+- **Prove locally**: focused tests for the changed area, then `pnpm run release:docker:verify`.
+- A schema change without a matching contract test is not proven. `projectedAlertSchema` being
+  `.strict()` means a fixture that invents a field makes the whole suite pass against a wrong
+  implementation — the plan already warns about this and it applies double to added fields.
+
+---
+
+## Open decisions — no repository file answers these
+
+1. **Where does acknowledge live?** The design draws no acknowledge control on any of these three
+   surfaces (C6), yet `alerts.alerts.write` exists, the card status line renders `Acknowledged`, and
+   `acknowledgedAt` is already projected. Someone must decide the placement before Task 3 builds a
+   button with nowhere to go.
+2. **Does the Alerts list show a watchlist badge?** `tag:'Watchlist'` is in the design's data and in
+   no design markup (M7). Keep the build's `Matched: <name>` line, replace it with a badge, or drop
+   it?
+3. **Centre play button vs "Play video" — one action or two?** The Evidence viewer names three
+   controls and defines none of them (all `noop`). Most likely one action with two affordances, and
+   the bottom pair a still ⇄ video toggle — which is what the equal `flex:1` widths imply and what
+   the build already does. Confirm before shipping.
+4. **Can evidence leave the app?** There is a permissioned `/download` route and no design control
+   for keep / share / export. For a product whose value is evidence, that is a conspicuous hole.
+5. **A severity chip whose count is 0**, and **a category whose type taxonomy is empty.** The
+   prototype's fixed dataset hides both. Chip still tappable into an empty list with no empty state
+   drawn; rail containing only `All operational types`, a filter that filters nothing.
+6. **Free-text search and sort order** exist in `MobileAlertFilters` and in Task 2's original state,
+   and appear nowhere in the design. Keep as an undesigned extra, or cut?
+7. **Header count binding.** `2 critical now` is a **literal string** in the prototype, not a bound
+   expression. Its intent is unmistakable; whether it counts the unfiltered estate or the current
+   category is not stated by the markup.
+
+---
+
 ## Task 1: Shared alert titles and alert projection
+
+> **PARTLY DONE / PARTLY SUPERSEDED (2026-07-27).** `alerts/alertProjection.ts` and
+> `alerts/records.ts` are built. The planned `state/alertTitles.ts` was **not** created and should
+> not be — `humanizeAlertTitle` + `MACHINE_TOKEN` live inside `alertProjection.ts`, which is the one
+> choke point every Alerts surface reads through. Do not modify `home/attentionRanking.ts`.
+> **Remaining:** guard `AlertCard.presentSeverity` against unknown severities (see C1 — a raw
+> `very_high` currently renders as `Very_high`), and add `category` once M2 lands.
 
 Two modules land in one task because they are one defect. The category-title table was duplicated
 in `home/attentionRanking.ts` and in this plan with **different entries**, so a `line_crossing`
@@ -197,24 +786,38 @@ agree.
 
 The projection also stops inventing field names. The earlier draft hedged the type key across
 `category`, `type`, `typeKey` and `alertTypeKey`, and read the watchlist person out of a `payload`
-record. Three of those four names and the whole `payload` do not exist:
+record. **On the device row** three of those four names and `payload` itself do not exist:
 `projectedAlertSchema` is `.strict()`, and after commit `a6403641` the only key on the row is
 `typeKey`, with `watchlistPersonName` **top-level beside it**. Hedging over names that cannot
 arrive is not defensive, it is noise that hides which single field actually has to be present.
+
+_Precision, because M2 and the Web-impact table depend on it:_ `payload` **does** exist on the
+**upstream** row the server sees — `projectAlert` destructures it at `projection.ts:88` and reads
+`watchlistPersonName` **only** from there, with an explicit comment that falling back to the row
+would let an unrelated top-level field render as a person's name. So: `payload` is a server-side
+concept that never reaches the phone, and `watchlistPersonName` is top-level on what the phone
+receives. Do not read the two statements as contradicting each other, and do not "fix" the server
+to hedge onto the top-level row.
+
 The same reasoning removes the `level`/`state`/`timestamp`/`createdAt`/`alertId` hedges: those are
-upstream names that `projection.ts:310-325` collapses **on the server** into `severity`, `status`,
-`occurredAt` and `id`, so the device only ever sees the collapsed name. The v1 reader
+upstream names that `projectAlert` collapses **on the server** into `severity`, `status`,
+`occurredAt` and `id` (`projection.ts:90`, `:98`, `:99`, `:105` — all inside `projectAlert`,
+`projection.ts:86-112`; the earlier citation of `projection.ts:310-325` was wrong, that range is
+the unrelated snapshot/media projection). The device only ever sees the collapsed name. The v1 reader
 (`NativeApp.tsx:4944-4956`) hedged because v1 talked to the upstream API directly; v2 does not.
 Location is resolved through the R1 name maps, because rows carry `siteId`/`zoneId`, not names.
 
 **Files:**
 
-- Create: `apps/mobile/src/redesign-v2/state/alertTitles.ts`
-- Create: `apps/mobile/src/redesign-v2/alerts/alertProjection.ts`
-- Modify: `apps/mobile/src/redesign-v2/home/attentionRanking.ts` — delete its local
-  `CATEGORY_TITLES` and `titleForCategory`, import the shared ones instead
-- Test: `apps/mobile/src/redesign-v2/state/alertTitles.contract.test.mjs`
-- Test: `apps/mobile/src/redesign-v2/alerts/alertProjection.contract.test.mjs`
+- ~~Create: `apps/mobile/src/redesign-v2/state/alertTitles.ts`~~ **VOID.** Never created, must not
+  be. `humanizeAlertTitle` + `MACHINE_TOKEN` live in `alerts/alertProjection.ts`.
+- ~~Modify: `apps/mobile/src/redesign-v2/home/attentionRanking.ts`~~ **VOID.** This plan does not
+  open that file.
+- ~~Test: `apps/mobile/src/redesign-v2/state/alertTitles.contract.test.mjs`~~ **VOID.**
+- Create: `apps/mobile/src/redesign-v2/alerts/alertProjection.ts` — **[built]**
+- Test: `apps/mobile/src/redesign-v2/alerts/alertProjection.contract.test.mjs` — **[built]**
+- Modify: `apps/mobile/src/redesign-v2/alerts/components/AlertCard.tsx` — the one piece of Task 1
+  still outstanding: guard `presentSeverity` against an unknown severity (see C1).
 
 **Interfaces:**
 
@@ -236,12 +839,15 @@ export function resolveCameraName(maps: NameMaps, cameraId: string | null): stri
 export function resolveLocation(maps: NameMaps, row: unknown): string;
 ```
 
-- Produces (`state/alertTitles.ts`):
+- ~~Produces (`state/alertTitles.ts`)~~ — **VOID, do not build.** The three symbols below were
+  superseded by `humanizeAlertTitle` inside `alerts/alertProjection.ts`. Kept struck through only so
+  a reader who saw an earlier revision knows they were deleted, not forgotten:
 
 ```ts
-export const WATCHLIST_TYPE_KEY: 'watchlist_match';
-export function readAlertTypeKey(row: unknown): string | null;
-export function titleForAlert(row: unknown): string;
+// VOID - do not create this module.
+// export const WATCHLIST_TYPE_KEY: 'watchlist_match';
+// export function readAlertTypeKey(row: unknown): string | null;
+// export function titleForAlert(row: unknown): string;
 ```
 
 - Produces (`alerts/alertProjection.ts`):
@@ -288,7 +894,7 @@ import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
 const titles = loadServiceModule('../redesign-v2/state/alertTitles.ts');
 const projection = loadServiceModule('../redesign-v2/alerts/alertProjection.ts');
 const attention = loadServiceModule('../redesign-v2/home/attentionRanking.ts');
-const { buildNameMaps } = loadServiceModule('../redesign-v2/state/nameResolution.ts');
+const { buildNameMaps } = loadServiceModule('../redesign-v2/alerts/records.ts');
 
 const maps = buildNameMaps({ cameras: [], sites: [], zones: [] });
 
@@ -326,7 +932,7 @@ test('a title written by the server is preferred over generic copy', () => {
 });
 
 test('the key-as-title fallback the server emits is refused, not rendered', () => {
-  // projection.ts:311 is `stringField(row, 'title', 'name', 'type', 'typeKey')`,
+  // projection.ts:91 is `stringField(row, 'title', 'name', 'type', 'typeKey')`,
   // so `title` IS the machine key whenever nobody wrote prose. Both fields then
   // carry the same value and the table, not the key, must be what renders.
   assert.equal(
@@ -374,7 +980,7 @@ import test from 'node:test';
 import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
 
 const m = loadServiceModule('../redesign-v2/alerts/alertProjection.ts');
-const { buildNameMaps } = loadServiceModule('../redesign-v2/state/nameResolution.ts');
+const { buildNameMaps } = loadServiceModule('../redesign-v2/alerts/records.ts');
 
 // Every field used below is in projectedAlertSchema (contracts.ts:300-321), which
 // is .strict(): id?, title?, typeKey?, watchlistPersonName?, severity, status,
@@ -682,9 +1288,11 @@ second one.
 
 ```ts
 // apps/mobile/src/redesign-v2/alerts/alertProjection.ts
-import { WATCHLIST_TYPE_KEY, readAlertTypeKey, titleForAlert } from '../state/alertTitles';
-import { resolveCameraName, resolveLocation, type NameMaps } from '../state/nameResolution';
-import { readBoolean, readNumber, readRows, readString } from '../state/records';
+// CORRECTED 2026-07-27. `state/alertTitles`, `state/nameResolution` and `state/records`
+// do not exist. `humanizeAlertTitle` lives in THIS file, and every reader lives in
+// `alerts/records.ts`. `readNumber` and `readRows` are not exported there - do not import them.
+import { readBoolean, readString, resolveCameraName, resolveLocation } from './records';
+import type { NameMaps } from './records';
 
 export type AlertSeverity = 'critical' | 'high' | 'medium' | 'low' | 'info' | 'unknown';
 export type AlertStatus = 'open' | 'acknowledged' | 'resolved' | 'closed' | 'unknown';
@@ -817,6 +1425,13 @@ git commit -m "feat(mobile): title alerts from one shared table and project real
 ---
 
 ## Task 2: Alert filter state
+
+> **SUPERSEDED BY C2.** The `AlertFilterState` below (`severity/status/cameraId/search/order`) is not
+> the design's filter model. The Filter **sheet** narrows site / floor / zone (markup 514–547);
+> category, severity and type are **chip rails on the list** (markup 385–401). Build the corrected
+> shape in C2. The tests below still show the right _technique_ — active count ignores sort order,
+> blank search is not a filter, only set values reach the API — so keep the technique and rewrite the
+> fields. `toApiFilters` feeds `getAlerts`'s fourth argument, which `useAlerts.ts` does not pass today.
 
 **Files:**
 
@@ -963,6 +1578,14 @@ git commit -m "feat(mobile): add v2 alert filter state"
 ---
 
 ## Task 3: Acknowledgement messages
+
+> **BLOCKED ON A PRODUCT DECISION — see C6 and Open decision 1.** The design draws no acknowledge
+> control on the Alerts list, on alert detail, or in the Evidence viewer. The message table below is
+> still correct and worth building (`NativeAlertAcknowledgementResult` really does have seven
+> branches, and each needs its own human sentence). What has no design answer is **where the button
+> goes**. Build the pure message module; do not place a control until the placement is decided.
+> The permission is `alerts.alerts.write` (`mobile-read.controller.ts:426`) — an unauthorised user
+> sees no control at all, never a disabled one.
 
 Turns the acknowledgement result union into copy an owner understands.
 
@@ -1149,6 +1772,14 @@ git commit -m "feat(mobile): explain acknowledgement outcomes in human language"
 ---
 
 ## Task 4: AlertCard
+
+> **BUILT, BUT NOT TO THE DESIGN — corrected by C3.** `components/AlertCard.tsx` exists. It is
+> missing the **status line** (the queue currently has no workflow state at all — the single biggest
+> information loss on the surface), the **category pill**, and **relative time** (`4m`, not a full
+> `toLocaleString()` datetime). Its thumbnail is a 56×56 flat grey tile where the design has a 76×76
+> media-first frame. Two lines must be **removed**: the camera name and `Matched: <person name>`.
+> The `Main Gate · HQ · Entrance` string the test below asserts is exactly the camera-name leak C3
+> removes — the design's card shows site · area only. Rewrite that expectation.
 
 **Files:**
 
@@ -1454,6 +2085,15 @@ git commit -m "feat(mobile): add v2 alert card"
 
 ## Task 5: Alert filter sheet
 
+> **SUPERSEDED BY C2.** The sheet's content is **SITE / FLOOR / ZONE**, title `Filter`, a `Clear all`
+> text action, subtitle `Narrow the view to a site, floor, or zone.`, and a `Clear` / `Apply filters`
+> footer (flex 1 / flex 2) — markup 514–547. Not severity, status, camera or sort.
+> **Blocked on M4:** sites come from `GET /sites` (`mobile-read.controller.ts:135`); floors and zones
+> have no endpoint at all. Also build the 7px `--primary` filter-active dot in the header pill
+> (markup 383) — without it an owner reads a filtered list as "nothing happened".
+> `AlertsNavigator.tsx` currently wires `onOpenFilter` to a discarded `useState` with a comment
+> calling it a deliberate no-op: **the Filter button is inert today.**
+
 **Files:**
 
 - Create: `apps/mobile/src/redesign-v2/alerts/components/AlertFilterSheet.tsx`
@@ -1698,6 +2338,25 @@ git commit -m "feat(mobile): add v2 alert filter sheet in the thumb zone"
 ---
 
 ## Task 6: Alerts list screen
+
+> **BUILT, BUT NOT TO THE DESIGN — corrected by C1.** The design is one header row (title + subtitle
+> left, 38px Insights icon + 38px Filter pill right) followed by **three chip rails** — category,
+> severity-with-counts, and a conditional type rail — then the cards. The build is four stacked
+> blocks and no rails.
+> **Delete the three `MetricCard` tiles**: the design puts those counts inside the _tappable_
+> severity chips, so the tiles are a read-only substitute for a control and filtering by urgency is
+> currently impossible. **Delete the full-width `SecondaryButton label="Filter"`**; the design's
+> Filter is a compact header pill.
+> **Delete the `TextField label="Search alerts"` too — missed by the first correction pass.** The
+> design's Alerts header is title + subtitle + two buttons and nothing else (markup 381–383); there
+> is no search field anywhere on this surface, and C2 already parks free-text search in Open
+> decisions. The Step-6 code block below still renders it and Task 10's "debounces search" test
+> still asserts `getByLabelText('Search alerts')` — **that test locks in an undesigned control and
+> must be deleted with the field, not kept green.** (Note also that `CURRENT_TASK.md` claims the
+> design's Alerts screen "has a search field"; the markup says it does not. The markup wins.)
+> Keep `Showing N · more not loaded` — the design drew no truncation state and the build filled that
+> gap honestly. `InsightsButton` in the `AppShell` trailing slot is **already correct** (design
+> element 3): Insights is a header button, not a tab.
 
 **Files:**
 
@@ -2004,6 +2663,17 @@ git commit -m "feat(mobile): add v2 alerts list with severity summary and filter
 
 ## Task 7: Alert detail with evidence visible on arrival
 
+> **BUILT, BUT INVERTED — corrected by C4.** The task title is right and the build still gets it
+> wrong: the still is _visible_, but it sits at 16:9 below four lines of text. The design opens with
+> a **230px full-bleed media hero** carrying the scrim, the tone pill (`Urgent`/`Attention`/
+> `Watchlist`) top-left and an evidence badge bottom-right, and puts every word underneath it.
+> The design lets an owner **see before they read**; the build makes them read before they can see.
+> **The description card has no field to render** — see M1, the largest contract gap in this plan.
+> Both buttons render **always**, equal width, 52px; the secondary's label varies
+> (`View video` / `View recording` / `Vehicle history`, default `View evidence`) and `Vehicle history`
+> lands in the **Plates** tab. Keep the build's `ResourceBoundary` states and its self-fetch by
+> `alertId` — the prototype's `sel`-index model cannot survive a real push notification.
+
 **Files:**
 
 - Create: `apps/mobile/src/redesign-v2/alerts/useAlertEvidence.ts`
@@ -2239,6 +2909,8 @@ describe('AlertDetailScreen', () => {
     ).toBeTruthy();
   });
 
+  // VOID TEST NAME - see the correction two assertions down. The design's label
+  // is `Open live` and it is never hidden.
   it('hides Open live view when the alert names no camera', () => {
     const withCamera = wrap(<AlertDetailScreen {...props} evidence={still} />);
     expect(withCamera.getByRole('button', { name: 'Open live view' })).toBeTruthy();
@@ -2248,13 +2920,23 @@ describe('AlertDetailScreen', () => {
     );
     expect(withoutCamera.queryByRole('button', { name: 'Open live view' })).toBeNull();
   });
+  // ^^ REWRITE THIS EXPECTATION. It asserts the button-hiding C4 forbids, and
+  // the label is `Open live`, not `Open live view`. Corrected assertion:
+  //   expect(withoutCamera.getByRole('button', { name: 'Open live' })).toBeTruthy();
+  // A test that pins the wrong behaviour is worse than no test: it makes the
+  // correction look like a regression.
 
-  it('hides acknowledge entirely when the user is not authorised', () => {
+  // The two acknowledge tests below are BLOCKED on Open decision 1, not ready to
+  // write. The design draws no acknowledge control on this screen (C6), so these
+  // assert a button whose position nobody has chosen. Do not make them pass by
+  // adding one. Leave them out of the suite until the placement is decided; the
+  // capability itself (`alerts.alerts.write`) and its message copy are Task 3.
+  it.skip('hides acknowledge entirely when the user is not authorised', () => {
     const view = wrap(<AlertDetailScreen {...props} canAcknowledge={false} evidence={still} />);
     expect(view.queryByRole('button', { name: 'Acknowledge' })).toBeNull();
   });
 
-  it('acknowledges and reports the outcome without jargon', () => {
+  it.skip('acknowledges and reports the outcome without jargon', () => {
     const view = wrap(
       <AlertDetailScreen
         {...props}
@@ -2411,22 +3093,45 @@ export function AlertDetailScreen({
           <StatusPill icon="person-search" label={alert.watchlistPersonName} tone="intel" />
         ) : null}
 
-        <SectionHeader title="What you can do" />
-        {/* Only offered when there is a camera to open. An action that cannot
-            complete is worse than an action that is absent. */}
-        {liveEnabled && alert.cameraId ? (
-          <SecondaryButton label="Open live view" onPress={() => onOpenLive(alert)} />
-        ) : null}
+        {/* ==================================================================
+            DO NOT COPY THE NEXT ~16 LINES. They are the pre-correction draft,
+            kept only so the diff against C4/C6 is legible. Every one of them
+            contradicts this task's own banner.
 
-        {/* Same rule for video: hasClip is the row's own answer to "is there a
-            clip" (projection.ts:106), so the button is present exactly when it
-            leads somewhere. No transfer is spent finding out. */}
-        {alert.hasClip ? (
-          <SecondaryButton label="View video" onPress={() => onOpenVideo(alert)} />
-        ) : null}
+            1. <SectionHeader title="What you can do" /> - INVENTED. The design
+               has no such heading; the two buttons sit directly under the
+               description card (markup 704-707).
+            2. `liveEnabled && alert.cameraId` gate on Open live - WRONG (C4).
+               Renders always. Label is `Open live`, not `Open live view`.
+            3. `alert.hasClip` gate on the secondary - WRONG (C4). Renders
+               always; hasClip picks the LABEL. The citation was wrong too:
+               hasClip is projection.ts:110, not :106.
+            4. The Acknowledge PrimaryButton - the design draws NO acknowledge
+               control on this screen (C6). Placement is Open decision 1.
+               Building it here is inventing a position.
+            5. Two SecondaryButtons stacked - the design has ONE primary
+               (`Open live`, --primary fill) and ONE secondary, side by side,
+               each flex:1 at 52px.
 
-        {/* Removed entirely when the user cannot acknowledge, never shown disabled. */}
-        {canAcknowledge ? <PrimaryButton label="Acknowledge" onPress={onAcknowledge} /> : null}
+            Build the CORRECTED block below instead.
+            ================================================================== */}
+
+        {/* CORRECTED - markup 704-707. Row, not stack. Both always present. */}
+        <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
+          <PrimaryButton
+            style={{ flex: 1, height: 52 }}
+            icon="videocam"
+            label="Open live"
+            onPress={() => onOpenLive(alert)}
+          />
+          <SecondaryButton
+            style={{ flex: 1, height: 52 }}
+            label={secondaryLabel(
+              alert,
+            )} /* View video | View recording | Vehicle history | View evidence */
+            onPress={() => onOpenEvidence(alert)}
+          />
+        </View>
 
         {acknowledgeOutcome ? (
           <Text
@@ -2638,6 +3343,19 @@ git commit -m "feat(mobile): show alert evidence on arrival with honest media st
 ---
 
 ## Task 8: Evidence viewer
+
+> **BUILT AND UNREACHABLE — corrected by C5.** `EvidenceViewerScreen.tsx` is 573 lines that
+> typecheck and that **no user can open**: no `Evidence` route in `AlertsNavigator.tsx`, no entry in
+> `REGISTERED_ROUTES`, no path in `linking.ts`. Both design entry points are dead — alert detail
+> loads the clip inline instead, and `insights/PlatesNavigator.tsx` wires the vehicle-visit
+> `onOpenEvidence` to `() => undefined`. **Route it first**; every item below is cosmetic next to
+> that. Then: `#05070a` chrome in both themes, **4:3** not 16:9, a 64px centre play button,
+> the timestamp burned into the media bottom-left in JetBrains Mono, both buttons always present with
+> safe-area padding, and `Play video` as the surface's only primary-coloured element.
+> Keep `formatEvidenceTimestamp`, the camera-name/location scrim, and the
+> `Evidence is being prepared` / expired / denied states. **Cut** the second sentence of
+> `"Something went wrong. This is not an empty result."` — it is engineer language about a
+> distinction the owner does not have.
 
 **Files:**
 
@@ -2940,6 +3658,17 @@ git commit -m "feat(mobile): add v2 evidence viewer with truthful media states"
 
 ## Task 9: Alerts navigator and wiring
 
+> **PARTLY DONE (2026-07-27).** `AlertsNavigator.tsx` exists as a props-free default export with
+> `AlertsList` + `AlertDetail`; `navigation/tabs/AlertsTab.tsx` already re-exports it; `routes.ts`
+> and `linking.ts` already carry the `Alerts` entry, the `alerts/:alertId` deep link and the
+> `alert → AlertDetail` notification destination.
+> **Remaining:** register `EvidenceViewer` (Task 8), replace the inert `onOpenFilter` no-op with the
+> real sheet (Task 5), pass `toApiFilters(state)` into `getAlerts`'s **fourth argument** (it is
+> omitted today, so no filter reaches the server), and drop the redundant `getAlertAggregate` call in
+> favour of `meta.aggregate` on the list response — see Backend wiring.
+> The `TabParamList` block inside this task has been corrected: it named an `Insights` tab the design
+> does not have and dropped `Plates`, which it does.
+
 **Files:**
 
 - Create: `apps/mobile/src/redesign-v2/alerts/useAlerts.ts`
@@ -3015,7 +3744,7 @@ export function useResource<T>(
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { AuthSession, VeyvizApiPorts } from '../../services/veyvizPorts';
-import type { NameMaps } from '../state/nameResolution';
+import type { NameMaps } from './records';
 import type { ResourceState } from '../state/resourceState';
 import { PAGE_LIMIT, useResource } from '../state/useResource';
 import { toApiFilters, type AlertFilterState } from './alertFilters';
@@ -3097,8 +3826,35 @@ export function useAlerts(input: {
   "Open live view", and it landed on the Live grid — the user then had to find the right camera
   themselves, in the dark, under pressure. That is the journey this product exists for and it missed.
 
-  R7 Step 2 types the root param list. Add the `Alerts` entry and the `cameraId` param that this
-  task needs, in `navigation/routes.ts`:
+  R7 Step 2 types the root param list.
+
+  **Read the file placement before copying the block below.** The block is a _reference of the shapes
+  in play_, not the contents of one file. `routes.ts` deliberately holds **only** `AuthStackParamList`,
+  `TabParamList`, `RootStackParamList`, `TAB_ORDER`, `TAB_ICONS` and `REGISTERED_ROUTES`; its own
+  comment (`routes.ts:26-31`) states why per-tab stack param lists stay out — so `routes.ts` never
+  imports a file a feature plan has not built. So:
+  - `AlertsStackParamList` → stays in `alerts/AlertsNavigator.tsx` (where it already is). Add
+    `EvidenceViewer` **there**, not in `routes.ts`.
+  - `LiveStackParamList` → belongs to the live plan, in `live/LiveNavigator.tsx`. It is shown only so
+    the cross-tab target name is unambiguous. Do **not** add it to `routes.ts`. Note also that
+    `REGISTERED_ROUTES.Live` is `['LiveGrid','CameraDetail']` today — no `FullscreenLive` — so C4's
+    "`Open live` opens the fullscreen player" needs the live plan to register that screen first.
+  - `TabParamList` / `RootStackParamList` → **already written**. Reproduced below to be matched, not
+    re-declared. `RootStackParamList.Tabs` is `NavigatorScreenParams<TabParamList> | undefined` in the
+    live file (`routes.ts:35`); the `| undefined` is load-bearing for `navigate('Tabs')` with no args.
+  - The only edit this task makes to `routes.ts` is one string: adding `'EvidenceViewer'` to
+    `REGISTERED_ROUTES.Alerts` (`routes.ts:66`).
+
+  **PARTLY DONE (2026-07-27).** `AlertsStackParamList` now lives in `alerts/AlertsNavigator.tsx:10-13`
+  (not in `routes.ts`) and already carries `AlertsList` and `AlertDetail: { alertId }`.
+  `REGISTERED_ROUTES.Alerts` is `['AlertsList','AlertDetail']` (`routes.ts:66`, inside the
+  `REGISTERED_ROUTES` table at `routes.ts:65-78`) and
+  `linking.ts:19` already resolves `alert` notifications to `{ tab:'Alerts', screen:'AlertDetail',
+paramName:'alertId' }` with the deep link `alerts/:alertId` (`linking.ts:44`).
+  **Still to do:** add `EvidenceViewer` to all three — the param list, `REGISTERED_ROUTES.Alerts`,
+  and the navigator's `Stack.Screen` set. `EvidenceViewerScreen.tsx` exists, typechecks, and is
+  imported by nothing; a repo-wide grep finds no reference outside the file itself. It is 18 KB of
+  screen no user can reach, which is why Task 8 below is **not** complete.
 
 ```ts
 import type { NavigatorScreenParams } from '@react-navigation/native';
@@ -3122,18 +3878,27 @@ export type LiveStackParamList = {
   CameraDetail: { cameraId: string };
 };
 
+// CORRECTED 2026-07-27. `routes.ts` is already written and this block must not
+// re-declare it. The live `TabParamList` (routes.ts:18-24) is Home, Live,
+// Alerts, Plates, More - all five `undefined`, with each tab's own pushed
+// screens listed in `REGISTERED_ROUTES` (routes.ts:65-78) rather than typed
+// here, so routes.ts never imports a file a feature plan has not built.
+// The earlier draft of this block named an `Insights` tab, which the design
+// does not have (prototype line 1315), and dropped `Plates`, which it does.
 export type TabParamList = {
   Home: undefined;
-  Live: NavigatorScreenParams<LiveStackParamList> | undefined;
-  Alerts: NavigatorScreenParams<AlertsStackParamList> | undefined;
-  Insights: undefined;
+  Live: undefined;
+  Alerts: undefined;
+  Plates: undefined;
   More: undefined;
 };
 
+// `| undefined` is in the live file (routes.ts:35) and must not be dropped:
+// it is what lets navigate('Tabs') type-check with no nested screen.
 export type RootStackParamList = {
   Splash: undefined;
   Auth: undefined;
-  Tabs: NavigatorScreenParams<TabParamList>;
+  Tabs: NavigatorScreenParams<TabParamList> | undefined;
 };
 ```
 
@@ -3420,7 +4185,7 @@ import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityContext';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider, type Services } from '../../../src/redesign-v2/state/ServicesContext';
-import { buildNameMaps } from '../../../src/redesign-v2/state/nameResolution';
+import { buildNameMaps } from '../../../src/redesign-v2/alerts/records';
 import { AlertsNavigator, liveCameraAction } from '../../../src/redesign-v2/alerts/AlertsNavigator';
 
 const ok = (data: unknown) => Promise.resolve({ ok: true, data, meta: {} });
@@ -3578,7 +4343,10 @@ describe('AlertsNavigator', () => {
     expect(view.queryByText('101')).toBeNull();
   });
 
-  it('debounces search so typing does not fire a request per character', async () => {
+  // VOID unless a product decision adds free-text search. The design's Alerts header
+  // has no search field (markup 381-383), so this test asserts an undesigned control
+  // into existence. Delete it with the field - see the Task 6 callout.
+  it.skip('debounces search so typing does not fire a request per character', async () => {
     jest.useFakeTimers();
     try {
       const getAlerts = jest.fn(() => ok(alertRows));
@@ -3708,13 +4476,26 @@ cd apps/mobile
 EXPO_PUBLIC_MOBILE_DESIGN_VERSION=v2 pnpm run android
 ```
 
-Confirm the severity summary shows real counts with `—` for buckets the aggregate omitted; alert
-titles are human, never raw type keys; **no identifier appears anywhere as a label** — no
+Confirm the **severity chips** show real counts with `—` for buckets the aggregate omitted **and are
+tappable** — a count you cannot tap is the `MetricCard` regression C1 removes; the **category rail**
+(`All` / `Operational` / `Suspicious`) filters the list and **resets the type rail** when it changes;
+alert titles are human, never raw type keys; **no identifier appears anywhere as a label** — no
 `camera-…`, no `site-…`, no UUID — and a camera or site that cannot be named is simply absent from
-the line; filters open in a bottom sheet and the badge reflects how many are applied; and clearing
-filters restores the full list.
+the line; every card shows a **status line** (`New · video + still`, `Acknowledged`, …) and a
+**relative time** (`4m`, not a full datetime); the Filter **header pill** opens a bottom sheet of
+site / floor / zone and shows the small `--primary` **dot** while any of them is set — the design has
+a dot, not a count badge; and clearing filters restores the full list.
+
+Read the screen text back with `uiautomator dump`. Never claim a device result from a screenshot —
+a screenshot can look right while the strings are wrong.
 
 Then check the same category on Home and on Alerts. Both must read identically.
+
+- [ ] **Step 1b: Verify Insights is a button, not a tab**
+
+  The bottom bar must read **Home · Live · Alerts · Plates · More** — five tabs, no Insights.
+  Tap the bar-chart icon in the Alerts header and confirm it opens the Insights **overlay** over the
+  Alerts tab, and that Back returns to Alerts rather than to another tab.
 
 - [ ] **Step 2: Verify truncation and the two empty states**
 
@@ -3725,17 +4506,30 @@ Then check the same category on Home and on Alerts. Both must read identically.
   filters" — **not** the green all-clear. Clear the filter and confirm the all-clear returns only
   when the unfiltered list is genuinely empty.
 
-  Type into search and watch the network log: one request per pause, not one per character.
+  _Only if Open decision 6 keeps search_ (it is not in the design): type into search and watch the
+  network log — one request per pause, not one per character. If search is cut, skip this.
 
 - [ ] **Step 3: Verify evidence appears without an extra tap, and survives the viewer**
 
-  Open an alert. Confirm the still image is visible on arrival with no "Review evidence" step.
-  Tap the picture to open the full-screen viewer, then press Back. **The still must still be there.**
+  Open an alert. Confirm the still fills a **230px hero at the top of the screen**, above the
+  timestamp and the title — not below four lines of text (C4).
+  Tap the secondary button and confirm it **opens the full-screen Evidence viewer**. Today it does
+  not: the viewer is unrouted and the clip loads inline instead (C5). If the viewer does not appear,
+  Task 8/9 is not done, whatever the tests say. Then press Back. **The still must still be there.**
   This is the shared-runtime wipe: before the fix, closing the viewer deleted the private directory
   and the detail screen went blank.
 
-  Confirm "View video" appears only on an alert whose row has `hasClip: true`, and is absent on
-  every other alert — never a dead button waiting to 404.
+  **CORRECTED — this step previously asserted the opposite of C4.** It read: _"Confirm 'View video'
+  appears only on an alert whose row has `hasClip: true`, and is absent on every other alert."_ That
+  is the button-hiding the design forbids. What to actually confirm:
+
+  Both 52px buttons are present on **every** alert, equal width. The secondary's **label** tracks the
+  alert: `View video` where there is a clip, `View recording` on a camera-offline alert,
+  `Vehicle history` on a watchlist vehicle match, `View evidence` otherwise. Open an alert with no
+  clip, press the secondary, and confirm the viewer opens and says in plain words what evidence
+  exists — never a 404, never a blank frame, and never a button that simply is not there.
+
+  Sentence case throughout: `View video`, not `View Video` (the build currently ships the latter).
 
 - [ ] **Step 4: Verify honest media states**
 
@@ -3752,12 +4546,22 @@ Then check the same category on Home and on Alerts. Both must read identically.
 
 - [ ] **Step 5: Verify acknowledgement and the cross-tab jump**
 
-  As an authorised user, acknowledge an alert and confirm the message distinguishes confirmed from
-  queued, and that the row afterwards reads "Acknowledged" rather than an unknown status. As an
-  unauthorised user, confirm the Acknowledge control is absent rather than disabled.
+  **Acknowledgement: BLOCKED on Open decision 1, do not run this half yet.** The design draws no
+  acknowledge control on any of these three surfaces (C6), so there is no placement to verify. Once a
+  placement is decided: as an authorised user, acknowledge an alert and confirm the message
+  distinguishes confirmed from queued, and that the row afterwards reads "Acknowledged" rather than
+  an unknown status; as an unauthorised user, confirm the control is absent rather than disabled
+  (gated on the `alerts.alerts.write` **permission**, not on the `viewer` role — the route carries
+  both, see Backend wiring).
 
-  From an alert, press "Open live view" and confirm it opens **that alert's camera**, not the Live
-  grid. On an alert with no `cameraId`, confirm the button is absent.
+  **The cross-tab jump — corrected.** The button reads **`Open live`** (design markup 705), not
+  "Open live view", and it renders on **every** alert, including one with no `cameraId` and including
+  the camera-offline alert whose own description says no live feed is available (C4; the previous
+  wording here said "confirm the button is absent", which contradicts it). Press it and confirm it
+  opens the **fullscreen live player seeded with that alert's camera** — the design's `openAlertLive`
+  goes to `overlay:'full'` carrying `camName`/`camLoc`, not to a camera-detail page and not to the
+  Live grid. Where the camera is known to be unreachable (M6), confirm the screen says so in plain
+  words instead of showing a spinner that never resolves.
 
 - [ ] **Step 6: Verify accessibility**
 
@@ -3778,8 +4582,11 @@ git commit -m "docs(mobile): record v2 alerts tab device verification"
 
 ## Follow-on plans
 
-- Insights and More groups, including the people-watchlist match feed and vehicle activity. The
-  watchlist feed reads `AlertSummary.typeKey`, which Task 1 populates from `typeKey`.
+- The Insights **overlay** (`insights/InsightsOverlay.tsx`, opened from the Alerts header button,
+  not a tab) and the Plates and More groups, including the people-watchlist match feed and vehicle
+  activity. The watchlist feed reads `AlertSummary.typeKey`, which Task 1 populates from `typeKey`.
+  Vehicle activity lives in the **Plates** tab (`PlatesNavigator.tsx`), which is where the design's
+  `Vehicle history` secondary button on alert detail has to land.
 - **Pagination past the first 50 alerts.** The list reports truncation honestly today but cannot
   load page 2.
 - Responsive, accessibility and release readiness.

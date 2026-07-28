@@ -8,16 +8,56 @@
 while it is genuinely being watched, tiles paint immediately, and no server transcode is paid for a
 camera nobody is looking at.
 
-**Architecture:** Grid tiles render the existing MJPEG-over-WebSocket substream preview, gated on
-tile visibility, screen focus and app foreground. A real WHEP/WebRTC session opens only in fullscreen
-and only for one camera at a time. This is the dual-stream pattern the CCTV industry uses: substream
-for multi-view, main session for single view.
+**Architecture:** the Live tab is a **collapsed place tree**, not a camera wall. Site → floor → zone,
+each level independently expandable, and previews appear only inside a zone the owner has opened.
+Tiles then render the existing MJPEG-over-WebSocket substream preview, gated on tile visibility,
+screen focus and app foreground. A real WHEP/WebRTC session opens only in fullscreen and only for one
+camera at a time. This is the dual-stream pattern the CCTV industry uses: substream for multi-view,
+main session for single view — and the tree makes it cheaper still, because a collapsed site opens
+zero sockets.
 
 **Tech Stack:** React Native 0.81.5, Expo 54, `react-native-webrtc` 124.0.7, React Navigation 7.
 Tests: `node --test` contract tests plus `jest-expo` render tests.
 
 **Source spec:** `docs/superpowers/specs/2026-07-26-veyviz-mobile-v2-native-design.md`
+**Design source of truth:** `docs/design/mobile-v2/Veyviz Mobile v2.dc.html` lines 317–378 (Live
+tab), 713–731 (fullscreen), 817–865 (camera detail), plus
+`docs/design/mobile-v2/screenshots/live-tree.png`. This plan was originally written from an
+extracted list of copy strings, not from the markup. Where the two disagree, **the markup wins**.
 **Depends on:** the foundation plan and the shell/home plan. Do not start until both are complete.
+
+---
+
+## Status — corrected 2026-07-27
+
+Tasks 1–7 have code on disk that typechecks. **Task 8 is not built, and until it is, none of this
+tab is reachable by a user** — `navigation/tabs/LiveTab.tsx:12-14` still returns
+`<TabPlaceholder name="Live" />` and no `LiveNavigator.tsx` exists. Every render test in this plan
+mounts screens directly, so all of them pass while the tab ships empty.
+
+| Task                   | State                                 | What is actually on disk                                                                                                                                                    |
+| ---------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 Codec probe          | **Done**                              | `live/codecCapability.ts` + `.contract.test.mjs`                                                                                                                            |
+| 2 Preview policy       | **Done**                              | `live/previewPolicy.ts` + `.contract.test.mjs`                                                                                                                              |
+| 3 Live projection      | **Done, but flat**                    | `live/liveProjection.ts` — one level of zone grouping, not the design's site→floor→zone tree                                                                                |
+| 4 CameraPreviewCard    | **Half done**                         | `live/components/CameraPreviewCard.tsx` is presentational only. It does not call `useNativeSdPreview` and takes no `requestTicket`/`apiBaseUrl`. No tile has ever streamed. |
+| 5 Live grid screen     | **Half done**                         | `live/LiveGridScreen.tsx` renders a `ScrollView`, not the `FlatList` this plan requires; no viewability, no streaming, no filter sheet, no tree                             |
+| 6 Fullscreen live      | **Screen done, session hook missing** | `live/FullscreenLiveScreen.tsx` exists; `live/useWhepSession.ts` does not. Nothing opens a WHEP peer.                                                                       |
+| 7 Camera detail        | **Done, differently**                 | `live/CameraDetailScreen.tsx` + `useCameraDetail.ts` + `cameraDetailProjection.ts` — a self-fetching screen, not the props-only screen this plan describes                  |
+| 8 Navigator and wiring | **Not started — this is the blocker** | no `LiveNavigator.tsx`, no `useLiveCameras.ts`                                                                                                                              |
+| 9 Device verification  | **Not started**                       | nothing has streamed on a device                                                                                                                                            |
+| 10 Retained frame      | **Not started**                       | no `useRetainedFrame.ts`                                                                                                                                                    |
+
+Three things this plan asserted that are no longer true and have been corrected in place:
+
+1. The bottom tab bar question is **settled and built**: Home, Live, Alerts, Plates, More
+   (`navigation/routes.ts:38-44`, `navigation/AppTabs.tsx:22-28`). There is no Insights tab and
+   never was. Insights is a top-bar button on this very screen that opens an app-wide overlay
+   (`insights/InsightsOverlay.tsx`) — see Task 5.
+2. `state/records.ts`, `state/nameResolution.ts` and `state/cameraHealth.ts` were never created by
+   the foundation. Task 3's readers live at `live/records.ts` instead, and that file's own header
+   says so. Every "from `../state/records`" import in this plan means `./records`.
+3. Task 7's screen no longer takes a `camera` prop. It takes `cameraId` and fetches.
 
 ## Streaming policy — the decisions this plan implements
 
@@ -63,6 +103,14 @@ Every constraint in the foundation plan applies unchanged. In addition:
   every tile red on its first frame.
 
 ## Interfaces consumed from existing runtime
+
+> **Correction:** the last four rows name `src/redesign-v2/state/nameResolution` and
+> `src/redesign-v2/state/cameraHealth`. **Neither file exists** — the foundation never created them
+> (`state/` holds only `capability`, `resourceState`, `useResource`, `freshness`,
+> `accessResolution` and the three contexts). Task 3 built them at
+> `src/redesign-v2/live/records.ts` instead, and that file's own header explains why. Read every
+> `../state/records`, `../state/nameResolution` and `../state/cameraHealth` in this document as
+> `./records`.
 
 | Symbol                       | Module                                                  | Shape                                                                                                                                                                                                                                                                                         |
 | ---------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -170,7 +218,10 @@ silent — the app ships with a placeholder where this tab should be.
 
 ---
 
-## Task 1: Device codec capability probe
+## Task 1: Device codec capability probe — **DONE**
+
+`live/codecCapability.ts` and `live/codecCapability.contract.test.mjs` are on disk. Still unproven on
+a real device, because nothing has streamed yet (Task 9).
 
 Settles empirically whether H.265 direct play is available on this transport, before anyone argues
 about transcode cost.
@@ -399,9 +450,13 @@ git commit -m "feat(mobile): probe whether this device offers H.265 for live vid
 
 ---
 
-## Task 2: Preview policy
+## Task 2: Preview policy — **DONE, with two string corrections outstanding**
 
 Decides when a tile is allowed to stream. Pure, so every combination is provable without a device.
+
+> `live/previewPolicy.ts` and its contract test are on disk. Two user-facing strings still need
+> deciding before this reaches anyone: `Reconnecting` must become `Recovering` (DESIGN_SYSTEM line
+> 61), and `Live view not available` is a state the design system does not name. See Tasks 4 and 6.
 
 **Files:**
 
@@ -621,11 +676,53 @@ git commit -m "feat(mobile): stream live previews only while genuinely watched"
 
 ---
 
-## Task 3: Live camera projection
+## Task 3: Live camera projection — **BUILT, but the wrong shape**
 
 Turns the real `live/cameras` payload into something a tile can render. The row carries `name`,
 `zoneLabel` and a three-state string `status`, and it carries no boolean `online`, no `siteName`,
 no `resourceId` and no timestamp — so those four are derived or omitted rather than read.
+
+> **Correction — the design is a tree, not a grouped list.**
+> `liveProjection.ts:88-102` (`groupLiveCameras`) produces a single level of zone grouping with an
+> `Other cameras` catch-all, always expanded. The design (markup 317–378, screenshot
+> `live-tree.png`) is **site → floor → zone → cameras**, all three levels collapsed by default,
+> with a per-site verdict line. The prototype computes a flat six-tile grid at line 1189 and
+> **never renders it** — the flat wall is the design's _rejected_ option.
+>
+> Why the tree, not the grid: an owner with 210 cameras cannot scan 210 tiles. The screen's job is
+> to answer "which of my places can I not see?" before it shows any video at all. Three site cards
+> and their counts answer that; a wall of tiles does not. Video costs a socket per tile, so the
+> collapsed default is also the cheap default.
+>
+> `LiveCamera` must therefore gain the middle level:
+>
+> - `floor: string | null` — `floorId` **does arrive** on the live row
+>   (`mobile-live.service.ts:99`, defaulted from `camera.floorId || camera.floorLabel`). There is
+>   no floors endpoint anywhere in api-gateway, so it can only be resolved to a human floor name if
+>   the row's own value already is one. When it is not, the floor level collapses out of the tree —
+>   never render the id. See **Missing contracts**.
+> - The group model becomes `LiveSite { key, name, cameraCount, offlineCount, floors[] }`,
+>   `LiveFloor { key, name, zoneCount, zones[] }`, `LiveZone { key, name, cameraCount, cameras[] }`.
+> - **`offlineCount` counts only `health === 'offline'`.** The prototype is explicit at line 1210
+>   (`if(k==='down')sOff++`): `Recovering` and `Paused` are not failures. `countOnline` in
+>   `LiveGridScreen.tsx:46-51` currently treats `degraded` as not-online, which paints a recovering
+>   site red — that is the verdict line crying wolf, and it is the one thing on this screen an owner
+>   will act on.
+> - The verdict line has **two phrasings, not one template**: `5 cameras · 1 offline` in
+>   `--danger`, or `3 cameras · all online` in `--text2`. A single template renders
+>   `5 cameras · 0 offline`, which is true and reads like a warning. Prototype line 1214.
+> - Floor rows read `2 zones`; zone rows read `2 cams` (abbreviated deliberately — 11px). Do not
+>   normalise the two registers.
+> - **Do singularise, though.** The prototype is `zl.length+' zones'` and `cams.length+' cams'` with
+>   no plural handling, and `live-tree.png` ships the result: `Level 1 … 1 zones`, and a one-camera
+>   zone would read `1 cams`. That is a prototype defect, not a design decision. Emit `1 zone` /
+>   `1 camera`. The site verdict line has the same hazard — `1 cameras · 1 offline`.
+> - **The screenshot is behind the markup.** `live-tree.png` shows only search + filter in the
+>   toolbar; markup line 322 adds the Insights button between them. Build the markup's three
+>   controls. Where screenshot and markup disagree, the markup is newer.
+> - The `Other cameras` catch-all (`liveProjection.ts:21`) has no design equivalent. A camera with
+>   no resolvable site is still a camera the owner owns; decide where it goes rather than inventing
+>   a bucket name — see **Open decisions**.
 
 **Files:**
 
@@ -648,17 +745,34 @@ export type LiveCamera = {
   cameraId: string; // the transport camera id
   resourceId: string; // always row.id. The payload has no resourceId, and cameraId is wrong
   agentId: string | null; // null means this client cannot stream the camera at all
+  // NOTE (verification 2026-07-27): on THIS endpoint `streamable` is always true.
+  // mobile-live.service.ts:87-90 is `if (!id || !cameraId || !agentId) return []` — a
+  // camera with no agentId is dropped by the gateway and never reaches the app. Keep the
+  // flag (getCameraDetail rows have no such guard), but do not design a Live-tab state
+  // around it, and do not count `Live view not available` as a state this screen shows.
   streamable: boolean; // agentId is present, so a socket and a peer can actually be opened
   name: string; // the row's name, else a resolved name, else a generic label
   location: string; // resolved chain, '' when nothing resolves
-  zone: string | null; // row zoneLabel, else the resolved zone name; used for grouping
+  site: string | null; // resolved site name; null when siteId resolves to nothing
+  floor: string | null; // resolved floor name; null when floorId is only an id — see below
+  zone: string | null; // row zoneLabel, else the resolved zone name
   health: CameraHealth | null; // 'online' | 'offline' | 'degraded'; null only when status is absent
 };
 
-export type LiveGroup = { key: string; title: string; cameras: LiveCamera[] };
+// The tree, not a flat group list. Three levels, each independently expandable,
+// all collapsed by default (prototype `exp = s.expanded || {}`, line 1205).
+export type LiveZone = { key: string; name: string; cameraCount: number; cameras: LiveCamera[] };
+export type LiveFloor = { key: string; name: string; zoneCount: number; zones: LiveZone[] };
+export type LiveSite = {
+  key: string;
+  name: string;
+  cameraCount: number;
+  offlineCount: number; // ONLY health === 'offline'. Recovering and Paused are not failures.
+  floors: LiveFloor[];
+};
 
 export function projectLiveCameras(rows: unknown[], maps: NameMaps): LiveCamera[];
-export function groupLiveCameras(cameras: readonly LiveCamera[]): LiveGroup[];
+export function buildLiveTree(cameras: readonly LiveCamera[]): LiveSite[];
 export function filterLiveCameras(cameras: readonly LiveCamera[], search: string): LiveCamera[];
 ```
 
@@ -890,6 +1004,16 @@ test('search matches camera name and location, case-insensitively', () => {
 
 - [ ] **Step 3: Write the implementation**
 
+> **⚠ `groupLiveCameras` and `LiveGroup` in the sample below are SUPERSEDED, and so are the two
+> tests above that exercise them** (`groups.map(g => g.title)` → `['Entrance','Loading']`, and the
+> `'Other cameras'` catch-all test). They encode the flat single-level zone grouping — the design's
+> rejected option. `projectLiveCameras`, `filterLiveCameras`, the name/id-rejection logic and the
+> health reading are all still correct and should be taken as written. **Replace the grouping half
+> with `buildLiveTree(cameras): LiveSite[]`** per the Produces block above: three nested levels,
+> `offlineCount` counting only `health === 'offline'`, and the two-phrasing verdict line
+> (`N cameras · M offline` in `--danger`, `N cameras · all online` in `--text2`). Import paths are
+> `./records`, not `../state/*` — see the correction at the top of this task.
+
 ```ts
 // apps/mobile/src/redesign-v2/live/liveProjection.ts
 import { readCameraHealth, type CameraHealth } from '../state/cameraHealth';
@@ -1023,9 +1147,40 @@ git commit -m "feat(mobile): project live cameras from the real payload shape"
 
 ---
 
-## Task 4: CameraPreviewCard
+## Task 4: CameraPreviewCard — **HALF BUILT: it renders, it has never streamed**
 
 The tile. Streams the MJPEG substream only when the policy says it may.
+
+> **Correction — what is on disk.** `live/components/CameraPreviewCard.tsx:37-45` takes
+> `{ name, location, decision, feedStatus, imageUri, children, onPress }`. It does **not** import
+> `useNativeSdPreview`, takes no `requestTicket` and no `apiBaseUrl`, and no caller passes it a
+> frame. Every tile in the app today shows the truthful placeholder and nothing else. The
+> `requestTicket` identity hazard described below is still unsolved because the call it protects
+> has not been written yet — build it exactly as specified when the streaming half lands.
+>
+> **Against the markup (317–378), the tile is also missing three things:**
+>
+> 1. **The centre state glyph.** Design: `Paused` → play triangle, `Camera unavailable` → crossed-out
+>    camera, `Recovering` → spinning ring, `Live` → nothing. This is the "why can't I see this, from
+>    across the room" affordance; the pill alone is a 10px string. `c.overlay`, markup line 356.
+> 2. **A per-state background.** Design gives every state its own gradient plus a scrim — the design
+>    system's rule is literally "No blank black cards" (DESIGN_SYSTEM.md line 62).
+> 3. **1:1 aspect and the bottom contrast gradient.** Design: square tile, radius 12, camera name in
+>    bold 12px white over `transparent → rgba(0,0,0,.72)`.
+>
+> And one thing it has that the design does not: **the location line on the tile**. The markup shows
+> the camera name only. Defensible under DESIGN_SYSTEM line 60 ("camera name + human location always
+> present"), but it costs vertical space on a square tile and it is a departure — record it as a
+> decision, not an accident.
+>
+> **`Live view not available`** (`previewPolicy.ts:43`) is a **seventh** user-facing state string —
+> DESIGN_SYSTEM line 61 names six (`Live · Connecting · Live view paused · Recovering ·
+Camera unavailable · Evidence is being prepared`) and the markup's `camVisual` (line 1119) names
+> four (`Live · Recovering · Paused · Camera unavailable`). No design artefact authorises it.
+> **And on the Live tab it is unreachable dead copy:** it fires only when `agentId` is missing, and
+> `mobile-live.service.ts:87-90` drops agentless rows before they leave the gateway. Delete the
+> branch from this screen's paths, or keep it only where an agentless row can genuinely arrive
+> (camera detail). Do not build a tile state a user cannot reach.
 
 **Files:**
 
@@ -1308,14 +1463,18 @@ export function CameraPreviewCard({
       style={({ pressed }) => ({
         flex: 1,
         overflow: 'hidden',
-        borderRadius: theme.radius.lg,
+        // radius.md === 12 (tokens.ts:12). The design's tile radius is 12, not lg's 16.
+        borderRadius: theme.radius.md,
         borderWidth: 1,
         borderColor: theme.color.border,
         backgroundColor: theme.color.surface,
         transform: [{ scale: pressed ? 0.98 : 1 }],
       })}
     >
-      <View style={{ aspectRatio: 16 / 9, backgroundColor: theme.color.surface2 }}>
+      {/* 1:1, not 16:9 — the design's tile is square (markup line 351,
+          `aspect-ratio:1/1`). A 16:9 tile in a 2-up grid is 100dp tall on a phone;
+          the square is what makes the picture readable from across a room. */}
+      <View style={{ aspectRatio: 1, backgroundColor: theme.color.surface2 }}>
         {preview.imageUri ? (
           <Image
             accessibilityIgnoresInvertColors
@@ -1392,7 +1551,53 @@ git commit -m "feat(mobile): add v2 camera preview tile streaming only while wat
 
 ---
 
-## Task 5: Live grid screen
+## Task 5: Live grid screen — **HALF BUILT, and it is the wrong screen**
+
+> **Correction — what is on disk, and what the design asks for instead.**
+>
+> `live/LiveGridScreen.tsx:59-77` is built with
+> `{ state, search, onSearchChange, onOpenCamera, onOpenFilter, filterActive, onRetry,
+onReauthenticate }` — not the signature written below. It renders a **`ScrollView`** (line 96),
+> not the `FlatList` this task requires, so there is no viewability reporting and no tile ever
+> streams. Column count is 2/3 (line 81); the design's `--lcols` is **2 on phone, 4 on tablet**
+> (markup line 1148).
+>
+> Five things the design has that this screen does not:
+>
+> 1. **The tree** (Task 3's correction). Everything renders expanded, which is exactly the
+>    scan-210-tiles problem the design exists to prevent.
+> 2. **The Insights button in the top bar.** Markup line 322: a 42×42 bar-chart icon button with
+>    `aria-label="Insights"`, sitting between the search field and the filter button, firing
+>    `openAnalytics`. **This is where Insights lives in this product** — not a bottom tab. The
+>    overlay it opens already exists at `insights/InsightsOverlay.tsx` and is already mounted
+>    app-wide by `navigation/AppTabs.tsx:35`. **The button itself is already written too:**
+>    `export function InsightsButton()` (`InsightsOverlay.tsx:31-34`) — `accessibilityLabel="Insights"`,
+>    `icon="bar-chart"`, `onPress={open}` from `useInsightsOverlay()`. Import it; do not write a
+>    second one and do not thread an `onOpenInsights` prop. It answers "how have these cameras
+>    behaved over time, not just now?".
+> 3. **The filter sheet.** `onOpenFilter` and `filterActive` are props **no caller supplies** — grep
+>    finds no Live filter sheet anywhere. The design (markup 514–547) is a bottom sheet titled
+>    `Filter`, subtitle `Narrow the view to a site, floor, or zone.`, three single-choice chip
+>    groups labelled `SITE` / `FLOOR` / `ZONE` defaulting to `All sites` / `All floors` /
+>    `All zones`, a `Clear all` text button top-right, and a `Clear` + `Apply filters` footer.
+> 4. **The filter-active dot.** An 8px `--primary` dot with a 2px surface ring, top-right of the
+>    filter button, rendered only when any group is off its "All …" default. Its whole job is to
+>    stop an owner reading "all clear" while a filter hides the failing site.
+> 5. **The business name in the subtitle.** Design: `Mehta Group · All businesses · 198 of 210
+online`. **This is NOT missing and needs no contract.** `LiveGridScreen.tsx:92-99` already
+>    resolves it: `workspaces.find(w => w.tenantId === activeWorkspaceId)?.displayLabel`, from
+>    `useServices()`. `displayLabel` comes from the **discovery** response, not from any camera or
+>    site route, and the same lookup is already shipped in `HomeHeader.tsx:52`,
+>    `useCameraDetail.ts:44`, `MoreHubScreen.tsx:37` and `BusinessOverviewScreen.tsx:69`. The
+>    segment is omitted only in the one honest case: a gateway that was never handed a
+>    realm→name map echoes the tenant id back as the label, and printing an id is worse than
+>    printing nothing. **Do not add a backend field for this** — see the correction to Missing
+>    contract 1.
+>
+> The search field is a genuine hole in the design: markup line 321 is a styled `<span>` in a well
+> with **no handler, no results state and no "no matches" copy**. The build's
+> `No cameras or sites match "<search>".` and its `No cameras yet` empty state are the build's own
+> copy filling that hole. Keep them; do not cite them as design.
 
 **Files:**
 
@@ -1402,7 +1607,8 @@ git commit -m "feat(mobile): add v2 camera preview tile streaming only while wat
 **Interfaces:**
 
 - Consumes: `AppShell`, `TextField`, `ResourceBoundary`, `SectionHeader`, `EmptyState`,
-  `CameraPreviewCard`, `groupLiveCameras`, `filterLiveCameras`, `useCapability`, `useTheme`.
+  `CameraPreviewCard`, `buildLiveTree` (**not** `groupLiveCameras` — see Task 3's correction),
+  `filterLiveCameras`, `useCapability`, `useTheme`.
 - Produces:
   - `LiveGridScreen({ state, apiBaseUrl, requestTicket, onOpenCamera, onRetry, screenFocused, appActive })`
     where `state: ResourceState<LiveCamera[]>` and
@@ -1413,21 +1619,27 @@ git commit -m "feat(mobile): add v2 camera preview tile streaming only while wat
   a workspace that has sites, and threading `onOpenAccount` down through the navigator, the screen
   and every render test is a chain that exists only to hand the shell something it already has.
 
-  A capped page is reported, not hidden. `useLiveCameras` returns `truncation` (Task 8 Step 1), so
-  a 200-camera tenant reaches `status: 'partial'` and `ResourceBoundary` paints its own
-  "Showing N · more not loaded" banner above the grid. Nothing extra is rendered here for it.
+  **CORRECTED:** this paragraph used to say a capped page reaches `status: 'partial'` and paints a
+  "Showing N · more not loaded" banner. `/live/cameras` is **unpaginated** — it accepts only
+  `siteId` (`mobile-live.controller.ts:73-75`) — so there is no cap to detect and no banner to
+  paint. See the correction in Task 8 Step 1. Do not fabricate a truncation warning.
 
-  Column count is derived from width: 2 below 600dp, 3 at or above.
+  Column count is derived from width: **2 below 600dp, 4 at or above** — the design's `--lcols`
+  (markup line 1148). The build currently uses 3 (`LiveGridScreen.tsx:81`).
 
 **The list is a `FlatList` from the outset.** Rendering every tile inside a `ScrollView` with
 `visible` hard-coded `true` would open one WebSocket per camera in the tenant — 200 cameras, 200
 sockets — for however long it takes a later task to swap the container. That intermediate state is
 not shippable, so the viewport-driven version is the only version.
 
-The list items are rows, not cameras: a zone heading is one item, and each run of up to `columns`
-cameras is another. Viewability therefore resolves at the granularity of a single row of tiles,
-which is what genuine viewport membership means here, and section headings come along without a
-second list.
+**The list items are flattened tree rows, not cameras, and not the flat zone headings this
+paragraph used to describe.** One item is a site row, a floor row, a zone row, or a run of up to
+`columns` camera tiles — `{kind:'site'} | {kind:'floor'} | {kind:'zone'} | {kind:'cameras'}`, from
+`buildLiveTree` (Task 3). **A collapsed node contributes no descendant rows at all**, which is what
+keeps a 210-camera tenant at zero open sockets until the owner opens a zone. Viewability therefore
+resolves at the granularity of a single row of tiles, which is what genuine viewport membership
+means here, and every heading level rides in the same list without a second one. Expansion state is
+a `Set<string>` of node keys, empty on mount.
 
 **Tile width is computed from the gap.** Two `width: '50%'` tiles plus the row's `gap` exceed 100%
 and wrap to one tile per row. Subtract the gaps and the screen padding first. Every spacing value
@@ -1587,19 +1799,13 @@ describe('LiveGridScreen', () => {
     expect(view.queryByText('Camera unavailable')).toBeNull();
   });
 
-  it('says the estate is only partly shown, rather than passing one page off as all of it', () => {
-    // The server caps at DEFAULT_PAGE_LIMIT = 50. useLiveCameras reports truncation, so
-    // a 200-camera tenant reaches status 'partial' and ResourceBoundary paints its own
-    // banner. Without it, 50 tiles read as the entire estate.
-    const view = wrap(
-      <LiveGridScreen
-        {...props}
-        state={{ status: 'partial', data: cameras, error: null, truncated: { shown: 50 } }}
-      />,
-    );
-    expect(view.getByText(/more not loaded/)).toBeTruthy();
-    expect(view.getByText('Main Gate')).toBeTruthy();
-  });
+  // DELETED (verification 2026-07-27). This test asserted a "Showing 50 · more not
+  // loaded" banner on the claim "the server caps at DEFAULT_PAGE_LIMIT = 50". That claim
+  // is false: MobileLiveCamerasQuerySchema accepts ONLY `siteId` — no page, no limit
+  // (mobile-live.controller.ts:73-75) — and getLiveGroups sends only siteId. The
+  // prose claim was removed in the correction pass; this test was not, and a test is
+  // what an implementer actually builds to. Write NO truncation assertion for this
+  // screen. A tenant with exactly 50 cameras must not be told half its estate is hidden.
 
   it('lays tiles out at a width that leaves room for the gap between them', () => {
     // Two 50%-wide tiles plus the row gap overflow the row and wrap to one per row.
@@ -1623,6 +1829,20 @@ describe('LiveGridScreen', () => {
   Expected: FAIL — module does not exist.
 
 - [ ] **Step 3: Write the implementation**
+
+> **⚠ THE SAMPLE BELOW IS SUPERSEDED FROM `toRows` DOWNWARDS.** It builds the flat
+> zone-heading-plus-tile-rows wall — the design's _rejected_ option (prototype computes exactly this
+> at line 1189 and never renders it). Take from it only the parts that are still right: the
+> `FlatList`, `viewabilityConfig`/`onViewableItemsChanged` pinned in `useRef`, the tile-width
+> arithmetic, and the capability/empty branches. **Replace `groupLiveCameras`/`toRows`/`GridRow`
+> with `buildLiveTree` and a flattened tree row union** — `{kind:'site'} | {kind:'floor'} |
+{kind:'zone'} | {kind:'cameras'}` — where a collapsed node contributes no descendant rows at all.
+> That collapse is not cosmetic: it is what keeps a 210-camera tenant at zero open sockets until the
+> owner opens a zone. Expansion state is a `Set<string>` of node keys, empty on mount.
+>
+> Column count: the sample below has already been corrected to **4 at the tablet breakpoint, 2
+> below it** — the design's `--lcols` is `tablet ? 4 : 2` (markup line 1148). It is the shipped
+> `LiveGridScreen.tsx:84` that still reads `3 : 2` and has to change.
 
 ```tsx
 // apps/mobile/src/redesign-v2/live/LiveGridScreen.tsx
@@ -1687,7 +1907,8 @@ export function LiveGridScreen({
   const liveEnabled = useCapability('live');
   const [search, setSearch] = useState('');
   const [visibleIds, setVisibleIds] = useState<ReadonlySet<string>>(new Set());
-  const columns = width >= TABLET_BREAKPOINT ? 3 : 2;
+  // 4, not 3: the design's `--lcols` is `tablet ? 4 : 2` (markup line 1148).
+  const columns = width >= TABLET_BREAKPOINT ? 4 : 2;
 
   // Screen padding and the gap between tiles are subtracted before the division.
   // `width: '50%'` on two tiles plus a gap overflows the row and wraps to one per row.
@@ -1806,9 +2027,51 @@ git commit -m "feat(mobile): add v2 live grid with substream tiles"
 
 ---
 
-## Task 6: Fullscreen live
+## Task 6: Fullscreen live — **SCREEN BUILT, SESSION HOOK NOT BUILT**
 
 The only place a WHEP session is ever opened.
+
+> **Correction — what is on disk.** `live/FullscreenLiveScreen.tsx` exists and typechecks;
+> `live/useWhepSession.ts` does **not**. Nothing in the app opens a WHEP peer, so every cost claim
+> in this plan is still unmeasured. The screen is also unreachable — a repo-wide grep for
+> `FullscreenLiveScreen` returns the file and its render test and nothing else. The design specifies
+> **eight** doors into it (alert detail "Open live", Home favourites tile, Live tree camera tile,
+> camera detail play button, camera detail "Open live view", site overlay "Open live", recordings
+> row, Live grid tile); zero are built.
+>
+> **Against the markup (713–731):**
+>
+> | Gap            | Design                                                                                                                                                                                                                 | Build                                                                                                                                                                                                                                                                                                                                                                                                                               |
+> | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+> | Scrim          | two-ended gradient: `rgba(0,0,0,.5)` → transparent through the middle 40% → `rgba(0,0,0,.6)`                                                                                                                           | a flat `chrome.color.scrim` = `rgba(0,0,0,0.65)` over the whole picture (`FullscreenLiveScreen.tsx:91`, `design-system/tokens.ts:131`). **The build dims the live video by 65% to solve a legibility problem that only exists at the edges.** The video is the product; fix this with a gradient.                                                                                                                                   |
+> | Clock numerals | `font-variant-numeric:tabular-nums` **and** `font-family:'JetBrains Mono',monospace` (markup line 722). DESIGN_SYSTEM line 5 is "Inter (one family) + tabular numerals"; line 17 reserves monospace for plate numbers. | Plain Inter, proportional figures. **This clock reticks every second**, so proportional digits change the string's width on every tick and the timestamp visibly jitters over the video — the one place on the screen where a wobble reads as the stream stuttering. Fix with `fontVariant: ['tabular-nums']`; the app ships no mono face and needs none here, since the design system itself puts monospace on plates, not clocks. |
+> | LIVE dot       | `animation:vzpulse 1.2s infinite`                                                                                                                                                                                      | a static `View` (line 133). The pulse is the honesty signal — a frozen dot looks identical to a frozen stream. Must respect reduced-motion.                                                                                                                                                                                                                                                                                         |
+> | Action bar     | `padding:16px 16px calc(16px + var(--safeb))`                                                                                                                                                                          | flat `padding: 16` (line 277) — on gesture navigation the three buttons sit under the gesture bar                                                                                                                                                                                                                                                                                                                                   |
+> | Back glyph     | chevron-left (`m15 6-6 6 6 6`)                                                                                                                                                                                         | MaterialIcons `arrow-back`                                                                                                                                                                                                                                                                                                                                                                                                          |
+> | Tap target     | 42×42 in **both** — below the design system's own 44×44 minimum. Fix in the build regardless of the design.                                                                                                            |
+>
+> **What the build got right and must keep:** truthful non-live states instead of the design's
+> hard-coded `LIVE` (the markup asserts `LIVE` unconditionally, so tapping an unavailable camera
+> would show a `LIVE` badge over a black rectangle — the exact thing DESIGN_SYSTEM line 62 forbids);
+> the clock rendering only while live; hardware Back exiting fullscreen and consuming the event;
+> pinned dark chrome; the device wall clock with its comment saying so.
+>
+> **Rename `Reconnecting` → `Recovering`.** `previewPolicy.ts:57` emits `Reconnecting`;
+> DESIGN_SYSTEM line 61 and the markup's `camVisual` both say `Recovering`. It is currently masked
+> at render by `CameraPreviewCard.tsx:17`, which means the wrong string is one refactor away from
+> reaching a user.
+>
+> **The three action buttons are `Recordings` · `Alerts` · `Details`, and two of them are wrong in
+> the prototype.** `Recordings` is bound to `noop` (markup line 724, `noop` at line 1157) — a dead
+> button, an unfinished wire, not a decision; its destination is the Recordings list scoped to this
+> camera. `Alerts` is bound to `tabAlerts`, which drops the owner on the **whole unfiltered Alerts
+> tab** while the button sits inside one camera's viewer. Treat per-camera filtering as the intent —
+> the camera-detail overlay's own `camAlerts` list proves per-camera alerts are a concept in this
+> design.
+>
+> **`closeOverlay` loses the return path** (markup line 1385 clears `sel` outright), so an owner who
+> reached fullscreen from an alert is dropped on a bare tab having lost the alert they were reading.
+> Task 8 must give this screen a real back destination, not a state reset.
 
 **Files:**
 
@@ -2276,7 +2539,36 @@ git commit -m "feat(mobile): open a live session only in fullscreen, with an ins
 
 ---
 
-## Task 7: Camera detail screen
+## Task 7: Camera detail screen — **BUILT, differently and better**
+
+> **Correction — this task shipped as a self-fetching screen, not a props-only one.** On disk:
+> `live/CameraDetailScreen.tsx` (takes `cameraId`, not a `camera` object),
+> `live/useCameraDetail.ts` and `live/cameraDetailProjection.ts`. The hook fetches
+> `getCameraDetail`, `listSites`, `listZones`, `getAlerts` (filtered to this camera) and
+> `getRecordings` in parallel (`useCameraDetail.ts:21-31`), and reports which of those failed rather
+> than presenting a page missing its alerts as a page with no alerts. That is what the design's
+> overlay actually needs, so the props signature written below is superseded.
+>
+> **Everything the design's camera overlay (markup 817–865) asks for, and where it stands:**
+>
+> | Element                                                                      | Purpose for the owner                                            | State                                                                                                                                                                                                                                                                            |
+> | ---------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+> | Header `Camera` / camera name, back chevron                                  | "which camera am I on"                                           | built                                                                                                                                                                                                                                                                            |
+> | 200px preview strip with a `Live` pill and a centre play button → fullscreen | "show me this now"                                               | **not built** — needs Task 8's navigator                                                                                                                                                                                                                                         |
+> | Four location chips: business · site · floor · zone                          | "where in my world is this"                                      | **partial** — `cameraDetailProjection.ts:96-98` produces business, site and zone. **There is no floor**, because no endpoint returns a floor name. Three chips, not four.                                                                                                        |
+> | `Status` card: `Live · healthy`                                              | "can I trust this camera"                                        | built (`cameraHealthLabel`)                                                                                                                                                                                                                                                      |
+> | `Last frame` card: `Just now`                                                | "is this picture current, or is the camera quietly dead"         | built, fed from `updatedAt` (see below)                                                                                                                                                                                                                                          |
+> | `Recent alerts` list, coloured left border, uppercase tone, relative time    | "has the system already caught something here"                   | built                                                                                                                                                                                                                                                                            |
+> | `Recordings from this camera` list with durations                            | "what happened before now"                                       | **built with a client-side filter** — `getRecordings` has no `cameraId` parameter, so `useCameraDetail.ts:49` filters the site's page. A busy site can push this camera's recordings off the page and the screen will honestly show fewer than exist. See **Missing contracts**. |
+> | `Open live view` primary button                                              | the same intent as the play button, at the bottom of a long page | **not built** — needs Task 8                                                                                                                                                                                                                                                     |
+>
+> **The "no timestamp" paragraph below is stale for this screen.** It is still true of the
+> `/live/cameras` row, which carries no timestamp at all. But this screen fetches
+> `GET /api/mobile/v1/cameras`, whose row **does** carry `updatedAt`, and
+> `cameraDetailProjection.ts:103` already uses it as `lastFrameAt`. Keep the honesty caveat: the
+> design labels this card `Last frame`, and `updatedAt` is a registry-row update time, not a proof
+> that a frame arrived. If the two ever diverge, the card is lying quietly — the label is the
+> promise, not the field name.
 
 **Files:**
 
@@ -2520,11 +2812,33 @@ git commit -m "feat(mobile): add v2 camera detail screen"
 
 ---
 
-## Task 8: Live navigator and wiring
+## Task 8: Live navigator and wiring — **THE BLOCKER. Nothing above is reachable without it.**
 
-Loads the cameras, owns the stack, and mounts the tab. The grid already drives real viewport
-visibility — that arrived with the grid in Task 5, because a `ScrollView` that mounts every tile
-would open one socket per camera in the tenant for as long as it existed.
+Loads the cameras, owns the stack, and mounts the tab.
+
+> **Correction.** The sentence that used to sit here — "the grid already drives real viewport
+> visibility" — is false. `LiveGridScreen.tsx:96` is a `ScrollView`. Viewability and streaming are
+> still to be built, in Task 5, before this task can claim any of its cost savings.
+>
+> **Two names are already fixed elsewhere and this navigator must match them, not choose its own:**
+>
+> - `navigation/routes.ts:65-68` declares `Live: ['LiveGrid', 'CameraDetail']`. Those are the screen
+>   names the stack must register.
+> - `navigation/linking.ts:21` routes a `camera` notification to `{ tab: 'Live', screen:
+'CameraDetail', paramName: 'cameraId' }`, and `linking.ts:43` maps the deep link `live` to this
+>   tab. A notification that names a screen this navigator does not mount routes nowhere.
+> - `CameraDetail` takes `{ cameraId: string }` — matching the built screen, which fetches its own
+>   data. Do not pass a `camera` object through navigation params.
+>
+> **Fullscreen is not a stack screen.** In the design it is a full-bleed overlay that covers the tab
+> bar (markup line 714, `z-index:30`). Present it as a modal/transparent route above the tabs, or as
+> an overlay sibling to `InsightsOverlayProvider` — a pushed stack screen keeps the tab bar visible
+> and breaks the "the room just went dark" intent. It must also remember where it was opened from,
+> because the design's own `closeOverlay` does not (Task 6).
+>
+> **`insights/InsightsOverlay.tsx` is already mounted app-wide** by `navigation/AppTabs.tsx:35`.
+> This navigator does not mount Insights; it only gives `LiveGridScreen` the open handler for the
+> top-bar button.
 
 **Files:**
 
@@ -2567,8 +2881,10 @@ are written once, in foundation revision R6, and are off-limits to every feature
 import { useCallback } from 'react';
 
 import type { AuthSession, VeyvizApiPorts } from '../../services/veyvizPorts';
-import type { NameMaps } from '../state/nameResolution';
-import { PAGE_LIMIT, useResource } from '../state/useResource';
+// CORRECTED: `../state/nameResolution` does not exist; these live at ./records.
+// PAGE_LIMIT is no longer imported - see the truncation correction below.
+import type { NameMaps } from './records';
+import { useResource } from '../state/useResource';
 import { projectLiveCameras, type LiveCamera } from './liveProjection';
 
 export function useLiveCameras(input: {
@@ -2588,12 +2904,22 @@ export function useLiveCameras(input: {
     return {
       ok: true as const,
       data: cameras,
-      // The server caps this list at DEFAULT_PAGE_LIMIT = 50, so a full page means
-      // there is more. Without this, a 200-camera tenant sees 50 tiles presented as the
-      // whole estate with nothing on screen saying otherwise. resolveResourceState
-      // turns capped into status 'partial' and ResourceBoundary paints the banner.
-      // Nothing else is ORed into `capped`: a source failure is an error, not a cap.
-      truncation: { shown: cameras.length, capped: cameras.length >= PAGE_LIMIT },
+      // CORRECTED 2026-07-27. The old line here was
+      //   truncation: { shown: cameras.length, capped: cameras.length >= PAGE_LIMIT }
+      // on the claim that "the server caps this list at DEFAULT_PAGE_LIMIT = 50".
+      // It does not. GET /api/mobile/v1/live/cameras accepts ONLY `siteId` -
+      // no page, no limit (MobileLiveCamerasQuerySchema,
+      // mobile-live.controller.ts:73-75) - and getLiveGroups sends only siteId
+      // (veyvizPorts.ts:616-623). The endpoint is unpaginated.
+      //
+      // That old line would have painted "Showing 50 · more not loaded" over a
+      // tenant that truthfully has exactly 50 cameras: a fabricated warning, which
+      // is the same class of lie as a fabricated zero. There is nothing to detect,
+      // so nothing is claimed.
+      //
+      // If the upstream live service turns out to cap internally, the fix is a
+      // total on the response envelope (Missing contracts #2), not a guess from
+      // the array length.
     };
   }, [api, session, names, siteId]);
 
@@ -2961,9 +3287,17 @@ git commit -m "feat(mobile): wire the v2 live tab from the services seam"
 
 ---
 
-## Task 9: Device verification of streaming behaviour
+## Task 9: Device verification of streaming behaviour — **NOT STARTED**
 
 The cost claims in this plan are only real if the sockets actually stop. Verify, do not assume.
+
+> **Nothing in this tab has ever streamed on a device.** No tile calls `useNativeSdPreview`, no code
+> opens a WHEP peer, and the tab itself is a placeholder. Every number in the "Streaming policy"
+> table at the top of this file is a prediction, not a measurement. Do not repeat any of them as
+> fact until this task passes.
+>
+> Add a step: **read the screen text back with `uiautomator dump`**, not from a screenshot. A tile
+> can look right while the string on it is wrong — that is how `cam-03` reached users on Alerts.
 
 - [ ] **Step 1: Confirm tiles stream only while visible**
 
@@ -3038,7 +3372,11 @@ git commit -m "docs(mobile): record v2 live streaming device verification"
 
 ---
 
-## Task 10: Retain the last frame when a preview drops
+## Task 10: Retain the last frame when a preview drops — **NOT STARTED**
+
+`useRetainedFrame.ts` does not exist. This is the design system's "No blank black cards" rule
+(DESIGN_SYSTEM.md line 62) and it needs no new endpoint, which is why it is the answer rather than a
+snapshot route.
 
 The web app falls back to a static snapshot when live playback fails — `fallbackImageUrl` from
 `camera.snapshotUrl` in `sd-playback-surface.tsx:127`. **The mobile API has no camera snapshot
@@ -3220,8 +3558,179 @@ git commit -m "feat(mobile): keep the last camera picture when a preview drops"
 
 ---
 
+## Backend wiring
+
+Every route and permission below was read from source on 2026-07-27. A wrong citation here becomes
+wrong code, so each is cited to `file:line`.
+
+The gateway mounts two mobile controllers that matter to this plan:
+`@Controller('api/mobile/v1/live')` (`mobile-live.controller.ts:80`) and
+`@Controller('api/mobile/v1')` (`mobile-read.controller.ts:67`). Every route below is
+`@Roles('admin', 'viewer')` in addition to the permission named.
+
+### Live tab (the tree)
+
+| Endpoint                                  | Permission                                                | Called by                                  | Fields consumed                                        |
+| ----------------------------------------- | --------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------ |
+| `GET /api/mobile/v1/live/cameras?siteId=` | `camera.streams.read` (`mobile-live.controller.ts:89-91`) | `getLiveGroups` (`veyvizPorts.ts:616-623`) | the full row, built at `mobile-live.service.ts:86-113` |
+
+That row is the **only** payload behind the whole tree, and it is exactly:
+`id`, `cameraId`, `agentId`, `name`, `siteId`, `floorId`, `zoneId`, `zoneLabel`, `status`, `fps`,
+`alertCount`, `lnprEnabled`. Nothing else.
+
+Projection — `liveProjection.ts` + `live/records.ts`:
+
+- `id` → `resourceId` for the playback pool. There is no `resourceId` field; v1's production reader
+  passes `id` (`NativeApp.tsx:633`) and v2 does the same.
+- `name` → the tile and fullscreen label, **after rejecting a name equal to `cameraId` or `id`**.
+  `mobile-live.service.ts:97` defaults `name` to `cameraId`, so the endpoint hands the app an
+  identifier wearing a name's clothes. This is the same defect that put `cam-03` in front of users
+  on Alerts. Fall back to the name maps, then to `Unnamed camera`.
+- `siteId` → site name via `listSites`. Note `mobile-live.service.ts:98` fills `siteId` from
+  `camera.site || camera.siteId`, so it may already be a human site name on some rows. Resolve
+  through the map first, keep the raw value only if it is not an id-shaped string.
+- `floorId` → the tree's middle level. `mobile-live.service.ts:99` fills it from
+  `camera.floorId || camera.floorLabel`. **There is no floors endpoint in api-gateway at all**, so
+  when this value is an id there is nothing to resolve it against and the floor level must collapse
+  out rather than render the id.
+- `zoneLabel` first, else `zoneId` → zone name via `listZones`. Never `zoneName` — that key does not
+  exist.
+- `status` → `'online' | 'offline' | 'degraded'`, normalised at `mobile-live.service.ts:102-107`
+  (anything unrecognised becomes `degraded`, never `null`, so a `null` health only ever means the
+  field was absent). **Only `offline` increments a site's offline count.**
+- `agentId` → `streamable`. **It is never absent on this endpoint.**
+  `mobile-live.service.ts:87-90` is `const id = camera.id?.trim() || camera.cameraId?.trim(); …
+if (!id || !cameraId || !agentId) return [];` — the gateway drops an agentless camera from the
+  array entirely. Two consequences the plan must not get wrong: (a) no Live tile can ever show
+  `Live view not available`, so do not build that state here; (b) **the tree's camera counts are
+  the gateway's counts, not the tenant's.** A site whose cameras are all missing an `agentId`
+  renders as a site with zero cameras, silently. If the header ever claims `198 of 210`, that 210
+  is the streamable total, not the owned total — which is a different number and a different
+  promise. Verify on a real tenant before printing it.
+- `fps`, `alertCount`, `lnprEnabled` → unused by this plan. `alertCount` is the obvious feed for a
+  per-camera alert badge if one is ever wanted.
+
+Supporting reads, both already used by the app:
+
+| Endpoint                   | Permission                                                  | Called by                              |
+| -------------------------- | ----------------------------------------------------------- | -------------------------------------- |
+| `GET /api/mobile/v1/sites` | `topology.sites.read` (`mobile-read.controller.ts:135-137`) | `listSites` (`veyvizPorts.ts:565`)     |
+| `GET /api/zones`           | `topology.zones.read` (`zones.controller.ts:26-28`)         | `listZones` (`veyvizPorts.ts:566-567`) |
+
+**`listZones` is the one cross-surface call in this plan.** It does not hit a mobile route; it hits
+the shared web topology API. See **Web application impact**.
+
+### Previews (grid tiles)
+
+| Endpoint                                   | Permission                                                  | Called by                                           | Consumed                                                                                    |
+| ------------------------------------------ | ----------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `POST /api/mobile/v1/live/preview-tickets` | `camera.streams.read` (`mobile-live.controller.ts:131-133`) | `requestSdPreviewTicket` (`veyvizPorts.ts:661-670`) | `{ ticket, expiresInMs }` → handed to `useNativeSdPreview`, which opens the MJPEG WebSocket |
+
+Body is `{ agentId, cameraId }`, both through `requireIdentifier`, which **throws synchronously** on
+a blank value. A camera with no `agentId` must never reach this call.
+
+### Fullscreen (WHEP)
+
+| Endpoint                                                   | Permission                                                  | Called by                                                                         | Consumed                                                                                                                                                                               |
+| ---------------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/mobile/v1/live/sessions`                        | `camera.streams.read` (`mobile-live.controller.ts:110-112`) | `requestStreamToken` (`veyvizPorts.ts:635-660`), via `NativeLiveGridPlaybackPool` | `MobileWhepSessionDescriptor`: `whepEndpoint`, `streamToken`, `variant` (`sd` \| `sd_h264`), `expiresAt`/`expiresInSec`, and `compatibilityLease { leaseId, expiresAt, renewAfterMs }` |
+| `PATCH /api/mobile/v1/live/compatibility-leases/:leaseId`  | `camera.streams.read` (`mobile-live.controller.ts:152-154`) | the pool's lease renewal                                                          | keeps the server transcode alive                                                                                                                                                       |
+| `DELETE /api/mobile/v1/live/compatibility-leases/:leaseId` | `camera.streams.read` (`mobile-live.controller.ts:175-177`) | teardown                                                                          | **releasing this is the cost claim.** A leaked lease is a leaked server transcode.                                                                                                     |
+| `ALL /api/mobile/v1/live/whep/*`                           | `camera.streams.read` (`mobile-live.controller.ts:201-203`) | the WebRTC negotiation itself                                                     | SDP in, SDP out                                                                                                                                                                        |
+
+Body for `sessions` is `{ cameraId, agentId, resourceId }`. `quality: 'hd'` is rejected client-side
+at `veyvizPorts.ts:644-648` before it can reach the gateway schema. The `sd_h264` variant — and
+therefore the lease — is taken only when Task 1's probe says this device cannot offer H.265.
+
+### Camera detail
+
+| Endpoint                                              | Permission                                                       | Called by                                                        | Fields consumed                                                                                                                                                                                                                                 |
+| ----------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/mobile/v1/cameras?cameraId=&page=1&limit=1` | **`camera.registry.read`** (`mobile-read.controller.ts:341-343`) | `getCameraDetail` (`veyvizPorts.ts:624-634`)                     | `name`, `siteId`, `zoneId`, `status`, `updatedAt`                                                                                                                                                                                               |
+| `GET /api/mobile/v1/sites`                            | `topology.sites.read`                                            | `listSites`                                                      | site name chip                                                                                                                                                                                                                                  |
+| `GET /api/zones`                                      | `topology.zones.read`                                            | `listZones`                                                      | zone name chip                                                                                                                                                                                                                                  |
+| `GET /api/mobile/v1/alerts?cameraId=`                 | `alerts.alerts.read` (`mobile-read.controller.ts:361-363`)       | `getAlerts` (`veyvizPorts.ts:480`, filter marshalled at `:1120`) | `id`, `title`, `severity`, `occurredAt` → the `Recent alerts` list. `cameraId` **is** a real server-side filter: `MobileV1AlertQuerySchema` extends `MobileV1ListQuerySchema`, which declares it (`libs/contracts/src/mobile-v1.ts:12`, `:27`). |
+| `GET /api/mobile/v1/recordings?siteId=`               | `recording.files.read` (`mobile-read.controller.ts:445-447`)     | `getRecordings` (`veyvizPorts.ts:739-748`)                       | filtered to this camera **client-side** at `useCameraDetail.ts:49` — see Missing contracts #5                                                                                                                                                   |
+
+**Camera detail enforces a different permission from the Live tab.** `camera.registry.read`, not
+`camera.streams.read`. A viewer granted streams but not registry can watch a camera and cannot open
+its detail page. Task 8 must gate the "Details" affordance on the registry permission, or the button
+leads to a 403 — and the app must say "you do not have access to this", never show an error code.
+
+Alert tone on this screen is derived from `severity` alone (`cameraDetailProjection.ts:53-60`),
+because an alert row carries no `category` or `type` that crosses the boundary. The design's uppercase
+tone strings are `Urgent` / `Attention` / `Needs review` — plain English, not the raw severity value.
+
+---
+
+## Missing contracts
+
+Everything the design displays that no endpoint sends today. "Additive-safe" means adding an optional
+field to a mobile-only response; anything touching a shared route is flagged.
+
+| #   | What the design shows                                         | Where                                                             | What would have to be added                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Safe?                                                                                        |
+| --- | ------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| 1   | ~~**Business / workspace display name**~~ — `Mehta Group · …` | Live header (markup 319), camera detail chip 1                    | **NOT MISSING. Struck 2026-07-28 on verification.** The name already reaches the app on the **discovery** response as `displayLabel`, and five shipped screens already render it: `LiveGridScreen.tsx:92-99`, `HomeHeader.tsx:52`, `useCameraDetail.ts:44`, `MoreHubScreen.tsx:37`, `BusinessOverviewScreen.tsx:69`. The earlier claim that "the app has only the signed-in person's email" was false. The only real gap is the honest one: when the gateway has no realm→name map it echoes the tenant id, and the app correctly prints nothing rather than an id. **Add no field. Touch no route.**                                                         | n/a — nothing to add                                                                         |
+| 2   | **Portfolio online / total across the scope** — `198 of 210`  | Live header                                                       | **Probably already computable.** `/live/cameras` accepts only `siteId` — no `page`, no `limit` (`mobile-live.controller.ts:73-75`) — so the array is the whole scope as far as the gateway is concerned, and counting it is honest. What is _not_ provable from this repo is whether the upstream live service caps internally. Confirm on a real tenant with more than 50 cameras; if it caps, add `meta.total` / `meta.online` to the envelope.                                                                                                                                                                                                             | **Additive-safe** if it turns out to be needed                                               |
+| 3   | **Floor display name**                                        | Live tree middle level (markup 335), camera detail chip 3         | `floorId` arrives (`mobile-live.service.ts:99`) but **no floors endpoint exists anywhere in api-gateway**. Needs `GET /api/mobile/v1/floors` or a `floorLabel` on the camera row, mirroring `zoneLabel`.                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `floorLabel` on the mobile camera row is **additive-safe**; a floors endpoint is new surface |
+| 4   | **Site / floor / zone facet lists for the filter sheet**      | Filter sheet (markup 514–547)                                     | `listSites` covers sites. Zones come from the shared `/api/zones`. Floors have no source (see 3).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | see 3                                                                                        |
+| 5   | **A camera's recordings**                                     | `Recordings from this camera` (markup 887)                        | **Half of this already exists.** The gateway route validates with `MobileV1ListQuerySchema`, which declares `cameraId` (`libs/contracts/src/mobile-v1.ts:12`, route at `mobile-read.controller.ts:451`), and forwards the query verbatim to the experience service (`mobile-experience.client.ts:346-354`). The mobile client is what drops it: `getRecordings` takes `(session, siteId, page)` only (`veyvizPorts.ts:372-376`, `:739-748`). **Do this first: widen the port, then check on a real tenant whether the downstream experience service actually filters — that part is not in this repo.** Only if it does not is a real contract change needed. | **Additive-safe**, and probably not a contract change at all                                 |
+| 6   | **A genuine last-frame time**                                 | `Last frame` card (markup 838)                                    | Only `updatedAt` exists, and only on the registry row. A `lastFrameAt` on the `/live/cameras` row would let both the tile and the detail page tell the truth.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | **Additive-safe**                                                                            |
+| 7   | **Per-camera alert count for the fullscreen `Alerts` button** | markup 725                                                        | `alertCount` **already arrives** on the live row (`mobile-live.service.ts:109`) and is currently discarded. Nothing to add — just consume it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | already there                                                                                |
+| 8   | **A camera snapshot / poster still**                          | every non-live tile; DESIGN_SYSTEM line 62 "No blank black cards" | The web app uses `camera.snapshotUrl` (`sd-playback-surface.tsx:127`). **The mobile API has no snapshot route.** Task 10's retained-frame approach avoids needing one; a real snapshot route would be better on cold start.                                                                                                                                                                                                                                                                                                                                                                                                                                   | new surface                                                                                  |
+
+---
+
+## Web application impact
+
+`services/api-gateway` serves both this phone app and the website at `app.veyviz.com`. **The decision
+already taken: every change here is built and proven LOCALLY only. Nothing is deployed. Production
+changes go through Cloud Build, Terraform and Helm, and only on a separate explicit instruction.**
+
+| Change                                                                     | Shared with web?                                                                  | What could break                                                                                                                                                                                                                      | How to avoid it                                                                                                                                                                                                                                                                  |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `meta.total` / `meta.online` on `/api/mobile/v1/live/cameras` (contract 2) | No — `api/mobile/v1/live` is a mobile-only controller                             | Nothing on web. Mobile clients that ignore `meta` are unaffected.                                                                                                                                                                     | Add to the envelope, not to the row array. Keep the row shape byte-identical.                                                                                                                                                                                                    |
+| `floorLabel` on the mobile camera row (contract 3)                         | No                                                                                | Nothing on web                                                                                                                                                                                                                        | Optional field, absent when unknown. **Never** default it to `floorId` — that is precisely the `name = cameraId` mistake at `mobile-live.service.ts:97` repeated one field over.                                                                                                 |
+| Sending `cameraId` on `GET /api/mobile/v1/recordings` (contract 5)         | No — mobile-only controller, and the schema already accepts it                    | Nothing on web                                                                                                                                                                                                                        | Client-side change only in the first instance. Verify the downstream filter works before removing the client-side filter at `useCameraDetail.ts:49`; removing it on the strength of the schema alone would silently show the whole site's recordings under one camera's heading. |
+| `lastFrameAt` on the live camera row (contract 6)                          | No                                                                                | Nothing on web                                                                                                                                                                                                                        | Optional. Absent must render "unknown", never "just now".                                                                                                                                                                                                                        |
+| ~~Business display name (contract 1)~~                                     | **No change — struck.** The name already arrives via discovery as `displayLabel`. | Nothing. The risk here was self-inflicted: this row proposed touching `GET /api/sites`, a route the website shares, to fetch a string the phone already had.                                                                          | **Do nothing.** Do not touch `api/sites`.                                                                                                                                                                                                                                        |
+| **`listZones` → `GET /api/zones`** (`veyvizPorts.ts:566-567`)              | **Yes — this is the one shared route the mobile app already calls.**              | Nothing today; it is a plain read. The risk is future: any change made to `/api/zones` "for mobile" changes a route the website depends on, and mobile's own permission (`topology.zones.read`) is enforced by the shared controller. | Do not modify `/api/zones`. If mobile needs a different zone shape, add `GET /api/mobile/v1/zones` alongside it and switch `listZones` to that. Leave the web route alone.                                                                                                       |
+| A camera snapshot route (contract 8)                                       | Web has `camera.snapshotUrl` on its own payload                                   | Nothing, if added as a new mobile route                                                                                                                                                                                               | New surface, new permission decision, new storage read path. Out of scope for this plan — Task 10's retained frame is the lazy answer and needs no endpoint at all.                                                                                                              |
+
+**Local proof for any of these:** focused tests for the changed area, then
+`pnpm run release:docker:verify`. Do not run a Helm rollout from this plan.
+
+---
+
+## Open decisions — a human has to answer these, no file does
+
+1. **`Live view not available`** (`previewPolicy.ts:43`) — add it to DESIGN_SYSTEM's state list, or
+   fold it into `Camera unavailable`? It is honest and it blames the right party, but the design
+   system currently names six states and this is a seventh. **Narrowed by verification:** on the
+   Live tab the answer is neither — the gateway drops agentless cameras
+   (`mobile-live.service.ts:87-90`), so the state is unreachable there. The live question is only
+   whether camera detail needs it.
+2. **Do the Live counts mean what the owner thinks they mean?** Because the gateway drops
+   agentless cameras, `N cameras` on a site card is _streamable_ cameras, not _owned_ cameras. A
+   camera the owner paid for and that is missing an agent id disappears from Live with no trace.
+   Is that silence acceptable, or does the owner need to be told "3 cameras at this site cannot be
+   shown"? Nobody has decided; today the app just omits them.
+3. **Cameras with no resolvable site.** `liveProjection.ts:21` invents an `Other cameras` bucket.
+   The design has no such bucket. Do they appear at the top of the tree, at the bottom, or is an
+   unplaced camera a data problem the owner should be told about?
+4. **The fullscreen `Alerts` button** — per-camera (what the label promises) or the whole Alerts tab
+   (what the prototype wires)? The camera-detail overlay proves per-camera alerts exist as a concept.
+5. **The Live search field** — the design specifies no behaviour at all. Filter the tree in place,
+   or replace it with a flat result list? The build currently filters in place.
+6. **Whether `updatedAt` may be labelled `Last frame`** on camera detail, given it is a registry-row
+   update time and not proof that a frame arrived.
+
+---
+
 ## Follow-on plans
 
-- Alerts group: list, detail, evidence viewer, filter sheet, action sheet.
-- Insights and More groups, including the people-watchlist match feed and vehicle activity.
+- Alerts group: list, detail, evidence viewer, filter sheet, action sheet. **Built.**
+- More group, including the people-watchlist match feed and vehicle activity. Insights is **not** a
+  follow-on plan — it is an overlay opened from the top bar of this very screen, and it is already
+  built at `insights/InsightsOverlay.tsx` and mounted at `navigation/AppTabs.tsx:35`.
 - Responsive, accessibility and release readiness.

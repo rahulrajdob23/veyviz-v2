@@ -4,8 +4,67 @@
 > or `superpowers:executing-plans` to implement this plan task-by-task. Steps use checkbox (`- [ ]`)
 > syntax for tracking.
 
-**Goal:** Build the v2 Insights tab — overview, alert and camera trends, occupancy where supported,
-people-watchlist activity, and vehicle activity with visit detail and triage.
+**Goal:** Build the design's two vehicle-and-analysis surfaces — the **Insights overlay** (alert
+analytics, camera availability, vehicle activity, occupancy) and the **Plates tab** (number-plate
+log and vehicle visit detail).
+
+> ## ⚠ Corrected 2026-07-27 — read this before any task below
+>
+> This plan was written from an extracted list of copy strings, never from the design's own markup.
+> That is how it came to describe an **Insights tab** the prototype has never had. Corrected against
+> `docs/design/mobile-v2/Veyviz Mobile v2.dc.html` (overlay markup **566–685**, Plates tab **418–456**,
+> plate-activity overlay **997–1032**, visit detail **1033–1070**, `tabDef` **1315**) and the
+> screenshots in `docs/design/mobile-v2/screenshots/`.
+>
+> **Structural facts that override everything later in this file:**
+>
+> 1. The bottom navigation is **Home · Live · Alerts · Plates · More** (`tabDef`, line 1315). There is
+>    no Insights tab and there never was. `navigation/routes.ts` and `TAB_ORDER` already say so.
+> 2. **Insights is an overlay**, opened by a 42×42 bar-chart button (`aria-label="Insights"`, glyph
+>    `M4 20V10M10 20V4M16 20v-7M22 20H2`) that sits in the top bar of Home (217), Alerts (322),
+>    Live (383), Plates (437) and the plate-activity overlay (1006). It is **absent from More**.
+>    Built: `insights/InsightsOverlay.tsx` (one `Modal` above the tab navigator) plus `<InsightsButton />`.
+> 3. **The fourth tab is Plates.** Built: `navigation/tabs/PlatesTab.tsx` →
+>    `insights/PlatesNavigator.tsx` → `LnprListScreen` + `VehicleVisitDetailScreen`.
+> 4. `InsightsTab.tsx` **no longer exists and must not be recreated.** `InsightsNavigator.tsx` is
+>    **void** — the whole of Task 9 Step 2 and Step 3 below is superseded; see Task 9's own banner.
+> 5. Notification and deep-link destinations for a vehicle visit point at **Plates**, not Insights:
+>    `navigation/linking.ts` maps `lnpr → { tab: 'Plates', screen: 'VehicleVisitDetail' }`, and
+>    `REGISTERED_ROUTES.Plates` is `['PlatesList', 'VehicleVisitDetail']` (`navigation/routes.ts`).
+>
+> **What already exists on disk** (verified 2026-07-27 against `apps/mobile/src/redesign-v2/`):
+>
+> | File                                                                                                | State                                                                            |
+> | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+> | `insights/analyticsProjection.ts` + `.contract.test.mjs`                                            | built (Task 1) — but see the corrections in Task 1's banner                      |
+> | `insights/lnprProjection.ts`                                                                        | built — this is the plan's `vehicleProjection.ts` under its real name (Task 3)   |
+> | `insights/InsightsHomeScreen.tsx`                                                                   | built as a generic section renderer, **not** as the design's five cards (Task 6) |
+> | `insights/InsightsOverlay.tsx`                                                                      | built — the overlay, `InsightsButton`, and `useAnalytics`                        |
+> | `insights/LnprListScreen.tsx`                                                                       | built — this is the plan's `VehicleActivityScreen` under its real name (Task 7)  |
+> | `insights/VehicleVisitDetailScreen.tsx` + `useVehicleVisitDetail.ts`                                | built **without triage** (Task 8)                                                |
+> | `insights/PlatesNavigator.tsx`, `navigation/tabs/PlatesTab.tsx`                                     | built (Task 9, corrected form)                                                   |
+> | `insights/records.ts`                                                                               | built — local re-export of the shared record readers                             |
+> | `tests/render/v2/insights-home.render.test.tsx`, `lnpr.render.test.tsx`                             | built                                                                            |
+> | `insights/watchlistProjection.ts`, `triageOptions.ts`, `components/`, `WatchlistActivityScreen.tsx` | **not built**                                                                    |
+> | `insights/InsightsNavigator.tsx`, `useVehicleVisits.ts`, `navigation/tabs/InsightsTab.tsx`          | **must never be built**                                                          |
+>
+> **The largest remaining behavioural defect.** `analyticsScopeNotice` in
+> `insights/analyticsProjection.ts`
+> refuses to render Insights unless a single site is selected, and `InsightsOverlay.tsx:45-47` never
+> fetches without one. The design's default scope **is** all-sites — the screenshots read
+> `Mehta Group · All sites` with every number populated. This gate must be removed, not adjusted.
+> It is blocked on a contract change: see **Missing contracts**, item M1.
+>
+> **⚠ Line numbers into `insights/analyticsProjection.ts` anywhere in this plan are stale.** The file
+> was rewritten at 2026-07-27 23:55, after this correction pass, and its contract test is currently
+> failing against it. Cite that module by symbol name and re-check before quoting a line. See the
+> red-gate banner at the head of Task 1.
+>
+> **Why the wrong tab bar was so easy to believe:** the prototype's _script_ still carries dead
+> Insights state — `tabInsights:s.tab==='insights'` (line 1394), a `defaultTab` prop whose enum lists
+> `"insights"` (line 1071), and an `onMoreTap` fallback that sets `tab:'insights'` (line 1425). None of
+> them has a matching `sc-if` body and none appears in `tabDef` (line 1315). They are leftovers. Do not
+> take any of the three as evidence of a fifth tab and reopen this.
 
 **Architecture:** `getAnalytics` returns five sections, each carrying its own
 `status: 'available' | 'partial' | 'unavailable'` and an optional `reason`. That status drives
@@ -15,10 +74,26 @@ The API already tells the truth here, so the UI's job is to relay it rather than
 **Tech Stack:** React Native 0.81.5, Expo 54, React Navigation 7.
 Tests: `node --test` contract tests plus `jest-expo` render tests.
 
-**Source spec:** `docs/superpowers/specs/2026-07-26-veyviz-mobile-v2-native-design.md`
-**Read first:** `docs/superpowers/specs/2026-07-26-veyviz-mobile-v2-payload-ground-truth.md`. It is
-authoritative for every payload and runtime behaviour in this plan. Where this plan and that document
-disagree, that document is right.
+**Design authority, in this order:**
+
+1. `docs/design/mobile-v2/Veyviz Mobile v2.dc.html` — the prototype **markup**. Read it with
+   `sed -n 'A,Bp'`, never whole (1461 lines). Ranges: overlay 566-685, Plates tab 418-456,
+   plate-activity overlay 997-1032, visit detail 1033-1070, handlers 1273-1440.
+2. `docs/design/mobile-v2/screenshots/01..03-insights-breakdowns.png`.
+3. `docs/design/mobile-v2/docs/mobile-design-v2/DESIGN_SYSTEM.md` — 73 lines, read it whole.
+4. `artifacts/mobile-v2-ground-truth/design/overlay-insights.md` and `tab-plates.md` — element-level
+   readings of 1 and 2, with every element's intent stated.
+
+**Do not build from** `docs/superpowers/specs/2026-07-26-veyviz-mobile-v2-design-copy.md`. It is a
+list of strings with no structure, and building from it is exactly how this plan came to describe a
+tab bar the design never had while every test stayed green.
+`docs/design/mobile-v2/docs/mobile-design-v2/INFORMATION_ARCHITECTURE.md` (lines 10, 34, 53) and
+`SCREEN_INVENTORY.md` (line 41) **still name Insights as the fourth tab** and will re-seed the
+mistake — they are stale and are being corrected separately.
+
+**Payload authority:** `docs/superpowers/specs/2026-07-26-veyviz-mobile-v2-payload-ground-truth.md`,
+plus the **Backend wiring** section below, which cites the live routes and permissions directly.
+Where this plan and those disagree, they are right.
 
 **Depends on:** the foundation revision (`2026-07-26-veyviz-mobile-v2-foundation-revision.md`, tasks
 R0–R8, all of which must be complete), the shell/home plan, the alerts plan's Task 1, **and the
@@ -116,6 +191,17 @@ Every constraint in the foundation plan applies unchanged. In addition:
   (`veyvizPorts.ts:1149-1155`) throws synchronously for anything under 16 characters, including
   `undefined`. Go through `NativeMobileLnprTriageRuntime.triage`, which owns durable key generation
   and replay. See Task 8.
+- **Insights is not scoped to a single site.** The design's default is `All sites` and the server
+  already supports it (`MobileV1AnalyticsQuerySchema.siteId` is optional). Any code path that refuses
+  to render or refuses to fetch without a selected site is a defect. See **Missing contracts M1**.
+- **No label on either surface is derived from a server key.** Every label in the design is authored.
+  Map the keys the server actually sends; drop what is unmapped. Never deslug, never pass a key
+  through, never render a bucket key or a section name raw. This is the `crowd_threshold_exceeded`
+  leak, and it is live on Insights today (`InsightsHomeScreen.tsx:90, 130`). The deslugger to delete is
+  `humanizeKey` in `insights/analyticsProjection.ts` — **not** `deslugKey`, which does not exist
+  anywhere in this repo. Leave `alerts/alertProjection.ts`'s separate `humanizeKey` alone.
+- **Never present a count derived from a capped array as a total.** `sections.cameras.cameras[]` caps
+  at 100 and every list caps at 50. `visits.length` is a page size, not `312 plate reads`.
 - Every failure branch renders copy. A branch that returns `null` on failure produces a control that
   does nothing when tapped, which on a security audit action is worse than an error message.
 
@@ -264,73 +350,359 @@ class NativeMobileLnprTriageRuntime {
 `MobileLnprTriageInput.decision` is one of `denied_entry`, `authorized_once`,
 `authorized_by_manager`, `false_read`, `escalated`, `resolved` (`veyvizPorts.ts:206-213`).
 
+---
+
+## Backend wiring
+
+Every route, permission and field these two surfaces actually touch. Verified 2026-07-27 against
+`services/api-gateway/src/api/mobile/mobile-read.controller.ts`,
+`services/mobile-experience/src/mobile-experience.service.ts`, `libs/contracts/src/mobile-v1.ts` and
+`apps/mobile/src/services/veyvizPorts.ts`. A wrong citation here becomes wrong code, so cite from this
+table rather than from memory.
+
+### 1. Insights overlay — `insights/InsightsOverlay.tsx` → `InsightsHomeScreen.tsx`
+
+|                 |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Endpoint        | `GET /api/mobile/v1/analytics?siteId&window`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Controller      | `mobile-read.controller.ts:319-339`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Permission      | `@RequirePermission('analytics.kpis.read')` (`:321`), `@Roles('admin','viewer')` (`:320`), `Cache-Control: private, no-store` (`:322`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Query schema    | `MobileV1AnalyticsQuerySchema` — `libs/contracts/src/mobile-v1.ts:43-48`. `siteId` is **optional**; `window` is `'24h' \| '7d' \| '30d'`, server default `'24h'`                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Response schema | `MobileV1AnalyticsResponseSchema` — `libs/contracts/src/mobile-v1.ts:96-119`, `.strict()`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Producer        | `MobileExperienceService.analytics` — `mobile-experience.service.ts:651-790`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Mobile port     | `getAnalytics` — interface `veyvizPorts.ts:303-308`, HTTP call `:582-591`, response parse `parseMobileAnalyticsResponse` `:905`                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Projection      | `insights/analyticsProjection.ts` — cite by **symbol, not line**: the file is being rewritten concurrently and every line number in this plan drifts. Real exports as of 2026-07-28: `AnalyticsWindow`, `ANALYTICS_WINDOWS`, `DEFAULT_ANALYTICS_WINDOW` (`'7d'`), `windowLabel`, `formatMetricValue`, `humanizeKey`, `updatedLabel`, `projectCompleteness`, `projectAlertAnalytics`, `projectCameraAvailability`, `projectVehicleActivity`, `projectOccupancy`, `analyticsScopeNotice`. **`projectAnalytics` and `projectSection` no longer exist in the module** — see the red-gate warning under Task 1 |
+| Hook            | `useAnalytics` inside `InsightsOverlay.tsx:40-55` (not a separate file)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+
+**What each section really contains** — this is narrower than the plan's tasks assume:
+
+| Section     | Fields that arrive                                                                                                                                                                                                                                              | Source                                         |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `overview`  | `metrics`: `totalVisitors`, `currentOccupancy`, `avgDwellMinutes`, `activeZones`. `points`: the owner trend series; each point's `key` is the owner's `_id`, `values` is up to 8 numeric fields                                                                 | `service.ts:742-748`, `:1255-1276`             |
+| `alerts`    | `metrics`: exactly one, `{ key: 'total' }`. `points`: **always `[]`**. `buckets`: `byStatus` + `bySeverity` + `byCategory`, each `{ key, value, category }` where `category` is the literal discriminator `'status' \| 'severity' \| 'category'`, capped at 100 | `service.ts:1296-1319`                         |
+| `cameras`   | `cameras[]`: `id`, `name?`, `status: 'online' \| 'offline' \| 'degraded'`, `siteId?`, `floorId?`, `zoneId?`, `updatedAt?`. **Capped at 100 rows**                                                                                                               | `service.ts:750-758`, `mobile-v1.ts:73-83, 92` |
+| `occupancy` | `metrics`: `currentOccupancy`, `avgDwellMinutes`, `activeZones` only. `points`: the same trend series. `buckets`: floor traffic                                                                                                                                 | `service.ts:780-786`                           |
+| `lpr`       | `metrics`: `totalVisits`, `uniqueVehicles`, `monitoredHits`, `restrictedHits`, `averageDwellMinutes`. `points`, `buckets`, `cameras` all `[]`                                                                                                                   | `service.ts:1321-1336`                         |
+
+Each section carries `status` and an optional `reason`. Observed `reason` values are
+`camera_scope_empty` (`service.ts:680`), `forbidden`, `owner_unavailable` (`:762`), `disabled`
+(`:766-768`). **None of them is customer copy** — `analyticsProjection.ts` already reads and discards
+them, keep it that way.
+
+Sections gate themselves on their own permission before they gate on `analytics.kpis.read`: the alerts
+section needs `alerts.alerts.read` (`service.ts:701, 723`) and the LPR section needs
+`analytics.lnpr.read` **and** the `lnpr` capability switch (`service.ts:702-703, 732`). A viewer
+without those gets `status: 'unavailable'`, not an error.
+
+### 2. Plates tab list — `insights/LnprListScreen.tsx`, loaded by `PlatesNavigator.tsx:25-45`
+
+|              |                                                                                                                                                                                                                                              |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Endpoint     | `POST /api/mobile/v1/lpr/visits/search`                                                                                                                                                                                                      |
+| Controller   | `mobile-read.controller.ts:616-634`                                                                                                                                                                                                          |
+| Permission   | `analytics.lnpr.read` (`:618`)                                                                                                                                                                                                               |
+| Mobile port  | `getLnprVisits` — `veyvizPorts.ts:670-682`                                                                                                                                                                                                   |
+| Request body | `page` (1…10 000), `limit` = `DEFAULT_PAGE_LIMIT` = **50, hard-coded and not caller-settable** (`veyvizPorts.ts:434, 674`), `siteId`, plus `mobileLnprQuery(filters)` (`:1127`) which accepts `siteId/floorId/zoneId/cameraId/from/to/order` |
+| Projection   | `projectLnprVisit` — `lnprProjection.ts:49-69`                                                                                                                                                                                               |
+| Truncation   | `PlatesNavigator.tsx:39-41` → `ResourceBoundary` "Showing N · more not loaded"                                                                                                                                                               |
+
+Fields consumed per row, with the hedges the projection really applies: `id \| visitId`;
+`plateText \| plate \| licensePlate`; `direction`; disposition from
+`policyStatus \| watchlistStatus \| status \| decision \| severity`, normalised to
+`watchlist \| unknown \| known` or **`null`** (`lnprProjection.ts:38-47`); `occurredAt \| firstSeenAt`.
+The human `where` line is `cameraName` if the row carries one, **otherwise** `resolveCameraName` over
+`cameraId`, joined to `resolveLocation(siteId/floorId/zoneId)` — every level that cannot be named is
+dropped, never replaced by an id (`:55-66`).
+
+`GET /api/mobile/v1/lpr/visits` (`mobile-read.controller.ts:571-573`) also exists and the phone does
+not use it. Do not switch to it: it has no filter body.
+
+### 3. Plate search — contract exists, screen does not call it
+
+|             |                                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------- |
+| Endpoint    | `POST /api/mobile/v1/lpr/plates/history`                                                    |
+| Controller  | `mobile-read.controller.ts:635-653`, permission `analytics.lnpr.read` (`:637`)              |
+| Mobile port | `searchVehicleHistoryByPlate` — `veyvizPorts.ts:712-725`                                    |
+| Guard       | `requirePlateSearch` **throws** for a value over 32 characters — `veyvizPorts.ts:1141-1147` |
+
+`LnprListScreen` filters the page already fetched and never calls this (documented at
+`LnprListScreen.tsx:8-11`). That is a deliberate, correct choice **while** the truncation banner is on
+screen. It stops being correct the moment a `312`-style total is added — see Missing contracts M11.
+
+### 4. Vehicle visit detail — `VehicleVisitDetailScreen.tsx` via `useVehicleVisitDetail.ts`
+
+| Call                 | Route                                        | Permission                | Cite                                                               |
+| -------------------- | -------------------------------------------- | ------------------------- | ------------------------------------------------------------------ |
+| `getLnprVisitDetail` | `GET /api/mobile/v1/lpr/visits/:id`          | `analytics.lnpr.read`     | controller `:677-696` (perm `:679`), port `veyvizPorts.ts:683-690` |
+| `getVehicleHistory`  | `POST /api/mobile/v1/lpr/visits/:id/history` | `analytics.lnpr.read`     | controller `:591-615` (perm `:593`), port `veyvizPorts.ts:691-711` |
+| `listSites`          | `GET /api/mobile/v1/sites`                   | `topology.sites.read`     | controller `:135-137`, port `veyvizPorts.ts:564-565`               |
+| `listZones`          | `GET /api/zones`                             | — (shared topology route) | port `veyvizPorts.ts:566-567`                                      |
+| `getCameras`         | `GET /api/mobile/v1/cameras`                 | `camera.registry.read`    | controller `:341-343`                                              |
+
+All five run for one screen (`useVehicleVisitDetail.ts:34-45`); the last four are only there to build
+`NameMaps` so no identifier reaches the owner. Detail-only fields — `entrySnapshot`, `exitSnapshot`,
+`relationRefs.evidence.{state, alertRef, evidenceRef}` (`canonicalModels.ts:97-111`) — exist **only**
+on this call; both list callers pass `detail = false`, which `lnprProjection.ts:91-94` records.
+Projection: `projectVehicleVisitDetail` (`lnprProjection.ts:117-125`) via `mapNativeLnprMedia`.
+
+> **Stale comment in shipped code.** `useVehicleVisitDetail.ts:7` still says the deep link is
+> ``lnpr` -> Insights / VehicleVisitDetail`. It is `Plates` now (`navigation/linking.ts`). Fix the
+> comment when this file is next touched.
+
+### 5. Triage — wired in the API, absent from the design
+
+|                |                                                                                                          |
+| -------------- | -------------------------------------------------------------------------------------------------------- |
+| Endpoint       | `POST /api/mobile/v1/lpr/hits/:id/triage`                                                                |
+| Controller     | `mobile-read.controller.ts:654-676`                                                                      |
+| Permission     | **`lpr.visits.annotate`** (`:656`) — a different permission from `analytics.lnpr.read`                   |
+| Mobile port    | `triageLnprHit` — `veyvizPorts.ts:726-739`; `requireIdempotencyKey` throws under 16 chars (`:1149-1155`) |
+| Correct caller | `NativeMobileLnprTriageRuntime.triage`, never the port directly                                          |
+
+**The design draws no triage control.** Prototype lines 1033-1070 give the visit detail exactly two
+buttons: `View evidence` (`openEvidence`) and `Related alert`. There is no decision list, no note
+field and no outcome message anywhere in the prototype. Task 8 builds all of it. That is a product
+addition, not design fidelity — see Open decisions.
+
+### 6. People watchlist — not built, and it is an Alerts call
+
+`getAlerts` → `GET /api/mobile/v1/alerts`, permission `alerts.alerts.read`
+(`mobile-read.controller.ts:361-363`). Detection is `typeKey === 'watchlist_match'` on the row, with
+the name in `watchlistPersonName`; both are top-level and both exist only because of commit
+`a6403641`. Nothing in the Insights overlay's own contract carries a person match.
+
+---
+
+## Missing contracts
+
+Everything the design shows that no endpoint sends today. Ordered by how much of the design it blocks.
+"Additive-safe" means: a new optional field on a `.strict()` mobile-only Zod schema, breaking nothing.
+
+| #       | What the design shows                                                                                                                                             | Where                                              | What has to be added                                                                                                                                                                                                                                                                                                                                                                     | Safety                                                                                                                                       |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| **M1**  | Insights renders at scope **`Mehta Group · All sites`** — that is the screenshots' default state                                                                  | overlay header, `01/02/03-insights-breakdowns.png` | **Nothing on the server.** `MobileV1AnalyticsQuerySchema.siteId` is already optional (`mobile-v1.ts:45`) and `mobile-experience.service.ts:667` already handles `siteId ?? null`. The blocker is entirely on the phone: `requireIdentifier(siteId)` (`veyvizPorts.ts:586`) and the port type `siteId: string` (`:305`). Widen both to `string \| undefined`, drop `analyticsScopeNotice` | Mobile-only. Additive-safe                                                                                                                   |
+| **M2**  | Every previous-period figure: `↓ 18%`, `prev 12`, `prev 294`, `prev 7`, `prev 5`                                                                                  | cards 2 and 4                                      | An optional `previousValue` (and `unit`-matching semantics) on `MobileV1AnalyticsMetricSchema`, or a sibling `previous` metrics array per section. `mobile-experience.service.ts` must query the owner services for the preceding equal window                                                                                                                                           | Additive-safe; touches `libs/contracts/src/mobile-v1.ts`, which gateway **and** mobile-experience import                                     |
+| **M3**  | The narrative sentence — the single most important element on the surface                                                                                         | card 1                                             | Either a server-authored sentence, or M2's numbers plus the top-driver site (M7) and a phone-side template                                                                                                                                                                                                                                                                               | **Open decision**, see below                                                                                                                 |
+| **M4**  | `Updated 4 min ago · Complete`                                                                                                                                    | header                                             | `generatedAt` already exists and gives "4 min ago". **Completeness has no field** — per-section `status` exists, but no roll-up                                                                                                                                                                                                                                                          | Additive-safe                                                                                                                                |
+| **M5**  | 7-bar alert chart with `M T W T F S S` and the worst day in `--danger`                                                                                            | card 2                                             | `sections.alerts.points` is hard-coded `[]` (`service.ts:1303`). Needs per-day alert counts plus an outlier flag. `overview.points` keys are owner `_id` values, not weekdays — do not guess a mapping                                                                                                                                                                                   | Additive-safe                                                                                                                                |
+| **M6**  | `OPERATIONAL 4 · prev 7 ↓ 43%` and type rows like `Cold storage door held open`                                                                                   | card 2                                             | `alerts.buckets` carries raw keys (`crowd_threshold_exceeded`). Needs a `displayName` per bucket **or** an owned type-key→English table on the phone. Also needs per-category previous totals (M2) and share                                                                                                                                                                             | Additive-safe. **Language rule: a raw key must never reach the screen — this is the same leak already fixed in `alerts/alertProjection.ts`** |
+| **M7**  | `Top contributor: Central Warehouse · Loading Bay`                                                                                                                | card 2                                             | Top-contributing site id + floor/zone ids (names resolve client-side through `NameMaps`)                                                                                                                                                                                                                                                                                                 | Additive-safe                                                                                                                                |
+| **M8**  | `94%`, `198 of 210 cameras available`, `1 site needs attention · 12 offline`, `3 are paused off-screen`, and the per-site `Ground › Loading Bay · 2 offline` rows | card 3                                             | **`cameras[]` is capped at 100** (`mobile-v1.ts:92`, `service.ts:757`). A 210-camera portfolio cannot be counted on the phone; counting the array silently under-reports. Availability totals, per-status counts and per-site roll-ups must arrive as metrics/buckets                                                                                                                    | Additive-safe. **Do not raise the 100 cap to make phone-side counting work**                                                                 |
+| **M9**  | `312 visits · prev 294`, `186 unique plates`, `4 watchlist hits`, `Unknown/Known/Watchlist` shares, `Entry 168 · Exit 144`, `busiest gate`                        | card 4                                             | `totalVisits` and `uniqueVehicles` map cleanly. **`watchlist hits` maps to nothing** — the wire has two fields, `monitoredHits` and `restrictedHits`, and the design shows one number. Disposition shares, entry/exit split and busiest gate have no fields at all                                                                                                                       | Additive-safe. **The `monitoredHits` vs `restrictedHits` mapping is an open decision, not an implementation detail**                         |
+| **M10** | `142 now · peak 218 · avg 96`, `MG Road Store · within safe limit`, and `Shown only for sites with an occupancy sensor. Others are hidden, not zero.`             | card 5                                             | `currentOccupancy` exists. Missing: period peak, period **average occupancy** (`avgDwellMinutes` is dwell time — rendering it as `avg 96` would be a lie), a sensor-presence flag so a site can be hidden rather than zeroed, the site display name, and a safe-limit verdict                                                                                                            | Additive-safe                                                                                                                                |
+| **M11** | Plates summary card: `312` / `plate reads · 4 watchlist hits` / `↑ 6% vs last week` / 7-bar trend                                                                 | tab-plates 4a–4d                                   | No plates endpoint returns a total; `getLnprVisits` returns at most 50 rows. **`visits.length` must never be rendered as the total.** Cheapest correct route: read `sections.lpr` from `/analytics` (already carries `totalVisits`) rather than adding a summary to the LPR search response                                                                                              | Additive-safe. Reusing `/analytics` adds **nothing** to any contract                                                                         |
+| **M12** | 84×60 vehicle snapshot on every plate row                                                                                                                         | tab-plates 9a                                      | `entrySnapshot`/`exitSnapshot` exist on `CanonicalLprVisit` but list calls pass `detail = false`, so no snapshot reaches a row. Needs a thumbnail reference on the search response, or an accepted departure                                                                                                                                                                             | Additive-safe, but it puts image URLs on a list — check evidence authorisation before proposing it                                           |
+| **M13** | Filter button on Plates (`openFilter`, prototype line 437)                                                                                                        | tab-plates 7                                       | **The contract already exists** — `mobileLnprQuery` accepts `siteId/floorId/zoneId/cameraId/from/to/order` (`veyvizPorts.ts:1127`). What is missing is screen D4, which no plan owns                                                                                                                                                                                                     | No contract change                                                                                                                           |
+| **M14** | Active-filter indicator dot                                                                                                                                       | tab-plates 7                                       | Live (383) and Alerts (322) draw `{{ filterActive }}`; **Plates does not**. A filter can be left on with no signal                                                                                                                                                                                                                                                                       | Design gap, not a contract gap                                                                                                               |
+| **M15** | `Visit history` list — `Entry · Main Gate  Today 21:04`                                                                                                           | plate-detail, prototype 1057-1061                  | `getVehicleHistory` already answers this and `useVehicleVisitDetail.ts:44` already calls it. Only the rendering is missing                                                                                                                                                                                                                                                               | No contract change                                                                                                                           |
+
+**States the design never draws, for either surface** — loading, error, empty, offline, and what
+`Complete` looks like when it is not complete. The build has already invented copy for several
+(`Nothing to show yet`, `No plate activity yet`, `Time unknown`). Keep them; record them as additions
+in the build log, never as design fidelity.
+
+---
+
+## Web application impact
+
+`api-gateway` serves this phone app **and** `app.veyviz.com`. The exposure is narrower than it looks,
+and the narrow part is the part that matters.
+
+**Routes are not shared.** The web analytics page calls `/api/analytics/global-kpis`,
+`/api/analytics/trends`, `/api/analytics/leaderboards`, `/api/analytics/hot-cold-zones` and friends
+(`apps/web/app/[locale]/analytics/page.tsx:815-832`). Nothing under `apps/web` calls
+`/api/mobile/v1/*`. Adding an optional field to `MobileV1Analytics*Schema` or to the LPR mobile
+responses therefore **cannot break a web page**.
+
+**Three things genuinely are shared.**
+
+1. **The permission vocabulary.** `analytics.kpis.read`, `analytics.trends.read`,
+   `analytics.lnpr.read` and `lpr.visits.annotate` are the same names the web enforces
+   (`apps/web/lib/access-control.ts:28-31`, `services/api-gateway/src/api/iam/iam.controller.ts:41-44`).
+   Adding a permission, or widening what an existing one grants, changes who can see what **on the
+   website too**.
+2. **The downstream owner-service commands.** `analytics.kpis`, `analytics.trends`,
+   `analytics.floor_traffic` and `lpr.visit_summary` (`services/mobile-experience/src/contracts.ts:216-231`)
+   are the same commands `/api/analytics/*` and `/api/lpr/*` route to
+   (`services/api-gateway/src/api/lpr/lpr-authority-routing.service.ts:141`). Changing what one of them
+   _returns_ changes what the website reads.
+3. **`libs/contracts/src/mobile-v1.ts`** is imported by the gateway controller, the mobile-experience
+   service and `libs/contracts/src/api-gateway-commands.ts`. A retype there ripples into all three.
+
+**Rules that follow, for every change in Missing contracts.**
+
+1. **Add optional fields; never rename, retype or repurpose an existing one.** Both the mobile section
+   schema and `projectedAlertSchema` are `.strict()`, so a field that was not added is _stripped or
+   rejected_, never silently forwarded — the screen renders `undefined` and no test fails. Adding the
+   field to the schema is part of the same change as reading it.
+2. **Never change an owner service's existing response to suit the phone.** If `lpr.visit_summary`
+   needs an entry/exit split, add a new field on the owner response and let the web ignore it. Do not
+   redefine `monitoredHits`.
+3. **Never add or widen a permission for this work.** A new number on Insights must be readable under
+   a permission that already gates the section it appears in.
+4. **Do not raise the 100-camera cap** (M8). Send counts.
+5. **Watch the biometric surface.** M6's type display names and the people-watchlist feed both put
+   named individuals or event descriptions on screen; the privacy sign-off already flagged in this
+   plan applies to any contract that widens what leaves the boundary.
+
+**Deployment: local only.** Every change described here is built and proven locally —
+`pnpm run typecheck`, `pnpm test`, `pnpm run test:render`, and `pnpm run release:docker:verify` for
+anything touching `libs/contracts`, the gateway or mobile-experience. **Nothing is deployed.**
+Production changes go through Cloud Build, Terraform and Helm against `veyviz-product`, and only on a
+separate, explicit instruction.
+
+---
+
+## Open decisions — no repository file answers these
+
+1. **Who authors the narrative sentence (M3)?** Server-side prose is untranslatable and escapes
+   design review; phone-side templating keeps the wording in the design system but needs M2 and M7
+   first. Decide before Task 5.
+2. **What is a `watchlist hit` (M9)?** The wire has `monitoredHits` and `restrictedHits`; the design
+   shows one number labelled `watchlist hits`. Sum, pick one, or show two — a product answer.
+3. **Does the phone ship triage at all?** The API supports it under `lpr.visits.annotate` and Task 8
+   builds a full decision UI, but **the design draws no triage control anywhere**. Either the design
+   is incomplete or the capability is web-only. Do not build Task 8's triage on the assumption that
+   silence means yes.
+4. **Do the category headers and type rows in card 2 filter Alerts when tapped?** The prototype makes
+   them inert, yet the handler is named `goAlertsFiltered` and its button says
+   `Open filtered alerts →` while resetting every filter to `'all'` (prototype line 1431 region).
+   Building the literal behaviour ships a button whose label is a lie.
+5. **What does a non-`Complete` Insights surface look like (M4)?** The word changes, the dot turns
+   `--warning`, affected cards are flagged individually — the design draws only the healthy case.
+
 ## File Structure
+
+Names below are the **real** ones on disk. Where a task body still uses the old name, the mapping is
+given in the right-hand column; do not create a second file under the plan's original name.
 
 ```
 apps/mobile/src/redesign-v2/
   insights/
-    analyticsProjection.ts            pure: sections -> presentable cards
-    watchlistProjection.ts            pure: typeKey === 'watchlist_match' alerts -> people matches
-    vehicleProjection.ts              pure: LPR visits -> vehicle activity (list + detail)
-    triageOptions.ts                  pure: decision list + human labels
-    components/
-      TrendCard.tsx  WatchlistMatchCard.tsx  VehicleVisitCard.tsx  index.ts
-    InsightsHomeScreen.tsx
-    WatchlistActivityScreen.tsx
-    VehicleActivityScreen.tsx
-    VehicleVisitDetailScreen.tsx
-    InsightsNavigator.tsx
-    useAnalytics.ts
-    useVehicleVisits.ts
+    analyticsProjection.ts            BUILT   pure: sections -> presentable sections
+    lnprProjection.ts                 BUILT   pure: LPR visits -> vehicle activity (list + detail)
+                                              ( = the plan's "vehicleProjection.ts" )
+    records.ts                        BUILT   local re-export of state/records + nameResolution
+    InsightsHomeScreen.tsx            BUILT   the overlay's body (generic sections, not the design's cards)
+    InsightsOverlay.tsx               BUILT   the Modal, <InsightsButton />, and useAnalytics
+    LnprListScreen.tsx                BUILT   ( = the plan's "VehicleActivityScreen.tsx" )
+    VehicleVisitDetailScreen.tsx      BUILT   no triage yet
+    useVehicleVisitDetail.ts          BUILT   ( = part of the plan's "useVehicleVisits.ts" )
+    PlatesNavigator.tsx               BUILT   default export, no props; owns the list loader
+    watchlistProjection.ts            TODO    blocked on Open decision 4 - nothing consumes it
+    triageOptions.ts                  TODO    blocked on Open decision 3 - design draws no triage
+    components/                       TODO    the design's five cards, one component each:
+                                              WhatChangedCard  AlertAnalyticsCard
+                                              CameraAvailabilityCard  VehicleActivityCard
+                                              OccupancyCard  PlannedPanel  VehicleVisitCard
+                                              (NOT TrendCard - the design has no generic card)
+    WatchlistActivityScreen.tsx       TODO    blocked on Open decision 4
   navigation/tabs/
-    InsightsTab.tsx                   MODIFIED, not created: R6 Step 2 already wrote the
-                                      placeholder. Replace its body with one re-export line.
+    PlatesTab.tsx                     BUILT   `export { default } from '../../insights/PlatesNavigator'`
 ```
 
-Nothing outside these paths is created or modified. In particular this plan does **not** touch
-`AppTabs.tsx`, `RedesignV2App.tsx` or `package.json` — R0 discovers contract tests by glob and R6
-made `AppTabs` a registry, so the four collision points the reviews found are gone. There is no
-`insightsTab.ts` anywhere in this plan; see the tab-registration section immediately below.
+**Deleted / never to be created:** `insights/InsightsNavigator.tsx`, `insights/useAnalytics.ts` (the
+hook lives inside `InsightsOverlay.tsx`), `insights/useVehicleVisits.ts` (the loader lives inside
+`PlatesNavigator.tsx`), and `navigation/tabs/InsightsTab.tsx`.
+
+`AppTabs.tsx` **was** modified — once, to mount `InsightsOverlayProvider` around the tab navigator and
+to put `PlatesTab` in the fourth slot. That is done; no further feature plan touches it. This plan does
+not touch `RedesignV2App.tsx` or `package.json`.
 
 ---
 
-## ⚠ Tab registration — authoritative, overrides anything later in this file
+## ⚠ Tab and overlay registration — DONE, and authoritative over anything later in this file
 
-Four incompatible tab-registration designs existed across the plan set. **This is the one that gets
-built** (foundation revision R6 Step 2). Any instruction later in this document that says otherwise —
-editing `RedesignV2App.tsx`, adding an entry to a `screens` map, or creating a `insightsTab.ts`
-re-export — is **void**.
+This section previously described mounting an **Insights tab**. That tab does not exist in the design
+(`tabDef`, prototype line 1315) and has been removed from the build. Both surfaces are now registered:
 
-R6 Step 2 creates five placeholder entry files. `AppTabs.tsx` statically imports all five and is
-never edited again. To mount this tab, **replace the body of one file you alone own**:
+**The Plates tab** — `navigation/tabs/PlatesTab.tsx` is one line:
 
 ```tsx
-// apps/mobile/src/redesign-v2/navigation/tabs/InsightsTab.tsx
-export { default } from '../../insights/InsightsNavigator';
+// apps/mobile/src/redesign-v2/navigation/tabs/PlatesTab.tsx
+export { default } from '../../insights/PlatesNavigator';
 ```
 
-Requirements:
+`PlatesNavigator` is a **default export taking no props** (it reads `useServices()` and `useScope()`
+itself). A named export alone makes that re-export `undefined` and the tab renders nothing with every
+test still green — that failure mode is real, it is just attached to `PlatesNavigator` now.
 
-- `InsightsNavigator` must be a **default export** — the module ends with the literal line
-  `export default InsightsNavigator;` — and take **no props**, because it reads `useServices()`.
-  A named export alone makes the re-export above `undefined`, and the tab silently stays R6's
-  placeholder while every test in this plan stays green.
-- The file is `.tsx`, capitalised exactly `InsightsTab.tsx`. On Windows a `insightsTab.ts` resolves
-  differently from `InsightsTab.tsx` and is silently ignored by Metro: no error, no tab, green tests.
-- Add `Modify: apps/mobile/src/redesign-v2/navigation/tabs/InsightsTab.tsx` to that task's Files block.
-- **Do not edit `AppTabs.tsx` or `RedesignV2App.tsx`.** They are written once, in R6, and are
-  off-limits to every feature plan. Three plans previously edited `RedesignV2App.tsx` while asserting
-  in the same paragraph that they did not — that is the exact five-way collision R6 exists to remove.
+**The Insights overlay** — `AppTabs.tsx` wraps the whole `Tab.Navigator` in
+`<InsightsOverlayProvider>` (`insights/InsightsOverlay.tsx`). Home, Live, Alerts and Plates each drop
+an `<InsightsButton />` into their top bar; all four open the same Modal. `More` does **not** get one.
+
+Requirements that still bind:
+
+- `TAB_ORDER` in `navigation/routes.ts` is `Home, Live, Alerts, Plates, More`. Do not add a sixth tab
+  and do not swap Plates out.
+- Register the Plates stack's screens in `REGISTERED_ROUTES.Plates` (`['PlatesList',
+'VehicleVisitDetail']`) — `linking.ts` will only route a notification at a screen listed there.
+- **No feature plan edits `AppTabs.tsx` or `RedesignV2App.tsx` again.** The overlay provider and the
+  Plates entry are already in place.
+- There is no `InsightsTab.tsx`, no `insightsTab.ts` and no `InsightsNavigator.tsx`. Creating any of
+  them re-introduces the defect this section exists to record.
 
 Why this matters more than it looks: navigator render tests mount navigators directly and never go
 through `AppTabs`, so a tab that was never wired still passes every test in this plan. The failure is
-silent — the app ships with a placeholder where this tab should be.
+silent. `tests/render/v2/app-tabs.render.test.tsx` is the one test that catches it — keep it asserting
+the five tab labels by name.
 
 ---
 
 ## Task 1: Analytics projection
 
 **Files:**
+
+> ### ✅ BUILT — with three defects to fix, not rebuild
+>
+> `insights/analyticsProjection.ts` and `analyticsProjection.contract.test.mjs` exist. Exported names
+> differ from this task's: `ProjectedSection` / `ProjectedMetric` / `ProjectedPoint`, not
+> `PresentableSection` / `PresentableMetric`. Use the real names.
+>
+> **🔴 THE GATE IS RED RIGHT NOW — check this before you believe anything below.**
+> `analyticsProjection.ts` was rewritten on 2026-07-27 at 23:55, after this plan's correction pass,
+> into the design's five cards. `analyticsProjection.contract.test.mjs` was **not** updated with it and
+> still calls `m.projectAnalytics(...)` and `m.projectSection(...)`, neither of which the module
+> exports any more. `node --test src/redesign-v2/insights/analyticsProjection.contract.test.mjs` fails
+> with `TypeError: m.projectSection is not a function`. Whoever picks up Task 1 owns rewriting that
+> test against the real exports; do not report this task green until it runs.
+>
+> **Fix these; do not rewrite the module. Cite by symbol — line numbers in this plan are stale.**
+>
+> 1. **`analyticsScopeNotice` must be deleted.** It refuses to render Insights without a
+>    single site, and `InsightsOverlay.tsx:45-47` never fetches without one (`code: 'no_site_scope'`).
+>    The design's default scope
+>    **is** `All sites` — every screenshot shows `Mehta Group · All sites` with populated numbers. The
+>    server already allows it; see **Missing contracts M1**.
+> 2. **`humanizeKey` must go — it is _not_ called `deslugKey`.** An earlier draft of this plan named a
+>    symbol that has never existed; grepping for `deslugKey` finds nothing and the leak survives. The
+>    real function is `export function humanizeKey(key: string | number)` in
+>    `insights/analyticsProjection.ts`, and it is applied to `bucket.key` and to `metric.key` (via
+>    `.toLowerCase()`). Every label on this surface is authored in the design
+>    (`total · prev 12`, `unique plates`, `watchlist hits`). Deriving `Lpr count` from a server key is
+>    machine-shaped English, and its sibling — passing an unmapped key straight through — is the same
+>    class of leak as `crowd_threshold_exceeded` on Alerts. Map the ten keys the server actually sends
+>    (listed in **Backend wiring §1**) and drop anything unmapped rather than deslugging it.
+>    Note `alerts/alertProjection.ts` has its **own separate** `humanizeKey` used by
+>    `alertFilters.ts` and `AlertCard.tsx` — that one is out of scope; do not delete it.
+> 3. **`projectCameraAvailability` (the plan's old `projectCameraSummary`) counts `section.cameras`,
+>    which is capped at 100 rows.**
+>    The design says `198 of 210 cameras available`. Counting a capped array under-reports and the
+>    owner has no way to tell. Blocked on **M8**; until then this must not be presented as a portfolio
+>    total. The module already declares `const CAMERA_PAGE_CAP = 100` — that constant is the honesty
+>    hook, not a licence to render the count as a total.
+>
+> Also note: the old `projectPoints` fallback (`points` empty → render `buckets`) is **gone** from the
+> rewritten module; do not go looking for it. The underlying fact still binds: for the alerts
+> section `points` is **always** `[]` (`mobile-experience.service.ts:1303`), so the design's per-day
+> `M T W T F S S` series cannot be drawn from the wire at all (**M5**), and status/severity/category
+> buckets are the only thing there is to show. The "alert trend" the plan describes does not exist yet.
+>
+> And: the module now exports `ANALYTICS_WINDOWS` and `DEFAULT_ANALYTICS_WINDOW = '7d'`, which match
+> the design's `24h · 7 days · 30 days` selector defaulting to `7 days` (prototype 1428,
+> screenshot `01-insights-breakdowns.png`). `InsightsOverlay.tsx:48` still hard-codes `'7d'` and the
+> selector is not wired to anything — see Task 6.
 
 - Create: `apps/mobile/src/redesign-v2/insights/analyticsProjection.ts`
 - Test: `apps/mobile/src/redesign-v2/insights/analyticsProjection.contract.test.mjs`
@@ -357,12 +729,13 @@ export function projectSection(name: SectionName, section: unknown): Presentable
 export function projectAnalytics(response: unknown): PresentableSection[];
 export function formatMetricValue(value: unknown, unit?: string): string;
 
-// Analytics is measured per site. `getAnalytics` calls requireIdentifier(siteId), which throws
-// on an empty string (veyvizPorts.ts:1173-1177), so there is no all-sites analytics call to make.
-// This is the copy that says so, instead of an empty dashboard blaming the data.
-export function analyticsScopeNotice(
-  siteId: string | null | undefined,
-): { title: string; body: string } | null;
+// 🚫 VOID — DO NOT EXPORT THIS. The premise is wrong: the server's `siteId` is optional
+// (mobile-v1.ts:45) and the design's default scope IS all sites. `requireIdentifier(siteId)`
+// (veyvizPorts.ts:586) is the thing to widen to `string | undefined`, not the thing to
+// write copy around. See the Task 1 banner defect 1 and Missing contracts M1.
+// export function analyticsScopeNotice(
+//   siteId: string | null | undefined,
+// ): { title: string; body: string } | null;
 ```
 
 **Fixtures come from the repo.** Every payload below is copied from
@@ -587,20 +960,18 @@ test('a missing response yields nothing rather than an empty dashboard', () => {
   assert.deepEqual(m.projectAnalytics(null), []);
 });
 
-test('the all-sites scope asks for a site instead of reporting no activity', () => {
-  const notice = m.analyticsScopeNotice(undefined);
-  assert.ok(notice);
-  assert.equal(notice.title, 'Choose a site to see insights');
-  // The copy must name the control the user has to use, or it is a dead end.
-  assert.match(notice.body, /site selector/i);
-  assert.equal(m.analyticsScopeNotice(null).title, notice.title);
-  // An empty string is not a site either; getAnalytics would throw on it.
-  assert.equal(m.analyticsScopeNotice('').title, notice.title);
-});
-
-test('a chosen site produces no notice, so the dashboard renders', () => {
-  assert.equal(m.analyticsScopeNotice('site-1'), null);
-});
+// 🚫 VOID — DELETE BOTH TESTS, DO NOT WRITE THEM.
+// They pin the all-sites gate this task's banner orders removed. All sites is the
+// design's DEFAULT scope (screenshots: "Mehta Group . All sites", fully populated),
+// so a notice that refuses to render is the defect, not the guard. Replace with:
+//
+// test('an all-sites response projects sections like any other', () => {
+//   assert.ok(m.projectAnalytics(allSitesResponse).length > 0);
+// });
+//
+// test('the all-sites scope is not a special case', () => {
+//   assert.equal(typeof m.analyticsScopeNotice, 'undefined');
+// });
 ```
 
 - [ ] **Step 2: Run test and verify it fails**
@@ -756,19 +1127,14 @@ export function projectAnalytics(response: unknown): PresentableSection[] {
   );
 }
 
-// Analytics is per-site by contract: getAnalytics passes siteId through
-// requireIdentifier (veyvizPorts.ts:586, :1173-1177), which throws on an empty
-// value. So on the default all-sites scope there is no request to make - and
-// "Nothing to summarise yet" would blame the data for a question never asked.
-export function analyticsScopeNotice(
-  siteId: string | null | undefined,
-): { title: string; body: string } | null {
-  if (siteId && siteId.trim()) return null;
-  return {
-    title: 'Choose a site to see insights',
-    body: 'Insights are measured one site at a time. Pick a site from the site selector at the top of this screen.',
-  };
-}
+// 🚫 VOID — DO NOT WRITE THIS FUNCTION, AND DELETE THE ONE ALREADY ON DISK
+// (`analyticsScopeNotice` in analyticsProjection.ts — find it by name; the line
+// numbers in this plan are stale). "Analytics is per-site by contract" is false:
+// MobileV1AnalyticsQuerySchema.siteId is optional (mobile-v1.ts:45) and the service
+// already handles `siteId ?? null` (mobile-experience.service.ts:667). The only thing
+// that refuses all-sites is the phone's own requireIdentifier(siteId)
+// (veyvizPorts.ts:586). Widen the port; do not write copy that turns the design's
+// default scope into a dead end. Missing contracts M1.
 ```
 
 - [ ] **Step 4: Run test and verify it passes**
@@ -790,6 +1156,14 @@ git commit -m "feat(mobile): project analytics sections and hide what is unavail
 ## Task 2: People-watchlist match projection
 
 **Files:**
+
+> ### ⚠ NOT BUILT — and it has no destination screen in the design
+>
+> Nothing in the design consumes this projection. The Insights overlay's answer to "where do I see
+> face matches?" is the dashed **Planned** panel: _"Face-match profiles, confirmed matches, score and
+> event-time decision. Needs a dedicated Watchlist mobile contract before it can be wired — matches
+> currently surface inside Alerts."_ Read Task 7's banner before starting this. Building the
+> projection is cheap and harmless; building a screen for it contradicts the design.
 
 - Create: `apps/mobile/src/redesign-v2/insights/watchlistProjection.ts`
 - Test: `apps/mobile/src/redesign-v2/insights/watchlistProjection.contract.test.mjs`
@@ -1050,8 +1424,29 @@ git commit -m "feat(mobile): project people-watchlist matches separately from ve
 
 **Files:**
 
-- Create: `apps/mobile/src/redesign-v2/insights/vehicleProjection.ts`
-- Test: `apps/mobile/src/redesign-v2/insights/vehicleProjection.contract.test.mjs`
+> ### ✅ BUILT as `insights/lnprProjection.ts` — different name, different vocabulary
+>
+> Do **not** create `vehicleProjection.ts`. The shipped module is `lnprProjection.ts` and its
+> disposition vocabulary is the design's own (`Veyviz Mobile v2.dc.html` line 1274 and the four filter
+> chips at 418-456): **`watchlist` · `unknown` · `known`**, plus `null` when nothing resolves. This
+> task's `'restricted' | 'watchlist' | 'logged'` is not a vocabulary the design uses anywhere — read
+> `LnprDisposition` (`lnprProjection.ts:27`) and `LNPR_DISPOSITION_PRESENTATION` (`:85-89`) instead.
+>
+> Two gaps against the design, both real:
+>
+> 1. **`formatLnprOccurredAt` (`:79-83`) returns `toLocaleString()`** — a full locale date-time on
+>    every row. The design's row caption is a relative age at 11px: `Entry · 12m`. Answer "how long
+>    ago", not "when exactly". Keep `Time unknown` for the unparseable case; that invention is good.
+> 2. **No thumbnail.** The design's row leads with an 84×60 vehicle snapshot; the projection has no
+>    field for one and the list call cannot supply one. See **Missing contracts M12**.
+
+- ~~Create: `apps/mobile/src/redesign-v2/insights/vehicleProjection.ts`~~ — 🚫 **VOID.** The module is
+  built as `insights/lnprProjection.ts`. Correct that file in place.
+- ~~Test: `apps/mobile/src/redesign-v2/insights/vehicleProjection.contract.test.mjs`~~ — 🚫 **VOID.**
+  Every `vehicleProjection` path, type name (`VehicleDisposition`, `VehicleVisit`) and disposition
+  literal (`'restricted' | 'watchlist' | 'logged'`) in the rest of this task is superseded by
+  `LnprDisposition` = `'watchlist' | 'unknown' | 'known' | null` and `ProjectedVehicleVisit`. Read the
+  shipped module before copying anything below.
 
 **Interfaces:**
 
@@ -1557,6 +1952,14 @@ git commit -m "feat(mobile): project vehicle visits from the fields the API retu
 
 **Files:**
 
+> ### ⚠ NOT BUILT — blocked on Open decision 3
+>
+> The six decisions are real in the API (`veyvizPorts.ts:206-213`) and gated by `lpr.visits.annotate`
+> (`mobile-read.controller.ts:656`). **The design draws no triage control anywhere** — the visit
+> detail's two buttons are `View evidence` and `Related alert` (prototype 1033-1070). Do not build
+> this until someone decides whether triage belongs on the phone at all. If the answer is yes, the
+> labels here are an addition to the design and must be recorded as one.
+
 - Create: `apps/mobile/src/redesign-v2/insights/triageOptions.ts`
 - Test: `apps/mobile/src/redesign-v2/insights/triageOptions.contract.test.mjs`
 
@@ -1766,11 +2169,44 @@ git commit -m "feat(mobile): offer vehicle triage decisions in plain language"
 
 **Files:**
 
-- Create: `apps/mobile/src/redesign-v2/insights/components/TrendCard.tsx`
-- Create: `apps/mobile/src/redesign-v2/insights/components/WatchlistMatchCard.tsx`
-- Create: `apps/mobile/src/redesign-v2/insights/components/VehicleVisitCard.tsx`
+> ### ⚠ NOT BUILT — and the card set is wrong
+>
+> The design has **five named cards**, in this order (prototype 566-685), and no others:
+>
+> 1. **What changed this week** — eyebrow, one narrative sentence, `Review alerts` + `View plates`
+> 2. **Alert analytics** — `↓ 18%`, `8 total · prev 12`, `2 active now`, 7-bar day chart with the
+>    worst day in `--danger`, `Top contributor: …`, category→type breakdown, `Open filtered alerts →`
+> 3. **Camera availability** — 94% donut, `198 of 210 cameras available`,
+>    `1 site needs attention · 12 offline`, `Offline ≠ degraded — 3 are paused off-screen, not down.`,
+>    `By site › floor › zone` rows
+> 4. **Vehicle activity (LNPR)** — `7 days` badge, three metrics, `By disposition` share rows,
+>    `Entry 168 · Exit 144 · busiest gate: …`, `Open plate activity →`
+> 5. **Occupancy** — the sensor caveat **above** the number, `142 now · peak 218 · avg 96`, a
+>    plain-English safe-limit verdict
+>
+> Plus two **Planned** panels: 1.5px **dashed** border on a **transparent** background with an
+> `--intel`-on-`--intelSoft` uppercase micro-tag. They must not look like cards, because they hold no
+> data. Do not render them as a filled `surface2` card with a neutral pill.
+>
+> There is no `TrendCard`, no `Overview` card and no `Alerts trend` card in the design. Each of the
+> five above is a purpose-built shape, not one generic card reused five times. Most of them are
+> blocked on **Missing contracts M2, M5-M11** — build the shapes for the data that exists and leave
+> the rest honestly absent rather than inventing numbers.
+
+- ~~Create: `apps/mobile/src/redesign-v2/insights/components/TrendCard.tsx`~~ — 🚫 **VOID.** A generic
+  section card is not a shape the design draws. Build the five named cards above, one component each.
+- ~~Create: `apps/mobile/src/redesign-v2/insights/components/WatchlistMatchCard.tsx`~~ — 🚫 **blocked**
+  on Open decision 4 (is there a people-watchlist screen at all?). Nothing consumes it today.
+- Create: `apps/mobile/src/redesign-v2/insights/components/VehicleVisitCard.tsx` — the Plates row.
+  Fields come from `ProjectedVehicleVisit`, **not** the `VehicleVisit` shape written below.
 - Create: `apps/mobile/src/redesign-v2/insights/components/index.ts`
 - Test: `apps/mobile/tests/render/v2/insights-cards.render.test.tsx`
+
+> **The code in Steps 1-3 below is stale in two ways an implementer will otherwise copy verbatim.**
+> Its `disposition: 'logged'` and `direction: 'Arriving'` are the deleted vocabulary — the shipped and
+> design-correct values are `'watchlist' | 'unknown' | 'known' | null` and `Entry` / `Exit`
+> (prototype 1274-1278). And its `TrendCard` assertions describe a card the design has no equivalent
+> of. Treat the steps as a source of _test technique_, not of copy or field names.
 
 **Interfaces:**
 
@@ -2197,6 +2633,30 @@ git commit -m "feat(mobile): add v2 insights trend, watchlist and vehicle cards"
 
 **Files:**
 
+> ### ⚠ BUILT, but as a generic section renderer — this is the overlay's body, not a tab screen
+>
+> `InsightsHomeScreen.tsx` exists and is rendered inside `InsightsOverlay.tsx`'s `Modal`. It takes
+> `onClose`, not `onBack`, and it has **no navigator around it**.
+>
+> **What the design has and this screen does not:**
+>
+> - the `24h / 7 days / 30 days` segmented selector — `InsightsOverlay.tsx:48` hardcodes `'7d'`, so
+>   the owner cannot change the span at all
+> - the scope subtitle `Mehta Group · All sites`
+> - the freshness line `Updated 4 min ago · Complete` with its `--healthy` dot
+> - an X close button top-right (it uses `AppShell`'s back chevron)
+> - the five cards above; it renders one generic `SectionPanel` per server section
+>
+> **What it invented and the design does not have:** `Choose a site to see insights` (delete — M1),
+> a per-section `Partial` pill with `Some of this could not be loaded.` (the design's completeness
+> signal is **one word in the header**, not a per-card pill), a `Planned` `SectionHeader` above the
+> dashed panels, and `Overview` / `Alerts trend` section titles.
+>
+> **Language violation, live right now:** `InsightsHomeScreen.tsx:130` renders
+> `` `${point.key}: ${point.total}` `` verbatim, and `:90` falls back to `section.name` raw. Whatever
+> the server puts in a bucket key — a severity code, an event slug, an ISO timestamp — reaches the
+> owner unmodified. This is the same leak already fixed on Alerts. Fix it here.
+
 - Create: `apps/mobile/src/redesign-v2/insights/InsightsHomeScreen.tsx`
 - Test: `apps/mobile/tests/render/v2/insights-home.render.test.tsx`
 
@@ -2219,12 +2679,19 @@ export function InsightsHomeScreen(props: {
 No `sites` prop and no `onOpenAccount` prop: `AppShell` reads both from `useServices()` (R6 Step 3).
 No `onBack` either — this is a tab root, not a pushed screen.
 
-**The empty-dashboard defect.** `useAnalytics` cannot call `getAnalytics` without a site, so on the
+> 🚫 **The paragraph below is void and its premise is inverted.** All sites is the design's _default_
+> scope, not an error state — the three screenshots read `Mehta Group · All sites` with every card
+> populated. `useAnalytics` "cannot call `getAnalytics` without a site" only because the phone's own
+> `requireIdentifier(siteId)` (`veyvizPorts.ts:586`) forbids it; the server does not
+> (`mobile-v1.ts:45`). Fix M1 and the empty-dashboard case disappears rather than needing copy.
+> Every `scopeNotice` / `siteId={undefined}` branch in the code and tests below goes with it.
+
+~~**The empty-dashboard defect.** `useAnalytics` cannot call `getAnalytics` without a site, so on the
 default `all-sites` scope it returns no sections. The earlier draft let that fall through to
 `ResourceBoundary`'s empty state, so the first thing a new user saw on this tab was "Nothing to
 summarise yet" — the app blaming the data for a question it never asked, with no hint of what to do.
 When there is no site, this screen renders `analyticsScopeNotice` instead, which names the control
-the user has to touch.
+the user has to touch.~~
 
 - [ ] **Step 1: Write failing render test**
 
@@ -2357,6 +2824,9 @@ describe('InsightsHomeScreen', () => {
         state={{ status: 'empty', data: [], error: null, truncated: null }}
       />,
     );
+    // 🚫 VOID — these two assertions pin the all-sites gate. Invert the test:
+    // with siteId undefined the screen must RENDER the sections, and
+    // expect(view.queryByText('Choose a site to see insights')).toBeNull().
     expect(view.getByText('Choose a site to see insights')).toBeTruthy();
     expect(view.getByText(/site selector/i)).toBeTruthy();
     expect(view.queryByText('Nothing to summarise yet')).toBeNull();
@@ -2429,7 +2899,8 @@ export function InsightsHomeScreen({
   const theme = useTheme();
   const watchlistEnabled = useCapability('watchlist');
   const lnprEnabled = useCapability('lnpr');
-  const scopeNotice = analyticsScopeNotice(siteId);
+  const scopeNotice = analyticsScopeNotice(siteId); // 🚫 VOID — delete this line and every
+  // `scopeNotice` branch below it. All sites renders; it does not ask. See M1.
 
   // AppShell takes sites and onOpenAccount from useServices() (R6). This is a tab
   // root, so there is nothing to go back to and no onBack is passed.
@@ -2520,9 +2991,54 @@ git commit -m "feat(mobile): add v2 insights home driven by section availability
 
 **Files:**
 
-- Create: `apps/mobile/src/redesign-v2/insights/WatchlistActivityScreen.tsx`
-- Create: `apps/mobile/src/redesign-v2/insights/VehicleActivityScreen.tsx`
-- Test: `apps/mobile/tests/render/v2/insights-activity.render.test.tsx`
+> ### Split: vehicle activity is BUILT as the Plates tab; watchlist activity is NOT BUILT
+>
+> **`VehicleActivityScreen.tsx` does not exist and must not be created.** The design does not have a
+> "vehicle activity" sub-screen of Insights — it has a **Plates tab** (prototype 418-456), and that is
+> `insights/LnprListScreen.tsx`, tested by `tests/render/v2/lnpr.render.test.tsx`. Correct it in
+> place; do not build a second screen.
+>
+> Corrections to `LnprListScreen.tsx` against the design:
+>
+> - **Delete the duplicate title.** `AppShell` already renders `Number plates` (`:92`) and the body
+>   then renders `Plate activity` again (`:102`). `Plate activity` is the _overlay's_ title, under the
+>   eyebrow `Vehicles · LNPR` (prototype line 1001), not the tab's. The tab has one title.
+> - **Add the summary card above the list** — `312` / `plate reads · 4 watchlist hits` /
+>   `↑ 6% vs last week` / the 7-bar day chart. The design leads with volume, then exceptions, then
+>   rows; the build opens straight onto a list, so an owner cannot answer "is this a normal week".
+>   Blocked on **M11** — the total must come from the server, never from `visits.length`.
+> - **Add the scope subtitle.** The design's is `LNPR · Mehta Group · {{ currentSite }}` (prototype
+>   line 421). An earlier draft of this banner said to drop `LNPR` because "the design system's
+>   language rule bans it" — **that is wrong and was not checked.** `DESIGN_SYSTEM.md:82` bans
+>   `WHEP/SDP/ICE/SMTP`, upstream service names, resource ids, agent ids and raw exceptions. `LNPR`
+>   is on none of those lists, and the design prints it twice: here and as the card title
+>   `Vehicle activity (LNPR)` (prototype 647). Ship the design's string. If someone still wants the
+>   acronym gone, that is a copy decision to raise, not a rule to cite.
+> - **Tint the disposition chips** — Watchlist `--intel`, Unknown `--warning`, Known `--healthy`
+>   (`:126-138` renders all four in the same primary/surface pair). The chip is what teaches the pill.
+> - **Add the Filter button** beside Insights (`openFilter`, prototype 437). The contract already
+>   exists (**M13**); the screen does not. `LnprListScreen.tsx:107` records this omission honestly.
+> - **Row thumbnail** — blocked on **M12**.
+>
+> Keep what the build has that the design lacks: working chips, working search, the truncation banner,
+> `Time unknown`, and the empty/filtered-empty copy. Record them as additions, not fidelity.
+>
+> **`WatchlistActivityScreen.tsx` is genuinely unbuilt.** Note before starting it: the design has no
+> people-watchlist screen either. The overlay's only mention is the dashed **Planned** panel —
+> `People watchlist analytics · Planned · "…Needs a dedicated Watchlist mobile contract before it can
+be wired — matches currently surface inside Alerts."` The design's answer to "where do I see face
+> matches?" is **Alerts**. Building a separate screen contradicts that. Resolve this before writing
+> it; it is not a copy detail.
+
+- Create: `apps/mobile/src/redesign-v2/insights/WatchlistActivityScreen.tsx` — **blocked** on Open
+  decision 4. The design has no people-watchlist screen; its answer is the dashed `Planned` panel.
+- ~~Create: `apps/mobile/src/redesign-v2/insights/VehicleActivityScreen.tsx`~~ — 🚫 **VOID.** Built as
+  `insights/LnprListScreen.tsx`, the Plates tab root. Correct it in place per the banner above.
+  Every `VehicleActivityScreen` signature and `VehicleVisit` / `'logged'` field name in the rest of
+  this task refers to that file's shipped `ProjectedVehicleVisit` shape instead. It is a **tab root**,
+  so it takes no `onBack`; the "both are pushed screens" note below is wrong for it.
+- Test: `apps/mobile/tests/render/v2/lnpr.render.test.tsx` (exists) — not
+  `insights-activity.render.test.tsx`
 
 **Interfaces:**
 
@@ -2842,6 +3358,37 @@ git commit -m "feat(mobile): separate people watchlist from vehicle activity scr
 ## Task 8: Vehicle visit detail with triage
 
 **Files:**
+
+> ### ⚠ BUILT without triage — and the design draws no triage control at all
+>
+> `VehicleVisitDetailScreen.tsx` and `useVehicleVisitDetail.ts` exist and are mounted by
+> `PlatesNavigator.tsx`. The self-fetch reasoning in this task is right and already implemented
+> (`useVehicleVisitDetail.ts:34-45`), including the four extra calls that build `NameMaps` and the
+> `getVehicleHistory` call.
+>
+> **Read this before building the triage half.** Prototype lines 1033-1070 are the whole visit-detail
+> surface, and it contains exactly two actions: `View evidence` (`openEvidence`) and `Related alert`.
+> There is **no decision list, no note field, no outcome message and no triage anywhere in the
+> design** — not on this screen, not on any other. This task builds a full six-decision triage UI
+> against `lpr.visits.annotate`, a permission nothing else on mobile uses. That is a product addition.
+> It may well be the right one — the API supports it and `NativeMobileLnprTriageRuntime` exists — but
+> it must be a decision, not an inference from silence. See **Open decisions, item 3**.
+>
+> **What the design has that the build does not:**
+>
+> - the 200px hero image with the plate overlaid in monospace at the bottom-left
+> - the two-row facts card: location chain, then `Detected today · matched in 0.4s`
+> - the **`Visit history`** list — `Entry · Main Gate  Today 21:04` rows with a leading dot, the most
+>   recent in `--primary`. `getVehicleHistory` already answers this and `useVehicleVisitDetail`
+>   already calls it (**M15**); only the rendering is missing
+> - `View evidence` as a real destination. `PlatesNavigator.tsx:91` passes `onOpenEvidence={() =>
+undefined}` because the evidence viewer lives in the Alerts stack and takes an `alertId`. Honest,
+>   but the design's primary button currently does nothing.
+>
+> **Design defect not to port:** the prototype's `Related alert` button is wired to `closeOverlay`,
+> and the back button `backLnpr` returns to the standalone `overlayLnpr` surface rather than to the
+> Plates tab, so an owner who taps a row and presses back lands in a different, near-identical screen.
+> `PlatesNavigator` already does the right thing (`navigation.goBack()`). Keep it.
 
 - Create: `apps/mobile/src/redesign-v2/insights/VehicleVisitDetailScreen.tsx`
 - Test: `apps/mobile/tests/render/v2/vehicle-visit-detail.render.test.tsx`
@@ -3238,17 +3785,52 @@ git commit -m "feat(mobile): add v2 vehicle visit detail with plain-language tri
 
 ---
 
-## Task 9: Insights navigator and wiring
+## Task 9: Plates navigator and Insights overlay wiring
+
+> ### 🚫 SUPERSEDED — this task built the wrong navigation, and the right one already exists
+>
+> Everything below describes an **Insights tab** stack (`InsightsNavigator`, `InsightsTab.tsx`,
+> `useAnalytics.ts`, `useVehicleVisits.ts`) hosting InsightsHome → WatchlistActivity →
+> VehicleActivity → VehicleVisitDetail. **The design has no Insights tab** (`tabDef`, prototype line
+> 1315). Do not build any of those four files. Read the rest of this task only for the two things in
+> it that are still true: the `getParent().navigate('Tabs', …)` cross-tab pattern, and the
+> `VehicleVisitDetailBinding` `key={visit.id}` trick.
+>
+> **What was built instead, and is done:**
+>
+> | Design surface                | File                                | Notes                                                                                                                              |
+> | ----------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+> | Plates tab stack              | `insights/PlatesNavigator.tsx`      | default export, no props; `PlatesList` → `VehicleVisitDetail`; owns the list loader inline (that is the plan's `useVehicleVisits`) |
+> | Plates tab entry              | `navigation/tabs/PlatesTab.tsx`     | one re-export line                                                                                                                 |
+> | Insights overlay              | `insights/InsightsOverlay.tsx`      | `InsightsOverlayProvider` (one `Modal`), `useInsightsOverlay()`, `<InsightsButton />`, and `useAnalytics` inline                   |
+> | Overlay mount                 | `navigation/AppTabs.tsx`            | provider wraps the whole `Tab.Navigator`; `PlatesTab` is the fourth slot                                                           |
+> | Tab order + registered routes | `navigation/routes.ts`              | `TAB_ORDER = Home, Live, Alerts, Plates, More`; `REGISTERED_ROUTES.Plates = ['PlatesList','VehicleVisitDetail']`                   |
+> | Deep links + notifications    | `navigation/linking.ts`             | `lnpr → { tab: 'Plates', screen: 'VehicleVisitDetail', paramName: 'visitId' }`; URL `plates/:visitId`                              |
+> | Detail data seam              | `insights/useVehicleVisitDetail.ts` | self-fetches by `visitId`, so a notification tap works without the list ever having run                                            |
+>
+> **Still open in this task's territory:**
+>
+> 1. `useAnalytics` (`InsightsOverlay.tsx:40-55`) hardcodes `'7d'` and refuses to fetch without a
+>    site. It needs a window parameter driven by the header selector, and the site gate removed (M1).
+> 2. `PlatesNavigator`'s loader never calls `searchVehicleHistoryByPlate`, so search is page-local.
+>    Correct while the truncation banner is visible; revisit with M11.
+> 3. `<InsightsButton />` is dropped into Plates (`LnprListScreen.tsx:112`). Confirm it is also in the
+>    top bar of Home, Live and Alerts — the design puts it on all four — and **not** on More.
 
 **Files:**
 
-- Create: `apps/mobile/src/redesign-v2/insights/useAnalytics.ts`
-- Create: `apps/mobile/src/redesign-v2/insights/useVehicleVisits.ts`
-- Create: `apps/mobile/src/redesign-v2/insights/InsightsNavigator.tsx`
-- Modify: `apps/mobile/src/redesign-v2/navigation/tabs/InsightsTab.tsx` — R6 Step 2 already created
-  this file as a placeholder. Replace its body with the one re-export line. **`AppTabs.tsx` and
-  `RedesignV2App.tsx` are not created, not modified, and not opened.**
-- Test: `apps/mobile/tests/render/v2/insights-navigator.render.test.tsx`
+- ~~Create: `apps/mobile/src/redesign-v2/insights/useAnalytics.ts`~~ — void; the hook lives in
+  `InsightsOverlay.tsx`
+- ~~Create: `apps/mobile/src/redesign-v2/insights/useVehicleVisits.ts`~~ — void; the loader lives in
+  `PlatesNavigator.tsx`
+- ~~Create: `apps/mobile/src/redesign-v2/insights/InsightsNavigator.tsx`~~ — void; there is no
+  Insights tab
+- ~~Modify: `apps/mobile/src/redesign-v2/navigation/tabs/InsightsTab.tsx`~~ — void; the file is
+  deleted and must not be recreated
+- Done: `insights/PlatesNavigator.tsx`, `navigation/tabs/PlatesTab.tsx`, `insights/InsightsOverlay.tsx`
+- Test: `apps/mobile/tests/render/v2/lnpr.render.test.tsx` and
+  `apps/mobile/tests/render/v2/app-tabs.render.test.tsx` (the latter is the only test that catches an
+  unwired tab)
 
 **Interfaces:**
 
@@ -3284,17 +3866,27 @@ export function InsightsNavigator(): JSX.Element; // no props
 export default InsightsNavigator; // REQUIRED: the tab re-export needs it
 ```
 
-`InsightsNavigator` takes **no props at all** (R6 Step 3). `api`, `session`, `triageRuntime`,
+> 🚫 **VOID — the two paragraphs below name `InsightsNavigator` and `InsightsTab.tsx`, which are
+> deleted and must never be recreated.** They are kept only because the _shape_ of the rule is still
+> true, transferred to the file that really exists. Read them as being about
+> `insights/PlatesNavigator.tsx` and `navigation/tabs/PlatesTab.tsx`.
+
+`PlatesNavigator` takes **no props at all**. `api`, `session`, `triageRuntime`,
 `access` and `names` all come from `useServices()`, and `canTriage` is `services.access.canTriage` —
 resolved from the real permission payload by R3, not threaded down from a component this plan does
 not touch.
 
-The **default export is mandatory**, not stylistic. `InsightsTab.tsx` is
-`export { default } from '../../insights/InsightsNavigator';`. With only a named export that
-re-export is `undefined`, `AppTabs` keeps rendering R6's placeholder, and every test in this plan
-still passes because navigator tests mount `InsightsNavigator` directly.
+The **default export is mandatory**, not stylistic. `PlatesTab.tsx` is
+`export { default } from '../../insights/PlatesNavigator';`. With only a named export that
+re-export is `undefined`, `AppTabs` renders nothing in the fourth slot, and every test in this plan
+still passes because navigator tests mount `PlatesNavigator` directly. Only
+`tests/render/v2/app-tabs.render.test.tsx` catches it.
 
-- [ ] **Step 1: Write the hooks**
+- [x] ~~**Step 1: Write the hooks**~~ — 🚫 **VOID as written.** Both hooks exist inline in the files
+      that use them: `useAnalytics` in `InsightsOverlay.tsx:40-55`, the visits loader in
+      `PlatesNavigator.tsx:25-45`, and `useVehicleVisitDetail` in its own file. Do not create
+      `useAnalytics.ts` or `useVehicleVisits.ts`. The code below is kept only as a reference for the
+      `useResource` loader shape and the truncation reporting.
 
 ```ts
 // apps/mobile/src/redesign-v2/insights/useAnalytics.ts
@@ -3425,7 +4017,12 @@ export function useVehicleVisits(input: {
 }
 ```
 
-- [ ] **Step 2: Write `InsightsNavigator.tsx`**
+- [x] ~~**Step 2: Write `InsightsNavigator.tsx`**~~ — 🚫 **VOID.** There is no Insights tab, so there
+      is no Insights stack. The built equivalents are `insights/PlatesNavigator.tsx` (the Plates tab's
+      two-screen stack) and `insights/InsightsOverlay.tsx` (the overlay). The only two things worth
+      taking from the code below are the cross-tab `navigate('Tabs', { screen, params })` pattern —
+      `PlatesNavigator.tsx:51-59` already uses it — and the `VehicleVisitDetailBinding`
+      `key={visit.id}` reset.
 
 ```tsx
 // apps/mobile/src/redesign-v2/insights/InsightsNavigator.tsx
@@ -3633,14 +4230,21 @@ skipped this fetch and read `vehicleLabel` / `vehicleType` off the list row inst
 exist nowhere, so every visit rendered with no vehicle description and the sentence "No picture was
 captured for this visit" — including visits that did have a picture.
 
-- [ ] **Step 3: Add a navigator render test**
+- [ ] **Step 3: Add a navigator render test** — 🚫 the file below is void
+      (`insights-navigator.render.test.tsx`). The built tests are
+      `tests/render/v2/lnpr.render.test.tsx` and `tests/render/v2/insights-home.render.test.tsx`.
+      Keep the lesson, apply it there.
 
-  The earlier draft's test wrapped the navigator in a bare `ScopeProvider`, which defaults to
-  `{ kind: 'all-sites' }`. `useAnalytics` therefore short-circuited, **the mocked `getAnalytics` was
-  never called**, and the assertion that occupancy was hidden passed because nothing had rendered.
-  That test would have gone green if the projection had returned every section, or none, or thrown
-  the fixture away entirely. Two things fix it: select a site so the loader actually runs, and assert
-  the API was called.
+  **The lesson, which still bites.** The earlier draft's test wrapped the navigator in a bare
+  `ScopeProvider`, which defaults to `{ kind: 'all-sites' }`. `useAnalytics` therefore
+  short-circuited, **the mocked `getAnalytics` was never called**, and the assertion that occupancy
+  was hidden passed because nothing had rendered. That test would have gone green if the projection
+  had returned every section, or none, or thrown the fixture away entirely.
+
+  Note what that reveals: the all-sites short-circuit was never a design decision, it was a
+  convenience that a green test then protected. Once **M1** lands and all-sites fetches for real, any
+  test asserting "no fetch without a site" is asserting the defect. **Always assert the API was
+  called** as well as what rendered.
 
 ```tsx
 // apps/mobile/tests/render/v2/insights-navigator.render.test.tsx
@@ -3798,68 +4402,84 @@ describe('InsightsNavigator', () => {
 });
 ```
 
-- [ ] **Step 4: Register the tab**
+- [x] ~~**Step 4: Register the tab**~~ — 🚫 **VOID. This step registered a tab the design does not
+      have.** Do not create `navigation/tabs/InsightsTab.tsx`. The equivalent, already done, is
+      `navigation/tabs/PlatesTab.tsx` → `insights/PlatesNavigator.tsx`, plus
+      `InsightsOverlayProvider` mounted in `AppTabs.tsx`. See "Tab and overlay registration" near the
+      top of this document, which is authoritative.
 
-  R6 Step 2 already created `navigation/tabs/InsightsTab.tsx` as a placeholder and `AppTabs.tsx`
-  already imports it statically. **Replace the body of that one file.** Do not create any other
-  file, and do not open `AppTabs.tsx`, `RedesignV2App.tsx` or `package.json`:
-
-```tsx
-// apps/mobile/src/redesign-v2/navigation/tabs/InsightsTab.tsx
-export { default } from '../../insights/InsightsNavigator';
-```
-
-Three things this depends on, each of which fails silently if it is wrong:
-
-- `InsightsNavigator.tsx` must end with `export default InsightsNavigator;` (Step 2). With only a
-  named export the re-export above is `undefined` and the tab keeps rendering R6's placeholder.
-- The filename is `InsightsTab.tsx`, capitalised exactly. A lowercase `insightsTab.ts` resolves
-  differently in Metro on Windows and is ignored with no error.
-- The navigator takes no props, so nothing is threaded and there is nothing else to wire.
-
-There is no `insightsTab.ts` step in this plan, and no `screens` map entry. This step and the
-"Tab registration" section near the top of this document describe the same single edit.
+  The one warning in the original step is still true and now attaches to `PlatesNavigator`: it must
+  end with `export default PlatesNavigator;` and take no props. With only a named export the tab
+  re-export is `undefined`, the tab renders nothing, and every test in this plan still passes —
+  `tests/render/v2/app-tabs.render.test.tsx` is the only thing that catches it.
 
 - [ ] **Step 5: Run the full suite and verify it passes**
 
   Run: `cd apps/mobile && pnpm run test:all`
   Expected: PASS, including every pre-existing v1 test.
 
-  New in this plan: 18 + 8 + 20 + 6 = **52 contract tests** across four projections, and
-  13 + 8 + 7 + 11 + 2 = **41 render tests** across five suites.
+  ~~New in this plan: 18 + 8 + 20 + 6 = **52 contract tests** across four projections, and
+  13 + 8 + 7 + 11 + 2 = **41 render tests** across five suites.~~ 🚫 **Stale count.** It assumes
+  `watchlistProjection`, `triageOptions`, `vehicleProjection` and `insights-activity` all exist. Two
+  are blocked on Open decisions 3 and 4, one is renamed. Count what the corrected task list actually
+  produces; do not treat these totals as a gate.
 
 - [ ] **Step 6: Commit**
 
 ```bash
 git add apps/mobile/src/redesign-v2/ apps/mobile/tests/render/v2/
-git commit -m "feat(mobile): wire the v2 insights tab to analytics, watchlist and vehicle data"
+git commit -m "feat(mobile): wire the v2 insights overlay and plates tab to analytics and vehicle data"
 ```
 
 ---
 
-## Task 10: Device verification of the Insights tab
+## Task 10: Device verification of the Insights overlay and the Plates tab
 
-- [ ] **Step 1: Verify the first-run state before anything else**
+> **Never claim a device result from a screenshot.** Read the screen text back with `uiautomator
+dump`; a screenshot can look right while the strings are wrong.
+
+- [ ] **Step 0: Verify the navigation structure first**
 
 ```bash
 cd apps/mobile
 EXPO_PUBLIC_MOBILE_DESIGN_VERSION=v2 pnpm run android
 ```
 
-Open Insights **without** choosing a site — the state a first-time user lands in. Confirm the
-screen says "Choose a site to see insights" and names the site selector, and that it does **not**
-say "Nothing to summarise yet". Confirm both Watchlist activity and Vehicle activity are still
-reachable from here.
+Confirm the bottom bar reads **Home · Live · Alerts · Plates · More**, in that order. There must be
+no Insights tab. Confirm the bar-chart Insights button appears in the top bar of Home, Live, Alerts
+**and** Plates, is **absent** from More, and that all four open the same overlay above the tab bar.
+Confirm hardware Back dismisses the overlay and returns to the tab underneath, rather than leaving
+the app.
+
+- [ ] **Step 1: Verify the all-sites default**
+
+  Open Insights **without** choosing a site. The design's default scope is `All sites` and every
+  number is populated (`screenshots/01-insights-breakdowns.png`). Confirm the surface renders, and
+  that the words **"Choose a site to see insights"** appear **nowhere** — if they do, `M1` is not
+  fixed. Then confirm the scope subtitle names the business and reads `All sites`.
 
 - [ ] **Step 2: Verify section honesty**
 
   Pick a site in the scope selector. Confirm only the sections the API reports as available or
   partial appear; a partial section says so; occupancy is absent on a site without it rather than
-  showing an empty chart; and no diagnostic reason string appears anywhere.
+  showing an empty chart; and no diagnostic reason string (`camera_scope_empty`, `owner_unavailable`,
+  `forbidden`, `disabled`) appears anywhere.
 
-  Also confirm every metric label is human. If any reads like a key (`totalVisitors`,
-  `current_occupancy`), the de-slugger has a gap — fix `humanise`, and add a `METRIC_LABELS` entry
-  only for keys you have actually seen in the response.
+  Confirm every label on screen is one the design authored. **No label may be derived from a server
+  key.** If anything reads as `Lpr count`, `Anpr hits`, `Monitored hits`, a bare section name like
+  `lpr`, or a raw bucket key like `crowd_threshold_exceeded`, that is the language leak recorded in
+  Task 1 and Task 6 — fix the projection, do not add a deslug rule. The deslugger is `humanizeKey` in
+  `insights/analyticsProjection.ts`; there is no `deslugKey` to grep for.
+
+- [ ] **Step 2b: Run the Insights contract test and read the output, do not assume it is green**
+
+  ```bash
+  cd apps/mobile && node --test src/redesign-v2/insights/analyticsProjection.contract.test.mjs
+  ```
+
+  As of 2026-07-28 this **fails** — the test still calls `projectAnalytics` / `projectSection`, which
+  the rewritten module no longer exports. A green Task 1 requires this command to pass against the
+  real exports, not a rewritten module with an abandoned test beside it.
 
 - [ ] **Step 3: Verify the triage receipt, before trusting any triage result**
 
@@ -3877,9 +4497,14 @@ reachable from here.
 
 - [ ] **Step 4: Verify the two watchlists are not conflated**
 
-  Open Watchlist activity and confirm it contains only people, with names, risk, camera, place and
-  time, and no plates. Open Vehicle activity and confirm it contains only plates, with the vehicle
-  watchlist flag, and no person names. This is the single most important check in this plan.
+  **Only run this once a people-watchlist surface exists** — see Task 7's banner; the design's answer
+  today is that face matches surface inside **Alerts**, and Insights shows a dashed `Planned` panel
+  saying so. Until then, verify the panel instead: it is a dashed, transparent panel with an `intel`
+  micro-tag, it names the blocker, and it is not tappable.
+
+  When the surface does exist: confirm it contains only people, with names, risk, camera, place and
+  time, and no plates; and that the Plates tab contains only plates, with the vehicle watchlist flag,
+  and no person names. This is the single most important check in this plan.
 
   Confirm **no percentage appears anywhere on a watchlist card**. `similarity` and
   `similarityThreshold` are not on the wire (commit `a6403641` deliberately left them out), so a
@@ -3895,8 +4520,21 @@ reachable from here.
 
 - [ ] **Step 6: Verify the time window**
 
-  Switch between 24 hours, 7 days and 30 days and confirm the figures change and the selected window
-  is visibly marked.
+  The design's selector is three chips — `24h` · `7 days` · `30 days`, default `7 days` — in a
+  `--surface2` well in the sticky header. The active chip is a **solid inverted fill**, not a colour
+  tint, so state does not rely on colour alone. `InsightsOverlay.tsx:48` currently hardcodes `'7d'`
+  and there is no selector at all, so this step fails until that is built.
+
+  Once built: switch between all three and confirm every figure changes, the selected chip is
+  visibly marked, and the `7 days` badge inside the Vehicle activity card header follows the header
+  selection.
+
+- [ ] **Step 6b: Verify freshness and completeness**
+
+  Confirm the header shows how stale the aggregate is and whether it is complete —
+  `Updated 4 min ago · Complete` with a `--healthy` dot. Without it an owner cannot tell whether the
+  comparison they are about to make is safe to make. The staleness half can be built today from
+  `generatedAt`; the completeness half is blocked on **M4**.
 
 - [ ] **Step 7: Verify plate search**
 
@@ -3913,7 +4551,19 @@ reachable from here.
   If the detail screen says "No picture was captured for this visit" on a visit that has one, the
   `getLnprVisitDetail` fetch is not happening or its result is not reaching the screen.
 
+- [ ] **Step 7b: Verify the Plates tab against its own screenshot**
+
+  Confirm the screen has **one** title (`Number plates`) and not a second `Plate activity` heading
+  under it. Confirm the summary card is above the list — total reads, watchlist hits, the
+  vs-last-week delta and the seven-day chart — and that its total is a server figure, **not** the
+  number of rows on screen. Confirm the disposition chips are tinted (Watchlist purple, Unknown
+  amber, Known green) so the chip matches the pill it filters to. Confirm each row's time reads as a
+  relative age (`12m`, `1h`), not a full locale date-time.
+
 - [ ] **Step 8: Verify triage, including its failures**
+
+  **Only run this if Open decision 3 has been answered yes.** The design draws no triage control on
+  the visit-detail screen; the two buttons there are `View evidence` and `Related alert`.
 
   As an authorised user, record a decision and confirm the confirmation names what was recorded, and
   that the buttons are inert while it is being recorded.
@@ -3933,12 +4583,17 @@ reachable from here.
 
 - [ ] **Step 10: Record results and commit**
 
-  Append an `Insights` section to `apps/mobile/src/redesign-v2/README.md`.
+  Append an `Insights` section to `apps/mobile/src/redesign-v2/README.md`. Record every invented
+  string (the empty states, `Time unknown`, the em-dash fallbacks) as an **addition**, separately from
+  anything claimed as design fidelity.
 
 ```bash
 git add apps/mobile/src/redesign-v2/README.md
-git commit -m "docs(mobile): record v2 insights tab device verification"
+git commit -m "docs(mobile): record v2 insights overlay and plates tab device verification"
 ```
+
+> **Font scale 2.0 caveat.** Samsung ignores `settings put system font_scale`; set it in
+> Settings > Display or Step 9 proves nothing.
 
 ---
 
