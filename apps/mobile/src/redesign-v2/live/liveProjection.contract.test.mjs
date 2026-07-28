@@ -254,3 +254,74 @@ test('search matches camera name and location, case-insensitively', () => {
   ]);
   assert.equal(m.filterLiveCameras(cameras, '').length, 2);
 });
+
+// The shape production actually sends, captured from `GET /api/mobile/v1/live/cameras`
+// on 2026-07-28 through the running app's own network layer on a real device.
+//
+// This test exists because its absence cost a whole tab. Every prior fixture in this
+// file is FLAT (`cameraId`, `name`, `status`), the wire is NESTED, and nothing here
+// ever checked the difference - so `projectLiveCameras` dropped all five real cameras
+// on its "no addressable id" guard while eighteen tests stayed green and the Live tab
+// told the owner "No cameras yet".
+//
+// If the payload shape changes again, change this fixture only by re-capturing from a
+// device. Do not hand-edit it to match the code.
+const WIRE_ROW = {
+  identity: {
+    resourceId: 'cam-resource-0000000000000000001',
+    cameraId: 'cam-04',
+    agentId: 'agent-00000000000000000001',
+    siteId: 'kgf-studio',
+    zoneId: 'zone-000000000000000000000000000001',
+  },
+  location: { cameraName: 'Corridor' },
+  sourceStatus: 'online',
+  availability: 'available',
+  capabilities: {
+    live: true,
+    qualitySelection: false,
+    snapshot: false,
+    recordings: false,
+    audio: false,
+    diagnostics: false,
+    reboot: false,
+  },
+  freshness: { generatedAt: '2026-07-28T05:18:15.412Z', completeness: 'complete' },
+};
+
+test('projects the nested wire row the gateway actually sends, rather than dropping it', () => {
+  const cameras = m.projectLiveCameras([WIRE_ROW], maps);
+
+  assert.equal(cameras.length, 1, 'the row must not be dropped for want of a flat id');
+
+  const camera = cameras[0];
+  assert.equal(camera.cameraId, 'cam-04');
+  assert.equal(camera.resourceId, 'cam-resource-0000000000000000001');
+  assert.equal(camera.agentId, 'agent-00000000000000000001');
+  // No agent id means no preview socket, so a real agent id must survive the projection.
+  assert.equal(camera.streamable, true);
+  // The human name lives at location.cameraName, not at a top-level `name`.
+  assert.equal(camera.name, 'Corridor');
+  // sourceStatus is the wire's name for what readCameraHealth calls `status`. Reading
+  // the wrong key sent every online camera through the unrecognised branch and reported
+  // it degraded - which is what put "Camera not working properly" on five good cameras.
+  assert.equal(camera.health, 'online');
+});
+
+test('a nested row still yields no identifier as a display name', () => {
+  const unnamed = {
+    ...WIRE_ROW,
+    identity: { ...WIRE_ROW.identity, cameraId: 'cam-09' },
+    location: {},
+  };
+  const [camera] = m.projectLiveCameras([unnamed], maps);
+  assert.ok(camera, 'a nameless camera is still addressable and must be kept');
+  assert.notEqual(camera.name, 'cam-09', 'an identifier must never become a label');
+  assert.notEqual(camera.name, camera.resourceId);
+});
+
+test('an unreadable source status is not reported as a healthy camera', () => {
+  const odd = { ...WIRE_ROW, sourceStatus: undefined };
+  const [camera] = m.projectLiveCameras([odd], maps);
+  assert.notEqual(camera.health, 'online', 'unknown must never read as online');
+});

@@ -78,9 +78,62 @@ function readRowName(row: unknown, cameraId: string | null, id: string | null): 
   return name === cameraId || name === id ? null : name;
 }
 
+// What `GET /api/mobile/v1/live/cameras` actually sends, captured from production
+// on 2026-07-28 through the running app's own network layer:
+//
+//   identity.resourceId  identity.cameraId  identity.agentId
+//   identity.siteId      identity.zoneId
+//   location.cameraName
+//   sourceStatus ("online")   availability ("available")
+//   capabilities.live (boolean)   freshness.generatedAt / .completeness
+//
+// This projection - and every helper in records.ts - was written against a FLAT row
+// (`cameraId`, `id`, `name`, `status`, `zoneLabel`), which is what the comments above
+// still describe. Nothing on the wire matches that. `readString(row,'cameraId')` and
+// `readString(row,'id')` both returned null, `addressable` was null, and the loop
+// dropped all five real cameras on the first `continue` - so the Live tab showed
+// "No cameras yet" while the server was sending five online cameras.
+//
+// The row is flattened once here rather than rewriting every read, so resolveLocation,
+// resolveSiteName, resolveFloorName and readCameraHealth keep working unchanged. A row
+// that is already flat passes straight through, which keeps older gateways and the
+// existing fixtures working.
+//
+// ponytail: `availability` is carried on the wire but has nowhere to go - CameraHealth
+// is online/offline/degraded only. A camera that is `sourceStatus: online` but
+// `availability: unavailable` will read as online. Widen CameraHealth if that pairing
+// shows up in the field.
+function normaliseLiveRow(row: unknown): unknown {
+  if (!row || typeof row !== 'object') return row;
+  const record = row as Record<string, unknown>;
+  const identity = record.identity;
+  if (!identity || typeof identity !== 'object') return row;
+
+  const id = identity as Record<string, unknown>;
+  const location = (record.location ?? {}) as Record<string, unknown>;
+
+  return {
+    ...record,
+    cameraId: id.cameraId,
+    id: id.resourceId ?? id.cameraId,
+    resourceId: id.resourceId,
+    agentId: id.agentId,
+    siteId: id.siteId,
+    floorId: id.floorId,
+    zoneId: id.zoneId,
+    name: location.cameraName,
+    zoneLabel: location.zoneName,
+    floorLabel: location.floorName,
+    // readCameraHealth reads `status`; the wire calls it `sourceStatus`. Without this
+    // every camera fell through its unrecognised branch and was reported degraded.
+    status: record.sourceStatus,
+  };
+}
+
 export function projectLiveCameras(rows: unknown[], maps: NameMaps): LiveCamera[] {
   const cameras: LiveCamera[] = [];
-  for (const row of rows) {
+  for (const rawRow of rows) {
+    const row = normaliseLiveRow(rawRow);
     const cameraId = readString(row, 'cameraId');
     const id = readString(row, 'id');
     const addressable = cameraId ?? id;
