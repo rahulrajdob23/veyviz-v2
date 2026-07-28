@@ -20,7 +20,15 @@ export function ErrorState({
 }) {
   const theme = useTheme();
   return (
-    <View style={{ alignItems: 'center', gap: theme.spacing.xs, padding: theme.spacing.lg }}>
+    // Spoken the moment it replaces whatever was on screen - without the live
+    // region a screen reader stayed completely silent when a tab failed to
+    // load. Deliberately not `accessible`: collapsing the panel into a single
+    // element would put the retry button out of the screen reader's reach.
+    <View
+      accessibilityLiveRegion="assertive"
+      accessibilityRole="alert"
+      style={{ alignItems: 'center', gap: theme.spacing.xs, padding: theme.spacing.lg }}
+    >
       <Icon color={theme.color.warning} name="attention" size={32} />
       <Text
         style={{

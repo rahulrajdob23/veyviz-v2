@@ -9,7 +9,15 @@ import { Icon } from './Icon';
 export function EmptyState({ icon, title, body }: { icon: string; title: string; body: string }) {
   const theme = useTheme();
   return (
-    <View style={{ alignItems: 'center', gap: theme.spacing.xs, padding: theme.spacing.lg }}>
+    // Read out as one reassuring sentence when it appears; nothing here is
+    // interactive, so grouping the title and body together costs no focus stop
+    // and stops a screen reader from meeting a silent, apparently blank tab.
+    <View
+      accessible
+      accessibilityLiveRegion="polite"
+      accessibilityRole="summary"
+      style={{ alignItems: 'center', gap: theme.spacing.xs, padding: theme.spacing.lg }}
+    >
       <Icon color={theme.color.healthy} name={icon} size={32} />
       <Text
         style={{

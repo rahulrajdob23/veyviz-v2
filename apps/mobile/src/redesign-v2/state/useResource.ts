@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { MobileApiError } from '../../services/mobileApiClient';
-import { resolveResourceState, type ResourceState } from './resourceState';
+import { resolveResourceState, statusForError, type ResourceState } from './resourceState';
 import { useConnectivity } from './useConnectivity';
 
 export const PAGE_LIMIT = 50; // matches DEFAULT_PAGE_LIMIT in veyvizPorts.ts
@@ -22,14 +22,33 @@ function requestFailed(cause: unknown): { ok: false; error: MobileApiError } {
   };
 }
 
+// One failed poll used to replace the whole list the owner was reading with an
+// error page. The last good payload is kept instead and flagged stale, which is
+// what finally makes the "showing saved information" banner reachable - until
+// now no loader ever set that flag, so nothing in the app could say a number was
+// old. Session, permission and not-available failures still take the screen:
+// quietly showing yesterday's rows after a session expired would hide the only
+// prompt that offers a way back to sign-in.
+function keepLastGood<T>(previous: LoaderResult<T> | null, next: LoaderResult<T>): LoaderResult<T> {
+  if (next.ok || !previous?.ok) return next;
+  return statusForError(next.error) === 'error' ? { ...previous, stale: true } : next;
+}
+
+// The loader that produced the held payload is remembered with it. Keeping the
+// old rows is only honest for a retry of the same request; after a new search
+// term or a different site those rows answer a different question, so a failure
+// there has to show the failure rather than stale answers to the old question.
+type HeldResult<T> = { loader: unknown; value: LoaderResult<T> };
+
 export function useResource<T>(
   loader: (signal: AbortSignal) => Promise<LoaderResult<T>>,
   options: { isEmpty?: (data: T) => boolean } = {},
 ): ResourceState<T> & { reload: () => void; refreshing: boolean } {
-  const [result, setResult] = useState<LoaderResult<T> | null>(null);
+  const [held, setHeld] = useState<HeldResult<T> | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const isOffline = useConnectivity();
+  const result = held?.value ?? null;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -40,13 +59,17 @@ export function useResource<T>(
     // signal a caller uses to show that a refetch is underway instead.
     setRefreshing(true);
 
+    const settle = (next: LoaderResult<T>) => {
+      if (cancelled) return;
+      setHeld((previous) => ({
+        loader,
+        value: keepLastGood(previous?.loader === loader ? previous.value : null, next),
+      }));
+    };
+
     loader(controller.signal)
-      .then((next) => {
-        if (!cancelled) setResult(next);
-      })
-      .catch((cause: unknown) => {
-        if (!cancelled) setResult(requestFailed(cause));
-      })
+      .then(settle)
+      .catch((cause: unknown) => settle(requestFailed(cause)))
       .finally(() => {
         if (!cancelled) setRefreshing(false);
       });

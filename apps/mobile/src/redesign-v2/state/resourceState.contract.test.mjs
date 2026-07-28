@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
 
-const { resolveResourceState, formatCountLabel } = loadServiceModule(
+const { resolveResourceState, formatCountLabel, statusForError } = loadServiceModule(
   '../redesign-v2/state/resourceState.ts',
 );
 
@@ -75,7 +75,41 @@ test('a capped list reports as partial and carries what it actually showed', () 
 test('stale data still renders but says so', () => {
   const state = resolveResourceState({ result: { ok: true, data: [1] }, isStale: true });
   assert.equal(state.status, 'stale');
+  assert.equal(state.stale, true);
   assert.deepEqual(state.data, [1]);
+});
+
+test('a capped list can admit it is out of date as well as incomplete', () => {
+  // The single status can only say one of the two, and 'partial' wins, so a
+  // capped list had no way at all to tell the owner its numbers were old.
+  const state = resolveResourceState({
+    result: { ok: true, data: [1, 2, 3] },
+    truncation: { shown: 3, capped: true },
+    isStale: true,
+  });
+  assert.equal(state.status, 'partial');
+  assert.equal(state.stale, true);
+  assert.deepEqual(JSON.parse(JSON.stringify(state.truncated)), { shown: 3 });
+});
+
+test('a fresh capped list is not marked out of date', () => {
+  const state = resolveResourceState({
+    result: { ok: true, data: [1] },
+    truncation: { shown: 1, capped: true },
+  });
+  assert.equal(state.stale, false);
+});
+
+test('an expired session outranks keeping data, a server hiccup does not', () => {
+  // useResource asks this classifier whether a failed refresh may keep the rows
+  // already on screen. Only a plain 'error' may; anything that needs the owner
+  // to act - sign in again, no permission, not switched on - has to take over.
+  const classify = (status) =>
+    statusForError({ code: 'x', message: 'failed', retryable: true, status });
+  assert.equal(classify(401), 'reauthenticate');
+  assert.equal(classify(403), 'denied');
+  assert.equal(classify(500), 'error');
+  assert.equal(statusForError({ code: 'request_failed', message: 'm', retryable: true }), 'error');
 });
 
 test('unknown never renders as zero', () => {

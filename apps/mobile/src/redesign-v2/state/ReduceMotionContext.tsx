@@ -30,3 +30,14 @@ export function ReduceMotionProvider({ children }: { children: React.ReactNode }
 export function useReduceMotion(): boolean {
   return useContext(ReduceMotionContext);
 }
+
+// Every sheet in the app is a react-native <Modal> and every one of them
+// hard-codes animationType="slide" (or "fade" for the one fullscreen live
+// overlay) - none of them ask this context, so a phone's "remove animations"
+// setting is silently ignored everywhere. Rather than each of those seven
+// call sites growing its own `reduceMotion ? 'none' : 'slide'` ternary (and
+// some of them inevitably getting it backwards), they share this one hook:
+// `<Modal animationType={useModalAnimationType()} .../>`.
+export function useModalAnimationType(base: 'slide' | 'fade' = 'slide'): 'none' | 'slide' | 'fade' {
+  return useReduceMotion() ? 'none' : base;
+}

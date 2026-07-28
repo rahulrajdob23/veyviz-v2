@@ -80,6 +80,13 @@ function Probe({ onRead }) {
 // instance under test (each test loads a fresh vm-isolated copy).
 const useReduceMotionRef = { current: () => false };
 
+function ModalAnimationProbe({ base, onRead }) {
+  onRead(useModalAnimationTypeRef.current(base));
+  return null;
+}
+
+const useModalAnimationTypeRef = { current: () => 'slide' };
+
 test('the OS reduce-motion setting reaches the hook, and resolveDuration then zeroes', async () => {
   const motion = loadServiceModule('../redesign-v2/design-system/motion.ts');
   const mock = makeAccessibilityInfoMock(true);
@@ -151,4 +158,51 @@ test('a mid-session change to reduce-motion is honoured, and unmount unsubscribe
     renderer.unmount();
   });
   assert.equal(mock.unsubscribed, true);
+});
+
+test("useModalAnimationType turns every sheet's animation off when the OS setting is on", async () => {
+  const mock = makeAccessibilityInfoMock(true);
+  const { ReduceMotionProvider, useModalAnimationType } = loadReduceMotionModule(mock);
+  useModalAnimationTypeRef.current = useModalAnimationType;
+
+  let slideCase;
+  let fadeCase;
+  await act(async () => {
+    ReactTestRenderer.create(
+      React.createElement(
+        ReduceMotionProvider,
+        null,
+        React.createElement(ModalAnimationProbe, { onRead: (v) => (slideCase = v) }),
+        React.createElement(ModalAnimationProbe, { base: 'fade', onRead: (v) => (fadeCase = v) }),
+      ),
+    );
+  });
+
+  // Whatever base animation a sheet asks for, reduce-motion collapses it to
+  // 'none' - the one behaviour every Modal-based sheet needs, tested once
+  // here instead of once per sheet.
+  assert.equal(slideCase, 'none');
+  assert.equal(fadeCase, 'none');
+});
+
+test('useModalAnimationType passes the base animation through when reduce-motion is off', async () => {
+  const mock = makeAccessibilityInfoMock(false);
+  const { ReduceMotionProvider, useModalAnimationType } = loadReduceMotionModule(mock);
+  useModalAnimationTypeRef.current = useModalAnimationType;
+
+  let slideCase;
+  let fadeCase;
+  await act(async () => {
+    ReactTestRenderer.create(
+      React.createElement(
+        ReduceMotionProvider,
+        null,
+        React.createElement(ModalAnimationProbe, { onRead: (v) => (slideCase = v) }),
+        React.createElement(ModalAnimationProbe, { base: 'fade', onRead: (v) => (fadeCase = v) }),
+      ),
+    );
+  });
+
+  assert.equal(slideCase, 'slide');
+  assert.equal(fadeCase, 'fade');
 });

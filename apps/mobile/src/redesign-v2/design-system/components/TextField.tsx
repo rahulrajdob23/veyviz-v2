@@ -50,7 +50,10 @@ export function TextField({
         }}
       >
         <TextInput
-          accessibilityLabel={label}
+          // The rejection travels with the field. Without it a screen reader
+          // moving back to the password box after a failed sign-in heard only
+          // "Password" and never learned what had gone wrong.
+          accessibilityLabel={error ? `${label}. ${error}` : label}
           autoCapitalize="none"
           autoComplete={autoComplete}
           keyboardType={keyboardType}
@@ -82,7 +85,11 @@ export function TextField({
         ) : null}
       </View>
       {error ? (
+        // Announced as soon as it appears, so the reason a sign-in was rejected
+        // is spoken rather than left sitting silently under the field.
         <Text
+          accessibilityLiveRegion="assertive"
+          accessibilityRole="alert"
           style={{
             color: theme.color.danger,
             fontSize: theme.fontSize.label,

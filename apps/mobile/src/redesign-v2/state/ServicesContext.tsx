@@ -55,3 +55,10 @@ export function useServices(): Services {
   if (!services) throw new Error('useServices must be used inside ServicesProvider.');
   return services;
 }
+
+// Shared design-system pieces are rendered both inside the signed-in tree and
+// on their own, so they need to reach the services without a missing provider
+// being a crash. Screens that cannot function without services keep useServices.
+export function useOptionalServices(): Services | null {
+  return useContext(ServicesContext);
+}

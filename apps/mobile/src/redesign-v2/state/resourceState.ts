@@ -17,6 +17,10 @@ export type ResourceState<T> = {
   data: T | null;
   error: { code: string; message: string; retryable: boolean } | null;
   truncated: { shown: number } | null;
+  // A capped list already spends `status` on 'partial', so the enum alone could
+  // never also admit the numbers were old. This carries that alongside it.
+  // Optional because every state built by hand before it existed means "fresh".
+  stale?: boolean;
 };
 
 export type ResolveResourceInput<T> = {
@@ -33,7 +37,7 @@ export type ResolveResourceInput<T> = {
 // and no path back to the login flow. Code fallbacks mirror the naming already
 // used across the mobile services (see mobileScreenState.mobileErrorScreen)
 // for error payloads that omit an HTTP status.
-function statusForError(error: MobileApiError): ResourceStatus {
+export function statusForError(error: MobileApiError): ResourceStatus {
   const code = error.code.trim().toUpperCase();
   if (error.status === 401 || /UNAUTHENTICATED|SESSION_EXPIRED|TOKEN_EXPIRED|HTTP_401/.test(code)) {
     return 'reauthenticate';
@@ -71,9 +75,15 @@ export function resolveResourceState<T>(input: ResolveResourceInput<T>): Resourc
 
   if (input.isEmpty?.(data)) return { ...base, status: 'empty', data };
   if (input.truncation?.capped) {
-    return { ...base, status: 'partial', data, truncated: { shown: input.truncation.shown } };
+    return {
+      ...base,
+      status: 'partial',
+      data,
+      truncated: { shown: input.truncation.shown },
+      stale: Boolean(input.isStale),
+    };
   }
-  if (input.isStale) return { ...base, status: 'stale', data };
+  if (input.isStale) return { ...base, status: 'stale', data, stale: true };
 
   return { ...base, status: 'ready', data };
 }
