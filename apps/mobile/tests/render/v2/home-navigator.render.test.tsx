@@ -191,6 +191,27 @@ function servesAlertRollup(...args: unknown[]) {
   });
 }
 
+// The business whose sites the registry cannot put a name to. Both site rows arrive
+// with an id and nothing readable, so homeProjection drops them rather than printing an
+// identifier at the owner - and behind those two nameless rows sit five cameras
+// reporting in and seventy-eight alerts still open. Everything Home draws apart from
+// the site cards themselves is still there to draw.
+function servesSitesNobodyCanName() {
+  api.listSites.mockImplementation(() => apiResult([{ id: 'site-1' }, { id: 'site-2' }]));
+  api.getCameras.mockImplementation(() =>
+    apiResult(
+      Array.from({ length: 5 }, (_unused, index) => ({
+        id: `cam-${index}`,
+        siteId: 'site-1',
+        status: 'online',
+        name: `Cam ${index + 1}`,
+      })),
+    ),
+  );
+  api.getAlerts.mockImplementation(servesAlertPages);
+  api.getAlertAggregate.mockImplementation(servesAlertRollup);
+}
+
 describe('HomeNavigator', () => {
   afterEach(() => {
     mockStoredScope = null;
@@ -382,6 +403,96 @@ describe('HomeNavigator', () => {
     await waitFor(() => expect(view.getByText('78 things need your attention.')).toBeTruthy());
     expect(view.queryByText('Nothing to show yet')).toBeNull();
     expect(view.getAllByText('Warehouse').length).toBeGreaterThan(0);
+  });
+
+  // A business whose sites cannot be named is not a business with nothing in it. Home
+  // asked whether the site list was empty, and the site list is what is left AFTER the
+  // nameless rows are dropped - so a tenant with five cameras and seventy-eight open
+  // alerts was shown "Nothing to show yet", with the one warning that would have
+  // explained it sitting inside the very section that was suppressed.
+  it('shows the numbers, the attention list and the doors when no site can be named', async () => {
+    servesSitesNobodyCanName();
+
+    const view = wrap(<HomeNavigator />);
+
+    // The line that names what is missing. It is the reason the site cards are absent,
+    // and it has to reach the screen rather than be hidden by the same condition.
+    await waitFor(() => expect(view.getByText('Sites could not be loaded.')).toBeTruthy());
+    expect(view.queryByText('Nothing to show yet')).toBeNull();
+    // The red count the owner uses to decide whether to get out of bed.
+    expect(view.getByText('77 urgent')).toBeTruthy();
+    // The design's three-card teaser, and the way through to the rest of the feed.
+    expect(view.getAllByText('Crowd threshold exceeded').length).toBe(3);
+    expect(view.getByLabelText('See everything needing attention')).toBeTruthy();
+    // All three doors, each with the number it is entitled to state. Sites needing
+    // attention is genuinely unknowable here - no site's health could be established -
+    // so it reads as a dash rather than a reassuring zero.
+    expect(view.getByLabelText('Cameras online: 5. Opens live cameras')).toBeTruthy();
+    expect(view.getByLabelText('Open alerts: 78. Opens alerts')).toBeTruthy();
+    expect(
+      view.getByLabelText('Sites need attention: —. Opens everything needing attention'),
+    ).toBeTruthy();
+  });
+
+  // The same one predicate blanked Business overview too, where "No sites yet" is not
+  // merely unhelpful but false: this business has two sites, and the tile that counts
+  // them counts the nameless ones as well.
+  it('still counts the business and its cameras when no site can be named', async () => {
+    servesSitesNobodyCanName();
+
+    const view = wrap(<HomeNavigator />);
+    await waitFor(() => expect(view.getByText('Sites could not be loaded.')).toBeTruthy());
+
+    fireEvent.press(view.getByLabelText('Mehta Group. View business'));
+
+    await waitFor(() => expect(view.getByRole('header', { name: 'Business' })).toBeTruthy());
+    expect(view.queryByText('No sites yet')).toBeNull();
+    expect(view.getByLabelText('Sites. 2')).toBeTruthy();
+    expect(view.getByLabelText('Urgent. 77')).toBeTruthy();
+    expect(view.getByLabelText('Cameras online. 5. of 5')).toBeTruthy();
+  });
+
+  // And the Attention centre, where the blank screen made the opposite claim from the
+  // truth: "Everything looks normal" over seventy-seven unread high-severity alerts.
+  it('still lists everything needing attention when no site can be named', async () => {
+    servesSitesNobodyCanName();
+
+    const view = wrap(<HomeNavigator />);
+    await waitFor(() => expect(view.getByText('Sites could not be loaded.')).toBeTruthy());
+
+    fireEvent.press(view.getByLabelText('See everything needing attention'));
+
+    await waitFor(() =>
+      expect(view.getByRole('header', { name: 'Needs your attention' })).toBeTruthy(),
+    );
+    expect(view.queryByText('Everything looks normal.')).toBeNull();
+    // Portfolio Home is still mounted underneath with its three-card teaser, so this
+    // screen having drawn its own list is what puts the count past three.
+    expect(view.getAllByText('Crowd threshold exceeded').length).toBeGreaterThan(3);
+  });
+
+  // The other half of the same rule. A business that genuinely has nothing yet still has
+  // to be told so plainly - widening the emptiness test must not make the empty state
+  // unreachable and leave a new owner staring at a greeting over three dashes.
+  it('still says there is nothing to show for a business that really has nothing', async () => {
+    api.listSites.mockImplementation(() => apiResult([]));
+    api.getCameras.mockImplementation(() => apiResult([]));
+    api.getAlerts.mockImplementation(() => apiResult([]));
+    api.getAlertAggregate.mockImplementation(() =>
+      apiResult({
+        total: 0,
+        byStatus: [],
+        bySeverity: [],
+        byCategory: [],
+        from: 0,
+        to: 0,
+        generatedAt: '',
+        completeness: 'complete' as const,
+      }),
+    );
+
+    const view = wrap(<HomeNavigator />);
+    await waitFor(() => expect(view.getByText('Nothing to show yet')).toBeTruthy());
   });
 
   it('pushes to Site Overview when a site is opened, with a way back', async () => {

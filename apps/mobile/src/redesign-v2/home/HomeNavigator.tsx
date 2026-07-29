@@ -136,6 +136,39 @@ const OPEN_ALERT_STATUSES = { status: 'new,ack' };
 // cannot stand behind is still withheld rather than guessed.
 const MAX_ALERT_PAGES = 4;
 
+// Whether Home has anything at all to draw. One model feeds all four screens in this
+// stack and each wraps it in its own ResourceBoundary, so this single answer decides
+// whether four screens render their content or the "nothing here" copy instead - and an
+// empty state returns before the render prop is ever called, so everything the model
+// still holds goes with it.
+//
+// It deliberately does NOT ask `sites.length === 0`, which is what it used to ask.
+// `model.sites` is the list AFTER homeProjection drops every site it could not put a
+// human name to (homeProjection.ts:151-153) - a drop that is correct, because the
+// alternative is printing an identifier at the owner. So for a business whose sites
+// arrive nameless, that array is empty while the business itself plainly is not: five
+// cameras reporting, seventy-eight alerts open, an attention list built from both with
+// no dependence on sites at all. Home answered that with "Nothing to show yet", and
+// suppressed the "Sites could not be loaded" warning - the one line that would have
+// explained the blank - because that warning lives inside the same boundary.
+//
+// Emptiness may only be claimed when there is genuinely nothing, which means every
+// piece of content the four screens draw has to be absent: the sites they list, the
+// count of sites they were told exist (including the nameless ones), the cameras and
+// alerts their tiles report, and the attention feed. An unreadable source counts as
+// content too - it is not an absence of trouble, it is not having looked, and the
+// screen has a sentence that says exactly that.
+function hasSomethingToShow(model: HomeModel): boolean {
+  return (
+    model.sites.length > 0 ||
+    model.attention.length > 0 ||
+    model.unavailable.length > 0 ||
+    (model.siteCount ?? 0) > 0 ||
+    (model.camerasTotal ?? 0) > 0 ||
+    (model.openAlerts ?? 0) > 0
+  );
+}
+
 function useHomeModel() {
   const services = useServices();
   // The site the owner picked governs the whole app - Live, Plates and Recordings all
@@ -276,7 +309,7 @@ function useHomeModel() {
     };
   }, [askAbout, services.api, services.session, scopedSiteId]);
 
-  return useResource<HomeModel>(loader, { isEmpty: (data) => data.sites.length === 0 });
+  return useResource<HomeModel>(loader, { isEmpty: (data) => !hasSomethingToShow(data) });
 }
 
 // Alerts and cameras are owned by other tabs' stacks, not this one, and
