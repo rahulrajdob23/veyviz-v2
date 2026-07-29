@@ -20,6 +20,7 @@ import {
   CanonicalRecordingDetail,
   CanonicalSite,
   CanonicalZone,
+  canonicalCameraId,
   canonicalId,
   canonicalRows,
   withCanonicalId,
@@ -650,7 +651,22 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
         ),
       );
       if (!result.ok) return result;
-      const camera = result.data.find((row) => canonicalId(row) === id);
+      // A camera answers to two identifiers: the registry id and the source camera
+      // id the recorder knows it by. The server matches the query against both but
+      // projects only the registry one onto the row it sends back, and the Live
+      // tree hands screens the source id - so re-checking the returned row against
+      // the id we asked for rejected the very camera that had just been found and
+      // reported it as a 404. On screen that read "Not available here - this is
+      // not switched on for this site", which is neither what the server said nor
+      // true, and it is what the owner saw behind the Details button.
+      //
+      // The fallback is accepted only when the server's own total says one camera
+      // matched. That is the proof the filter was applied: a server that ignored
+      // it would report the whole estate and this would still refuse to guess
+      // which of them was meant.
+      const camera =
+        result.data.find((row) => canonicalId(row) === id || canonicalCameraId(row) === id) ??
+        (result.meta?.total === 1 ? result.data[0] : undefined);
       return camera ? { ok: true, data: camera, meta: result.meta } : notFound('camera', id);
     },
     requestStreamToken: (session, target, input = {}) => {

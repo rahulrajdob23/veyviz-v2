@@ -173,16 +173,25 @@ function responseFor(url, body) {
     return json({ data: { online: 2 } });
   }
   if (url.pathname === '/api/mobile/v1/cameras') {
+    // The wire shape, not a convenient one: the server matches `cameraId` against
+    // the registry id AND the source camera id the recorder uses, but its camera
+    // projection (mobile-experience/projection.ts:75-83) emits only `id`. So a
+    // lookup by source id comes back keyed by registry id, and nothing in the row
+    // repeats the id that was asked for.
     const rows = [
-      { id: 'camera-1', siteId: 'site-1' },
-      { id: 'camera-2', siteId: 'site-2' },
+      { id: 'camera-1', sourceCameraId: 'cam-01', siteId: 'site-1' },
+      { id: 'camera-2', sourceCameraId: 'cam-02', siteId: 'site-2' },
     ];
     const cameraId = url.searchParams.get('cameraId');
     const siteId = url.searchParams.get('siteId');
     return page(
-      rows.filter(
-        (row) => (!cameraId || row.id === cameraId) && (!siteId || row.siteId === siteId),
-      ),
+      rows
+        .filter(
+          (row) =>
+            (!cameraId || row.id === cameraId || row.sourceCameraId === cameraId) &&
+            (!siteId || row.siteId === siteId),
+        )
+        .map(({ sourceCameraId: _sourceCameraId, ...row }) => row),
     );
   }
   if (url.pathname === '/api/mobile/v1/live/cameras') {
@@ -896,6 +905,29 @@ const defaultPreferences = {
   defaultCameraQuality: 'sd',
   autoStartLive: false,
 };
+
+test('finds a camera looked up by the source id the Live tree carries', async () => {
+  const { api } = createHarness();
+
+  // What the Details button on a live camera actually asks for. The row that comes
+  // back is keyed by the registry id, and used to be discarded for not repeating
+  // the id it was found by - which the owner read as "Not available here. This is
+  // not switched on for this site."
+  const bySourceId = await api.getCameraDetail(session, 'cam-01');
+  assert.equal(bySourceId.ok, true);
+  assert.equal(bySourceId.ok && bySourceId.data.id, 'camera-1');
+
+  // The registry id still works, and still matches outright.
+  const byRegistryId = await api.getCameraDetail(session, 'camera-1');
+  assert.equal(byRegistryId.ok, true);
+  assert.equal(byRegistryId.ok && byRegistryId.data.id, 'camera-1');
+
+  // A camera that matches nothing is still a 404, not the first row of whatever
+  // the server happened to send.
+  const missing = await api.getCameraDetail(session, 'cam-not-here');
+  assert.equal(missing.ok, false);
+  assert.equal(missing.ok === false && missing.error.status, 404);
+});
 
 test('rejects malformed analytics owner data instead of rendering unvalidated values', () => {
   const { parseMobileAnalyticsResponse } = loadTypeScriptModule(

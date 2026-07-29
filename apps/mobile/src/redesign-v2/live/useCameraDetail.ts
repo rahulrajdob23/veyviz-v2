@@ -27,7 +27,7 @@ export function useCameraDetail(cameraId: string) {
       services.api.listSites(services.session),
       services.api.listZones(services.session),
       services.api.getAlerts(services.session, siteId, 1, { cameraId }),
-      services.api.getRecordings(services.session, siteId, 1),
+      services.api.getRecordings(services.session, siteId, 1, cameraId),
     ]);
 
     const unavailable: string[] = [];
@@ -43,11 +43,10 @@ export function useCameraDetail(cameraId: string) {
       services.workspaces.find((workspace) => workspace.tenantId === services.activeWorkspaceId)
         ?.displayLabel ?? null;
 
-    // getRecordings has no cameraId filter (siteId and page only), so this
-    // camera's recordings are found by filtering the site's page client-side -
-    // the same shape of gap Home already hit for names (records.ts header).
-    const cameraRows = recordingRows.filter((row) => readString(row, 'cameraId') === cameraId);
-    const recordings = projectRecordings(cameraRows);
+    // The server now filters by camera, so the page that arrives is this camera's.
+    // It used to be the whole site's first fifty, sieved here - which quietly hid
+    // any recording of this camera that fell past row fifty of the site.
+    const recordings = projectRecordings(recordingRows);
 
     const model = projectCameraDetail({
       cameraId,
@@ -57,9 +56,8 @@ export function useCameraDetail(cameraId: string) {
       alerts,
       alertsCapped: alerts.length >= PAGE_LIMIT,
       recordings,
-      // The site's recordings page - not this camera's own list - is what was
-      // capped, so a fuller site page could still hide more of this camera's
-      // recordings even though the filtered list on screen looks short.
+      // A full page is this camera's own page now, so "more not shown" means
+      // exactly that rather than a site page that may have crowded this camera out.
       recordingsCapped: recordingRows.length >= PAGE_LIMIT,
       unavailable,
     });
