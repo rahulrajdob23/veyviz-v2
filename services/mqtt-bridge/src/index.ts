@@ -31,6 +31,7 @@ import {
   requireTelemetryTenantId,
 } from './telemetry-forwarding.js';
 import { createBridgeServiceTokenProvider } from './bridge-token.js';
+import { buildRetainedStreamPolicyPayload } from './stream-policy-payload.js';
 
 // ---------- ENV ----------
 const readSecretText = (filePath: string) => readFileSync(filePath, 'utf8');
@@ -1115,27 +1116,13 @@ const server = http.createServer(async (req, res) => {
         );
         const agentId = typeof body.agentId === 'string' ? body.agentId.trim() : '';
         const cameraId = typeof body.cameraId === 'string' ? body.cameraId.trim() : '';
-        const version = Number(body.version);
-        const aiHdEnabled = body.aiHdEnabled === true;
-        const sdEnabled = body.sdEnabled !== false;
-        const updatedAt = Number(body.updatedAt) || Date.now();
-        const reason =
-          typeof body.reason === 'string' && body.reason.trim()
-            ? body.reason.trim()
-            : 'inventory_toggle';
 
-        if (!agentId || !cameraId || !Number.isFinite(version)) {
+        if (!agentId || !cameraId) {
           throw new Error('invalid payload');
         }
 
         const topic = `tenants/${tenantId}/agents/${agentId}/cameras/${cameraId}/policy`;
-        const payload = JSON.stringify({
-          version: Math.max(0, Math.floor(version)),
-          sdEnabled,
-          aiHdEnabled,
-          reason,
-          updatedAt,
-        });
+        const payload = JSON.stringify(buildRetainedStreamPolicyPayload(body));
 
         await publishMqtt(topic, payload, {
           qos: 1,
