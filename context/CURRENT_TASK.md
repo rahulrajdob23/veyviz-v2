@@ -1,8 +1,67 @@
 # Current Task
 
-Updated 2026-07-29, just after midnight IST. Full deployment history in
+Updated 2026-07-30. Full deployment history in
 `context/CURRENT_TASK.archive.md` (356 entries, not auto-loaded — see the memory map in
 `CLAUDE.md`).
+
+## SESSION 2026-07-30 — five commits, `7a5cec06..5a431676`, gate green after each
+
+Gate run by hand at the end, not taken from any agent's report: typecheck 0 errors ·
+contract **686/686** · render **510/510 across 77 suites** · `checkV2Tokens.mjs` and
+`checkV2Contrast.mjs` both silent, exit 0.
+
+**None of this has been seen on the phone.** Every claim below is from source and from the
+suites. The dev client on `RZ8RB02EZ6B` is still the 2026-07-28 07:47 build and predates all
+five commits. Live video in particular must not be reported as fixed until a frame is seen.
+
+| commit     | what changed for the owner                                                                                                                              |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `e77d188a` | live video: the app was starting cameras against a session it had deliberately thrown away, and killing streams on a stale token or one dropped request |
+| `8b5789b9` | "Alerts" and "Recordings" opened from a camera now show that camera's, and say so                                                                       |
+| `3f4b617d` | camera Details no longer claims the camera is "not switched on for this site"                                                                           |
+| `77b076d8` | the three More lists scroll; Recordings has a way past the first fifty                                                                                  |
+| `5a431676` | the Live tab opens on the cameras themselves, and the tree can be scrolled                                                                              |
+
+### The live-video find, which is bigger than the lease bug already recorded below
+
+`NativeLiveGridPlaybackPool.start()` read the session from SecureStore
+(`sessions.loadSession()`). For a fingerprint-enrolled owner that store is **empty by
+design**: `useAuthController.ts:492` wipes it on every backgrounding, and the biometric
+refresh path deliberately never writes a plaintext session back
+(`refreshProtectedSession` is called with `persistResult = false`,
+`mobileSessionRuntime.ts:143`). So from the owner's first trip to the home screen onwards,
+every camera started after that answered "Sign in is required before starting a live
+preview", which `useLiveVideoSession.ts:78` turns into "Unable to connect right now".
+
+The pool now takes the session from memory (`session: () => AuthSession | null`, wired from
+a ref in both `RedesignV2App` and `NativeApp`). Checked while fixing: **no other v2 code path
+reads `sessions.loadSession()`** — the remaining callers (`mobileMediaHandoffRuntime.ts:544`,
+`mobileScreenState.ts:124,214`, `mobileNotificationTapRuntime.ts:169`,
+`nativeMediaCoordinator.ts:214`) are all v1-shell paths.
+
+Both faults recorded earlier in this file are also fixed: the lease renewal reads the current
+token through one helper rather than the one pinned at negotiation, and three consecutive
+failed renewals rather than one now end a session.
+
+### Camera "Details" — answered, and it was not a capability answer
+
+The "Not available here / This is not switched on for this site" string is
+`ResourceBoundary.tsx:105`, reached from a 404. The app manufactured that 404 itself:
+`getCameraDetail` asks `/cameras?cameraId=X`, the server matches X against both the registry
+id and the source camera id (`cameraIdentities`, `mobile-experience.service.ts:1164`) but its
+projection emits **only** the registry id (`projection.ts:75-83`), and the port then re-checked
+the returned row against X and threw it away. The contract fixture had encoded the convenient
+shape rather than the wire one, so no test could have caught it.
+
+### Still not done from the owner's 2026-07-30 list
+
+- **Camera identity over the stream (item 3).** Not changed, and probably needs nothing:
+  `CameraPreviewCard.tsx:112-131` already lays the name and place over the video on a scrim
+  when there is a frame, and only falls back to a caption under a solid placeholder when there
+  is none (`:158-163`). The owner was looking at tiles that never got a frame. Confirm on the
+  phone once live video works before spending anything here.
+- **Fingerprint as a credential alternative at the sign-in screen.** Untouched. Still a
+  session-resume mechanism, which is the bigger reframing recorded below.
 
 ## STANDING ORDER FROM THE PRODUCT OWNER — 2026-07-29 00:20 IST
 
