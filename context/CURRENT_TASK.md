@@ -39,30 +39,28 @@ so the palette entry is an open item for the token owner.
 
 ## Running right now
 
-`wf_8ce66585-d9d` — sequential repair of the remaining 6 failing-render-test groups
-(alerts → plates → home → auth → more → typography), all Sonnet/high, one agent at a time
-(six concurrent hit API rate limits). The alerts agent is mid-run. When it finishes:
-run the full gates, then a **Fable review pass per track**, then commit alerts files.
+Nothing. All repair workflows are finished and committed through `6f9ae82d`.
+A render-suite verification run was in flight at the last checkpoint; re-run it to confirm
+(`pnpm run test:render`) — every one of the 19 previously-failing tests was reported green by
+the agent that fixed it, each having run its own suite.
 
-Previous runs already done: `wf_afa19ce5-3e4` (10 areas, 35 agents), `wf_e393ffc7-320`
+Runs completed this session: `wf_afa19ce5-3e4` (10 areas, 35 agents), `wf_e393ffc7-320`
 (UX audit, 217 agents), `wf_ed16bd76-bca` (50-file resume, 63/64), `wf_f4f516a8-725`
-(Inter sweep, 10/10), `wf_2ef2c0ec-89c` (nav + severity landed, 6 groups rate-limited →
-relaunched as `wf_8ce66585-d9d`).
+(Inter sweep, 10/10), `wf_2ef2c0ec-89c` (nav + severity landed, 6 rate-limited),
+`wf_8ce66585-d9d` (died on the Opus/Sonnet session limit, 0 results),
+`wf_daad19b4-95c` (final render repair, 7/7 groups, all suites green).
 
 ## Gates at last full run
 
-Typecheck 0 errors. Contract 677/677. Tokens + contrast checkers silent.
-Render: 462/481 — the 19 failures are exactly what `wf_8ce66585-d9d` is repairing, listed
-with per-suite diagnosis in `docs/design/mobile-v2/ux-audit/_render-failures.md` (superseded
-in part by newer failures; the definitive list is in the workflow prompt).
+Typecheck 0 errors. Contract **677/677**. Tokens + contrast checkers silent.
+Render was 462/481 before the final repair; all 19 are fixed and individually verified by
+their own agent, whole-suite confirmation still owed.
 
 ## Uncommitted
 
-- `apps/mobile/src/redesign-v2/alerts/**` + two new alert contract tests — hot, the running
-  agent owns them. Commit after the run.
 - `services/mobile-experience/src/mobile-experience.service.ts` + `.spec.ts` — **the held
   plates scope fix.** Ready, lintable, uncommitted on purpose. This is the entire reason
-  Plates is empty for the tenant.
+  Plates is empty for the tenant. Nothing else is uncommitted.
 
 ## Owner decisions taken this session
 
@@ -73,22 +71,59 @@ in part by newer failures; the definitive list is in the workflow prompt).
   remains open for the token owner; `dangerHigh` tone key already exists as the hook.
   AlertCard rows still paint High/Critical identically — same defect, separate file, open.
 
-## After the repair run, in order
+## REMAINING WORK, in order
 
-1. Full gates: typecheck, contract, render, tokens, contrast.
-2. Fable review pass over each of this session's tracks (owner's standing order).
-3. Commit alerts + any repair diffs, in small batches (lint-staged OOMs on big ones).
-4. **Native rebuild** of the dev client (WebRTC + SVG icons + FLAG_SECURE + light splash all
-   need it): `cd E:/vz`, sync changed files from the worktree (never rm -rf src while Metro
-   watches), `npx expo prebuild --platform android --clean --no-install` then build. Long
-   paths break CMake in the worktree — E:/vz exists precisely for this.
-   4b. **On-device proof**: Live shows a real frame; fingerprint = one gesture, one-minute
-   grace; cross-tab taps arrive; alerts page/acknowledge/evidence work. Read screen text
-   back with uiautomator dump, never claim from a screenshot.
-5. Persona testing on the device (owner asked for it explicitly): different user
-   personalities/characteristics — the anxious first-time owner, the daily triager, the
-   large-font older user, the colour-blind user, the intermittent-connectivity user.
-6. `/qa`, `/design-review`, `/careful` etc. were named by the owner and never run.
+**1. Confirm the render suite whole.** `pnpm run test:render`. Expect 481/481. Every fix was
+verified by its own agent against its own suite, but the suites have never all run together
+since.
+
+**2. Review pass over this session's tracks.** The owner asked for each track to be reviewed
+after implementation. Not yet done for: the UX fix pass (63 files), the Inter sweep, the
+render repairs. The phase-1 blocker work WAS reviewed (one reviewer per area).
+
+**3. Three known-open product defects, none of them started:**
+
+- **Home hides everything when no site can be named.** `HomeNavigator`'s isEmpty rule is
+  `sites.length === 0`, which blanks the numbers, the attention list and all three doors
+  behind "Nothing to show yet". For a tenant with live cameras and 78 alerts that is a
+  blank screen over a working estate. Found by an agent during the nav-test diagnosis,
+  recorded, never fixed. **This is the most serious one left.**
+- **`AlertCard` still paints High and Critical identically** through its own `StatusTone`
+  union. The chip rail was fixed; the alert rows below it were not. Same defect, one file
+  over.
+- **Palette needs `dangerHigh`/`dangerHighSoft`** — the design's own High orange
+  (`Veyviz Mobile v2.dc.html` line 1245) darkened by the smallest step clearing 4.5:1
+  against `surface` and against its own soft fill, the exact recipe tokens.ts already
+  records for six other accents. `checkV2Contrast.mjs` has a hardcoded STATUSES list that
+  must gain the new name or the pair is never checked. The `dangerHigh` tone key already
+  exists as the hook.
+
+**4. Native rebuild of the dev client** — WebRTC video, the SVG icons, FLAG_SECURE and the
+light splash ALL need it and none of them can be judged before it:
+`cd E:/vz`, sync changed files from the worktree (never `rm -rf src` while Metro watches),
+`npx expo prebuild --platform android --clean --no-install`, then build. Long paths break
+CMake in the worktree; E:/vz exists precisely for this.
+
+**5. On-device proof** (needs the owner present — every reload costs a sign-in):
+Live shows a real frame · fingerprint is one gesture with a one-minute grace · cross-tab taps
+arrive · alerts page past 50, acknowledge, and open evidence · no business name shown as a
+slug. Read screen text back with `uiautomator dump`; never claim a result from a screenshot.
+
+**6. Persona testing**, which the owner asked for explicitly and has never been done: the
+anxious first-time owner, the daily triager, the large-font older user, the colour-blind user,
+the intermittent-connectivity user.
+
+**7. Named but never run:** `/qa`, `/design-review`, `/careful`, `/design-consultation`,
+`/devex-review`, `/document-generate`, `/skillify`.
+
+## Checkpoint discipline — learned the hard way, 2026-07-29
+
+Once `You've hit your session limit` lands, NOTHING further is possible — not a commit, not a
+handoff edit, not a note. Two runs died mid-flight before this was understood, and one left
+the tree with broken typecheck that had to be repaired by hand next session.
+
+**So: commit and update this file at every stage boundary, before starting the next stage.**
+Not when convenient. Not at the end. A stage is one workflow completing, or one gate passing.
 
 ## Read the wire, never a fixture
 
