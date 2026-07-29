@@ -50,11 +50,18 @@ Runs completed this session: `wf_afa19ce5-3e4` (10 areas, 35 agents), `wf_e393ff
 `wf_8ce66585-d9d` (died on the Opus/Sonnet session limit, 0 results),
 `wf_daad19b4-95c` (final render repair, 7/7 groups, all suites green).
 
-## Gates at last full run
+## Gates — ALL GREEN at `419280e1`
 
-Typecheck 0 errors. Contract **677/677**. Tokens + contrast checkers silent.
-Render was 462/481 before the final repair; all 19 are fixed and individually verified by
-their own agent, whole-suite confirmation still owed.
+Typecheck 0 errors · Contract **677/677** · Render **493/493 across 76 suites** ·
+`checkV2Tokens.mjs` silent · `checkV2Contrast.mjs` silent.
+
+This is the first time every gate has passed together in this session. Re-run before trusting
+it after any further change:
+
+```bash
+cd apps/mobile && pnpm run typecheck && pnpm test && pnpm run test:render
+node tools/checkV2Tokens.mjs && node tools/checkV2Contrast.mjs
+```
 
 ## Uncommitted
 
@@ -73,13 +80,10 @@ their own agent, whole-suite confirmation still owed.
 
 ## REMAINING WORK, in order
 
-**1. Confirm the render suite whole.** `pnpm run test:render`. Expect 481/481. Every fix was
-verified by its own agent against its own suite, but the suites have never all run together
-since.
-
-**2. Review pass over this session's tracks.** The owner asked for each track to be reviewed
+**1. Review pass over this session's tracks.** The owner asked for each track to be reviewed
 after implementation. Not yet done for: the UX fix pass (63 files), the Inter sweep, the
-render repairs. The phase-1 blocker work WAS reviewed (one reviewer per area).
+render repairs. The phase-1 blocker work WAS reviewed (one reviewer per area). This is the
+next thing to run, and it is cheap — read-only agents over committed diffs.
 
 **3. Three known-open product defects, none of them started:**
 
