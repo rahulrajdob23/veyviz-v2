@@ -112,9 +112,21 @@ export function useAlerts(filters: MobileAlertFilters, siteId?: string) {
     // A second press while the page is still in flight would jump straight to
     // page 3: useResource cancels the request it replaced, so nothing would ever
     // fetch page 2 and the list would hide fifty alerts without saying so.
-    if (state.refreshing) return;
-    setCursor({ scope, page: page + 1 });
-  }, [state.refreshing, scope, page]);
+    if (state.refreshing || state.status === 'loading') return;
+    const cache = pagesRef.current;
+    if (cache.scope === scope && cache.pages.has(page)) {
+      // Genuinely the end, not a fetch that failed - only advance once the
+      // loader has already said there is nothing more.
+      if (state.truncated === null) return;
+      setCursor({ scope, page: page + 1 });
+      return;
+    }
+    // The current page's fetch failed, so pagesRef never got it cached.
+    // Advancing again here would skip the missing fifty alerts for good, with
+    // nothing on screen saying why - retrying the same page is what closes the
+    // gap. Same reasoning as useRecordings.ts's loadMore.
+    state.reload();
+  }, [state.refreshing, state.status, state.truncated, state.reload, scope, page]);
 
   const reload = useCallback(() => {
     // Back to the top. Refetching only whichever page happens to be last would
@@ -122,6 +134,41 @@ export function useAlerts(filters: MobileAlertFilters, siteId?: string) {
     if (page !== 1) setCursor({ scope, page: 1 });
     else state.reload();
   }, [page, scope, state.reload]);
+
+  // Coming back from a detail screen must show what changed there - an alert
+  // acknowledged behind this screen must not still read "New" - without
+  // undoing every "Show older" press that built up the pages already on
+  // screen. Unlike `reload`, this never touches `cursor`: it re-fetches every
+  // page already in the cache, in place, and leaves the owner exactly where
+  // they were looking.
+  const refresh = useCallback(() => {
+    const cache = pagesRef.current;
+    // A cache still answering a filter the owner has already left is about to
+    // be replaced by the page-one fetch that filter change already queued -
+    // refreshing it here would only be thrown away the moment that fetch lands.
+    if (cache.scope !== scope) return;
+    const otherPages = Array.from(cache.pages.keys()).filter((number) => number !== page);
+    Promise.all(
+      otherPages.map(async (number) => {
+        const result = await services.api.getAlerts(services.session, siteId, number, {
+          severity,
+          category,
+          zoneId,
+          cameraId,
+        });
+        // A page that fails to refresh keeps the rows already on screen rather
+        // than losing them - this is a quiet background update, not the first
+        // load of that page.
+        if (result.ok && cache.scope === scope) {
+          cache.pages.set(number, projectAlerts(result.data, services.names));
+        }
+      }),
+      // The current page is refreshed by `state.reload()` below - it already
+      // re-fetches whatever `page` the loader is bound to and flattens the
+      // full cache (including the pages just updated above) into what the
+      // screen reads.
+    ).then(() => state.reload());
+  }, [services, siteId, scope, page, severity, category, zoneId, cameraId, state.reload]);
 
   // `truncated` is set only while the loader reported more to come, so it is the
   // same fact the "more not loaded" banner reads - the button and the banner can
@@ -131,7 +178,14 @@ export function useAlerts(filters: MobileAlertFilters, siteId?: string) {
   // render "Showing 50 of 78" instead of the vaguer "more not loaded". It is
   // null whenever the server did not send one - never a guess built from the
   // rows already on screen.
-  return { ...state, reload, loadMore, hasMore: state.truncated !== null, total: totalRef.current };
+  return {
+    ...state,
+    reload,
+    refresh,
+    loadMore,
+    hasMore: state.truncated !== null,
+    total: totalRef.current,
+  };
 }
 
 // The chip rails' counts and the chips themselves both come from the server's
@@ -157,8 +211,8 @@ export function useAlertFacets(
   const loader = useCallback(async () => {
     if (!enabled) return { ok: true as const, data: NO_ALERT_FACETS };
     // The camera travels with the rollup as well as with the list. Counted over
-    // everything instead, the rails would say 409 High while the queue under them
-    // showed three - the chips describing a queue the owner is not looking at.
+    // everything instead, the rails would announce the whole business's totals over a
+    // queue holding one camera's - chips describing a list the owner is not looking at.
     const result = await services.api.getAlertAggregate(services.session, siteId, {
       severity,
       category,

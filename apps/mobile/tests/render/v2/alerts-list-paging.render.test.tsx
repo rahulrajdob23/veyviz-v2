@@ -14,6 +14,7 @@
 // row that is not loaded reads back as "no loaded alerts match"; a row that is
 // loaded reads back as itself.
 import React from 'react';
+import { Pressable, Text } from 'react-native';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 // useConnectivity loads this lazily; the installed native module has no native
@@ -82,20 +83,29 @@ const noop = () => undefined;
 function Harness() {
   const state = useAlerts({});
   return (
-    <AlertsListScreen
-      categoryChips={CHIPS}
-      criticalCount={null}
-      filterActive={false}
-      hasMore={state.hasMore}
-      onLoadMore={state.loadMore}
-      onOpenAlert={noop}
-      onOpenFilter={noop}
-      onRetry={state.reload}
-      onSelectCategory={noop}
-      onSelectSeverity={noop}
-      severityChips={CHIPS}
-      state={state}
-    />
+    <>
+      <AlertsListScreen
+        categoryChips={CHIPS}
+        criticalCount={null}
+        filterActive={false}
+        hasMore={state.hasMore}
+        onLoadMore={state.loadMore}
+        onOpenAlert={noop}
+        onOpenFilter={noop}
+        onRetry={state.reload}
+        onSelectCategory={noop}
+        onSelectSeverity={noop}
+        severityChips={CHIPS}
+        state={state}
+      />
+      {/* Not a real screen control - stands in for what AlertsNavigator's focus
+          effect now calls when the owner comes back from an alert, so this file
+          can prove the hook's contract without standing up react-navigation's
+          focus/blur machinery. */}
+      <Pressable accessibilityLabel="refresh loaded pages" onPress={state.refresh}>
+        <Text>refresh</Text>
+      </Pressable>
+    </>
   );
 }
 
@@ -115,6 +125,37 @@ function wrap(services: unknown) {
 // already loaded. It is how this file asks "is that alert in the queue yet?".
 function searchFor(view: ReturnType<typeof wrap>, term: string) {
   fireEvent.changeText(view.getByLabelText('Search alerts'), term);
+}
+
+// A bare hook probe, not the screen: a page that fails on its first fetch
+// leaves useResource with no prior *same-loader* result to fall back on, so
+// the real screen's ResourceBoundary swaps the whole queue for "Could not
+// load" and there is no "Show older" left on screen to press again - that
+// full-screen swap is useRecordings.ts's own shared, pre-existing behaviour
+// (its screen has the identical gap), not something this defect asks to
+// change. useRecordings.ts's own render test proves its loadMore guard the
+// same way, for the same reason: straight against the hook.
+function PagingProbe() {
+  const state = useAlerts({});
+  const ids = state.data ? state.data.map((item) => item.id).join('|') : 'no-data';
+  return (
+    <>
+      <Text>{state.status}</Text>
+      <Text>{state.hasMore ? 'has-more' : 'no-more'}</Text>
+      <Text>{ids}</Text>
+      <Pressable accessibilityLabel="load-more" onPress={state.loadMore}>
+        <Text>load-more</Text>
+      </Pressable>
+    </>
+  );
+}
+
+function wrapProbe(services: unknown) {
+  return render(
+    <ServicesProvider value={services as never}>
+      <PagingProbe />
+    </ServicesProvider>,
+  );
 }
 
 describe('the Alerts queue past the first page', () => {
@@ -183,5 +224,118 @@ describe('the Alerts queue past the first page', () => {
     expect(view.queryByLabelText('Show older')).toBeNull();
     searchFor(view, 'Alert 60');
     expect(view.getByText('Alert 60')).toBeTruthy();
+  });
+
+  // A failed "Show older" used to advance the page cursor anyway, so the fifty
+  // alerts on the page that failed were never asked for again - nothing on
+  // screen said why the count stopped growing. Same guard, same reasoning, as
+  // useRecordings.ts's own loadMore.
+  //
+  // Proven against the bare hook (PagingProbe), not the real screen: a page
+  // that fails on its very first fetch is exactly the case useResource does
+  // not carry the prior page's rows through (see the note above PagingProbe),
+  // so by the second press the real screen would already have swapped the
+  // whole queue for "Could not load" - the identical, pre-existing gap
+  // useRecordings.ts's own screen has today. useRecordings.ts's own render
+  // test proves this same guard the same way, for the same reason.
+  it('retries the page that failed instead of silently skipping the alerts on it', async () => {
+    let secondPageAttempts = 0;
+    const getAlerts = jest.fn((_session: unknown, _siteId: unknown, page: number) => {
+      if (page === 1) {
+        return Promise.resolve({ ok: true as const, data: range(1, 50), meta: { total: 78 } });
+      }
+      secondPageAttempts += 1;
+      if (secondPageAttempts === 1) {
+        return Promise.resolve({
+          ok: false as const,
+          error: { code: 'request_failed', message: 'no', retryable: true },
+        });
+      }
+      return Promise.resolve({ ok: true as const, data: range(51, 78), meta: { total: 78 } });
+    });
+    const services = {
+      api: { getAlerts },
+      session: {},
+      names,
+      sites: [],
+      onOpenAccount: jest.fn(),
+    };
+    const view = wrapProbe(services);
+
+    await waitFor(() => expect(view.getByText('has-more')).toBeTruthy());
+    fireEvent.press(view.getByLabelText('load-more'));
+
+    // The fetch for page two failed.
+    await waitFor(() => expect(getAlerts).toHaveBeenCalledTimes(2));
+
+    // Pressing again after the failure has to ask for page two again, not
+    // page three - page three would leave the twenty-eight alerts on page
+    // two missing for good, with nothing on screen saying so. This is only
+    // reachable at all because the failed fetch did not advance the cursor.
+    fireEvent.press(view.getByLabelText('load-more'));
+    await waitFor(() => expect(getAlerts).toHaveBeenCalledTimes(3));
+    expect(getAlerts.mock.calls.map((call) => call[2])).toEqual([1, 2, 2]);
+
+    await waitFor(() => expect(view.getByText(/alert-78$/)).toBeTruthy());
+  });
+});
+
+describe('refreshing what is already loaded', () => {
+  // AlertsNavigator's focus effect used to call `reload`, which collapses the
+  // queue back to page one every time the owner opens an alert and comes
+  // back - undoing every "Show older" press that got them there. `refresh` is
+  // what the navigator calls instead: it must update every page already in
+  // the cache in place, and never touch the page the owner is looking at.
+  it('updates every loaded page in place without collapsing the queue back to page one', async () => {
+    let pageOneCalls = 0;
+    const getAlerts = jest.fn((_session: unknown, _siteId: unknown, page: number) => {
+      if (page === 1) {
+        pageOneCalls += 1;
+        // Stands in for "the alert on page one was acknowledged behind this
+        // screen" - a changed title proves the row was actually refetched,
+        // without coupling this test to AlertCard's own status styling.
+        const first = pageOneCalls === 1 ? row(1) : { ...row(1), title: 'Alert 1 (reviewed)' };
+        return Promise.resolve({
+          ok: true as const,
+          data: [first, ...range(2, 50)],
+          meta: { total: 78 },
+        });
+      }
+      return Promise.resolve({ ok: true as const, data: range(51, 78), meta: { total: 78 } });
+    });
+    const services = {
+      api: { getAlerts },
+      session: {},
+      names,
+      sites: [],
+      onOpenAccount: jest.fn(),
+    };
+    const view = wrap(services);
+
+    await waitFor(() => expect(view.getByText('Alert 1')).toBeTruthy());
+    fireEvent.press(view.getByLabelText('Show older'));
+    await waitFor(() => {
+      if (view.queryByLabelText('Show older') !== null) throw new Error('still offered');
+    });
+    searchFor(view, 'Alert 78');
+    expect(view.getByText('Alert 78')).toBeTruthy();
+    searchFor(view, '');
+
+    getAlerts.mockClear();
+    fireEvent.press(view.getByLabelText('refresh loaded pages'));
+
+    // Both pages get asked for again, not only the one on screen - an alert
+    // acknowledged on page one must reach the queue even while the owner is
+    // reading page two's rows.
+    await waitFor(() => expect(getAlerts).toHaveBeenCalledTimes(2));
+    expect(getAlerts.mock.calls.map((call) => call[2]).sort()).toEqual([1, 2]);
+    await waitFor(() => expect(view.getByText('Alert 1 (reviewed)')).toBeTruthy());
+
+    // And the refresh never collapsed the queue: "Show older" does not come
+    // back, and page two's oldest alert is still reachable without pressing
+    // it again.
+    expect(view.queryByLabelText('Show older')).toBeNull();
+    searchFor(view, 'Alert 78');
+    expect(view.getByText('Alert 78')).toBeTruthy();
   });
 });

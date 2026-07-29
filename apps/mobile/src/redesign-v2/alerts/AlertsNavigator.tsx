@@ -76,18 +76,22 @@ function AlertsListRoute({
 
   // Coming back from the alert detail has to show what happened there: an alert
   // acknowledged behind this screen still read "New" until the whole tab was
-  // left and re-entered.
+  // left and re-entered. `refresh` updates every page already loaded in place
+  // - `reload` is deliberately left for pull-to-refresh, which collapses the
+  // queue back to page one; using it here used to throw away every "Show
+  // older" press the owner had made just by opening one alert and going back.
   //
-  // The callback is deliberately identity-stable. useFocusEffect re-runs
-  // whenever its callback changes, and `state.reload` changes with the page, so
-  // a fresh identity would send "Show older" straight back to page one.
-  const reloadRef = useRef(state.reload);
-  reloadRef.current = state.reload;
+  // The callback is deliberately identity-stable. useFocusEffect re-subscribes
+  // whenever its callback changes, and `state.refresh` changes with the page,
+  // so a fresh identity on every "Show older" press would re-run this effect
+  // for no reason while the screen was never actually left.
+  const refreshRef = useRef(state.refresh);
+  refreshRef.current = state.refresh;
   const focusedOnce = useRef(false);
   useFocusEffect(
     useCallback(() => {
       // The first focus is the mount, which has already fetched.
-      if (focusedOnce.current) reloadRef.current();
+      if (focusedOnce.current) refreshRef.current();
       else focusedOnce.current = true;
     }, []),
   );
