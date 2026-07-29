@@ -218,6 +218,79 @@ testing, in order: per-camera preview-ticket failures; server-side media capacit
 single replica and carries 100% of live media); and ICE/TURN allocation limits. Needs a real
 capture, not a guess.
 
+#### CODEX VERIFICATION of the above — read-only pass, 2026-07-30. Three corrections.
+
+**Claim A (pinned token) — PARTLY confirmed. My framing was too broad.**
+Token pinning itself is real and verified: `:252-263` copies the token once, `:444-456` renews with
+that copy, nothing reassigns it, and nothing upstream recreates live sessions on renewal — the pool
+is memoized without `session` (`RedesignV2App.tsx:282-300`) and the video effect has no session
+dependency (`useLiveVideoSession.ts:91`). But:
+
+- **It only bites `sd_h264` streams.** Only those carry a compatibility lease; a plain `sd`
+  descriptor must not have one (`:627-637`), so there is no renewal PATCH to fail.
+- **My timing was wrong.** It is not "an hour after the stream starts" — it is whatever was LEFT of
+  the token captured at start. A stream begun five minutes before expiry dies in about five minutes;
+  one begun on a fresh token lasts about an hour. That explains why it feels erratic.
+- Server advertises a 20s lease interval (`services/signaling/src/live-control-service.ts:27-29,744`);
+  the client clamps to 60s (`:436-441`).
+
+**Claim B (no retry) — confirmed, with a useful qualification.** Any non-2xx or thrown renewal calls
+`stopLiveSession` and nothing reschedules. "Permanent" means until something recreates the effect —
+scrolling the tile away and back, backgrounding, or fullscreen "Try again". **The grid has no video
+retry at all**: its `onRetry` reloads the camera list, not the stream. There is exactly one retry in
+the system, on descriptor acquisition (`nativeLiveGridPlaybackPool.ts:58-71`), and it does not help
+here.
+
+**My "single shared runtime" suspicion — REFUTED, and I had already caught this myself.** The pool
+builds a new runtime inside every camera's `start` (`nativeLiveGridPlaybackPool.ts:77-83,101-107`).
+Cameras do not evict each other. The pool-cap conclusion (6 allowed, 5 cameras) is correct.
+
+#### Why only SOME cameras start — three concrete mechanisms, best candidate first
+
+1. **Only four H.265 transcodes are configured in production.**
+   `deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml:1376,1386` allows four active
+   `sd_h264` workers; beyond that the transcoder defers
+   (`services/live-transcoder/main.py:759-781`). The server picks `sd_h264` for H.265 cameras
+   (`services/api-gateway/src/api/mobile/mobile-live.service.ts:457-460`) and blocks up to 12
+   seconds waiting for output. KGF's own captured evidence shows SD paths on H.265
+   (`artifacts/product-readiness/rpi-edge-current-path-proof-20260707.json:45-92`).
+   **Four workers, five cameras.** That is a real 4-of-5 mechanism and it matches the symptom
+   exactly. Not proven on this phone — needs the capture below.
+2. **Visibility is row-level, not tile-level.** A row must be ≥60% visible for 250ms
+   (`LiveGridScreen.tsx:59-66,502-508`) and every camera in that row shares one verdict
+   (`:585-595`). A camera visibly peeking onto the screen is treated as offscreen and never
+   attempts. Some "missing" cameras were never asked for.
+3. **Session reads are serialised.** Every camera calls `sessions.loadSession()` through a single
+   authority queue (`mobileSessionRuntime.ts:97-99,432-438`), and chunked SecureStore reads are
+   sequential (`:495-516`) with no timeout. Five starts queue behind each other. This alone can
+   explain "too slow"; a hung read would block every later camera.
+
+Budget arithmetic worth knowing: `/live/sessions` has a 15s HTTP timeout, the pool retries once, and
+WHEP then gets its own 15s — so a tile can burn ~45s. The hook's own 15s "Unavailable" deadline does
+NOT cancel that work, so a tile can report failure and then flip to Live later.
+
+#### SECURITY NOTE — do not use `E:/vz/rn-fetch.js` as-is for live capture
+
+It stores full response bodies (`rn-fetch.js:57,64`) and prints 500 characters of object responses
+(`:115`). **`/live/sessions` responses contain `streamToken`.** Earlier captures in this session
+printed only `/me`, `/alerts`, `/notifications`, `/recordings` and `/analytics`, so no stream token
+was surfaced — but the tool must be reduced to metadata only (route, status, timing, byte count)
+before it is pointed at the live path. It also currently filters `/signaling/ice` out (`:40`), which
+the capture needs.
+
+#### CAMERA DETAIL — three defects, owner-reported 2026-07-30, all confirmed in code
+
+1. **"Alerts" from a camera shows every alert, not that camera's.**
+   `LiveNavigator.tsx:289-293` calls `navigateAcrossTabs(nav, 'Alerts', 'AlertsList')` and passes no
+   camera. The helper already takes a `params` argument (`:53-58`) — it is simply never given one.
+2. **"Recordings" has the identical defect**, exactly as the owner predicted.
+   `LiveNavigator.tsx:300-303`, same helper, same missing argument.
+3. **"Details" says "Not available here".** That string is `ResourceBoundary.tsx:105` —
+   `title="Not available here"`, `body="This is not switched on for this site."` — i.e. the
+   **capability-denied** state, not a routing failure. So the app believes camera detail is not
+   switched on for this site. Establish whether that is a real capability answer from the server or
+   the app misreading one, before touching the navigation.
+
 #### Live tab — owner's UX decisions, 2026-07-30
 
 1. **Nothing may be folded on arrival. Every camera card must be revealed.**
