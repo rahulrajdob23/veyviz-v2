@@ -10,7 +10,7 @@ import type { StatusTone } from '../design-system/components';
 import type { RecordingListItem } from '../more/recordingProjection';
 import { readCameraHealth, readString, type CameraHealth, type NameMaps } from './records';
 
-export type CameraAlertTone = 'Urgent' | 'Attention' | 'Needs review';
+export type CameraAlertTone = 'Urgent' | 'High priority' | 'Attention' | 'Needs review';
 
 export type CameraDetailAlert = {
   id: string;
@@ -50,11 +50,17 @@ function cameraName(row: unknown, id: string): string {
 // There is no `category`/`type` on an alert row - severity is the only
 // classification that crosses the boundary (payload ground truth doc, "Alert"
 // section) - so tone is derived from severity, not fabricated from nothing.
-const URGENT_SEVERITY = new Set(['critical', 'high']);
 const KNOWN_SEVERITY = new Set(['critical', 'high', 'medium', 'low', 'info']);
 
+// Critical and High were one bucket here, both reading "Urgent" in the same red
+// pill, so a camera holding a dozen routine High alerts looked exactly like one
+// holding a genuine Critical. The word is what has to separate them: this
+// screen draws a single fixed glyph on every alert pill, so if the wording
+// collapsed there would be nothing left but hue - and hue is the one signal
+// colour blindness, greyscale and sunlight all take away.
 function alertTone(severity: string | null): { toneLabel: CameraAlertTone; tone: StatusTone } {
-  if (severity && URGENT_SEVERITY.has(severity)) return { toneLabel: 'Urgent', tone: 'danger' };
+  if (severity === 'critical') return { toneLabel: 'Urgent', tone: 'danger' };
+  if (severity === 'high') return { toneLabel: 'High priority', tone: 'dangerHigh' };
   if (severity && KNOWN_SEVERITY.has(severity)) return { toneLabel: 'Attention', tone: 'warning' };
   return { toneLabel: 'Needs review', tone: 'neutral' };
 }

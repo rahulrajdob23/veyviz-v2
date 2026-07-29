@@ -2,6 +2,7 @@
 import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
 
+import { StatusPill } from '../../../src/redesign-v2/design-system/components';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { AlertCard } from '../../../src/redesign-v2/alerts/components/AlertCard';
 import type { ProjectedAlert } from '../../../src/redesign-v2/alerts/alertProjection';
@@ -117,5 +118,33 @@ describe('v2 AlertCard', () => {
     const unknown = wrap(<AlertCard alert={baseAlert} onPress={jest.fn()} />);
     expect(unknown.getByText('—')).toBeTruthy();
     expect(unknown.getByLabelText(/Time unknown/)).toBeTruthy();
+  });
+
+  // The decisive test for this queue. On this tenant the night is 77 High rows
+  // and a single Critical one, and while both carried the same tone and the same
+  // glyph the one row that mattered was invisible in the column - the owner had
+  // to read 78 small words to find it.
+  //
+  // Hue is deliberately the last thing asserted here and must never become the
+  // only one. In the light palette the two accents sit at almost the same
+  // darkness (tokens.ts), which is exactly the difference red-green colour
+  // blindness, greyscale and direct sunlight all remove. The glyph and the word
+  // are what actually separate the rows; the colour only reinforces them.
+  it('paints a High row differently from a Critical row, by more than colour', () => {
+    const critical = wrap(<AlertCard alert={baseAlert} onPress={jest.fn()} />);
+    const high = wrap(<AlertCard alert={{ ...baseAlert, severity: 'high' }} onPress={jest.fn()} />);
+
+    const criticalPill = critical.UNSAFE_getByType(StatusPill).props;
+    const highPill = high.UNSAFE_getByType(StatusPill).props;
+
+    // Shape: the difference that survives greyscale.
+    expect(highPill.icon).not.toBe(criticalPill.icon);
+    // Word: on screen, and spoken to a screen reader that sees no pill at all.
+    expect(criticalPill.label).toBe('Critical');
+    expect(highPill.label).toBe('High');
+    expect(critical.getByRole('button').props.accessibilityLabel).toContain('Critical alert');
+    expect(high.getByRole('button').props.accessibilityLabel).toContain('High alert');
+    // Colour: third, never alone.
+    expect(highPill.tone).not.toBe(criticalPill.tone);
   });
 });

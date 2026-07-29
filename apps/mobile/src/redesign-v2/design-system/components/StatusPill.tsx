@@ -4,7 +4,10 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../theme';
 import { Icon } from './Icon';
 
-export type StatusTone = 'healthy' | 'warning' | 'danger' | 'intel' | 'neutral';
+// `dangerHigh` is High severity, and it is a separate tone rather than a shade of
+// `danger` because the two say different things to an owner: Critical is happening
+// now, High needs review. While High borrowed `danger` they were the same pill.
+export type StatusTone = 'healthy' | 'warning' | 'danger' | 'dangerHigh' | 'intel' | 'neutral';
 
 export function StatusPill({
   tone,
@@ -21,6 +24,7 @@ export function StatusPill({
     healthy: theme.color.healthy,
     warning: theme.color.warning,
     danger: theme.color.danger,
+    dangerHigh: theme.color.dangerHigh,
     intel: theme.color.intel,
     neutral: theme.color.text2,
   }[tone];
@@ -28,6 +32,7 @@ export function StatusPill({
     healthy: theme.color.healthySoft,
     warning: theme.color.warningSoft,
     danger: theme.color.dangerSoft,
+    dangerHigh: theme.color.dangerHighSoft,
     intel: theme.color.intelSoft,
     neutral: theme.color.surface2,
   }[tone];

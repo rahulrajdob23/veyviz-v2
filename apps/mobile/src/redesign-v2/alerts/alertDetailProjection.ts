@@ -76,7 +76,15 @@ function toneFor(
   // Watchlist is its own kind of attention (intel), regardless of severity -
   // matching home/attentionRanking.ts's own kind-first classification.
   if (isWatchlist) return { tone: 'intel', label: 'Watchlist match' };
-  if (severity === 'critical' || severity === 'high') return { tone: 'danger', label: 'Urgent' };
+  // Critical and High used to share this line, so opening either produced the
+  // same screen: the same red pill saying "Urgent". On this tenant that put the
+  // badge of the single alert that needed someone now onto seventy-seven that
+  // did not. The word is what separates them here, because the pill's word is
+  // the one part of it a colour-blind owner can read; the tone only reinforces
+  // it. "High priority" rather than a bare "High" because this pill stands on
+  // its own on the detail screen, with no severity column around it to lean on.
+  if (severity === 'critical') return { tone: 'danger', label: 'Urgent' };
+  if (severity === 'high') return { tone: 'dangerHigh', label: 'High priority' };
   if (severity === 'medium') return { tone: 'warning', label: 'Needs attention' };
   if (severity) return { tone: 'neutral', label: capitalize(severity) };
   return { tone: 'neutral', label: 'Alert' };

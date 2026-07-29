@@ -12,8 +12,13 @@ import type { MobileNotification } from '../../services/veyvizPorts';
 import { resolveNotificationRoute, type NotificationDestination } from '../navigation/linking';
 import type { ServiceNameMaps } from '../state/ServicesContext';
 
-/** Danger / warning / neutral only - the three the unread dot can be painted. */
-export type NotificationTone = 'danger' | 'warning' | 'neutral';
+/**
+ * The four the unread dot can be painted. `dangerHigh` is High severity and is
+ * separate from `danger` because Critical is the row worth waking up for and
+ * High is not - while they shared one colour, a night of routine High
+ * notifications looked exactly like the arrival of the one that was not.
+ */
+export type NotificationTone = 'danger' | 'dangerHigh' | 'warning' | 'neutral';
 
 export type NotificationListItem = {
   id: string;
@@ -55,7 +60,8 @@ function resolveWhere(names: ServiceNameMaps, scope: MobileNotification['scope']
 // not recognise is neutral - never guessed upward, which would cry wolf, and
 // never guessed downward, which would hide something urgent.
 export function notificationTone(severity: string | null | undefined): NotificationTone {
-  if (severity === 'critical' || severity === 'high') return 'danger';
+  if (severity === 'critical') return 'danger';
+  if (severity === 'high') return 'dangerHigh';
   if (severity === 'medium') return 'warning';
   return 'neutral';
 }

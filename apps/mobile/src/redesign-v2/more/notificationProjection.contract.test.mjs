@@ -123,7 +123,10 @@ test('the where line names the place, and never falls back to an identifier', ()
 
 test('severity decides the dot colour, and an unknown severity is never escalated', () => {
   assert.equal(m.notificationTone('critical'), 'danger');
-  assert.equal(m.notificationTone('high'), 'danger');
+  // High is not Critical. While both painted the same dot, a night of routine
+  // High notifications looked exactly like the arrival of the one that was not.
+  assert.equal(m.notificationTone('high'), 'dangerHigh');
+  assert.notEqual(m.notificationTone('high'), m.notificationTone('critical'));
   assert.equal(m.notificationTone('medium'), 'warning');
   assert.equal(m.notificationTone('low'), 'neutral');
   assert.equal(m.notificationTone('something-new'), 'neutral');

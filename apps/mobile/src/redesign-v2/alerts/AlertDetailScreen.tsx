@@ -90,6 +90,12 @@ const TONE_ICON: Record<StatusTone, string> = {
   healthy: 'check-circle',
   warning: 'notifications-active',
   danger: 'error',
+  // The same glyph the queue card gives High (AlertCard.tsx), so the pill an
+  // owner tapped is the pill they land on. It has to differ from Critical's disc
+  // for the same reason it does there: in the light palette the two accents sit
+  // at nearly the same darkness, so hue alone separates them for some owners and
+  // not for others.
+  dangerHigh: 'priority-high',
   intel: 'person-search',
   neutral: 'notifications',
 };

@@ -30,6 +30,7 @@ export function MetricCard({
         healthy: theme.color.healthy,
         warning: theme.color.warning,
         danger: theme.color.danger,
+        dangerHigh: theme.color.dangerHigh,
         intel: theme.color.intel,
         neutral: theme.color.text2,
       }[tone]
@@ -39,6 +40,7 @@ export function MetricCard({
         healthy: theme.color.healthySoft,
         warning: theme.color.warningSoft,
         danger: theme.color.dangerSoft,
+        dangerHigh: theme.color.dangerHighSoft,
         intel: theme.color.intelSoft,
         neutral: theme.color.surface2,
       }[tone]

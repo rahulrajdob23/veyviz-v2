@@ -13,6 +13,29 @@ test('cameraHealthLabel prints an honest sentence, not a bare dash, when health 
   assert.equal(m.cameraHealthLabel('online'), 'Live · healthy');
 });
 
+// The alert list under a camera called both Critical and High "Urgent" in the
+// same red pill, so a camera holding a dozen routine High alerts read exactly
+// like one holding a genuine Critical. Severity is the only classification that
+// crosses the boundary onto this row, so the word is what has to separate them -
+// the colour cannot, being the one signal colour blindness removes.
+test('projectCameraAlert separates High from Critical instead of calling both Urgent', () => {
+  const critical = m.projectCameraAlert({ id: 'a', severity: 'critical' });
+  const high = m.projectCameraAlert({ id: 'b', severity: 'high' });
+
+  assert.equal(critical.toneLabel, 'Urgent');
+  assert.equal(critical.tone, 'danger');
+  assert.equal(high.toneLabel, 'High priority');
+  assert.equal(high.tone, 'dangerHigh');
+
+  // Everything below the top two is unchanged.
+  assert.equal(m.projectCameraAlert({ id: 'c', severity: 'medium' }).toneLabel, 'Attention');
+  assert.equal(m.projectCameraAlert({ id: 'd', severity: 'low' }).toneLabel, 'Attention');
+  assert.equal(
+    m.projectCameraAlert({ id: 'e', severity: 'something-new' }).toneLabel,
+    'Needs review',
+  );
+});
+
 function baseInput(overrides) {
   return {
     cameraId: 'cam-1',

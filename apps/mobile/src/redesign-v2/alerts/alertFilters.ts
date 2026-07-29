@@ -55,24 +55,20 @@ const SEVERITY_LABEL: Record<AlertSeverityKey, string> = {
 // different from a genuine Critical arriving. `dangerHigh` is a second, distinct
 // tone key so a renderer can tell the two apart at all.
 //
-// It still resolves to the same red today, and that is deliberate. The prototype
-// does define a sixth accent for High - a burnt orange with a tint of itself as
-// the soft fill, at `Veyviz Mobile v2.dc.html` line 1245 (`sevMap.high`), and used
-// again for the High chip on line 1267. Measured, it is 3.43:1 on `surface` and
-// 2.85:1 on its own soft fill: both under the 4.5:1 floor tokens.contract.test.mjs
-// holds every accent to, and the same reason six other design accents were darkened
-// a step in tokens.ts. So AlertChipRail separates Critical from High by mark and
-// fill instead of hue - the Critical chip alone carries a warning triangle and the
-// `dangerSoft` tint.
+// It now resolves to its own colour: the prototype's burnt orange for High
+// (`Veyviz Mobile v2.dc.html` line 1245, `sevMap.high`, used again for the High
+// chip on line 1267), darkened in tokens.ts by the smallest step that clears the
+// 4.5:1 floor the contract test holds every accent to.
 //
-// CROSS-FILE, still open: adding a real `dangerHigh`/`dangerHighSoft` pair to
-// design-system/tokens.ts - the design's line-1245 value darkened by the smallest
-// step that clears 4.5:1 against `surface` and against its own soft fill, hue and
-// saturation unchanged, exactly as tokens.ts already did for six others - would let
-// High take the design's own colour on top of the mark. That is tokens.ts's
-// decision and this file must not make it. AlertCard.tsx has the identical problem
-// on a separate `StatusTone` union and would need the same token plus its own tone
-// added there.
+// Colour is still not what separates the two, and must not become it. In the light
+// theme that darkening leaves High and Critical at effectively the same darkness,
+// differing only in hue - the one difference colour blindness removes. So
+// AlertChipRail keeps separating them by mark and fill: the Critical chip alone
+// carries a warning triangle and the `dangerSoft` tint.
+//
+// CROSS-FILE, still open: AlertCard.tsx paints High and Critical identically
+// through the design system's `StatusTone` union. That union now carries a
+// `dangerHigh` member, so the fix there is a one-line severity mapping.
 export type ChipTone = 'neutral' | 'danger' | 'dangerHigh' | 'warning' | 'primary';
 
 const SEVERITY_TONE: Record<AlertSeverityKey, ChipTone> = {

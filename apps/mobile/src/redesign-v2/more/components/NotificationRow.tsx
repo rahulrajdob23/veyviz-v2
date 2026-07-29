@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 import { age } from '../../state/freshness';
+import { Icon } from '../../design-system/components';
 import { useTheme } from '../../design-system/theme';
 import type { NotificationListItem } from '../notificationProjection';
 
@@ -19,18 +20,39 @@ export function NotificationRow({
   // read row keeps its severity colour instead of losing the dot altogether.
   const dotColor = {
     danger: theme.color.danger,
+    dangerHigh: theme.color.dangerHigh,
     warning: theme.color.warning,
     neutral: theme.color.text3,
   }[notification.tone];
+  // Critical is the one tone that gets marked - the same rule the alert chip
+  // rail keeps, so the app teaches it once. High and Critical are now separate
+  // colours, but a 10px dot differing only in hue is no help to a colour-blind
+  // owner, or to anyone reading a phone in daylight, and this list is exactly
+  // where the rare grave row has to stand out from a night of routine ones. Read
+  // versus unread is unaffected: the left bar and the title's weight below carry
+  // it on every row, marked or not, and are already the primary carriers (the
+  // dot's fill was only ever a third).
+  //
+  // A report delivery is excluded even when it arrives at critical severity: its
+  // severity describes a mail handoff, not the premises, and the row already
+  // carries the lifecycle sentence that says so in words. Marking it would put
+  // the alert queue's gravest signal on a row about an email.
+  const marked = notification.tone === 'danger' && !notification.isReportDelivery;
   // The second line answers "which camera do I go and look at". Only a report
   // delivery, which carries no camera scope, falls back to its lifecycle
   // message - that copy is the whole reason that row exists.
   const secondLine = notification.where ?? notification.message;
+  // The mark is drawn, so it says nothing out loud. Without the word here a blind
+  // owner hears the one row that matters read out exactly like the seventy that
+  // do not. Only the marked tone says it, for the same reason only the marked
+  // tone draws it: a severity word on every row is a word that stops meaning
+  // anything.
+  const spokenLabel = marked ? `Critical. ${notification.title}` : notification.title;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={notification.title}
+      accessibilityLabel={spokenLabel}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -56,16 +78,25 @@ export function NotificationRow({
         borderRadius: theme.radius.md,
       })}
     >
-      <View
-        style={{
-          width: 10,
-          height: 10,
-          borderRadius: 5,
-          borderWidth: 1.5,
-          borderColor: dotColor,
-          backgroundColor: notification.read ? 'transparent' : dotColor,
-        }}
-      />
+      {/* One fixed-width slot for both forms, so the marked row does not push
+          its own title 4px right of every other row's and leave the list with a
+          ragged edge. */}
+      <View style={{ width: 14, alignItems: 'center' }}>
+        {marked ? (
+          <Icon color={dotColor} name="attention" size={14} testID="notification-severity-mark" />
+        ) : (
+          <View
+            style={{
+              width: 10,
+              height: 10,
+              borderRadius: 5,
+              borderWidth: 1.5,
+              borderColor: dotColor,
+              backgroundColor: notification.read ? 'transparent' : dotColor,
+            }}
+          />
+        )}
+      </View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text
           numberOfLines={1}

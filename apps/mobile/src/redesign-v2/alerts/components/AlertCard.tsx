@@ -15,9 +15,19 @@ import {
   type ProjectedAlert,
 } from '../alertProjection';
 
+// High is not Critical, and the queue is where that matters most: on this tenant
+// a night is 77 High rows and one Critical row, and while the two wore the same
+// tone and the same glyph the one row worth acting on was invisible in the
+// column. All three of the pill's signals now differ - glyph, word, colour - and
+// the order matters. The glyph is first because it survives greyscale, direct
+// sunlight and colour blindness; the light palette leaves `danger` and
+// `dangerHigh` at nearly the same darkness (see tokens.ts), so hue alone would
+// separate them for some owners and not others. Critical keeps the filled error
+// disc; High takes the bare exclamation, which reads as "act on this" without
+// claiming the disc's finality. The triangle stays Medium's, as it already was.
 const SEVERITY_PRESENTATION: Record<string, { tone: StatusTone; icon: string; label: string }> = {
   critical: { tone: 'danger', icon: 'error', label: 'Critical' },
-  high: { tone: 'danger', icon: 'error', label: 'High' },
+  high: { tone: 'dangerHigh', icon: 'priority-high', label: 'High' },
   medium: { tone: 'warning', icon: 'warning', label: 'Medium' },
   low: { tone: 'neutral', icon: 'info', label: 'Low' },
   info: { tone: 'neutral', icon: 'info', label: 'Info' },

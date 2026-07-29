@@ -109,6 +109,27 @@ test('an alert that still needs working is offered the action; one already dealt
   assert.equal(m.isAlertAcknowledged(m.projectAlertDetail(names, { id: 'alert-9' })), false);
 });
 
+// Opening a High alert and opening a Critical one produced the same screen: the
+// same pill colour and the same word, "Urgent". On this tenant that is 77 alerts
+// wearing the badge of the one alert that actually needed someone now. Critical
+// keeps "Urgent" (pinned in the first test above); High gets its own word, which
+// is what a colour-blind owner reads, and its own tone, which only reinforces it.
+test('High is neither painted nor worded as Critical on the detail screen', () => {
+  const critical = m.projectAlertDetail(names, { id: 'alert-c', severity: 'critical' });
+  const high = m.projectAlertDetail(names, { id: 'alert-h', severity: 'high' });
+
+  assert.equal(high.toneLabel, 'High priority');
+  assert.notEqual(high.toneLabel, critical.toneLabel);
+  assert.equal(high.tone, 'dangerHigh');
+  assert.notEqual(high.tone, critical.tone);
+
+  // Medium and below are untouched - this is about the top two only.
+  assert.equal(
+    m.projectAlertDetail(names, { id: 'alert-m', severity: 'medium' }).toneLabel,
+    'Needs attention',
+  );
+});
+
 test('unknown severity never claims urgency it was not given', () => {
   const model = m.projectAlertDetail(names, { id: 'alert-5' });
   assert.equal(model.tone, 'neutral');

@@ -42,15 +42,13 @@ export function AlertChipRail({
   const accent: Record<ChipTone, string> = {
     neutral: theme.color.text2,
     danger: theme.color.danger,
-    // High shares Critical's *hue* and is separated by mark and fill instead - see
-    // MARKED_TONE below. The prototype does define a sixth accent for High, a burnt
-    // orange with a tint of itself as the soft fill (`Veyviz Mobile v2.dc.html` line
-    // 1245, `sevMap.high`), but measured it is 3.43:1 on `surface` and 2.85:1 on its
-    // own soft fill - well under the 4.5:1 floor tokens.contract.test.mjs holds every
-    // accent to, and the same reason six other design accents were darkened a step in
-    // tokens.ts. Darkening it into a real `dangerHigh`/`dangerHighSoft` pair is
-    // tokens.ts's decision, not this file's, so nothing here invents a shade.
-    dangerHigh: theme.color.danger,
+    // High now has the prototype's own burnt orange (`Veyviz Mobile v2.dc.html`
+    // line 1245, `sevMap.high`), darkened in tokens.ts by the smallest step that
+    // clears the 4.5:1 floor. In the light theme that step lands it at almost
+    // exactly `danger`'s darkness - a different colour, but not a reliably
+    // different one to a colour-blind reader - so the mark below still does the
+    // separating and the hue only reinforces it.
+    dangerHigh: theme.color.dangerHigh,
     warning: theme.color.warning,
     primary: theme.color.primary,
   };

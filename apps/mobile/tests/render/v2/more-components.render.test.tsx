@@ -148,6 +148,41 @@ describe('NotificationRow', () => {
     expect(view.queryByText('A person was detected.')).toBeNull();
   });
 
+  // The same rule the alert chip rail already keeps: Critical is the one tone
+  // that gets marked. High and Critical now have separate colours, but two dots
+  // differing only in hue leave a colour-blind owner - or anyone glancing at a
+  // phone in sunlight - unable to tell the notification that needs them now from
+  // the seventy that do not. The mark is what actually separates them.
+  it('marks a Critical notification with a shape, not only a second red', () => {
+    const row = (tone: 'danger' | 'dangerHigh') =>
+      render(
+        withTheme(
+          <NotificationRow
+            notification={{
+              id: `note-${tone}`,
+              title: 'Perimeter breach',
+              message: 'Motion detected',
+              where: 'Main Gate',
+              tone,
+              occurredAt: null,
+              read: false,
+              isReportDelivery: false,
+              reportLifecycle: null,
+              destination: null,
+            }}
+          />,
+        ),
+      );
+    expect(row('danger').getByTestId('notification-severity-mark')).toBeTruthy();
+    expect(row('dangerHigh').queryByTestId('notification-severity-mark')).toBeNull();
+
+    // A drawn triangle says nothing out loud, so the word has to be in the
+    // row's own label - otherwise a blind owner gets the one row that matters
+    // read out exactly like the seventy that do not.
+    expect(row('danger').getByLabelText('Critical. Perimeter breach')).toBeTruthy();
+    expect(row('dangerHigh').getByLabelText('Perimeter breach')).toBeTruthy();
+  });
+
   it('is pressable and reports its destination when one exists', () => {
     const onPress = jest.fn();
     const view = render(
@@ -251,7 +286,9 @@ describe('NotificationRow', () => {
         />
       </ThemeProvider>,
     );
-    const unreadStyle = view.getByLabelText('Person detected after hours').props.style;
+    // A Critical row announces its severity ahead of its title, so the label
+    // queried here carries the word too.
+    const unreadStyle = view.getByLabelText('Critical. Person detected after hours').props.style;
     const unreadFlat = Array.isArray(unreadStyle) ? Object.assign({}, ...unreadStyle) : unreadStyle;
     expect(unreadFlat.borderWidth).toBe(1);
     expect(unreadFlat.borderLeftWidth).toBeGreaterThan(1);
