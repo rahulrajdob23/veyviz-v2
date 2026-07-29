@@ -134,8 +134,25 @@ describe('Reports DeliveryOutboxService durable worker', () => {
             expireAfterSeconds: 0,
           }),
         ],
+        [
+          { channel: 1, provider: 1, status: 1, retryAfter: 1, createdAt: 1 },
+          expect.objectContaining({ name: 'delivery_job_provider_due_claim' }),
+        ],
       ]),
     );
+    // claimDueJob carries no tenantId, so the claim index must not be tenant-prefixed,
+    // and its key order must match the {retryAfter, createdAt} sort.
+    const providerClaim = DeliveryJobSchema.indexes().find(
+      ([, options]) =>
+        (options as { name?: string } | undefined)?.name === 'delivery_job_provider_due_claim',
+    );
+    expect(Object.keys(providerClaim?.[0] ?? {})).toEqual([
+      'channel',
+      'provider',
+      'status',
+      'retryAfter',
+      'createdAt',
+    ]);
     expect(ReportDeliveryEventSchema.indexes()).toEqual(
       expect.arrayContaining([
         [

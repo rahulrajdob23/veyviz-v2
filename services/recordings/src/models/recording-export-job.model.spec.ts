@@ -28,4 +28,15 @@ describe('RecordingExportJobSchema', () => {
     expect(purge?.[1]).toEqual(expect.objectContaining({ expireAfterSeconds: 0 }));
     expect(indexes.some(([fields]) => 'expiresAt' in fields && !('purgeAt' in fields))).toBe(true);
   });
+
+  it('indexes the worker scan in the exact sort order nextWorkerTenant asks for', () => {
+    const workerScan = RecordingExportJobSchema.indexes().find(
+      ([, options]) =>
+        (options as { name?: string } | undefined)?.name === 'recording_export_worker_scan',
+    );
+
+    // Key order must equal the sort order or the findOne still blocking-sorts.
+    expect(workerScan?.[0]).toEqual({ expiresAt: 1, availableAt: 1, createdAt: 1 });
+    expect(Object.keys(workerScan?.[0] ?? {})).toEqual(['expiresAt', 'availableAt', 'createdAt']);
+  });
 });
