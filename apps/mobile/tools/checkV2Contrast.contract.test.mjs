@@ -22,6 +22,8 @@ const GOOD_THEME = {
   warningSoft: '#FFFFFF',
   danger: '#000000',
   dangerSoft: '#FFFFFF',
+  dangerHigh: '#000000',
+  dangerHighSoft: '#FFFFFF',
   intel: '#000000',
   intelSoft: '#FFFFFF',
 };

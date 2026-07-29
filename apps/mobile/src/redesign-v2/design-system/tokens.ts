@@ -89,6 +89,37 @@ export const fontFamily = {
 // smallest step that clears the floor. If a component is ever built that uses an
 // accent only as a large-text or icon fill, that component may use the design's
 // lighter original - the floor follows the usage, not the token.
+//
+// A seventh accent pair, dangerHigh / dangerHighSoft, is in neither table above.
+// DESIGN_SYSTEM.md never lists it; the prototype defines High severity's burnt
+// orange inline instead, at `Veyviz Mobile v2.dc.html` line 1245 (`sevMap.high`),
+// as accent #E4632B on a 16% tint of itself, and reuses it for the High chip on
+// line 1267. With no token for it, `high` had to borrow plain `danger` - which on
+// a tenant carrying 77 High alerts meant a genuine Critical arriving drew exactly
+// the red already filling the screen:
+//
+//   light dangerHigh      #E4632B -> #B54717   design was 3.43 on surface, 2.85 on its own soft
+//   dark  dangerHigh      #E4632B unchanged    already 4.54 on surface2, the tightest dark backdrop
+//   light dangerHighSoft  #FBE6DD unchanged    the design's own 16% tint resolved over surface
+//   dark  dangerHighSoft  #372724 -> #2F211F   the same tint over dark surface was 4.14 on the accent
+//
+// Same recipe as the six above: hue and saturation held, only lightness moved, by
+// the smallest step that clears the floor. Soft fills are backdrops rather than
+// foregrounds, so one is only moved when the accent it carries has no room left to
+// darken into it - which is the dark theme's case, where the accent is already the
+// design's own value. Measured after the move: light #B54717 is 5.41 on surface,
+// 4.96 on bg, 4.78 on surface2, 4.50 on its soft; dark #E4632B is 5.04 on surface,
+// 5.47 on bg, 4.54 on surface2, 4.50 on its soft.
+//
+// What the floor costs here is worth stating rather than burying. Darkened far
+// enough to clear 4.5:1 on a near-white fill, light dangerHigh lands at relative
+// luminance 0.1439 against light danger's 0.1409 - 1.02:1 between the two inks.
+// They are the same darkness and differ only in hue (18 degrees against 358),
+// which is precisely the difference red-green colour blindness erases. This pair
+// makes High and Critical different colours; it does not make them distinguishable
+// ones, and severity must still be carried by mark and label the way AlertChipRail
+// carries it. The dark theme fares better - its accent sits at lightness 0.53,
+// light enough that the orange still reads as orange next to the red.
 export const palette = {
   light: {
     bg: '#F3F5F9',
@@ -106,6 +137,8 @@ export const palette = {
     warningSoft: '#FCF1DA',
     danger: '#CD1F24',
     dangerSoft: '#FCE7E7',
+    dangerHigh: '#B54717',
+    dangerHighSoft: '#FBE6DD',
     intel: '#6A47F7',
     intelSoft: '#EFEAFE',
     scrim: 'rgba(0,0,0,0.55)',
@@ -126,6 +159,8 @@ export const palette = {
     warningSoft: '#33280F',
     danger: '#FF5A61',
     dangerSoft: '#3A1618',
+    dangerHigh: '#E4632B',
+    dangerHighSoft: '#2F211F',
     intel: '#9E86FF',
     intelSoft: '#241C40',
     scrim: 'rgba(0,0,0,0.65)',

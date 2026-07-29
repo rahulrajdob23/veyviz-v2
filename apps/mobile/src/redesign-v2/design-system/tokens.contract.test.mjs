@@ -14,7 +14,7 @@ test('tap targets never fall below the accessibility floor', () => {
 });
 
 test('every status colour exists in both themes', () => {
-  for (const status of ['healthy', 'warning', 'danger', 'intel', 'primary']) {
+  for (const status of ['healthy', 'warning', 'danger', 'intel', 'primary', 'dangerHigh']) {
     assert.equal(typeof module.palette.light[status], 'string', `light.${status}`);
     assert.equal(typeof module.palette.dark[status], 'string', `dark.${status}`);
     assert.equal(typeof module.palette.light[`${status}Soft`], 'string', `light.${status}Soft`);
@@ -63,7 +63,31 @@ function contrastRatio(foreground, background) {
 
 const BACKDROPS = ['bg', 'surface', 'surface2'];
 const TEXT_TOKENS = ['text', 'text2', 'text3'];
-const STATUSES = ['primary', 'healthy', 'warning', 'danger', 'intel'];
+const STATUSES = ['primary', 'healthy', 'warning', 'danger', 'intel', 'dangerHigh'];
+
+// High severity is the one status the design gives a colour that no other token
+// covers, and the reason it needs its own pair: while `high` resolved to plain
+// `danger`, a queue of 77 High alerts and a genuine Critical arriving looked
+// identical. This asserts only that the two are different colours - it cannot
+// assert that a person can tell them apart, and at the darkness the 4.5:1 floor
+// forces on the light theme they are very nearly the same ink. Severity must
+// still be carried by mark and label, never by hue alone.
+test('High severity has its own colour and never reuses Critical red', () => {
+  for (const theme of ['light', 'dark']) {
+    const colours = module.palette[theme];
+    assert.match(colours.dangerHigh, /^#[0-9A-F]{6}$/, `${theme}.dangerHigh`);
+    assert.notEqual(
+      colours.dangerHigh,
+      colours.danger,
+      `${theme}.dangerHigh equals ${theme}.danger`,
+    );
+    assert.notEqual(
+      colours.dangerHighSoft,
+      colours.dangerSoft,
+      `${theme}.dangerHighSoft equals ${theme}.dangerSoft`,
+    );
+  }
+});
 
 test('the contrast helper agrees with the WCAG reference values', () => {
   // Black on white is exactly 21:1; identical colours are exactly 1:1.

@@ -24,7 +24,7 @@ function contrastRatio(foreground, background) {
 
 const BACKDROPS = ['bg', 'surface', 'surface2'];
 const TEXT_TOKENS = ['text', 'text2', 'text3'];
-const STATUSES = ['primary', 'healthy', 'warning', 'danger', 'intel'];
+const STATUSES = ['primary', 'healthy', 'warning', 'danger', 'intel', 'dangerHigh'];
 
 export function findContrastFailures(palette) {
   const failures = [];
