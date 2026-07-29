@@ -254,17 +254,80 @@ pnpm --filter @veyviz/mobile-next typecheck
 
 ---
 
-## Task 8 — Deferred: E3, E7, E8, and the TURN half of E6 (ready:false)
+## Task 9 — E3: Settings becomes the recipient authority; watchlists select from it (ready, high)
 
-Nothing here is tonight work; recorded so the refuted instructions are not re-planned.
+**Product Owner decision (2026-07-30):** _"make Settings the authority, watchlists pick from
+it."_ This closes the `notification_routing` decoy by making it real, not by relabelling it.
 
-- **E3 (`notification_routing` decoy):** blocked on a Product Owner decision between "make it real" (merge as tenant-global default recipients when the policy chain yields none, `app.service.ts:588-591`) and "relabel as display-only". Either ends the decoy; neither may be implemented without the decision.
-- **E7 (5 KB MongoDB backups):** operational, owned by Track C0. Root cause is already source-diagnosed there (BACKUP_URI `/admin` path scoping mongodump; fix mirrors the pathname-strip at `mongodb-logical-backup.yaml:188` into the nightly job) — deployment-gated, restore-proof required from the actual GCS artifact.
-- **E8 (provider go-live):** requires operator credentials via Secret Manager plus callback enablement, release train 6. Never enable providers without callbacks (jobs freeze at `submitted`).
-- **E6 TURN half:** ready:false on two independent verified grounds. (a) Protocol: TURN allocations are per-pod state behind ONE shared static LB IP with a per-pod relay port range (`deploy/k8s/base/live-video/turn/workload.yaml:17-19`); at 2 replicas ~half of peer-leg flows land on the pod that never allocated the port → zero media, degrading "SPOF but working" to "intermittently broken" for 100% of live video. Real HA = per-pod LB IPs (Terraform static-IP work) — needs its own design. (b) The specced base edit is a silent no-op anyway: `turn` is in `HPA_MANAGED_DEPLOYMENTS` (`render-helm-runtime-bundle.mjs:182`) and the renderer deletes `spec.replicas` for those names (:731-733) with zero HPAs left in the bundle. (c) Do not add a TURN PDB while replicas is 1 — it blocks every voluntary drain. Any future TURN task must also remove `turn` from that set or add an explicit passthrough.
+**What is true today (verified).** The Settings recipient list is read by exactly one function,
+`resolveRecipientLabels` (`services/alerts/src/notification.service.ts:275-292`), whose only job
+is to attach a friendly label to a message already being sent. The actual send list arrives on
+the alert itself — `alert.notifications?.whatsapp` / `.email` (`:341`, `:358`) — populated from
+the alert-type/watchlist chain. So a recipient added in Settings receives nothing today.
+
+**Target shape.** One tenant-scoped address book in Settings owns `{channel, contact, label}`.
+Watchlist and alert-type recipient configuration **select entries from that book** instead of
+free-typing a contact. The alert still carries resolved contacts on the wire (no change to
+`notify()`'s input shape), so the sender is untouched — what changes is where the contacts came
+from and that there is now exactly one place to edit them.
+
+**Scope.**
+
+1. Address-book CRUD as the authority: tenant-scoped, channel-validated (an email that is not an
+   email, or a WhatsApp number that is not E.164, is rejected at write time, not silently dropped
+   at send time as `looksLikeEmail` does at `:358`).
+2. Watchlist/alert-type recipient config selects book entries by id. A selected entry that is
+   later deleted from the book must surface as a broken reference on the watchlist screen — not
+   vanish silently. This is the same desired-vs-applied discipline as Task 5 (E2); reuse it.
+3. Migration for existing free-typed contacts: import them into the book on first read so no
+   tenant loses routing. (Note: the Product Owner has chosen a clean start for the new account,
+   so this matters only for any environment carrying existing config.)
+4. Web UI: the Settings screen becomes the editor; the watchlist screen becomes a picker.
+   `check:i18n` and `check-hardcoded-ui-strings` are pre-commit gates.
+
+**Guardrail rows:** inventory row 4 `alerts-service` (notification fan-out), the watchlist row
+for the projection path, `notification-delivery-matrix.md` for channel truth.
+
+**Verify.** Focused jest in alerts + watchlist, `contracts:check` green, web lint + i18n.
+
+---
+
+## Task 8 — Decisions recorded 2026-07-30: E6 accepted, E8 scoped, E7 stays Track C
+
+Nothing here is implementation work; recorded so refuted instructions are not re-planned and
+so closed decisions are not reopened.
+
+- **E6 TURN half — CLOSED, accepted as-is.** Product Owner: _"accept it while you're on one
+  node."_ This matches the two independently verified engineering grounds for not doing it.
+  (a) Protocol: TURN allocations are per-pod state behind ONE shared static LB IP with a per-pod
+  relay port range (`deploy/k8s/base/live-video/turn/workload.yaml:17-19`); at 2 replicas roughly
+  half of peer-leg flows land on the pod that never allocated the port, turning "single point of
+  failure but working" into "intermittently broken" for 100% of live video. Real HA means per-pod
+  LB IPs and its own design. (b) The specced base edit would have been a silent no-op regardless:
+  `turn` is in `HPA_MANAGED_DEPLOYMENTS` (`render-helm-runtime-bundle.mjs:182`) and the renderer
+  strips `spec.replicas` for those names (`:731-733`). (c) Never add a TURN PodDisruptionBudget
+  while replicas is 1 — it blocks every voluntary drain. Revisit only when the cluster has more
+  than one node.
+- **E8 provider go-live — scoped, still credential-gated (train 6).** Corrected 2026-07-30: the
+  providers are **AiSensy** (WhatsApp) and **Brevo** (email), both already implemented — no
+  adapter work is needed and the earlier Twilio framing was wrong. WhatsApp is selected by
+  `ALERTS_WHATSAPP_PROVIDER=aisensy` (`notification.service.ts:305-316`) and configured by the
+  `AISENSY_*` contract in `.env.example:23-35`, including per-severity campaign templates
+  (`AISENSY_CRITICAL_ALERT_CAMPAIGN`, `_HIGH_`, `_DEFAULT_`). **`AISENSY_DRY_RUN` defaults to
+  `true`** — it must be explicitly set false or nothing is delivered while every log line looks
+  healthy. Email is nodemailer/SMTP, satisfied by Brevo SMTP credentials
+  (`SMTP_HOST/PORT/USER/PASS/FROM`, `ALERTS_EMAIL_ENABLED=true`). The Meta-approved WhatsApp
+  Business sender exists. Still outstanding: the secrets themselves via Secret Manager, callback
+  enablement (never enable providers without callbacks — jobs freeze at `submitted`), and the
+  separate push stack (Expo project + FCM + APNs).
+- **E7 (5 KB MongoDB backups):** unchanged, owned by Track C0. Root cause source-diagnosed there
+  (BACKUP_URI `/admin` path scoping mongodump; the fix mirrors the pathname-strip at
+  `mongodb-logical-backup.yaml:188` into the nightly job). Still requires a restore proof from an
+  actual GCS artifact. **Note:** the clean-start decision means this is no longer on the critical
+  path for the account move, but it remains a live durability hole in whatever account runs.
 
 ---
 
 ## Suggested landing order
 
-1 (E5) → 2 → 3 → 4 (E1 chain) → 5 (E2) → 6 (E4/E9) → 7 (E6) — each its own revertable commit; 2→3→4 are order-dependent (contract → consumer → wiring), everything else is independent.
+1 (E5) → 2 → 3 → 4 (E1 chain) → 5 (E2) → 6 (E4/E9) → 7 (machine-ingress + relay telemetry) → 9 (E3, after 5 so it can reuse the desired-vs-applied pattern) — each its own revertable commit; 2→3→4 are order-dependent (contract → consumer → wiring), everything else is independent.
