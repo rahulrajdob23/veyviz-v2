@@ -11,6 +11,20 @@ node, e.g. `pukalakkatt-ai-runtime-prod-v2`) pulls the same frames back down. Th
 applies no transform to `hd_ai` (`hd_ai` is not a transcoder output; browser WHEP rejects
 it — machine-only).
 
+## Authorization model (Product Owner, restated 2026-07-30)
+
+**There is no fallback.** A camera either serves `hd_ai` from the connector directly to a
+registered service client over the tailnet, or the feed is off. Nothing silently reverts to
+cloud delivery.
+
+**Registration is the authorization.** Only a service client **registered with the
+application** ever receives the feed. The admin authorizes it **in the web application**, on
+the camera row in Inventory → Cameras — the same place and the same interaction as today's
+AI_HD toggle (`apps/web/app/[locale]/inventory/page.tsx:515-570`, badge at `:2220-2235`).
+Registration lives at `apps/web/app/[locale]/settings/service-clients/`; `aiHdAllowedPeers` is
+**derived** from the authorized registration, never hand-entered. This is Track B Task B8 and
+it is **required**, not deferred.
+
 ## Control plane (product stays in charge)
 
 Additive fields on the retained policy payload (same topic, same `version` guard):
@@ -62,7 +76,8 @@ Vendor contract docs (`docs/vendor/veyviz-service-client-vendor-integration-bibl
 
 1. Connector: listener + planner + policy handling behind `aiHdDelivery` (default cloud).
    Ships in the same connector release as Track A0 — one edge rollout.
-2. Hub: policy fields, registry `aiHdUrl`, inventory surfacing of direct-feed state.
+2. Hub: policy fields, registry `aiHdUrl`, and the web admin authorization surface (B8 —
+   required: delivery-mode control, authorized-service-client binding, direct-feed state).
 3. Pilot (train 3): Pukalakkatt, 1 camera. Flip `aiHdDelivery: direct`; verify with an
    extended `tools/product-proof/check-service-client-hd-ai-stream.mjs` (direct-mode
    variant): AI client receives frames over the tailnet, cloud MediaMTX shows **no**
