@@ -12,9 +12,11 @@ F5 phase 1 (`byType` facet + previous-window aggregate, additive) — and replac
 wire-capture verification because **both are already implemented on this branch as specced**
 (re-verified against source: `projection.ts:131` uses `timestampField` for alert `occurredAt`;
 `projectedAlertSchema` carries optional `floorName`/`zoneName` at `contracts.ts:435,437` and
-`projectAlert` reads them at `projection.ts:127-130`). F9 needs a semantics decision before any
-code. F7/F10/F11/F12 are deferred (`ready:false`), including F12 despite the spec's Sequencing
-section listing it tonight-eligible — the track scope overrides the spec here.
+`projectAlert` reads them at `projection.ts:127-130`). **Updated 2026-07-30 by Product Owner decision:** F9 is decided and now ready (T6 — the
+switches filter, severity does not); F1's role/siteCount half is approved and now ready (T7);
+F8 is accepted as-is and recorded in T8 rather than left uncovered. F7/F10/F11/F12 remain
+deferred (`ready:false`), including F12 despite the spec's Sequencing section listing it
+tonight-eligible — the track scope overrides the spec here.
 
 ## Constraints (binding)
 
@@ -354,31 +356,42 @@ data; per the standing rule, verify against the wire, not fixtures) and record:
 
 ---
 
-## T6 — F9: push-preference semantics decision memo (NOT ready — PO decision required)
+## T6 — F9: the switches filter, severity does not (ready, medium)
 
-**Verified facts (this branch):** the only push producer is
-`MobilePushDeliveryService.enqueueNotification`
-(`services/mobile-experience/src/services/mobile-push-delivery.service.ts:49-100`), fed solely by
-alert facts, severity-gated to critical/high (`:61`), consulting only `allowsCriticalAlert`
-(`:67`, defined at `mobile-preferences.service.ts:44-47`). There is **no event source anywhere**
-for `systemUpdates` or `lnprHits` — consulting them would be unreachable code. And
-`backgroundPush` **defaults to `false`** (`mobile-preferences.service.ts:149`): if it is naively
-interpreted as "allow push at all", enabling push on train 6 silently disables delivery for every
-existing user. The notification-delivery-matrix guardrail confirms the push channel has no other
-producer and is provider-gated no-send today.
+**Product Owner decision (2026-07-30):** _"irrespective of the criticality of the alerts. if a
+notification switch is turned on that means all alerts should be notified."_ The preference
+switches are the filter. Severity is not.
 
-**Deliverable tonight is a one-paragraph decision request, not code.** Options for the PO:
-(a) `backgroundPush` means "deliver when app is backgrounded" — then delivery cannot consult it
-server-side at enqueue time at all (the server doesn't know foreground state) and the switch
-belongs to the client; document and close.
-(b) `backgroundPush` means "push master switch" — then the default must flip to `true` (a data
-migration decision for existing rows) before any consult ships.
-(c) `systemUpdates`/`lnprHits`: keep the toggles UI-visible but inert until an event source
-exists (LNPR hit push = new producer, separate design), or hide them app-side.
-Implementation (one `if` in `enqueueNotification` + preference method + spec) is trivial once
-semantics are chosen; the risk is entirely in the choice.
+**Consequence for code.** Remove the critical/high severity gate at
+`services/mobile-experience/src/services/mobile-push-delivery.service.ts:61`. Delivery is then
+governed by the preference alone: `criticalAlerts` ON ⇒ every alert fact enqueues a push
+regardless of its severity. Leave the per-device authorization and revocation checks (`:129-140`)
+untouched — those are a security boundary, not a preference.
 
-**Verify (when unblocked).**
+**Volume consequence, stated not hidden.** Sparemate carried 519 alerts and KGF 14 over the same
+observed period. With the gate gone, an owner with the switch on receives a push for every one.
+The switch is the mitigation the owner asked for; no additional throttle is introduced here. If
+volume proves unacceptable in the pilot, the answer is a per-category switch with a real producer
+(below), not a reinstated severity gate.
+
+**Two sub-questions this decision does not settle. Implement the recommended default, record it,
+do not block.**
+
+- **`lnprHits` and `systemUpdates` have no producer.** Nothing anywhere turns a plate hit or a
+  system event into a push; the sole push producer is fed by alert facts. Consulting these
+  switches today would be unreachable code. Recommended default: leave them inert, and record
+  that a plate-hit push producer is separate, unplanned work. Do not fabricate a producer here.
+- **`backgroundPush` defaults to `false`** (`mobile-preferences.service.ts:149`). Read as a push
+  master switch it would silently deliver nothing to every existing user the day push is enabled.
+  Recommended default: it means "deliver while the app is backgrounded", which the server cannot
+  evaluate at enqueue time, so it stays client-side and delivery does not consult it. Document it;
+  do not flip the stored default.
+
+**Files.** `services/mobile-experience/src/services/mobile-push-delivery.service.ts` and its
+`.spec.ts` — new assertions: a low-severity alert now enqueues, and a device whose preference is
+off still does not.
+
+**Verify.**
 
 ```
 npx pnpm@9.12.3 --filter @veyviz/mobile-experience test -- --runTestsByPath src/services/mobile-push-delivery.service.spec.ts --runInBand
@@ -386,21 +399,49 @@ npx pnpm@9.12.3 --filter @veyviz/mobile-experience test -- --runTestsByPath src/
 
 ---
 
-## T7 — F1 (decision part): role/siteCount on the discovery payload (NOT ready — security decision)
+## T7 — F1 (decision part): role/siteCount on the discovery payload (ready, medium)
 
+**Product Owner decision (2026-07-30): approved.** Exposing the account's role and site count on
+the pre-auth discovery response is accepted.
+
+**What that accepts, recorded so it is a decision and not an accident.**
 `POST /api/mobile/v1/auth/config` is pre-auth (`mobile-auth.controller.ts:90-99`; only the
-availability guard). Adding `role` and `siteCount` per matched business would disclose an
-account's role and org size to anyone who submits an email address, and computing `role` requires
-an IAM lookup on an attacker-callable unauthenticated path (new load on iam-service, inventory
-row 6). This needs an explicit Product Owner / security decision (options: don't ship; ship only
-post-auth on `/me`; ship behind per-tenant opt-in). `MobileV1TenantDiscoveryResponseSchema`
-(`libs/contracts/src/mobile-v1.ts:529-544`) is `.strict()` — when approved, add the fields as
-optional (additive) and update `mobile-auth.service.spec.ts`. Until then: no code.
+availability guard). Anyone who submits an email address learns that account's role and how many
+sites the business has.
+
+**What is still required, because it is load and not disclosure.** Computing `role` needs an IAM
+lookup on an unauthenticated, attacker-callable path (inventory row 6, `iam-service`). Ship it
+with: the existing per-IP rate-limit bucket on this endpoint left intact and asserted in a test;
+a short-TTL cache on the lookup so repeated probes for the same address do not fan out to IAM;
+and no new field that is more specific than role + count (no names, no emails, no site labels).
+
+**Files.** `MobileV1TenantDiscoveryResponseSchema` (`libs/contracts/src/mobile-v1.ts:529-544`) is
+`.strict()` — add `role` and `siteCount` as **optional** (additive). Update
+`mobile-auth.service.spec.ts` with: fields present for a known address, absent rather than
+fabricated when IAM cannot answer, and the rate limit still enforced.
+
+**Verify.**
+
+```
+npx pnpm@9.12.3 --filter @veyviz/api-gateway test -- --runTestsByPath src/api/mobile/mobile-auth.service.spec.ts --runInBand
+npx pnpm@9.12.3 run contracts:check
+```
 
 ---
 
-## T8 — Deferred items record: F7 / F10 / F11 / F12 (NOT ready)
+## T8 — Deferred items record: F7 / F8 / F10 / F11 / F12 (NOT ready)
 
+- **F8** (every notification carries the same sentence): **Product Owner decision 2026-07-30 —
+  leave as is for now.** Recorded, not dropped. The whole vocabulary today is two titles
+  (`New security alert` / `Security alert requires review`) and exactly one body,
+  `Open the alert to review current authorized details.`, built at
+  `services/mobile-experience/src/services/mobile-notification-inbox.service.ts:259-288`; the
+  row already carries category, severity, site, floor and zone and they are discarded before the
+  text is composed. Note for whoever revisits it: the "current **authorized** details" wording
+  reads deliberate — a locked-screen notification carrying no privileged content is a defensible
+  privacy stance, so reopening this is a decision about how much detail may appear on a lock
+  screen, not a bug fix. This entry exists because F8 previously had no task and no recorded
+  deferral in any plan — it had fallen through rather than been decided.
 - **F7** (mobile report-request route): PO decision per the spec; default stands — Reports stays
   read-only.
 - **F10** (enable push in production values): train-6 + real FCM/APNs/Expo credentials (Track
