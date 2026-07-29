@@ -41,7 +41,10 @@ function loadTypeScriptModule(sourcePath, cache = new Map()) {
   return module.exports;
 }
 
-function createHarness() {
+// `handler` lets one test stand a differently-behaved server in front of the shared one,
+// for the cases where the defect being guarded against is the server misbehaving. Returning
+// undefined from it falls through to the normal fixture.
+function createHarness({ handler } = {}) {
   const calls = [];
   const { createMobileVeyvizApi } = loadTypeScriptModule(path.join(currentDir, 'veyvizPorts.ts'));
   const api = createMobileVeyvizApi({
@@ -55,7 +58,7 @@ function createHarness() {
         headers: init.headers ?? {},
         body,
       });
-      return responseFor(url, body);
+      return handler?.(url, body) ?? responseFor(url, body);
     },
   });
   return { api, calls };
@@ -927,6 +930,26 @@ test('finds a camera looked up by the source id the Live tree carries', async ()
   const missing = await api.getCameraDetail(session, 'cam-not-here');
   assert.equal(missing.ok, false);
   assert.equal(missing.ok === false && missing.error.status, 404);
+});
+
+test('refuses to name a camera when the server answered without applying the filter', async () => {
+  // The dangerous shape: a server that ignores `cameraId` and hands back the estate.
+  // Taking the first row would put another camera's recordings and alerts on screen under
+  // the name of the one the owner asked for. `total` is what gives it away - it describes
+  // what the server matched, not what fitted on the page.
+  const { api } = createHarness({
+    handler: (url) => {
+      if (url.pathname !== '/api/mobile/v1/cameras') return undefined;
+      return Response.json({
+        data: [{ id: 'camera-9', siteId: 'site-1' }],
+        meta: { page: 1, limit: 1, total: 5 },
+      });
+    },
+  });
+
+  const result = await api.getCameraDetail(session, 'cam-01');
+  assert.equal(result.ok, false);
+  assert.equal(result.ok === false && result.error.status, 404);
 });
 
 test('rejects malformed analytics owner data instead of rendering unvalidated values', () => {

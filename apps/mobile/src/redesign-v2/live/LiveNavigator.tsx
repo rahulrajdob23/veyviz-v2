@@ -19,7 +19,7 @@ import { useResource, type LoaderResult } from '../state/useResource';
 import { CameraDetailScreen } from './CameraDetailScreen';
 import { FullscreenLiveScreen } from './FullscreenLiveScreen';
 import { LiveGridScreen } from './LiveGridScreen';
-import { projectLiveCameras, type LiveCamera } from './liveProjection';
+import { projectLiveCameras, UNNAMED_CAMERA_LABEL, type LiveCamera } from './liveProjection';
 import { decidePreview } from './previewPolicy';
 import { useLiveVideoSession } from './useLiveVideoSession';
 
@@ -49,6 +49,20 @@ type LiveNavigation = NativeStackNavigationProp<LiveStackParamList, 'LiveGrid'>;
 // routes.ts deliberately keeps those param lists out of each other - so the
 // parent is reached through the same loose shape PlatesNavigator uses.
 type NavigatesAcrossTabs = { getParent: () => unknown };
+
+// The name travels with the camera, because the receiving tab cannot work it out. Its
+// camera-name map is keyed by the registry id that /cameras returns, while the Live tree
+// addresses a camera by the source id its recorder uses - so a lookup on the other side
+// finds nothing and the screen can only say "one camera". The Live tab has already
+// resolved this camera's real name, so it hands it over rather than making the other tab
+// solve the same problem with worse information.
+//
+// A camera the Live tab itself could not name sends nothing. Better for the other screen
+// to say "one camera" than to repeat a placeholder as though it were a name.
+function cameraNameParam(camera: LiveCamera): Record<string, string> {
+  const name = camera.name?.trim();
+  return name && name !== UNNAMED_CAMERA_LABEL ? { cameraName: name } : {};
+}
 
 function navigateAcrossTabs(
   navigation: NavigatesAcrossTabs,
@@ -290,11 +304,12 @@ export default function LiveNavigator() {
               const camera = fullscreen;
               closeFullscreen();
               if (navigationRef.current) {
-                // The camera travels with the jump. Without it "Alerts" from one
-                // camera opened the whole tenant's queue - 536 rows - and the owner
-                // had no way to tell it was not this camera's.
+                // The camera travels with the jump. Without it, "Alerts" from one camera
+                // opened the whole business's queue and the owner had no way to tell it
+                // was not this camera's.
                 navigateAcrossTabs(navigationRef.current, 'Alerts', 'AlertsList', {
                   cameraId: camera.cameraId,
+                  ...cameraNameParam(camera),
                 });
               }
             }}
@@ -309,6 +324,7 @@ export default function LiveNavigator() {
               if (navigationRef.current) {
                 navigateAcrossTabs(navigationRef.current, 'More', 'Recordings', {
                   cameraId: camera.cameraId,
+                  ...cameraNameParam(camera),
                 });
               }
             }}

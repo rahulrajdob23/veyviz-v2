@@ -453,6 +453,7 @@ export class NativeMobileWhepSessionRuntime {
 
   private async renewCompatibilityLease(active: ActiveSession) {
     if (this.active !== active || !active.compatibilityLeaseId) return;
+    let terminal = false;
     try {
       const response = await this.fetchImpl(
         this.compatibilityLeaseEndpoint(active.compatibilityLeaseId),
@@ -464,20 +465,30 @@ export class NativeMobileWhepSessionRuntime {
           },
         },
       );
+      // The session can be replaced while this request is in flight - the owner scrolls, or
+      // opens another camera. Everything below acts on `this.active`, so without re-checking
+      // here an old camera's late answer could tear down the one now on screen.
+      if (this.active !== active) return;
       if (response.ok) {
         active.compatibilityRenewFailures = 0;
         this.scheduleCompatibilityRenewal(active);
         return;
       }
+      // A refusal is not a dropped request. Sign-in gone, access withdrawn, or a lease the
+      // server has already released will answer the same way in two seconds and in four;
+      // retrying those only delays telling the owner, and keeps a picture up that the
+      // server has stopped standing behind.
+      terminal = [401, 403, 404, 410].includes(response.status);
     } catch {
-      // Handled below on the same footing as a refusal: one dropped renewal is not evidence
-      // that the lease is gone.
+      // A thrown request never reached the server, so it says nothing about the lease.
+      // Handled below on the same footing as a refusal that might be transient.
+      if (this.active !== active) return;
     }
     // A phone loses a request now and then. Tearing the picture down on the first one is why
     // a stream that was working ended in "Reconnecting" and stayed there, with nothing on
     // screen to press. Three consecutive failures, roughly five seconds apart, still ends it.
     active.compatibilityRenewFailures = (active.compatibilityRenewFailures ?? 0) + 1;
-    if (active.compatibilityRenewFailures >= 3) {
+    if (terminal || active.compatibilityRenewFailures >= 3) {
       await this.stopLiveSession();
       return;
     }

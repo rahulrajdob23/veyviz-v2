@@ -661,9 +661,15 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
       // true, and it is what the owner saw behind the Details button.
       //
       // The fallback is accepted only when the server's own total says one camera
-      // matched. That is the proof the filter was applied: a server that ignored
-      // it would report the whole estate and this would still refuse to guess
-      // which of them was meant.
+      // matched, so a server that ignored the filter and answered with the whole
+      // estate is refused rather than guessed at. The one case this does not
+      // cover: a server that both ignores the filter AND has exactly one camera
+      // this account may see would return that camera for any id at all. Today's
+      // server does apply the filter (mobile-experience matches the query against
+      // both identities), so that is a hypothetical regression rather than a live
+      // hole - but it is the reason this stays a fallback. The real fix is for the
+      // camera projection to carry the source id it was matched on, which is held
+      // server work.
       const camera =
         result.data.find((row) => canonicalId(row) === id || canonicalCameraId(row) === id) ??
         (result.meta?.total === 1 ? result.data[0] : undefined);

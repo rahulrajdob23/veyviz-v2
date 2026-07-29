@@ -74,7 +74,10 @@ const UNGROUPED = 'Other cameras';
 // the name. Rendering it unchecked would put a raw identifier in a label, which the
 // spec forbids twice. So read `name`, reject it when it is really an id, and only then
 // fall back. The key is `name`: there is no displayName and no label on this row.
-const UNNAMED = 'Unnamed camera';
+// Exported so a caller passing this camera's name somewhere else can tell a real name
+// apart from this stand-in, and decline to repeat the stand-in as though it were one.
+export const UNNAMED_CAMERA_LABEL = 'Unnamed camera';
+const UNNAMED = UNNAMED_CAMERA_LABEL;
 
 // Only an explicit `false` is a refusal. A gateway that omits capabilities entirely -
 // every fixture and every older build - must not have all its cameras silently turned

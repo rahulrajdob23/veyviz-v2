@@ -32,7 +32,13 @@ export function RecordingsScreen({
   // A camera the app cannot name is described without one. An empty list under a
   // silent camera filter reads as "this business has no recordings", which is the
   // wrong thing to conclude and the owner has no way to see why.
-  const cameraLabel = cameraId ? services.names.camera.get(cameraId) : undefined;
+  //
+  // The name that travelled with the jump is preferred over the lookup: this tab's map
+  // is keyed by the registry id from /cameras, while the Live tab addresses a camera by
+  // the source id its recorder uses, so the lookup alone almost never finds the name.
+  const cameraLabel = cameraId
+    ? route.params?.cameraName?.trim() || services.names.camera.get(cameraId)
+    : undefined;
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
@@ -57,7 +63,7 @@ export function RecordingsScreen({
           </Text>
           <SecondaryButton
             label="Show all recordings"
-            onPress={() => navigation.setParams({ cameraId: undefined })}
+            onPress={() => navigation.setParams({ cameraId: undefined, cameraName: undefined })}
           />
         </View>
       ) : null}
@@ -68,7 +74,11 @@ export function RecordingsScreen({
             : 'Recordings will appear here once cameras have captured footage.'
         }
         emptyTitle="No recordings yet"
-        onRetry={state.reload}
+        // `retry` re-asks for the page that failed; `reload` collapses back to page one and
+        // is what the pull-down gesture above is for. Now that "Show older" can reach a
+        // page two that fails, retrying with `reload` would throw away every older page the
+        // owner pulled in to get there.
+        onRetry={state.retry}
         state={state}
         style={{ flex: 1 }}
       >

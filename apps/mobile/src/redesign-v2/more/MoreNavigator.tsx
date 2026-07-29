@@ -22,8 +22,9 @@ import { SettingsScreen } from './SettingsScreen';
 export type MoreStackParamList = {
   MoreHub: undefined;
   // Opened from a camera, the list holds that camera's recordings. Opened from
-  // More it holds everything, as before.
-  Recordings: { cameraId?: string } | undefined;
+  // More it holds everything, as before. The name rides along because this tab
+  // cannot resolve it from the id the Live tab addresses a camera by.
+  Recordings: { cameraId?: string; cameraName?: string } | undefined;
   RecordingPlayer: { recordingId: string };
   Notifications: undefined;
   Reports: undefined;

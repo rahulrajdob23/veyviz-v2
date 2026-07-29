@@ -186,10 +186,24 @@ describe('v2 LiveGridScreen', () => {
 
     // The site heading by its whole spoken label: a camera tile carries the site name in
     // its own label too, so matching on the name alone finds the tile as well.
+    // The site heading by its whole spoken label: a camera tile carries the site name in
+    // its own label too, so matching on the name alone finds the tile as well.
     fireEvent.press(view.getByLabelText('Apex Warehouse. 2 cameras · all online.'));
     expect(view.queryByText('Main Entrance')).toBeNull();
     expect(view.queryByText('ENTRANCE')).toBeNull();
     expect(view.getByText('Apex Warehouse')).toBeTruthy();
+
+    // And a folded place opens again. Losing this would leave a camera unreachable for an
+    // owner who had tidied its site away, with the heading still on screen pretending
+    // otherwise.
+    fireEvent.press(view.getByLabelText('Apex Warehouse. 2 cameras · all online.'));
+    expect(view.getByText('ENTRANCE')).toBeTruthy();
+    expect(view.getByText('Main Entrance')).toBeTruthy();
+    // The zone the owner folded first stays folded - reopening the site did not undo a
+    // separate decision they made inside it.
+    expect(view.queryByText('Loading Dock C')).toBeNull();
+    fireEvent.press(view.getByRole('button', { name: /LOADING BAY/ }));
+    expect(view.getByText('Loading Dock C')).toBeTruthy();
   });
 
   it('the site line names the cameras that are down, and says so in the danger colour', () => {
@@ -327,7 +341,9 @@ describe('v2 LiveGridScreen', () => {
     // Singular, and no verdict at all - not "all online", not "0 offline". The site line
     // and the zone line under it both count one camera, so this counts occurrences
     // rather than demanding the phrase appear exactly once.
-    expect(view.getAllByText('1 camera').length).toBeGreaterThan(0);
+    // Twice, and exactly twice: the site line counts the site's cameras and the zone line
+    // under it counts the zone's. A third would mean a level had started counting itself.
+    expect(view.getAllByText('1 camera')).toHaveLength(2);
     expect(view.queryByText(/all online/)).toBeNull();
     expect(view.queryByText(/offline/)).toBeNull();
   });
@@ -340,7 +356,9 @@ describe('v2 LiveGridScreen', () => {
       />,
     );
     expect(view.getByText('LOADING BAY')).toBeTruthy();
-    expect(view.getAllByText('1 camera').length).toBeGreaterThan(0);
+    // Once: this camera reports online, so the site line reads "1 camera · all online"
+    // and only the zone heading carries the bare count.
+    expect(view.getAllByText('1 camera')).toHaveLength(1);
     expect(view.getByText('Loading Dock C')).toBeTruthy();
   });
 
