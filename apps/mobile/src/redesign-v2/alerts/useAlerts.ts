@@ -45,8 +45,8 @@ export function useAlerts(filters: MobileAlertFilters, siteId?: string) {
   // into primitives here. Depending on the object itself would refetch the list
   // on every keystroke of the parent's state, and useResource keys its effect on
   // the loader identity.
-  const { severity, category, zoneId } = filters;
-  const scope = [siteId, severity, category, zoneId].map((part) => part ?? '').join('|');
+  const { severity, category, zoneId, cameraId } = filters;
+  const scope = [siteId, severity, category, zoneId, cameraId].map((part) => part ?? '').join('|');
 
   const pagesRef = useRef<AlertPages>({ scope, pages: new Map() });
   // The server's own denominator, held outside the shared truncation shape
@@ -67,6 +67,7 @@ export function useAlerts(filters: MobileAlertFilters, siteId?: string) {
       severity,
       category,
       zoneId,
+      cameraId,
     });
     if (!result.ok) return result;
 
@@ -103,7 +104,7 @@ export function useAlerts(filters: MobileAlertFilters, siteId?: string) {
       // number of alerts that exist.
       truncation: { shown: items.length, capped: hasMore },
     };
-  }, [services, siteId, scope, page, severity, category, zoneId]);
+  }, [services, siteId, scope, page, severity, category, zoneId, cameraId]);
 
   const state = useResource<ProjectedAlert[]>(loader, { isEmpty: (data) => data.length === 0 });
 
@@ -151,14 +152,18 @@ export function useAlertFacets(
   enabled = true,
 ): AlertFacetBuckets {
   const services = useServices();
-  const { severity, category, zoneId } = filters;
+  const { severity, category, zoneId, cameraId } = filters;
 
   const loader = useCallback(async () => {
     if (!enabled) return { ok: true as const, data: NO_ALERT_FACETS };
+    // The camera travels with the rollup as well as with the list. Counted over
+    // everything instead, the rails would say 409 High while the queue under them
+    // showed three - the chips describing a queue the owner is not looking at.
     const result = await services.api.getAlertAggregate(services.session, siteId, {
       severity,
       category,
       zoneId,
+      cameraId,
     });
     if (!result.ok) return result;
     return {
@@ -168,7 +173,7 @@ export function useAlertFacets(
         byCategory: result.data?.byCategory ?? null,
       } satisfies AlertFacetBuckets,
     };
-  }, [services, siteId, severity, category, zoneId, enabled]);
+  }, [services, siteId, severity, category, zoneId, cameraId, enabled]);
 
   const state = useResource<AlertFacetBuckets>(loader);
   // data can be null even at ready; an unreadable rollup stays unknown.

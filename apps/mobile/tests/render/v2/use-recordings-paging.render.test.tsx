@@ -25,8 +25,8 @@ function fullPage(prefix: string) {
   }));
 }
 
-function Probe({ siteId }: { siteId?: string }) {
-  const state = useRecordings(siteId);
+function Probe({ siteId, cameraId }: { siteId?: string; cameraId?: string }) {
+  const state = useRecordings(siteId, cameraId);
   const ids = Array.isArray(state.data) ? state.data.map((item) => item.id).join('|') : 'no-data';
   return (
     <>
@@ -43,13 +43,22 @@ function Probe({ siteId }: { siteId?: string }) {
   );
 }
 
-function wrap(getRecordings: jest.Mock, siteId?: string) {
+function wrap(getRecordings: jest.Mock, siteId?: string, cameraId?: string) {
   const services = { api: { getRecordings }, session: {} };
-  return render(
+  const view = render(
     <ServicesProvider value={services as never}>
-      <Probe siteId={siteId} />
+      <Probe cameraId={cameraId} siteId={siteId} />
     </ServicesProvider>,
   );
+  return Object.assign(view, {
+    setCamera(next?: string) {
+      view.rerender(
+        <ServicesProvider value={services as never}>
+          <Probe cameraId={next} siteId={siteId} />
+        </ServicesProvider>,
+      );
+    },
+  });
 }
 
 describe('useRecordings paging', () => {
@@ -110,7 +119,9 @@ describe('useRecordings paging', () => {
     fireEvent.press(view.getByLabelText('load-more'));
     await waitFor(() => expect(view.getByText(/p2-0$/)).toBeTruthy());
     expect(getRecordings).toHaveBeenCalledTimes(3);
-    expect(getRecordings).toHaveBeenNthCalledWith(3, expect.anything(), undefined, 2);
+    // Fourth argument is the camera the list is scoped to - none here, since this
+    // is the whole-business list.
+    expect(getRecordings).toHaveBeenNthCalledWith(3, expect.anything(), undefined, 2, undefined);
   });
 
   it('starts back at page one on pull-to-refresh instead of stacking a new page on top', async () => {
@@ -142,5 +153,39 @@ describe('useRecordings paging', () => {
     // Page two is gone from the list again - refreshing rebuilt from page one,
     // it did not keep the second page stacked on top of a fresh first page.
     expect(view.queryByText(/p2-0$/)).toBeNull();
+  });
+
+  // Opening Recordings from a camera scopes the list to it, and leaving that
+  // scope has to restart the list the same way switching site already did -
+  // otherwise the pages already gathered for one camera stay on screen
+  // underneath another camera's heading.
+  it('restarts the list when the camera it is scoped to changes', async () => {
+    const getRecordings = jest.fn(
+      async (_session: unknown, _siteId: unknown, page: number, cameraId?: string) => ({
+        ok: true,
+        data:
+          page === 1
+            ? [
+                {
+                  id: `${cameraId ?? 'all'}-row`,
+                  cameraName: 'Front door',
+                  startedAt: '2026-07-20T10:00:00.000Z',
+                  durationSeconds: 30,
+                  hasClip: true,
+                },
+              ]
+            : [],
+      }),
+    );
+    const view = wrap(getRecordings, undefined, 'camera-1');
+
+    await waitFor(() => expect(view.getByText('camera-1-row')).toBeTruthy());
+    expect(getRecordings).toHaveBeenLastCalledWith(expect.anything(), undefined, 1, 'camera-1');
+
+    view.setCamera(undefined);
+
+    await waitFor(() => expect(view.getByText('all-row')).toBeTruthy());
+    expect(view.queryByText('camera-1-row')).toBeNull();
+    expect(getRecordings).toHaveBeenLastCalledWith(expect.anything(), undefined, 1, undefined);
   });
 });

@@ -5,7 +5,7 @@ import { useServices } from '../state/ServicesContext';
 import { projectRecordings, type RecordingListItem } from './recordingProjection';
 import { setLastRequestId } from './supportReference';
 
-export function useRecordings(siteId: string | undefined) {
+export function useRecordings(siteId: string | undefined, cameraId?: string) {
   const services = useServices();
   // Pages are kept keyed by the page number that fetched them, in the order
   // the owner pulled them in. Keying by page number - instead of appending -
@@ -18,15 +18,18 @@ export function useRecordings(siteId: string | undefined) {
   // - the React-documented way to reset state when a prop changes without an
   // extra effect firing a second, wasted fetch for the old page number against
   // the new site.
-  const [scopeSiteId, setScopeSiteId] = useState(siteId);
-  if (scopeSiteId !== siteId) {
-    setScopeSiteId(siteId);
+  // One key for both, so arriving from a camera - or leaving it - restarts the list
+  // exactly the way a site switch already did.
+  const scope = `${siteId ?? ''}|${cameraId ?? ''}`;
+  const [loadedScope, setLoadedScope] = useState(scope);
+  if (loadedScope !== scope) {
+    setLoadedScope(scope);
     pagesRef.current.clear();
     setPage(1);
   }
 
   const loader = useCallback(async () => {
-    const result = await services.api.getRecordings(services.session, siteId, page);
+    const result = await services.api.getRecordings(services.session, siteId, page, cameraId);
     if (!result.ok) {
       setLastRequestId(result.error.requestId);
       return result;
@@ -44,7 +47,7 @@ export function useRecordings(siteId: string | undefined) {
       // signal there may be more, never a fabricated total.
       truncation: { shown: items.length, capped: fetched.length >= PAGE_LIMIT },
     };
-  }, [services, siteId, page]);
+  }, [services, siteId, cameraId, page]);
 
   const state = useResource<RecordingListItem[]>(loader, { isEmpty: (data) => data.length === 0 });
 

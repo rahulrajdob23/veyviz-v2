@@ -21,7 +21,9 @@ import { SettingsScreen } from './SettingsScreen';
 // allowed to point a notification destination at.
 export type MoreStackParamList = {
   MoreHub: undefined;
-  Recordings: undefined;
+  // Opened from a camera, the list holds that camera's recordings. Opened from
+  // More it holds everything, as before.
+  Recordings: { cameraId?: string } | undefined;
   RecordingPlayer: { recordingId: string };
   Notifications: undefined;
   Reports: undefined;

@@ -88,6 +88,7 @@ export function AlertsListScreen({
   categoryChips,
   severityChips,
   criticalCount,
+  cameraScope,
   filterActive,
   hasMore = false,
   onSelectCategory,
@@ -108,6 +109,12 @@ export function AlertsListScreen({
   // the loaded page and not over the chosen category, because it is the number
   // that decides whether this is a scroll or an emergency.
   criticalCount: number | null;
+  // Set when the queue was opened from one camera, so it holds that camera's alerts
+  // and not the tenant's. Without saying so on screen the owner reads three rows
+  // where they know there are hundreds and concludes the tab is broken. `label`
+  // carries a camera the app can name and is absent when it cannot - an internal
+  // identifier is never shown in its place.
+  cameraScope?: { label?: string; onClear: () => void };
   filterActive: boolean;
   // Whether the server still has alerts this screen has not loaded. Optional so
   // the screen renders unchanged for a caller that has no paging to offer.
@@ -201,6 +208,23 @@ export function AlertsListScreen({
             >
               {formatAlertsSubtitle(categoryChips, criticalCount)}
             </Text>
+
+            {cameraScope ? (
+              <View style={{ gap: theme.spacing.xs, paddingHorizontal: theme.spacing.md }}>
+                <Text
+                  style={{
+                    color: theme.color.text2,
+                    fontFamily: theme.fontFamily.regular,
+                    fontSize: theme.fontSize.body,
+                  }}
+                >
+                  {cameraScope.label
+                    ? `Showing alerts from ${cameraScope.label} only.`
+                    : 'Showing alerts from one camera only.'}
+                </Text>
+                <SecondaryButton label="Show all alerts" onPress={cameraScope.onClear} />
+              </View>
+            ) : null}
 
             {/* Search, then Insights, then Filter, in one row - the same trio the
                 design draws on Live and Plates (prototype line 437, copied in

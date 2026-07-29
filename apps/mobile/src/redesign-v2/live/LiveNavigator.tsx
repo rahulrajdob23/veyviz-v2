@@ -287,9 +287,15 @@ export default function LiveNavigator() {
             camera={fullscreen}
             onClose={closeFullscreen}
             onOpenAlerts={() => {
+              const camera = fullscreen;
               closeFullscreen();
               if (navigationRef.current) {
-                navigateAcrossTabs(navigationRef.current, 'Alerts', 'AlertsList');
+                // The camera travels with the jump. Without it "Alerts" from one
+                // camera opened the whole tenant's queue - 536 rows - and the owner
+                // had no way to tell it was not this camera's.
+                navigateAcrossTabs(navigationRef.current, 'Alerts', 'AlertsList', {
+                  cameraId: camera.cameraId,
+                });
               }
             }}
             onOpenDetails={() => {
@@ -298,9 +304,12 @@ export default function LiveNavigator() {
               navigationRef.current?.navigate('CameraDetail', { cameraId: camera.cameraId });
             }}
             onOpenRecordings={() => {
+              const camera = fullscreen;
               closeFullscreen();
               if (navigationRef.current) {
-                navigateAcrossTabs(navigationRef.current, 'More', 'Recordings');
+                navigateAcrossTabs(navigationRef.current, 'More', 'Recordings', {
+                  cameraId: camera.cameraId,
+                });
               }
             }}
           />

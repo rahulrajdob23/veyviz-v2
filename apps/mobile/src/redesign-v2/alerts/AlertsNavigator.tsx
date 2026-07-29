@@ -32,7 +32,9 @@ import {
 import type { ProjectedAlert } from './alertProjection';
 
 export type AlertsStackParamList = {
-  AlertsList: undefined;
+  // Opened from a camera, the queue holds that camera's alerts. Opened from the tab
+  // bar it holds everything, as before.
+  AlertsList: { cameraId?: string } | undefined;
   AlertDetail: { alertId: string };
   // The viewer is a pure-props screen, so the already-built, already-human
   // record travels as the route parameter rather than being resolved again.
@@ -43,12 +45,21 @@ const Stack = createNativeStackNavigator<AlertsStackParamList>();
 
 function AlertsListRoute({
   navigation,
+  route,
 }: {
-  navigation: { navigate: (screen: 'AlertDetail', params: { alertId: string }) => void };
+  navigation: {
+    navigate: (screen: 'AlertDetail', params: { alertId: string }) => void;
+    setParams: (params: { cameraId?: string }) => void;
+  };
+  route: { params?: { cameraId?: string } };
 }) {
   const services = useServices();
   const [filters, setFilters] = useState<AlertFilterState>(NO_ALERT_FILTERS);
   const [filterOpen, setFilterOpen] = useState(false);
+  // Held on the route rather than in state: arriving from a second camera has to
+  // replace the first one's queue, and route params are what the Live tab can
+  // actually reach across the tab bar.
+  const cameraId = route.params?.cameraId?.trim() || undefined;
 
   // TopBar always draws a ScopeSelector on a tab root (TopBar.tsx), so the owner
   // sees one on this screen whether or not this file reads it. It used to be
@@ -61,7 +72,7 @@ function AlertsListRoute({
   const { scope } = useScope();
   const scopedSiteId = filters.siteId ?? (scope.kind === 'site' ? scope.siteId : undefined);
 
-  const state = useAlerts(toAlertQuery(filters), scopedSiteId);
+  const state = useAlerts({ ...toAlertQuery(filters), cameraId }, scopedSiteId);
 
   // Coming back from the alert detail has to show what happened there: an alert
   // acknowledged behind this screen still read "New" until the whole tab was
@@ -88,13 +99,13 @@ function AlertsListRoute({
   // Same fallback as the list query above: the rails must count the site the
   // owner is actually looking at, or a chosen site would narrow the cards but
   // leave the chip counts describing every site.
-  const placeFacets = useAlertFacets(toCategoryFacetQuery(filters), scopedSiteId);
+  const placeFacets = useAlertFacets({ ...toCategoryFacetQuery(filters), cameraId }, scopedSiteId);
   // The severity rail alone follows the chosen category. With no category
   // chosen that is the same request as placeFacets, so it is skipped and
   // placeFacets is reused rather than asking the server twice for one answer.
   const categoryScoped = filters.category !== null;
   const severityFacets = useAlertFacets(
-    toSeverityFacetQuery(filters),
+    { ...toSeverityFacetQuery(filters), cameraId },
     scopedSiteId,
     categoryScoped,
   );
@@ -122,6 +133,14 @@ function AlertsListRoute({
   return (
     <>
       <AlertsListScreen
+        cameraScope={
+          cameraId
+            ? {
+                label: services.names.camera.get(cameraId),
+                onClear: () => navigation.setParams({ cameraId: undefined }),
+              }
+            : undefined
+        }
         categoryChips={categoryChips}
         criticalCount={criticalCount}
         filterActive={isPlaceFilterActive(filters)}

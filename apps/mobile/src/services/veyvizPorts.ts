@@ -382,6 +382,7 @@ export type VeyvizApiPorts = {
     session: AuthSession,
     siteId?: string,
     page?: number,
+    cameraId?: string,
   ): Promise<MobileApiResult<CanonicalRecording[]>>;
   getRecordingDetail(
     session: AuthSession,
@@ -756,13 +757,14 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
           retry: false,
         },
       ),
-    getRecordings: (session, siteId, page = 1) =>
+    getRecordings: (session, siteId, page = 1, cameraId) =>
       mapRows<CanonicalRecording>(
         clientFor(session).request(
           withQuery('/api/mobile/v1/recordings', {
             page: boundedInteger(page, 1, 1, 10_000),
             limit: DEFAULT_PAGE_LIMIT,
             siteId: clean(siteId),
+            cameraId: clean(cameraId),
           }),
         ),
       ),
