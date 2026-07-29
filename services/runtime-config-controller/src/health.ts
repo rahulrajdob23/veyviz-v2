@@ -2,6 +2,7 @@ import http from 'node:http';
 import type { RuntimeConfigStatus } from '@veyviz/runtime-config';
 import { buildControllerHealth } from './status';
 import type { RuntimeConfigController } from './controller';
+import type { CameraSdMode } from './authority-store';
 import { timingSafeEqual } from 'node:crypto';
 
 export interface HealthServerState {
@@ -120,6 +121,7 @@ export function createHealthServer(state: HealthServerState): http.Server {
               streamPolicy: {
                 sdEnabled: record.sdEnabled,
                 aiHdEnabled: record.aiHdEnabled,
+                sdMode: record.sdMode,
                 version: record.version,
                 updatedAt: record.updatedAt,
                 updatedBy: record.updatedBy,
@@ -143,6 +145,7 @@ export function createHealthServer(state: HealthServerState): http.Server {
             tenantId: typeof body.tenantId === 'string' ? body.tenantId : '',
             cameraId: typeof body.cameraId === 'string' ? body.cameraId : '',
             aiHdEnabled: body.aiHdEnabled as boolean,
+            ...(typeof body.sdMode === 'string' ? { sdMode: body.sdMode as CameraSdMode } : {}),
             actorId: typeof body.actorId === 'string' ? body.actorId : '',
           });
           // Policy persistence and MQTT publication complete inside
@@ -158,6 +161,7 @@ export function createHealthServer(state: HealthServerState): http.Server {
               streamPolicy: {
                 sdEnabled: result.sdEnabled,
                 aiHdEnabled: result.aiHdEnabled,
+                sdMode: result.sdMode,
                 version: result.version,
                 updatedAt: result.updatedAt,
                 updatedBy: result.updatedBy,
@@ -198,7 +202,7 @@ function writeError(res: http.ServerResponse, error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
   const status = /camera_not_found/.test(message)
     ? 404
-    : /tenant_mismatch|version_(invalid|stale)|required/.test(message)
+    : /tenant_mismatch|version_(invalid|stale)|required|sdMode_invalid/.test(message)
       ? 400
       : 503;
   writeJson(res, status, { ok: false, error: message });

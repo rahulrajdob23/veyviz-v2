@@ -378,3 +378,140 @@ test('stream-policy readback exposes current durable publication truth without r
   assert.equal(typeof published[0].publication.publishedAt, 'string');
   assert.equal(published[0].publication.failureCode, undefined);
 });
+
+test('sdMode write persists and bumps version', async () => {
+  const store = new MongoRuntimeConfigAuthorityStore(new MemoryDb());
+  await store.initialize();
+  await store.publishSnapshot({
+    tenantId: 'tenant-a',
+    version: 1,
+    sourceEventId: 'sdmode-camera-inventory-1',
+    snapshot: {
+      cameras: [
+        {
+          tenantId: 'tenant-a',
+          id: 'camera-record-1',
+          cameraId: 'cam-1',
+          agentId: 'agent-1',
+        },
+      ],
+    },
+  });
+
+  const record = await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: true,
+    sdMode: 'on_demand',
+    actorId: 'admin-1',
+  });
+
+  assert.equal(record.sdMode, 'on_demand');
+  assert.equal(record.version, 1);
+});
+
+test('an aiHdEnabled-only write preserves a previously set sdMode (replaceOne carry-forward)', async () => {
+  const store = new MongoRuntimeConfigAuthorityStore(new MemoryDb());
+  await store.initialize();
+  await store.publishSnapshot({
+    tenantId: 'tenant-a',
+    version: 1,
+    sourceEventId: 'sdmode-carry-forward-1',
+    snapshot: {
+      cameras: [
+        {
+          tenantId: 'tenant-a',
+          id: 'camera-record-1',
+          cameraId: 'cam-1',
+          agentId: 'agent-1',
+        },
+      ],
+    },
+  });
+
+  await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: true,
+    sdMode: 'on_demand',
+    actorId: 'admin-1',
+  });
+  const second = await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: false,
+    actorId: 'admin-2',
+  });
+
+  assert.equal(second.sdMode, 'on_demand');
+  assert.equal(second.aiHdEnabled, false);
+  assert.equal(second.version, 2);
+});
+
+test('a record written before sdMode existed reads back as always from listCameraStreamPolicies and loadSnapshot', async () => {
+  const db = new MemoryDb();
+  const store = new MongoRuntimeConfigAuthorityStore(db);
+  await store.initialize();
+  await store.publishSnapshot({
+    tenantId: 'tenant-a',
+    version: 1,
+    sourceEventId: 'sdmode-legacy-record-1',
+    snapshot: {
+      cameras: [
+        {
+          tenantId: 'tenant-a',
+          id: 'camera-record-1',
+          cameraId: 'cam-1',
+          agentId: 'agent-1',
+        },
+      ],
+    },
+  });
+  await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: true,
+    actorId: 'admin-1',
+  });
+  // Simulate a record persisted before sdMode existed by deleting the field
+  // directly from the in-memory collection backing the store.
+  const policies = db.collection('runtime_config_camera_stream_policies');
+  delete policies.rows.get('tenant-a:camera-record-1').sdMode;
+
+  const listed = await store.listCameraStreamPolicies('tenant-a');
+  assert.equal(listed[0].sdMode, 'always');
+
+  const snapshot = await store.loadSnapshot();
+  assert.equal(snapshot.cameras[0].streamPolicy.sdMode, 'always');
+});
+
+test('an invalid sdMode value throws runtime_config_sdMode_invalid', async () => {
+  const store = new MongoRuntimeConfigAuthorityStore(new MemoryDb());
+  await store.initialize();
+  await store.publishSnapshot({
+    tenantId: 'tenant-a',
+    version: 1,
+    sourceEventId: 'sdmode-invalid-1',
+    snapshot: {
+      cameras: [
+        {
+          tenantId: 'tenant-a',
+          id: 'camera-record-1',
+          cameraId: 'cam-1',
+          agentId: 'agent-1',
+        },
+      ],
+    },
+  });
+
+  await assert.rejects(
+    store.setCameraStreamPolicy({
+      tenantId: 'tenant-a',
+      cameraId: 'cam-1',
+      aiHdEnabled: true,
+      sdMode: 'sometimes',
+      actorId: 'admin-1',
+    }),
+    /runtime_config_sdMode_invalid/,
+  );
+});

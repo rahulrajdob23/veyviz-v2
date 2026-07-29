@@ -52,10 +52,13 @@ export interface RuntimeConfigAuthorityStore {
   markStreamPolicyFailed(record: CameraStreamPolicyRecord, reason: string): Promise<void>;
 }
 
+export type CameraSdMode = 'always' | 'on_demand';
+
 export interface CameraStreamPolicyWrite {
   tenantId: string;
   cameraId: string;
   aiHdEnabled: boolean;
+  sdMode?: CameraSdMode;
   actorId: string;
 }
 
@@ -66,6 +69,7 @@ export interface CameraStreamPolicyRecord {
   agentId: string;
   sdEnabled: boolean;
   aiHdEnabled: boolean;
+  sdMode: CameraSdMode;
   version: number;
   updatedAt: number;
   updatedBy: string;
@@ -172,6 +176,7 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
           agentId: required(camera.agentId, 'agentId'),
           sdEnabled: camera.streamPolicy.sdEnabled !== false,
           aiHdEnabled: camera.streamPolicy.aiHdEnabled,
+          sdMode: 'always',
           version: Math.max(1, Number(camera.streamPolicy.version) || 1),
           updatedAt: Number(camera.streamPolicy.updatedAt) || Date.now(),
           updatedBy: camera.streamPolicy.updatedBy?.trim() || 'topology-snapshot-migration',
@@ -348,6 +353,7 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
                   streamPolicy: {
                     sdEnabled: policy.sdEnabled,
                     aiHdEnabled: policy.aiHdEnabled,
+                    sdMode: policy.sdMode ?? 'always',
                     version: policy.version,
                     updatedAt: policy.updatedAt,
                     updatedBy: policy.updatedBy,
@@ -389,6 +395,7 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
         agentId,
         sdEnabled: existing?.sdEnabled ?? camera.streamPolicy?.sdEnabled !== false,
         aiHdEnabled: input.aiHdEnabled,
+        sdMode: normalizeSdMode(input.sdMode) ?? existing?.sdMode ?? 'always',
         version: (existing?.version ?? (Number(camera.streamPolicy?.version) || 0)) + 1,
         updatedAt: Date.now(),
         updatedBy: actorId,
@@ -446,6 +453,7 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
     );
     return records.map(({ _id: _documentId, ...record }) => ({
       ...record,
+      sdMode: record.sdMode ?? 'always',
       publication: safePublicationState(
         publicationByPolicyVersion.get(`${record.cameraRecordId}:${record.version}`),
       ),
@@ -571,6 +579,12 @@ function required(value: unknown, field: string) {
   const normalized = typeof value === 'string' ? value.trim() : '';
   if (!normalized) throw new Error(`runtime_config_${field}_required`);
   return normalized;
+}
+
+function normalizeSdMode(value: unknown): CameraSdMode | undefined {
+  if (value === undefined) return undefined;
+  if (value === 'always' || value === 'on_demand') return value;
+  throw new Error('runtime_config_sdMode_invalid');
 }
 
 function assertTenantSnapshot(tenantId: string, snapshot: RuntimeConfigTopologySnapshot) {
