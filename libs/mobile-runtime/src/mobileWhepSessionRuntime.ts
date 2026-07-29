@@ -72,7 +72,7 @@ export type NativeMobileWhepSessionRuntimeOptions = {
   cleanupTimeoutMs?: number;
   onStage?: (stage: MobileWhepStage) => void;
   onStopReason?: (reason: MobileWhepStopReason) => void;
-  onTelemetry?: (event: MobileWhepTelemetryEvent) => void;
+  onTelemetry?: (event: MobileWhepTelemetryEvent, detail?: string) => void;
 };
 
 export type StartLiveWhepSessionInput = {
@@ -258,7 +258,7 @@ export class NativeMobileWhepSessionRuntime {
           `WHEP negotiation failed (status=${response.status}, location=${Boolean(sessionEndpoint)}, sdp=${hasSdpAnswer})`,
         );
       }
-      this.options.onTelemetry?.('whep_answer_received');
+      this.options.onTelemetry?.('whep_answer_received', summarizeIceCandidates(answer));
       if (typeof __DEV__ !== 'undefined' && __DEV__) {
         console.warn(`Veyviz WHEP answer candidates: ${summarizeIceCandidates(answer)}`);
       }

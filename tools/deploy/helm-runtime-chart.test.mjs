@@ -4397,3 +4397,33 @@ test('clamav disappears only when both reports and watchlist are disabled', () =
   });
   assert.ok(!hasClamav(documents), 'clamav must be gated off once neither pack needs it');
 });
+
+test('machine-ingress runs 2 replicas with a PDB and pod anti-affinity in production', () => {
+  const documents = renderHelmChart({ production: true });
+
+  const deployment = documents.find(
+    (doc) => doc?.kind === 'Deployment' && doc?.metadata?.name === 'machine-ingress-tcp-gateway',
+  );
+  assert.ok(deployment, 'machine-ingress-tcp-gateway Deployment must render');
+  assert.equal(deployment.spec.replicas, 2);
+  const antiAffinityTerms =
+    deployment.spec.template.spec.affinity?.podAntiAffinity
+      ?.preferredDuringSchedulingIgnoredDuringExecution;
+  assert.ok(Array.isArray(antiAffinityTerms) && antiAffinityTerms.length > 0);
+  assert.equal(
+    antiAffinityTerms[0].podAffinityTerm.labelSelector.matchLabels['app.kubernetes.io/name'],
+    'machine-ingress-tcp-gateway',
+  );
+  assert.equal(antiAffinityTerms[0].podAffinityTerm.topologyKey, 'kubernetes.io/hostname');
+
+  const pdb = documents.find(
+    (doc) =>
+      doc?.kind === 'PodDisruptionBudget' && doc?.metadata?.name === 'machine-ingress-tcp-gateway',
+  );
+  assert.ok(pdb, 'machine-ingress-tcp-gateway PodDisruptionBudget must render');
+  assert.equal(pdb.spec.minAvailable, 1);
+  assert.equal(
+    pdb.spec.selector.matchLabels['app.kubernetes.io/name'],
+    'machine-ingress-tcp-gateway',
+  );
+});

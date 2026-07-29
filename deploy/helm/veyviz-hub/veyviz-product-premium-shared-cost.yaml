@@ -1003,7 +1003,7 @@ machineIngress:
     proxyTag: tag:veyviz-k8s-prod-proxy
     operatorNamespace: tailscale
     gateway:
-      replicas: 1
+      replicas: 2
     proxyReplicas: 2
 
 keycloakAdminPrivateAccess:

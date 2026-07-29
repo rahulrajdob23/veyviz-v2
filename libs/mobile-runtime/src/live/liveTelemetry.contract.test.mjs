@@ -72,3 +72,11 @@ test('treats a disconnected native peer as a recovery signal', () => {
   assert.match(adapter, /states\.includes\('disconnected'\)/);
   assert.match(whep, /peer_disconnected/);
 });
+
+test('the WHEP answer candidate summary reaches the onTelemetry hook', () => {
+  assert.match(
+    whep,
+    /onTelemetry\?\.\('whep_answer_received',\s*summarizeIceCandidates\(answer\)\)/,
+  );
+  assert.match(whep, /onTelemetry\?:\s*\(event: MobileWhepTelemetryEvent, detail\?: string\) => void/);
+});
