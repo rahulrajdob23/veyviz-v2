@@ -155,6 +155,34 @@ describe('useRecordings paging', () => {
     expect(view.queryByText(/p2-0$/)).toBeNull();
   });
 
+  // A business whose recordings happen to land on an exact multiple of the page size used
+  // to be offered "Show older" after its last one, because a full page was the only signal
+  // the hook read. The server does send its own count; reading it means the control is
+  // there when there is genuinely something older and gone when there is not. The count
+  // itself is never put on screen.
+  it('offers nothing older when the server says the full page was the last one', async () => {
+    const getRecordings = jest.fn(async () => ({
+      ok: true,
+      data: fullPage('p1'),
+      meta: { page: 1, limit: 50, total: 50 },
+    }));
+    const view = wrap(getRecordings);
+
+    await waitFor(() => expect(view.getByText('no-more')).toBeTruthy());
+    expect(getRecordings).toHaveBeenCalledTimes(1);
+  });
+
+  it('still offers more when the server says there is more behind a full page', async () => {
+    const getRecordings = jest.fn(async () => ({
+      ok: true,
+      data: fullPage('p1'),
+      meta: { page: 1, limit: 50, total: 78 },
+    }));
+    const view = wrap(getRecordings);
+
+    await waitFor(() => expect(view.getByText('has-more')).toBeTruthy());
+  });
+
   // Opening Recordings from a camera scopes the list to it, and leaving that
   // scope has to restart the list the same way switching site already did -
   // otherwise the pages already gathered for one camera stay on screen

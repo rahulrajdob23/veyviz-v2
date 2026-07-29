@@ -2,6 +2,9 @@ import { useCallback, useRef, useState } from 'react';
 
 import { PAGE_LIMIT, useResource } from '../state/useResource';
 import { useServices } from '../state/ServicesContext';
+// One rule for reading the server's own count, shared with the alerts queue rather than
+// written twice: anything that is not a real finite number stays unknown.
+import { readTotal } from '../alerts/useAlerts';
 import { projectRecordings, type RecordingListItem } from './recordingProjection';
 import { setLastRequestId } from './supportReference';
 
@@ -39,13 +42,19 @@ export function useRecordings(siteId: string | undefined, cameraId?: string) {
     const items = Array.from(pagesRef.current.entries())
       .sort(([a], [b]) => a - b)
       .flatMap(([, rows]) => rows);
+    // The server does send its own count of everything that matched, and the port keeps it.
+    // Reading it means "Show older" appears when there really is an older recording, and
+    // goes away when there is not: guessing from a full page alone kept the control on
+    // screen after a business whose recordings happen to be an exact multiple of the page
+    // had already reached its last one. The count is still never displayed - it decides
+    // whether the control exists, nothing more - and a response without one falls back to
+    // the full-page signal rather than to a fabricated total.
+    const total = readTotal(result.meta);
+    const capped = total === null ? fetched.length >= PAGE_LIMIT : items.length < total;
     return {
       ok: true as const,
       data: items,
-      // The port hands back a page-sized array with no total and no
-      // next-page flag of its own - a page that came back full is the only
-      // signal there may be more, never a fabricated total.
-      truncation: { shown: items.length, capped: fetched.length >= PAGE_LIMIT },
+      truncation: { shown: items.length, capped },
     };
   }, [services, siteId, cameraId, page]);
 
