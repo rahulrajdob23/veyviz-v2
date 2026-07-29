@@ -15,7 +15,7 @@ import {
 } from '../design-system/components';
 import { AttentionCard, HomeHeader, SiteCard } from './components';
 import { useTheme } from '../design-system/theme';
-import { formatCountLabel, type ResourceState } from '../state/resourceState';
+import type { ResourceState } from '../state/resourceState';
 import { useRefreshControl } from '../state/useRefreshControl';
 import { useServices } from '../state/ServicesContext';
 import type { AttentionItem } from './attentionRanking';
@@ -63,7 +63,16 @@ function MetricDoor({
     <Pressable
       accessible
       accessibilityRole="button"
-      accessibilityLabel={`${label}: ${formatCountLabel(value)}. ${destination}`}
+      // This Pressable being `accessible` collapses the whole tile into one
+      // screen-reader stop, which means MetricCard's own accessibility label
+      // underneath - the one that already says "not available" for a null
+      // count - is never heard; this label is the only one that reaches the
+      // owner. A raw em dash here used to be a screen-reader dead end
+      // (VoiceOver/TalkBack either skip it or read it as "dash"), which said
+      // nothing about the count being unknown rather than zero. "Not
+      // available" is MetricCard's own wording for the same case, repeated
+      // rather than reinvented.
+      accessibilityLabel={`${label}: ${value === null ? 'not available' : String(value)}. ${destination}`}
       onPress={onPress}
       style={({ pressed }) => ({
         flex: stacked ? undefined : 1,

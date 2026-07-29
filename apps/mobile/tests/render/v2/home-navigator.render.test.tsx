@@ -429,10 +429,13 @@ describe('HomeNavigator', () => {
     // so it reads as a dash rather than a reassuring zero.
     expect(view.getByLabelText('Cameras online: 5. Opens live cameras')).toBeTruthy();
     expect(view.getByLabelText('Open alerts: 78. Opens alerts')).toBeTruthy();
-    // Known accessibility defect: the em dash is skipped or announced as "dash".
-    // Pinned only to keep this test honest; it is not intended product wording.
+    // A screen reader hears "not available", not the raw em dash sighted
+    // owners see on the tile - the same word MetricCard already uses for an
+    // unknown count, so this door does not invent a second way to say it.
     expect(
-      view.getByLabelText('Sites need attention: —. Opens everything needing attention'),
+      view.getByLabelText(
+        'Sites need attention: not available. Opens everything needing attention',
+      ),
     ).toBeTruthy();
     expect(view.getByText('Sites could not be named.')).toBeTruthy();
     expect(view.queryByText('Sites in Mehta Group')).toBeNull();
