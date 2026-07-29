@@ -76,6 +76,7 @@ export function NotificationsScreen({
         // older page they had pressed "Show older" to reach.
         onRetry={state.retry}
         state={state}
+        style={{ flex: 1 }}
       >
         {(notifications) => (
           <FlatList

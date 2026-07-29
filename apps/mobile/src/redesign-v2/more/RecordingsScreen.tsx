@@ -70,6 +70,7 @@ export function RecordingsScreen({
         emptyTitle="No recordings yet"
         onRetry={state.reload}
         state={state}
+        style={{ flex: 1 }}
       >
         {(recordings) => (
           <FlatList
@@ -77,6 +78,21 @@ export function RecordingsScreen({
             contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.xs }}
             data={recordings}
             ItemSeparatorComponent={() => <View style={{ height: theme.spacing.xs }} />}
+            // Reaching the end of a full page used to be a dead end - the
+            // banner above said more existed with nothing pressable to reach
+            // it. Same control, same wording, as Notifications' sibling list.
+            ListFooterComponent={
+              state.hasMore ? (
+                <View style={{ paddingTop: theme.spacing.md }}>
+                  <SecondaryButton
+                    disabled={state.refreshing}
+                    disabledHint="Still loading"
+                    label="Show older"
+                    onPress={state.loadMore}
+                  />
+                </View>
+              ) : null
+            }
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => (
               <RecordingCard

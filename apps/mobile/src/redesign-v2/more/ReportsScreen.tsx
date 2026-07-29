@@ -48,6 +48,7 @@ export function ReportsScreen() {
         // looking further back does not throw away the pages already walked.
         onRetry={state.retry}
         state={boundaryState}
+        style={{ flex: 1 }}
       >
         {() => {
           if (reportItems === null) return <LoadingSkeleton />;
