@@ -33,12 +33,73 @@ claim it fixed until a frame is seen on the phone.** Fingerprint unlock default 
 Critical alerts are now visually marked (triangle + soft red fill); the design's own High
 orange still fails the contrast floor — open item for the token owner.
 
-## Running right now
+## CHECKPOINT 2026-07-29 — two workflows in flight, 242 findings captured
 
-Nothing. All repair workflows finished and committed through `6f9ae82d`. A render-suite
-verification run was in flight at the last checkpoint — re-run to confirm
-(`pnpm run test:render`); every one of the 19 previously-failing tests was reported green by
-the agent that fixed it. Run log for this session's 7 workflows archived — see memory map.
+**Everything either workflow produced is saved to disk. Nothing lives only in a journal.**
+
+- `artifacts/mobile-v2-2026-07-29/workflow-agent-results.json` — all 107 agent return values, 779KB.
+- `artifacts/mobile-v2-2026-07-29/RAW-FINDINGS.md` — 242 unique findings, ranked.
+- `artifacts/mobile-v2-2026-07-29/by-area/*.md` — the same 242 split into nine slices so one agent
+  reads one small file: auth 26, state 16, home 29, alerts 32, live 24, insights 25, more 21,
+  shell 50, other 19.
+
+**These findings are PRE-VERIFICATION.** The adversarial refute pass had not finished when they were
+captured, so a real share will be knocked down. 11 blockers / 133 majors / 98 minors is the raw
+count, not a worklist. Verify before fixing.
+
+### Workflow 1 — defect repair (`wf_ce29c465-a93`), tree already written
+
+22 files, +437/−52, uncommitted. Palette and Home agents returned; the severity-sweep agent was
+still running its suites at checkpoint. **Gate has NOT run. Do not trust these changes yet.**
+
+- `dangerHigh` palette pair landed: light `#B54717` on `#FBE6DD`, dark `#E4632B` on `#2F211F`,
+  arithmetic done with the WCAG maths lifted from `tokens.contract.test.mjs`, not estimated.
+- Home blank-screen chain fixed — see below, the handoff description of this bug was wrong.
+- Severity distinction applied across the five sites that collapsed High into Critical.
+
+### Workflow 2 — commit review (`wf_c971b4d9-b5c`), still running
+
+12 code commits x 4 lenses, then refute-by-default verification, then two critics.
+
+### Correction to the previous handoff — Home was described wrong
+
+Not one bad rule. Two stacked, and it blanks **four** screens, not one:
+
+1. `homeProjection.ts:149-153` deliberately drops any site with no readable name (correct — a site we
+   cannot name would otherwise print an identifier; `homeProjection.contract.test.mjs:265-281` pins it).
+2. `HomeNavigator.tsx:279` then tested that **post-filter** array, so "no nameable sites" read as
+   "nothing at all".
+3. `HomeNavigator.tsx:316` builds ONE model for all four Home screens, each with its own
+   `ResourceBoundary` — so PortfolioHome, BusinessOverview, AttentionCentre and SiteOverview all blank.
+4. The one line that would explain it (`unavailable: ['sites']` → "Sites could not be loaded")
+   renders _inside_ the boundary it is suppressed by.
+
+### Native rebuild is genuinely required — settled, with reasons
+
+Not optional, no JS-reload shortcut:
+
+- `@react-native-async-storage/async-storage@2.2.0` is in the worktree but **not** in `E:/vz`, and
+  `src/services/mobileMetadataCache.ts:202` `require()`s it at runtime.
+- `app.json` differs: `userInterfaceStyle` light vs dark, splash `#F3F5F9` vs `#0B0E11`.
+- `plugins/withAndroidSecurity.js` differs (FLAG_SECURE).
+  `E:/vz` src is ~110 files behind. Metro is NOT running, so syncing is safe.
+
+### Device is connected and ready
+
+Galaxy F22, serial `RZ8RB02EZ6B`, model `SM_E225F`. Installed `ai.veyviz.mobile.v1` v0.1.0 is the
+**2026-07-28 07:47** build — predates every commit this session. JDK 17, Android SDK, NDK, CMake all
+present. `E:/vz/sweep.js` now captures a PNG per tab beside its text dump (`screenshot()`), so design
+review gets pixels instead of only strings.
+`adb` takes ~2 minutes to start its server on first call here — it is not hung, wait it out.
+
+### Codex is wired and proven for delegation
+
+`codex-cli 0.145.0` at `C:/Users/rahul/AppData/Local/Programs/OpenAI/Codex/bin/codex`, model
+`gpt-5.6-sol`. Headless smoke test passed. The MCP `mcp__codex__*` tools do NOT load in this harness —
+use the CLI:
+`codex exec -C <repo> -s workspace-write --color never --skip-git-repo-check -o <outfile> - < promptfile`
+Useful flags: `--output-schema <FILE>` for structured output, `--json` for JSONL events,
+`-m <model>`. Owner's standing instruction: **Codex implements, Opus reviews.**
 
 ## Gates — ALL GREEN at `419280e1`
 
