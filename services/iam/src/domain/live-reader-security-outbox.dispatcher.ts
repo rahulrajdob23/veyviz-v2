@@ -1,5 +1,6 @@
 import { Inject, Injectable, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+import { startAdaptivePoller, type AdaptivePoller } from '@veyviz/shared';
 import type { Model } from 'mongoose';
 import { randomUUID } from 'node:crypto';
 import {
@@ -26,7 +27,7 @@ export type LiveReaderSecurityDispatchResult =
 export class LiveReaderSecurityOutboxDispatcher implements OnModuleInit, OnModuleDestroy {
   private readonly workerId = `iam-${randomUUID()}`;
   private readonly leaseMs = 15_000;
-  private timer: NodeJS.Timeout | null = null;
+  private poller?: AdaptivePoller;
   private dispatching = false;
 
   constructor(
@@ -40,21 +41,26 @@ export class LiveReaderSecurityOutboxDispatcher implements OnModuleInit, OnModul
 
   async onModuleInit() {
     await this.recoverExpiredClaims();
-    this.timer = setInterval(() => void this.pump(), 250);
-    this.timer.unref();
+    this.poller = startAdaptivePoller(
+      { activeIntervalMs: 250, maxIdleIntervalMs: 1_000 },
+      () => this.pump(),
+    );
   }
 
   onModuleDestroy() {
-    if (this.timer) clearInterval(this.timer);
-    this.timer = null;
+    this.poller?.stop();
+    this.poller = undefined;
   }
 
-  private async pump() {
-    if (this.dispatching) return;
+  /** Resolves true when the outbox held rows this pass, which keeps the poller at 250 ms. */
+  private async pump(): Promise<boolean> {
+    if (this.dispatching) return false;
     this.dispatching = true;
+    let didWork = false;
     try {
       for (let index = 0; index < 25; index += 1) {
         const result = await this.dispatchOne();
+        if (result.status !== 'idle') didWork = true;
         if (result.status === 'idle' || result.status === 'retry') break;
       }
     } catch {
@@ -62,6 +68,7 @@ export class LiveReaderSecurityOutboxDispatcher implements OnModuleInit, OnModul
     } finally {
       this.dispatching = false;
     }
+    return didWork;
   }
   async dispatchOne(now = new Date()): Promise<LiveReaderSecurityDispatchResult> {
     if (!this.transport) return { status: 'idle' };

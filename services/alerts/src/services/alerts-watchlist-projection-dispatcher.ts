@@ -4,6 +4,7 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
+import { startAdaptivePoller, type AdaptivePoller } from '@veyviz/shared';
 import {
   AlertsOutboxStore,
   type ClaimedAlertCreatedWorkflowEvent,
@@ -24,7 +25,7 @@ export class AlertsWatchlistProjectionDispatcher
   private readonly logger = new Logger(
     AlertsWatchlistProjectionDispatcher.name,
   );
-  private timer?: ReturnType<typeof setInterval>;
+  private poller?: AdaptivePoller;
   private draining = false;
   constructor(
     private readonly outbox: AlertsOutboxStore,
@@ -37,12 +38,29 @@ export class AlertsWatchlistProjectionDispatcher
       'false'
     )
       return;
-    this.timer = setInterval(() => this.requestDrain(), this.intervalMs());
-    this.timer.unref?.();
+    this.poller = startAdaptivePoller(
+      {
+        activeIntervalMs: this.intervalMs(),
+        maxIdleIntervalMs: Math.max(this.intervalMs(), 15_000),
+      },
+      () => this.drainOnce(),
+    );
     this.requestDrain();
   }
   onModuleDestroy() {
-    if (this.timer) clearInterval(this.timer);
+    this.poller?.stop();
+    this.poller = undefined;
+  }
+
+  /** Resolves true when the pass claimed rows, which holds the active cadence. */
+  private async drainOnce(): Promise<boolean> {
+    try {
+      const { claimedCount } = await this.dispatchDue();
+      return claimedCount > 0;
+    } catch {
+      this.logger.warn('Watchlist projection drain failed');
+      return false;
+    }
   }
 
   async dispatchDue(now = new Date()) {
