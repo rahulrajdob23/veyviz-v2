@@ -427,8 +427,9 @@ test('an invalid sdMode value throws runtime_config_sdMode_invalid', async () =>
   );
 });
 
-async function storeWithSeededCamera(sourceEventId) {
-  const store = new MongoRuntimeConfigAuthorityStore(new MemoryDb());
+async function seedCameraStore(sourceEventId) {
+  const db = new MemoryDb();
+  const store = new MongoRuntimeConfigAuthorityStore(db);
   await store.initialize();
   await store.publishSnapshot({
     tenantId: 'tenant-a',
@@ -445,8 +446,19 @@ async function storeWithSeededCamera(sourceEventId) {
       ],
     },
   });
-  return store;
+  return { store, db };
 }
+
+async function storeWithSeededCamera(sourceEventId) {
+  return (await seedCameraStore(sourceEventId)).store;
+}
+
+const policyRow = (db) =>
+  db.collection('runtime_config_camera_stream_policies').rows.get('tenant-a:camera-record-1');
+const outboxRow = (db, version) =>
+  db
+    .collection('runtime_config_stream_policy_outbox')
+    .rows.get(`tenant-a:camera-record-1:${version}`);
 
 test('an ai_hd direct write persists delivery, allowed peers, and the connector address', async () => {
   const store = await storeWithSeededCamera('aihd-direct-write-1');
@@ -607,4 +619,131 @@ test('ai_hd direct-feed inputs outside the CGNAT contract fail closed', async ()
 
   const listed = await store.listCameraStreamPolicies('tenant-a');
   assert.deepEqual(listed, [], 'no rejected write reached the authority collection');
+});
+
+test('an sd demand write flips sdEnabled and carries every other policy field forward', async () => {
+  const { store, db } = await seedCameraStore('sd-demand-write-1');
+  await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: true,
+    sdMode: 'on_demand',
+    aiHdDelivery: 'direct',
+    aiHdAllowedPeers: ['100.101.1.7'],
+    aiHdDirectAddress: '100.101.1.9:8554',
+    actorId: 'admin-1',
+  });
+
+  const { record, changed } = await store.setCameraSdEnabled({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    sdEnabled: false,
+    actorId: 'sd-demand-controller',
+  });
+
+  assert.equal(changed, true);
+  assert.equal(record.sdEnabled, false);
+  // The demand write is a full-document replaceOne through the same version
+  // loop, so anything not carried forward is erased — an SD flip must never
+  // revert ai_hd or the operator's sdMode override.
+  assert.equal(record.aiHdEnabled, true);
+  assert.equal(record.sdMode, 'on_demand');
+  assert.equal(record.aiHdDelivery, 'direct');
+  assert.deepEqual(record.aiHdAllowedPeers, ['100.101.1.7']);
+  assert.equal(record.aiHdDirectAddress, '100.101.1.9:8554');
+  assert.equal(record.reason, 'sd_demand');
+  assert.equal(record.version, 2);
+  assert.equal(record.updatedBy, 'sd-demand-controller');
+  assert.equal(policyRow(db).sdEnabled, false);
+  assert.equal(outboxRow(db, 2).reason, 'sd_demand');
+});
+
+test('an sd demand write is a no-op on an always camera', async () => {
+  const { store, db } = await seedCameraStore('sd-demand-always-1');
+  await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: true,
+    actorId: 'admin-1',
+  });
+
+  const { record, changed } = await store.setCameraSdEnabled({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    sdEnabled: false,
+    actorId: 'sd-demand-controller',
+  });
+
+  assert.equal(changed, false);
+  assert.equal(record.sdEnabled, true, 'the stored value is untouched');
+  assert.equal(policyRow(db).version, 1, 'no version bump');
+  assert.equal(outboxRow(db, 2), undefined, 'no outbox row');
+});
+
+test('an sd demand write repeated at the same value writes nothing', async () => {
+  const { store, db } = await seedCameraStore('sd-demand-idempotent-1');
+  await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: false,
+    sdMode: 'on_demand',
+    actorId: 'admin-1',
+  });
+  const demand = (sdEnabled) =>
+    store.setCameraSdEnabled({
+      tenantId: 'tenant-a',
+      cameraId: 'cam-1',
+      sdEnabled,
+      actorId: 'sd-demand-controller',
+    });
+
+  const first = await demand(false);
+  const second = await demand(false);
+
+  assert.equal(first.changed, true);
+  assert.equal(second.changed, false);
+  assert.equal(policyRow(db).version, 2, 'a steady-state poll bumps no version');
+  assert.equal(outboxRow(db, 3), undefined, 'a steady-state poll queues no publish');
+});
+
+test('an sd demand write for a camera with no policy record fails closed', async () => {
+  const { store } = await seedCameraStore('sd-demand-missing-1');
+
+  await assert.rejects(
+    store.setCameraSdEnabled({
+      tenantId: 'tenant-a',
+      cameraId: 'cam-1',
+      sdEnabled: true,
+      actorId: 'sd-demand-controller',
+    }),
+    /runtime_config_camera_not_found/,
+  );
+});
+
+test('an operator write after a demand write publishes as an operator toggle again', async () => {
+  const { store } = await seedCameraStore('sd-demand-reason-reset-1');
+  await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: true,
+    sdMode: 'on_demand',
+    actorId: 'admin-1',
+  });
+  await store.setCameraSdEnabled({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    sdEnabled: false,
+    actorId: 'sd-demand-controller',
+  });
+
+  const operator = await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: false,
+    actorId: 'admin-2',
+  });
+
+  assert.equal('reason' in operator, false);
+  assert.equal(operator.sdEnabled, false, 'the demand-set SD state survives an operator toggle');
+  assert.equal(operator.sdMode, 'on_demand');
 });

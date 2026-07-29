@@ -13,6 +13,8 @@ import type {
 import { isKubernetesConflict } from './k8s/client';
 import { randomUUID } from 'node:crypto';
 import type {
+  CameraSdEnabledResult,
+  CameraSdEnabledWrite,
   CameraStreamPolicyRecord,
   CameraStreamPolicyWrite,
   RuntimeConfigAuthorityStore,
@@ -116,6 +118,25 @@ export class RuntimeConfigController {
       requestId: `${record.tenantId}:${record.cameraRecordId}:${record.version}`,
     }).catch(() => undefined);
     return record;
+  }
+
+  async setCameraSdEnabled(input: CameraSdEnabledWrite): Promise<CameraSdEnabledResult> {
+    if (!this.authority) throw new Error('runtime_config_authority_store_not_configured');
+    if (!this.streamPolicyPublisher)
+      throw new Error('runtime_config_stream_policy_publisher_missing');
+    const result = await this.authority.setCameraSdEnabled(input);
+    if (!result.changed) return result;
+    await this.publishStreamPolicyRecord(result.record);
+    // No reconcileNow: the periodic reconcile interval is the debounce for a
+    // path that ticks per poll. Targets exclude 'processor' because
+    // cloud-processor is off in production, so only the transcoder manifest
+    // reacts to an sdEnabled flip.
+    void this.requestRefresh({
+      targets: ['transcoder'],
+      action: 'cameras.sd-demand.set',
+      requestId: `${result.record.tenantId}:${result.record.cameraRecordId}:${result.record.version}`,
+    }).catch(() => undefined);
+    return result;
   }
 
   async retryPendingCameraStreamPolicies(limit = 25): Promise<void> {

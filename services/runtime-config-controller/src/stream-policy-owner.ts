@@ -64,7 +64,9 @@ export class RuntimeConfigStreamPolicyPublisher implements CameraStreamPolicyPub
       },
       body: JSON.stringify({
         ...record,
-        reason: 'inventory_toggle',
+        // Demand transitions carry their own reason; the operator path leaves it
+        // unset and publishes byte-identically to before.
+        reason: record.reason ?? 'inventory_toggle',
       }),
       redirect: 'error',
       signal: AbortSignal.timeout(3000),

@@ -456,3 +456,80 @@ test('ai_hd direct delivery survives store, controller, and publisher into the b
   assert.deepEqual(bridgeBodies[1][1].aiHdAllowedPeers, ['100.101.1.7']);
   assert.equal(bridgeBodies[1][1].aiHdDirectAddress, '100.101.1.9:8554');
 });
+
+test('controller sd-demand writes refresh only the transcoder and stay silent when unchanged', async () => {
+  const calls = [];
+  const record = {
+    tenantId: 'tenant-a',
+    cameraRecordId: 'camera-record-1',
+    cameraId: 'cam-1',
+    agentId: 'agent-1',
+    sdEnabled: false,
+    aiHdEnabled: true,
+    sdMode: 'on_demand',
+    reason: 'sd_demand',
+    version: 7,
+    updatedAt: Date.now(),
+    updatedBy: 'sd-demand-controller',
+  };
+  let changed = true;
+  const authority = {
+    setCameraSdEnabled: async (input) => {
+      calls.push(['persist', input]);
+      return { record, changed };
+    },
+    requestRefresh: async (input) => {
+      calls.push(['refresh', input]);
+      return {
+        generation: 8,
+        targets: input.targets,
+        requestedAt: new Date().toISOString(),
+        requestedByActions: [input.action],
+        mode: input.mode,
+      };
+    },
+    markStreamPolicyPublished: async () => calls.push(['published']),
+    markStreamPolicyFailed: async (_value, reason) => calls.push([`failed:${reason}`]),
+  };
+  const controller = new RuntimeConfigController(
+    { writeRequestConfigMap: async () => undefined },
+    authority,
+    { controllerVersion: 'sd-demand-owner-test', reconcileIntervalMs: 1000 },
+    undefined,
+    authority,
+    { publish: async (value) => calls.push(['publish', value]) },
+  );
+  const write = () =>
+    controller.setCameraSdEnabled({
+      tenantId: 'tenant-a',
+      cameraId: 'camera-record-1',
+      sdEnabled: false,
+      actorId: 'sd-demand-controller',
+    });
+
+  const applied = await write();
+
+  assert.equal(applied.changed, true);
+  assert.deepEqual(
+    calls.map(([name]) => name),
+    ['persist', 'publish', 'published', 'refresh'],
+  );
+  const refresh = calls.find(([name]) => name === 'refresh')[1];
+  // cloud-processor is off in production (workload-inventory preamble), so a
+  // demand transition only moves the transcoder manifest.
+  assert.deepEqual(refresh.targets, ['transcoder']);
+  assert.equal(refresh.action, 'cameras.sd-demand.set');
+  assert.equal(refresh.requestId, 'tenant-a:camera-record-1:7');
+
+  changed = false;
+  calls.length = 0;
+  const skipped = await write();
+
+  assert.equal(skipped.changed, false);
+  // A per-tick poll that changes nothing must not publish to the broker or
+  // trigger a cluster-wide ConfigMap reconcile.
+  assert.deepEqual(
+    calls.map(([name]) => name),
+    ['persist'],
+  );
+});
