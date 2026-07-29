@@ -67,9 +67,12 @@ schedule the product at all.
 nightly CronJob runs `mongodump --uri "$MONGO_URI"` with BACKUP_URI passed raw
 (`deploy/helm/veyviz-hub/templates/mongodb-logical-backup.yaml:66-67`). The
 backup user's URI is generated with `authDatabase: admin`
-(`veyviz-product-premium-shared-cost.yaml:379-391`), and mongodump treats a
-database path in the URI as `--db`, so the nightly job dumps only `admin` —
-hence the 5 KB archives. The chart's own restore-proof job already strips the
+(`veyviz-product-premium-shared-cost.yaml:379-391`), and the actual Secret
+Manager payload the CSI mount delivers carries an explicit `/admin` path —
+`deploy/terraform/modules/tenant-cell/main.tf:235`:
+`mongodb://veyviz_backup:…@${local.mongo_host}:27017/admin?replicaSet=rs0&authSource=admin`.
+mongodump treats a database path in the URI as `--db`, so the nightly job dumps
+only `admin` — hence the 5 KB archives. The chart's own restore-proof job already strips the
 URI pathname before dumping (`mongodb-logical-backup.yaml:187-189`).
 
 **Edit:** in `deploy/helm/veyviz-hub/templates/mongodb-logical-backup.yaml`,
@@ -231,6 +234,15 @@ build+roll only — zero source work remains.
 **Verify (post-roll):** `node tools/quality/runtime-slo-security-check.mjs`;
 Logs Explorer shows request-log volume collapse on healthy traffic while 4xx/5xx
 still log.
+
+**Compensating-control honesty:** do not claim metric-based traffic visibility
+after this roll. `httpRequestDuration` is observed in-process on every request,
+but the ONLY PodMonitoring in the chart is operations-ledger
+(`deploy/helm/veyviz-hub/templates/operations-ledger-observability.yaml:7`) —
+no collector scrapes the gateway's Prometheus metrics into Cloud Monitoring.
+Post-roll visibility on healthy traffic = LB request logs plus the retained
+warn/slow lines. Deliberately do NOT add a gateway PodMonitoring as a
+"fix": it would add billed GMP samples that C1 exists to remove.
 
 **Rollback:** `helm rollback` to the previous revision (previous digest).
 
