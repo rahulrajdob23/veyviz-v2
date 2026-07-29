@@ -117,6 +117,62 @@ describe('CamerasService stream policy owner command', () => {
     expect(Object.keys(sentBody)).not.toContain('sdMode');
   });
 
+  it('forwards aiHdDelivery/aiHdAllowedPeers/aiHdDirectAddress in the owner request body when supplied', async () => {
+    const camera = persistedCamera(1);
+    const fetchMock = jest.fn().mockResolvedValue(
+      new Response(JSON.stringify({ ok: true, result: camera }), {
+        status: 200,
+      }),
+    );
+    global.fetch = fetchMock as never;
+
+    await new CamerasService().setStreamPolicy(
+      'camera-doc-1',
+      {
+        aiHdEnabled: true,
+        aiHdDelivery: 'direct',
+        aiHdAllowedPeers: ['100.101.1.7'],
+        aiHdDirectAddress: '100.101.1.9:8554',
+      },
+      'tenant-a',
+      'admin-1',
+    );
+
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+      tenantId: 'tenant-a',
+      cameraId: 'camera-doc-1',
+      aiHdEnabled: true,
+      actorId: 'admin-1',
+      aiHdDelivery: 'direct',
+      aiHdAllowedPeers: ['100.101.1.7'],
+      aiHdDirectAddress: '100.101.1.9:8554',
+    });
+  });
+
+  it('never invents aiHdDelivery/aiHdAllowedPeers/aiHdDirectAddress for a legacy PATCH body', async () => {
+    const camera = persistedCamera(1);
+    const fetchMock = jest.fn().mockResolvedValue(
+      new Response(JSON.stringify({ ok: true, result: camera }), {
+        status: 200,
+      }),
+    );
+    global.fetch = fetchMock as never;
+
+    await new CamerasService().setStreamPolicy(
+      'camera-doc-1',
+      { aiHdEnabled: true },
+      'tenant-a',
+      'admin-1',
+    );
+
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+      tenantId: 'tenant-a',
+      cameraId: 'camera-doc-1',
+      aiHdEnabled: true,
+      actorId: 'admin-1',
+    });
+  });
+
   it('overlays authoritative stream policy onto topology camera reads', async () => {
     mockSend.mockReturnValue(
       of({

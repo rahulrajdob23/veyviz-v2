@@ -109,6 +109,9 @@ export class CamerasController {
     body: {
       aiHdEnabled: boolean;
       sdMode?: 'always' | 'on_demand';
+      aiHdDelivery?: 'cloud' | 'direct';
+      aiHdAllowedPeers?: string[];
+      aiHdDirectAddress?: string;
     },
     @Tenant() tenantId: string,
     @Req() req: Request & { user?: RequestUser },
