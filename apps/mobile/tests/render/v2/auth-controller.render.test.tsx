@@ -346,6 +346,49 @@ describe('v2 auth controller bootstrap and unlock', () => {
     expect(view.queryByText('Welcome back')).toBeNull();
   });
 
+  it('keeps the current screen mounted while the renewal timer revalidates the account', async () => {
+    jest.useFakeTimers();
+    const environment = await createEnvironment({ storedSession: true });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    try {
+      expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+      fireEvent.press(view.getByText('Alerts'));
+      expect(await view.findByRole('header', { name: 'Alerts' })).toBeTruthy();
+
+      const meCallsBeforeRenewal = environment.api.me.mock.calls.length;
+      let finishRevalidation: (() => void) | undefined;
+      const pendingRevalidation = new Promise<Awaited<ReturnType<typeof environment.api.me>>>(
+        (resolve) => {
+          finishRevalidation = () => resolve({ ok: true as const, data: ACCESS, meta: {} });
+        },
+      );
+      environment.api.me.mockImplementationOnce(() => pendingRevalidation);
+
+      // SESSION expires at 13:00 and the controller renews one minute early.
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(59 * 60_000);
+      });
+      await waitFor(() => expect(environment.api.refreshSession).toHaveBeenCalledTimes(1));
+      await waitFor(() =>
+        expect(environment.api.me).toHaveBeenCalledTimes(meCallsBeforeRenewal + 1),
+      );
+
+      // Revalidation is deliberately still pending. Replacing the ready payload with
+      // loading here unmounts the navigator, so this assertion catches the original defect.
+      expect(view.getByRole('header', { name: 'Alerts' })).toBeTruthy();
+
+      await act(async () => {
+        finishRevalidation?.();
+        await pendingRevalidation;
+      });
+      await waitFor(() => expect(view.getByRole('header', { name: 'Alerts' })).toBeTruthy());
+    } finally {
+      view.unmount();
+      jest.useRealTimers();
+    }
+  });
+
   it('checks the session is still good when the app is picked up again', async () => {
     const environment = await createEnvironment({ storedSession: true });
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);

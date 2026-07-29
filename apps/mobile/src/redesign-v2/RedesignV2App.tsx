@@ -302,7 +302,7 @@ function AuthenticatedApp({
 
   useEffect(() => {
     let cancelled = false;
-    setLoaded({ status: 'loading' });
+    setLoaded((current) => (current.status === 'ready' ? current : { status: 'loading' }));
     void (async () => {
       const [access, sites, cameras, zones] = await Promise.all([
         controller.api.me(session),
