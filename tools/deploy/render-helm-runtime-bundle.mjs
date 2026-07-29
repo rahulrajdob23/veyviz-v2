@@ -1584,6 +1584,16 @@ function helmConditionForRuntimeDocument(document) {
   if (document?.kind === 'ServiceAccount' && document?.metadata?.name === 'forensics-service') {
     return '{{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "forensics")) "true" }}';
   }
+  // ClamAV is consumed by both reports and watchlist uploads (CLAMAV_REQUIRED=true
+  // in the watchlist-service configmap), but it ships labelled service-pack
+  // "reports" and would fail-close watchlist face enrolment if reports were ever
+  // disabled alone. Gate it on either pack being on.
+  if (
+    ['Deployment', 'Service', 'NetworkPolicy'].includes(document?.kind) &&
+    document?.metadata?.labels?.['app.kubernetes.io/name'] === 'clamav'
+  ) {
+    return '{{- if or (eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "reports")) "true") (eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "watchlist")) "true") }}';
+  }
   const labels = document?.metadata?.labels;
   if (!labels || typeof labels !== 'object') {
     return '';

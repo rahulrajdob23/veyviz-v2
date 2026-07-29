@@ -4366,3 +4366,40 @@ test('both services stay deployed when the flags are left alone', () => {
     );
   }
 });
+
+test('clamav survives disabling the reports pack alone (watchlist still needs it)', () => {
+  const hasClamav = (documents) =>
+    ['Deployment', 'Service', 'NetworkPolicy'].some((kind) =>
+      documents.some((doc) => doc?.kind === kind && doc?.metadata?.name?.startsWith('clamav')),
+    );
+
+  assert.ok(hasClamav(renderHelmChart({ production: true })), 'clamav renders by default');
+  assert.ok(
+    hasClamav(
+      renderHelmChart({ production: true, set: ['tenant.capabilities.reports=false'] }),
+    ),
+    'clamav must stay while watchlist still needs it, even with reports disabled',
+  );
+});
+
+test('clamav disappears only when both reports and watchlist are disabled', () => {
+  const hasClamav = (documents) =>
+    ['Deployment', 'Service', 'NetworkPolicy'].some((kind) =>
+      documents.some((doc) => doc?.kind === kind && doc?.metadata?.name?.startsWith('clamav')),
+    );
+
+  // Production values declare `watchlist: true` per-tenant in tenantCatalog,
+  // which unions over the `tenant.capabilities.watchlist` default (see
+  // veyviz-hub.effectiveTenantCapabilities), so watchlist cannot be turned off
+  // via `--set` alone under production values. Use the base (non-production)
+  // values, whose single default tenant needs an explicit module override too.
+  const documents = renderHelmChart({
+    production: false,
+    set: [
+      'tenant.capabilities.reports=false',
+      'tenant.capabilities.watchlist=false',
+      'tenantCatalog.tenants[0].modules.watchlist=false',
+    ],
+  });
+  assert.ok(!hasClamav(documents), 'clamav must be gated off once neither pack needs it');
+});
