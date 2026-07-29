@@ -174,6 +174,77 @@ Not optional, no JS-reload shortcut:
 - `plugins/withAndroidSecurity.js` differs (FLAG_SECURE).
   `E:/vz` src is ~110 files behind. Metro is NOT running, so syncing is safe.
 
+### CORRECTION — LIVE VIDEO DOES RENDER. Owner saw frames, 2026-07-30.
+
+**Every earlier note in this file saying live video "has never shown a frame" is wrong and must not
+be repeated.** The owner has seen real streams on the Galaxy F22. What is actually wrong is
+different and worse to diagnose:
+
+- streams are **slow to start**;
+- **only some** of the five cameras come up;
+- a stream that does come up drops to **"Reconnecting" after a few minutes**.
+
+#### Root cause of the drop-out — structural, confirmed by reading, NOT yet verified by Codex
+
+`src/services/mobileWhepSessionRuntime.ts` pins the access token it started with and never updates
+it:
+
+- `:257` — `accessToken: input.session.accessToken` is captured once when the session is created.
+- `grep 'active.accessToken =' returns nothing` — it is **never reassigned** for the life of the
+  session.
+- `:452` — `renewCompatibilityLease` sends `authorization: Bearer ${active.accessToken}`, i.e. the
+  snapshot, on a PATCH that repeats every `renewAfterMs` (clamped to 5s–60s at `:438`).
+
+The app renews its access token roughly hourly, and this session's own renewal work is now in
+`RedesignV2App`. The live session never learns. **The moment the pinned token expires, the next
+lease PATCH is refused and the stream is killed** — within 60 seconds of expiry, because that is
+the renewal cadence. That matches "comes up, then drops to Reconnecting after a few minutes"
+exactly.
+
+**Second, independent cause — one blip kills the stream outright.** `:456-459` and `:461-463`:
+
+```
+if (!response.ok) { await this.stopLiveSession(); return; }
+...
+} catch { await this.stopLiveSession(); }
+```
+
+No retry, no backoff, no tolerance. A single transient failure on a mobile network permanently
+stops playback. On a phone that is not an edge case, it is Tuesday.
+
+**Not yet explained: why only SOME cameras start.** The client pool cap is not it —
+`NativeLiveGridPlaybackPool.ts:17,45` allows 6 concurrent and this tenant has 5. Candidates worth
+testing, in order: per-camera preview-ticket failures; server-side media capacity (coturn runs as a
+single replica and carries 100% of live media); and ICE/TURN allocation limits. Needs a real
+capture, not a guess.
+
+#### Live tab — owner's UX decisions, 2026-07-30
+
+1. **Nothing may be folded on arrival. Every camera card must be revealed.**
+   `LiveGridScreen.tsx:461-463` starts with an empty `expanded` set and the comment calls
+   collapsed-by-default "both the design and the reason" tiles stay cheap. **The owner has
+   overruled that.** Safe to do: streaming is gated on _visibility_ (`decidePreview`'s `visible`
+   plus FlatList viewability), not on expansion, so revealing everything does not start more
+   streams than are on screen. Check that claim before relying on it.
+2. **Cannot scroll to cameras in other zones.** Unverified whether this is a real scroll defect or
+   just an artefact of everything being collapsed. Determine which; do not assume (1) fixes it.
+3. **Camera identity sits on a black background.** The owner wants it laid over the stream itself,
+   transparent — their words: "a far better design". Keep it legible over bright and dark frames.
+4. **Search bar and the dropdown headers eat the screen**, leaving little room for the actual
+   camera cards. Reclaim that space for the streams.
+
+#### Fingerprint — the owner's actual expectation, and it is bigger than the bug
+
+**Fingerprint must be an alternative to typing a username and password at the sign-in screen** —
+the way every other app does it. Enable it once; from then on, arriving at sign-in offers the
+fingerprint and that alone gets the owner in. It is not merely a way to resume a session the app
+already holds.
+
+This reframes the in-flight fix. The loop being repaired is necessary but not sufficient: closing
+it still leaves fingerprint as a session-resume mechanism rather than a credential alternative.
+Design the resumed-authority work so it can carry the sign-in-screen case, and treat "password was
+required again" as a product failure and not just a security fallback.
+
 ### TWO ROOT CAUSES FOUND ON DEVICE — 2026-07-29, owner-reported
 
 Both were captured from the app's own traffic with `E:/vz/rn-fetch.js install` then `dump`, which
