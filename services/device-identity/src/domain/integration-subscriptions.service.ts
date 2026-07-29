@@ -14,8 +14,27 @@ const TOPOLOGY_EVENTS = [
   'topology.camera.upsert',
   'topology.camera.delete',
 ] as const;
+// Kept deliberately: these validate the live external forensics-processor config API
+// (`services/api-gateway/src/dto/service-client.dto.ts` ForensicsProcessorEventSchema).
+// They have no integration-dispatcher producer by design — forensics-service delivers them.
 const FORENSICS_EVENTS = ['forensics.search.requested', 'forensics.job.cancelled'] as const;
 const PLATFORM_DISPATCHER_SIGNING_SECRET_REF = 'env:DISPATCHER_SIGNING_SECRET';
+
+/**
+ * Domains the integration-dispatcher may deliver. Pinned server-side because the dispatcher's
+ * `processSubscription` routes every non-topology domain into its watchlist branch, so a
+ * forensics row handed to it would be misdelivered as watchlist webhooks.
+ */
+const DISPATCHABLE_DOMAINS: readonly IntegrationSyncDomain[] = ['watchlist', 'topology'];
+
+const DELIVERY_STATE_FIELDS = [
+  'lastAckedCursor',
+  'lastDeliveredAt',
+  'lastError',
+  'deadLetteredAt',
+  'consecutiveFailures',
+  'nextRetryAt',
+] as const;
 
 @Injectable()
 export class IntegrationSubscriptionsService {
@@ -34,6 +53,57 @@ export class IntegrationSubscriptionsService {
   async getActive(tenantId: string, domain: IntegrationSyncDomain) {
     const subscription = await this.store.getActive(tenantId, domain);
     return { data: subscription ? this.toPublicConfig(subscription) : null };
+  }
+
+  /**
+   * Cross-tenant config feed for the integration dispatcher. `domains` is intersected with
+   * {@link DISPATCHABLE_DOMAINS} server-side, so an unexpected domain can never be dispatched.
+   *
+   * `updatedAt` on each row is the dead-letter reset signal: the dispatcher clears its
+   * failure/dead-letter state whenever a row's `updatedAt` is newer than the `deadLetteredAt`
+   * it stored. Changing the shape or the meaning of `updatedAt` breaks that recovery contract.
+   */
+  async listEnabledForDispatch(domains?: unknown) {
+    const requested = this.strings(domains);
+    const pinned = requested.length
+      ? DISPATCHABLE_DOMAINS.filter((domain) => requested.includes(domain))
+      : [...DISPATCHABLE_DOMAINS];
+    if (!pinned.length) return { data: [] };
+    const rows = await this.store.listEnabled([...pinned]);
+    return {
+      data: rows
+        .map(({ tenantId, document }) => ({ tenantId, ...this.toDispatchRow(document) }))
+        .filter((row) => pinned.includes(row.domain)),
+    };
+  }
+
+  /**
+   * Delivery-state write-back from the dispatcher. Only the fields in
+   * {@link DELIVERY_STATE_FIELDS} are merged; `enabled`, `webhookUrl` and every other config
+   * field are owned by the admin API and are never touched here. `null` clears a field.
+   */
+  async reportDeliveryState(
+    tenantId: string,
+    clientId: string,
+    domain: IntegrationSyncDomain,
+    state: JsonRecord,
+  ) {
+    if (!DISPATCHABLE_DOMAINS.includes(domain)) {
+      throw new BadRequestException('delivery state is only reported for watchlist/topology sync');
+    }
+    const patch: JsonRecord = {};
+    for (const field of DELIVERY_STATE_FIELDS) {
+      if (!(field in state)) continue;
+      const value = state[field];
+      patch[field] =
+        value === null
+          ? null
+          : field === 'consecutiveFailures'
+            ? this.number(value, 0)
+            : (this.dateString(value)?.slice(0, 500) ?? null);
+    }
+    const saved = await this.store.updateDeliveryState(tenantId, clientId, domain, patch);
+    return { data: saved ? this.toPublicConfig(saved) : null };
   }
 
   async upsert(
@@ -144,6 +214,14 @@ export class IntegrationSubscriptionsService {
     fallback?: string,
   ) {
     if (domain === 'watchlist' || domain === 'topology') {
+      // Reject rather than silently rewrite: the dispatcher resolves signing refs only from its
+      // own pod env, so a per-client ref saved here would sign nothing and look configured.
+      const supplied = this.string(input.signingSecretRef) ?? this.string(input.signingSecret);
+      if (supplied && supplied !== PLATFORM_DISPATCHER_SIGNING_SECRET_REF) {
+        throw new BadRequestException(
+          'per-client signing secrets are not supported for watchlist/topology sync; the platform signing secret is used',
+        );
+      }
       return PLATFORM_DISPATCHER_SIGNING_SECRET_REF;
     }
     if (input.clearSigningSecret === true) return undefined;
@@ -159,6 +237,19 @@ export class IntegrationSubscriptionsService {
 
   private resolveTargetUrl(input: JsonRecord, fallback?: string) {
     return this.string(input.processorEndpointUrl) || this.string(input.webhookUrl) || fallback;
+  }
+
+  private toDispatchRow(subscription: JsonRecord) {
+    return {
+      clientId: String(subscription.clientId),
+      domain: subscription.domain as IntegrationSyncDomain,
+      enabled: subscription.enabled === true,
+      webhookUrl: this.string(subscription.webhookUrl),
+      signingSecretRef: this.string(subscription.signingSecretRef),
+      subscribedEvents: this.strings(subscription.subscribedEvents),
+      replayWindowSeconds: this.number(subscription.replayWindowSeconds, 300),
+      updatedAt: this.dateString(subscription.updatedAt),
+    };
   }
 
   private toPublicConfig(subscription: JsonRecord) {

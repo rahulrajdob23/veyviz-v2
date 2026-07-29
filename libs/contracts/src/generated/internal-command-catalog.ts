@@ -128,6 +128,8 @@ export const INTERNAL_COMMANDS = [
   'iam.users.display-name.resolve',
   'iam.users.list',
   'integration.subscription.active',
+  'integration.subscriptions.list-enabled',
+  'integration.subscriptions.report-delivery-state',
   'legal.acceptance.accept',
   'legal.acceptance.audit.list',
   'legal.acceptance.status',
@@ -929,6 +931,16 @@ export const INTERNAL_COMMAND_SOURCES = [
   },
   {
     command: 'integration.subscription.active',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'integration.subscriptions.list-enabled',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'integration.subscriptions.report-delivery-state',
     handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
     gatewaySenders: [],
   },

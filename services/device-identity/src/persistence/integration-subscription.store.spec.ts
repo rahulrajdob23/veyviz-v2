@@ -49,6 +49,82 @@ test('atomically upserts the public document and queryable enabled state', async
   ]);
 });
 
+test('lists enabled subscriptions across tenants for the dispatcher', async () => {
+  const calls: unknown[][] = [];
+  const db = {
+    query: async (...args: unknown[]) => {
+      calls.push(args);
+      return {
+        rows: [
+          { tenant_id: 'tenant-a', document: { clientId: 'client-a', domain: 'watchlist' } },
+          { tenant_id: 'tenant-b', document: { clientId: 'client-b', domain: 'topology' } },
+        ],
+      };
+    },
+  };
+  const store = new IntegrationSubscriptionStore(db as never);
+
+  assert.deepEqual(await store.listEnabled(['watchlist', 'topology']), [
+    { tenantId: 'tenant-a', document: { clientId: 'client-a', domain: 'watchlist' } },
+    { tenantId: 'tenant-b', document: { clientId: 'client-b', domain: 'topology' } },
+  ]);
+  assert.match(String(calls[0]?.[0]), /where enabled = true and domain = any\(\$1\)/);
+  assert.deepEqual(calls[0]?.[1], [['watchlist', 'topology']]);
+});
+
+test('delivery-state merge preserves enabled and every config field', async () => {
+  const stored = {
+    clientId: 'client-a',
+    domain: 'watchlist',
+    enabled: true,
+    webhookUrl: 'https://receiver.example/watchlist',
+    signingSecretRef: 'env:DISPATCHER_SIGNING_SECRET',
+    lastError: 'previous failure',
+  };
+  const calls: unknown[][] = [];
+  const db = {
+    query: async (...args: unknown[]) => {
+      calls.push(args);
+      const params = args[1] as unknown[];
+      return { rows: [{ document: calls.length === 1 ? stored : JSON.parse(String(params[4])) }] };
+    },
+  };
+  const store = new IntegrationSubscriptionStore(db as never);
+
+  const saved = await store.updateDeliveryState('tenant-a', 'client-a', 'watchlist', {
+    lastAckedCursor: '1700000000000-0',
+    lastError: null,
+  });
+
+  assert.deepEqual(saved, {
+    ...stored,
+    lastAckedCursor: '1700000000000-0',
+    lastError: null,
+  });
+  assert.equal(
+    (calls[1]?.[1] as unknown[])[3],
+    true,
+    'enabled comes from the stored row, never from the patch',
+  );
+});
+
+test('delivery-state merge writes nothing when the subscription does not exist', async () => {
+  let queries = 0;
+  const db = {
+    query: async () => {
+      queries += 1;
+      return { rows: [] };
+    },
+  };
+  const store = new IntegrationSubscriptionStore(db as never);
+
+  assert.equal(
+    await store.updateDeliveryState('tenant-a', 'client-a', 'watchlist', { lastError: 'boom' }),
+    null,
+  );
+  assert.equal(queries, 1);
+});
+
 test('reads one active subscription inside tenant and domain scope', async () => {
   const calls: unknown[][] = [];
   const db = {

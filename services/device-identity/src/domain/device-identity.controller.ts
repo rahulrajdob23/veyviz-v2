@@ -18,6 +18,7 @@ type IdentityMessage = {
   body?: JsonRecord;
   query?: JsonRecord;
   domain?: IntegrationSyncDomain;
+  domains?: unknown;
 };
 
 @Controller()
@@ -336,6 +337,36 @@ export class DeviceIdentityController {
   integrationSubscriptionActive(@Payload() payload: IdentityMessage) {
     return this.checked(payload, (tenantId) =>
       this.serviceClients.getActiveIntegrationSubscription(tenantId, this.domain(payload)),
+    );
+  }
+
+  /**
+   * Cross-tenant config feed for the integration dispatcher. Deliberately NOT tenant-scoped —
+   * the dispatcher cannot know the tenant list first — so it is guarded by the internal-token
+   * check alone via `checkedCall`, and must never become gateway-reachable
+   * (`tools/contracts/integration-dispatch-command-isolation.test.mjs` enforces that).
+   *
+   * Each row's `updatedAt` is the dead-letter reset signal: the dispatcher clears
+   * failure/dead-letter state whenever config `updatedAt` is newer than its stored
+   * `deadLetteredAt`. The two halves of that contract must not drift.
+   */
+  @MessagePattern({ cmd: 'integration.subscriptions.list-enabled' })
+  integrationSubscriptionsListEnabled(@Payload() payload: IdentityMessage) {
+    return this.checkedCall(payload, () =>
+      this.serviceClients.listEnabledIntegrationSubscriptionsForDispatch(payload.domains),
+    );
+  }
+
+  /** Dispatcher write-back of delivery state; config fields are never mutated by this path. */
+  @MessagePattern({ cmd: 'integration.subscriptions.report-delivery-state' })
+  integrationSubscriptionsReportDeliveryState(@Payload() payload: IdentityMessage) {
+    return this.checked(payload, (tenantId) =>
+      this.serviceClients.reportIntegrationDeliveryState(
+        tenantId,
+        this.clientId(payload),
+        this.domain(payload),
+        this.body(payload),
+      ),
     );
   }
 
