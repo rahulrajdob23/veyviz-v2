@@ -312,10 +312,20 @@ rejects the resulting `e:` paths. `E:/vz/metro.config.js` is now a plain
 2. **Home says "Cameras online: —" while Live says "5 of 5 online"** — same app, same moment, two
    different answers to one question. Confirms the open `home` triage packet. The spoken form is
    "Cameras online. not available. of 5", so the app knows the total and not the count.
-3. **Recordings does not load at all** — "Could not load". Honest wording, but no recordings.
-4. Plates is empty ("No plate activity yet") — the held server scope fix, as diagnosed. Not an app bug.
-5. No business name anywhere, so Home reads "Good evening" with nothing after it — the held server
-   item. Correct behaviour under the no-slug rule, still bad for the owner.
+3. **Recordings does not load at all** — captured from the device:
+   `GET /api/mobile/v1/recordings?page=1&limit=50` → **502**
+   `{"title":"problem.title.error","detail":"problem.detail.internalServerError"}`.
+   Server-side failure, not the app. The app's copy ("Something went wrong on our side. This is
+   not an empty result.") is exactly correct, which is the honest-empty-state fix working.
+
+**The pattern across all four broken areas is the same, and it is not the app.** Analytics 400,
+Recordings 502, live video's media path, Plates waiting on the held scope fix, and the missing
+business name. Every one of them is server-side. The app's own screens, projections and error
+states are behaving correctly in each case — including saying "this is not an empty result" rather
+than showing a cheerful empty list. Before more app-side defect work is scheduled, settling
+whether `app.veyviz.com` runs this branch (audit blocker 12) would likely close several of these
+at once. 4. Plates is empty ("No plate activity yet") — the held server scope fix, as diagnosed. Not an app bug. 5. No business name anywhere, so Home reads "Good evening" with nothing after it — the held server
+item. Correct behaviour under the no-slug rule, still bad for the owner.
 
 #### NOT proven — do not claim these
 
