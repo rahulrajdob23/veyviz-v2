@@ -174,6 +174,67 @@ Not optional, no JS-reload shortcut:
 - `plugins/withAndroidSecurity.js` differs (FLAG_SECURE).
   `E:/vz` src is ~110 files behind. Metro is NOT running, so syncing is safe.
 
+### ON-DEVICE PASS — 2026-07-29 evening, first real run of this session's work
+
+Built from `E:/vz` after syncing the worktree, `expo prebuild --platform android --clean`, gradle
+`assembleDebug` (BUILD SUCCESSFUL, 4m36s), installed to `RZ8RB02EZ6B`, Metro with
+`EXPO_PUBLIC_MOBILE_DESIGN_VERSION=v2`. Owner was signed in. Every line below was read with
+`uiautomator dump` — **no claim here comes from a screenshot**, because FLAG_SECURE blocks capture
+(which is itself the proof below).
+
+**Gotcha, cost a Metro failure:** never copy `apps/mobile/metro.config.js` into `E:/vz`. That file
+resolves `workspaceRoot` as `../..`, which from `E:/vz` is the drive root, and Node's ESM loader
+rejects the resulting `e:` paths. `E:/vz/metro.config.js` is now a plain
+`getDefaultConfig(__dirname)` with a comment saying so.
+
+#### Proven working on the phone
+
+- v2 is what launches. Five tabs, Inter, light theme, real data.
+- Real names everywhere, no identifiers: "KGF Studio Vennala · Entrance · Main Entrance".
+- Home: 536 open alerts, 409 urgent, attention list with real camera and zone names.
+- Live tree: "5 of 5 online", zones expand to cameras.
+- Alerts: 536 / Critical 0 / High 409 / Medium 127, severities visually and audibly distinct,
+  "Showing 50 · more not loaded", and a reachable **"Show older"** control at the end of the list.
+- Alert detail → **View evidence** → viewer opens with the still, "Play video", real timestamp.
+- **Acknowledge works end to end**: confirm dialog ("This action is recorded"), then "Acknowledged"
+  and "Alert acknowledged."
+- **The screenshot guard is real.** `adb exec-out screencap` returns **0 bytes** on this build.
+- Settings: theme, fingerprint unlock with "Password stays your backup", all four grace chips
+  (Immediately / 1 min / 5 min / 15 min) legible on a 720x1600 phone, and the notification
+  preferences carry the honest caveat "Sending notifications to this phone is not switched on yet,
+  so nothing will arrive until it is."
+- Reports, Notifications and Recordings all state their situation honestly — Recordings in
+  particular says "Something went wrong on our side. This is not an empty result."
+
+#### Broken on the phone
+
+1. **Live video still shows no frame** — "Unable to connect right now" on the tile and in
+   fullscreen. **But the long-standing "maybe WebRTC isn't in the binary" explanation is now dead:**
+   `libjingle_peerconnection_so.so` is in the APK for all four ABIs and gradle ran 37
+   `:react-native-webrtc:` tasks. `NativeLiveVideoSurface.tsx:1-19` demanded exactly this check
+   before anyone blamed the network — it is done, and it clears the app. `/signaling/ice` answers
+   `401 {"error":"authorization required"}` and `/api/healthz` is 200, so the endpoint is up. The
+   failure is in the media path (ICE/TURN/ticket), not in this build. Next step is server-side and
+   needs an authenticated capture, which cannot be taken from the phone's session by standing rule.
+2. **Home says "Cameras online: —" while Live says "5 of 5 online"** — same app, same moment, two
+   different answers to one question. Confirms the open `home` triage packet. The spoken form is
+   "Cameras online. not available. of 5", so the app knows the total and not the count.
+3. **Recordings does not load at all** — "Could not load". Honest wording, but no recordings.
+4. Plates is empty ("No plate activity yet") — the held server scope fix, as diagnosed. Not an app bug.
+5. No business name anywhere, so Home reads "Good evening" with nothing after it — the held server
+   item. Correct behaviour under the no-slug rule, still bad for the owner.
+
+#### NOT proven — do not claim these
+
+- **Alerts paging past 50 is untested.** The "Show older" tap landed on an alert row instead (the
+  list had moved between dump and tap) and opened Alert detail. Neither proven working nor broken.
+- Therefore the "returning from an alert discards every loaded page" defect is also unverified on
+  device — it needs page 2 loaded first.
+- Whether the evidence still image and the video actually render. FLAG_SECURE blocks capture by
+  design, so only the text was read.
+- The three More lists' scrolling defect could not be exercised: Notifications and Reports are
+  empty and Recordings errors, so no list had enough rows.
+
 ### Device is connected and ready
 
 Galaxy F22, serial `RZ8RB02EZ6B`, model `SM_E225F`. Installed `ai.veyviz.mobile.v1` v0.1.0 is the
