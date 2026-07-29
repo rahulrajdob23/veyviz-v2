@@ -259,7 +259,11 @@ test('routes mobile failures deterministically to the required I screens', () =>
 
 test('native App uses the React Native coordinator instead of the Stitch WebView host', () => {
   const source = fs.readFileSync(path.resolve(currentDir, '../../App.tsx'), 'utf8');
-  assert.match(source, /import \{ NativeApp \} from '\.\/src\/native\/NativeApp'/);
+  // Lazily required rather than imported - see the note in
+  // src/stitch/bridgeRuntime.contract.test.mjs. Still the native coordinator,
+  // still never a WebView host; only the syntax that reaches it changed.
+  assert.match(source, /require\('\.\/src\/native\/NativeApp'\)/);
+  assert.doesNotMatch(source, /^import \{ NativeApp \} from '\.\/src\/native\/NativeApp'/m);
   assert.match(source, /<SafeAreaProvider>/);
   // The bottom edge is deliberately absent: @react-navigation/bottom-tabs already
   // adds insets.bottom itself (BottomTabBar.js:236,252), so consuming it here too
