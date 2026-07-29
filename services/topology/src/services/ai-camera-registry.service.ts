@@ -20,8 +20,6 @@ type CameraRegistryPayload = {
   gateControlEnabled: boolean;
   lprFlowRole: 'entry' | 'exit' | 'bidirectional';
   enabledAiRuleIntents: string[];
-  aiHdEnabled: boolean;
-  aiHdPath: string;
 };
 
 const resolveAiRedisUrl = () =>
@@ -71,6 +69,14 @@ export class AiCameraRegistryService implements OnModuleInit, OnModuleDestroy {
     const tenantId = camera?.tenantId?.trim();
     if (!tenantId || !camera?.id) return;
     const payload = this.serialize(camera);
+    // stream-policy-owner (runtime-config-controller) is the sole writer of
+    // aiHdEnabled/aiHdPath/aiHdDelivery/aiHdUrl in the hash; this topology
+    // upsert only computes them locally for the xadd event, which is
+    // documented vendor surface and must keep its field shape.
+    const aiHdEnabled = camera.streamPolicy?.aiHdEnabled === true;
+    const aiHdPath = aiHdEnabled
+      ? `tenants/${camera.tenantId}/agents/${camera.agentId}/${camera.cameraId}/hd_ai`
+      : '';
     const registryKey = this.registryKey(tenantId, camera.id);
     const key = this.hashKey(registryKey);
     const pipeline = this.redis.multi();
@@ -110,9 +116,9 @@ export class AiCameraRegistryService implements OnModuleInit, OnModuleDestroy {
         'enabledAiRuleIntents',
         this.toString(payload.enabledAiRuleIntents),
         'aiHdEnabled',
-        this.toString(payload.aiHdEnabled),
+        this.toString(aiHdEnabled),
         'aiHdPath',
-        payload.aiHdPath,
+        aiHdPath,
       );
     }
     await pipeline.exec();
@@ -145,7 +151,6 @@ export class AiCameraRegistryService implements OnModuleInit, OnModuleDestroy {
   }
 
   private serialize(camera: CameraEntity): CameraRegistryPayload {
-    const aiHdEnabled = camera.streamPolicy?.aiHdEnabled === true;
     return {
       tenantId: camera.tenantId,
       id: camera.id,
@@ -166,10 +171,6 @@ export class AiCameraRegistryService implements OnModuleInit, OnModuleDestroy {
       enabledAiRuleIntents: Array.isArray(camera.enabledAiRuleIntents)
         ? camera.enabledAiRuleIntents
         : [],
-      aiHdEnabled,
-      aiHdPath: aiHdEnabled
-        ? `tenants/${camera.tenantId}/agents/${camera.agentId}/${camera.cameraId}/hd_ai`
-        : '',
     };
   }
 

@@ -40,11 +40,16 @@ describe('AiCameraRegistryService tenant isolation', () => {
       expect.arrayContaining(['tenantId', 'tenant-a']),
     );
     expect(pipeline.sadd).toHaveBeenCalledWith('ai:cameras', 'tenant-a:cam-01');
+    const hsetArgs = pipeline.hset.mock.calls[0][1];
+    expect(hsetArgs).not.toContain('aiHdEnabled');
+    expect(hsetArgs).not.toContain('aiHdPath');
+    expect(hsetArgs).not.toContain('aiHdUrl');
     const eventArgs = pipeline.xadd.mock.calls[0];
     expect(eventArgs).toContain('tenantId');
     expect(eventArgs).toContain('tenant-a');
     expect(eventArgs).toContain('cameraRegistryKey');
     expect(eventArgs).toContain('tenant-a:cam-01');
+    expect(eventArgs).toContain('aiHdEnabled');
     expect(pipeline.exec).toHaveBeenCalledTimes(1);
   });
 
