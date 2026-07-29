@@ -204,7 +204,14 @@ describe('v2 home cards', () => {
         onPress={jest.fn()}
       />,
     );
-    const json = JSON.stringify(view.toJSON());
+    // The accessibilityLabel prop reads "name. status. count" for a screen
+    // reader (a sensible order of its own) and serializes before a node's
+    // children, so leaving it in would make indexOf find the name inside
+    // that label first and call it "before" the status pill. Strip it so
+    // this only measures the order things actually render in.
+    const json = JSON.stringify(view.toJSON(), (key, value) =>
+      key === 'accessibilityLabel' ? undefined : value,
+    );
     const statusIndex = json.indexOf('Needs attention');
     const nameIndex = json.indexOf('Warehouse');
     const cameraIndex = json.indexOf('12 of 14 cameras online');

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import React from 'react';
-import { Text } from 'react-native';
+import { Alert, Text } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 
 import { ACCOUNT_CONTEXT_KEY } from '../../../src/redesign-v2/auth/authAccount';
@@ -576,9 +576,26 @@ describe('v2 auth controller bootstrap and unlock', () => {
     // reaches "Switch account" in practice.
     environment.secureStore.failNextProtectedRead.message =
       'Could not Authenticate the user: User canceled the authentication';
+    // Switch account takes the account off the phone, so it asks the handset to confirm
+    // first. That question is drawn by the phone rather than by the app, so it leaves
+    // nothing in the screen to press - answering it here is how the test follows the owner
+    // through the same door they walk through.
+    const confirmation = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
     fireEvent.press(await view.findByRole('button', { name: 'Switch account' }));
+
+    // One tap is not an answer. Until the question is answered the owner is still signed
+    // in and still enrolled, exactly as the account sheet behaves.
+    expect(view.queryByText('Welcome back')).toBeNull();
+    await waitFor(async () => expect(await environment.biometric.isEnabled()).toBe(true));
+
+    const options = confirmation.mock.calls.at(-1)?.[2] ?? [];
+    const confirm = options.find((option) => option.text === 'Sign out');
+    expect(confirm).toBeTruthy();
+    await act(async () => {
+      confirm?.onPress?.();
+    });
 
     expect(await view.findByText('Welcome back')).toBeTruthy();
     await waitFor(async () => {

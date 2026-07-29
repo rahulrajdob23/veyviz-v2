@@ -176,26 +176,35 @@ describe('NotificationRow', () => {
   // wording ('Last seen 22 minutes ago') - that phrase was long enough to
   // truncate the title beside it, and was never true for a notification.
   it('prints a short relative stamp instead of "Last seen ... ago"', () => {
-    const view = render(
-      withTheme(
-        <NotificationRow
-          notification={{
-            id: 'note-4',
-            title: 'Person detected after hours',
-            message: 'A person was detected.',
-            where: 'Main Gate',
-            tone: 'danger',
-            occurredAt: '2026-07-26T10:38:00.000Z',
-            read: false,
-            isReportDelivery: false,
-            destination: null,
-          }}
-        />,
-      ),
-    );
-    expect(view.getByText('22m')).toBeTruthy();
-    expect(view.queryByText(/Last seen/)).toBeNull();
-    expect(view.getByText('Person detected after hours')).toBeTruthy();
+    // `age()` reads the wall clock, so "22m" is only true at the instant this
+    // was authored - pin the clock to that instant rather than let the
+    // assertion drift into "2d" a few days after the fact.
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date('2026-07-26T11:00:00.000Z'));
+    try {
+      const view = render(
+        withTheme(
+          <NotificationRow
+            notification={{
+              id: 'note-4',
+              title: 'Person detected after hours',
+              message: 'A person was detected.',
+              where: 'Main Gate',
+              tone: 'danger',
+              occurredAt: '2026-07-26T10:38:00.000Z',
+              read: false,
+              isReportDelivery: false,
+              destination: null,
+            }}
+          />,
+        ),
+      );
+      expect(view.getByText('22m')).toBeTruthy();
+      expect(view.queryByText(/Last seen/)).toBeNull();
+      expect(view.getByText('Person detected after hours')).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('says "Time unknown" rather than "Last seen — unknown" when the event has no timestamp', () => {

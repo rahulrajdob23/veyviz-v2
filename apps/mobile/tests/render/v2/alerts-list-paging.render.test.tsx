@@ -132,14 +132,16 @@ describe('the Alerts queue past the first page', () => {
 
     fireEvent.press(view.getByLabelText('Show older'));
 
-    // Nothing left to fetch, so nothing is offered. This FlatList holds 78
-    // rows once page two lands, and settling its footer after a real
-    // VirtualizedList commit reliably takes longer than testing-library's
-    // default 1000ms waitFor budget on this machine - not a sign the app is
-    // wrong, just that a bigger list needs more real wall-clock time to
-    // finish re-rendering. `still offers older alerts on a full page...`
-    // below proved this empirically: identical assertion, same fix.
-    await waitFor(() => expect(view.queryByLabelText('Show older')).toBeNull(), { timeout: 5000 });
+    // Nothing left to fetch, so nothing is offered. The wait polls on a bare
+    // throw rather than on `expect(...).toBeNull()`, because a failed poll of
+    // that matcher prints the element it received - the whole rendered queue,
+    // serialised again every fifty milliseconds, which is what used to make
+    // this look like a slow app instead of a slow assertion. The same
+    // expectation is stated for real the moment the wait ends.
+    await waitFor(() => {
+      if (view.queryByLabelText('Show older') !== null) throw new Error('still offered');
+    });
+    expect(view.queryByLabelText('Show older')).toBeNull();
 
     // The oldest alert on the tenant's queue is now in the list.
     searchFor(view, 'Alert 77');
@@ -173,9 +175,12 @@ describe('the Alerts queue past the first page', () => {
     fireEvent.press(view.getByLabelText('Show older'));
 
     // A short second page means the server ran out, so the offer is withdrawn.
-    // See the note on the other "Show older" waitFor above: a real
-    // VirtualizedList commit over dozens of rows outruns the default budget.
-    await waitFor(() => expect(view.queryByLabelText('Show older')).toBeNull(), { timeout: 5000 });
+    // Polled on a bare throw for the reason given on the other "Show older"
+    // wait above.
+    await waitFor(() => {
+      if (view.queryByLabelText('Show older') !== null) throw new Error('still offered');
+    });
+    expect(view.queryByLabelText('Show older')).toBeNull();
     searchFor(view, 'Alert 60');
     expect(view.getByText('Alert 60')).toBeTruthy();
   });

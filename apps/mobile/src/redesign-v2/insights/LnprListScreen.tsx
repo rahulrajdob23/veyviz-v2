@@ -150,9 +150,16 @@ export function LnprListScreen({
        (Veyviz Mobile v2.dc.html line 415); "LNPR" is an acronym the design
        system's language rule keeps off screen. AppShell/TopBar already
        prints that title above this scroll view - a second, bigger "Plate
-       activity" heading here used to repeat it (and push scopeLabel's own
-       "All sites" line under a second, redundant one), which is why every
-       other tab (Live, Alerts) only ever shows the one screen name. */
+       activity" heading here used to repeat it, which is why every other tab
+       (Live, Alerts) only ever shows the one screen name. `scopeLabel` used to
+       be redrawn here too, but for a root-tab screen like this one TopBar
+       already renders ScopeSelector, whose own button text *is* that same
+       scope name ("All sites" or the chosen site) - printing it again below
+       was the list repeating a control that was already on screen, not a
+       second, separable piece of information. The prop stays (still read by
+       PlatesNavigator) for whichever caller wants it for something other than
+       a visible duplicate - e.g. a future accessibility summary - but nothing
+       here renders it. */
     <AppShell title="Number plates">
       <ScrollView
         contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}
@@ -160,18 +167,6 @@ export function LnprListScreen({
         keyboardShouldPersistTaps="handled"
         refreshControl={refreshControl}
       >
-        {scopeLabel ? (
-          <Text
-            style={{
-              color: theme.color.text2,
-              fontFamily: theme.fontFamily.medium,
-              fontSize: theme.fontSize.label,
-            }}
-          >
-            {scopeLabel}
-          </Text>
-        ) : null}
-
         {summary ? (
           <PlateSummaryCard scope={summaryScope} summary={summary} window={summaryWindow} />
         ) : null}

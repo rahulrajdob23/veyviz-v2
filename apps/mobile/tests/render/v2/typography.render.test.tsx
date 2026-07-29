@@ -52,7 +52,9 @@ describe('v2 typography', () => {
     // it belonged to anything. More space above than below ties the heading
     // to what follows it.
     const view = wrap(<SectionHeader title="Sites in Bengaluru" />);
-    const row = view.getByText('Sites in Bengaluru').parent;
+    // .parent is the RN Text component's own internal wrapper, not the row View
+    // SectionHeader renders it in - that row is one level further up.
+    const row = view.getByText('Sites in Bengaluru').parent?.parent;
     const style = flatten(row?.props.style);
     expect(style.paddingTop).toBeGreaterThan(style.paddingBottom as number);
   });

@@ -7,6 +7,7 @@ import React, { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { useScope } from '../state/ScopeContext';
 import { useServices } from '../state/ServicesContext';
 import { AlertsListScreen } from './AlertsListScreen';
 import {
@@ -49,7 +50,18 @@ function AlertsListRoute({
   const [filters, setFilters] = useState<AlertFilterState>(NO_ALERT_FILTERS);
   const [filterOpen, setFilterOpen] = useState(false);
 
-  const state = useAlerts(toAlertQuery(filters), filters.siteId ?? undefined);
+  // TopBar always draws a ScopeSelector on a tab root (TopBar.tsx), so the owner
+  // sees one on this screen whether or not this file reads it. It used to be
+  // decoration only: picking a site up there changed nothing here, because this
+  // screen asked the server using the Filter sheet's own site pick alone. The
+  // sheet's explicit pick still wins when both are set - it is the narrower,
+  // more deliberate choice - and the header's site is what the query now falls
+  // back to, so choosing "Reception" up top and touching nothing else actually
+  // narrows the queue instead of being silently ignored.
+  const { scope } = useScope();
+  const scopedSiteId = filters.siteId ?? (scope.kind === 'site' ? scope.siteId : undefined);
+
+  const state = useAlerts(toAlertQuery(filters), scopedSiteId);
 
   // Coming back from the alert detail has to show what happened there: an alert
   // acknowledged behind this screen still read "New" until the whole tab was
@@ -73,14 +85,17 @@ function AlertsListRoute({
   // scope (alertFilters.ts's own note on toCategoryFacetQuery), so one request
   // serves both: the response's bySeverity is the unfiltered-by-category count
   // the critical headline needs, and its byCategory drives the category rail.
-  const placeFacets = useAlertFacets(toCategoryFacetQuery(filters), filters.siteId ?? undefined);
+  // Same fallback as the list query above: the rails must count the site the
+  // owner is actually looking at, or a chosen site would narrow the cards but
+  // leave the chip counts describing every site.
+  const placeFacets = useAlertFacets(toCategoryFacetQuery(filters), scopedSiteId);
   // The severity rail alone follows the chosen category. With no category
   // chosen that is the same request as placeFacets, so it is skipped and
   // placeFacets is reused rather than asking the server twice for one answer.
   const categoryScoped = filters.category !== null;
   const severityFacets = useAlertFacets(
     toSeverityFacetQuery(filters),
-    filters.siteId ?? undefined,
+    scopedSiteId,
     categoryScoped,
   );
 

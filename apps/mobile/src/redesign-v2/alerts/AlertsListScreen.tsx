@@ -13,13 +13,20 @@
 //   * A full-width "Filter" SecondaryButton in the body. The design's Filter is a
 //     header pill beside Insights, and it carries an active dot the body button
 //     had nowhere to put.
+//   * A plain ScrollView holding every card at once. This tenant has 78 alerts,
+//     and all 78 cards - icon box, two pills, four lines of text each - were
+//     built and kept alive the moment the tab opened, with "Show older" piling
+//     more on top. That is the freeze on open and the judder on the first flick.
+//     A FlatList mounts only the cards near the viewport instead, so the header,
+//     the rails and the "Show older" footer ride along as the list's own header
+//     and footer rather than being nested inside a second vertical scroller.
 //
 // Pure props, no self-fetching, matching PortfolioHomeScreen's contract: the
 // owning navigator holds the filter state and hands down already-built chips.
 // A capped alerts page is never presented as a total - ResourceBoundary's own
 // `partial`/`truncated` banner says so, and it is not re-derived here.
-import React, { useMemo, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { FlatList, Text, View } from 'react-native';
 
 import {
   AppShell,
@@ -51,6 +58,31 @@ function matchesAlertSearch(alert: ProjectedAlert, query: string): boolean {
   );
 }
 
+// One card, with the 16px side margin the cards used to get from a wrapper View.
+// It is hoisted and memoised on purpose: every keystroke in the search box
+// rebuilds the list's `data`, and without this each of those keystrokes redrew
+// every card on screen, which is why typing lagged a character behind the thumb.
+// The alert objects themselves are the same references between keystrokes, so
+// the memo genuinely holds.
+const AlertRow = React.memo(function AlertRow({
+  alert,
+  onPress,
+}: {
+  alert: ProjectedAlert;
+  onPress: (alert: ProjectedAlert) => void;
+}) {
+  const theme = useTheme();
+  return (
+    <View style={{ paddingHorizontal: theme.spacing.md }}>
+      <AlertCard alert={alert} onPress={onPress} />
+    </View>
+  );
+});
+
+function alertKey(alert: ProjectedAlert): string {
+  return alert.id;
+}
+
 export function AlertsListScreen({
   state,
   categoryChips,
@@ -62,6 +94,7 @@ export function AlertsListScreen({
   onSelectSeverity,
   onOpenAlert,
   onOpenFilter,
+  onRefresh,
   onLoadMore,
   onRetry,
 }: {
@@ -83,11 +116,17 @@ export function AlertsListScreen({
   onSelectSeverity: (severity: AlertSeverityKey) => void;
   onOpenAlert: (alert: ProjectedAlert) => void;
   onOpenFilter: () => void;
+  // The pull-down gesture, which deliberately goes back to the newest page.
+  // "Try again" (onRetry) must not do that: it re-asks for the page that failed,
+  // or every older page the owner pressed "Show older" to reach is thrown away
+  // and the place they were reading is lost. Optional, so a caller that has only
+  // one of the two behaves exactly as it did before.
+  onRefresh?: () => void;
   onLoadMore?: () => void;
   onRetry: () => void;
 }) {
   const theme = useTheme();
-  const refreshControl = useRefreshControl(state.refreshing, onRetry);
+  const refreshControl = useRefreshControl(state.refreshing, onRefresh ?? onRetry);
   const [search, setSearch] = useState('');
 
   // Narrows the page already loaded - see matchesAlertSearch's own note. Never a
@@ -100,105 +139,150 @@ export function AlertsListScreen({
     return alerts.filter((alert) => matchesAlertSearch(alert, query));
   }, [alerts, search]);
 
+  // Held stable so FlatList keeps the same component type between renders. An
+  // inline arrow here makes a brand new type on every keystroke, which remounts
+  // every visible card - the opposite of what AlertRow's memo is for.
+  const renderItem = useCallback(
+    ({ item }: { item: ProjectedAlert }) => <AlertRow alert={item} onPress={onOpenAlert} />,
+    [onOpenAlert],
+  );
+
+  const typed = search.trim();
+  // A loaded, non-empty page that a search narrows to nothing is not "no alerts"
+  // (ResourceBoundary's own empty state, which only fires when the server itself
+  // returned none) - it is "no match in what's loaded", worded so it is never
+  // mistaken for "no such alert exists". Guarded on there being loaded alerts at
+  // all so it can never appear underneath the server's own empty state and
+  // contradict it.
+  const searchMissed = typed !== '' && alerts.length > 0 && filtered.length === 0;
+
   return (
     <AppShell title="Alerts">
-      <ScrollView
-        contentContainerStyle={{ gap: theme.spacing.sm, paddingVertical: theme.spacing.md }}
+      <FlatList
+        contentContainerStyle={{ gap: theme.spacing.xs, paddingVertical: theme.spacing.md }}
+        data={filtered}
+        // Eight cards is a little more than one screenful on the F22, which is
+        // all the tab needs to draw before it can be read. The default window of
+        // twenty-one screenfuls would keep most of a 78-alert queue alive at
+        // once, so it is cut to three screens either side of the one being read.
+        // `removeClippedSubviews` is deliberately left off: on Android it has a
+        // history of swallowing taps on rows it has clipped, and losing a tap on
+        // an alert is a worse defect than the memory it would save.
+        initialNumToRender={8}
+        windowSize={7}
+        // With the keyboard up, the first tap on a card used to be swallowed
+        // closing the keyboard, so the alert the owner was looking for needed
+        // tapping twice. "handled" lets the card take that tap. Dragging still
+        // puts the keyboard away, so it stops covering the results being read.
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+        keyExtractor={alertKey}
         refreshControl={refreshControl}
-      >
-        {/* Names the categories that exist, then the one number that matters.
-            Both come from the server: the sentence can never announce a group
-            this tenant does not have, and an unknown count reads as a dash. */}
-        <Text
-          style={{
-            color: theme.color.text2,
-            fontSize: theme.fontSize.body,
-            paddingHorizontal: theme.spacing.md,
-          }}
-        >
-          {formatAlertsSubtitle(categoryChips, criticalCount)}
-        </Text>
+        renderItem={renderItem}
+        // An element, never a function: a function component defined inline is a
+        // new type on every render, and React would remount the search box under
+        // it - losing focus and closing the keyboard after each letter typed.
+        ListHeaderComponent={
+          <View style={{ gap: theme.spacing.sm }}>
+            {/* Names the categories that exist, then the one number that matters.
+                Both come from the server: the sentence can never announce a group
+                this tenant does not have, and an unknown count reads as a dash.
+                It is the first sentence on the tab, so it is set in the same
+                typeface as everything around it rather than falling back to the
+                system font. */}
+            <Text
+              style={{
+                color: theme.color.text2,
+                fontFamily: theme.fontFamily.medium,
+                fontSize: theme.fontSize.body,
+                fontWeight: theme.fontWeight.medium,
+                paddingHorizontal: theme.spacing.md,
+              }}
+            >
+              {formatAlertsSubtitle(categoryChips, criticalCount)}
+            </Text>
 
-        {/* Search, then Insights, then Filter, in one row - the same trio the
-            design draws on Live and Plates (prototype line 437, copied in
-            LnprListScreen.tsx). Filter already has a screen here (unlike
-            Plates), so it rides along in the same row rather than sitting apart
-            in the header. */}
-        <View
-          style={{
-            alignItems: 'center',
-            flexDirection: 'row',
-            gap: theme.spacing.xs,
-            paddingHorizontal: theme.spacing.md,
-          }}
-        >
-          <View style={{ flex: 1 }}>
-            <TextField label="Search alerts" onChangeText={setSearch} value={search} />
-          </View>
-          <InsightsButton />
-          <AlertFilterButton active={filterActive} onPress={onOpenFilter} />
-        </View>
-
-        <AlertChipRail
-          accessibilityLabel="Filter alerts by kind"
-          chips={categoryChips}
-          onSelect={onSelectCategory}
-        />
-        <AlertChipRail
-          accessibilityLabel="Filter alerts by urgency"
-          chips={severityChips}
-          onSelect={(key) => onSelectSeverity((key ?? 'all') as AlertSeverityKey)}
-          showCounts
-        />
-
-        <View style={{ paddingHorizontal: theme.spacing.md }}>
-          <ResourceBoundary
-            state={state}
-            emptyTitle="No alerts right now"
-            emptyBody="Nothing needs reviewing for the places you can see."
-            onRetry={onRetry}
-          >
-            {() => (
-              <View style={{ gap: theme.spacing.xs }}>
-                {filtered.map((alert) => (
-                  <AlertCard alert={alert} key={alert.id} onPress={onOpenAlert} />
-                ))}
-                {/* A loaded, non-empty page that a search narrows to nothing is
-                    not "no alerts" (ResourceBoundary's own empty state, which
-                    only fires when the server itself returned none) - it is "no
-                    match in what's loaded", worded so it is never mistaken for
-                    "no such alert exists". */}
-                {search.trim() && filtered.length === 0 ? (
-                  <Text
-                    style={{
-                      color: theme.color.text2,
-                      fontFamily: theme.fontFamily.regular,
-                      fontSize: theme.fontSize.body,
-                    }}
-                  >
-                    {`No loaded alerts match "${search.trim()}".`}
-                  </Text>
-                ) : null}
-                {/* The queue stopped at whatever fitted in one page and the
-                    banner above said so without offering any way past it, so
-                    this tenant's twenty-eight oldest alerts could not be
-                    reached by any gesture. Same footer control the
-                    Notifications list already uses for the same reason. */}
-                {hasMore && onLoadMore ? (
-                  <View style={{ paddingTop: theme.spacing.sm }}>
-                    <SecondaryButton
-                      disabled={state.refreshing}
-                      disabledHint="Still loading"
-                      label="Show older"
-                      onPress={onLoadMore}
-                    />
-                  </View>
-                ) : null}
+            {/* Search, then Insights, then Filter, in one row - the same trio the
+                design draws on Live and Plates (prototype line 437, copied in
+                LnprListScreen.tsx). Filter already has a screen here (unlike
+                Plates), so it rides along in the same row rather than sitting
+                apart in the header. */}
+            <View
+              style={{
+                alignItems: 'center',
+                flexDirection: 'row',
+                gap: theme.spacing.xs,
+                paddingHorizontal: theme.spacing.md,
+              }}
+            >
+              <View style={{ flex: 1 }}>
+                <TextField label="Search alerts" onChangeText={setSearch} value={search} />
               </View>
-            )}
-          </ResourceBoundary>
-        </View>
-      </ScrollView>
+              <InsightsButton />
+              <AlertFilterButton active={filterActive} onPress={onOpenFilter} />
+            </View>
+
+            <AlertChipRail
+              accessibilityLabel="Filter alerts by kind"
+              chips={categoryChips}
+              onSelect={onSelectCategory}
+            />
+            <AlertChipRail
+              accessibilityLabel="Filter alerts by urgency"
+              chips={severityChips}
+              onSelect={(key) => onSelectSeverity((key ?? 'all') as AlertSeverityKey)}
+              showCounts
+            />
+
+            {/* The boundary sits above the cards, exactly where it did before: it
+                is what draws the loading skeleton, the honest empty state, the
+                "sign in again" way back, and the "more not loaded" banner. The
+                cards themselves are the list's own data now, which is safe
+                because `state.data` is null in every state the boundary takes
+                over (useResource keeps the last good rows under a *stale* status,
+                never under an error one). */}
+            <View style={{ paddingHorizontal: theme.spacing.md }}>
+              <ResourceBoundary
+                state={state}
+                emptyTitle="No alerts right now"
+                emptyBody="Nothing needs reviewing for the places you can see."
+                onRetry={onRetry}
+              >
+                {() => null}
+              </ResourceBoundary>
+            </View>
+          </View>
+        }
+        // The queue stopped at whatever fitted in one page and the banner above
+        // said so without offering any way past it, so this tenant's twenty-eight
+        // oldest alerts could not be reached by any gesture. Same footer control
+        // the Notifications list already uses for the same reason.
+        ListFooterComponent={
+          searchMissed || (hasMore && onLoadMore) ? (
+            <View style={{ gap: theme.spacing.sm, paddingHorizontal: theme.spacing.md }}>
+              {searchMissed ? (
+                <Text
+                  style={{
+                    color: theme.color.text2,
+                    fontFamily: theme.fontFamily.regular,
+                    fontSize: theme.fontSize.body,
+                  }}
+                >
+                  {`No loaded alerts match "${typed}".`}
+                </Text>
+              ) : null}
+              {hasMore && onLoadMore ? (
+                <SecondaryButton
+                  disabled={state.refreshing}
+                  disabledHint="Still loading"
+                  label="Show older"
+                  onPress={onLoadMore}
+                />
+              ) : null}
+            </View>
+          ) : null
+        }
+      />
     </AppShell>
   );
 }

@@ -18,12 +18,19 @@ import type {
 } from '../../services/mobileAlertEvidenceRuntime';
 import type { NativeAlertEvidenceVideoSurface as NativeAlertEvidenceVideoSurfaceComponent } from '../../native/media/NativeAlertEvidenceVideoSurface';
 import { ErrorState } from '../design-system/components/ErrorState';
-import { HumanLocationLabel } from '../design-system/components/HumanLocationLabel';
 import { IconButton } from '../design-system/components/IconButton';
 import { ThemeProvider, useTheme } from '../design-system/theme';
 import { useServices } from '../state/ServicesContext';
 
 declare const require: (specifier: string) => unknown;
+
+// The picture is the point of this screen, and every word here is drawn either on
+// top of it or in the fixed-height frame around it. Words follow the owner's own
+// text-size setting up to half again the normal size; past that the caption starts
+// covering the evidence it labels and the "no evidence" sentence runs out of frame
+// mid-word. The owner who enlarged their text is the one who most needs to see the
+// picture, so the text stops growing and the picture stays a picture.
+const EVIDENCE_MAX_FONT_SCALE = 1.5;
 
 // ponytail: required lazily rather than imported at the top of the file, for the
 // same reason RecordingPlayerScreen.tsx does it - a static import of expo-video
@@ -125,6 +132,12 @@ export function EvidenceViewerScreen({
   }, [clip.status, startClip]);
 
   return (
+    // Three bands down the screen, the way the design draws this overlay: a header
+    // that keeps its height, the evidence taking every pixel left over, and the two
+    // media buttons pinned under it. The media used to be sized from the screen's
+    // WIDTH alone (a 16:9 box in a plain column), so turning the phone sideways -
+    // the first thing anyone does to look at a photo properly - pushed the picture
+    // and both buttons off the bottom with no way to scroll them back.
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
       <View
         style={{
@@ -133,6 +146,7 @@ export function EvidenceViewerScreen({
           gap: theme.spacing.xs,
           paddingHorizontal: theme.spacing.md,
           paddingTop: theme.spacing.md,
+          paddingBottom: theme.spacing.sm,
         }}
       >
         <IconButton accessibilityLabel="Close evidence viewer" icon="close" onPress={onClose} />
@@ -161,7 +175,11 @@ export function EvidenceViewerScreen({
         </View>
       </View>
 
-      <View style={{ padding: theme.spacing.md, gap: theme.spacing.sm }}>
+      {/* Only horizontal padding here. The frame's `maxHeight: '100%'` measures
+          against this band, so any vertical padding would let the picture spill
+          that far past it in landscape - and the whole point of the band is that
+          nothing below it can be pushed off the screen. */}
+      <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: theme.spacing.md }}>
         {/* The frame is always a dark backdrop for evidence media, in both app themes,
             so the scrim, the placeholder icon/text, and any error copy inside it need
             reliably light-on-dark contrast. Forcing the dark scheme here reuses the
@@ -181,24 +199,32 @@ export function EvidenceViewerScreen({
             preview={preview}
           />
         </ThemeProvider>
-
-        {evidence.hasPreview && evidence.hasClip ? (
-          <View style={{ flexDirection: 'row', gap: theme.spacing.xs }}>
-            <MediaTab
-              active={activeMedia === 'still'}
-              icon="photo"
-              label="Still image"
-              onPress={selectStill}
-            />
-            <MediaTab
-              active={activeMedia === 'video'}
-              icon="play-circle-filled"
-              label="Play video"
-              onPress={selectVideo}
-            />
-          </View>
-        ) : null}
       </View>
+
+      {evidence.hasPreview && evidence.hasClip ? (
+        <View
+          style={{
+            flexDirection: 'row',
+            gap: theme.spacing.xs,
+            paddingHorizontal: theme.spacing.md,
+            paddingTop: theme.spacing.sm,
+            paddingBottom: theme.spacing.md,
+          }}
+        >
+          <MediaTab
+            active={activeMedia === 'still'}
+            icon="photo"
+            label="Still image"
+            onPress={selectStill}
+          />
+          <MediaTab
+            active={activeMedia === 'video'}
+            icon="play-circle-filled"
+            label="Play video"
+            onPress={selectVideo}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -238,7 +264,13 @@ function MediaTab({
         name={icon as never}
         size={18}
       />
+      {/* Capped for the same reason as the caption: these two buttons sit side by
+          side, so at full enlargement "Still image" and "Play video" wrap onto
+          three lines each and the pair of them squeeze the picture above out of
+          the screen. Capped, they grow and still fit. No line limit: a label that
+          wraps is readable, a label cut to "Still ima..." is not. */}
       <Text
+        maxFontSizeMultiplier={EVIDENCE_MAX_FONT_SCALE}
         style={{
           color: active ? theme.color.primary : theme.color.text2,
           fontSize: theme.fontSize.body,
@@ -275,6 +307,11 @@ function MediaFrame({
 }) {
   const theme = useTheme();
   return (
+    // 16:9 as long as it fits, but never taller than the space it was given.
+    // Without the cap, a sideways phone renders a box taller than the screen and
+    // the media buttons end up behind it, off the bottom edge. The image inside
+    // is drawn with `contain`, so when the cap bites the picture simply sits in
+    // the middle of a slightly wider dark frame - nothing is cropped.
     <View
       style={{
         aspectRatio: 16 / 9,
@@ -282,7 +319,9 @@ function MediaFrame({
         overflow: 'hidden',
         backgroundColor: theme.color.bg,
         width: '100%',
+        maxHeight: '100%',
       }}
+      testID="evidence-viewer.frame"
     >
       <View style={StyleSheet.absoluteFillObject}>
         {activeMedia === 'still' ? (
@@ -304,7 +343,21 @@ function MediaFrame({
       </View>
 
       {/* Camera name and human location are always present over evidence media,
-          per DESIGN_SYSTEM.md's media treatment rule - never overlaid without this scrim. */}
+          per DESIGN_SYSTEM.md's media treatment rule - never overlaid without this scrim.
+
+          Both lines are set in the full text colour, not the softer secondary one.
+          The scrim over a daylight camera - a loading bay, a forecourt, a gate -
+          only darkens white to mid-grey, and the secondary colour on that measured
+          3.1:1, unreadable in exactly the sunlight a security app gets used in.
+          The full colour measures 6.2:1 against that same worst case. The two lines
+          are still told apart the way the design tells them apart, by size and
+          weight: the name is larger and bold, the place smaller and regular.
+
+          Not HumanLocationLabel: `location` arrives here already joined into one
+          human string, so none of that component's site/floor/zone joining applies,
+          and this line needs the scale cap and the lighter colour that a label on a
+          plain background does not - the same call live/components/CameraPreviewCard
+          already makes for its own caption over media. */}
       <View
         style={{
           position: 'absolute',
@@ -314,10 +367,11 @@ function MediaFrame({
           backgroundColor: theme.color.scrim,
           paddingHorizontal: theme.spacing.sm,
           paddingVertical: theme.spacing.xs,
-          gap: 2,
+          gap: theme.spacing.xxs,
         }}
       >
         <Text
+          maxFontSizeMultiplier={EVIDENCE_MAX_FONT_SCALE}
           numberOfLines={1}
           style={{
             color: theme.color.text,
@@ -328,7 +382,19 @@ function MediaFrame({
         >
           {cameraName?.trim() || 'Camera unavailable'}
         </Text>
-        {location ? <HumanLocationLabel site={location} /> : null}
+        {location ? (
+          <Text
+            maxFontSizeMultiplier={EVIDENCE_MAX_FONT_SCALE}
+            numberOfLines={2}
+            style={{
+              color: theme.color.text,
+              fontSize: theme.fontSize.label,
+              fontFamily: theme.fontFamily.regular,
+            }}
+          >
+            {location}
+          </Text>
+        ) : null}
       </View>
     </View>
   );
@@ -441,6 +507,7 @@ function MediaPlaceholder({
     >
       <MaterialIcons color={theme.color.text2} name={icon as never} size={32} />
       <Text
+        maxFontSizeMultiplier={EVIDENCE_MAX_FONT_SCALE}
         style={{
           color: theme.color.text2,
           fontSize: theme.fontSize.label,

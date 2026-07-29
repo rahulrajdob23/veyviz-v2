@@ -51,8 +51,15 @@ export function useRecordings(siteId: string | undefined) {
   // Reaching the end of a page the owner already asked for is what "Show
   // older" (the same control every paged sibling screen already has) presses.
   const loadMore = useCallback(() => {
-    if (state.refreshing || state.truncated === null) return;
+    // `state.truncated` resets to null on ANY failed fetch, not only a page
+    // that turned out to be the last one - so checking it before we know
+    // whether `page` is even cached made a failed page-two fetch block every
+    // future retry forever. Cache membership tells the two apart: a page that
+    // is cached but not capped is genuinely the end (truncated stays null on
+    // purpose); a page that isn't cached is one whose fetch failed.
+    if (state.refreshing || state.status === 'loading') return;
     if (pagesRef.current.has(page)) {
+      if (state.truncated === null) return;
       setPage((current) => current + 1);
       return;
     }
@@ -62,7 +69,7 @@ export function useRecordings(siteId: string | undefined) {
     // retrying the same page is what closes it. (state.refreshing is already
     // known false here - checked above - so this always re-fires the fetch.)
     state.reload();
-  }, [page, state.refreshing, state.truncated, state.reload]);
+  }, [page, state.refreshing, state.status, state.truncated, state.reload]);
 
   // Pull-to-refresh starts back at the top: refetching whichever page happens
   // to be last would leave every page above it as stale as before the pull.

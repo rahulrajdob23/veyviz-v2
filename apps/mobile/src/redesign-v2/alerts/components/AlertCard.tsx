@@ -76,6 +76,12 @@ export function AlertCard({
       accessibilityLabel={[
         `${severity.label} alert`,
         alert.title,
+        // Spoken order matches the visual order: the matched name sits above
+        // the camera name on screen (line 151), so it is read out before it
+        // too. The match score is never in this string - only the name.
+        alert.isWatchlistMatch && alert.watchlistPersonName
+          ? `Matched: ${alert.watchlistPersonName}`
+          : null,
         cameraName,
         alert.location,
         time,

@@ -49,16 +49,36 @@ const SEVERITY_LABEL: Record<AlertSeverityKey, string> = {
 };
 
 // Severity chips are tinted by the severity itself, so the shape of the queue is
-// readable before a single row is. `high` shares `danger` with `critical`: the
-// design uses a distinct orange for it, but there is no token for that orange and
-// DESIGN_SYSTEM.md forbids a raw hex. AlertCard already maps high -> danger, so
-// the chip and the card agree.
-export type ChipTone = 'neutral' | 'danger' | 'warning' | 'primary';
+// readable before a single row is. `high` used to share plain `danger` with
+// `critical` - on this tenant that meant 77 identically-red "High" chips sitting
+// under a header that only counts Critical (0), so nothing on screen looked
+// different from a genuine Critical arriving. `dangerHigh` is a second, distinct
+// tone key so a renderer can tell the two apart at all.
+//
+// It still resolves to the same red today, and that is deliberate. The prototype
+// does define a sixth accent for High - a burnt orange with a tint of itself as
+// the soft fill, at `Veyviz Mobile v2.dc.html` line 1245 (`sevMap.high`), and used
+// again for the High chip on line 1267. Measured, it is 3.43:1 on `surface` and
+// 2.85:1 on its own soft fill: both under the 4.5:1 floor tokens.contract.test.mjs
+// holds every accent to, and the same reason six other design accents were darkened
+// a step in tokens.ts. So AlertChipRail separates Critical from High by mark and
+// fill instead of hue - the Critical chip alone carries a warning triangle and the
+// `dangerSoft` tint.
+//
+// CROSS-FILE, still open: adding a real `dangerHigh`/`dangerHighSoft` pair to
+// design-system/tokens.ts - the design's line-1245 value darkened by the smallest
+// step that clears 4.5:1 against `surface` and against its own soft fill, hue and
+// saturation unchanged, exactly as tokens.ts already did for six others - would let
+// High take the design's own colour on top of the mark. That is tokens.ts's
+// decision and this file must not make it. AlertCard.tsx has the identical problem
+// on a separate `StatusTone` union and would need the same token plus its own tone
+// added there.
+export type ChipTone = 'neutral' | 'danger' | 'dangerHigh' | 'warning' | 'primary';
 
 const SEVERITY_TONE: Record<AlertSeverityKey, ChipTone> = {
   all: 'neutral',
   critical: 'danger',
-  high: 'danger',
+  high: 'dangerHigh',
   medium: 'warning',
   low: 'primary',
 };

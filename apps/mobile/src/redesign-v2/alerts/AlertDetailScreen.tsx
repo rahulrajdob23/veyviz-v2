@@ -312,11 +312,11 @@ export function AlertDetailScreen({
   }, [runAcknowledge]);
 
   return (
-    // The title names the record, not the screen - arriving from a
-    // notification with no memory of what was tapped used to land on a
-    // header that just said "Alert detail". Falls back to that generic name
-    // only while the alert has not loaded yet.
-    <AppShell title={resource.data?.title ?? 'Alert detail'} onBack={navigation.goBack}>
+    // The bar names the screen, not the record (dc.html:690). Putting the
+    // alert's own headline up here printed it twice: once in the bar and
+    // again as the heading below the photograph. The heading below is the
+    // one the design has, and it is the first thing read after the image.
+    <AppShell title="Alert detail" onBack={navigation.goBack}>
       <ScrollView
         contentContainerStyle={{ gap: theme.spacing.md, paddingBottom: theme.spacing.md }}
       >

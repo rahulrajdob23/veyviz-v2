@@ -13,6 +13,16 @@ import { useTheme } from '../../design-system/theme';
 import { formatCountLabel } from '../../state/resourceState';
 import type { AlertChip, ChipTone } from '../alertFilters';
 
+// Critical is the one tone that gets marked: a triangle glyph and the soft fill,
+// so the rarer, graver chip is the one that stands out and 77 High chips can never
+// be mistaken for a Critical storm. Shape and fill - not hue - carry it, which
+// survives colour blindness, greyscale and direct sunlight, and keeps the design
+// system's own rule (StatusPill) that state is never stated by colour alone.
+// Severity tones are exclusive to the severity rail - category chips are all
+// `primary` - so `danger` identifies Critical, and alertFilters.contract.test.mjs
+// pins that mapping.
+const MARKED_TONE: ChipTone = 'danger';
+
 export function AlertChipRail({
   // Announced to a screen reader, which cannot see that these chips belong
   // together or what they narrow. Never drawn - the design shows no rail label.
@@ -32,6 +42,15 @@ export function AlertChipRail({
   const accent: Record<ChipTone, string> = {
     neutral: theme.color.text2,
     danger: theme.color.danger,
+    // High shares Critical's *hue* and is separated by mark and fill instead - see
+    // MARKED_TONE below. The prototype does define a sixth accent for High, a burnt
+    // orange with a tint of itself as the soft fill (`Veyviz Mobile v2.dc.html` line
+    // 1245, `sevMap.high`), but measured it is 3.43:1 on `surface` and 2.85:1 on its
+    // own soft fill - well under the 4.5:1 floor tokens.contract.test.mjs holds every
+    // accent to, and the same reason six other design accents were darkened a step in
+    // tokens.ts. Darkening it into a real `dangerHigh`/`dangerHighSoft` pair is
+    // tokens.ts's decision, not this file's, so nothing here invents a shade.
+    dangerHigh: theme.color.danger,
     warning: theme.color.warning,
     primary: theme.color.primary,
   };
@@ -46,19 +65,24 @@ export function AlertChipRail({
     >
       {chips.map((chip) => {
         const tone = accent[chip.tone];
+        const marked = chip.tone === MARKED_TONE;
         // Selected fills with the chip's own tone and inverts the text, exactly
         // as PrimaryButton does - `surface` is this design system's on-accent
-        // colour, and there is no separate white token.
+        // colour, and there is no separate white token. Unselected, only the
+        // marked chip is tinted; `danger` on `dangerSoft` is an already-validated
+        // pair, so the tint costs no new colour and no new contrast risk.
         const foreground = chip.selected ? theme.color.surface : tone;
+        const backdrop = marked ? theme.color.dangerSoft : theme.color.surface;
         return (
           <Pressable
             accessibilityRole="tab"
             accessibilityState={{ selected: chip.selected }}
             key={chip.key ?? 'all'}
             onPress={() => onSelect(chip.key)}
+            testID={`alert-chip-${chip.key ?? 'all'}`}
             style={({ pressed }) => ({
               alignItems: 'center',
-              backgroundColor: chip.selected ? tone : theme.color.surface,
+              backgroundColor: chip.selected ? tone : backdrop,
               borderColor: chip.selected ? tone : theme.color.border,
               borderRadius: theme.radius.pill,
               borderWidth: 1,
@@ -70,6 +94,14 @@ export function AlertChipRail({
               paddingHorizontal: theme.spacing.sm,
             })}
           >
+            {marked ? (
+              <Icon
+                color={foreground}
+                name="attention"
+                size={14}
+                testID={`alert-chip-mark-${chip.key ?? 'all'}`}
+              />
+            ) : null}
             <Text
               style={{
                 color: foreground,

@@ -14,8 +14,10 @@ type AlertPages = { scope: string; pages: Map<number, ProjectedAlert[]> };
 
 // The server's own count of everything the filter matches. `meta` is an untyped
 // bag, so anything that is not a real finite number stays unknown rather than
-// becoming a fabricated total.
-function readTotal(meta: Record<string, unknown> | undefined): number | null {
+// becoming a fabricated total. Exported so the "Showing 50 of 78" banner text
+// (built elsewhere, once the shared truncation shape has a slot for it) reads
+// this exact rule rather than a second copy of it.
+export function readTotal(meta: Record<string, unknown> | undefined): number | null {
   const total = meta?.total;
   return typeof total === 'number' && Number.isFinite(total) ? total : null;
 }
@@ -47,6 +49,12 @@ export function useAlerts(filters: MobileAlertFilters, siteId?: string) {
   const scope = [siteId, severity, category, zoneId].map((part) => part ?? '').join('|');
 
   const pagesRef = useRef<AlertPages>({ scope, pages: new Map() });
+  // The server's own denominator, held outside the shared truncation shape
+  // (useResource/resourceState.ts do not carry a `total` field yet - see
+  // crossFileRequests). Without this, the loader below computes the real
+  // count and then throws it away, and the banner above the queue can only
+  // ever say "more not loaded" instead of "50 of 78".
+  const totalRef = useRef<number | null>(null);
   const [cursor, setCursor] = useState({ scope, page: 1 });
   // Derived rather than stored: a new filter has to be back on page 1 on the
   // very render that changes it. Resetting it from an effect instead would fire
@@ -77,6 +85,10 @@ export function useAlerts(filters: MobileAlertFilters, siteId?: string) {
 
     const items = flattenPages(cache.pages);
     const total = readTotal(result.meta);
+    // Kept alongside the pages, not inside them: a later page for the same
+    // scope should not blank out a total the first page already reported.
+    if (total !== null) totalRef.current = total;
+    else if (page === 1) totalRef.current = null;
     // Whether anything is left is the server's own count when it sends one, and
     // a full page when it does not - never a guess that keeps offering "Show
     // older" after the last alert has already been reached. This tenant has 78
@@ -113,7 +125,12 @@ export function useAlerts(filters: MobileAlertFilters, siteId?: string) {
   // `truncated` is set only while the loader reported more to come, so it is the
   // same fact the "more not loaded" banner reads - the button and the banner can
   // never disagree about whether there is anything left.
-  return { ...state, reload, loadMore, hasMore: state.truncated !== null };
+  //
+  // `total` is the server's own count, surfaced for a caller that wants to
+  // render "Showing 50 of 78" instead of the vaguer "more not loaded". It is
+  // null whenever the server did not send one - never a guess built from the
+  // rows already on screen.
+  return { ...state, reload, loadMore, hasMore: state.truncated !== null, total: totalRef.current };
 }
 
 // The chip rails' counts and the chips themselves both come from the server's

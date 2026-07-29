@@ -115,8 +115,11 @@ describe('BusinessOverviewScreen', () => {
       />,
     );
     expect(view.getByText('Cameras online')).toBeTruthy();
-    expect(view.getAllByText('—').length).toBeGreaterThan(0);
-    expect(view.queryByText(/online$/)).toBeNull();
+    // Exactly one dash: the value's own. A second dash next to it would mean
+    // the caption rendered anyway ("of —") instead of being omitted - and the
+    // two site cards below always say "... cameras online" with real counts,
+    // so a broader "no text ends in online" check would fail on those too.
+    expect(view.getAllByText('—').length).toBe(1);
   });
 
   it('marks a camera total taken off a capped page as a floor', () => {
