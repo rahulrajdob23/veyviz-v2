@@ -481,7 +481,11 @@ workloadResources:
       memory: 768Mi
   clamav:
     requests:
-      cpu: 250m
+      # clamd idles at ~1m CPU measured live; the 250m request only reserved
+      # scheduler headroom it never used. Memory stays at 1Gi because that is
+      # the resident virus-signature database, not slack. The 1 CPU limit is
+      # kept so a burst of concurrent scans is not throttled.
+      cpu: 50m
       memory: 1Gi
     limits:
       cpu: '1'

@@ -156,3 +156,4 @@ docs/handover/archex-architecture-graph.json
 libs/shared/src/**/*.js
 libs/shared/src/**/*.d.ts
 libs/shared/src/**/*.d.ts.map
+.tokensave

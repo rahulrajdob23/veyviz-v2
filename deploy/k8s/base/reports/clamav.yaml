@@ -41,7 +41,7 @@ spec:
           imagePullPolicy: IfNotPresent
           env:
             - name: CLAMAV_NO_FRESHCLAMD
-              value: "false"
+              value: 'false'
           ports:
             - name: clamd
               containerPort: 3310
@@ -57,10 +57,13 @@ spec:
             periodSeconds: 30
           resources:
             requests:
-              cpu: 250m
+              # clamd idles at ~1m CPU; the 250m request only reserved scheduler
+              # headroom it never used. Memory stays at 1Gi because that is the
+              # resident signature database, not slack.
+              cpu: 50m
               memory: 1Gi
             limits:
-              cpu: "1"
+              cpu: '1'
               memory: 2Gi
           securityContext:
             allowPrivilegeEscalation: false
@@ -93,7 +96,7 @@ kind: Service
 metadata:
   name: clamav
   annotations:
-    upload-scan.veyviz.com/internal-only: "true"
+    upload-scan.veyviz.com/internal-only: 'true'
 spec:
   type: ClusterIP
   selector:
