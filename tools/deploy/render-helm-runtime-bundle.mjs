@@ -1010,15 +1010,9 @@ const SERVICE_STANDALONE_NEG_PLACEHOLDERS = {
 function rewriteLiveCompatibleProbe(deploymentName, container) {
   if (!container || typeof container !== 'object') return;
 
-  if (['alerts-service', 'recordings-service'].includes(deploymentName)) {
+  if (['alerts-service', 'recordings-service', 'reports-service'].includes(deploymentName)) {
     container.livenessProbe = tcpProbe('tcp', 30, 20, 3, 1);
     container.readinessProbe = tcpProbe('tcp', 15, 10, 3, 1);
-    return;
-  }
-
-  if (deploymentName === 'reports-service') {
-    container.livenessProbe = reportsTcpMicroserviceProbe('health.live', 30, 20);
-    container.readinessProbe = reportsTcpMicroserviceProbe('health.ready', 15, 10);
     return;
   }
 
@@ -1068,42 +1062,6 @@ function secretEnv(name, secretName, key) {
         key,
       },
     },
-  };
-}
-
-function tcpMicroserviceProbe(command, initialDelaySeconds, periodSeconds) {
-  return {
-    exec: {
-      command: [
-        'node',
-        '-e',
-        "const { ClientProxyFactory, Transport } = require('@nestjs/microservices'); const command = process.argv[1]; const port = Number(process.env.TOPOLOGY_PORT || process.env.ALERTS_PORT || process.env.RECORDINGS_PORT || 7001); const client = ClientProxyFactory.create({ transport: Transport.TCP, options: { host: '127.0.0.1', port } }); let finished = false; function done(code) { if (finished) return; finished = true; try { client.close(); } catch {} process.exit(code); } const timer = setTimeout(() => done(2), 5000); client.send({ cmd: command }, {}).subscribe({ next(response) { clearTimeout(timer); if (!response || response.status !== 'pass') return done(1); return done(0); }, error() { clearTimeout(timer); return done(1); }, complete() { if (!finished) return done(1); } });",
-        command,
-      ],
-    },
-    failureThreshold: 3,
-    initialDelaySeconds,
-    periodSeconds,
-    successThreshold: 1,
-    timeoutSeconds: 6,
-  };
-}
-
-function reportsTcpMicroserviceProbe(command, initialDelaySeconds, periodSeconds) {
-  return {
-    exec: {
-      command: [
-        'node',
-        '-e',
-        "const { ClientProxyFactory, Transport } = require('@nestjs/microservices');\nconst command = process.argv[1];\nconst port = Number(process.env.REPORTS_PORT || 7001);\nconst tlsRaw = (process.env.REPORTS_SERVICE_TLS_ENABLED || process.env.REPORTS_TLS_ENABLED || process.env.INTERNAL_SERVICE_TLS_ENABLED || 'true').trim().toLowerCase();\nconst tlsEnabled = !['false', '0', 'off'].includes(tlsRaw);\nconst options = { host: '127.0.0.1', port };\nif (tlsEnabled) {\n  options.tlsOptions = { rejectUnauthorized: false, servername: 'reports-service' };\n}\nconst client = ClientProxyFactory.create({\n  transport: Transport.TCP,\n  options,\n});\nlet finished = false;\nfunction done(code) {\n  if (finished) return;\n  finished = true;\n  try {\n    client.close();\n  } catch {}\n  process.exit(code);\n}\nconst timer = setTimeout(() => done(2), 5000);\nclient.send({ cmd: command }, {}).subscribe({\n  next(response) {\n    clearTimeout(timer);\n    if (!response || response.status !== 'pass') return done(1);\n    return done(0);\n  },\n  error() {\n    clearTimeout(timer);\n    return done(1);\n  },\n  complete() {\n    if (!finished) return done(1);\n  },\n});\n",
-        command,
-      ],
-    },
-    failureThreshold: 3,
-    initialDelaySeconds,
-    periodSeconds,
-    successThreshold: 1,
-    timeoutSeconds: 6,
   };
 }
 

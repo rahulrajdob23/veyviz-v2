@@ -9315,107 +9315,25 @@ spec:
           image: '{{ include "veyviz-hub.image" (dict "root" . "name" "reports-service" "default" "reports-service:phase-1-scaffold") }}'
           imagePullPolicy: IfNotPresent
           livenessProbe:
-            exec:
-              command:
-                - node
-                - '-e'
-                - |
-                  const { ClientProxyFactory, Transport } = require('@nestjs/microservices');
-                  const command = process.argv[1];
-                  const port = Number(process.env.REPORTS_PORT || 7001);
-                  const tlsRaw = (process.env.REPORTS_SERVICE_TLS_ENABLED || process.env.REPORTS_TLS_ENABLED || process.env.INTERNAL_SERVICE_TLS_ENABLED || 'true').trim().toLowerCase();
-                  const tlsEnabled = !['false', '0', 'off'].includes(tlsRaw);
-                  const options = { host: '127.0.0.1', port };
-                  if (tlsEnabled) {
-                    options.tlsOptions = { rejectUnauthorized: false, servername: 'reports-service' };
-                  }
-                  const client = ClientProxyFactory.create({
-                    transport: Transport.TCP,
-                    options,
-                  });
-                  let finished = false;
-                  function done(code) {
-                    if (finished) return;
-                    finished = true;
-                    try {
-                      client.close();
-                    } catch {}
-                    process.exit(code);
-                  }
-                  const timer = setTimeout(() => done(2), 5000);
-                  client.send({ cmd: command }, {}).subscribe({
-                    next(response) {
-                      clearTimeout(timer);
-                      if (!response || response.status !== 'pass') return done(1);
-                      return done(0);
-                    },
-                    error() {
-                      clearTimeout(timer);
-                      return done(1);
-                    },
-                    complete() {
-                      if (!finished) return done(1);
-                    },
-                  });
-                - health.live
             failureThreshold: 3
             initialDelaySeconds: 30
             periodSeconds: 20
             successThreshold: 1
-            timeoutSeconds: 6
+            tcpSocket:
+              port: tcp
+            timeoutSeconds: 1
           name: reports-service
           ports:
             - containerPort: 7001
               name: tcp
           readinessProbe:
-            exec:
-              command:
-                - node
-                - '-e'
-                - |
-                  const { ClientProxyFactory, Transport } = require('@nestjs/microservices');
-                  const command = process.argv[1];
-                  const port = Number(process.env.REPORTS_PORT || 7001);
-                  const tlsRaw = (process.env.REPORTS_SERVICE_TLS_ENABLED || process.env.REPORTS_TLS_ENABLED || process.env.INTERNAL_SERVICE_TLS_ENABLED || 'true').trim().toLowerCase();
-                  const tlsEnabled = !['false', '0', 'off'].includes(tlsRaw);
-                  const options = { host: '127.0.0.1', port };
-                  if (tlsEnabled) {
-                    options.tlsOptions = { rejectUnauthorized: false, servername: 'reports-service' };
-                  }
-                  const client = ClientProxyFactory.create({
-                    transport: Transport.TCP,
-                    options,
-                  });
-                  let finished = false;
-                  function done(code) {
-                    if (finished) return;
-                    finished = true;
-                    try {
-                      client.close();
-                    } catch {}
-                    process.exit(code);
-                  }
-                  const timer = setTimeout(() => done(2), 5000);
-                  client.send({ cmd: command }, {}).subscribe({
-                    next(response) {
-                      clearTimeout(timer);
-                      if (!response || response.status !== 'pass') return done(1);
-                      return done(0);
-                    },
-                    error() {
-                      clearTimeout(timer);
-                      return done(1);
-                    },
-                    complete() {
-                      if (!finished) return done(1);
-                    },
-                  });
-                - health.ready
             failureThreshold: 3
             initialDelaySeconds: 15
             periodSeconds: 10
             successThreshold: 1
-            timeoutSeconds: 6
+            tcpSocket:
+              port: tcp
+            timeoutSeconds: 1
           resources:
             limits:
               cpu: 750m

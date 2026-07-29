@@ -1283,7 +1283,7 @@ test('runtime bundles expose the runtime-config owner through a least-privilege 
   }
 });
 
-test('runtime bundle makes reports probes honor internal service TLS', () => {
+test('runtime bundle gives reports-service tcpSocket probes like its siblings', () => {
   const rendered = fs.readFileSync('deploy/helm/veyviz-hub/templates/runtime-bundle.yaml', 'utf8');
   const reportsDeployment = rendered
     .split(/\r?\n---\r?\n/)
@@ -1292,15 +1292,9 @@ test('runtime bundle makes reports probes honor internal service TLS', () => {
     );
 
   assert.ok(reportsDeployment, 'reports-service Deployment should render');
-  assert.match(reportsDeployment, /REPORTS_SERVICE_TLS_ENABLED/);
-  assert.match(reportsDeployment, /process\.env\.REPORTS_SERVICE_TLS_ENABLED/);
-  assert.match(reportsDeployment, /process\.env\.INTERNAL_SERVICE_TLS_ENABLED/);
-  assert.match(
-    reportsDeployment,
-    /options\.tlsOptions = \{ rejectUnauthorized: false, servername: 'reports-service' \}/,
-  );
-  assert.match(reportsDeployment, /health\.live/);
-  assert.match(reportsDeployment, /health\.ready/);
+  assert.match(reportsDeployment, /livenessProbe:[\s\S]*tcpSocket:[\s\S]*port: tcp/);
+  assert.match(reportsDeployment, /readinessProbe:[\s\S]*tcpSocket:[\s\S]*port: tcp/);
+  assert.doesNotMatch(reportsDeployment, /ClientProxyFactory/);
 });
 test('runtime bundle keeps public ingress Services on ingress-managed NEGs only', () => {
   const rendered = fs.readFileSync('deploy/helm/veyviz-hub/templates/runtime-bundle.yaml', 'utf8');
