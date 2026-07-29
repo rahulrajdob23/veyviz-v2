@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
-import { NativeApp } from './src/native/NativeApp';
+import type { NativeApp as NativeAppComponent } from './src/native/NativeApp';
 import { createBiometricFlagStorage } from './src/redesign-v2/auth/protectedStorage';
 import { palette } from './src/redesign-v2/design-system/tokens';
 import { isRedesignV2Enabled } from './src/redesign-v2/designVersion';
@@ -105,6 +105,21 @@ function VeyvizApp() {
         require('./src/redesign-v2/RedesignV2App') as typeof import('./src/redesign-v2/RedesignV2App')
       ).RedesignV2App
     : undefined;
+  // Resolved before NativeApp is loaded, because the harness can be present and
+  // still decline to render - it is `isNativeStitchProofRequested` that decides,
+  // not the module existing. Keying off the module alone would leave nothing to
+  // fall back to on the branch where the harness loads but stands down.
+  const proofShowing = Boolean(ProofHarness?.isNativeStitchProofRequested(proofScreen, __DEV__));
+  // Required lazily for the same reason as the two above, and it is the one that
+  // was still eager. NativeApp reaches expo-video through its recording surface,
+  // and that module throws on import wherever no native module is present - which
+  // is every render test that mounts this file. It also keeps 200KB of the v1
+  // interface out of the graph entirely whenever v2 is the interface being shown,
+  // which is now every build profile.
+  const NativeApp: typeof NativeAppComponent | undefined =
+    proofShowing || RedesignV2App
+      ? undefined
+      : (require('./src/native/NativeApp') as typeof import('./src/native/NativeApp')).NativeApp;
 
   return (
     <SafeAreaProvider>
@@ -125,13 +140,13 @@ function VeyvizApp() {
           importantForAccessibility={active ? 'auto' : 'no-hide-descendants'}
           style={styles.application}
         >
-          {ProofHarness?.isNativeStitchProofRequested(proofScreen, __DEV__) ? (
+          {proofShowing && ProofHarness ? (
             <ProofHarness.NativeStitchProofHarness />
           ) : RedesignV2App ? (
             <RedesignV2App />
-          ) : (
+          ) : NativeApp ? (
             <NativeApp />
-          )}
+          ) : null}
         </View>
         {!active ? (
           <View
