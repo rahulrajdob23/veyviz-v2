@@ -68,9 +68,11 @@ export function createSecureStore() {
   // gesture happens, so it is the only place a sensor outcome can enter the controller -
   // there is no separate authenticate call left to mock.
   const failNextProtectedRead = { message: null as string | null };
+  const failNextProtectedWrite = { message: null as string | null };
   return {
     values,
     failNextProtectedRead,
+    failNextProtectedWrite,
     module: {
       AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 6,
       WHEN_UNLOCKED_THIS_DEVICE_ONLY: 7,
@@ -83,9 +85,16 @@ export function createSecureStore() {
         }
         return values.get(key) ?? null;
       }),
-      setItemAsync: jest.fn(async (key: string, value: string) => {
-        values.set(key, value);
-      }),
+      setItemAsync: jest.fn(
+        async (key: string, value: string, options?: { requireAuthentication?: boolean }) => {
+          if (failNextProtectedWrite.message && options?.requireAuthentication) {
+            const message = failNextProtectedWrite.message;
+            failNextProtectedWrite.message = null;
+            throw new Error(message);
+          }
+          values.set(key, value);
+        },
+      ),
       deleteItemAsync: jest.fn(async (key: string) => {
         values.delete(key);
       }),
