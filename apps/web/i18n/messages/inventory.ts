@@ -44,6 +44,9 @@ const INVENTORY_COPY = {
     page: {
       title: 'Site Topology',
       description: 'Manage sites, floors, zones, and cameras.',
+      noTabsTitle: 'No Site Topology views enabled',
+      noTabsDescription:
+        'This tenant does not currently expose any Site Topology tabs for your account.',
     },
     tabs: {
       sites: 'Sites',
@@ -180,6 +183,42 @@ const INVENTORY_COPY = {
       aiHdPublicationPendingBadge: 'Publish pending',
       aiHdPublicationFailedBadge: 'Publish failed',
       aiHdPublicationUnknownBadge: 'Publish unknown',
+      directFeedTitle: 'AI HD delivery',
+      directFeedDescription:
+        'Choose where this camera sends its AI HD stream. Direct delivery is served by the connector over the tailnet to the service clients you authorize here. There is no fallback: if direct delivery fails, the AI HD feed is off.',
+      directFeedManage: 'Delivery',
+      directFeedModeLabel: 'Delivery mode',
+      directFeedModeCloud: 'Cloud',
+      directFeedModeDirect: 'Direct',
+      directFeedCloudBadge: 'Cloud delivery',
+      directFeedDirectBadge: 'Direct delivery',
+      directFeedConnectorAddressLabel: 'Connector tailnet address',
+      directFeedConnectorAddressHint:
+        'The connector address on the tailnet, for example 100.101.1.9 or 100.101.1.9:8554. Re-enter it if the connector re-enrolls with a new address.',
+      directFeedClientsLabel: 'Authorized service clients',
+      directFeedClientsHint:
+        'Only registered service clients can receive this feed. The allowed peer address comes from each registration, not from typed input.',
+      directFeedClientsLoading: 'Loading registered service clients...',
+      directFeedClientsEmpty: 'No service clients are registered for this tenant.',
+      directFeedClientsFailed: 'Registered service clients could not be loaded.',
+      directFeedClientUnregisteredAddress: 'No registered tailnet address',
+      directFeedAuthorizedCount: '{count} authorized',
+      directFeedStatusRunningBadge: 'Direct feed running',
+      directFeedStatusPendingBadge: 'Direct feed pending',
+      directFeedStatusFailedBadge: 'Direct feed failed',
+      directFeedStatusUnknownBadge: 'Direct feed unknown',
+      directFeedErrorConnectorAddressMissing: 'Enter the connector tailnet address.',
+      directFeedErrorConnectorAddressInvalid:
+        'The connector address must be a tailnet address in 100.64.0.0/10, optionally with a port.',
+      directFeedErrorNoAuthorizedClient:
+        'Authorize at least one registered service client before saving direct delivery.',
+      directFeedErrorClientAddressUnregistered:
+        'These service clients have no registered tailnet address, so they cannot be authorized: {clients}. Register the address on the service client first.',
+      directFeedErrorClientAddressInvalid:
+        'These service clients have a registered address outside 100.64.0.0/10: {clients}.',
+      directFeedErrorTooManyClients: 'Authorize at most {max} service clients for one camera.',
+      directFeedUpdated: 'AI HD delivery updated',
+      directFeedUpdateFailed: 'AI HD delivery update failed',
       lnprLabel: 'LNPR monitor',
       lnprHint: 'Controls whether this camera is offered in the LNPR monitor and LNPR analytics.',
       lnprBadge: 'LNPR',
@@ -278,6 +317,8 @@ const INVENTORY_COPY = {
     page: {
       title: 'هيكل الموقع',
       description: 'إدارة المواقع والطوابق والمناطق والكاميرات.',
+      noTabsTitle: 'لا توجد أقسام مفعّلة في هيكل الموقع',
+      noTabsDescription: 'هذا المستأجر لا يعرض حاليًا أي أقسام لهيكل الموقع لحسابك.',
     },
     tabs: {
       sites: 'المواقع',
@@ -407,6 +448,42 @@ const INVENTORY_COPY = {
       aiHdPublicationPendingBadge: 'Publish pending',
       aiHdPublicationFailedBadge: 'Publish failed',
       aiHdPublicationUnknownBadge: 'Publish unknown',
+      directFeedTitle: 'تسليم AI HD',
+      directFeedDescription:
+        'اختر وجهة بث AI HD لهذه الكاميرا. التسليم المباشر يقدمه الموصّل عبر شبكة tailnet إلى عملاء الخدمة الذين تصرّح لهم هنا. لا يوجد مسار بديل: إذا فشل التسليم المباشر يتوقف بث AI HD.',
+      directFeedManage: 'التسليم',
+      directFeedModeLabel: 'وضع التسليم',
+      directFeedModeCloud: 'سحابي',
+      directFeedModeDirect: 'مباشر',
+      directFeedCloudBadge: 'تسليم سحابي',
+      directFeedDirectBadge: 'تسليم مباشر',
+      directFeedConnectorAddressLabel: 'عنوان الموصّل على tailnet',
+      directFeedConnectorAddressHint:
+        'عنوان الموصّل على شبكة tailnet، مثل 100.101.1.9 أو 100.101.1.9:8554. أعد إدخاله إذا أعاد الموصّل التسجيل بعنوان جديد.',
+      directFeedClientsLabel: 'عملاء الخدمة المصرّح لهم',
+      directFeedClientsHint:
+        'عملاء الخدمة المسجّلون فقط يمكنهم استقبال هذا البث. يأتي عنوان النظير المسموح من تسجيل كل عميل وليس من إدخال يدوي.',
+      directFeedClientsLoading: 'جارٍ تحميل عملاء الخدمة المسجّلين...',
+      directFeedClientsEmpty: 'لا يوجد عملاء خدمة مسجّلون لهذا المستأجر.',
+      directFeedClientsFailed: 'تعذّر تحميل عملاء الخدمة المسجّلين.',
+      directFeedClientUnregisteredAddress: 'لا يوجد عنوان tailnet مسجّل',
+      directFeedAuthorizedCount: '{count} مصرّح',
+      directFeedStatusRunningBadge: 'البث المباشر يعمل',
+      directFeedStatusPendingBadge: 'البث المباشر قيد التطبيق',
+      directFeedStatusFailedBadge: 'فشل البث المباشر',
+      directFeedStatusUnknownBadge: 'حالة البث المباشر غير معروفة',
+      directFeedErrorConnectorAddressMissing: 'أدخل عنوان الموصّل على tailnet.',
+      directFeedErrorConnectorAddressInvalid:
+        'يجب أن يكون عنوان الموصّل ضمن النطاق 100.64.0.0/10، مع منفذ اختياري.',
+      directFeedErrorNoAuthorizedClient:
+        'صرّح لعميل خدمة مسجّل واحد على الأقل قبل حفظ التسليم المباشر.',
+      directFeedErrorClientAddressUnregistered:
+        'عملاء الخدمة التالون ليس لديهم عنوان tailnet مسجّل ولا يمكن التصريح لهم: {clients}. سجّل العنوان على عميل الخدمة أولًا.',
+      directFeedErrorClientAddressInvalid:
+        'عملاء الخدمة التالون لديهم عنوان مسجّل خارج النطاق 100.64.0.0/10: {clients}.',
+      directFeedErrorTooManyClients: 'صرّح لعدد أقصاه {max} من عملاء الخدمة لكاميرا واحدة.',
+      directFeedUpdated: 'تم تحديث تسليم AI HD',
+      directFeedUpdateFailed: 'فشل تحديث تسليم AI HD',
       updateFailed: 'فشل تحديث AI HD',
       linkedRtsp: 'RTSP مرتبط',
       noRtsp: 'لا يوجد RTSP',
