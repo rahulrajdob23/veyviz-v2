@@ -37,11 +37,15 @@ export function BiometricEnrollmentScreen({
   onEnable,
   onSkip,
   busy = false,
+  recoveryNotice,
+  recoveryRequired = false,
 }: {
   availability: BiometricAvailability;
   onEnable: () => void;
   onSkip: () => void;
   busy?: boolean;
+  recoveryNotice?: string;
+  recoveryRequired?: boolean;
 }) {
   const theme = useTheme();
   const offerable = availability === 'available';
@@ -125,6 +129,20 @@ export function BiometricEnrollmentScreen({
         never leaves your phone.
       </Text>
 
+      {recoveryNotice ? (
+        <Text
+          style={{
+            color: theme.color.warning,
+            fontSize: theme.fontSize.body,
+            fontFamily: theme.fontFamily.medium,
+            textAlign: 'center',
+            maxWidth: BODY_MAX_WIDTH,
+          }}
+        >
+          {recoveryNotice}
+        </Text>
+      ) : null}
+
       {/* Each promise in its own bordered row with a tick, so the two reasons to
           say yes are separable from the paragraph by a border, a mark, a weight
           and a size. As four identically-styled grey lines, the reassurance
@@ -173,8 +191,14 @@ export function BiometricEnrollmentScreen({
       <View style={{ flex: 1, minHeight: theme.spacing.lg }} />
 
       <View style={{ width: '100%', gap: theme.spacing.sm }}>
-        <PrimaryButton busy={busy} label="Enable fingerprint" onPress={onEnable} />
-        <SecondaryButton label="Not now" onPress={onSkip} />
+        {recoveryRequired ? (
+          <PrimaryButton busy={busy} label={'Enable fingerprint'} onPress={onEnable} />
+        ) : (
+          <>
+            <PrimaryButton busy={busy} label="Enable fingerprint" onPress={onEnable} />
+            <SecondaryButton label="Not now" onPress={onSkip} />
+          </>
+        )}
       </View>
     </ScrollView>
   );

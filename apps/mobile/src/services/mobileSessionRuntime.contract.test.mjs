@@ -102,12 +102,13 @@ function createCacheStorage() {
 function createApi(overrides = {}) {
   return {
     refreshSession: async () => ok(sessionTwo),
-    me: async (session) => ok({
-      principalIds: [session.principalId],
-      roles: [],
-      permissions: [],
-      scopedPermissions: [],
-    }),
+    me: async (session) =>
+      ok({
+        principalIds: [session.principalId],
+        roles: [],
+        permissions: [],
+        scopedPermissions: [],
+      }),
     unregisterDevice: async () => ok({ unregistered: true }),
     logout: async () => ok({ loggedOut: true }),
     logoutAll: async () => ok({ loggedOutAll: true }),
@@ -180,6 +181,35 @@ test('refresh success rotates stored session atomically through the BFF port', a
     },
   ]);
   assert.deepEqual(plain(await runtime.loadSession()), sessionTwo);
+});
+
+test('refreshes a protected session context without accepting or requiring an access token', async () => {
+  const { NativeMobileSessionRuntime } = loadRuntime();
+  const secureStorage = createSecureStorage();
+  const inputs = [];
+  const runtime = new NativeMobileSessionRuntime({
+    api: createApi({
+      refreshSession: async (input) => {
+        inputs.push(input);
+        return ok(sessionTwo);
+      },
+    }),
+    secureStorage,
+  });
+  const { accessToken: _discarded, expiresAt: _discardedExpiry, ...protectedContext } = sessionOne;
+
+  const result = await runtime.refreshProtectedSession(protectedContext);
+
+  assert.equal(result.ok, true);
+  assert.deepEqual(plain(inputs), [
+    {
+      tenantId: 'tenant-a',
+      refreshToken: 'refresh-token-1',
+      sessionId: 'session-1',
+      deviceId: 'device-1',
+    },
+  ]);
+  assert.equal(await runtime.loadSession(), null);
 });
 
 test('coalesces concurrent refreshes when Keycloak rotates refresh tokens', async () => {
@@ -619,12 +649,16 @@ test('Expo SecureStore retains the last committed session when a chunk rotation 
   let failKey;
   const secureStore = {
     AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 42,
-    async getItemAsync(key) { return values.get(key) ?? null; },
+    async getItemAsync(key) {
+      return values.get(key) ?? null;
+    },
     async setItemAsync(key, value) {
       if (key === failKey) throw new Error('injected write failure');
       values.set(key, value);
     },
-    async deleteItemAsync(key) { values.delete(key); },
+    async deleteItemAsync(key) {
+      values.delete(key);
+    },
   };
   const { createExpoSecureSessionStorage } = loadRuntime({ 'expo-secure-store': secureStore });
   const storage = createExpoSecureSessionStorage();
@@ -644,18 +678,25 @@ test('Expo SecureStore serializes concurrent rotations and the final write wins'
   const values = new Map();
   const secureStore = {
     AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 42,
-    async getItemAsync(key) { return values.get(key) ?? null; },
+    async getItemAsync(key) {
+      return values.get(key) ?? null;
+    },
     async setItemAsync(key, value) {
       await new Promise((resolve) => setTimeout(resolve, key.includes('.chunk.') ? 1 : 0));
       values.set(key, value);
     },
-    async deleteItemAsync(key) { values.delete(key); },
+    async deleteItemAsync(key) {
+      values.delete(key);
+    },
   };
   const { createExpoSecureSessionStorage } = loadRuntime({ 'expo-secure-store': secureStore });
   const storage = createExpoSecureSessionStorage();
   const first = 'a'.repeat(5_000);
   const second = 'b'.repeat(5_000);
-  await Promise.all([storage.setItemAsync('session', first), storage.setItemAsync('session', second)]);
+  await Promise.all([
+    storage.setItemAsync('session', first),
+    storage.setItemAsync('session', second),
+  ]);
   assert.equal(await storage.getItemAsync('session'), second);
 });
 
@@ -667,9 +708,15 @@ test('Expo SecureStore reads and retires legacy v1 chunk manifests', async () =>
   ]);
   const secureStore = {
     AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 42,
-    async getItemAsync(key) { return values.get(key) ?? null; },
-    async setItemAsync(key, value) { values.set(key, value); },
-    async deleteItemAsync(key) { values.delete(key); },
+    async getItemAsync(key) {
+      return values.get(key) ?? null;
+    },
+    async setItemAsync(key, value) {
+      values.set(key, value);
+    },
+    async deleteItemAsync(key) {
+      values.delete(key);
+    },
   };
   const { createExpoSecureSessionStorage } = loadRuntime({ 'expo-secure-store': secureStore });
   const storage = createExpoSecureSessionStorage();
@@ -683,8 +730,12 @@ test('Expo SecureStore removes the authority pointer before chunk cleanup', asyn
   let failCleanup = false;
   const secureStore = {
     AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 42,
-    async getItemAsync(key) { return values.get(key) ?? null; },
-    async setItemAsync(key, value) { values.set(key, value); },
+    async getItemAsync(key) {
+      return values.get(key) ?? null;
+    },
+    async setItemAsync(key, value) {
+      values.set(key, value);
+    },
     async deleteItemAsync(key) {
       if (failCleanup && key.includes('.chunk.')) throw new Error('cleanup interrupted');
       values.delete(key);
@@ -736,12 +787,13 @@ function plain(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
-
 test('a delayed refresh cannot resurrect a session after account replacement', async () => {
   const { NativeMobileSessionRuntime } = loadRuntime();
   const secureStorage = createSecureStorage();
   let releaseRefresh;
-  const refreshResponse = new Promise((resolve) => { releaseRefresh = resolve; });
+  const refreshResponse = new Promise((resolve) => {
+    releaseRefresh = resolve;
+  });
   const runtime = new NativeMobileSessionRuntime({
     api: createApi({ refreshSession: async () => refreshResponse }),
     secureStorage,
@@ -751,8 +803,12 @@ test('a delayed refresh cannot resurrect a session after account replacement', a
   const oldRefresh = runtime.refreshStoredSession();
   await new Promise((resolve) => setTimeout(resolve, 0));
   const replacement = {
-    ...sessionOne, accessToken: 'tenant-b-access', refreshToken: 'tenant-b-refresh',
-    sessionId: 'tenant-b-session', tenantId: 'tenant-b', principalId: 'user-b',
+    ...sessionOne,
+    accessToken: 'tenant-b-access',
+    refreshToken: 'tenant-b-refresh',
+    sessionId: 'tenant-b-session',
+    tenantId: 'tenant-b',
+    principalId: 'user-b',
   };
   await runtime.saveSession(replacement);
   releaseRefresh(ok(sessionTwo));
@@ -762,12 +818,13 @@ test('a delayed refresh cannot resurrect a session after account replacement', a
   assert.deepEqual(plain(await runtime.loadSession()), replacement);
 });
 
-
 test('a delayed terminal refresh failure cannot delete a replacement account', async () => {
   const { NativeMobileSessionRuntime } = loadRuntime();
   const secureStorage = createSecureStorage();
   let releaseRefresh;
-  const refreshResponse = new Promise((resolve) => { releaseRefresh = resolve; });
+  const refreshResponse = new Promise((resolve) => {
+    releaseRefresh = resolve;
+  });
   const runtime = new NativeMobileSessionRuntime({
     api: createApi({ refreshSession: async () => refreshResponse }),
     secureStorage,
@@ -777,8 +834,12 @@ test('a delayed terminal refresh failure cannot delete a replacement account', a
   const oldRefresh = runtime.refreshStoredSession();
   await new Promise((resolve) => setTimeout(resolve, 0));
   const replacement = {
-    ...sessionOne, accessToken: 'tenant-b-access', refreshToken: 'tenant-b-refresh',
-    sessionId: 'tenant-b-session', tenantId: 'tenant-b', principalId: 'user-b',
+    ...sessionOne,
+    accessToken: 'tenant-b-access',
+    refreshToken: 'tenant-b-refresh',
+    sessionId: 'tenant-b-session',
+    tenantId: 'tenant-b',
+    principalId: 'user-b',
   };
   await runtime.saveSession(replacement);
   releaseRefresh(err('MOBILE_AUTH_FAILED', 'Old refresh rejected'));

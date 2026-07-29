@@ -14,11 +14,13 @@ export type BiometricAvailability = 'available' | 'no-hardware' | 'not-enrolled'
 
 export type UnlockOutcome = 'success' | 'cancelled' | 'lockout' | 'enrollment-changed' | 'failed';
 
+export type ReauthenticationReason = 'enrollment-changed' | 'storage-failure' | 'protection-lost';
+
 export type UnlockState =
   | { phase: 'prompting' }
   | { phase: 'unlocked' }
   | { phase: 'password-fallback'; reason: UnlockOutcome }
-  | { phase: 'reauthenticate-required'; reason: 'enrollment-changed' };
+  | { phase: 'reauthenticate-required'; reason: ReauthenticationReason };
 
 export const GRACE_PERIODS = {
   immediately: 0,

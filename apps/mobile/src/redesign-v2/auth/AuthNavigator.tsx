@@ -63,6 +63,8 @@ export function AuthNavigator({ controller }: { controller: AuthController }) {
           <BiometricEnrollmentScreen
             availability={controller.availability}
             busy={enrollmentBusy}
+            recoveryNotice={controller.biometricRecoveryMessage ?? undefined}
+            recoveryRequired={controller.biometricRecoveryMessage !== null}
             onEnable={() => {
               setEnrollmentBusy(true);
               void controller.enableBiometric().finally(() => setEnrollmentBusy(false));

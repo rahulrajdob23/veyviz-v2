@@ -27,6 +27,13 @@ function createRuntime(options = {}) {
     async setItemAsync(key, value, secureOptions) {
       calls.push({ kind: 'set', key, options: secureOptions });
       if (options.throwOnAccess) throw new Error('secure store unavailable');
+      if (
+        options.dropOversizedWrites &&
+        key === BIOMETRIC_SESSION_KEY &&
+        Buffer.byteLength(value, 'utf8') > 2_048
+      ) {
+        return;
+      }
       values.set(key, value);
     },
     async deleteItemAsync(key, secureOptions) {
@@ -89,6 +96,10 @@ test('enabling clears the resumable unprotected session only after protected wri
     `set:${BIOMETRIC_ENABLED_KEY}`,
     'clear-local',
   ]);
+  assert.equal(
+    runtime.calls.some((call) => call.kind === 'get' && call.key === BIOMETRIC_SESSION_KEY),
+    false,
+  );
 });
 
 test('launch capability checks read only the unprotected enabled flag', async () => {
@@ -116,12 +127,26 @@ test('stored material contains only resumable session fields and never a passwor
     secureStore: runtime.secureStore,
     sessions: runtime.sessions,
   });
-  await store.enable({ ...session, password: 'never-store-this' });
+  await store.enable({
+    ...session,
+    accessToken: 'x'.repeat(7_000),
+    password: 'never-store-this',
+  });
 
   const stored = runtime.values.get(BIOMETRIC_SESSION_KEY);
   assert.equal(stored.includes('never-store-this'), false);
   assert.equal(stored.includes('password'), false);
-  assert.deepEqual(normalize(JSON.parse(stored)), session);
+  assert.equal(stored.includes('accessToken'), false);
+  assert.ok(Buffer.byteLength(stored, 'utf8') <= 2_048);
+  assert.deepEqual(normalize(JSON.parse(stored)), {
+    refreshToken: session.refreshToken,
+    expiresAt: session.expiresAt,
+    sessionId: session.sessionId,
+    deviceId: session.deviceId,
+    tenantId: session.tenantId,
+    principalId: session.principalId,
+    authMode: session.authMode,
+  });
 });
 
 test('a valid protected session round-trips only while biometric mode is enabled', async () => {
@@ -135,7 +160,15 @@ test('a valid protected session round-trips only while biometric mode is enabled
   assert.equal(await store.isEnabled(), true);
   assert.deepEqual(normalize(await store.read()), {
     status: 'ok',
-    session,
+    session: {
+      refreshToken: session.refreshToken,
+      expiresAt: session.expiresAt,
+      sessionId: session.sessionId,
+      deviceId: session.deviceId,
+      tenantId: session.tenantId,
+      principalId: session.principalId,
+      authMode: session.authMode,
+    },
   });
 
   await store.disable();
@@ -144,8 +177,16 @@ test('a valid protected session round-trips only while biometric mode is enabled
 });
 
 test('an invalidated key returns unreadable and invalidates biometric state', async () => {
-  const runtime = createRuntime({ invalidated: true });
+  const runtime = createRuntime();
   runtime.values.set(BIOMETRIC_ENABLED_KEY, 'true');
+  runtime.values.set(BIOMETRIC_SESSION_KEY, JSON.stringify(session));
+  runtime.secureStore.getItemAsync = async (key, secureOptions) => {
+    runtime.calls.push({ kind: 'get', key, options: secureOptions });
+    if (key === BIOMETRIC_SESSION_KEY) {
+      throw new Error('KeyPermanentlyInvalidatedException: biometric enrollment changed');
+    }
+    return runtime.values.get(key) ?? null;
+  };
   const store = new BiometricSessionStore({
     secureStore: runtime.secureStore,
     sessions: runtime.sessions,
@@ -154,6 +195,42 @@ test('an invalidated key returns unreadable and invalidates biometric state', as
   assert.deepEqual(normalize(await store.read()), { status: 'unreadable' });
   assert.equal(runtime.values.has(BIOMETRIC_ENABLED_KEY), false);
   assert.equal(runtime.values.has(BIOMETRIC_SESSION_KEY), false);
+});
+
+test('a missing protected entry reports storage failure without blaming fingerprint enrollment', async () => {
+  const runtime = createRuntime();
+  runtime.values.set(BIOMETRIC_ENABLED_KEY, 'true');
+  const store = new BiometricSessionStore({
+    secureStore: runtime.secureStore,
+    sessions: runtime.sessions,
+  });
+
+  assert.deepEqual(normalize(await store.read()), { status: 'storage-failure' });
+  assert.equal(runtime.values.has(BIOMETRIC_ENABLED_KEY), false);
+  assert.equal(runtime.values.has(BIOMETRIC_SESSION_KEY), false);
+});
+
+test('a readable legacy entry is normalized so its access token never leaves protected storage', async () => {
+  const runtime = createRuntime();
+  runtime.values.set(BIOMETRIC_ENABLED_KEY, 'true');
+  runtime.values.set(BIOMETRIC_SESSION_KEY, JSON.stringify(session));
+  const store = new BiometricSessionStore({
+    secureStore: runtime.secureStore,
+    sessions: runtime.sessions,
+  });
+
+  assert.deepEqual(normalize(await store.read()), {
+    status: 'ok',
+    session: {
+      refreshToken: session.refreshToken,
+      expiresAt: session.expiresAt,
+      sessionId: session.sessionId,
+      deviceId: session.deviceId,
+      tenantId: session.tenantId,
+      principalId: session.principalId,
+      authMode: session.authMode,
+    },
+  });
 });
 
 test('corrupt or incomplete protected material is never partially trusted', async () => {
@@ -166,7 +243,7 @@ test('corrupt or incomplete protected material is never partially trusted', asyn
       sessions: runtime.sessions,
     });
 
-    assert.deepEqual(normalize(await store.read()), { status: 'unreadable' });
+    assert.deepEqual(normalize(await store.read()), { status: 'storage-failure' });
     assert.equal(runtime.values.has(BIOMETRIC_ENABLED_KEY), false);
     assert.equal(runtime.values.has(BIOMETRIC_SESSION_KEY), false);
   }
@@ -207,6 +284,28 @@ test('failed duplicate cleanup rolls back the biometric copy and enabled flag', 
   });
 
   await assert.rejects(store.enable(session), /Unable to enable biometric session protection/);
+  assert.equal(runtime.values.has(BIOMETRIC_ENABLED_KEY), false);
+  assert.equal(runtime.values.has(BIOMETRIC_SESSION_KEY), false);
+});
+
+test('enable refuses a value the store would silently drop and preserves the local session', async () => {
+  const runtime = createRuntime({ dropOversizedWrites: true });
+  const store = new BiometricSessionStore({
+    secureStore: runtime.secureStore,
+    sessions: runtime.sessions,
+  });
+
+  await assert.rejects(
+    store.enable({
+      ...session,
+      refreshToken: 'x'.repeat(2_100),
+    }),
+    /Unable to enable biometric session protection/,
+  );
+  assert.equal(
+    runtime.calls.some((call) => call.kind === 'clear-local'),
+    false,
+  );
   assert.equal(runtime.values.has(BIOMETRIC_ENABLED_KEY), false);
   assert.equal(runtime.values.has(BIOMETRIC_SESSION_KEY), false);
 });

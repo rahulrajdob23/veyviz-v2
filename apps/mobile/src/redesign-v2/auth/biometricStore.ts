@@ -1,4 +1,4 @@
-import type { AuthSession } from '../../services/veyvizPorts';
+import type { AuthSession, AuthSessionRefreshContext } from '../../services/veyvizPorts';
 import { classifySecureStoreFailure, type UnlockOutcome } from './biometricState';
 import {
   createBiometricFlagStorage,
@@ -9,6 +9,13 @@ import {
 
 export const BIOMETRIC_SESSION_KEY = 'veyviz.mobile.v2.biometric-session';
 export const BIOMETRIC_ENABLED_KEY = 'veyviz.mobile.v2.biometric-enabled';
+const SECURE_STORE_VALUE_BYTES_LIMIT = 2_048;
+
+export type BiometricStoredSession = AuthSessionRefreshContext & {
+  expiresAt: string;
+};
+
+type EnrollableAuthSession = AuthSession & BiometricStoredSession & { accessToken: string };
 
 // 'retry' is the case this type used to be missing, and its absence was the defect: every
 // failed read invalidated the enrolment, so cancelling the prompt - or one bad sensor read -
@@ -19,11 +26,13 @@ export const BIOMETRIC_ENABLED_KEY = 'veyviz.mobile.v2.biometric-enabled';
 //   absent     -> biometric protection was never enabled
 //   retry      -> could not read it right now; THE ENROLMENT IS INTACT, offer another go
 //   unreadable -> the key or the device's fingerprints changed; the enrolment is destroyed
+//   storage-failure -> the enabled flag survived but the protected entry did not; re-enrol
 export type BiometricReadResult =
-  | { status: 'ok'; session: AuthSession }
+  | { status: 'ok'; session: BiometricStoredSession }
   | { status: 'absent' }
   | { status: 'retry'; reason: UnlockOutcome }
-  | { status: 'unreadable' };
+  | { status: 'unreadable' }
+  | { status: 'storage-failure' };
 
 export type SessionStateCleaner = {
   clearLocalState(): Promise<void>;
@@ -38,24 +47,29 @@ function requiredString(value: unknown): value is string {
   return typeof value === 'string' && Boolean(value.trim());
 }
 
-function isResumable(value: unknown): value is AuthSession {
+function isEnrollable(value: unknown): value is EnrollableAuthSession {
+  return isStoredSession(value) && requiredString((value as Partial<AuthSession>).accessToken);
+}
+
+function isStoredSession(value: unknown): value is BiometricStoredSession {
   if (!value || typeof value !== 'object') return false;
-  const session = value as Partial<AuthSession>;
+  const session = value as Partial<BiometricStoredSession>;
   return Boolean(
-    requiredString(session.accessToken) &&
-      requiredString(session.refreshToken) &&
+    requiredString(session.refreshToken) &&
       requiredString(session.expiresAt) &&
       Number.isFinite(Date.parse(session.expiresAt)) &&
       requiredString(session.sessionId) &&
       requiredString(session.deviceId) &&
       requiredString(session.tenantId) &&
-      requiredString(session.principalId),
+      requiredString(session.principalId) &&
+      (session.authMode === undefined ||
+        session.authMode === 'pkce' ||
+        session.authMode === 'native-credential'),
   );
 }
 
-function toStoredSession(session: AuthSession): AuthSession {
+function toStoredSession(session: BiometricStoredSession): BiometricStoredSession {
   return {
-    accessToken: session.accessToken,
     refreshToken: session.refreshToken,
     expiresAt: session.expiresAt,
     sessionId: session.sessionId,
@@ -64,6 +78,15 @@ function toStoredSession(session: AuthSession): AuthSession {
     principalId: session.principalId,
     authMode: session.authMode,
   };
+}
+
+function utf8ByteLength(value: string): number {
+  let bytes = 0;
+  for (const character of value) {
+    const codePoint = character.codePointAt(0) ?? 0;
+    bytes += codePoint <= 0x7f ? 1 : codePoint <= 0x7ff ? 2 : codePoint <= 0xffff ? 3 : 4;
+  }
+  return bytes;
 }
 
 export class BiometricSessionStore {
@@ -78,15 +101,23 @@ export class BiometricSessionStore {
   }
 
   async enable(session: AuthSession): Promise<void> {
-    if (!isResumable(session) || !(await this.canUseBiometrics())) {
+    if (!isEnrollable(session) || !(await this.canUseBiometrics())) {
       throw new Error('Unable to enable biometric session protection.');
     }
 
     try {
-      await this.protectedStorage.setItemAsync(
-        BIOMETRIC_SESSION_KEY,
-        JSON.stringify(toStoredSession(session)),
-      );
+      const serialized = JSON.stringify(toStoredSession(session));
+      // SecureStore's JS boundary documents this limit but only warns today. Enforce it
+      // before the authenticated write, then rely on the native promise: Android commits
+      // the encrypted value synchronously and rejects when commit() fails. Reading it here
+      // would raise a second fingerprint prompt immediately after enrolment.
+      if (
+        !isStoredSession(JSON.parse(serialized)) ||
+        utf8ByteLength(serialized) > SECURE_STORE_VALUE_BYTES_LIMIT
+      ) {
+        throw new Error('Protected session exceeds the secure storage limit.');
+      }
+      await this.protectedStorage.setItemAsync(BIOMETRIC_SESSION_KEY, serialized);
       await this.flagStorage.setItemAsync(BIOMETRIC_ENABLED_KEY, 'true');
       // The protected write must succeed before the resumable unprotected copy is removed.
       await this.sessions.clearLocalState();
@@ -117,23 +148,26 @@ export class BiometricSessionStore {
       return { status: 'unreadable' };
     }
 
-    // No error and no value means the entry itself is gone, which no amount of retrying
-    // will recover.
+    // No error and no value proves only that no protected entry is available. Expo returns
+    // null both for an absent value and for some invalidated-key paths, so it is not enough
+    // evidence to tell the owner their fingerprints changed. Effects remain fail-closed.
     if (!raw) {
       await this.invalidate();
-      return { status: 'unreadable' };
+      return { status: 'storage-failure' };
     }
 
     try {
       const parsed: unknown = JSON.parse(raw);
-      if (!isResumable(parsed)) {
+      if (!isStoredSession(parsed)) {
         await this.invalidate();
-        return { status: 'unreadable' };
+        return { status: 'storage-failure' };
       }
-      return { status: 'ok', session: parsed };
+      // Old entries include accessToken. Normalize every readable entry through the new
+      // minimized shape so a legacy token is never handed back to the controller.
+      return { status: 'ok', session: toStoredSession(parsed) };
     } catch {
       await this.invalidate();
-      return { status: 'unreadable' };
+      return { status: 'storage-failure' };
     }
   }
 

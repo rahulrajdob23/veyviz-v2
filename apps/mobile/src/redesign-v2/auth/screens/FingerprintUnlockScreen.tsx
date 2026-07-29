@@ -13,7 +13,7 @@ import {
 import { logoMark } from '../../design-system/brand';
 import { Avatar, Icon, PrimaryButton, TextField } from '../../design-system/components';
 import { useTheme, type Theme } from '../../design-system/theme';
-import type { UnlockOutcome, UnlockState } from '../biometricState';
+import type { ReauthenticationReason, UnlockOutcome, UnlockState } from '../biometricState';
 
 const LOGO_SIZE = 40;
 
@@ -38,7 +38,15 @@ function fallbackCopy(reason: UnlockOutcome): string {
   }
 }
 
-const REAUTH_COPY = 'Your device fingerprints changed. Sign in with your password to continue.';
+function reauthenticationCopy(reason: ReauthenticationReason): string {
+  if (reason === 'enrollment-changed') {
+    return 'Your device fingerprints changed. Sign in with your password to continue.';
+  }
+  if (reason === 'storage-failure') {
+    return 'Fingerprint unlock data could not be read. Sign in with your password to set it up again.';
+  }
+  return 'Fingerprint unlock has been turned off because Veyviz could not save your protected session. Sign in with your password to turn it back on.';
+}
 
 // A plain text link, not a bordered SecondaryButton box. The design draws
 // "Use password instead" and "Switch account" as flat text on no background
@@ -238,7 +246,7 @@ export function FingerprintUnlockScreen({
                 textAlign: 'center',
               }}
             >
-              {REAUTH_COPY}
+              {reauthenticationCopy(state.reason)}
             </Text>
           ) : null}
 

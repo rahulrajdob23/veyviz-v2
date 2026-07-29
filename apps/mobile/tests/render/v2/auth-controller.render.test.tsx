@@ -20,6 +20,7 @@ import {
   GRACE_PERIOD_MS,
   HOME_HEADER_NAME,
   NOW,
+  RENEWED_SESSION,
   SESSION,
   createEnvironment,
 } from './authControllerHarness';
@@ -313,7 +314,8 @@ describe('v2 auth controller bootstrap and unlock', () => {
       biometricEnabled: true,
       backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
     });
-    environment.secureStore.values.delete(BIOMETRIC_SESSION_KEY);
+    environment.secureStore.failNextProtectedRead.message =
+      'KeyPermanentlyInvalidatedException: biometric enrollment changed';
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
     // The unlock screen starts the protected read on mount. With the protected
@@ -329,6 +331,32 @@ describe('v2 auth controller bootstrap and unlock', () => {
       expect(await environment.biometric.isEnabled()).toBe(false);
     });
     expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull();
+  });
+
+  it('a missing legacy protected entry reports storage failure and reaches clean re-enrollment', async () => {
+    const environment = await createEnvironment({
+      storedSession: true,
+      backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
+    });
+    environment.secureStore.values.set(BIOMETRIC_ENABLED_KEY, 'true');
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    expect(
+      await view.findByText(
+        'Fingerprint unlock data could not be read. Sign in with your password to set it up again.',
+      ),
+    ).toBeTruthy();
+    expect(
+      view.queryByText('Your device fingerprints changed. Sign in with your password to continue.'),
+    ).toBeNull();
+    await waitFor(async () => {
+      expect(await environment.sessions.loadSession()).toBeNull();
+      expect(await environment.biometric.isEnabled()).toBe(false);
+    });
+
+    fireEvent.changeText(view.getByLabelText('Password'), 'transient-password');
+    fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+    expect(await view.findByText('Use fingerprint next time?')).toBeTruthy();
   });
 
   // The session used to be left to die where it stood: nothing ever renewed it, so about a
@@ -383,6 +411,96 @@ describe('v2 auth controller bootstrap and unlock', () => {
         await pendingRevalidation;
       });
       await waitFor(() => expect(view.getByRole('header', { name: 'Alerts' })).toBeTruthy());
+    } finally {
+      view.unmount();
+      jest.useRealTimers();
+    }
+  });
+
+  it('a proactive biometric renewal never triggers a protected write', async () => {
+    jest.useFakeTimers();
+    const environment = await createEnvironment({
+      storedSession: true,
+      biometricEnabled: true,
+      backgroundedAt: NOW - 60_000,
+    });
+    environment.api.refreshSession.mockResolvedValue({
+      ok: true,
+      data: { ...RENEWED_SESSION, refreshToken: 'rotated-refresh-secret' },
+      meta: {},
+    });
+    const protectedWrites = () =>
+      environment.secureStore.module.setItemAsync.mock.calls.filter(
+        (call) => call[0] === BIOMETRIC_SESSION_KEY,
+      ).length;
+    const writesBeforeRenewal = protectedWrites();
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    try {
+      expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(59 * 60_000);
+      });
+      await waitFor(() => expect(environment.api.refreshSession).toHaveBeenCalledTimes(1));
+
+      expect(protectedWrites()).toBe(writesBeforeRenewal);
+    } finally {
+      view.unmount();
+      jest.useRealTimers();
+    }
+  });
+
+  it('a failed reseal tells the owner fingerprint unlock was turned off and requires re-enrollment', async () => {
+    jest.useFakeTimers();
+    let currentNow = NOW;
+    const environment = await createEnvironment({
+      storedSession: true,
+      biometricEnabled: true,
+      backgroundedAt: NOW - 60_000,
+    });
+    environment.dependencies.now = () => currentNow;
+    environment.api.refreshSession.mockResolvedValue({
+      ok: true,
+      data: { ...RENEWED_SESSION, refreshToken: 'rotated-refresh-secret' },
+      meta: {},
+    });
+    environment.secureStore.failNextProtectedWrite.message = 'injected protected write failure';
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    try {
+      expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(59 * 60_000);
+      });
+      await waitFor(() => expect(environment.api.refreshSession).toHaveBeenCalledTimes(1));
+
+      await act(async () => {
+        environment.appState.emit('background');
+        currentNow += GRACE_PERIOD_MS + 1;
+        environment.appState.emit('active');
+      });
+
+      expect(
+        await view.findByText(
+          'Fingerprint unlock has been turned off because Veyviz could not save your protected session. Sign in with your password to turn it back on.',
+        ),
+      ).toBeTruthy();
+      await waitFor(async () => expect(await environment.biometric.isEnabled()).toBe(false));
+      expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull();
+
+      fireEvent.changeText(view.getByLabelText('Password'), 'transient-password');
+      fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+
+      expect(
+        await view.findByText(
+          'Fingerprint unlock was turned off because Veyviz could not save your protected session. Turn it on again below.',
+        ),
+      ).toBeTruthy();
+      expect(view.queryByRole('button', { name: 'Not now' })).toBeNull();
+      fireEvent.press(view.getByRole('button', { name: 'Enable fingerprint' }));
+
+      expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+      await waitFor(async () => expect(await environment.biometric.isEnabled()).toBe(true));
     } finally {
       view.unmount();
       jest.useRealTimers();
@@ -520,7 +638,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     await waitFor(async () => expect(await environment.biometric.isEnabled()).toBe(true));
   });
 
-  it('a fingerprint unlock does not walk the owner into an app whose session already died', async () => {
+  it('a hard kill before reseal asks for one password and restores fingerprint protection', async () => {
     const environment = await createEnvironment({
       biometricEnabled: true,
       biometricSession: EXPIRED_SESSION,
@@ -536,6 +654,17 @@ describe('v2 auth controller bootstrap and unlock', () => {
     // The sensor did its job. Nothing about a dead token is the fingerprint's fault, and
     // un-enrolling here would cost the owner the whole feature.
     await waitFor(async () => expect(await environment.biometric.isEnabled()).toBe(true));
+
+    fireEvent.changeText(view.getByLabelText('Password'), 'transient-password');
+    fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+    await waitFor(async () => expect(await environment.biometric.isEnabled()).toBe(true));
+    expect(
+      environment.secureStore.module.setItemAsync.mock.calls.filter(
+        (call) => call[0] === BIOMETRIC_SESSION_KEY,
+      ),
+    ).toHaveLength(2);
   });
 
   it('renews a stale session on the way in rather than restoring it as it stood', async () => {
@@ -547,11 +676,58 @@ describe('v2 auth controller bootstrap and unlock', () => {
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
     expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
-    // The app is running on the renewed session, not the expired one the key held - and not
-    // on the session as it stood before the renewal either.
-    await waitFor(async () =>
-      expect((await environment.sessions.loadSession())?.accessToken).toBe('renewed-access-secret'),
+    // Home receives the renewed live token, but the refresh token has no second persistent
+    // copy outside authentication-required storage.
+    await waitFor(() =>
+      expect(environment.api.listSites).toHaveBeenCalledWith(
+        expect.objectContaining({ accessToken: 'renewed-access-secret' }),
+      ),
     );
+    expect(await environment.sessions.loadSession()).toBeNull();
+  });
+
+  it('mints a live access token from the refresh-only protected session without a second prompt', async () => {
+    const environment = await createEnvironment({
+      storedSession: true,
+      backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
+    });
+    const { accessToken: _discarded, ...protectedSession } = EXPIRED_SESSION;
+    environment.secureStore.values.set(BIOMETRIC_ENABLED_KEY, 'true');
+    environment.secureStore.values.set(BIOMETRIC_SESSION_KEY, JSON.stringify(protectedSession));
+    environment.api.refreshSession.mockResolvedValue({
+      ok: true,
+      data: { ...RENEWED_SESSION, refreshToken: 'rotated-refresh-secret' },
+      meta: {},
+    });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+    expect(environment.api.refreshSession).toHaveBeenCalledWith(
+      expect.objectContaining({
+        refreshToken: protectedSession.refreshToken,
+        sessionId: protectedSession.sessionId,
+        deviceId: protectedSession.deviceId,
+        tenantId: protectedSession.tenantId,
+      }),
+    );
+    await waitFor(() =>
+      expect(environment.api.listSites).toHaveBeenCalledWith(
+        expect.objectContaining({ accessToken: 'renewed-access-secret' }),
+      ),
+    );
+    expect(await environment.sessions.loadSession()).toBeNull();
+    expect(
+      environment.secureStore.module.setItemAsync.mock.calls.filter(
+        (call) => call[0] === BIOMETRIC_SESSION_KEY,
+      ),
+    ).toHaveLength(0);
+    const stillSealed = JSON.parse(
+      environment.secureStore.values.get(BIOMETRIC_SESSION_KEY) ?? '{}',
+    ) as Record<string, unknown>;
+    // The revoked copy remains sealed only until the next owner-initiated unlock; its rotated
+    // replacement is memory-only, so this first unlock costs the protected read and nothing else.
+    expect(stillSealed.refreshToken).toBe(protectedSession.refreshToken);
+    expect(stillSealed.accessToken).toBeUndefined();
   });
 
   it('does not ask for a third fingerprint after the owner has already given a password', async () => {

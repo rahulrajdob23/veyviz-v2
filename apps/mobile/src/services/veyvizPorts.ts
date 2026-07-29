@@ -37,6 +37,15 @@ export type AuthSession = {
   authMode?: 'pkce' | 'native-credential';
 };
 
+export type AuthSessionRefreshContext = {
+  refreshToken: string;
+  sessionId: string;
+  deviceId: string;
+  tenantId: string;
+  principalId: string;
+  authMode?: 'pkce' | 'native-credential';
+};
+
 export type MobileDeviceInfo = {
   deviceId: string;
   platform: 'ios' | 'android';

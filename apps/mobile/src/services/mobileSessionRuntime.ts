@@ -1,4 +1,9 @@
-import { AuthSession, MobileRefreshInput, VeyvizApiPorts } from './veyvizPorts';
+import {
+  AuthSession,
+  AuthSessionRefreshContext,
+  MobileRefreshInput,
+  VeyvizApiPorts,
+} from './veyvizPorts';
 
 export type NativeLocalLogoutAuthority = {
   session: AuthSession | null;
@@ -125,19 +130,64 @@ export class NativeMobileSessionRuntime {
     }
   }
 
+  async refreshProtectedSession(
+    session: AuthSessionRefreshContext | AuthSession,
+  ): Promise<MobileApiResult<AuthSession>> {
+    if (!isRefreshableSessionContext(session)) {
+      return localSessionError(
+        'MOBILE_SESSION_EXPIRED',
+        'The mobile session is missing required refresh context.',
+      );
+    }
+    if (this.refreshInFlight) return this.refreshInFlight;
+    const refresh = this.performSessionRefresh(session, this.stateEpoch, false);
+    this.refreshInFlight = refresh;
+    try {
+      return await refresh;
+    } finally {
+      if (this.refreshInFlight === refresh) this.refreshInFlight = null;
+    }
+  }
+
+  async revalidateProtectedSession(session: AuthSession): Promise<MobileApiResult<AuthSession>> {
+    if (!isPersistableSession(session)) {
+      return localSessionError(
+        'MOBILE_SESSION_EXPIRED',
+        'The mobile session is missing required access context.',
+      );
+    }
+    if (shouldRefreshSession(session, this.clock())) {
+      return this.refreshProtectedSession(session);
+    }
+
+    const epoch = this.stateEpoch;
+    try {
+      const access = await this.api.me(session);
+      if (epoch !== this.stateEpoch) return contextChangedError();
+      if (!access.ok) return access;
+      if (!accessMatchesSession(session, access.data)) {
+        return localSessionError(
+          'MOBILE_AUTHORITY_MISMATCH',
+          'The protected principal did not match current server authority.',
+        );
+      }
+      return localOk(session);
+    } catch (error) {
+      return localSessionError(
+        'MOBILE_UPSTREAM_UNAVAILABLE',
+        error instanceof Error ? error.message : 'Session validation failed.',
+        true,
+      );
+    }
+  }
+
   private async performStoredSessionRefresh(): Promise<MobileApiResult<AuthSession>> {
     const snapshot = await this.enqueueAuthorityMutation(async () => ({
       epoch: this.stateEpoch,
       session: await this.loadSessionLocked(),
     }));
     const { epoch, session } = snapshot;
-    if (
-      !session ||
-      !session.refreshToken ||
-      !session.sessionId ||
-      !session.deviceId ||
-      !session.tenantId
-    ) {
+    if (!isRefreshableSessionContext(session)) {
       await this.clearLocalStateIfEpoch(epoch);
       return localSessionError(
         'MOBILE_SESSION_EXPIRED',
@@ -145,6 +195,14 @@ export class NativeMobileSessionRuntime {
       );
     }
 
+    return this.performSessionRefresh(session, epoch);
+  }
+
+  private async performSessionRefresh(
+    session: AuthSessionRefreshContext,
+    epoch: number,
+    persistResult = true,
+  ): Promise<MobileApiResult<AuthSession>> {
     const input: MobileRefreshInput = {
       tenantId: session.tenantId,
       refreshToken: session.refreshToken,
@@ -184,6 +242,7 @@ export class NativeMobileSessionRuntime {
           'The refreshed principal did not match current server authority.',
         );
       }
+      if (!persistResult) return result;
       return this.enqueueAuthorityMutation(async () => {
         if (epoch !== this.stateEpoch) return contextChangedError();
         this.stateEpoch += 1;
@@ -545,6 +604,22 @@ function isPersistableSession(
   );
 }
 
+function isRefreshableSessionContext(
+  session: AuthSessionRefreshContext | AuthSession | null | undefined,
+): session is AuthSessionRefreshContext {
+  return Boolean(
+    session &&
+      requiredSessionField(session.refreshToken) &&
+      requiredSessionField(session.sessionId) &&
+      requiredSessionField(session.deviceId) &&
+      requiredSessionField(session.tenantId) &&
+      requiredSessionField(session.principalId) &&
+      (session.authMode === undefined ||
+        session.authMode === 'pkce' ||
+        session.authMode === 'native-credential'),
+  );
+}
+
 function requiredSessionField(value: unknown): value is string {
   return typeof value === 'string' && Boolean(value.trim());
 }
@@ -574,7 +649,7 @@ function refreshFailureRequiresSignOut(error: MobileApiError) {
   );
 }
 
-function refreshSessionMatchesAuthority(previous: AuthSession, next: AuthSession) {
+function refreshSessionMatchesAuthority(previous: AuthSessionRefreshContext, next: AuthSession) {
   return (
     isPersistableSession(next) &&
     next.tenantId === previous.tenantId &&
