@@ -11181,3 +11181,18 @@ liveCanaryEvidence.reportSmtpAuth` mapping.
 - Focused validation: Helm runtime chart 89/89, deployment config 19/19, Mongo authority validator pass, Helm lint/template pass, Kustomize render pass, `git diff --check` pass.
 - Do not regenerate runtime bundles yet: clean generation removes retained production overlays not represented in canonical Kustomize. RCA updated; source-to-generated reconciliation remains a reproducibility lane.
 - Next: commit this bounded deploy contract, run fresh Terraform plan, determine exact changed Cloud Build image set, then deploy only through Cloud Build/Terraform/Helm.
+
+## 2026-07-29 Mobile v2 session — workflow run log and checkpoint-discipline incident
+
+Runs completed this session: `wf_afa19ce5-3e4` (10 areas, 35 agents), `wf_e393ffc7-320`
+(UX audit, 217 agents), `wf_ed16bd76-bca` (50-file resume, 63/64), `wf_f4f516a8-725`
+(Inter sweep, 10/10), `wf_2ef2c0ec-89c` (nav + severity landed, 6 rate-limited),
+`wf_8ce66585-d9d` (died on the Opus/Sonnet session limit, 0 results),
+`wf_daad19b4-95c` (final render repair, 7/7 groups, all suites green).
+
+Checkpoint discipline was learned the hard way: two workflow runs died mid-flight before the
+session-limit behavior was understood, and one left the tree with broken typecheck that had to
+be repaired by hand next session. Once "You've hit your session limit" lands, nothing further
+is possible — not a commit, not a handoff edit, not a note. This is why
+`context/CURRENT_TASK.md` says to commit and update it at every stage boundary, not only when
+convenient or at the end.

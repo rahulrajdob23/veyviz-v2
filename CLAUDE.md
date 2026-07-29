@@ -74,19 +74,18 @@ Do not use `opus` because a task sounds important. Use it when the task is actua
 
 ## Repository context via archex (MCP)
 
-For architecture, ownership, dependency, or "where is X" questions, use the archex MCP tools before reading files by hand:
+**Required, not optional:** for any question about repository architecture, where a
+feature is implemented, or where a bug lives, use archex before reading files by hand.
 
 - `scout_repo` — compact structural map
 - `query_repo` — ranked code context for a question
 - `analyze_repo` — module/package architecture
 - `search_symbols` / `get_symbol` — exact symbol lookup
-Pass the repository path as `repo_url`. In harnesses with on-demand tool discovery, activate the archex tools first. Treat archex output as context selection, not proof — verify with reads/tests before editing.
-<!-- archex:mcp-guidance end -->
+- CLI/slash form: `archex context "<query>"` or `/archex`
 
-**Required, not optional:** for any question about repository architecture, where a
-feature is implemented, or where a bug lives, run `archex context "<query>"` or the
-`archex_*` MCP tools (or `/archex`) to locate symbols and dependencies _before_ opening
-files by hand. Manual grep/read is the fallback, not the first move.
+Pass the repository path as `repo_url`. In harnesses with on-demand tool discovery, activate the archex tools first. Treat archex output as context selection, not proof — verify with reads/tests before editing. Manual grep/read is the fallback, not the first move.
+
+<!-- archex:mcp-guidance end -->
 
 ## Wrap Up — "wrap up", "end session", "checkpoint"
 
