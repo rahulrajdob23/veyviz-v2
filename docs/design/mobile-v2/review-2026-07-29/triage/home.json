@@ -1,0 +1,174 @@
+{
+  "area": "home",
+  "confirmed": 22,
+  "killed": 7,
+  "merged": 9,
+  "minorsDeferred": 0,
+  "kills": [
+    {
+      "title": "The Business page prints 'Sites 3' above a list of two, and the third site is invisible everywhere else in the app too",
+      "reason": "misread the code: homeProjection.ts:222-224 marks unnamed sites unavailable, BusinessOverviewScreen.tsx:107-120 renders \"Sites could not be loaded.\", and portfolio camera/alert data remains available"
+    },
+    {
+      "title": "The camera denominator (\"of 42\") disappeared for screen-reader users on Business Overview",
+      "reason": "already guarded at apps/mobile/src/redesign-v2/design-system/components/MetricCard.tsx:57-59; the caption is included in the accessibility label, and BusinessOverviewScreen renders the card without an overriding accessible parent"
+    },
+    {
+      "title": "Attention Centre blanks to an all-clear whenever no site can be named — and the new scope filter makes one unnamed site enough",
+      "reason": "already fixed in working tree: apps/mobile/src/redesign-v2/home/HomeNavigator.tsx:161-169 tests all renderable facts and line 312 no longer defines emptiness from the filtered named-site array"
+    },
+    {
+      "title": "The Business overview's alert tile goes permanently blank the moment the tenant closes a single alert",
+      "reason": "no reachable code path: HomeNavigator.tsx:190 requests the aggregate with status new,ack, and veyvizPorts.ts:604-611 forwards that filter, so closed alerts cannot trigger the cited guard"
+    },
+    {
+      "title": "Acknowledging an alert never moves the number Home shows, so clearing the queue looks like it did nothing",
+      "reason": "misread the code: homeProjection.ts:71-85 and :142-145 deliberately treat ack as unresolved; acknowledgement removes the acknowledge action but only closed removes an alert from Home"
+    },
+    {
+      "title": "The same account control has two different names depending on which screen you reached it from",
+      "reason": "misread the code: HomeHeader.tsx:58-76 conditionally opens Business overview for one business or the business switcher for multiple businesses; the general AppShell account control has broader behavior"
+    },
+    {
+      "title": "The new camera-status preference picks the first key present, not the first answer that means anything",
+      "reason": "no reachable code path: veyvizPorts.ts:465-474 currently returns registry rows without sourceStatus; additionally, withholding on a fresher unknown value is intentional and safer than falling back to stale status"
+    }
+  ],
+  "packets": [
+    {
+      "title": "Home and Business always report the whole business, even after a site was selected elsewhere",
+      "severity": "blocker",
+      "rootCause": "apps/mobile/src/redesign-v2/home/HomeNavigator.tsx:180-190 and :265 apply persisted site scope to the portfolio loader and then reuse that scoped model for business-wide copy and counts",
+      "ownerImpact": "A multi-site owner sees one site's cameras, alerts, health, and site count presented as the whole business, with no visible filter",
+      "files": [
+        "apps/mobile/src/redesign-v2/home/HomeNavigator.tsx",
+        "apps/mobile/tests/render/v2/home-navigator.render.test.tsx"
+      ],
+      "fix": "Load and project Home's portfolio model without the cross-tab site scope, preserving the working-tree hasSomethingToShow repair. Update scope regression tests to require full-business counts and cards. While editing the navigator, pass onOpenAlerts to AttentionCentreScreen so its withheld-results footer opens Alerts.",
+      "tests": ["apps/mobile/tests/render/v2/home-navigator.render.test.tsx"],
+      "mergedFrom": [
+        "Picking one site on Live makes the Business page report the whole business as having one site",
+        "Picking one site anywhere in the app turns Home and the Business screen into a one-site view that still speaks for the whole business",
+        "Home silently answers for one site — a 6-site business reads \"Your site looks normal.\"",
+        "Home silently answers for one site, with nothing on the screen naming the filter and no way to clear it from Home",
+        "\"Open the Alerts tab for the rest\" is a dead-end sentence — nothing wires the tap"
+      ]
+    },
+    {
+      "title": "Site pages never announce an all-clear from missing or incomplete alert data",
+      "severity": "major",
+      "rootCause": "apps/mobile/src/redesign-v2/home/SiteOverviewScreen.tsx:172-180 equates an empty site-filtered attention prefix with zero incidents and renders route.params.site snapshots instead of current resource data",
+      "ownerImpact": "An owner can see a green quiet-site message after alerts failed or were capped, and refreshed counts can disagree with the incident list",
+      "files": [
+        "apps/mobile/src/redesign-v2/home/SiteOverviewScreen.tsx",
+        "apps/mobile/tests/render/v2/home-detail-screens.render.test.tsx"
+      ],
+      "fix": "Resolve the displayed site from the latest ready HomeModel by id, using the route value only before initial data arrives. Add pull-to-refresh. Treat alerts as incomplete when alerts are unavailable or the loaded alert rows are fewer than the aggregate total; show warning/withheld copy instead of the green all-clear.",
+      "tests": ["apps/mobile/tests/render/v2/home-detail-screens.render.test.tsx"],
+      "mergedFrom": [
+        "A site page tells the owner \"Nothing has happened here recently\" using one capped, tenant-wide page of alerts",
+        "Site overview says \"Nothing has happened here recently.\" when the alerts fetch failed",
+        "The site page's camera list and numbers are a snapshot taken when the site was tapped, and never update",
+        "Site overview and Business overview show numbers that never refresh and cannot be pulled to refresh"
+      ]
+    },
+    {
+      "title": "Home reports the five live kgf-studio cameras as online",
+      "severity": "major",
+      "rootCause": "apps/mobile/src/services/veyvizPorts.ts:465-474 builds getCameras solely from the registry endpoint, whose five kgf-studio rows say status unknown, without joining the live endpoint's sourceStatus",
+      "ownerImpact": "Home shows a dash and Site overview says status not reported for all five cameras while Live correctly shows them online",
+      "files": [
+        "apps/mobile/src/services/veyvizPorts.ts",
+        "apps/mobile/src/services/veyvizPorts.contract.test.mjs"
+      ],
+      "fix": "Join registry camera rows with /api/mobile/v1/live/cameras by canonical camera id and copy only the live sourceStatus onto the registry record. Preserve registry names and locations, never infer health, and retain unknown status when the live request fails.",
+      "tests": ["apps/mobile/src/services/veyvizPorts.contract.test.mjs"],
+      "mergedFrom": [
+        "Home's camera tile still reads a dash for five cameras Live reports online — only the unused half of that fix shipped"
+      ]
+    },
+    {
+      "title": "Home withholds attention counts whenever only a partial list is known",
+      "severity": "major",
+      "rootCause": "apps/mobile/src/redesign-v2/home/attentionRanking.ts:228 falls back from an unknown aggregate total to items.length, even though those items can be a capped page",
+      "ownerImpact": "The headline can state a page limit such as 50 as the business's total, causing the owner to underestimate unresolved work",
+      "files": [
+        "apps/mobile/src/redesign-v2/home/attentionRanking.ts",
+        "apps/mobile/src/redesign-v2/home/attentionRanking.contract.test.mjs"
+      ],
+      "fix": "Distinguish an omitted total from an explicitly unknown total. When Home explicitly passes null and attention rows exist, render nonnumeric attention copy; retain numeric copy only for a proven aggregate total.",
+      "tests": ["apps/mobile/src/redesign-v2/home/attentionRanking.contract.test.mjs"],
+      "mergedFrom": [
+        "Home's headline sentence can still print \"50 things need your attention\" — the page limit stated as the portfolio total"
+      ]
+    },
+    {
+      "title": "Offline site cards stop displaying a green camera-health signal",
+      "severity": "major",
+      "rootCause": "apps/mobile/src/redesign-v2/home/components/SiteCard.tsx:121 hard-codes the healthy colour and online glyph independently of the camera counts shown beside it",
+      "ownerImpact": "A site with zero working cameras, or unknown camera data, displays a green signal beside the failure count",
+      "files": [
+        "apps/mobile/src/redesign-v2/home/components/SiteCard.tsx",
+        "apps/mobile/tests/render/v2/home-cards.render.test.tsx"
+      ],
+      "fix": "Derive footer tone and glyph from camerasOnline and camerasTotal: healthy only for a known complete all-online result, warning or danger for partial/zero availability, and neutral for unknown. Build the outer accessibility label from the same numeric alert text displayed in the pill.",
+      "tests": ["apps/mobile/tests/render/v2/home-cards.render.test.tsx"],
+      "mergedFrom": [
+        "Every site card shows a green 'signal good' icon beside its camera count, even when no camera is online",
+        "A site with every camera offline still shows a green dot beside the camera count",
+        "The site card reads out 'Needs attention' to a screen reader while the screen shows '12 need attention'"
+      ]
+    },
+    {
+      "title": "Large text preserves camera names on Site overview",
+      "severity": "major",
+      "rootCause": "apps/mobile/src/redesign-v2/design-system/components/StatusPill.tsx:45-57 and :63-69 give long pill text intrinsic width without shrink or truncation, while SiteOverviewScreen.tsx:79-85 makes the camera name the only shrinkable sibling",
+      "ownerImpact": "At large font sizes the owner sees the status but cannot identify which camera it describes",
+      "files": [
+        "apps/mobile/src/redesign-v2/design-system/components/StatusPill.tsx",
+        "apps/mobile/tests/render/v2/display-components.render.test.tsx"
+      ],
+      "fix": "Make the pill and its visible text shrink within horizontal rows, limit the visible label to one line, and preserve the complete accessibilityLabel so TalkBack still announces the full status.",
+      "tests": ["apps/mobile/tests/render/v2/display-components.render.test.tsx"],
+      "mergedFrom": [
+        "At 200% font the camera list shows the status but chops off the camera's name",
+        "Longer camera-status wording squeezes the camera's own name off the row"
+      ]
+    },
+    {
+      "title": "TalkBack announces Home camera counts with their total",
+      "severity": "major",
+      "rootCause": "apps/mobile/src/redesign-v2/home/PortfolioHomeScreen.tsx:66 gives MetricDoor an explicit accessibility label without the caption, overriding MetricCard's complete descendant label",
+      "ownerImpact": "A screen-reader owner hears only the online count and cannot tell whether it represents all cameras or a small fraction",
+      "files": [
+        "apps/mobile/src/redesign-v2/home/PortfolioHomeScreen.tsx",
+        "apps/mobile/tests/render/v2/portfolio-home.render.test.tsx"
+      ],
+      "fix": "Compute the camera caption once, pass it to both MetricDoor and MetricCard, and include it in the door's accessibility label, including the partial-page plus suffix. Change the large-text stack comparison from greater-than to greater-than-or-equal at fontScale 1.3.",
+      "tests": ["apps/mobile/tests/render/v2/portfolio-home.render.test.tsx"],
+      "mergedFrom": [
+        "Home's \"of 27\" denominator is added to the spoken label but never actually spoken",
+        "Home's tappable metric tiles speak the count without the total, so a screen reader hears \"Cameras online: 198\" and never \"of 210\"",
+        "The large-font metric row never rearranges on phones whose biggest font setting is exactly 1.3"
+      ]
+    },
+    {
+      "title": "Business metrics remain readable and refreshable at large text sizes",
+      "severity": "major",
+      "rootCause": "apps/mobile/src/redesign-v2/home/BusinessOverviewScreen.tsx:124 permanently uses three columns, while MetricCard.tsx:120 gives its value/caption row no shrink behavior",
+      "ownerImpact": "Owners using large text can lose metric labels or the camera denominator and cannot pull down to refresh those numbers",
+      "files": [
+        "apps/mobile/src/redesign-v2/home/BusinessOverviewScreen.tsx",
+        "apps/mobile/src/redesign-v2/design-system/components/MetricCard.tsx",
+        "apps/mobile/tests/render/v2/business-overview.render.test.tsx"
+      ],
+      "fix": "Read fontScale and stack Business metrics at or above 1.3, make MetricCard's caption shrink safely without displacing the value, widen the state type to include refreshing, and attach useRefreshControl to the ScrollView.",
+      "tests": ["apps/mobile/tests/render/v2/business-overview.render.test.tsx"],
+      "mergedFrom": [
+        "The large-font metric fix landed on Home only; Business Overview still crams three tiles across",
+        "The camera count's denominator can be pushed off its card once the owner turns the text size up",
+        "Pull-to-refresh reaches one of the three screens under Home, not three"
+      ]
+    }
+  ]
+}

@@ -24,11 +24,16 @@ full stop. If all quota runs out, pause immediately.
 
 ## Where this stands
 
-All 14 app-side blockers and effectively all majors from both audits are implemented and
-committed (14 commits, `8b5a74ca..0d7da7ff`). Cross-tab navigation, session renewal, sign-out,
+**CORRECTED 2026-07-29 by the critics pass — the previous wording here was false.** Not "all 14
+blockers closed". Only 8 of the 14 were ever app-side; **7 of those 8 are closed and verified**,
+and the other 6 are open, blocked on an operator credential or the held server deploy. Report
+status and push tap-through read as finished and are not. Detail and file:line in the CRITICS
+section below. Honest wording for any handoff: _"Seven of fourteen closed and verified. Three
+landed half-done and read as finished. Four are open by decision or for want of a credential."_
+
+Genuinely landed and checked: cross-tab navigation, session renewal, sign-out confirmation,
 paged/acknowledging alerts, the evidence viewer, notification preferences, v2 EAS profiles, the
-loud screenshot guard, and the UX pass (scrolling, Inter, card separation, safe-area sheets) are
-all landed. **Live video has never shown a frame — needs a native dev-client rebuild, don't
+loud screenshot guard, and the UX pass (scrolling, Inter, card separation, safe-area sheets). **Live video has never shown a frame — needs a native dev-client rebuild, don't
 claim it fixed until a frame is seen on the phone.** Fingerprint unlock default is one minute.
 Critical alerts are now visually marked (triangle + soft red fill); the design's own High
 orange still fails the contrast floor — open item for the token owner.
@@ -57,9 +62,94 @@ still running its suites at checkpoint. **Gate has NOT run. Do not trust these c
 - Home blank-screen chain fixed — see below, the handoff description of this bug was wrong.
 - Severity distinction applied across the five sites that collapsed High into Critical.
 
-### Workflow 2 — commit review (`wf_c971b4d9-b5c`), still running
+### Workflow 2 — commit review (`wf_c971b4d9-b5c`) — STOPPED by owner, superseded
 
-12 code commits x 4 lenses, then refute-by-default verification, then two critics.
+Replaced by two narrower passes that both finished. See the CRITICS + TRIAGE sections below.
+
+### CRITICS pass — DONE, `docs/design/mobile-v2/review-2026-07-29/CRITICS.md`
+
+Two read-only Opus critics over the whole session at once (`wf_7d6acbaa-c5b`). Read-only; nothing
+was edited. Headline: **"All 14 app-side blockers implemented and committed" at line 27 of this
+file is false and must not be relied on.**
+
+- Only **8** of the 14 were ever app-side. 6 are blocked on an operator credential (Expo, Apple)
+  or on the server deploy the owner deliberately holds. Counting those 6 as done is the defect.
+- Of the 8 app-side: **7 genuinely closed** (verified, several fixed at the shared chokepoint
+  rather than per caller). Two are worse than the claim:
+  - `src/services/mobileReportDeliveryPresentation.ts:7-13` still **invents** "Report accepted by
+    mail provider" from a severity hint. Unchanged since `1e595f1e`. Violates the standing
+    withhold-don't-guess rule. The audit asked only for a neutral app-side fallback — no server
+    needed — and it was never written.
+  - Push: register/unregister landed (`push/registerDeviceForPush.ts`), but **no notification-tap
+    handler exists anywhere in redesign-v2**, and the two gating env vars
+    (`EXPO_PUBLIC_MOBILE_PUSH_ENABLED`, `EXPO_PUBLIC_EAS_PROJECT_ID`) are absent from all three
+    `eas.json` profiles — so registration returns immediately in every build this repo can make.
+- Two UX-audit blockers still live: the three More lists still cannot scroll
+  (`ResourceBoundary` gained the `style` prop; **none** of NotificationsScreen / RecordingsScreen /
+  ReportsScreen passes `style={{ flex: 1 }}` — only `AttentionCentreScreen.tsx:157` does), and
+  plate search still answers "No plates match" after looking at 50 rows
+  (`PlatesNavigator.tsx:38` hard-codes page 1).
+
+Seven cross-commit findings no per-commit reviewer could have caught (each commit correct alone):
+
+1. **blocker** — every silent token renewal unmounts the whole navigator and dumps the owner back
+   on Home. `RedesignV2App.tsx:359` lists `session` in the bootstrap deps; `:303-305` sets
+   `loading`, which returns a different element type at `:361-367` than the tree at `:428-446`.
+   Fix: `setLoaded((c) => c.status === 'ready' ? c : { status: 'loading' })`.
+2. **major** — returning from an alert discards every loaded page.
+   `AlertsNavigator.tsx:73-82` calls `reload` on refocus; `useAlerts.ts:72-79,118-121` clears the
+   page cache. Happens on every alert opened, against 78 alerts / 50-row pages.
+3. **major** — a failed "Show older" leaves a silent 50-alert hole. `useAlerts.ts:110-115` guards
+   only on in-flight. The identical guard exists in `useRecordings.ts:53-70` and `useNotifications`,
+   written two commits later, never back-applied.
+4. **major** — `RecordingsScreen.tsx:26-31` consumes none of the pager built for it. It is in **no
+   commit in the range and in none of the 64 by-file audit docs** — nobody has ever read it.
+5. **major** — `PortfolioHomeScreen.tsx:66`'s `MetricDoor` is `accessible`, so it suppresses the
+   fixed `MetricCard` label and re-emits the old form; an unknown number is spoken as silence.
+6. **minor** — the warning triangle means Critical in `AlertChipRail.tsx:98` and Medium in
+   `AlertCard.tsx:29-31`, one inch apart on the same screen.
+7. The uncommitted Home fix makes two bare headings reachable — "Sites in Mehta Group" and
+   "Sites" over empty space, the latter directly under a tile reading "Sites 2"
+   (`PortfolioHomeScreen.tsx:338-341`, `BusinessOverviewScreen.tsx:145-147`). Needs an explicit
+   empty branch keyed on `model.unavailable.includes('sites')`.
+
+Also flagged: `tests/render/v2/home-navigator.render.test.tsx:433` **pins** the broken screen-reader
+string in place, and `tools/checkV2Contrast.mjs:24` gained `dangerHigh` in the same unrun batch as
+the colour it checks.
+
+### TRIAGE pass — DONE for 8 of 9 areas, `docs/design/mobile-v2/review-2026-07-29/triage/*.json`
+
+Codex refuted and merged the 242 raw findings into an actionable worklist. **206 judged: 142
+confirmed, 64 killed with a citable reason, merged into 43 work packets (7 blocker, 36 major).**
+
+| area      | conf | killed | packets | blocker | major |
+| --------- | ---- | ------ | ------- | ------- | ----- | ----------------------------------- |
+| alerts    | 25   | 7      | 5       | 0       | 5     |
+| auth      | 18   | 8      | 4       | 1       | 3     |
+| home      | 22   | 7      | 8       | 1       | 7     |
+| insights  | 10   | 4      | 3       | 1       | 2     |
+| live      | 5    | 10     | 5       | 0       | 5     |
+| more      | 18   | 3      | 6       | 0       | 6     |
+| other     | 3    | 16     | 2       | 1       | 1     |
+| shell     | 41   | 9      | 10      | 3       | 7     |
+| **state** | —    | —      | —       | —       | —     | **NOT RUN — 16 findings still raw** |
+
+Each packet carries rootCause with file:line, ownerImpact in plain words, files, fix, tests.
+Quality spot-checked on `more.json`: correctly merged four duplicate reports of the recordings
+pager into one packet, and killed a finding by citing the server code that refutes it.
+
+### Render-suite isolation — root cause found, Codex fix under review
+
+`auth-controller.render.test.tsx:310` was not a leak. `FingerprintUnlockScreen.tsx:138-142` now
+auto-fires `onRetry()` on mount ("the design opens the sensor dialog as the owner arrives"), so the
+resting "Touch to unlock" button is a **transient render**, and the test's `findByRole` was racing
+it. Suite order only shifted the timing. `useAuthController.ts:598-618` reaches
+`reauthenticate-required` purely from `runtime.biometric.read()` failing — `authenticateAsync` is
+not on that path at all, so the deleted `mockAuthenticate.mockResolvedValueOnce` was dead setup.
+Codex's edit (3 lines, drops the press and the dead mock, keeps every assertion about the actual
+subject) is **correct and is not a weakened test**. Test artifact, not a product bug.
+Residual: the manual-press affordance now has no coverage. Minor — it only shows from `prompting`,
+which the mount effect leaves immediately.
 
 ### Correction to the previous handoff — Home was described wrong
 

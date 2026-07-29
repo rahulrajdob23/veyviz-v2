@@ -1,0 +1,126 @@
+{
+  "area": "more",
+  "confirmed": 18,
+  "killed": 3,
+  "merged": 7,
+  "minorsDeferred": 4,
+  "kills": [
+    {
+      "title": "The new Notifications settings group can render a heading, a caveat, and no controls at all",
+      "reason": "no reachable code path: services/mobile-experience/src/services/mobile-preferences.service.ts:157-169 always projects all six default notification preferences, including when no stored row exists"
+    },
+    {
+      "title": "If the server ever sends no notification preferences, the Settings screen shows the heading and then nothing at all",
+      "reason": "duplicate of The new Notifications settings group can render a heading, a caveat, and no controls at all; the current server contract always supplies the preference booleans"
+    },
+    {
+      "title": "The notification list's new pagination/dedup logic (cursor tracking, retry-vs-refetch, cross-page read-marking) ships with no test at all",
+      "reason": "misread the code: apps/mobile/tests/render/v2/more-notifications-paging.render.test.tsx:47-115 already covers failed-page retry and cross-page read marking, while more-reports-paging.render.test.tsx:56-81 covers cursor pagination"
+    }
+  ],
+  "packets": [
+    {
+      "title": "More-tab sign out requires deliberate confirmation before removing the account",
+      "severity": "major",
+      "rootCause": "apps/mobile/src/redesign-v2/more/MoreHubScreen.tsx:178 calls services.onSignOut directly; apps/mobile/src/redesign-v2/auth/useAuthController.ts:646-652 then clears the session, biometric enrollment, and selected account",
+      "ownerImpact": "One tap on the red More-tab button signs the owner out, removes fingerprint unlock, and returns them to account discovery. The workspace switcher already confirms correctly.",
+      "files": [
+        "apps/mobile/src/redesign-v2/more/MoreHubScreen.tsx",
+        "apps/mobile/tests/render/v2/more-hub-screen.render.test.tsx"
+      ],
+      "fix": "Add a two-step confirmation to the direct MoreHub sign-out button. First press must explain account and fingerprint removal; only the destructive confirmation calls services.onSignOut. Reset confirmation on cancel.",
+      "tests": ["apps/mobile/tests/render/v2/more-hub-screen.render.test.tsx"],
+      "mergedFrom": [
+        "Sign out from the More tab is still one tap, no confirmation, and still takes the fingerprint with it"
+      ]
+    },
+    {
+      "title": "Owners can reach recordings older than the newest fifty",
+      "severity": "major",
+      "rootCause": "apps/mobile/src/redesign-v2/more/RecordingsScreen.tsx:26-30 omits hasMore, onLoadMore, and loadingMore, leaving useRecordings.ts:53 loadMore unreachable and routing failed-page retry through the page-one reload",
+      "ownerImpact": "The recordings list ends after fifty clips and may say more exist without offering any control to load them.",
+      "files": [
+        "apps/mobile/src/redesign-v2/more/RecordingsScreen.tsx",
+        "apps/mobile/src/redesign-v2/more/useRecordings.ts",
+        "apps/mobile/tests/render/v2/use-recordings-paging.render.test.tsx",
+        "apps/mobile/tests/render/v2/more-recordings-paging.render.test.tsx"
+      ],
+      "fix": "Wire state.hasMore, state.loadMore, state.refreshing, and state.retry into ResourceBoundary; give the boundary flex:1 so the list scrolls. Accept the AbortSignal in useRecordings, prevent aborted requests from mutating pagesRef, and retain cached pages when an older-page request fails.",
+      "tests": [
+        "apps/mobile/tests/render/v2/use-recordings-paging.render.test.tsx",
+        "apps/mobile/tests/render/v2/more-recordings-paging.render.test.tsx"
+      ],
+      "mergedFrom": [
+        "Recordings still stop at the newest 50 with no way to see older ones — the pager built here is not connected to the screen",
+        "Recordings still says \"more not loaded\" with nothing to press — the paging this commit built is not connected to the screen",
+        "The recordings paging fix cannot reach the owner — nothing in the app ever calls the function it repairs, so recordings past the first fifty are still unreachable",
+        "Recordings paging was built but nothing on the Recordings screen can reach it"
+      ]
+    },
+    {
+      "title": "Notification and report history stays visible through paging failures and refreshes",
+      "severity": "major",
+      "rootCause": "apps/mobile/src/redesign-v2/more/useNotifications.ts:29-52 puts cursor in the loader identity and ignores useResource's AbortSignal while mutating shared page refs",
+      "ownerImpact": "A failed Show older request replaces every loaded row with an error screen. An interrupted request can later insert stale rows and make the next request skip a page.",
+      "files": [
+        "apps/mobile/src/redesign-v2/more/useNotifications.ts",
+        "apps/mobile/tests/render/v2/more-notifications-paging.render.test.tsx"
+      ],
+      "fix": "Accept the AbortSignal, reject ref writes after cancellation, and preserve the accumulated page projection when an extension request fails. Keep the failed cursor retryable without clearing earlier pages, and sequence responses so an older request cannot overwrite nextCursorRef after refresh.",
+      "tests": ["apps/mobile/tests/render/v2/more-notifications-paging.render.test.tsx"],
+      "mergedFrom": [
+        "Tapping \"Show older\" on a bad connection wipes the whole notifications (and reports) list off the screen",
+        "Pull-to-refresh while a page is still loading leaves a stale page of notifications cached and makes the next \"Show older\" skip a page"
+      ]
+    },
+    {
+      "title": "Notification rows announce enough context to identify and triage them",
+      "severity": "major",
+      "rootCause": "apps/mobile/src/redesign-v2/more/components/NotificationRow.tsx:50-55 constructs the accessible label from only the title and optional Critical prefix, suppressing unread state, place, message, and age",
+      "ownerImpact": "A screen-reader owner hears repeated headlines without knowing which row is unread, where it happened, or how old it is. Missing timestamps also consume excessive visual width with \"Time unknown\".",
+      "files": [
+        "apps/mobile/src/redesign-v2/more/components/NotificationRow.tsx",
+        "apps/mobile/tests/render/v2/notification-row-accessibility.render.test.tsx"
+      ],
+      "fix": "Compose the spoken label from unread/read state, Critical when applicable, title, resolved second line, and full age text. Render a compact dash for a missing visual timestamp while retaining \"Time unknown\" in the spoken label.",
+      "tests": ["apps/mobile/tests/render/v2/notification-row-accessibility.render.test.tsx"],
+      "mergedFrom": [
+        "Notification rows read out their headline only — no camera, no place, no time, no unread state",
+        "A screen reader hears only a notification's title — not whether it is unread, which camera it came from, or how old it is",
+        "Notification rows say only their title out loud, and \"unread\" is now carried by two pixels of border",
+        "A notification with no timestamp squeezes its own title down to make room for the words \"Time unknown\""
+      ]
+    },
+    {
+      "title": "Unavailable recordings remain readable and explain why they cannot open",
+      "severity": "major",
+      "rootCause": "apps/mobile/src/redesign-v2/more/components/RecordingCard.tsx:27 omits availability from the accessible name, while line 47 applies 0.5 opacity to the entire disabled row",
+      "ownerImpact": "A not-ready recording becomes low-contrast, including its explanation, while a screen reader announces only the camera, time, and disabled state.",
+      "files": [
+        "apps/mobile/src/redesign-v2/more/components/RecordingCard.tsx",
+        "apps/mobile/tests/render/v2/recording-card-availability.render.test.tsx"
+      ],
+      "fix": "Remove whole-row opacity reduction, retain the existing disabled interaction and status pill, and add the availability label to the accessible name or hint.",
+      "tests": ["apps/mobile/tests/render/v2/recording-card-availability.render.test.tsx"],
+      "mergedFrom": [
+        "A recording that is not ready yet becomes unreadable, not just untappable",
+        "A recording that is not ready yet dims to half opacity and never says why"
+      ]
+    },
+    {
+      "title": "Fingerprint grace-period choices remain legible on narrow phones and large text",
+      "severity": "major",
+      "rootCause": "apps/mobile/src/redesign-v2/more/SettingsScreen.tsx:235-268 forces four equal-width single-line chips into one row and floors text shrinking at 85 percent",
+      "ownerImpact": "The selected \"Immediately\" choice truncates on a narrow phone and becomes less readable as the owner's font size increases.",
+      "files": [
+        "apps/mobile/src/redesign-v2/more/SettingsScreen.tsx",
+        "apps/mobile/tests/render/v2/more-settings-unlock-delay.render.test.tsx"
+      ],
+      "fix": "Use width and font scale to wrap the choices into two columns or full-width rows, remove forced font shrinking, and preserve the owner's configured text scale.",
+      "tests": ["apps/mobile/tests/render/v2/more-settings-unlock-delay.render.test.tsx"],
+      "mergedFrom": [
+        "\"Immediately\" does not fit its chip — the fingerprint grace setting truncates, and worse at large font"
+      ]
+    }
+  ]
+}

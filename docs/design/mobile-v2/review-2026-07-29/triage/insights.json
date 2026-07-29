@@ -1,0 +1,96 @@
+{
+  "area": "insights",
+  "confirmed": 10,
+  "killed": 4,
+  "merged": 11,
+  "minorsDeferred": 2,
+  "kills": [
+    {
+      "title": "The alert-analytics 'still needs someone' count uses a status spelling ('acknowledged') that doesn't match the confirmed wire vocabulary ('ack'), and no test ever exercises the real token",
+      "reason": "misread the code: apps/mobile/src/redesign-v2/insights/analyticsProjection.ts:272 already uses 'ack', and analyticsProjection.contract.test.mjs:211-224 exercises new:77/ack:1. The surviving defect is the opposite: treating ack as closed."
+    },
+    {
+      "title": "The plate search box lost its name: nothing on screen or spoken says what to type once you start typing",
+      "reason": "already guarded at apps/mobile/src/redesign-v2/insights/LnprListScreen.tsx:202 with accessibilityLabel=\"Search a plate number\"; apps/mobile/tests/render/v2/lnpr.render.test.tsx:76-77 pins the accessible name."
+    },
+    {
+      "title": "The Number plates card prints a 16-digit average dwell time in display-size type",
+      "reason": "misread the server pipeline: averageDwellMinutes is rounded to one decimal at services/analytics/src/services/analytics-queries.service.ts:1986 and services/lpr/src/domains/lpr-read.service.ts:316. The fallback label already says 'average dwell minutes', so the described value and missing-unit consequence do not occur."
+    },
+    {
+      "title": "Two new occupancy figures are projected and contract-tested but never drawn on the card the test names",
+      "reason": "true but no user-visible consequence: the fields are dead projection data, while the rendered Occupancy card makes no false claim. This is misleading test wording and unused code, not an owner-visible defect or product-rule violation."
+    }
+  ],
+  "packets": [
+    {
+      "title": "Insights reports truthful camera and alert state without guessed counts or clipped charts",
+      "severity": "blocker",
+      "rootCause": "The projection-to-card contract loses meaning and completeness: analyticsProjection.ts:272 treats ack as resolved, :350 labels degraded cameras as paused, :351-352 calculates availability from a capped array, and :473-491 checks response shapes the server does not emit; InsightsHomeScreen.tsx:187-223 and :470-665 then render those values as confident, fixed-size claims.",
+      "ownerImpact": "A kgf-studio owner can see five unhealthy or unreadable cameras described as deliberately paused, 77 open alerts where Home shows 78, a green quiet-site message during an outage or empty scope, guessed availability from only 100 cameras, and chart or ring text clipped at large font.",
+      "files": [
+        "apps/mobile/src/redesign-v2/insights/analyticsProjection.ts",
+        "apps/mobile/src/redesign-v2/insights/analyticsProjection.contract.test.mjs",
+        "apps/mobile/src/redesign-v2/insights/InsightsHomeScreen.tsx",
+        "apps/mobile/tests/render/v2/insights-home.render.test.tsx"
+      ],
+      "fix": "Make closed the only resolved wire status so ack remains open. Replace the invented paused presentation with degraded/not-reporting-normally wording. When the camera array is capped, withhold every percentage, total, per-site count, and derived colour. Recognize camera_scope_empty and all-owner_unavailable response shapes, render non-success presentation, and expose retry for outages. Give chart bars a dedicated flexible track above labels; make the availability figure single-line and responsive at large font.",
+      "tests": [
+        "apps/mobile/src/redesign-v2/insights/analyticsProjection.contract.test.mjs",
+        "apps/mobile/tests/render/v2/insights-home.render.test.tsx"
+      ],
+      "mergedFrom": [
+        "Camera availability tells the owner that broken (or unreadable) cameras are \"paused, not down\" — and Home calls the same cameras \"Not working properly\"",
+        "The 7-bar trend chart always overflows its own box — the tallest bar pushes out of the chart area, and at large font the day labels get eaten",
+        "An outage, an empty camera scope, or a missing permission all render as a green tick and \"Once activity is recorded at this site, insights appear here\" — the two causes the commit says it fixed are the two it cannot reach",
+        "The availability ring states a percentage computed from only the first 100 cameras",
+        "Home says 78 open alerts, Insights says 77 still open, for the same tenant at the same moment",
+        "Insights now reads \"77 still open\" where Home reads \"78 open alerts\", and acknowledging an alert makes it vanish from the still-open figure",
+        "The camera-availability percentage is clipped inside a fixed 58dp circle at large font",
+        "Insights clips its own chart labels and availability figure at large text sizes"
+      ]
+    },
+    {
+      "title": "Plate rows reveal only the final two characters and speak watchlist status clearly",
+      "severity": "major",
+      "rootCause": "LnprListScreen.tsx:83-100 exempts plates of four characters or fewer and preserves the first spaced group, while LnprRow at :396 reuses the bullet-filled visual string as its accessible name and omits disposition.",
+      "ownerImpact": "Short plates and region groups remain readable over the owner's shoulder; a blind owner hears bullet noise and cannot distinguish a watchlist vehicle from a routine row.",
+      "files": [
+        "apps/mobile/src/redesign-v2/insights/LnprListScreen.tsx",
+        "apps/mobile/tests/render/v2/lnpr.render.test.tsx",
+        "apps/mobile/tests/render/v2/plates-list.render.test.tsx"
+      ],
+      "fix": "Apply one mask across the normalized plate: preserve no readable character except the final two, including short and space-grouped values. Build accessibility copy separately as 'Plate ending …' or 'Plate not read', and include disposition before location, direction, and time. Replace tests that currently bless the exposed state/RTO group and add short-plate, spaced-plate, missing-plate, bullet-free speech, and watchlist-announcement cases.",
+      "tests": [
+        "apps/mobile/tests/render/v2/lnpr.render.test.tsx",
+        "apps/mobile/tests/render/v2/plates-list.render.test.tsx"
+      ],
+      "mergedFrom": [
+        "The new plate-masking function fully unmasks any plate of 4 characters or fewer, contradicting the standing 'masking is default, last 2 chars only' rule, and it has zero test coverage",
+        "A screen reader reads plate rows as a string of \"bullet bullet bullet\", and never says the vehicle is on a watchlist",
+        "Number-plate rows never tell a screen reader that a vehicle is on the watchlist",
+        "A short plate is printed in full in the list, and the leading group of a spaced plate is never masked",
+        "A masked plate is announced as a run of bullet characters",
+        "A short registration is printed in full in the plates list",
+        "The plate list still shows the state/RTO group in full, and this commit pinned that as the expected output",
+        "Number plates of four characters or fewer are printed unmasked in the list",
+        "The first group of a spaced plate is shown in full, not just the last two characters"
+      ]
+    },
+    {
+      "title": "Insights overlay stays clear of status and gesture bars",
+      "severity": "major",
+      "rootCause": "InsightsOverlay.tsx:106 creates a full-screen native Modal outside the app SafeAreaView, but neither the modal body nor its container uses design-system/safeArea.ts:23.",
+      "ownerImpact": "The back control and title can sit behind the clock or notch, while the last card and touch area can fall inside the phone's gesture strip.",
+      "files": [
+        "apps/mobile/src/redesign-v2/insights/InsightsOverlay.tsx",
+        "apps/mobile/tests/render/v2/insights-overlay.render.test.tsx"
+      ],
+      "fix": "Read insets through useScreenInsets and apply top and bottom padding to the modal-owned container without importing raw EdgeInsets or useSafeAreaInsets. Add a render test using SafeAreaInsetsContext values that proves both insets reach the modal content.",
+      "tests": ["apps/mobile/tests/render/v2/insights-overlay.render.test.tsx"],
+      "mergedFrom": [
+        "The Insights overlay draws under the status bar at the top and under the gesture bar at the bottom"
+      ]
+    }
+  ]
+}
