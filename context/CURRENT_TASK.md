@@ -191,11 +191,20 @@ use the CLI:
 Useful flags: `--output-schema <FILE>` for structured output, `--json` for JSONL events,
 `-m <model>`. Owner's standing instruction: **Codex implements, Opus reviews.**
 
-## Gates — ALL GREEN at `419280e1`
+## Gates — ALL GREEN at `c8843057`, run and read by hand
 
-Typecheck 0 errors · Contract **677/677** · Render **493/493 across 76 suites** ·
-`checkV2Tokens.mjs` silent · `checkV2Contrast.mjs` silent. First time every gate passed
-together this session — re-run before trusting it after any further change:
+Typecheck 0 errors · Contract **680/680** · Render **499/499 across 76 suites** ·
+`checkV2Tokens.mjs` silent, exit 0 · `checkV2Contrast.mjs` silent, exit 0 (and it now checks
+`dangerHigh`). Not taken from an agent's report — every one of these was run in this session and
+the output read.
+
+**The earlier "ALL GREEN at `419280e1`" line in this file was wrong.** `419280e1` is the commit
+that made `App.tsx` require `NativeApp` lazily, and two contract tests were still asserting the
+old static import; they had been red from that commit onward. Fixed in `c8843057` by teaching the
+assertions the lazy form while keeping both the "mounts the native coordinator" and the "no WebView
+host anywhere" checks, and adding a new check that the eager import has not crept back.
+
+Re-run before trusting anything after any further change:
 
 ```bash
 cd apps/mobile && pnpm run typecheck && pnpm test && pnpm run test:render
@@ -207,6 +216,28 @@ node tools/checkV2Tokens.mjs && node tools/checkV2Contrast.mjs
 - `services/mobile-experience/src/mobile-experience.service.ts` + `.spec.ts` — the held plates
   scope fix. Ready, lintable, uncommitted on purpose (server work). This is the entire reason
   Plates is empty for the tenant. Nothing else is uncommitted.
+
+The 22 app files from the repair pass are no longer uncommitted. They landed green, in five
+commits, `c131367f..c8843057`:
+
+| commit     | what                                                                                              |
+| ---------- | ------------------------------------------------------------------------------------------------- |
+| `c131367f` | `dangerHigh` palette pair + `checkV2Contrast.mjs` taught the new name                             |
+| `47aab53e` | severity sweep — High vs Critical now differ by glyph and word, not only colour, across ten files |
+| `26126615` | Home no longer blanks four screens when no site can be named                                      |
+| `b0695b2e` | unlock test stops racing the mount effect (test-only; no production change)                       |
+| `c8843057` | the two entrypoint contract assertions track the lazy require; + `WORKLIST.md`                    |
+
+**Two defects the critics found inside that work are now committed with it and still open** —
+see wave 0.2 in `WORKLIST.md`: the bare "Sites in Mehta Group" / "Sites" headings over empty
+space that the Home fix made reachable, and `home-navigator.render.test.tsx:433` pinning the
+broken screen-reader string.
+
+## Next — `docs/design/mobile-v2/review-2026-07-29/WORKLIST.md`
+
+One ordered list, waves 0–4, built from the 43 triage packets plus the 7 critics findings, with
+the duplicates between them already merged. Start at wave 0.2. Wave 1.1 (token renewal unmounts
+the navigator) is the item both review passes found independently and is a one-line fix.
 
 ## Owner decisions taken this session
 
