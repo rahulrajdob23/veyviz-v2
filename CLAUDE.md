@@ -88,6 +88,21 @@ feature is implemented, or where a bug lives, run `archex context "<query>"` or 
 `archex_*` MCP tools (or `/archex`) to locate symbols and dependencies _before_ opening
 files by hand. Manual grep/read is the fallback, not the first move.
 
+## Wrap Up — "wrap up", "end session", "checkpoint"
+
+Those words mean: update `context/CURRENT_TASK.md` in place — what landed, what is still
+pending, open defects and concerns, decisions the owner took — and commit it. There is no
+second summary file: `CURRENT_TASK.md` is `@`-imported at the top of this file, so it is
+already loaded at the start of every session. A separate `context/session-summary.md`
+would not be, and would need an explicit "read this first" instruction to earn its keep.
+
+**Never overwrite history.** When `CURRENT_TASK.md` grows past what is useful as current
+state, move the settled part to the top of `context/CURRENT_TASK.archive.md` as a dated
+`## YYYY-MM-DD <title>` section and update the line-range table below.
+
+Checkpoint at every stage boundary — one workflow finishing, one gate passing — not only
+when asked. A session can end without warning, and an uncommitted handoff is a lost one.
+
 ## Memory Map — Deployment History
 
 `context/CURRENT_TASK.md` is the compressed current state and is always loaded.
