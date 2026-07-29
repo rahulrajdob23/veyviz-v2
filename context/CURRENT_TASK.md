@@ -4,23 +4,31 @@ Updated 2026-07-30. Full deployment history in
 `context/CURRENT_TASK.archive.md` (356 entries, not auto-loaded — see the memory map in
 `CLAUDE.md`).
 
-## SESSION 2026-07-30 — five commits, `7a5cec06..5a431676`, gate green after each
+## SESSION 2026-07-30 — ten commits, `7a5cec06..8692b66e`, gate green
 
-Gate run by hand at the end, not taken from any agent's report: typecheck 0 errors ·
-contract **686/686** · render **510/510 across 77 suites** · `checkV2Tokens.mjs` and
+Final gate run by hand, not taken from any agent's report: typecheck 0 errors ·
+contract **688/688** · render **514/514 across 77 suites** · `checkV2Tokens.mjs` and
 `checkV2Contrast.mjs` both silent, exit 0.
+
+Five commits landed first (the table below), then a Codex review of all five, then the
+work that review produced. Two agent reports in this session were checked rather than
+believed, and one of them was wrong — see the correction at the end of this section.
 
 **None of this has been seen on the phone.** Every claim below is from source and from the
 suites. The dev client on `RZ8RB02EZ6B` is still the 2026-07-28 07:47 build and predates all
 five commits. Live video in particular must not be reported as fixed until a frame is seen.
 
-| commit     | what changed for the owner                                                                                                                              |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `e77d188a` | live video: the app was starting cameras against a session it had deliberately thrown away, and killing streams on a stale token or one dropped request |
-| `8b5789b9` | "Alerts" and "Recordings" opened from a camera now show that camera's, and say so                                                                       |
-| `3f4b617d` | camera Details no longer claims the camera is "not switched on for this site"                                                                           |
-| `77b076d8` | the three More lists scroll; Recordings has a way past the first fifty                                                                                  |
-| `5a431676` | the Live tab opens on the cameras themselves, and the tree can be scrolled                                                                              |
+| commit     | what changed for the owner                                                                                                                                                                                                                   |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `e77d188a` | live video: the app was starting cameras against a session it had deliberately thrown away, and killing streams on a stale token or one dropped request                                                                                      |
+| `8b5789b9` | "Alerts" and "Recordings" opened from a camera now show that camera's, and say so                                                                                                                                                            |
+| `3f4b617d` | camera Details no longer claims the camera is "not switched on for this site"                                                                                                                                                                |
+| `77b076d8` | the three More lists scroll; Recordings has a way past the first fifty                                                                                                                                                                       |
+| `5a431676` | the Live tab opens on the cameras themselves, and the tree can be scrolled                                                                                                                                                                   |
+| `78243392` | a blind owner hears why a Home number is missing, instead of silence                                                                                                                                                                         |
+| `4feac25a` | what the review itself found: a late renewal could stop the wrong stream, refusals were retried as though they were dropped requests, Recordings retried the wrong thing, and the camera-scoped screens could not actually name their camera |
+| `8ef8395b` | Recordings stops offering older ones when there are none                                                                                                                                                                                     |
+| `8692b66e` | opening an alert stops throwing away the pages loaded behind it, and a failed "Show older" stops skipping fifty                                                                                                                              |
 
 ### The live-video find, which is bigger than the lease bug already recorded below
 
@@ -29,9 +37,10 @@ five commits. Live video in particular must not be reported as fixed until a fra
 design**: `useAuthController.ts:492` wipes it on every backgrounding, and the biometric
 refresh path deliberately never writes a plaintext session back
 (`refreshProtectedSession` is called with `persistResult = false`,
-`mobileSessionRuntime.ts:143`). So from the owner's first trip to the home screen onwards,
-every camera started after that answered "Sign in is required before starting a live
-preview", which `useLiveVideoSession.ts:78` turns into "Unable to connect right now".
+`mobileSessionRuntime.ts:143`). The store is emptied at enrolment as well, so from the moment
+the owner turns fingerprint unlock on, every camera answered "Sign in is required before
+starting a live preview", which `useLiveVideoSession.ts:78` turns into "Unable to connect
+right now".
 
 The pool now takes the session from memory (`session: () => AuthSession | null`, wired from
 a ref in both `RedesignV2App` and `NativeApp`). Checked while fixing: **no other v2 code path
@@ -52,6 +61,71 @@ id and the source camera id (`cameraIdentities`, `mobile-experience.service.ts:1
 projection emits **only** the registry id (`projection.ts:75-83`), and the port then re-checked
 the returned row against X and threw it away. The contract fixture had encoded the convenient
 shape rather than the wire one, so no test could have caught it.
+
+### CODEX REVIEW of these five commits — read-only, 2026-07-30. No blocker; two commit
+
+### messages overstate, and three real defects came out of it.
+
+**Corrections to what those commit messages assert. They are read as statements of fact.**
+
+1. **`5a431676` says unfolding the Live tab "starts no stream that was not going to start
+   anyway". That is false.** A collapsed site contributed no tile rows at all, so it started
+   nothing; now visible tiles stream. Viewport gating bounds the cost, it does not make it
+   equal to collapsed-by-default. The owner's decision stands — but the honest wording is
+   "more streams start than before, bounded by what is on screen". Related, and still open:
+   the pool serves six at once and a phone can hold five or six tiles on screen, so a wide
+   layout can still leave the extras reading "Unable to connect right now"
+   (`LiveGridScreen.tsx:245` already admits this).
+2. **`8b5789b9` says each screen states which camera it is showing. It did not.** The
+   camera-name map is keyed by the registry id `/cameras` returns, while the Live tree
+   addresses a camera by the source id — so the lookup found nothing and both screens fell
+   back to "one camera only". **Fixed after the review**: the Live tab now hands the resolved
+   name across with the jump, and declines to pass its own "Unnamed camera" stand-in.
+3. **The biometric timing here was slightly wrong.** The stored session is cleared at
+   _enrolment_ as well as on every backgrounding, so `loadSession()` can be empty on the
+   owner's first visit to the tabs — not only after their first trip away from the app.
+
+**Real defects the review found, all fixed:**
+
+- **A stale lease renewal could stop a newer live session.** `renewCompatibilityLease` only
+  checked that its session was still current _before_ awaiting the request; after it, the
+  unscoped `stopLiveSession()` could tear down whichever session had replaced it. Now
+  re-checked after the await.
+- **Every refusal was retried as though it were packet loss.** 401, 403, 404 and 410 mean
+  sign-in gone, access withdrawn, or a lease already released — the same answer will come
+  back in two seconds and in four. Those now end the session at once; only genuinely
+  transient failures get the three attempts.
+- **Recordings retried the wrong thing.** "Show older" made page-two failures reachable, and
+  the retry control was wired to `reload`, which collapses back to page one — throwing away
+  every older page the owner had pulled in to get there. Now wired to `retry`.
+
+**Tests strengthened after the review:** the live-grid count assertion asserted only "at
+least one" where it had asserted an exact string; reopening a folded place had lost its
+coverage when the expansion helpers were removed (so `5a431676`'s "nothing was weakened" was
+also wrong, and is now true); and the ports test that claims to refuse an unfiltered answer
+never actually served one.
+
+**Left open, recorded rather than fixed:** searching or filtering does not override a branch
+the owner has folded, so a match inside it stays hidden with no "no matches" message. It
+predates this work but is easier to hit now that folding is the owner's own action.
+
+### OPEN, NEEDS A DECISION — a first failed page blanks the whole list
+
+Found while fixing the alerts pager. If the **first** fetch of a newly requested page fails,
+the entire list is replaced by "Could not load", losing the fifty rows already on screen.
+It affects Alerts and Recordings alike because both sit on the same `useResource`
+(`src/redesign-v2/state/useResource.ts`), and it contradicts a comment in
+`AlertsListScreen.tsx` that says a failed page keeps what is loaded.
+
+Not fixed here on purpose: the fix belongs in that shared file, and every screen in the app
+is built on it. That is a change to make deliberately, not as a side effect of a pager fix.
+
+### Correction to a claim made during this session
+
+An agent reported that Recordings "already uses the page-preserving retry, so Codex was
+wrong". It does — because that was changed earlier the same day in `4feac25a`. Codex read
+the code before that fix and was right at the time. Do not use this as evidence that the
+review was mistaken.
 
 ### Still not done from the owner's 2026-07-30 list
 
@@ -135,10 +209,12 @@ file is false and must not be relied on.**
   or on the server deploy the owner deliberately holds. Counting those 6 as done is the defect.
 - Of the 8 app-side: **7 genuinely closed** (verified, several fixed at the shared chokepoint
   rather than per caller). Two are worse than the claim:
-  - `src/services/mobileReportDeliveryPresentation.ts:7-13` still **invents** "Report accepted by
-    mail provider" from a severity hint. Unchanged since `1e595f1e`. Violates the standing
-    withhold-don't-guess rule. The audit asked only for a neutral app-side fallback — no server
-    needed — and it was never written.
+  - ~~`src/services/mobileReportDeliveryPresentation.ts:7-13` still **invents** "Report accepted
+    by mail provider" from a severity hint.~~ **CLOSED — this entry was already stale when it was
+    written.** Fixed in `eb9d24b4` (2026-07-29 22:14 IST), which is an ancestor of HEAD. The
+    presenter now returns "Report handoff status unknown" for every severity, `ReportRow` draws no
+    status pill when there is no lifecycle, and `more-reports-paging.render.test.tsx` asserts the
+    invented string cannot come back. Do not re-queue it; WORKLIST 1.8 is likewise already done.
   - Push: register/unregister landed (`push/registerDeviceForPush.ts`), but **no notification-tap
     handler exists anywhere in redesign-v2**, and the two gating env vars
     (`EXPO_PUBLIC_MOBILE_PUSH_ENABLED`, `EXPO_PUBLIC_EAS_PROJECT_ID`) are absent from all three
