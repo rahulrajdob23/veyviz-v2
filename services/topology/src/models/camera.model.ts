@@ -4,6 +4,7 @@ import type { CallbackWithoutResultAndOptionalError, HydratedDocument } from 'mo
 type CameraStreamPolicy = {
   sdEnabled?: boolean;
   aiHdEnabled?: boolean;
+  sdMode?: 'always' | 'on_demand';
   version?: number;
   updatedAt?: number;
   updatedBy?: string;
@@ -172,6 +173,7 @@ export class CameraEntity {
     type: {
       sdEnabled: { type: Boolean },
       aiHdEnabled: { type: Boolean },
+      sdMode: { type: String, enum: ['always', 'on_demand'] },
       version: { type: Number },
       updatedAt: { type: Number },
       updatedBy: { type: String },

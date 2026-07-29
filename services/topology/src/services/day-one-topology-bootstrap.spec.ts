@@ -18,6 +18,22 @@ describe('day-one topology bootstrap seed', () => {
     ]);
     expect(seed.cameras.every((camera) => camera.permitted === true)).toBe(true);
     expect(seed.cameras.every((camera) => camera.lnprEnabled === true)).toBe(true);
+    expect(seed.cameras.every((camera) => camera.streamPolicy.sdMode === 'always')).toBe(true);
+  });
+
+  it('preserves an on_demand sdMode declared in a raw camera seed', () => {
+    const seed = parseDayOneTopologySeed(
+      JSON.stringify({
+        tenantId: 'tenant-a',
+        cameras: [
+          { cameraId: 'Cam-01', streamPolicy: { sdMode: 'on_demand' } },
+          { cameraId: 'Cam-02' },
+        ],
+      }),
+    );
+
+    expect(seed.cameras[0].streamPolicy.sdMode).toBe('on_demand');
+    expect(seed.cameras[1].streamPolicy.sdMode).toBe('always');
   });
 
   it('parses chart JSON while filling omitted defaults', () => {

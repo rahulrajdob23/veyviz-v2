@@ -58,6 +58,7 @@ export type DayOneTopologyCameraSeed = {
   streamPolicy: {
     sdEnabled: boolean;
     aiHdEnabled: boolean;
+    sdMode: 'always' | 'on_demand';
     version: number;
     updatedAt: number;
     updatedBy: string;
@@ -251,6 +252,7 @@ function normalizeCamera(
     streamPolicy: {
       sdEnabled: readBoolean(streamPolicy.sdEnabled, true),
       aiHdEnabled,
+      sdMode: streamPolicy.sdMode === 'on_demand' ? 'on_demand' : 'always',
       version: readPositiveNumber(streamPolicy.version, 1),
       updatedAt: readPositiveNumber(streamPolicy.updatedAt, context.now),
       updatedBy: readString(streamPolicy.updatedBy, BOOTSTRAP_ACTOR),
