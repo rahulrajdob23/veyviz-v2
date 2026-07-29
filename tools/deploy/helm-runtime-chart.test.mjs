@@ -842,6 +842,29 @@ test('Mongo logical backup stays enabled after the one-time vevyiz restore proof
   assert.equal(vevyizValues.mongodb?.backup?.proofJob?.runId, 'tpc-restore-20260710');
 });
 
+test('MongoDB pins a wiredTiger cache cap and an honest CPU request in production', () => {
+  const defaultValues = yaml.load(fs.readFileSync('deploy/helm/veyviz-hub/values.yaml', 'utf8'));
+  assert.equal(defaultValues.mongodb?.wiredTigerCacheSizeGB, 0.5);
+  assert.equal(defaultValues.mongodb?.resources?.requests?.cpu, '250m');
+
+  const prodValues = yaml.load(
+    fs.readFileSync('deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml', 'utf8'),
+  );
+  assert.equal(prodValues.mongodb?.wiredTigerCacheSizeGB, 0.5);
+  assert.equal(prodValues.mongodb?.resources?.requests?.cpu, '300m');
+
+  const documents = renderHelmChart({ production: true });
+  const statefulSet = documents.find(
+    (document) => document.kind === 'StatefulSet' && document.metadata?.name === 'mongodb',
+  );
+  assert.ok(statefulSet, 'mongodb StatefulSet must render');
+  const container = statefulSet.spec.template.spec.containers.find(
+    (candidate) => candidate.name === 'mongodb',
+  );
+  assert.ok(container?.args?.includes('--wiredTigerCacheSizeGB=0.5'));
+  assert.equal(container?.resources?.requests?.cpu, '300m');
+});
+
 test('disabled cloud processor is absent instead of rendered as a misleading zero-replica workload', () => {
   const defaultValues = yaml.load(fs.readFileSync('deploy/helm/veyviz-hub/values.yaml', 'utf8'));
   const vevyizValues = yaml.load(
@@ -4369,9 +4392,7 @@ test('clamav survives disabling the reports pack alone (watchlist still needs it
 
   assert.ok(hasClamav(renderHelmChart({ production: true })), 'clamav renders by default');
   assert.ok(
-    hasClamav(
-      renderHelmChart({ production: true, set: ['tenant.capabilities.reports=false'] }),
-    ),
+    hasClamav(renderHelmChart({ production: true, set: ['tenant.capabilities.reports=false'] })),
     'clamav must stay while watchlist still needs it, even with reports disabled',
   );
 });

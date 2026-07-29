@@ -458,6 +458,7 @@ mongodb:
   nodeSelector: {}
   port: 27017
   replicaSetName: rs0
+  wiredTigerCacheSizeGB: 0.5
   backup:
     enabled: false
     bucket: ''

@@ -318,6 +318,7 @@ mongodb:
   networkPolicy:
     enabled: true
     mode: clients
+  wiredTigerCacheSizeGB: 0.5
   readinessProbe:
     timeoutSeconds: 15
     failureThreshold: 6
@@ -326,7 +327,7 @@ mongodb:
     failureThreshold: 6
   resources:
     requests:
-      cpu: 100m
+      cpu: 300m
       memory: 1Gi
     limits:
       cpu: '1'
