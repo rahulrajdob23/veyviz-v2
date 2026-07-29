@@ -128,7 +128,43 @@ Container hardening (mandated):
 10. Honest label: direct bill effect ~$0 — this buys the node fit, rollout speed, and
     attack surface.
 
-## Release trains (each needs explicit authorization; each states rollback first)
+## SUPERSEDING DECISION — 2026-07-30: no deploy until the whole implementation is complete
+
+Product Owner, 2026-07-30: _"we are not going to deploy to GCP unless the whole implementation
+is complete and we would be starting fresh on a different GCP project altogether."_
+
+**The incremental release-train model below is superseded.** It was built for shipping change
+into a live `veyviz-product` cluster carrying customers, so each train needed its own
+authorization, its own rollback and its own blast-radius argument. None of that applies to a
+project that does not exist yet and has no customers on it.
+
+What replaces it:
+
+- **One initial stand-up, not six trains.** Everything in tracks A, B, D, E and F lands as
+  source first. The new project is then built once, from that complete source, following the
+  fresh-project runbook. There is no partial state to roll back to, because there is no prior
+  state.
+- **Train 4 (the rebuild window) is already gone** — see the c-infra plan's superseding
+  section. Its 3–6 hours of downtime existed only to reshape a live cluster.
+- **Trains 1, 2 and 5 collapse into the initial build.** The gateway logging roll, the GMP
+  narrowing, the connector release and the in-cluster Redis choice are all just how the new
+  project is configured on day one, not changes deployed onto something running.
+- **Train 3 (tenant-by-tenant feature enablement) survives in spirit, after cutover.** SD
+  on-demand and the ai_hd direct feed still ship default-off and get enabled per tenant, but
+  that is post-stand-up operational sequencing, not a deployment train.
+- **Train 6 (provider go-live) survives** as a distinct step, because it depends on operator
+  credentials (AiSensy, Brevo, FCM/APNs) rather than on code.
+- **The real gate is now completeness, not authorization per train.** Nothing deploys until the
+  implementation is finished and verified as source. The corresponding risk shifts from
+  "did this change break production" to "is anything missing when the new project goes live" —
+  which is what the fresh-project runbook and its no-go checklist exist to catch.
+
+Rollback also changes shape: for the initial stand-up there is nothing to roll back to, so the
+meaningful safety property is the ability to keep the existing environment running untouched
+until the new one is proven. Do not decommission anything on the old project as part of
+standing up the new one.
+
+## Superseded — release trains (retained for history; do not plan from this section)
 
 | Train | Carries                                                                                     | Downtime |
 | ----- | ------------------------------------------------------------------------------------------- | -------- |
