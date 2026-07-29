@@ -431,7 +431,11 @@ export class MobileExperienceService {
 
   async lprVisits(request: MobileLprListRequest) {
     this.policy.assertCapability(request.tenantId, request.principal, 'lnpr');
-    const scope = await this.resolveCameraScope(request, 'analytics.lnpr.read');
+    // requireRows: true because LPR rows are keyed by source cameraId while
+    // access scope carries the registry id. Both identities resolve to the
+    // same cameras, so this is not a wider scope grant — it just matches the
+    // requireRows behavior already used by lprVisit/lprVisitHistory.
+    const scope = await this.resolveCameraScope(request, 'analytics.lnpr.read', true);
     return this.lprVisitsForCameraIds(request, scope.cameraIds);
   }
 

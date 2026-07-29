@@ -1234,6 +1234,51 @@ describe('MobileExperienceService tenant-safe composition', () => {
     expect(result.rows[0].plateText).toBe('KA01AB1234');
   });
 
+  it('resolves registry camera aliases for an unfiltered plates list', async () => {
+    process.env.MOBILE_LNPR_ENABLED = 'true';
+    const { service, send } = createService(async (owner, command) => {
+      if (owner === 'topology' && command === 'cameras.registry') {
+        return {
+          tenantId: 'tenant-a',
+          items: [
+            { id: 'registry-a', cameraId: 'transport-a', tenantId: 'tenant-a', siteId: 'site-a' },
+          ],
+        };
+      }
+      return {
+        data: [
+          { id: 'visit-a', tenantId: 'tenant-a', cameraId: 'transport-a', plateText: 'KA01AB1234' },
+        ],
+        meta: {
+          page: 1,
+          limit: 20,
+          total: 1,
+          aggregate: {
+            total: 1,
+            byDisposition: [],
+            generatedAt: '2026-07-17T01:02:04.000Z',
+            completeness: 'complete',
+          },
+        },
+      };
+    });
+    const result = await service.lprVisits(
+      listRequest(
+        principal({
+          permissions: ['analytics.lnpr.read'],
+          scopedPermissions: [],
+          allowedCameraIds: ['registry-a'],
+          permissionCameraIds: { 'analytics.lnpr.read': ['registry-a'] },
+        }),
+      ),
+    );
+    const ownerPayload = send.mock.calls.find(
+      ([owner, command]) => owner === 'lpr' && command === 'lpr.visit_sessions',
+    )?.[2];
+    expect(ownerPayload?.allowedCameraIds).toEqual(['registry-a', 'transport-a']);
+    expect(result.rows).toHaveLength(1);
+  });
+
   it('projects detail correlations as opaque refs and removes actor/contact/media internals', async () => {
     process.env.MOBILE_LNPR_ENABLED = 'true';
     const { service } = createService(async (owner, command) => {
