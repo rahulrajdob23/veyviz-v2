@@ -162,3 +162,109 @@ test('camera stream-policy HTTP contract preserves the public camera response sh
   clearTimeout(reconciliationSafetyRelease);
   releaseReconcile();
 });
+
+async function startPolicyServer(t, setCameraStreamPolicy) {
+  const server = createHealthServer({
+    startedAt: new Date().toISOString(),
+    lastStatus: null,
+    internalToken: 'internal-test-token',
+    reconcileNow: async () => undefined,
+    controller: { setCameraStreamPolicy },
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(
+    () =>
+      new Promise((resolve) => {
+        server.closeAllConnections?.();
+        server.close(resolve);
+      }),
+  );
+  return async (body) => {
+    const response = await fetch(
+      `http://127.0.0.1:${server.address().port}/runtime-config/camera-stream-policies`,
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-veyviz-internal-token': 'internal-test-token',
+        },
+        body: JSON.stringify(body),
+      },
+    );
+    return { status: response.status, body: await response.json() };
+  };
+}
+
+test('the stream-policy write surface carries the ai_hd direct fields in and back out', async (t) => {
+  const calls = [];
+  const post = await startPolicyServer(t, async (input) => {
+    calls.push(input);
+    return {
+      tenantId: input.tenantId,
+      cameraRecordId: 'camera-record-1',
+      cameraId: 'cam-1',
+      agentId: 'agent-1',
+      sdEnabled: true,
+      aiHdEnabled: input.aiHdEnabled,
+      aiHdDelivery: input.aiHdDelivery,
+      aiHdAllowedPeers: input.aiHdAllowedPeers,
+      aiHdDirectAddress: input.aiHdDirectAddress,
+      version: 3,
+      updatedAt: 1710000000000,
+      updatedBy: input.actorId,
+    };
+  });
+
+  const accepted = await post({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: true,
+    aiHdDelivery: 'direct',
+    aiHdAllowedPeers: ['100.101.1.7'],
+    aiHdDirectAddress: '100.101.1.9:8554',
+    actorId: 'admin-1',
+  });
+
+  assert.equal(accepted.status, 200);
+  assert.equal(calls[0].aiHdDelivery, 'direct');
+  assert.deepEqual(calls[0].aiHdAllowedPeers, ['100.101.1.7']);
+  assert.equal(calls[0].aiHdDirectAddress, '100.101.1.9:8554');
+  assert.deepEqual(accepted.body.result.streamPolicy, {
+    sdEnabled: true,
+    aiHdEnabled: true,
+    aiHdDelivery: 'direct',
+    aiHdAllowedPeers: ['100.101.1.7'],
+    aiHdDirectAddress: '100.101.1.9:8554',
+    version: 3,
+    updatedAt: 1710000000000,
+    updatedBy: 'admin-1',
+  });
+
+  const cloud = await post({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: true,
+    actorId: 'admin-1',
+  });
+
+  assert.equal(cloud.status, 200);
+  assert.equal('aiHdDelivery' in calls[1], false);
+  assert.equal('aiHdDelivery' in cloud.body.result.streamPolicy, false);
+});
+
+test('a rejected ai_hd delivery value answers 400, not 503', async (t) => {
+  const post = await startPolicyServer(t, async () => {
+    throw new Error('runtime_config_aiHdDelivery_invalid');
+  });
+
+  const rejected = await post({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: true,
+    aiHdDelivery: 'tailnet',
+    actorId: 'admin-1',
+  });
+
+  assert.equal(rejected.status, 400);
+  assert.equal(rejected.body.error, 'runtime_config_aiHdDelivery_invalid');
+});

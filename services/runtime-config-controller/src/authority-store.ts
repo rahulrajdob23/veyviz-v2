@@ -54,11 +54,19 @@ export interface RuntimeConfigAuthorityStore {
 
 export type CameraSdMode = 'always' | 'on_demand';
 
+/** Where the ai_hd feed is delivered. Absent means `cloud` — no default is ever
+ * materialized into storage, so policies written before this field existed stay
+ * byte-compatible on the retained MQTT payload. */
+export type CameraAiHdDelivery = 'cloud' | 'direct';
+
 export interface CameraStreamPolicyWrite {
   tenantId: string;
   cameraId: string;
   aiHdEnabled: boolean;
   sdMode?: CameraSdMode;
+  aiHdDelivery?: CameraAiHdDelivery;
+  aiHdAllowedPeers?: string[];
+  aiHdDirectAddress?: string;
   actorId: string;
 }
 
@@ -70,6 +78,9 @@ export interface CameraStreamPolicyRecord {
   sdEnabled: boolean;
   aiHdEnabled: boolean;
   sdMode: CameraSdMode;
+  aiHdDelivery?: CameraAiHdDelivery;
+  aiHdAllowedPeers?: string[];
+  aiHdDirectAddress?: string;
   version: number;
   updatedAt: number;
   updatedBy: string;
@@ -374,6 +385,7 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
     if (typeof input.aiHdEnabled !== 'boolean') {
       throw new Error('runtime_config_aiHdEnabled_required');
     }
+    assertAiHdDirectFeedInput(input);
     const snapshot = await this.db
       .collection<SnapshotDocument>(SNAPSHOT_COLLECTION)
       .findOne({ _id: tenantId });
@@ -388,6 +400,15 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
 
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const existing = await collection.findOne({ tenantId, cameraRecordId });
+      // The write is a full-document replaceOne, so anything not carried forward
+      // here is erased. An aiHdEnabled-only toggle must not revert a direct feed
+      // back to the paid cloud sink.
+      const aiHdDelivery = input.aiHdDelivery ?? existing?.aiHdDelivery;
+      const aiHdAllowedPeers = input.aiHdAllowedPeers ?? existing?.aiHdAllowedPeers;
+      const aiHdDirectAddress = input.aiHdDirectAddress ?? existing?.aiHdDirectAddress;
+      if (aiHdDelivery === 'direct' && (!aiHdAllowedPeers?.length || !aiHdDirectAddress)) {
+        throw new Error('runtime_config_aiHd_direct_peers_and_address_required');
+      }
       const record: CameraStreamPolicyRecord = {
         tenantId,
         cameraRecordId,
@@ -396,6 +417,9 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
         sdEnabled: existing?.sdEnabled ?? camera.streamPolicy?.sdEnabled !== false,
         aiHdEnabled: input.aiHdEnabled,
         sdMode: normalizeSdMode(input.sdMode) ?? existing?.sdMode ?? 'always',
+        ...(aiHdDelivery ? { aiHdDelivery } : {}),
+        ...(aiHdAllowedPeers ? { aiHdAllowedPeers } : {}),
+        ...(aiHdDirectAddress ? { aiHdDirectAddress } : {}),
         version: (existing?.version ?? (Number(camera.streamPolicy?.version) || 0)) + 1,
         updatedAt: Date.now(),
         updatedBy: actorId,
@@ -585,6 +609,46 @@ function normalizeSdMode(value: unknown): CameraSdMode | undefined {
   if (value === undefined) return undefined;
   if (value === 'always' || value === 'on_demand') return value;
   throw new Error('runtime_config_sdMode_invalid');
+}
+
+function isCgnatIpv4(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  const octets = value.split('.');
+  if (octets.length !== 4) return false;
+  if (!octets.every((octet) => /^\d{1,3}$/.test(octet) && Number(octet) <= 255)) return false;
+  return Number(octets[0]) === 100 && Number(octets[1]) >= 64 && Number(octets[1]) <= 127;
+}
+
+function isCgnatAddress(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  const [host, port, ...extra] = value.split(':');
+  if (extra.length > 0) return false;
+  if (port !== undefined && (!/^\d{1,5}$/.test(port) || Number(port) < 1 || Number(port) > 65535)) {
+    return false;
+  }
+  return isCgnatIpv4(host);
+}
+
+function assertAiHdDirectFeedInput(input: CameraStreamPolicyWrite) {
+  if (
+    input.aiHdDelivery !== undefined &&
+    input.aiHdDelivery !== 'cloud' &&
+    input.aiHdDelivery !== 'direct'
+  ) {
+    throw new Error('runtime_config_aiHdDelivery_invalid');
+  }
+  if (
+    input.aiHdAllowedPeers !== undefined &&
+    (!Array.isArray(input.aiHdAllowedPeers) ||
+      input.aiHdAllowedPeers.length < 1 ||
+      input.aiHdAllowedPeers.length > 16 ||
+      !input.aiHdAllowedPeers.every(isCgnatIpv4))
+  ) {
+    throw new Error('runtime_config_aiHdAllowedPeers_invalid');
+  }
+  if (input.aiHdDirectAddress !== undefined && !isCgnatAddress(input.aiHdDirectAddress)) {
+    throw new Error('runtime_config_aiHdDirectAddress_invalid');
+  }
 }
 
 function assertTenantSnapshot(tenantId: string, snapshot: RuntimeConfigTopologySnapshot) {

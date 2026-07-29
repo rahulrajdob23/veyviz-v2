@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { RuntimeConfigController } from '../dist/index.js';
+import {
+  MongoRuntimeConfigAuthorityStore,
+  RuntimeConfigController,
+  RuntimeConfigStreamPolicyPublisher,
+} from '../dist/index.js';
+import { MemoryDb } from './memory-mongo.mjs';
 
 test('controller uses Mongo authority for refresh generation and status while mirroring ConfigMaps', async () => {
   const writes = { requests: [], statuses: [] };
@@ -361,4 +366,93 @@ test('controller leaves failed stream-policy publication durable for reconcile r
   await controller.retryPendingCameraStreamPolicies();
 
   assert.deepEqual(calls, ['failed:bridge_unavailable', 'published']);
+});
+
+class FakeRedisPipeline {
+  constructor() {
+    this.calls = [];
+  }
+  hset(...args) {
+    this.calls.push(['hset', ...args]);
+    return this;
+  }
+  sadd(...args) {
+    this.calls.push(['sadd', ...args]);
+    return this;
+  }
+  xadd(...args) {
+    this.calls.push(['xadd', ...args]);
+    return this;
+  }
+  async exec() {
+    return this.calls.map(() => [null, 1]);
+  }
+}
+
+test('ai_hd direct delivery survives store, controller, and publisher into the bridge request body', async () => {
+  const store = new MongoRuntimeConfigAuthorityStore(new MemoryDb());
+  await store.initialize();
+  await store.publishSnapshot({
+    tenantId: 'tenant-a',
+    version: 1,
+    sourceEventId: 'aihd-direct-owner-1',
+    snapshot: {
+      cameras: [
+        {
+          tenantId: 'tenant-a',
+          id: 'camera-record-1',
+          cameraId: 'cam-1',
+          agentId: 'agent-1',
+        },
+      ],
+    },
+  });
+  const bridgeBodies = [];
+  const publisher = new RuntimeConfigStreamPolicyPublisher(
+    { multi: () => new FakeRedisPipeline(), quit: async () => undefined },
+    {
+      mqttBridgeBaseUrl: 'http://mqtt-bridge:4000',
+      mqttBridgeToken: 'mqtt-owner-token',
+      fetch: async (url, init) => {
+        bridgeBodies.push([url, JSON.parse(init.body)]);
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+      },
+    },
+  );
+  const controller = new RuntimeConfigController(
+    { writeRequestConfigMap: async () => undefined },
+    store,
+    { controllerVersion: 'aihd-direct-owner-test', reconcileIntervalMs: 1000 },
+    undefined,
+    store,
+    publisher,
+  );
+
+  await controller.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: true,
+    aiHdDelivery: 'direct',
+    aiHdAllowedPeers: ['100.101.1.7'],
+    aiHdDirectAddress: '100.101.1.9:8554',
+    actorId: 'admin-1',
+  });
+  await controller.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: false,
+    actorId: 'admin-2',
+  });
+
+  assert.equal(bridgeBodies.length, 2);
+  assert.equal(bridgeBodies[0][0], 'http://mqtt-bridge:4000/bridge/stream-policy');
+  assert.equal(bridgeBodies[0][1].aiHdDelivery, 'direct');
+  assert.deepEqual(bridgeBodies[0][1].aiHdAllowedPeers, ['100.101.1.7']);
+  assert.equal(bridgeBodies[0][1].aiHdDirectAddress, '100.101.1.9:8554');
+  // The aiHdEnabled-only toggle must not tell the connector to fall back to the
+  // cloud sink, which is the paid path this whole track exists to remove.
+  assert.equal(bridgeBodies[1][1].aiHdEnabled, false);
+  assert.equal(bridgeBodies[1][1].aiHdDelivery, 'direct');
+  assert.deepEqual(bridgeBodies[1][1].aiHdAllowedPeers, ['100.101.1.7']);
+  assert.equal(bridgeBodies[1][1].aiHdDirectAddress, '100.101.1.9:8554');
 });

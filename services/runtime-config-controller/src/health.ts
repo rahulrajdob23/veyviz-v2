@@ -2,7 +2,7 @@ import http from 'node:http';
 import type { RuntimeConfigStatus } from '@veyviz/runtime-config';
 import { buildControllerHealth } from './status';
 import type { RuntimeConfigController } from './controller';
-import type { CameraSdMode } from './authority-store';
+import type { CameraAiHdDelivery, CameraSdMode } from './authority-store';
 import { timingSafeEqual } from 'node:crypto';
 
 export interface HealthServerState {
@@ -122,6 +122,9 @@ export function createHealthServer(state: HealthServerState): http.Server {
                 sdEnabled: record.sdEnabled,
                 aiHdEnabled: record.aiHdEnabled,
                 sdMode: record.sdMode,
+                aiHdDelivery: record.aiHdDelivery,
+                aiHdAllowedPeers: record.aiHdAllowedPeers,
+                aiHdDirectAddress: record.aiHdDirectAddress,
                 version: record.version,
                 updatedAt: record.updatedAt,
                 updatedBy: record.updatedBy,
@@ -146,6 +149,16 @@ export function createHealthServer(state: HealthServerState): http.Server {
             cameraId: typeof body.cameraId === 'string' ? body.cameraId : '',
             aiHdEnabled: body.aiHdEnabled as boolean,
             ...(typeof body.sdMode === 'string' ? { sdMode: body.sdMode as CameraSdMode } : {}),
+            // Shapes only — the authority store owns the value contract.
+            ...(typeof body.aiHdDelivery === 'string'
+              ? { aiHdDelivery: body.aiHdDelivery as CameraAiHdDelivery }
+              : {}),
+            ...(Array.isArray(body.aiHdAllowedPeers)
+              ? { aiHdAllowedPeers: body.aiHdAllowedPeers as string[] }
+              : {}),
+            ...(typeof body.aiHdDirectAddress === 'string'
+              ? { aiHdDirectAddress: body.aiHdDirectAddress }
+              : {}),
             actorId: typeof body.actorId === 'string' ? body.actorId : '',
           });
           // Policy persistence and MQTT publication complete inside
@@ -162,6 +175,9 @@ export function createHealthServer(state: HealthServerState): http.Server {
                 sdEnabled: result.sdEnabled,
                 aiHdEnabled: result.aiHdEnabled,
                 sdMode: result.sdMode,
+                aiHdDelivery: result.aiHdDelivery,
+                aiHdAllowedPeers: result.aiHdAllowedPeers,
+                aiHdDirectAddress: result.aiHdDirectAddress,
                 version: result.version,
                 updatedAt: result.updatedAt,
                 updatedBy: result.updatedBy,
@@ -202,7 +218,7 @@ function writeError(res: http.ServerResponse, error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
   const status = /camera_not_found/.test(message)
     ? 404
-    : /tenant_mismatch|version_(invalid|stale)|required|sdMode_invalid/.test(message)
+    : /tenant_mismatch|version_(invalid|stale)|required|invalid/.test(message)
       ? 400
       : 503;
   writeJson(res, status, { ok: false, error: message });

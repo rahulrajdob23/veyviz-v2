@@ -1,86 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { MongoRuntimeConfigAuthorityStore, planRuntimeConfigRender } from '../dist/index.js';
-
-class MemoryCursor {
-  constructor(rows) {
-    this.rows = rows;
-  }
-  async toArray() {
-    return [...this.rows];
-  }
-  sort() {
-    return this;
-  }
-  limit(value) {
-    this.rows = this.rows.slice(0, value);
-    return this;
-  }
-}
-
-class MemoryCollection {
-  constructor() {
-    this.rows = new Map();
-    this.indexes = [];
-  }
-  async createIndex(key, options) {
-    this.indexes.push({ key, options });
-    return 'test-index';
-  }
-  async findOne(filter) {
-    if (filter._id !== undefined) return this.rows.get(filter._id) ?? null;
-    return (
-      [...this.rows.values()].find((row) =>
-        Object.entries(filter).every(([key, value]) => row[key] === value),
-      ) ?? null
-    );
-  }
-  async updateOne(filter, update, options = {}) {
-    if (update.$set?._id !== undefined) throw new Error('immutable _id');
-    let current = this.rows.get(filter._id);
-    if (!current && options.upsert) {
-      current = { ...(update.$setOnInsert ?? {}), ...(update.$set ?? {}) };
-      this.rows.set(filter._id, current);
-      return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1 };
-    }
-    if (!current) return { matchedCount: 0, modifiedCount: 0 };
-    if (filter.generation !== undefined && filter.generation !== current.generation) {
-      return { matchedCount: 0, modifiedCount: 0 };
-    }
-    if (filter.version !== undefined && filter.version !== current.version) {
-      return { matchedCount: 0, modifiedCount: 0 };
-    }
-    const rejectedRequestId = filter.processedRequestIds?.$ne;
-    if (rejectedRequestId && current.processedRequestIds?.includes(rejectedRequestId)) {
-      return { matchedCount: 0, modifiedCount: 0 };
-    }
-    Object.assign(current, update.$set ?? {});
-    for (const key of Object.keys(update.$unset ?? {})) delete current[key];
-    this.rows.set(filter._id, current);
-    return { matchedCount: 1, modifiedCount: 1 };
-  }
-  async insertOne(document) {
-    if (this.rows.has(document._id)) throw new Error('duplicate');
-    this.rows.set(document._id, { ...document });
-    return { insertedId: document._id };
-  }
-  async replaceOne(filter, document) {
-    const current = this.rows.get(filter._id);
-    if (!current || current.version !== filter.version)
-      return { matchedCount: 0, modifiedCount: 0 };
-    this.rows.set(filter._id, { ...document });
-    return { matchedCount: 1, modifiedCount: 1 };
-  }
-  find(filter = {}) {
-    const rows = [...this.rows.values()].filter((row) =>
-      Object.entries(filter).every(([key, value]) => {
-        if (value && typeof value === 'object' && '$lte' in value) return row[key] <= value.$lte;
-        return row[key] === value;
-      }),
-    );
-    return new MemoryCursor(rows);
-  }
-}
+import { MemoryDb } from './memory-mongo.mjs';
 
 test('authority initialization relies on Mongo built-in _id index', async () => {
   const db = new MemoryDb();
@@ -97,16 +18,6 @@ test('authority initialization relies on Mongo built-in _id index', async () => 
     true,
   );
 });
-
-class MemoryDb {
-  constructor() {
-    this.collections = new Map();
-  }
-  collection(name) {
-    if (!this.collections.has(name)) this.collections.set(name, new MemoryCollection());
-    return this.collections.get(name);
-  }
-}
 
 test('refresh requests are monotonic and request-id idempotent', async () => {
   const store = new MongoRuntimeConfigAuthorityStore(new MemoryDb());
@@ -514,4 +425,186 @@ test('an invalid sdMode value throws runtime_config_sdMode_invalid', async () =>
     }),
     /runtime_config_sdMode_invalid/,
   );
+});
+
+async function storeWithSeededCamera(sourceEventId) {
+  const store = new MongoRuntimeConfigAuthorityStore(new MemoryDb());
+  await store.initialize();
+  await store.publishSnapshot({
+    tenantId: 'tenant-a',
+    version: 1,
+    sourceEventId,
+    snapshot: {
+      cameras: [
+        {
+          tenantId: 'tenant-a',
+          id: 'camera-record-1',
+          cameraId: 'cam-1',
+          agentId: 'agent-1',
+        },
+      ],
+    },
+  });
+  return store;
+}
+
+test('an ai_hd direct write persists delivery, allowed peers, and the connector address', async () => {
+  const store = await storeWithSeededCamera('aihd-direct-write-1');
+
+  const record = await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: true,
+    aiHdDelivery: 'direct',
+    aiHdAllowedPeers: ['100.101.1.7'],
+    aiHdDirectAddress: '100.101.1.9:8554',
+    actorId: 'admin-1',
+  });
+
+  assert.equal(record.aiHdDelivery, 'direct');
+  assert.deepEqual(record.aiHdAllowedPeers, ['100.101.1.7']);
+  assert.equal(record.aiHdDirectAddress, '100.101.1.9:8554');
+  assert.equal(record.version, 1);
+
+  const listed = await store.listCameraStreamPolicies('tenant-a');
+  assert.equal(listed[0].aiHdDelivery, 'direct');
+  assert.deepEqual(listed[0].aiHdAllowedPeers, ['100.101.1.7']);
+  assert.equal(listed[0].aiHdDirectAddress, '100.101.1.9:8554');
+});
+
+test('an aiHdEnabled-only write does not silently revert direct delivery back to cloud', async () => {
+  const store = await storeWithSeededCamera('aihd-silent-revert-1');
+  await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: true,
+    aiHdDelivery: 'direct',
+    aiHdAllowedPeers: ['100.101.1.7', '100.127.255.254'],
+    aiHdDirectAddress: '100.101.1.9:8554',
+    actorId: 'admin-1',
+  });
+
+  const second = await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: false,
+    actorId: 'admin-2',
+  });
+
+  assert.equal(second.aiHdEnabled, false);
+  assert.equal(second.aiHdDelivery, 'direct');
+  assert.deepEqual(second.aiHdAllowedPeers, ['100.101.1.7', '100.127.255.254']);
+  assert.equal(second.aiHdDirectAddress, '100.101.1.9:8554');
+  assert.equal(second.version, 2);
+});
+
+test('a policy written without ai_hd delivery fields reads back without them (absent == cloud)', async () => {
+  const store = await storeWithSeededCamera('aihd-absent-cloud-1');
+
+  const record = await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: true,
+    actorId: 'admin-1',
+  });
+
+  assert.equal('aiHdDelivery' in record, false);
+  assert.equal('aiHdAllowedPeers' in record, false);
+  assert.equal('aiHdDirectAddress' in record, false);
+
+  const listed = await store.listCameraStreamPolicies('tenant-a');
+  assert.equal('aiHdDelivery' in listed[0], false);
+  assert.equal('aiHdAllowedPeers' in listed[0], false);
+  assert.equal('aiHdDirectAddress' in listed[0], false);
+});
+
+test('an explicit cloud write clears nothing but keeps delivery readable as cloud', async () => {
+  const store = await storeWithSeededCamera('aihd-back-to-cloud-1');
+  await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: true,
+    aiHdDelivery: 'direct',
+    aiHdAllowedPeers: ['100.101.1.7'],
+    aiHdDirectAddress: '100.101.1.9',
+    actorId: 'admin-1',
+  });
+
+  const reverted = await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: true,
+    aiHdDelivery: 'cloud',
+    actorId: 'admin-2',
+  });
+
+  assert.equal(reverted.aiHdDelivery, 'cloud');
+  assert.deepEqual(reverted.aiHdAllowedPeers, ['100.101.1.7']);
+  assert.equal(reverted.aiHdDirectAddress, '100.101.1.9');
+});
+
+test('ai_hd direct-feed inputs outside the CGNAT contract fail closed', async () => {
+  const store = await storeWithSeededCamera('aihd-validation-1');
+  const write = (overrides) =>
+    store.setCameraStreamPolicy({
+      tenantId: 'tenant-a',
+      cameraId: 'cam-1',
+      aiHdEnabled: true,
+      actorId: 'admin-1',
+      ...overrides,
+    });
+
+  await assert.rejects(
+    write({ aiHdDelivery: 'tailnet' }),
+    /runtime_config_aiHdDelivery_invalid/,
+    'an unknown delivery mode is rejected',
+  );
+  await assert.rejects(
+    write({ aiHdAllowedPeers: ['10.0.0.5'] }),
+    /runtime_config_aiHdAllowedPeers_invalid/,
+    'a private-range peer outside 100.64.0.0/10 is rejected',
+  );
+  await assert.rejects(
+    write({ aiHdAllowedPeers: ['100.128.0.1'] }),
+    /runtime_config_aiHdAllowedPeers_invalid/,
+    'a 100.x peer above the CGNAT second octet is rejected',
+  );
+  await assert.rejects(
+    write({ aiHdAllowedPeers: ['100.63.255.255'] }),
+    /runtime_config_aiHdAllowedPeers_invalid/,
+    'a 100.x peer below the CGNAT second octet is rejected',
+  );
+  await assert.rejects(
+    write({ aiHdAllowedPeers: [] }),
+    /runtime_config_aiHdAllowedPeers_invalid/,
+    'an empty peer list is rejected',
+  );
+  await assert.rejects(
+    write({ aiHdAllowedPeers: Array.from({ length: 17 }, () => '100.101.1.7') }),
+    /runtime_config_aiHdAllowedPeers_invalid/,
+    'more than 16 peers is rejected',
+  );
+  await assert.rejects(
+    write({ aiHdDirectAddress: '100.101.1.9:70000' }),
+    /runtime_config_aiHdDirectAddress_invalid/,
+    'a port above 65535 is rejected',
+  );
+  await assert.rejects(
+    write({ aiHdDirectAddress: 'connector.example.com:8554' }),
+    /runtime_config_aiHdDirectAddress_invalid/,
+    'a hostname is rejected — the address must be a CGNAT literal',
+  );
+  await assert.rejects(
+    write({ aiHdDelivery: 'direct', aiHdDirectAddress: '100.101.1.9:8554' }),
+    /runtime_config_aiHd_direct_peers_and_address_required/,
+    'direct without allowed peers is rejected',
+  );
+  await assert.rejects(
+    write({ aiHdDelivery: 'direct', aiHdAllowedPeers: ['100.101.1.7'] }),
+    /runtime_config_aiHd_direct_peers_and_address_required/,
+    'direct without a connector address is rejected',
+  );
+
+  const listed = await store.listCameraStreamPolicies('tenant-a');
+  assert.deepEqual(listed, [], 'no rejected write reached the authority collection');
 });
