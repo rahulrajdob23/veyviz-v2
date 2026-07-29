@@ -18,6 +18,7 @@ import type {
 import type { RequestUser } from '../../auth/types';
 import { JwtAssertionVerifierService } from '../../security/jwt-assertion-verifier.service';
 import { IamService } from '../iam/iam.service';
+import { configuredTenantLabels } from './tenant-labels';
 
 type KeycloakTokenResponse = {
   access_token?: string;
@@ -343,8 +344,7 @@ export class MobileAuthService {
       !claims.sub.trim() ||
       !audience.includes('hub-api') ||
       authorizedParty !== expectedClientId ||
-      (expectedSubject !== undefined &&
-        claims.sub.trim() !== expectedSubject)
+      (expectedSubject !== undefined && claims.sub.trim() !== expectedSubject)
     ) {
       throw new ForbiddenException('mobile identity token scope mismatch');
     }
@@ -406,7 +406,7 @@ export class MobileAuthService {
   }
 
   private discoveryCandidates(): TenantDiscoveryCandidate[] {
-    const labels = this.configuredTenantLabels();
+    const labels = configuredTenantLabels();
     const mobileTenants = new Set(
       String(process.env.MOBILE_API_V1_ALLOWED_TENANTS ?? '')
         .split(',')
@@ -419,40 +419,6 @@ export class MobileAuthService {
         realm,
         displayName: labels.get(realm) ?? realm,
       }));
-  }
-
-  private configuredTenantLabels() {
-    const labels = new Map<string, string>();
-    const raw = process.env.TENANT_DISCOVERY_CONFIG_JSON?.trim();
-    if (!raw) {
-      return labels;
-    }
-    try {
-      const value = JSON.parse(raw) as { tenants?: unknown };
-      if (!Array.isArray(value?.tenants)) {
-        return labels;
-      }
-      for (const tenant of value.tenants) {
-        if (!tenant || typeof tenant !== 'object') {
-          continue;
-        }
-        const entry = tenant as { realm?: unknown; displayName?: unknown };
-        const realm = typeof entry.realm === 'string' ? entry.realm.trim() : '';
-        const displayName =
-          typeof entry.displayName === 'string' ? entry.displayName.trim() : '';
-        if (
-          /^[A-Za-z0-9._-]+$/.test(realm) &&
-          realm.length <= 100 &&
-          displayName &&
-          displayName.length <= 200
-        ) {
-          labels.set(realm, displayName);
-        }
-      }
-    } catch {
-      return new Map<string, string>();
-    }
-    return labels;
   }
 
   private discoveryResultRealms(result: TenantDiscoveryOwnerResult) {
@@ -516,9 +482,7 @@ export class MobileAuthService {
   }
 
   private redirectUris() {
-    const values = String(
-      process.env.MOBILE_OIDC_REDIRECT_URIS ?? '',
-    )
+    const values = String(process.env.MOBILE_OIDC_REDIRECT_URIS ?? '')
       .split(',')
       .map((value) => value.trim())
       .filter(Boolean);

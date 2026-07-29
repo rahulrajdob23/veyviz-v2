@@ -30,4 +30,50 @@ describe('MobileReadService', () => {
       'request-1',
     );
   });
+
+  describe('me', () => {
+    const owner = { tenantId: 'tenant-a', principal: { id: 'user-1' } };
+    const user = { sub: 'user-1', tenantId: 'tenant-a' } as never;
+    const previous = process.env.TENANT_DISCOVERY_CONFIG_JSON;
+
+    afterEach(() => {
+      if (previous === undefined) {
+        delete process.env.TENANT_DISCOVERY_CONFIG_JSON;
+      } else {
+        process.env.TENANT_DISCOVERY_CONFIG_JSON = previous;
+      }
+    });
+
+    it('annotates the owner payload with the configured tenant display label', async () => {
+      process.env.TENANT_DISCOVERY_CONFIG_JSON = JSON.stringify({
+        tenants: [{ realm: 'tenant-a', displayName: 'Tenant A Studios' }],
+      });
+      const experience = { me: jest.fn().mockResolvedValue(owner) };
+      const service = new MobileReadService(experience as never);
+
+      await expect(service.me(user, '127.0.0.1', 'request-1')).resolves.toEqual(
+        {
+          ...owner,
+          tenantDisplayName: 'Tenant A Studios',
+        },
+      );
+      expect(experience.me).toHaveBeenCalledWith(
+        user,
+        '127.0.0.1',
+        'request-1',
+      );
+    });
+
+    it('leaves the owner payload untouched when no label is configured', async () => {
+      process.env.TENANT_DISCOVERY_CONFIG_JSON = JSON.stringify({
+        tenants: [{ realm: 'tenant-b', displayName: 'Tenant B' }],
+      });
+      const experience = { me: jest.fn().mockResolvedValue(owner) };
+      const service = new MobileReadService(experience as never);
+
+      await expect(service.me(user, '127.0.0.1', 'request-1')).resolves.toEqual(
+        owner,
+      );
+    });
+  });
 });

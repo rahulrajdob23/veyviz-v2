@@ -110,6 +110,7 @@ data:
   MOBILE_RECORDING_EXPORT_ENABLED: <mobile-recording-export-enabled>
   MOBILE_LNPR_ENABLED: <mobile-lnpr-enabled>
   MOBILE_PUSH_ENABLED: <mobile-push-enabled>
+  TENANT_DISCOVERY_CONFIG_JSON: <tenant-discovery-config-json>
   CORS_ALLOWED_ORIGINS: <browser-origin-list>
   IAM_KEYCLOAK_TIMEOUT_MS: '5000'
   IAM_KEYCLOAK_RETRIES: '2'
