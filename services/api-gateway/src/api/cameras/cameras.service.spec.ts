@@ -72,6 +72,51 @@ describe('CamerasService stream policy owner command', () => {
     });
   });
 
+  it('forwards sdMode in the owner request body when supplied', async () => {
+    const camera = persistedCamera(1);
+    const fetchMock = jest.fn().mockResolvedValue(
+      new Response(JSON.stringify({ ok: true, result: camera }), {
+        status: 200,
+      }),
+    );
+    global.fetch = fetchMock as never;
+
+    await new CamerasService().setStreamPolicy(
+      'camera-doc-1',
+      { aiHdEnabled: true, sdMode: 'on_demand' },
+      'tenant-a',
+      'admin-1',
+    );
+
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+      tenantId: 'tenant-a',
+      cameraId: 'camera-doc-1',
+      aiHdEnabled: true,
+      actorId: 'admin-1',
+      sdMode: 'on_demand',
+    });
+  });
+
+  it('omits sdMode from the owner request body when not supplied', async () => {
+    const camera = persistedCamera(1);
+    const fetchMock = jest.fn().mockResolvedValue(
+      new Response(JSON.stringify({ ok: true, result: camera }), {
+        status: 200,
+      }),
+    );
+    global.fetch = fetchMock as never;
+
+    await new CamerasService().setStreamPolicy(
+      'camera-doc-1',
+      { aiHdEnabled: true },
+      'tenant-a',
+      'admin-1',
+    );
+
+    const sentBody = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(Object.keys(sentBody)).not.toContain('sdMode');
+  });
+
   it('overlays authoritative stream policy onto topology camera reads', async () => {
     mockSend.mockReturnValue(
       of({

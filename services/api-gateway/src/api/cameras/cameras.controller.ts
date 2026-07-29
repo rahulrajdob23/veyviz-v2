@@ -105,7 +105,11 @@ export class CamerasController {
   @RequirePermission('camera.registry.write')
   async streamPolicy(
     @Param('id') id: string,
-    @Body() body: { aiHdEnabled: boolean },
+    @Body()
+    body: {
+      aiHdEnabled: boolean;
+      sdMode?: 'always' | 'on_demand';
+    },
     @Tenant() tenantId: string,
     @Req() req: Request & { user?: RequestUser },
   ) {

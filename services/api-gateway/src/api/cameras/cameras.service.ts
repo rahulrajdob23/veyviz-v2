@@ -45,6 +45,7 @@ type StreamPolicyCamera = {
   streamPolicy?: {
     sdEnabled?: boolean;
     aiHdEnabled?: boolean;
+    sdMode?: 'always' | 'on_demand';
     version?: number;
     updatedAt?: number;
     updatedBy?: string;
@@ -169,7 +170,7 @@ export class CamerasService {
 
   async setStreamPolicy(
     cameraId: string,
-    body: { aiHdEnabled: boolean },
+    body: { aiHdEnabled: boolean; sdMode?: 'always' | 'on_demand' },
     tenantId: string,
     actorId: string,
   ) {
@@ -188,6 +189,7 @@ export class CamerasService {
             cameraId,
             aiHdEnabled: body.aiHdEnabled,
             actorId,
+            ...(body.sdMode ? { sdMode: body.sdMode } : {}),
           }),
           timeoutMs: 5000,
           retries: 1,
