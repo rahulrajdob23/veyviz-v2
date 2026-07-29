@@ -44,7 +44,7 @@ test('a non report-delivery notification passes its own title, message and a rea
   });
 });
 
-test('a report-delivery notification gets its lifecycle copy, not its own title/message', () => {
+test('a report-delivery notification gets neutral copy when no outcome was provided', () => {
   const item = m.projectNotification(
     baseNotification({
       resource: { resourceType: 'report-delivery', resourceId: 'report-1' },
@@ -54,8 +54,9 @@ test('a report-delivery notification gets its lifecycle copy, not its own title/
     }),
     NAMES,
   );
-  assert.equal(item.title, 'Report delivery failed');
-  assert.ok(item.message.includes('provider handoff failed'));
+  assert.equal(item.title, 'Report handoff status unknown');
+  assert.ok(item.message.includes('No delivery outcome was provided'));
+  assert.equal(item.reportLifecycle, null);
   assert.equal(item.isReportDelivery, true);
 });
 

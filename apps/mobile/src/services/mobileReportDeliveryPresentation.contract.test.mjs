@@ -35,19 +35,18 @@ function notification(severity) {
   };
 }
 
-test('maps requester report lifecycle severities to truthful accepted, retrying, and failed copy', () => {
+test('withholds report handoff outcome when the notification carries no real outcome', () => {
   const reportDeliveryPresentation = loadMapper();
-  const accepted = reportDeliveryPresentation(notification('info'));
-  const retrying = reportDeliveryPresentation(notification('warning'));
-  const failed = reportDeliveryPresentation(notification('critical'));
-
-  assert.equal(accepted.lifecycle, 'accepted');
-  assert.match(accepted.title, /accepted by mail provider/i);
-  assert.match(accepted.message, /recipient delivery is not yet proven/i);
-  assert.equal(retrying.lifecycle, 'retrying');
-  assert.match(retrying.message, /retry automatically/i);
-  assert.equal(failed.lifecycle, 'failed');
-  assert.match(failed.message, /requester-scoped history/i);
+  for (const severity of [undefined, 'info', 'warning', 'critical']) {
+    const presentation = reportDeliveryPresentation(notification(severity));
+    assert.equal(presentation.lifecycle, null);
+    assert.equal(presentation.title, 'Report handoff status unknown');
+    assert.match(presentation.message, /no delivery outcome was provided/i);
+    assert.doesNotMatch(
+      `${presentation.title} ${presentation.message}`,
+      /accepted|retry automatically|failed/i,
+    );
+  }
 });
 
 test('does not reinterpret ordinary alert notifications as report delivery', () => {

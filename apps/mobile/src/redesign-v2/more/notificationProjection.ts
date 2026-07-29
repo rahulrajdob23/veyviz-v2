@@ -1,9 +1,8 @@
 // Projects a raw MobileNotification (veyvizPorts.ts:249-269) into what the
 // Notifications and Reports screens show. A report-delivery notification gets
-// its lifecycle copy from mobileReportDeliveryPresentation.ts rather than its
-// own title/message, because that copy already carries the "accepted, not
-// proven delivered" language the product owner signed off on - duplicating it
-// here would risk the two texts drifting apart.
+// its neutral fallback from mobileReportDeliveryPresentation.ts rather than its
+// own title/message. The wire has no handoff outcome field, so the shared
+// presenter withholds that outcome instead of deriving it from severity.
 import {
   reportDeliveryPresentation,
   type MobileReportDeliveryLifecycle,
@@ -99,13 +98,9 @@ export function projectNotifications(
 }
 
 // The design ends a report row with a status pill reading Delivered / Generating
-// / Submitted (prototype 946). Two of those three cannot be said honestly here.
-// The wire carries no report lifecycle at all - only how the mail provider
-// answered the handoff - and reportDeliveryPresentation's own copy is explicit
-// that recipient delivery is "not yet proven". So the pill says the thing that
-// is actually known, and never "Delivered". What it is FOR is unchanged: the
-// owner asked for a report and wants to know whether it got out or needs
-// chasing.
+// / Submitted (prototype 946). The wire carries no report lifecycle today, so
+// projectNotification keeps reportLifecycle null and ReportRow omits the pill.
+// This mapper is reserved for a future real outcome field; severity never calls it.
 export function reportDeliveryStatus(lifecycle: MobileReportDeliveryLifecycle): {
   tone: 'healthy' | 'warning' | 'danger';
   icon: string;

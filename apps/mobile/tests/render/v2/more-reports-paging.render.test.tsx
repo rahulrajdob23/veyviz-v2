@@ -72,7 +72,8 @@ describe('the Reports screen', () => {
 
     fireEvent.press(view.getByLabelText('Look further back'));
 
-    await waitFor(() => expect(view.getByText('Report accepted by mail provider')).toBeTruthy());
+    await waitFor(() => expect(view.getByText('Report handoff status unknown')).toBeTruthy());
+    expect(view.queryByText(/accepted by mail provider/i)).toBeNull();
     expect(listNotifications).toHaveBeenLastCalledWith(
       expect.anything(),
       expect.objectContaining({ cursor: 'older-page' }),
