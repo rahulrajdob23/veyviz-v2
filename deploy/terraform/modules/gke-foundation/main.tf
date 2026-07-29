@@ -396,6 +396,19 @@ resource "google_container_cluster" "this" {
     }
   }
 
+  # Cost control: bill only the SYSTEM_COMPONENTS Cloud Monitoring stream.
+  # managed_prometheus must stay enabled — the chart ships a GMP PodMonitoring
+  # and a monitoring.googleapis.com Rules object
+  # (deploy/helm/veyviz-hub/templates/operations-ledger-observability.yaml),
+  # and disabling it removes the CRDs those objects need.
+  monitoring_config {
+    enable_components = ["SYSTEM_COMPONENTS"]
+
+    managed_prometheus {
+      enabled = true
+    }
+  }
+
   secret_manager_config {
     enabled = true
   }
