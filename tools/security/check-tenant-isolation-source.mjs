@@ -752,18 +752,23 @@ requireContains(
 );
 requireContains(
   'services/integration-dispatcher/src/lib.mjs',
-  /function subscriptionUpdateIdentity\(subscription\)[\s\S]*tenantId[\s\S]*clientId[\s\S]*domain[\s\S]*throw new Error\('subscription update identity requires _id, tenantId, clientId, and domain'\)/,
-  'integration dispatcher subscription cursor writes must require tenantId, clientId, and domain',
+  /function deliveryStateIdentity\(subscription\)[\s\S]*tenantId[\s\S]*clientId[\s\S]*domain[\s\S]*throw new Error\('delivery state identity requires tenantId, clientId, and domain'\)/,
+  'integration dispatcher delivery-state writes must require tenantId, clientId, and domain',
 );
 requireContains(
   'services/integration-dispatcher/src/lib.mjs',
-  /subscriptions\.updateOne\(\s*subscriptionUpdateIdentity\(subscription\)/,
-  'integration dispatcher cursor writes must repeat the tenant-qualified subscription identity',
+  /states\.updateOne\(\s*deliveryStateIdentity\(subscription\)/,
+  'integration dispatcher cursor writes must repeat the tenant-qualified delivery identity',
 );
 requireNotContains(
   'services/integration-dispatcher/src/lib.mjs',
-  /subscriptions\.updateOne\(\{\s*_id:\s*subscription\._id\s*\}/,
-  'integration dispatcher must not update subscription cursor state by _id alone',
+  /updateOne\(\s*\{\s*_id:/,
+  'integration dispatcher must not update delivery state by _id alone',
+);
+requireContains(
+  'services/integration-dispatcher/src/lib.mjs',
+  /pull\(\{\s*tenantId: subscription\.tenantId,/,
+  'integration dispatcher topology pulls must be scoped to the subscription tenant',
 );
 requireContains(
   'services/analytics/src/services/tenant-index-maintenance.service.ts',
