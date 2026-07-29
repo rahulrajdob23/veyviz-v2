@@ -293,7 +293,7 @@ Rollback: revert the commit (renderer + regenerated bundles + test travel togeth
 
 ---
 
-## Task D5 — HPA memory-metric fix for web/iam — **BLOCKED on a one-line PO decision**
+## Task D5 — HPA memory-metric fix for web/iam (ready, medium)
 
 Guardrail rows: web 1 (entire browser product), iam 6 (all authorization).
 Finding: cost-reduction-plan §3 — the 256Mi absolute memory AverageValue is the only
@@ -312,12 +312,20 @@ thing holding web and iam-service at 2 replicas (CPU idles at ~30m vs the 150m t
 - The ONLY change that keeps 2 replicas is `minReplicas: 2`, which requires editing the
   validator and contradicts the single-node program direction.
 
-**PO line needed (pick one):**
-(a) "Drop the memory metric for web+iam now; 1 replica each is accepted as pre-adopting
-the single-node trade (spec §Accepted trades 1)" → implement below; or
-(b) "Defer to Train 4 (rebuild window)" → park this task.
+**DECIDED 2026-07-30 — Product Owner chose (a):** _"drop the metric, consistent with your
+coturn call."_ One replica each for web and iam-service is accepted, pre-adopting the
+single-node trade (spec §Accepted trades 1). The reasoning is the same as the TURN decision
+recorded in the e-defects plan Task 8: on a single-node cluster a second replica protects
+against a pod crash but not against node loss, and node loss already takes the whole product
+down. Spending ~256 MiB of an ~5 GiB workload budget for pod-crash-only protection on the
+front door is not the trade this program is making. Revisit if the cluster ever has more than
+one node — at which point `minReplicas: 2` becomes meaningful rather than decorative.
 
-**Implementation once (a) is given** (template + values + tests; NOT values-only —
+**Scheduling note (2026-07-30):** this task edits
+`deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml`, which the deploy-efficiency
+lane holds for tasks d6/e6. D5 must run AFTER that lane completes, not beside it.
+
+**Implementation** (template + values + tests; NOT values-only —
 256Mi is the shared default at prod values :192, inherited by every HPA; the template
 `deploy/helm/veyviz-hub/templates/autoscaling-hpa.yaml:63-73` always renders a memory
 metric and Helm `default` treats `''` as unset):
