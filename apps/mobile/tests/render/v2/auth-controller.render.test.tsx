@@ -314,11 +314,11 @@ describe('v2 auth controller bootstrap and unlock', () => {
       backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
     });
     environment.secureStore.values.delete(BIOMETRIC_SESSION_KEY);
-    mockAuthenticate.mockResolvedValueOnce({ success: true });
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
-    fireEvent.press(await view.findByRole('button', { name: 'Touch to unlock' }));
-
+    // The unlock screen starts the protected read on mount. With the protected
+    // session missing, the real path moves directly to reauthentication; the
+    // resting unlock button is only a transient render and is not user input.
     expect(
       await view.findByText(
         'Your device fingerprints changed. Sign in with your password to continue.',
