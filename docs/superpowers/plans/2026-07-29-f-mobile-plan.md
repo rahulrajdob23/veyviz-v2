@@ -442,13 +442,18 @@ npx pnpm@9.12.3 run contracts:check
   privacy stance, so reopening this is a decision about how much detail may appear on a lock
   screen, not a bug fix. This entry exists because F8 previously had no task and no recorded
   deferral in any plan — it had fallen through rather than been decided.
-- **F7** (mobile report-request route): PO decision per the spec; default stands — Reports stays
-  read-only.
+- **F7** (mobile report-request route): **CLOSED 2026-07-30 — Product Owner: reading of reports
+  on mobile only, not sending.** Reports stays read-only on the phone permanently. Do not
+  re-plan a report-request route; the app copy is already corrected so it promises nothing.
 - **F10** (enable push in production values): train-6 + real FCM/APNs/Expo credentials (Track
   E8). Config/deployment, forbidden under NOT_READY. Also: the production values file is dirty in
   this shared worktree and must not be edited.
-- **F11** ("Forgot password?"): no reset flow exists product-wide; the Keycloak theme test
-  asserts the link's absence. PO decision.
+- **F11** ("Forgot password?"): **CLOSED 2026-07-30 — Product Owner: admin reset of password
+  only.** No self-service reset flow is built. The Keycloak theme keeps the link removed and the
+  test asserting its absence stands; the app's link stays handler-gated and therefore hidden.
+  Operational consequence to document for the new account: an operator who forgets their password
+  needs a tenant admin to set a new one, so every tenant needs at least one admin who is not the
+  locked-out user.
 - **F12** (server-side scope persistence): the spec's Sequencing section lists it
   tonight-eligible; the track scope marks it deferred — **the track scope wins; record the
   disagreement** so plan and spec reconcile. Note for whoever picks it up: mobile preferences
