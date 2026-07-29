@@ -47,6 +47,9 @@ export type NativeMobileWhepSessionRuntimeOptions = {
   videoPlayback?: NativeVideoPlaybackAdapter;
   startupTimeoutMs?: number;
   cleanupTimeoutMs?: number;
+  // The access token as it stands now, not as it stood when the session was negotiated.
+  // A live stream routinely outlives the token that opened it.
+  resolveAccessToken?: () => string | undefined;
 };
 
 export type StartLiveWhepSessionInput = {
@@ -86,6 +89,7 @@ type ActiveSession = {
   compatibilityLeaseId?: string;
   compatibilityRenewAfterMs?: number;
   compatibilityRenewTimer?: ReturnType<typeof setTimeout>;
+  compatibilityRenewFailures?: number;
 };
 
 export class NativeMobileWhepSessionRuntime {
@@ -159,10 +163,7 @@ export class NativeMobileWhepSessionRuntime {
     let connectionFailureUnsubscribe: (() => void) | undefined;
     let stage = 'network credentials';
     try {
-      const iceServers = await this.fetchIceServers(
-        input.session.accessToken,
-        controller.signal,
-      );
+      const iceServers = await this.fetchIceServers(input.session.accessToken, controller.signal);
       ensureCurrent();
       if (!iceServers.ok) throw new Error('network credentials unavailable');
 
@@ -424,18 +425,27 @@ export class NativeMobileWhepSessionRuntime {
     }
   }
 
+  // Every authenticated call goes through here or through the lease helpers below, so this is
+  // the one place that decides which token is presented. The token handed in is only the
+  // starting point: it is whatever was current when the session was negotiated, and the app
+  // renews behind it while the stream keeps running.
+  private currentAccessToken(fallback: string) {
+    return this.options.resolveAccessToken?.()?.trim() || fallback;
+  }
+
   private headers(accessToken: string, streamToken: string, extra: Record<string, string> = {}) {
     return {
-      authorization: `Bearer ${accessToken}`,
+      authorization: `Bearer ${this.currentAccessToken(accessToken)}`,
       'x-veyviz-stream-token': streamToken,
       'cache-control': 'no-store',
       ...extra,
     };
   }
 
-  private scheduleCompatibilityRenewal(active: ActiveSession) {
+  private scheduleCompatibilityRenewal(active: ActiveSession, retryDelayMs?: number) {
     if (!active.compatibilityLeaseId || !active.compatibilityRenewAfterMs) return;
-    const delayMs = Math.max(5_000, Math.min(active.compatibilityRenewAfterMs, 60_000));
+    const delayMs =
+      retryDelayMs ?? Math.max(5_000, Math.min(active.compatibilityRenewAfterMs, 60_000));
     active.compatibilityRenewTimer = setTimeout(() => {
       void this.renewCompatibilityLease(active);
     }, delayMs);
@@ -449,19 +459,29 @@ export class NativeMobileWhepSessionRuntime {
         {
           method: 'PATCH',
           headers: {
-            authorization: `Bearer ${active.accessToken}`,
+            authorization: `Bearer ${this.currentAccessToken(active.accessToken)}`,
             'cache-control': 'no-store',
           },
         },
       );
-      if (!response.ok) {
-        await this.stopLiveSession();
+      if (response.ok) {
+        active.compatibilityRenewFailures = 0;
+        this.scheduleCompatibilityRenewal(active);
         return;
       }
-      this.scheduleCompatibilityRenewal(active);
     } catch {
-      await this.stopLiveSession();
+      // Handled below on the same footing as a refusal: one dropped renewal is not evidence
+      // that the lease is gone.
     }
+    // A phone loses a request now and then. Tearing the picture down on the first one is why
+    // a stream that was working ended in "Reconnecting" and stayed there, with nothing on
+    // screen to press. Three consecutive failures, roughly five seconds apart, still ends it.
+    active.compatibilityRenewFailures = (active.compatibilityRenewFailures ?? 0) + 1;
+    if (active.compatibilityRenewFailures >= 3) {
+      await this.stopLiveSession();
+      return;
+    }
+    this.scheduleCompatibilityRenewal(active, 2_000 * active.compatibilityRenewFailures);
   }
 
   private async releaseCompatibilityLease(
@@ -474,7 +494,7 @@ export class NativeMobileWhepSessionRuntime {
       this.fetchImpl(this.compatibilityLeaseEndpoint(leaseId), {
         method: 'DELETE',
         headers: {
-          authorization: `Bearer ${accessToken}`,
+          authorization: `Bearer ${this.currentAccessToken(accessToken)}`,
           'cache-control': 'no-store',
           'content-type': 'application/json',
         },

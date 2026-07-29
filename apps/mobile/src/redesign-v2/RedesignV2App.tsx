@@ -279,13 +279,18 @@ function AuthenticatedApp({
   // One renewal per session, so a token the server keeps refusing cannot put the app in a
   // renew-retry-renew loop.
   const renewedFor = useRef<AuthSession | null>(null);
+  // The live pool is built once and kept for the life of the tab, but it must always start a
+  // camera on the session in hand right now - which is this one, not the one in the secure
+  // store. A fingerprint-enrolled owner has nothing in the store to read.
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
   const runtimes = useMemo(
     () => ({
       evidenceRuntime: createExpoAlertEvidenceRuntimeFromEnv(),
       playbackRuntime: createExpoRecordingPlaybackRuntimeFromEnv(() => undefined),
       livePool: new NativeLiveGridPlaybackPool({
         api: controller.api,
-        sessions: controller.sessions,
+        session: () => sessionRef.current,
         maxSessions: 6,
       }),
       triageRuntime: new NativeMobileLnprTriageRuntime({
@@ -297,7 +302,7 @@ function AuthenticatedApp({
         secureStorage: controller.secureStorage,
       }),
     }),
-    [controller.api, controller.secureStorage, controller.sessions],
+    [controller.api, controller.secureStorage],
   );
 
   useEffect(() => {

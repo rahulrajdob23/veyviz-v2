@@ -1,12 +1,11 @@
 import type { MobileApiResult } from '../../services/mobileApiClient';
 import { createReactNativeWebRtcVideoAdapter } from '../../services/mobileReactNativeWebRtcAdapter';
-import type { NativeMobileSessionRuntime } from '../../services/mobileSessionRuntime';
 import {
   createNativeWhepSessionRuntimeFromEnv,
   type MobileWhepSessionDescriptor,
   type NativeMobileWhepSessionRuntime,
 } from '../../services/mobileWhepSessionRuntime';
-import type { VeyvizApiPorts } from '../../services/veyvizPorts';
+import type { AuthSession, VeyvizApiPorts } from '../../services/veyvizPorts';
 
 type GridCameraIdentity = { resourceId: string; cameraId: string; agentId?: string };
 type GridSession = {
@@ -28,7 +27,13 @@ export class NativeLiveGridPlaybackPool {
   constructor(
     private readonly options: {
       api: VeyvizApiPorts;
-      sessions: NativeMobileSessionRuntime;
+      // The session the app is holding, read fresh on every start. This used to come off
+      // the secure store instead, which is empty for exactly the owners most likely to be
+      // watching: a fingerprint-enrolled session is deliberately never written at rest
+      // (useAuthController.ts:492 wipes it the moment the app is backgrounded), so every
+      // tile opened after the first trip to the home screen answered "sign in required"
+      // against a session the app still had in hand.
+      session: () => AuthSession | null;
       maxSessions?: number;
     },
   ) {}
@@ -49,7 +54,7 @@ export class NativeLiveGridPlaybackPool {
 
     const slot: GridSession = { generation: ++this.generation };
     this.active.set(key, slot);
-    const session = await this.options.sessions.loadSession();
+    const session = this.options.session();
     if (!session || this.active.get(key) !== slot) {
       this.deleteIfCurrent(key, slot);
       return gridError('Sign in is required before starting a live preview.');
@@ -75,6 +80,10 @@ export class NativeLiveGridPlaybackPool {
     }
 
     const runtime = createNativeWhepSessionRuntimeFromEnv({
+      // A stream outlives the token it was started on. Without this the lease renewal kept
+      // presenting the token captured at start, so the picture died the moment that token
+      // expired - anywhere between a minute and an hour after it came up.
+      resolveAccessToken: () => this.options.session()?.accessToken,
       mediaAdapter: createReactNativeWebRtcVideoAdapter({
         onRemoteStreamUrl: (streamUrl) => {
           if (this.active.get(key) === slot) onRemoteStreamUrl(streamUrl);

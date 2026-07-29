@@ -371,6 +371,10 @@ export function NativeApp() {
   const [operatorId, setOperatorId] = useState('');
   const [authorizationKey, setAuthorizationKey] = useState('');
   const [session, setSession] = useState<AuthSession | null>(null);
+  // The live pool is built once and kept, so it reads the session through this rather than
+  // closing over whichever one happened to be current on the render that built it.
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
   const [sites, setSites] = useState<CanonicalSite[]>([]);
   const [selectedSiteId, setSelectedSiteId] = useState<string | null>(null);
   const [pendingSiteId, setPendingSiteId] = useState<string | null>(null);
@@ -600,7 +604,7 @@ export function NativeApp() {
   if (!liveGridPoolRef.current) {
     liveGridPoolRef.current = new NativeLiveGridPlaybackPool({
       api: dependencies.api,
-      sessions: dependencies.sessions,
+      session: () => sessionRef.current,
       maxSessions: 6,
     });
   }
