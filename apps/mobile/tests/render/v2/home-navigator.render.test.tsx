@@ -429,9 +429,13 @@ describe('HomeNavigator', () => {
     // so it reads as a dash rather than a reassuring zero.
     expect(view.getByLabelText('Cameras online: 5. Opens live cameras')).toBeTruthy();
     expect(view.getByLabelText('Open alerts: 78. Opens alerts')).toBeTruthy();
+    // Known accessibility defect: the em dash is skipped or announced as "dash".
+    // Pinned only to keep this test honest; it is not intended product wording.
     expect(
       view.getByLabelText('Sites need attention: —. Opens everything needing attention'),
     ).toBeTruthy();
+    expect(view.getByText('Sites could not be named.')).toBeTruthy();
+    expect(view.queryByText('Sites in Mehta Group')).toBeNull();
   });
 
   // The same one predicate blanked Business overview too, where "No sites yet" is not
@@ -450,6 +454,8 @@ describe('HomeNavigator', () => {
     expect(view.getByLabelText('Sites. 2')).toBeTruthy();
     expect(view.getByLabelText('Urgent. 77')).toBeTruthy();
     expect(view.getByLabelText('Cameras online. 5. of 5')).toBeTruthy();
+    expect(view.getByText('Sites could not be named.')).toBeTruthy();
+    expect(view.getAllByText('Sites').length).toBe(1);
   });
 
   // And the Attention centre, where the blank screen made the opposite claim from the

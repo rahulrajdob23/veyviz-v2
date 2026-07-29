@@ -142,12 +142,27 @@ export function BusinessOverviewScreen({
                   />
                 </View>
 
-                <SectionHeader title="Sites" />
-                <View style={{ gap: theme.spacing.xs }}>
-                  {model.sites.map((site) => (
-                    <SiteCard key={site.id} onPress={onOpenSite} site={site} />
-                  ))}
-                </View>
+                {model.sites.length === 0 && model.unavailable.includes('sites') ? (
+                  <Text
+                    style={{
+                      color: theme.color.text2,
+                      fontSize: theme.fontSize.body,
+                      lineHeight: theme.lineHeight.body,
+                      fontFamily: theme.fontFamily.regular,
+                    }}
+                  >
+                    Sites could not be named.
+                  </Text>
+                ) : (
+                  <React.Fragment>
+                    <SectionHeader title="Sites" />
+                    <View style={{ gap: theme.spacing.xs }}>
+                      {model.sites.map((site) => (
+                        <SiteCard key={site.id} onPress={onOpenSite} site={site} />
+                      ))}
+                    </View>
+                  </React.Fragment>
+                )}
               </View>
             );
           }}

@@ -232,12 +232,25 @@ export function PortfolioHomeScreen({
                     </Text>
                   ) : null}
                 </View>
-                {model.attention.length === 0 && model.unavailable.length === 0 ? (
-                  <EmptyState
-                    icon="check-circle"
-                    title="Nothing needs your attention right now."
-                    body="We will surface anything urgent here as soon as it happens."
-                  />
+                {model.attention.length === 0 ? (
+                  model.unavailable.length === 0 ? (
+                    <EmptyState
+                      icon="check-circle"
+                      title="Nothing needs your attention right now."
+                      body="We will surface anything urgent here as soon as it happens."
+                    />
+                  ) : (
+                    <Text
+                      style={{
+                        color: theme.color.text2,
+                        fontSize: theme.fontSize.body,
+                        lineHeight: theme.lineHeight.body,
+                        fontFamily: theme.fontFamily.regular,
+                      }}
+                    >
+                      Attention details could not be fully checked.
+                    </Text>
+                  )
                 ) : (
                   <View style={{ gap: theme.spacing.xs }}>
                     {model.attention.slice(0, ATTENTION_TEASER).map((item) => (
@@ -334,14 +347,27 @@ export function PortfolioHomeScreen({
                 </View>
               </View>
 
-              <View style={{ gap: theme.spacing.xxs }}>
-                <SectionHeader title={businessName ? `Sites in ${businessName}` : 'Your sites'} />
-                <View style={{ gap: theme.spacing.xs }}>
-                  {model.sites.map((site) => (
-                    <SiteCard key={site.id} onPress={onOpenSite} site={site} />
-                  ))}
+              {model.sites.length === 0 && model.unavailable.includes('sites') ? (
+                <Text
+                  style={{
+                    color: theme.color.text2,
+                    fontSize: theme.fontSize.body,
+                    lineHeight: theme.lineHeight.body,
+                    fontFamily: theme.fontFamily.regular,
+                  }}
+                >
+                  Sites could not be named.
+                </Text>
+              ) : (
+                <View style={{ gap: theme.spacing.xxs }}>
+                  <SectionHeader title={businessName ? `Sites in ${businessName}` : 'Your sites'} />
+                  <View style={{ gap: theme.spacing.xs }}>
+                    {model.sites.map((site) => (
+                      <SiteCard key={site.id} onPress={onOpenSite} site={site} />
+                    ))}
+                  </View>
                 </View>
-              </View>
+              )}
             </View>
           )}
         </ResourceBoundary>

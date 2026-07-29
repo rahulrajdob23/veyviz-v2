@@ -337,6 +337,29 @@ describe('PortfolioHomeScreen', () => {
     expect(view.queryByText('Reports')).toBeNull();
   });
 
+  it('explains empty sections when site names and attention details are unavailable', () => {
+    const view = wrap(
+      <PortfolioHomeScreen
+        {...props}
+        state={{
+          status: 'partial',
+          data: {
+            ...model,
+            attention: [],
+            sites: [],
+            unavailable: ['sites'],
+          },
+          error: null,
+          truncated: { shown: 0 },
+        }}
+      />,
+    );
+    expect(view.getByText('Attention details could not be fully checked.')).toBeTruthy();
+    expect(view.queryByText('Nothing needs your attention right now.')).toBeNull();
+    expect(view.getByText('Sites could not be named.')).toBeTruthy();
+    expect(view.queryByText('Sites in Mehta Group')).toBeNull();
+  });
+
   it('tells the user it is offline rather than showing an empty portfolio', () => {
     const view = wrap(
       <PortfolioHomeScreen
