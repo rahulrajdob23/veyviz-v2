@@ -203,11 +203,27 @@ query. The app sends exactly the two keys the contract allows —
 over `internalToken, tenantId, principal, sourceIp, requestId, query`. Alerts uses the _same_
 base shape and works, so whatever extra root key is being added is analytics-specific.
 
-**Most likely explanation, and it is already a known blocker: the server running `app.veyviz.com`
-is not this branch's code** (audit blocker 12, held). A gateway built from a different revision
-would send a root key this branch's `.strict()` envelope refuses. Confirm by diffing the deployed
-gateway's analytics forward against `contracts.ts:79-81` before changing anything in the app —
-**do not "fix" this app-side by loosening the contract.**
+**Candidate cause, traced but NOT proven — do not act on it without closing the hole below.**
+The gateway builds its payload from `mobileExperienceBaseSchema`
+(`libs/contracts/src/api-gateway-commands.ts:281-288`), which extends
+`internalRpcEnvelopeSchema` (`libs/contracts/src/rpc-envelope.ts:11-20`). That envelope carries
+**`correlationId`, `causationId` and `idempotencyKey`** and is `.passthrough()`. The
+mobile-experience side is `.strict()` over six keys that include none of those three
+(`services/mobile-experience/src/contracts.ts:64-81`). A `correlationId` arriving at a strict
+envelope that does not list it produces exactly this error at exactly this path.
+
+**Why that is not yet the answer:** `/notifications` and `/alerts` go through the _same_
+`requestBaseShape` and the same `.strict()`, and both returned 200 in the same capture. If a
+stray `correlationId` were the whole story they would fail too. So either analytics takes a
+different route into the service, or the deployed gateway differs from this branch on this one
+command. One of the two must be established before anyone edits a schema.
+
+The second possibility is already a known blocker: **the server running `app.veyviz.com` is not
+this branch's code** (audit blocker 12, held). Settle it by diffing the deployed gateway's
+analytics forward against `api-gateway-commands.ts:682-684` and `contracts.ts:79-81`.
+
+**Do not "fix" this app-side by loosening the contract.** The app is sending what the contract
+says it should.
 
 Also visible in the same capture: `siteId=kgf-studio` is being sent, which is the **tenant** id,
 while the header reads "Showing KGF Studio Vennala". Worth checking whether the app is passing a
