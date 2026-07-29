@@ -3,6 +3,7 @@ import {
   Get,
   Header,
   Param,
+  Query,
   Req,
   Res,
   UseGuards,
@@ -105,6 +106,29 @@ export class MobileMediaController {
     @Res() res: Response,
   ) {
     return this.alertMedia('download', alertId, tenantId, req, res);
+  }
+
+  @Get('plates/:visitId/snapshot')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.lnpr.read')
+  @Header('Cache-Control', 'no-store')
+  async plateSnapshot(
+    @Param('visitId') visitId: string,
+    @Query('kind') kind: string | undefined,
+    @Tenant() tenantId: string,
+    @Req() req: MobileMediaRequest,
+    @Res() res: Response,
+  ) {
+    this.pipeMediaResult(
+      res,
+      await this.mediaService.streamLprVisitSnapshot({
+        visitId,
+        kind: kind === 'exit' ? 'exit' : 'entry',
+        tenantId,
+        user: req.user,
+        sourceIp: req.ip ?? req.socket?.remoteAddress,
+      }),
+    );
   }
 
   private async alertMedia(

@@ -7,6 +7,7 @@ import type {
   LprVehiclePolicyListMessage,
   LprVisitSessionMessage,
   LprVisitSessionsMessage,
+  LprVisitSnapshotMediaMessage,
 } from './lpr-read.types';
 
 @Controller()
@@ -45,6 +46,12 @@ export class LprReadController {
   lprVisitSession(@Payload() payload: LprVisitSessionMessage) {
     this.requireInternal(payload);
     return this.lprReadService.getLprVisitSession(payload);
+  }
+
+  @MessagePattern({ cmd: 'lpr.visit_session.media_metadata' })
+  lprVisitSnapshotMedia(@Payload() payload: LprVisitSnapshotMediaMessage) {
+    this.requireInternal(payload);
+    return this.lprReadService.getLprVisitSnapshotMediaMetadata(payload);
   }
 
   @MessagePattern({ cmd: 'lpr.visit_summary' })

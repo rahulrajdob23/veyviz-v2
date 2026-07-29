@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-07-26T03:31:22.802Z",
+  "generatedAt": "2026-07-29T22:12:42.543Z",
   "services": [
     {
       "id": "alerts",
@@ -639,6 +639,10 @@
       "command": "lpr.vehicle_policies.upsert"
     },
     { "file": "services/lpr/src/domains/lpr-read.controller.ts", "command": "lpr.visit_session" },
+    {
+      "file": "services/lpr/src/domains/lpr-read.controller.ts",
+      "command": "lpr.visit_session.media_metadata"
+    },
     { "file": "services/lpr/src/domains/lpr-read.controller.ts", "command": "lpr.visit_sessions" },
     {
       "file": "services/lpr/src/domains/lpr-write.controller.ts",

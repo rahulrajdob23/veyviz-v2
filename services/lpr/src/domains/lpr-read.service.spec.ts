@@ -547,6 +547,149 @@ describe('LprReadService', () => {
     }
   });
 
+  describe('visit snapshot media metadata', () => {
+    function createVisitModel(item: unknown) {
+      const visits = createFindModel() as ReturnType<typeof createFindModel> & {
+        findOne: jest.Mock;
+      };
+      visits.findOne = jest.fn(() => ({ lean: jest.fn().mockResolvedValue(item) }));
+      return visits;
+    }
+
+    it('resolves a stored object into storage coordinates without returning the URL', async () => {
+      const visits = createVisitModel({
+        tenantId: 'tenant-a',
+        id: 'visit-stored-1',
+        cameraId: 'cam-1',
+        entryAt: 1_800_000_000_000,
+        entrySnapshot: {
+          tag: 'entry',
+          ts: 1_800_000_000_000,
+          imageUrl: 'gs://veyviz-product-alerts/tenants/tenant-a/lpr/visit-stored-1-entry.jpg',
+        },
+        exitSnapshot: {
+          tag: 'exit',
+          ts: 1_800_000_060_000,
+          imageUrl: 'gs://veyviz-product-alerts/tenants/tenant-a/lpr/visit-stored-1-exit.png',
+        },
+      });
+      const service = createService({ visits });
+
+      const entry = await service.getLprVisitSnapshotMediaMetadata({
+        tenantId: 'tenant-a',
+        id: 'visit-stored-1',
+        allowedCameraIds: ['cam-1'],
+      });
+      expect(entry).toEqual({
+        id: 'visit-stored-1',
+        tenantId: 'tenant-a',
+        cameraId: 'cam-1',
+        bucket: 'veyviz-product-alerts',
+        objectKey: 'tenants/tenant-a/lpr/visit-stored-1-entry.jpg',
+        contentType: 'image/jpeg',
+      });
+      expect(JSON.stringify(entry)).not.toContain('gs://');
+
+      const exit = await service.getLprVisitSnapshotMediaMetadata({
+        tenantId: 'tenant-a',
+        id: 'visit-stored-1',
+        kind: 'exit',
+        allowedCameraIds: ['cam-1'],
+      });
+      expect(exit).toMatchObject({
+        objectKey: 'tenants/tenant-a/lpr/visit-stored-1-exit.png',
+        contentType: 'image/png',
+      });
+    });
+
+    it('queries only the tenant rows the caller may see', async () => {
+      const visits = createVisitModel(null);
+      const service = createService({ visits });
+
+      await expect(
+        service.getLprVisitSnapshotMediaMetadata({
+          tenantId: 'tenant-a',
+          id: 'visit-out-of-scope',
+          allowedCameraIds: ['cam-1'],
+        }),
+      ).rejects.toThrow('media not found');
+      expect(visits.findOne).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tenantId: 'tenant-a',
+          cameraId: { $in: ['cam-1'] },
+        }),
+      );
+    });
+
+    it('reports a vendor https snapshot as absent rather than handing it over', async () => {
+      const visits = createVisitModel({
+        tenantId: 'tenant-a',
+        id: 'visit-vendor-url',
+        cameraId: 'cam-1',
+        entrySnapshot: {
+          tag: 'entry',
+          ts: 1_800_000_000_000,
+          imageUrl: 'https://vendor.example.test/entry.jpg',
+        },
+      });
+      const service = createService({ visits });
+
+      await expect(
+        service.getLprVisitSnapshotMediaMetadata({
+          tenantId: 'tenant-a',
+          id: 'visit-vendor-url',
+          allowedCameraIds: ['cam-1'],
+        }),
+      ).rejects.toThrow('media not found');
+    });
+
+    it('refuses a row that answers with another tenant', async () => {
+      const visits = createVisitModel({
+        tenantId: 'tenant-b',
+        id: 'visit-foreign',
+        cameraId: 'cam-1',
+        entrySnapshot: { tag: 'entry', ts: 1, imageUrl: 'gs://bucket/tenants/tenant-b/e.jpg' },
+      });
+      const service = createService({ visits });
+
+      await expect(
+        service.getLprVisitSnapshotMediaMetadata({
+          tenantId: 'tenant-a',
+          id: 'visit-foreign',
+          allowedCameraIds: ['cam-1'],
+        }),
+      ).rejects.toThrow('LPR owner row tenant mismatch');
+    });
+
+    it('reports a stored-object snapshot as available evidence on the visit read', async () => {
+      const visits = createVisitModel({
+        tenantId: 'tenant-a',
+        id: 'visit-stored-2',
+        cameraId: 'cam-1',
+        entryAt: 1_800_000_000_000,
+        snapshots: [
+          {
+            tag: 'entry',
+            ts: 1_800_000_000_000,
+            imageUrl: 'gs://veyviz-product-alerts/tenants/tenant-a/lpr/visit-stored-2.jpg',
+          },
+        ],
+      });
+      const result = await createService({ visits }).getLprVisitSession({
+        tenantId: 'tenant-a',
+        id: 'visit-stored-2',
+        allowedCameraIds: ['cam-1'],
+        allowedAlertCameraIds: ['cam-1'],
+      });
+
+      expect(result.entrySnapshot).toMatchObject({
+        relationRefs: {},
+        media: { state: 'available', reason: 'stored_object' },
+      });
+      expect(JSON.stringify(result)).not.toContain('gs://');
+    });
+  });
+
   it.each([0, 49, 50, 51, 101])(
     'returns authoritative visit pages and complete aggregates for %i rows',
     async (count) => {

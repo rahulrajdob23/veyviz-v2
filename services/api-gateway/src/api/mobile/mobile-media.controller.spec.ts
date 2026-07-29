@@ -76,6 +76,38 @@ describe('MobileMediaController', () => {
       rangeHeader: undefined,
     });
   });
+
+  it('defaults a plate snapshot to the entry capture and accepts only the exit alternative', async () => {
+    const mediaService = {
+      streamRecordingClip: jest.fn(),
+      streamRecordingThumbnail: jest.fn(),
+      streamAlertMedia: jest.fn(),
+      streamLprVisitSnapshot: jest.fn().mockResolvedValue(result()),
+    };
+    const controller = new MobileMediaController(mediaService as never);
+    const request = { user: { sub: 'user-1' }, headers: {}, socket: {} };
+
+    for (const [kind, expected] of [
+      [undefined, 'entry'],
+      ['exit', 'exit'],
+      ['anything-else', 'entry'],
+    ] as const) {
+      await controller.plateSnapshot(
+        'visit-1',
+        kind,
+        'tenant-a',
+        request as never,
+        responseMock().value as never,
+      );
+      expect(mediaService.streamLprVisitSnapshot).toHaveBeenLastCalledWith({
+        visitId: 'visit-1',
+        kind: expected,
+        tenantId: 'tenant-a',
+        user: request.user,
+        sourceIp: undefined,
+      });
+    }
+  });
 });
 
 function responseMock() {

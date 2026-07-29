@@ -11,7 +11,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | Metric | Count |
 | --- | --- |
 | Services | 25 |
-| MessagePattern commands | 280 |
+| MessagePattern commands | 281 |
 | Gateway direct client.send commands | 60 |
 | Unsafe ALERTS_HOST/ALERTS_PORT fallbacks outside alerts | 0 |
 | Shared Mongo default findings | 4 |
@@ -64,9 +64,9 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | services/reports/src/domains/reports/reports.controller.ts | 17 |
 | services/watchlist/src/domains/watchlist/watchlist.controller.ts | 14 |
 | services/redis-publisher-lifecycle/src/domain/redis-publisher-access.controller.ts | 13 |
+| services/lpr/src/domains/lpr-read.controller.ts | 8 |
 | services/lpr/src/domains/lpr-write.controller.ts | 8 |
 | services/recordings/src/domains/recording-exports/recording-exports.controller.ts | 8 |
-| services/lpr/src/domains/lpr-read.controller.ts | 7 |
 | services/policy-audit/src/policy-audit.controller.ts | 7 |
 | services/recordings/src/domains/recordings/recordings.controller.ts | 7 |
 | services/legal/src/legal-command.controller.ts | 4 |
@@ -219,6 +219,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | lpr.vehicle_policies.list | services/lpr/src/domains/lpr-read.controller.ts |
 | lpr.vehicle_policies.upsert | services/lpr/src/domains/lpr-write.controller.ts |
 | lpr.visit_session | services/lpr/src/domains/lpr-read.controller.ts |
+| lpr.visit_session.media_metadata | services/lpr/src/domains/lpr-read.controller.ts |
 | lpr.visit_sessions | services/lpr/src/domains/lpr-read.controller.ts |
 | lpr.visit_sessions.authority_flag | services/lpr/src/domains/lpr-write.controller.ts |
 | lpr.visit_sessions.decision | services/lpr/src/domains/lpr-write.controller.ts |

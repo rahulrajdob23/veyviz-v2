@@ -63,12 +63,15 @@ describe('MediaService', () => {
     );
     const recordingsSend = jest.fn();
     const alertsSend = jest.fn();
+    const lprSend = jest.fn();
     (service as any).recordingsClient = { send: recordingsSend };
     (service as any).alertsClient = { send: alertsSend };
+    (service as any).lprClient = { send: lprSend };
     return {
       service,
       recordingsSend,
       alertsSend,
+      lprSend,
       createSignedUploadUrl,
       createReadStream,
       permissionsResolver,
@@ -658,6 +661,131 @@ describe('MediaService', () => {
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(createReadStream).not.toHaveBeenCalled();
+  });
+
+  it('streams an LPR visit snapshot through the app proxy under the LNPR read scope', async () => {
+    const { service, lprSend, createReadStream, permissionsResolver } =
+      createService();
+    lprSend.mockReturnValue(
+      of({
+        id: 'visit-1',
+        tenantId: 'kgf-studio',
+        cameraId: 'cam-1',
+        bucket: 'veyviz-product-alerts',
+        objectKey: 'tenants/kgf-studio/lpr/visit-1-exit.jpg',
+        contentType: 'image/jpeg',
+      }),
+    );
+
+    const result = await (service as any).streamLprVisitSnapshot({
+      visitId: 'visit-1',
+      kind: 'exit',
+      tenantId: 'kgf-studio',
+      user: authenticatedViewer,
+      sourceIp: '127.0.0.1',
+    });
+
+    expect(result).toMatchObject({
+      contentType: 'image/jpeg',
+      contentDisposition: 'inline; filename="visit-1-exit-snapshot.jpg"',
+      statusCode: 200,
+    });
+    expect(result.headers['cache-control']).toBe('private, no-store');
+    expect(permissionsResolver.resolveAllowedCameraIds).toHaveBeenCalledWith(
+      'kgf-studio',
+      'user',
+      ['viewer-1'],
+      'analytics.lnpr.read',
+      '127.0.0.1',
+    );
+    expect(lprSend).toHaveBeenCalledWith(
+      { cmd: 'lpr.visit_session.media_metadata' },
+      expect.objectContaining({
+        tenantId: 'kgf-studio',
+        id: 'visit-1',
+        kind: 'exit',
+        allowedCameraIds: ['cam-1'],
+        internalToken: 'test-internal-token',
+      }),
+    );
+    expect(createReadStream).toHaveBeenCalledWith(
+      'veyviz-product-alerts',
+      'tenants/kgf-studio/lpr/visit-1-exit.jpg',
+      { rangeHeader: undefined },
+    );
+    expect(JSON.stringify(result)).not.toContain('storage.googleapis.com');
+  });
+
+  it('reports a refused LPR snapshot object as unreadable, never as absent', async () => {
+    const { service, lprSend, createReadStream } = createService();
+    createReadStream.mockRejectedValueOnce({
+      code: 403,
+      message:
+        'veyviz-api-gateway-core-846879@veyviz-product.iam.gserviceaccount.com does not have storage.objects.get access to the Google Cloud Storage object.',
+    });
+    lprSend.mockReturnValue(
+      of({
+        id: 'visit-1',
+        tenantId: 'kgf-studio',
+        cameraId: 'cam-1',
+        bucket: 'veyviz-product-alerts',
+        objectKey: 'tenants/kgf-studio/lpr/visit-1-entry.jpg',
+      }),
+    );
+
+    const failure = await (service as any)
+      .streamLprVisitSnapshot({
+        visitId: 'visit-1',
+        kind: 'entry',
+        tenantId: 'kgf-studio',
+        user: authenticatedViewer,
+      })
+      .catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(ServiceUnavailableException);
+    expect(failure).not.toBeInstanceOf(NotFoundException);
+    expect((failure as Error).message).not.toMatch(
+      /veyviz-product-alerts|gserviceaccount/i,
+    );
+  });
+
+  it('keeps an absent LPR snapshot a not-found and never reaches storage out of camera scope', async () => {
+    const { service, lprSend, createReadStream, permissionsResolver } =
+      createService();
+    permissionsResolver.resolveAllowedCameraIds.mockResolvedValue([
+      'other-cam',
+    ]);
+    lprSend.mockReturnValue(
+      of({
+        id: 'visit-1',
+        tenantId: 'kgf-studio',
+        cameraId: 'cam-1',
+        bucket: 'veyviz-product-alerts',
+        objectKey: 'tenants/kgf-studio/lpr/visit-1-entry.jpg',
+      }),
+    );
+
+    await expect(
+      (service as any).streamLprVisitSnapshot({
+        visitId: 'visit-1',
+        kind: 'entry',
+        tenantId: 'kgf-studio',
+        user: authenticatedViewer,
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(createReadStream).not.toHaveBeenCalled();
+
+    lprSend.mockReturnValue(
+      throwError(() => ({ statusCode: 404, message: 'media not found' })),
+    );
+    await expect(
+      (service as any).streamLprVisitSnapshot({
+        visitId: 'visit-2',
+        kind: 'entry',
+        tenantId: 'kgf-studio',
+        user: authenticatedViewer,
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('streams recording clips through the app proxy and forwards video Range requests', async () => {

@@ -224,8 +224,8 @@ export function projectLprVisit(row: Record<string, unknown>, detail = false, fu
       ...relationRefs,
       evidence: projectLprEvidenceState(row, relationRefs),
     },
-    entrySnapshot: projectLprSnapshot(asRecord(row.entrySnapshot)),
-    exitSnapshot: projectLprSnapshot(asRecord(row.exitSnapshot)),
+    entrySnapshot: projectLprSnapshot(asRecord(row.entrySnapshot), base.id, 'entry'),
+    exitSnapshot: projectLprSnapshot(asRecord(row.exitSnapshot), base.id, 'exit'),
   };
 }
 
@@ -333,7 +333,11 @@ function projectLprEvidenceState(
   };
 }
 
-function projectLprSnapshot(snapshot?: Record<string, unknown>) {
+function projectLprSnapshot(
+  snapshot: Record<string, unknown> | undefined,
+  visitId: string | undefined,
+  kind: 'entry' | 'exit',
+) {
   if (!snapshot) return undefined;
   const refs = projectOpaqueRelationRefs(asRecord(snapshot.relationRefs));
   const rawMedia = asRecord(snapshot.media);
@@ -351,10 +355,18 @@ function projectLprSnapshot(snapshot?: Record<string, unknown>) {
   const owner = rawOwner === 'alerts' || rawOwner === 'recordings' ? rawOwner : undefined;
   const ref = opaqueRelationRef(rawMedia?.ref) ?? refs.alertRef ?? refs.evidenceRef;
   const reason = opaqueRelationRef(rawMedia?.reason);
+  // Alert-owned evidence keeps riding the alert preview route; only a snapshot
+  // the LPR owner stores itself is served by the plates media proxy.
+  const ownedByLpr = state === 'available' && !refs.alertRef && !refs.evidenceRef;
   return {
     tag: stringField(snapshot, 'tag', 'kind'),
     occurredAt: timestampField(snapshot, 'occurredAt', 'ts', 'timestamp', 'createdAt'),
     relationRefs: refs,
+    ...(ownedByLpr && visitId
+      ? {
+          snapshotUrl: `/api/mobile/v1/plates/${encodeURIComponent(visitId)}/snapshot?kind=${kind}`,
+        }
+      : {}),
     media: {
       state,
       ...(owner ? { owner } : {}),
