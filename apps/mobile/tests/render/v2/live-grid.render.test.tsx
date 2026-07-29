@@ -136,10 +136,11 @@ describe('v2 LiveGridScreen', () => {
     expect(view.getByText('1 of 1 online')).toBeTruthy();
   });
 
-  // The screen's job is to answer "which of my places can I not see?" before it shows any
-  // video. These tests hold that shape, not the copy: a wall of tiles would pass a
-  // copy-only test and fail the owner with 210 cameras.
-  it('opens on places only - no camera and no tile until the owner asks for one', () => {
+  // The product owner's decision, replacing the collapsed-by-default tree this suite used
+  // to hold: every camera is on screen when the tab opens. The places are still named and
+  // still answer "which of mine can I not see?" - they are now headings over the cameras
+  // rather than doors the owner has to open to find one.
+  it('shows every camera on arrival, under its place, with nothing left folded', () => {
     const view = wrap(
       <LiveGridScreen
         {...baseProps}
@@ -155,8 +156,40 @@ describe('v2 LiveGridScreen', () => {
       />,
     );
     expect(view.getByText('Apex Warehouse')).toBeTruthy();
-    expect(view.queryByText('LOADING BAY')).toBeNull();
+    expect(view.getByText('LOADING BAY')).toBeTruthy();
+    expect(view.getByText('ENTRANCE')).toBeTruthy();
+    expect(view.getByText('Loading Dock C')).toBeTruthy();
+    expect(view.getByText('Main Entrance')).toBeTruthy();
+  });
+
+  // Revealing everything must not have quietly turned the headings into decoration: a
+  // place the owner does not want to look at right now still folds away on a tap.
+  it('still folds a place away when the owner taps its heading', () => {
+    const view = wrap(
+      <LiveGridScreen
+        {...baseProps}
+        state={{
+          status: 'ready',
+          data: [
+            camera({ id: 'a', cameraId: 'a', name: 'Loading Dock C', zone: 'Loading bay' }),
+            camera({ id: 'b', cameraId: 'b', name: 'Main Entrance', zone: 'Entrance' }),
+          ],
+          error: null,
+          truncated: null,
+        }}
+      />,
+    );
+    fireEvent.press(view.getByRole('button', { name: /LOADING BAY/ }));
     expect(view.queryByText('Loading Dock C')).toBeNull();
+    // Only the zone that was tapped: the rest of the site is untouched.
+    expect(view.getByText('Main Entrance')).toBeTruthy();
+
+    // The site heading by its whole spoken label: a camera tile carries the site name in
+    // its own label too, so matching on the name alone finds the tile as well.
+    fireEvent.press(view.getByLabelText('Apex Warehouse. 2 cameras · all online.'));
+    expect(view.queryByText('Main Entrance')).toBeNull();
+    expect(view.queryByText('ENTRANCE')).toBeNull();
+    expect(view.getByText('Apex Warehouse')).toBeTruthy();
   });
 
   it('the site line names the cameras that are down, and says so in the danger colour', () => {
@@ -234,7 +267,6 @@ describe('v2 LiveGridScreen', () => {
     // Two cameras is what the site has. One matched the search; that does not change
     // the answer to "how many cameras are at Apex Warehouse".
     expect(view.getByText('2 cameras · all online')).toBeTruthy();
-    fireEvent.press(view.getByRole('button', { name: /Apex Warehouse/ }));
     expect(view.getByText('ENTRANCE')).toBeTruthy();
     expect(view.queryByText('LOADING BAY')).toBeNull();
   });
@@ -251,8 +283,6 @@ describe('v2 LiveGridScreen', () => {
         state={{ status: 'ready', data: [camera({})], error: null, truncated: null }}
       />,
     );
-    fireEvent.press(view.getByRole('button', { name: /Apex Warehouse/ }));
-    fireEvent.press(view.getByRole('button', { name: /LOADING BAY/ }));
     expect(view.getByText('Connecting')).toBeTruthy();
     expect(view.queryByText('Live view paused')).toBeNull();
     expect(view.queryByText('Camera unavailable')).toBeNull();
@@ -283,7 +313,6 @@ describe('v2 LiveGridScreen', () => {
     fireEvent.press(view.getByRole('button', { name: 'Apply filters' }));
 
     expect(view.getByText('2 cameras · all online')).toBeTruthy();
-    fireEvent.press(view.getByRole('button', { name: /Apex Warehouse/ }));
     expect(view.getByText('ENTRANCE')).toBeTruthy();
     expect(view.queryByText('LOADING BAY')).toBeNull();
   });
@@ -295,23 +324,23 @@ describe('v2 LiveGridScreen', () => {
         state={{ status: 'ready', data: [camera({ health: null })], error: null, truncated: null }}
       />,
     );
-    // Singular, and no verdict at all - not "all online", not "0 offline".
-    expect(view.getByText('1 camera')).toBeTruthy();
+    // Singular, and no verdict at all - not "all online", not "0 offline". The site line
+    // and the zone line under it both count one camera, so this counts occurrences
+    // rather than demanding the phrase appear exactly once.
+    expect(view.getAllByText('1 camera').length).toBeGreaterThan(0);
+    expect(view.queryByText(/all online/)).toBeNull();
+    expect(view.queryByText(/offline/)).toBeNull();
   });
 
-  it('reveals zones on tap and cameras only inside an opened zone', () => {
+  it('names the zone, counts its cameras, and shows them without being asked', () => {
     const view = wrap(
       <LiveGridScreen
         {...baseProps}
         state={{ status: 'ready', data: [camera({})], error: null, truncated: null }}
       />,
     );
-    fireEvent.press(view.getByRole('button', { name: /Apex Warehouse/ }));
     expect(view.getByText('LOADING BAY')).toBeTruthy();
-    expect(view.getByText('1 camera')).toBeTruthy();
-    expect(view.queryByText('Loading Dock C')).toBeNull();
-
-    fireEvent.press(view.getByRole('button', { name: /LOADING BAY/ }));
+    expect(view.getAllByText('1 camera').length).toBeGreaterThan(0);
     expect(view.getByText('Loading Dock C')).toBeTruthy();
   });
 
@@ -327,8 +356,6 @@ describe('v2 LiveGridScreen', () => {
         }}
       />,
     );
-    fireEvent.press(view.getByRole('button', { name: /Apex Warehouse/ }));
-    fireEvent.press(view.getByRole('button', { name: /LOADING BAY/ }));
     expect(view.getByText('Camera unavailable')).toBeTruthy();
   });
 
@@ -342,8 +369,6 @@ describe('v2 LiveGridScreen', () => {
         state={{ status: 'ready', data: [singleCamera], error: null, truncated: null }}
       />,
     );
-    fireEvent.press(view.getByRole('button', { name: /Apex Warehouse/ }));
-    fireEvent.press(view.getByRole('button', { name: /LOADING BAY/ }));
     fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
     expect(onOpenCamera).toHaveBeenCalledWith(singleCamera);
   });
@@ -364,7 +389,6 @@ describe('v2 LiveGridScreen', () => {
     expect(view.queryByText(/cam-1/)).toBeNull();
     // No zone to open, so the camera rides directly under the site it could not be
     // filed under - still one tap away, never hidden.
-    fireEvent.press(view.getByRole('button', { name: /Other cameras/ }));
     expect(view.getByText('Loading Dock C')).toBeTruthy();
   });
 
@@ -380,7 +404,6 @@ describe('v2 LiveGridScreen', () => {
         state={{ status: 'ready', data: [camera({})], error: null, truncated: null }}
       />,
     );
-    fireEvent.press(view.getByRole('button', { name: /Apex Warehouse/ }));
 
     const zone = view.getByTestId('live-row-zone').props.style;
     // Same fill and same left/right edge as the site header above it, so the two read as
@@ -388,12 +411,15 @@ describe('v2 LiveGridScreen', () => {
     expect(zone.backgroundColor).toBe(theme.color.surface);
     expect(zone.borderLeftWidth).toBe(1);
     expect(zone.borderRightWidth).toBe(1);
-    // Nothing else is open, so this row is the one that closes the card's bottom edge.
-    expect(zone.borderBottomWidth).toBe(1);
-    expect(zone.borderBottomLeftRadius).toBe(theme.radius.lg);
+    // The zone is no longer the last thing in the card - its cameras are drawn under it
+    // now that nothing arrives folded - so the tiles below it are what closes the card.
+    expect(zone.borderBottomWidth).toBe(0);
+    const tiles = view.getByTestId('live-row-tiles').props.style;
+    expect(tiles.borderBottomWidth).toBe(1);
+    expect(tiles.borderBottomLeftRadius).toBe(theme.radius.lg);
   });
 
-  it('steps each level further in than its parent, and moves the closing edge down as levels open', () => {
+  it('steps each level further in than its parent, and closes the card on the deepest row', () => {
     const view = wrap(
       <LiveGridScreen
         {...baseProps}
@@ -405,23 +431,22 @@ describe('v2 LiveGridScreen', () => {
         }}
       />,
     );
-    fireEvent.press(view.getByRole('button', { name: /Apex Warehouse/ }));
-    const floor = view.getByTestId('live-row-floor').props.style;
-    expect(floor.paddingLeft).toBe(8);
-    expect(floor.borderBottomWidth).toBe(1);
+    // All three levels are drawn at once now, so the stepping is readable in one shot
+    // rather than assembled tap by tap.
+    expect(view.getByTestId('live-row-floor').props.style.paddingLeft).toBe(8);
+    expect(view.getByTestId('live-row-zone').props.style.paddingLeft).toBe(16);
+    expect(view.getByTestId('live-row-tiles').props.style.paddingLeft).toBe(20);
 
-    fireEvent.press(view.getByRole('button', { name: /Level 1/ }));
-    const zone = view.getByTestId('live-row-zone').props.style;
-    expect(zone.paddingLeft).toBe(16);
-    // The floor is no longer the last thing in the card, so it must stop drawing the
-    // bottom edge - otherwise a line cuts through the middle of the open site.
+    // Exactly one row closes the card, and it is the deepest one. Any other row still
+    // drawing a bottom edge would cut a line through the middle of the site.
     expect(view.getByTestId('live-row-floor').props.style.borderBottomWidth).toBe(0);
-
-    fireEvent.press(view.getByRole('button', { name: /LOADING BAY/ }));
-    const tiles = view.getByTestId('live-row-tiles').props.style;
-    expect(tiles.paddingLeft).toBe(20);
-    expect(tiles.borderBottomWidth).toBe(1);
     expect(view.getByTestId('live-row-zone').props.style.borderBottomWidth).toBe(0);
+    expect(view.getByTestId('live-row-tiles').props.style.borderBottomWidth).toBe(1);
+
+    // Folding the zone hands the closing edge back up to the row above it.
+    fireEvent.press(view.getByRole('button', { name: /LOADING BAY/ }));
+    expect(view.queryByTestId('live-row-tiles')).toBeNull();
+    expect(view.getByTestId('live-row-zone').props.style.borderBottomWidth).toBe(1);
   });
 
   it('puts a real gap between one site and the next, and none above the first', () => {

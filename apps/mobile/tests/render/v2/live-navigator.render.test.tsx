@@ -120,22 +120,16 @@ beforeEach(() => {
   api.getCameraDetail.mockImplementation(() => apiResult(LIVE_ROWS[0]));
 });
 
-// Sites are collapsed on mount by design (LiveGridScreen.tsx: "Empty on mount:
-// everything is collapsed, which is both the design and the reason the screen
-// costs nothing to open"), so every assertion about a camera row first has to
-// open the one site this fixture has.
-async function expandSite(view: ReturnType<typeof wrap>) {
-  await waitFor(() => expect(view.getByRole('button', { name: /Apex Warehouse/ })).toBeTruthy());
-  fireEvent.press(view.getByRole('button', { name: /Apex Warehouse/ }));
-}
-
-// A named zone is its own collapsible node under the site (flattenTree in
-// LiveGridScreen.tsx), so a camera tile needs its zone opened too, not just
-// its site.
-async function expandZone(view: ReturnType<typeof wrap>, zoneLabel: string) {
-  const pattern = new RegExp(zoneLabel, 'i');
-  await waitFor(() => expect(view.getByRole('button', { name: pattern })).toBeTruthy());
-  fireEvent.press(view.getByRole('button', { name: pattern }));
+// Nothing is folded on arrival any more - the product owner overruled the
+// collapsed-by-default tree, so a camera is on screen the moment the tab has
+// loaded and no test has to open anything to reach one. This waits for the load
+// rather than pressing through it.
+//
+// Deliberately matched on the camera's own name: the site heading and the tiles
+// underneath it both answer to "Apex Warehouse" now that the tiles are drawn,
+// and a role query on the site name alone finds several buttons.
+async function showCameras(view: ReturnType<typeof wrap>) {
+  await waitFor(() => expect(view.getByRole('button', { name: /Loading Dock C/ })).toBeTruthy());
 }
 
 describe('LiveNavigator', () => {
@@ -152,9 +146,7 @@ describe('LiveNavigator', () => {
 
   it('renders the real payload as named cameras grouped by the zone the row carries', async () => {
     const view = wrap();
-    await expandSite(view);
-    await expandZone(view, 'Loading bay');
-    await expandZone(view, 'Entrance');
+    await showCameras(view);
     // The row's own name, not the id the endpoint falls back to.
     await waitFor(() => expect(view.getByText('Loading Dock C')).toBeTruthy());
     // zoneLabel, not zoneName: reading the wrong key put every camera in the
@@ -170,8 +162,7 @@ describe('LiveNavigator', () => {
 
   it('opens fullscreen as an overlay, not as a pushed screen that leaves the tab bar up', async () => {
     const view = wrap();
-    await expandSite(view);
-    await expandZone(view, 'Loading bay');
+    await showCameras(view);
     await waitFor(() => expect(view.getByText('Loading Dock C')).toBeTruthy());
     expect(view.queryByLabelText('Exit fullscreen')).toBeNull();
 
@@ -193,8 +184,7 @@ describe('LiveNavigator', () => {
     // nothing has connected yet, and a LIVE badge over a black rectangle is the
     // exact lie this screen exists to avoid.
     const view = wrap();
-    await expandSite(view);
-    await expandZone(view, 'Loading bay');
+    await showCameras(view);
     await waitFor(() => expect(view.getByText('Loading Dock C')).toBeTruthy());
     fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
 
@@ -207,8 +197,7 @@ describe('LiveNavigator', () => {
     // a gap on our side, not a camera fault - it must never read "Camera
     // unavailable", and Try again cannot fix it so it is not offered.
     const view = wrap();
-    await expandSite(view);
-    await expandZone(view, 'Entrance');
+    await showCameras(view);
     await waitFor(() => expect(view.getByText('Side Gate')).toBeTruthy());
     const before = view.getAllByText('Live view not available').length;
 
@@ -224,8 +213,7 @@ describe('LiveNavigator', () => {
   it('offers Try again only when a real session failed', async () => {
     mockVideoSession.status = 'unavailable';
     const view = wrap();
-    await expandSite(view);
-    await expandZone(view, 'Loading bay');
+    await showCameras(view);
     await waitFor(() => expect(view.getByText('Loading Dock C')).toBeTruthy());
     fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
 
@@ -238,8 +226,7 @@ describe('LiveNavigator', () => {
 
   it('leaves fullscreen for camera detail when Details is pressed', async () => {
     const view = wrap();
-    await expandSite(view);
-    await expandZone(view, 'Loading bay');
+    await showCameras(view);
     await waitFor(() => expect(view.getByText('Loading Dock C')).toBeTruthy());
     fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
     await waitFor(() => expect(view.getByLabelText('Exit fullscreen')).toBeTruthy());
@@ -259,8 +246,7 @@ describe('LiveNavigator', () => {
     mockVideoSession.status = 'live';
     mockVideoSession.streamUrl = 'veyviz-stream-handle-1';
     const view = wrap();
-    await expandSite(view);
-    await expandZone(view, 'Loading bay');
+    await showCameras(view);
     await waitFor(() => expect(view.getByText('Loading Dock C')).toBeTruthy());
     fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
 
@@ -275,8 +261,7 @@ describe('LiveNavigator', () => {
     // product whose entire job is raising true ones.
     mockVideoSession.status = 'unavailable';
     const view = wrap();
-    await expandSite(view);
-    await expandZone(view, 'Loading bay');
+    await showCameras(view);
     await waitFor(() => expect(view.getByText('Loading Dock C')).toBeTruthy());
     fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
 

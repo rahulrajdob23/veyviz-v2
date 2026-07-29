@@ -144,10 +144,10 @@ function chunk<T>(items: readonly T[], size: number): T[][] {
   return rows;
 }
 
-// A collapsed node contributes no descendant rows at all. That is what keeps a
-// 210-camera tenant at zero open preview sockets until the owner opens a zone, and it is
-// the same property that makes the screen answer "which of my places can I not see?"
-// before it shows any video.
+// A collapsed node contributes no descendant rows at all - so closing a site is how an
+// owner with many places puts one of them away. Nothing arrives closed any more; what
+// keeps a 210-camera tenant from opening 210 sockets is that a tile only streams while
+// its row is genuinely on screen, which is a separate rule from this one.
 //
 // A level with no resolvable name contributes no heading either - its children rise to
 // the parent and open with it, because a heading that reads as an identifier is worse
@@ -160,7 +160,7 @@ function chunk<T>(items: readonly T[], size: number): T[][] {
 // typing one letter quietly rewrote how many cameras the owner was told each site had.
 function flattenTree(
   sites: readonly LiveSite[],
-  expanded: ReadonlySet<string>,
+  isOpen: (key: string) => boolean,
   columns: number,
   shown: ReadonlySet<string> | null,
 ): TreeRow[] {
@@ -182,7 +182,7 @@ function flattenTree(
     if (floors.length === 0) continue;
 
     rows.push({ kind: 'site', key: site.key, site });
-    if (!expanded.has(site.key)) continue;
+    if (!isOpen(site.key)) continue;
 
     // Collected separately from `rows` so the very last one pushed for this site - and
     // only that one - can be marked as the row that closes the card's bottom edge.
@@ -190,11 +190,11 @@ function flattenTree(
     for (const { floor, zones } of floors) {
       const namedFloor = floor.name !== null;
       if (namedFloor) siteRows.push({ kind: 'floor', key: floor.key, floor, last: false });
-      if (namedFloor && !expanded.has(floor.key)) continue;
+      if (namedFloor && !isOpen(floor.key)) continue;
       for (const { zone, cameras } of zones) {
         const namedZone = zone.name !== null;
         if (namedZone) siteRows.push({ kind: 'zone', key: zone.key, zone, last: false });
-        if (namedZone && !expanded.has(zone.key)) continue;
+        if (namedZone && !isOpen(zone.key)) continue;
         for (const [index, run] of Array.from(chunk(cameras, columns).entries())) {
           siteRows.push({ kind: 'tiles', key: `${zone.key}#${index}`, cameras: run, last: false });
         }
@@ -458,19 +458,30 @@ export function LiveGridScreen({
   const total = state.data === null ? null : cameras.length;
   const online = state.data === null ? null : countOnline(cameras);
 
-  // Empty on mount: everything is collapsed, which is both the design and the reason the
-  // screen costs nothing to open.
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
+  // Nothing is folded when the tab opens: every camera the owner has is on screen, and
+  // reaching one costs a scroll rather than three taps through site, floor and zone. The
+  // screen used to open with everything shut, on the reasoning that closed tiles cost
+  // nothing - but the owner overruled that, and the cost was never really there:
+  // streaming is gated on whether a row is *visible* (the FlatList's own viewability
+  // report, read by `visible` on each tile below), not on whether its heading is open.
+  // Revealing everything therefore starts no stream that was not already going to start.
+  //
+  // Tracked as what the owner has closed rather than what they have opened, because the
+  // camera tree arrives from the server after this state is created - there are no keys
+  // to pre-fill an "expanded" set with at that point, and an effect that filled one in
+  // later would visibly snap the tree open a frame after it drew.
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const toggle = useCallback((key: string) => {
-    setExpanded((current) => {
+    setCollapsed((current) => {
       const next = new Set(current);
       if (!next.delete(key)) next.add(key);
       return next;
     });
   }, []);
+  const isOpen = useCallback((key: string) => !collapsed.has(key), [collapsed]);
 
   // The filter sheet is screen D4 and its state belongs to this screen, next to
-  // `expanded`: it narrows what is drawn and nothing outside this screen reads it.
+  // `collapsed`: it narrows what is drawn and nothing outside this screen reads it.
   const [filter, setFilter] = useState<LiveFilter>(NO_LIVE_FILTER);
   const [filterOpen, setFilterOpen] = useState(false);
   const filterActive = isLiveFilterActive(filter);
@@ -487,8 +498,8 @@ export function LiveGridScreen({
     );
   }, [cameras, filter, filterActive, search]);
   const rows = useMemo(
-    () => flattenTree(sites, expanded, columns, shown),
-    [sites, expanded, columns, shown],
+    () => flattenTree(sites, isOpen, columns, shown),
+    [sites, isOpen, columns, shown],
   );
 
   // null means the list has not measured itself yet. Treating that as "nothing is
@@ -531,7 +542,7 @@ export function LiveGridScreen({
               detailTone={verdict.tone}
               level="site"
               onToggle={toggle}
-              open={expanded.has(item.key)}
+              open={isOpen(item.key)}
               rowKey={item.key}
               theme={theme}
               title={item.site.name}
@@ -549,7 +560,7 @@ export function LiveGridScreen({
               detail={plural(item.floor.zoneCount, 'zone', 'zones')}
               level="floor"
               onToggle={toggle}
-              open={expanded.has(item.key)}
+              open={isOpen(item.key)}
               rowKey={item.key}
               theme={theme}
               title={item.floor.name ?? ''}
@@ -569,7 +580,7 @@ export function LiveGridScreen({
               detail={plural(item.zone.cameraCount, 'camera', 'cams')}
               level="zone"
               onToggle={toggle}
-              open={expanded.has(item.key)}
+              open={isOpen(item.key)}
               rowKey={item.key}
               theme={theme}
               title={item.zone.name ?? ''}
@@ -607,15 +618,24 @@ export function LiveGridScreen({
         </View>
       );
     },
-    [appActive, columns, expanded, onOpenCamera, screenFocused, theme, toggle, viewport],
+    [appActive, columns, isOpen, onOpenCamera, screenFocused, theme, toggle, viewport],
   );
 
   return (
     <AppShell title="Live">
       {/* The search field and the filter stay put while the tree scrolls: they are how
           an owner narrows a long list, and a control that scrolls away is a control they
-          have to hunt for. */}
-      <View style={{ gap: theme.spacing.md, padding: theme.spacing.md }}>
+          have to hunt for. Held to the tighter vertical rhythm, though - at the roomier
+          one this block plus the tab's own title took a third of a 720x1600 phone before
+          a single camera was drawn, which is space the cameras want and this does not. */}
+      <View
+        style={{
+          gap: theme.spacing.sm,
+          paddingBottom: theme.spacing.sm,
+          paddingHorizontal: theme.spacing.md,
+          paddingTop: theme.spacing.sm,
+        }}
+      >
         <Text
           style={{
             color: theme.color.text2,
@@ -681,12 +701,18 @@ export function LiveGridScreen({
         visible={filterOpen}
       />
 
+      {/* `flex: 1` is what gives the list a real scroll viewport. Without it the boundary
+          is only as tall as its content wants to be, so the tree below the fold could not
+          be reached at all - the owner scrolled and nothing moved, and cameras in the
+          zones further down were simply unreachable. ResourceBoundary's own note names
+          this screen as one of the callers that has to pass it. */}
       <ResourceBoundary
         state={state}
         emptyTitle="No cameras yet"
         emptyBody="Once cameras are added to this workspace, they will appear here."
         onRetry={onRetry}
         onReauthenticate={onReauthenticate}
+        style={{ flex: 1 }}
       >
         {() => (
           <FlatList
