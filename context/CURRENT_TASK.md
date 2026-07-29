@@ -174,6 +174,83 @@ Not optional, no JS-reload shortcut:
 - `plugins/withAndroidSecurity.js` differs (FLAG_SECURE).
   `E:/vz` src is ~110 files behind. Metro is NOT running, so syncing is safe.
 
+### TWO ROOT CAUSES FOUND ON DEVICE — 2026-07-29, owner-reported
+
+Both were captured from the app's own traffic with `E:/vz/rn-fetch.js install` then `dump`, which
+wraps XHR and never reads or sends the Authorization header.
+
+#### 1. Analytics/Insights is dead because the server rejects the request — HTTP 400, before any data
+
+The screen exists and is complete. Insights opens, scopes to one site, offers 24h / 7 days /
+30 days, and `insights/` holds `InsightsHomeScreen.tsx` (29.6K) plus `analyticsProjection.ts`
+(24.3K) covering all five sections the owner remembers — overview, alerts, cameras, occupancy, lpr.
+It renders "Could not load" because the call never returns data:
+
+```
+GET /api/mobile/v1/analytics?siteId=kgf-studio&window=7d  ->  400
+{"type":".../constraint-violation","title":"problem.title.invalidRequestPayload","status":400,
+ "detail":"problem.detail.validationFailed","errors":[{"path":[],"code":"unrecognized_keys"}]}
+```
+
+Every other call on the same screen returns 200 (`/me`, `/alerts`, `/alerts/aggregate`,
+`/notifications`). Only analytics 400s.
+
+`path: []` means the unrecognised key is at the **root of the request envelope**, not inside the
+query. The app sends exactly the two keys the contract allows —
+`veyvizPorts.ts:589-594` sends `{ siteId, window }`, and `MobileV1AnalyticsQuerySchema`
+(`libs/contracts/src/mobile-v1.ts:43-48`) accepts exactly `siteId` and `window`. The envelope
+`mobileAnalyticsRequestSchema` (`services/mobile-experience/src/contracts.ts:79-81`) is `.strict()`
+over `internalToken, tenantId, principal, sourceIp, requestId, query`. Alerts uses the _same_
+base shape and works, so whatever extra root key is being added is analytics-specific.
+
+**Most likely explanation, and it is already a known blocker: the server running `app.veyviz.com`
+is not this branch's code** (audit blocker 12, held). A gateway built from a different revision
+would send a root key this branch's `.strict()` envelope refuses. Confirm by diffing the deployed
+gateway's analytics forward against `contracts.ts:79-81` before changing anything in the app —
+**do not "fix" this app-side by loosening the contract.**
+
+Also visible in the same capture: `siteId=kgf-studio` is being sent, which is the **tenant** id,
+while the header reads "Showing KGF Studio Vennala". Worth checking whether the app is passing a
+tenant id where a site id belongs — separate from the 400, and it would still be wrong after it.
+
+Second-order defect regardless of the above: `veyvizPorts.ts:939` is
+`if (!overview || !alerts || !cameras || !occupancy || !lpr) return undefined;` — **one missing
+section discards all five.** The server already degrades per-section with
+`unavailableAnalyticsSection(reason)`, so the app throws away four good sections to punish one bad
+one. That is app-side and worth fixing on its own.
+
+#### 2. Fingerprint unlock loops — scan, then password, then scan again
+
+Owner-reported and reproducible. The session stored behind the fingerprint is **too big for the
+store it is put in.** Metro logged it verbatim during this run:
+
+```
+WARN  Value being stored in SecureStore is larger than 2048 bytes and it may not be stored successfully.
+```
+
+`biometricStore.ts:56-66` (`toStoredSession`) puts the **access token and the refresh token** behind
+the fingerprint. This account's `/me` carries a long permission list, so its Keycloak access token
+alone runs to several KB; expo-secure-store documents a 2048-byte limit
+(`node_modules/expo-secure-store/build/SecureStore.js:95`).
+
+The failure is silent, and the loop follows exactly:
+
+1. `enable()` writes an oversized value. `expo-secure-store` warns rather than throwing, so the
+   `catch` at `biometricStore.ts:91` never fires and enrolment reports success.
+2. Next unlock, `read()` gets `null` back, treats it as "the entry itself is gone"
+   (`biometricStore.ts:122-125`), and calls `invalidate()`.
+3. `unlock()` sees `stored.status !== 'ok'`, so `useAuthController.ts:611-616` runs
+   `clearAuthority({ phase: 'reauthenticate-required' })` — **password**.
+4. Signing in again re-enrols — **fingerprint again**. Then repeats forever.
+
+**Fix direction: stop putting the access token behind the fingerprint.** Only the refresh token
+needs protecting; the access token is short-lived and is re-minted on resume anyway. That alone
+takes the payload under the limit. Whatever the fix, `enable()` must **verify its own write by
+reading it back** before it clears the unprotected copy at `biometricStore.ts:93` — a write that
+cannot be read back is not an enrolment, and today nothing checks.
+
+This also explains the standing note that every JS reload forces a full re-login.
+
 ### ON-DEVICE PASS — 2026-07-29 evening, first real run of this session's work
 
 Built from `E:/vz` after syncing the worktree, `expo prebuild --platform android --clean`, gradle
