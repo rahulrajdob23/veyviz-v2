@@ -52,6 +52,105 @@ test('stream-policy owner updates AI registry and publishes the versioned MQTT p
   assert.deepEqual(JSON.parse(requests[0][1].body), { ...record, reason: 'inventory_toggle' });
 });
 
+function hsetFields(pipeline) {
+  const [, , ...pairs] = pipeline.calls.find((call) => call[0] === 'hset');
+  return Object.fromEntries(
+    pairs.reduce((acc, value, index) => {
+      if (index % 2 === 0) acc.push([value, pairs[index + 1]]);
+      return acc;
+    }, []),
+  );
+}
+
+async function publishAndCapture(record) {
+  const pipeline = new FakePipeline();
+  const requests = [];
+  const publisher = new RuntimeConfigStreamPolicyPublisher(
+    { multi: () => pipeline, quit: async () => undefined },
+    {
+      mqttBridgeBaseUrl: 'http://mqtt-bridge:4000',
+      mqttBridgeToken: 'mqtt-owner-token',
+      fetch: async (url, init) => {
+        requests.push([url, init]);
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+      },
+    },
+  );
+  await publisher.publish(record);
+  return { fields: hsetFields(pipeline), pipeline, body: JSON.parse(requests[0][1].body) };
+}
+
+const directRecord = {
+  tenantId: 'tenant-a',
+  cameraRecordId: 'camera-record-1',
+  cameraId: 'cam-1',
+  agentId: 'agent-1',
+  sdEnabled: true,
+  aiHdEnabled: true,
+  sdMode: 'always',
+  aiHdDelivery: 'direct',
+  aiHdAllowedPeers: ['100.101.1.7'],
+  aiHdDirectAddress: '100.101.1.9:8554',
+  version: 4,
+  updatedAt: 1710000000000,
+  updatedBy: 'admin-1',
+};
+
+test('a direct policy publishes an absolute aiHdUrl and blanks the dead cloud path', async () => {
+  const { fields, body } = await publishAndCapture(directRecord);
+
+  assert.equal(
+    fields.aiHdUrl,
+    'rtsp://100.101.1.9:8554/tenants/tenant-a/agents/agent-1/cam-1/hd_ai',
+  );
+  // The cloud sink stops in direct mode: a client that has not adopted aiHdUrl must
+  // see no cloud feed rather than keep pulling a path nothing writes any more.
+  assert.equal(fields.aiHdPath, '');
+  assert.equal(fields.aiHdDelivery, 'direct');
+  assert.equal(body.aiHdDelivery, 'direct');
+  assert.deepEqual(body.aiHdAllowedPeers, ['100.101.1.7']);
+  assert.equal(body.aiHdDirectAddress, '100.101.1.9:8554');
+});
+
+test('a direct address without a port defaults to the rtsp port', async () => {
+  const { fields } = await publishAndCapture({
+    ...directRecord,
+    aiHdDirectAddress: '100.101.1.9',
+  });
+
+  assert.equal(
+    fields.aiHdUrl,
+    'rtsp://100.101.1.9:8554/tenants/tenant-a/agents/agent-1/cam-1/hd_ai',
+  );
+});
+
+test('a legacy record with no delivery fields stays on the cloud path and adds no keys to the bridge body', async () => {
+  const legacy = {
+    tenantId: 'tenant-a',
+    cameraRecordId: 'camera-record-1',
+    cameraId: 'cam-1',
+    agentId: 'agent-1',
+    sdEnabled: true,
+    aiHdEnabled: true,
+    version: 2,
+    updatedAt: 1710000000000,
+    updatedBy: 'admin-1',
+  };
+  const { fields, body } = await publishAndCapture(legacy);
+
+  assert.equal(fields.aiHdPath, 'tenants/tenant-a/agents/agent-1/cam-1/hd_ai');
+  assert.equal(fields.aiHdUrl, '');
+  assert.equal(fields.aiHdDelivery, 'cloud');
+  assert.deepEqual(body, { ...legacy, reason: 'inventory_toggle' });
+});
+
+test('a disabled direct policy blanks both the cloud path and the direct url', async () => {
+  const { fields } = await publishAndCapture({ ...directRecord, aiHdEnabled: false });
+
+  assert.equal(fields.aiHdPath, '');
+  assert.equal(fields.aiHdUrl, '');
+});
+
 test('a record carrying its own reason publishes that reason instead of the operator default', async () => {
   const requests = [];
   const publisher = new RuntimeConfigStreamPolicyPublisher(
