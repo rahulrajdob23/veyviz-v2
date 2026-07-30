@@ -52,14 +52,24 @@ test('stream-policy owner updates AI registry and publishes the versioned MQTT p
   assert.deepEqual(JSON.parse(requests[0][1].body), { ...record, reason: 'inventory_toggle' });
 });
 
-function hsetFields(pipeline) {
-  const [, , ...pairs] = pipeline.calls.find((call) => call[0] === 'hset');
+function fieldPairs(pairs) {
   return Object.fromEntries(
     pairs.reduce((acc, value, index) => {
       if (index % 2 === 0) acc.push([value, pairs[index + 1]]);
       return acc;
     }, []),
   );
+}
+
+function hsetFields(pipeline) {
+  const [, , ...pairs] = pipeline.calls.find((call) => call[0] === 'hset');
+  return fieldPairs(pairs);
+}
+
+// xadd carries the stream key and the '*' id before its field pairs.
+function eventFields(pipeline) {
+  const [, , , ...pairs] = pipeline.calls.find((call) => call[0] === 'xadd');
+  return fieldPairs(pairs);
 }
 
 async function publishAndCapture(record) {
@@ -110,6 +120,27 @@ test('a direct policy publishes an absolute aiHdUrl and blanks the dead cloud pa
   assert.equal(body.aiHdDelivery, 'direct');
   assert.deepEqual(body.aiHdAllowedPeers, ['100.101.1.7']);
   assert.equal(body.aiHdDirectAddress, '100.101.1.9:8554');
+});
+
+test('the ai:camera:events entry carries the delivery mode and the absolute url', async () => {
+  const { pipeline } = await publishAndCapture(directRecord);
+  const event = eventFields(pipeline);
+
+  assert.equal(event.op, 'stream-policy');
+  assert.equal(event.aiHdDelivery, 'direct');
+  assert.equal(
+    event.aiHdUrl,
+    'rtsp://100.101.1.9:8554/tenants/tenant-a/agents/agent-1/cam-1/hd_ai',
+  );
+  assert.equal(event.version, '4');
+
+  // A cloud entry must still carry both fields, or a reader that consumed an
+  // earlier direct event keeps that stale url as the camera's current address.
+  const cloud = await publishAndCapture({ ...directRecord, aiHdDelivery: 'cloud' });
+  const cloudEvent = eventFields(cloud.pipeline);
+
+  assert.equal(cloudEvent.aiHdDelivery, 'cloud');
+  assert.equal(cloudEvent.aiHdUrl, '');
 });
 
 test('a direct address without a port defaults to the rtsp port', async () => {
