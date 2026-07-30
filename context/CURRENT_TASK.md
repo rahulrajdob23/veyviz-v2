@@ -1,8 +1,96 @@
 # Current Task
 
-Updated 2026-07-30. Full deployment history in
+Updated 2026-07-31. Full deployment history in
 `context/CURRENT_TASK.archive.md` (356 entries, not auto-loaded — see the memory map in
 `CLAUDE.md`).
+
+## SESSION 2026-07-31 — six commits, `158dbd0d..15ccf2a9`, gate green
+
+Gate run by hand on the committed tree, after the commits, not before and not from any
+agent's report: typecheck 0 errors · contract **691/691** · render **532/532 across 77
+suites** · `checkV2Tokens.mjs` and `checkV2Contrast.mjs` both exit 0.
+
+**Still nothing seen on the phone.** The dev client on `RZ8RB02EZ6B` is the 2026-07-28
+07:47 build and now predates seventeen commits.
+
+Six lanes ran in one workflow (16 agents, 0 errors), each lane Codex-reviewed read-only
+and then repaired by its own implementer, who was told to verify every finding against
+the file on disk before acting on it. Five worklist items turned out to be **already
+closed** by the 2026-07-30 commits and were struck before any agent was spawned: 1.1
+(token renewal unmounting the navigator), 0.2 (bare "Sites" headings), 3.1 (Home metric
+screen-reader labels), 3.2 (`AlertCard` High vs Critical glyph), and the oversized
+biometric store entry.
+
+| commit     | what changed for the owner                                                                                         |
+| ---------- | ------------------------------------------------------------------------------------------------------------------ |
+| `ef4278bb` | a failed "Show older" stops wiping the fifty rows already on screen — Alerts, Recordings, Notifications, Reports   |
+| `c0853cc0` | a search reaches into a place the owner folded; camera seven says "Waiting its turn" instead of claiming a failure |
+| `e5897879` | one unreadable part of Insights stops taking the other four with it                                                |
+| `8f687ebc` | signing out asks first, and says it will take the fingerprint with it                                              |
+| `3fe104ad` | searching a plate searches every plate, not the fifty on screen                                                    |
+| `15ccf2a9` | the one audit area nobody had ever judged is triaged — 8 packets, 1 blocker                                        |
+
+### What Codex caught that the implementers had missed
+
+The eight findings on the shared-loader lane were **all accurate**, and the implementer
+refuted none of them — a change from the earlier pattern where Codex had read pre-fix
+code. Three mattered:
+
+1. **Rows could have crossed businesses.** The new "same question" key was built from the
+   site and filters only. Switching workspace leaves the screen tree mounted
+   (`RedesignV2App.tsx:308-310`), so that key read identically either side of a switch,
+   and a failed first fetch would have shown the previous business's alerts under the new
+   one's name. The active business is now folded into the key inside `useResource` itself,
+   so no future caller can forget it.
+2. **"Showing saved information" was the wrong sentence for a failed older page.** Nothing
+   on screen went out of date; fifty more are missing. Two different messages now, chosen
+   by whether the request was adding or refreshing — and crucially **not** by the page
+   number, which cannot tell "Show older" from the refresh that runs on return from an
+   alert detail.
+3. **Alerts refreshes pages the owner is not looking at, outside the loader**, and those
+   failures were dropped silently — an alert acknowledged on another page could keep
+   reading "New" with the queue looking healthy.
+
+### Three gaps the lanes correctly refused to reach outside their files for, closed by hand
+
+- Notifications and Reports kept their rows on a failed page but rendered nothing about
+  it, so the press looked like it had done nothing. Both now carry the same notice.
+- `maxSessions: 6` was hardcoded in `RedesignV2App.tsx` and `NativeApp.tsx` while the grid
+  imports `DEFAULT_MAX_SESSIONS`. Both now let the pool own the number.
+- The seventh tile read "Live view paused", which is not false but reads as a choice the
+  owner made about a card they can see. New `over-budget` reason in `previewPolicy.ts`;
+  the tile says **"Waiting its turn"**. Pinned by two new contract tests and the render
+  test that previously pinned the old string.
+
+### Open after this session, in order
+
+1. **`state` triage blocker, not started** — `docs/design/mobile-v2/review-2026-07-31/triage/state.json`.
+   The keep-last-good rule hides three failures rather than showing them; a quiet Alerts
+   tab keeps its green tick and "No alerts right now" while the connection is gone. Seven
+   more packets there, including: a request that never answers leaves a shimmering
+   placeholder forever with nothing to press; a site renamed on the website keeps its old
+   name on the phone indefinitely and can silently filter every screen to a site the owner
+   no longer has; five of seven sheets ignore Android's "Remove animations"; a recording
+   from last July reads the same as one from this July.
+2. **Sign-out's sibling doors.** The account sheet and the lock screen's "Switch account"
+   are two more explicit sign-outs that say nothing about the fingerprint, and **choosing a
+   different business silently destroys that business's enrolment with no warning at all.**
+   Same defect as `8f687ebc`, different entry points. Flagged loudly by that lane.
+3. **Live tab, two carried forward.** Visibility is judged per ROW not per tile
+   (`LiveGridScreen.tsx:59-66,585-595`), so a camera half-peeking on screen never asks for a
+   picture — fixing the budget makes this bind more often, not less. And a stream that fails
+   to start frees its slot in the pool but the grid does not notice until visibility changes
+   on its own; closing that means a feedback loop that can oscillate, so it wants device
+   evidence first, not a guess.
+4. **Fingerprint as a credential alternative at sign-in.** Untouched. A redesign, not a bug.
+5. **30 untriaged majors** across `docs/design/mobile-v2/review-2026-07-29/triage/*.json`.
+
+### Pre-existing, found by the analytics lane, not caused by it
+
+The **v1 native** Analytics screen prints the raw key `LNPR` at the owner, and both v1
+plate screens drop the summary card silently where Insights now puts up an explicit
+"could not load". Both documented as intentional in the code. Product decision, not a
+regression — flagged rather than changed.
 
 ## SESSION 2026-07-30 — ten commits, `7a5cec06..8692b66e`, gate green
 
@@ -105,20 +193,18 @@ coverage when the expansion helpers were removed (so `5a431676`'s "nothing was w
 also wrong, and is now true); and the ports test that claims to refuse an unfiltered answer
 never actually served one.
 
-**Left open, recorded rather than fixed:** searching or filtering does not override a branch
-the owner has folded, so a match inside it stays hidden with no "no matches" message. It
-predates this work but is easier to hit now that folding is the owner's own action.
+~~**Left open, recorded rather than fixed:** searching or filtering does not override a branch
+the owner has folded.~~ **CLOSED 2026-07-31 in `c0853cc0`** — narrowing now forces every
+branch open and leaves the owner's folds intact for when they clear the box.
 
-### OPEN, NEEDS A DECISION — a first failed page blanks the whole list
+### ~~OPEN, NEEDS A DECISION — a first failed page blanks the whole list~~ CLOSED
 
-Found while fixing the alerts pager. If the **first** fetch of a newly requested page fails,
-the entire list is replaced by "Could not load", losing the fifty rows already on screen.
-It affects Alerts and Recordings alike because both sit on the same `useResource`
-(`src/redesign-v2/state/useResource.ts`), and it contradicts a comment in
-`AlertsListScreen.tsx` that says a failed page keeps what is loaded.
-
-Not fixed here on purpose: the fix belongs in that shared file, and every screen in the app
-is built on it. That is a change to make deliberately, not as a side effect of a pager fix.
+**Closed 2026-07-31 in `ef4278bb`**, after the owner said to continue. The fix went where
+it belonged, in `src/redesign-v2/state/useResource.ts`: callers that page now name the
+question their rows answer instead of the loader's identity standing in for it. Callers
+that do not page are unchanged and still fall back to loader identity. Two further faults
+came out of doing it properly — see the 2026-07-31 section above for the cross-business
+one, which was the more serious of the pair.
 
 ### Correction to a claim made during this session
 
