@@ -914,6 +914,26 @@ test('Mongo logical backup chart renders scheduled backup and proof restore jobs
   assert.doesNotMatch(template, /kubectl apply|kubectl patch|kubectl edit|kubectl delete/);
 });
 
+test('nightly Mongo dump under enforced auth dumps the whole server, not the admin database', () => {
+  const cronJob = renderHelmChart({ production: true }).find(
+    (document) =>
+      document.kind === 'CronJob' && document.metadata?.name === 'mongodb-logical-backup',
+  );
+  assert.ok(cronJob, 'nightly mongodb-logical-backup CronJob must render for production values');
+
+  const dump = cronJob.spec.jobTemplate.spec.template.spec.initContainers.find(
+    (candidate) => candidate.name === 'mongodump',
+  );
+  const script = (dump?.args ?? []).join('\n');
+
+  // The backup user's URI carries an explicit /admin path, and mongodump reads a
+  // URI database path as --db. Dumping it raw produced ~5 KB archives that held
+  // no product data. The pathname must be stripped before the dump.
+  assert.match(script, /uri\.pathname = "\/"/);
+  assert.match(script, /mongodump --uri "\$MONGO_SERVER_URI"/);
+  assert.doesNotMatch(script, /mongodump --uri "\$MONGO_URI"/);
+});
+
 test('QA pre-onboarding values derive GSAs for CSI-mounted runtime services', () => {
   const values = yaml.load(
     fs.readFileSync('deploy/helm/veyviz-hub/values-qa-preonboarding.yaml', 'utf8'),
