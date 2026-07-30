@@ -30,6 +30,18 @@ locals {
   mongo_authority_enabled            = var.mongodb_authority_enabled && local.manage_secret_material
   redis_scheme                       = var.redis_transit_encryption_mode == "SERVER_AUTHENTICATION" ? "rediss" : "redis"
 
+  # The redis-core StatefulSet endpoint. This is both the authority for the
+  # *-redis-url secrets below and the value the redis_main_host/redis_main_port
+  # outputs carry when redis_mode = "in-cluster", because those outputs feed the
+  # eight *-redis-host/*-redis-ip Helm runtime placeholders. Leaving them null
+  # would leave the base values at TERRAFORM_OUTPUT_REQUIRED and fail
+  # tools/deploy/validate-veyviz-product-greenfield-config.mjs on the day-one
+  # path. The placeholders that render an ipBlock CIDR are all wrapped in
+  # {{- if .Values.redisCore.enabled }} and are not emitted in this mode, so a
+  # DNS name here is only ever consumed as REDIS_HOST/REDIS_PORT.
+  redis_in_cluster_host = "redis-core.${var.kubernetes_namespace}.svc.cluster.local"
+  redis_in_cluster_port = 6379
+
   mongo_service_authorities = {
     alerts = {
       username = "svc_alerts"
@@ -280,7 +292,7 @@ locals {
       "watchlist"    = 1
       "web-auth"     = 0
     } :
-    "${local.secret_prefix}-${suffix}-redis-url" => "redis://default:${urlencode(random_password.runtime_secret["${local.secret_prefix}-redis-core-admin-password"].result)}@redis-core.${var.kubernetes_namespace}.svc.cluster.local:6379/${db}"
+    "${local.secret_prefix}-${suffix}-redis-url" => "redis://default:${urlencode(random_password.runtime_secret["${local.secret_prefix}-redis-core-admin-password"].result)}@${local.redis_in_cluster_host}:${local.redis_in_cluster_port}/${db}"
   } : {}
 
   redis_memorystore_secret_values = local.redis_enabled ? {

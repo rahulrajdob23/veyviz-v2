@@ -54,11 +54,11 @@ output "redis_main_name" {
 }
 
 output "redis_main_host" {
-  value = local.redis_enabled ? google_redis_instance.main[0].host : null
+  value = local.redis_in_cluster ? local.redis_in_cluster_host : (local.redis_enabled ? google_redis_instance.main[0].host : null)
 }
 
 output "redis_main_port" {
-  value = local.redis_enabled ? google_redis_instance.main[0].port : null
+  value = local.redis_in_cluster ? local.redis_in_cluster_port : (local.redis_enabled ? google_redis_instance.main[0].port : null)
 }
 
 output "keycloak_postgres_name" {

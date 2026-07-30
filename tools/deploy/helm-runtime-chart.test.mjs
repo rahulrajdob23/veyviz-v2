@@ -4656,3 +4656,34 @@ test('enabling redis-core repoints every Redis egress rule off the Memorystore C
     'no Redis egress rule may keep a Memorystore CIDR when redis-core is enabled',
   );
 });
+
+test('redis_mode=in-cluster still emits a redis main host and port for the Helm overlay', () => {
+  // deploy/terraform/envs/prod/outputs.tf feeds these two module outputs into
+  // helm_runtime_values.redis.main, and generate-terraform-helm-runtime-values.mjs
+  // writes the eight *-redis-host/*-redis-ip and five *-redis-port placeholders
+  // only when they are non-null. Null here leaves the base values at
+  // TERRAFORM_OUTPUT_REQUIRED, and validate-veyviz-product-greenfield-config.mjs
+  // rejects the day-one deploy.
+  const outputs = fs.readFileSync('deploy/terraform/modules/tenant-cell/outputs.tf', 'utf8');
+  for (const name of ['redis_main_host', 'redis_main_port']) {
+    const body = outputs.match(new RegExp(`output "${name}" \\{\\s*\\n\\s*value = ([^\\n]+)`))?.[1];
+    assert.ok(body, `${name} output must exist`);
+    assert.match(
+      body,
+      /^local\.redis_in_cluster \? local\.redis_in_cluster_/,
+      `${name} must resolve to the redis-core endpoint before falling back to Memorystore`,
+    );
+  }
+
+  const main = fs.readFileSync('deploy/terraform/modules/tenant-cell/main.tf', 'utf8');
+  assert.match(
+    main,
+    /redis_in_cluster_host = "redis-core\.\$\{var\.kubernetes_namespace\}\.svc\.cluster\.local"/,
+  );
+  assert.match(main, /redis_in_cluster_port = 6379/);
+  // The URL secrets and the outputs must not drift into two different endpoints.
+  assert.match(
+    main,
+    /-redis-url" => "redis:\/\/.*@\$\{local\.redis_in_cluster_host\}:\$\{local\.redis_in_cluster_port\}\/\$\{db\}"/,
+  );
+});
