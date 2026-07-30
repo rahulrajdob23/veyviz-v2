@@ -24,6 +24,7 @@ out
 **/.turbo
 **/.cache
 **/dist
+**/dist-bundle
 **/coverage
 **/build
 **/out
