@@ -4,7 +4,7 @@
 // written and tested with nothing mounting them, because the build shipped an
 // Insights tab in the slot the design gives to Plates
 // (Veyviz Mobile v2.dc.html line 1315). This file is that connection.
-import React, { useCallback } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
@@ -29,13 +29,27 @@ export type PlatesStackParamList = {
 
 const Stack = createNativeStackNavigator<PlatesStackParamList>();
 
-function useVehicleVisits() {
+// `search` used to only narrow the fifty rows this loader already had in
+// hand, so typing a plate the owner knew exists but which sat on page two
+// answered "No plates match" - true of the page, false of the fleet. The
+// server's own search endpoint takes a `plateText` filter (veyvizPorts.ts,
+// already used by the vehicle-history search), so a non-empty query now asks
+// it directly instead of grepping the one page already on screen. The result
+// is still one page - "one page is a floor, not a total" stays true of a
+// search too - but it is a page of matches across every plate read, not
+// across the fifty most recent reads.
+function useVehicleVisits(search: string) {
   const services = useServices();
   const { scope } = useScope();
   const siteId = scope.kind === 'site' ? scope.siteId : undefined;
 
   const loader = useCallback(async (): Promise<LoaderResult<ProjectedVehicleVisit[]>> => {
-    const result = await services.api.getLnprVisits(services.session, siteId, 1);
+    const result = await services.api.getLnprVisits(
+      services.session,
+      siteId,
+      1,
+      search ? { plateText: search } : undefined,
+    );
     if (!result.ok) return { ok: false, error: result.error };
     const visits = projectLnprVisits(result.data, services.names);
     return {
@@ -46,9 +60,15 @@ function useVehicleVisits() {
       truncation:
         result.data.length >= PAGE_LIMIT ? { shown: visits.length, capped: true } : undefined,
     };
-  }, [services, siteId]);
+  }, [services, siteId, search]);
 
-  return useResource<ProjectedVehicleVisit[]>(loader, { isEmpty: (rows) => rows.length === 0 });
+  // Keyed on the site and the search together: a new search term is a new
+  // question, not a retry of the old one, so a failed search must not show
+  // stale rows an earlier, different query happened to answer.
+  return useResource<ProjectedVehicleVisit[]>(loader, {
+    isEmpty: (rows) => rows.length === 0,
+    key: `${siteId ?? ''}|${search}`,
+  });
 }
 
 // The design's Plates header carries a total and a watchlist count above the
@@ -96,7 +116,18 @@ function openRelatedAlert(navigation: NavigatesAcrossTabs, alertRef: string) {
 export default function PlatesNavigator() {
   const services = useServices();
   const { scope } = useScope();
-  const state = useVehicleVisits();
+  // The box updates on every keystroke; the request it drives does not - a
+  // request per letter would fire and abandon four requests for every one
+  // the owner meant to send. 300ms is long enough to skip the keystrokes in
+  // between and short enough that the list still feels like it is reacting
+  // to typing, not to a separate "search" button that does not exist here.
+  const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+  const state = useVehicleVisits(debouncedSearch);
   const site = resolveAnalyticsSite(scope, services.sites ?? []);
   const summary = usePlateSummary(site?.siteId ?? null);
 
@@ -133,11 +164,13 @@ export default function PlatesNavigator() {
             }
             onReauthenticate={services.onRequestReauth}
             onRetry={reload}
+            onSearchChange={setSearch}
             /* The design's subtitle reads "LNPR · Mehta Group · {{currentSite}}".
                The acronym is off-limits and no tenant display name is on the
                wire, so what is left - and true - is the scope the list is
                showing. */
             scopeLabel={scopeLabel(scope)}
+            search={search}
             state={state}
             summary={summary.data ?? null}
             summaryScope={summaryScope}

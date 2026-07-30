@@ -103,17 +103,14 @@ function matchesTab(visit: ProjectedVehicleVisit, tab: LnprFilterTab): boolean {
   return tab === 'all' || visit.disposition === tab;
 }
 
-function matchesSearch(visit: ProjectedVehicleVisit, query: string): boolean {
-  if (!query) return true;
-  return Boolean(visit.plateText?.toLowerCase().includes(query));
-}
-
 export function LnprListScreen({
   state,
   onOpenVisit,
   onRetry,
   onReauthenticate,
+  onSearchChange = () => undefined,
   scopeLabel,
+  search = '',
   summary,
   summaryScope,
   summaryWindow,
@@ -122,6 +119,13 @@ export function LnprListScreen({
   onOpenVisit: (visit: ProjectedVehicleVisit) => void;
   onRetry: () => void;
   onReauthenticate?: () => void;
+  // Owned by the navigator, not this screen: a plate the owner typed can sit
+  // outside the fifty rows already fetched, so the navigator has to re-ask
+  // the server rather than this screen grepping what it was handed. See
+  // PlatesNavigator's useVehicleVisits. Optional so a caller with nothing to
+  // search (a test fixture, a static preview) can leave both off.
+  onSearchChange?: (value: string) => void;
+  search?: string;
   // Which sites the list covers, in words. Optional: a caller that cannot say
   // shows no subtitle rather than an identifier or a guess.
   scopeLabel?: string | null;
@@ -136,14 +140,13 @@ export function LnprListScreen({
 }) {
   const theme = useTheme();
   const refreshControl = useRefreshControl(state.refreshing, onRetry);
-  const [search, setSearch] = useState('');
   const [tab, setTab] = useState<LnprFilterTab>('all');
 
+  // The search itself already happened - `state.data` is the server's own
+  // answer for `search`, not the unfiltered fleet - so only the disposition
+  // tab, a purely local narrowing, is left to apply here.
   const visits = state.data ?? [];
-  const filtered = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return visits.filter((visit) => matchesTab(visit, tab) && matchesSearch(visit, query));
-  }, [visits, tab, search]);
+  const filtered = useMemo(() => visits.filter((visit) => matchesTab(visit, tab)), [visits, tab]);
 
   return (
     /* "Number plates" is the design's own heading for this screen
@@ -202,7 +205,7 @@ export function LnprListScreen({
               accessibilityLabel="Search a plate number"
               autoCapitalize="characters"
               autoCorrect={false}
-              onChangeText={setSearch}
+              onChangeText={onSearchChange}
               placeholder="Search a plate number"
               placeholderTextColor={theme.color.text3}
               style={{

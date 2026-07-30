@@ -100,20 +100,68 @@ describe('v2 LnprListScreen (F5)', () => {
     expect(onOpenVisit).toHaveBeenCalledWith(knownVisit);
   });
 
-  it('searches on the real registration the owner types, and never quotes it back', async () => {
+  // A search box that only grepped the fifty rows this screen already had
+  // answered "No plates match" for a plate that existed but sat on page two -
+  // true of the page, false of the fleet (worklist 2.5). The fix moves the
+  // search to the server (PlatesNavigator's useVehicleVisits, which the
+  // server's own `plateText` filter answers), so this screen's only job is to
+  // report what was typed and render whatever the server came back with -
+  // never to filter a page of its own.
+  it('reports what the owner types instead of filtering the page itself', () => {
+    const onSearchChange = jest.fn();
     const view = wrap(
-      <LnprListScreen onOpenVisit={jest.fn()} onRetry={jest.fn()} state={readyState} />,
+      <LnprListScreen
+        onOpenVisit={jest.fn()}
+        onRetry={jest.fn()}
+        onSearchChange={onSearchChange}
+        state={readyState}
+      />,
     );
-    // Typing the actual plate finds it, even though the row shows it masked.
     fireEvent.changeText(view.getByPlaceholderText('Search a plate number'), 'KA05 MH 2231');
-    await waitFor(() => expect(view.queryByText('KA01 •• ••34')).toBeNull());
+    expect(onSearchChange).toHaveBeenCalledWith('KA05 MH 2231');
+    // Nothing was filtered locally - both rows the caller handed it are
+    // still on screen, because the caller is the one that asks the server.
     expect(view.getByText('KA05 •• ••31')).toBeTruthy();
+    expect(view.getByText('KA01 •• ••34')).toBeTruthy();
+  });
 
-    // A search that finds nothing says so without reprinting the full
-    // registration - otherwise the failure message would be the one unmasked
-    // plate on a screen that masks every other.
-    fireEvent.changeText(view.getByPlaceholderText('Search a plate number'), 'KA99 ZZ 0000');
-    await waitFor(() => expect(view.getByText('No plates match that search.')).toBeTruthy());
+  it('renders the server-side search result, and never quotes the typed registration back', () => {
+    const searchState: ResourceState<ProjectedVehicleVisit[]> = {
+      status: 'ready',
+      data: [watchlistVisit],
+      error: null,
+      truncated: null,
+    };
+    const view = wrap(
+      <LnprListScreen
+        onOpenVisit={jest.fn()}
+        onRetry={jest.fn()}
+        search="KA05 MH 2231"
+        state={searchState}
+      />,
+    );
+    expect(view.getByText('KA05 •• ••31')).toBeTruthy();
+    expect(view.queryByText('KA01 •• ••34')).toBeNull();
+  });
+
+  it('says a search found nothing without reprinting the full registration', () => {
+    const emptySearchState: ResourceState<ProjectedVehicleVisit[]> = {
+      status: 'ready',
+      data: [],
+      error: null,
+      truncated: null,
+    };
+    const view = wrap(
+      <LnprListScreen
+        onOpenVisit={jest.fn()}
+        onRetry={jest.fn()}
+        search="KA99 ZZ 0000"
+        state={emptySearchState}
+      />,
+    );
+    // The failure message would otherwise be the one unmasked plate on a
+    // screen that masks every other.
+    expect(view.getByText('No plates match that search.')).toBeTruthy();
     expect(view.queryByText(/No plates match "/)).toBeNull();
   });
 
