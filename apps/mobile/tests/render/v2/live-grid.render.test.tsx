@@ -72,6 +72,35 @@ beforeEach(() => {
   mockVideoSession.streamUrl = undefined;
 });
 
+type TileRow = { kind: string; key: string; cameras: Array<{ name: string }> };
+
+// How many tiles ride in one row depends on the screen width the test environment
+// reports, so nothing below counts cameras by hand - it reads them off the rows the
+// screen actually built.
+const namesIn = (rows: TileRow[]) => rows.flatMap((row) => row.cameras.map((c) => c.name));
+
+function tileRowsOf(list: { props: { data: unknown } }): TileRow[] {
+  return (list.props.data as TileRow[]).filter((row) => row.kind === 'tiles');
+}
+
+// Stands in for the list reporting what is on screen, which only a real viewport can do.
+// The screen asks FlatList two separate questions - which rows the owner is squarely
+// looking at, and which are only peeking over the top or bottom edge - so a test has to
+// answer both. Default: everything named is squarely on screen.
+function reportOnScreen(
+  list: { props: Record<string, unknown> },
+  watching: TileRow[],
+  peeking: TileRow[] = watching,
+) {
+  const pairs = list.props.viewabilityConfigCallbackPairs as Array<{
+    onViewableItemsChanged: (report: { viewableItems: TileRow[] }) => void;
+  }>;
+  act(() => {
+    pairs[0].onViewableItemsChanged({ viewableItems: watching });
+    pairs[1].onViewableItemsChanged({ viewableItems: peeking });
+  });
+}
+
 describe('v2 LiveGridScreen', () => {
   it('shows the header search field and the design copy exactly', () => {
     const view = wrap(
@@ -376,13 +405,8 @@ describe('v2 LiveGridScreen', () => {
       />,
     );
 
-    // Stands in for the list reporting that every tile row is genuinely on screen, which
-    // only a real viewport can do.
     const list = view.UNSAFE_getByType(FlatList);
-    const tileRows = (list.props.data as Array<{ kind: string; key: string }>).filter(
-      (row) => row.kind === 'tiles',
-    );
-    act(() => list.props.onViewableItemsChanged({ viewableItems: tileRows }));
+    reportOnScreen(list, tileRowsOf(list));
 
     // Six get a picture, in the order the owner reads them.
     expect(view.getByLabelText(/^Camera 1\..*Live\.$/)).toBeTruthy();
@@ -418,16 +442,78 @@ describe('v2 LiveGridScreen', () => {
       />,
     );
     const list = view.UNSAFE_getByType(FlatList);
-    const tileRows = (list.props.data as Array<{ kind: string; key: string }>).filter(
-      (row) => row.kind === 'tiles',
-    );
-    act(() => list.props.onViewableItemsChanged({ viewableItems: tileRows }));
+    reportOnScreen(list, tileRowsOf(list));
 
     // The two that cannot stream say why, in their own words.
     expect(view.getByLabelText(/^Camera 1\..*Camera unavailable\.$/)).toBeTruthy();
     expect(view.getByLabelText(/^Camera 2\..*Live view not available\.$/)).toBeTruthy();
     // And all six that can stream do, including the last tile on the screen.
     expect(view.getByLabelText(/^Camera 8\..*Live\.$/)).toBeTruthy();
+    expect(view.queryByText('Live view paused')).toBeNull();
+  });
+
+  // The owner scrolls until a row of cameras is sitting half over the bottom edge. They
+  // can see those cards. Judging "on screen" by a single 60% rule meant the app decided
+  // they were not there and wrote "Live view paused" across them - a pause nobody chose,
+  // over a card the owner is plainly looking at.
+  it('a card half over the edge of the screen still gets a picture when the phone has room', () => {
+    const data = Array.from({ length: 6 }, (_, index) =>
+      camera({ id: `c${index + 1}`, cameraId: `c${index + 1}`, name: `Camera ${index + 1}` }),
+    );
+    const view = wrap(
+      <LiveGridScreen
+        {...baseProps}
+        state={{ status: 'ready', data, error: null, truncated: null }}
+      />,
+    );
+
+    const list = view.UNSAFE_getByType(FlatList);
+    const rows = tileRowsOf(list);
+    // Every row but the last is squarely on screen; the last is the one hanging over the
+    // bottom edge, and the whole workspace fits inside the six streams the phone runs.
+    reportOnScreen(list, rows.slice(0, -1), rows);
+
+    for (const name of namesIn(rows.slice(-1))) {
+      expect(view.getByLabelText(new RegExp(`^${name}\\..*Live\\.$`))).toBeTruthy();
+    }
+    expect(view.queryByText('Live view paused')).toBeNull();
+    expect(view.queryByText('Waiting its turn')).toBeNull();
+  });
+
+  // And the other side of the same change: revealing the edge cards must not let one that
+  // is nearly scrolled away take a picture from one in the middle of the screen. The phone
+  // still runs six, so the cards the owner is actually looking at are served first and the
+  // edge card queues - which it says, rather than claiming a failure or a pause.
+  it('serves the cards the owner is looking at before the one hanging off the top', () => {
+    const data = Array.from({ length: 12 }, (_, index) =>
+      camera({ id: `c${index + 1}`, cameraId: `c${index + 1}`, name: `Camera ${index + 1}` }),
+    );
+    const view = wrap(
+      <LiveGridScreen
+        {...baseProps}
+        state={{ status: 'ready', data, error: null, truncated: null }}
+      />,
+    );
+
+    const list = view.UNSAFE_getByType(FlatList);
+    const rows = tileRowsOf(list);
+    // The first row is mostly scrolled off the top; everything below it is squarely on
+    // screen, and there are more of those than the six the phone will run.
+    const squarely = namesIn(rows.slice(1));
+    const edge = namesIn(rows.slice(0, 1));
+    expect(squarely.length).toBeGreaterThan(6);
+    reportOnScreen(list, rows.slice(1), rows);
+
+    // The six pictures all go to cards the owner is squarely looking at.
+    for (const name of squarely.slice(0, 6)) {
+      expect(view.getByLabelText(new RegExp(`^${name}\\..*Live\\.$`))).toBeTruthy();
+    }
+    // The row hanging off the top gets none of them, and says it is queueing rather than
+    // claiming a failure or a pause nobody chose.
+    for (const name of edge) {
+      expect(view.getByLabelText(new RegExp(`^${name}\\..*Waiting its turn\\.$`))).toBeTruthy();
+    }
+    expect(view.queryByText('Unable to connect right now')).toBeNull();
     expect(view.queryByText('Live view paused')).toBeNull();
   });
 

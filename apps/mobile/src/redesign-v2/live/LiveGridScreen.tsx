@@ -57,14 +57,34 @@ const FLOOR_TOP_GAP = 4;
 const ZONE_TOP_GAP = 6;
 const TILES_TOP_GAP = 4;
 
-// What counts as "the owner is looking at this row". Without it a single pixel of a row
-// peeking over the edge counts as visible, so one flick opens and cancels a live video
-// session for every row it flashes past - and the pool only serves six at once, so the
-// tiles the owner actually stops on are the ones left with nothing. More than half the
-// row on screen, held for a quarter of a second, is the difference between looking and
-// scrolling past. Module-level because FlatList keeps the first one it is given for the
-// life of the list and warns if the value changes.
-const VIEWABILITY = { itemVisiblePercentThreshold: 60, minimumViewTime: 250 };
+// Two answers to "is the owner looking at this?", because no single number could be both
+// honest and cheap. A card more than half on screen is one they are watching, and it gets
+// a picture first. A card only peeking over the top or bottom edge is still a card they
+// can plainly see - saying "Live view paused" over it tells them the app stopped something
+// they are looking at, which is not what happened - so it is asked for too, but only out
+// of whatever the phone has left once the cards in front of it are served.
+//
+// One number used to do both jobs, and it did the second one badly: at 60% a card showing
+// two fifths of itself at the bottom of the screen was treated as though it were not there.
+//
+// The quarter-second hold is on both tiers, and it is the part that matters for cost: it
+// is what stops one flick opening and cancelling a live session for every row it flashes
+// past. Module-level because FlatList keeps the first pairs it is given for the life of
+// the list and warns if they change.
+const WATCHING = { itemVisiblePercentThreshold: 60, minimumViewTime: 250 };
+const PEEKING = { itemVisiblePercentThreshold: 10, minimumViewTime: 250 };
+
+// Turns one of FlatList's viewability reports into the set of row keys it named. Zero is
+// deliberately not the peeking threshold: FlatList counts a mounted-but-offscreen row as
+// nought per cent visible, and nought clears a threshold of nought - every row it keeps in
+// memory would have come back as "on screen".
+function reportViewable(store: (keys: ReadonlySet<string>) => void) {
+  return ({ viewableItems }: { viewableItems: Array<{ key?: string | null }> }) => {
+    store(
+      new Set(viewableItems.map((item) => item.key).filter((key): key is string => Boolean(key))),
+    );
+  };
+}
 
 // Unknown is never zero: an empty list is truly zero cameras online, but a list where no
 // row's status could be read at all is unknown, not zero.
@@ -532,21 +552,20 @@ export function LiveGridScreen({
     [sites, rowOpen, columns, shown],
   );
 
-  // null means the list has not measured itself yet. Treating that as "nothing is
+  // null in both means the list has not measured itself yet. Treating that as "nothing is
   // visible" would paint "Live view paused" over every tile on first paint - a pause the
   // user never asked for, reported as though they had. FlatList only mounts a windowful
   // of rows to begin with, so the exposure before the first report is bounded, and the
   // first report trims it to what is genuinely on screen.
-  const [viewport, setViewport] = useState<ReadonlySet<string> | null>(null);
-  // FlatList keeps this callback for the life of the list and warns if it changes, so it
-  // is held in a ref rather than recreated.
-  const onViewableItemsChanged = useRef(
-    ({ viewableItems }: { viewableItems: Array<{ key?: string | null }> }) => {
-      setViewport(
-        new Set(viewableItems.map((item) => item.key).filter((key): key is string => Boolean(key))),
-      );
-    },
-  ).current;
+  const [watching, setWatching] = useState<ReadonlySet<string> | null>(null);
+  const [peeking, setPeeking] = useState<ReadonlySet<string> | null>(null);
+  const measured = watching !== null || peeking !== null;
+  // FlatList keeps these for the life of the list and warns if they change, so they are
+  // held in a ref rather than rebuilt each render.
+  const viewabilityPairs = useRef([
+    { viewabilityConfig: WATCHING, onViewableItemsChanged: reportViewable(setWatching) },
+    { viewabilityConfig: PEEKING, onViewableItemsChanged: reportViewable(setPeeking) },
+  ]).current;
 
   // Which tiles are allowed to ask for a picture. Being on screen is no longer enough:
   // the phone runs six live streams at once, and a dense zone or a tablet's four columns
@@ -556,8 +575,8 @@ export function LiveGridScreen({
   // six in reading order get the pictures, and the ones below them stay still and say the
   // app's own word for a preview it chose not to start.
   //
-  // null until the list has measured itself, exactly as `viewport` is: nothing may start
-  // before the list has said what is genuinely on screen.
+  // null until the list has measured itself: nothing may start before the list has said
+  // what is genuinely on screen.
   //
   // ponytail: first six in reading order, not least-recently-visible eviction in the
   // pool. With eight tiles all on screen, eviction would have them take turns stealing
@@ -565,35 +584,48 @@ export function LiveGridScreen({
   // Upgrade path if the lower tiles should ever come alive: evict in the pool, and only
   // for tiles that have actually scrolled away.
   const streaming = useMemo(() => {
-    if (viewport === null) return null;
+    if (!measured) return null;
     const allowed = new Set<string>();
     // The ones on screen that the budget turned away. Held apart from the tiles that are
     // simply scrolled off, because the two deserve different words: one is a preview this
     // screen chose to stop, the other is a camera queueing behind the six in front of it.
     const waiting = new Set<string>();
     let budget = DEFAULT_MAX_SESSIONS;
-    for (const row of rows) {
-      if (row.kind !== 'tiles' || !viewport.has(row.key)) continue;
-      for (const camera of row.cameras) {
-        // A camera that will never be dialled costs no slot. A camera the owner's own
-        // site reported offline is not asked (LiveTile's `active`), and one with no agent
-        // cannot be asked at all (decidePreview's 'no-agent'). Counting those against the
-        // six was how a working camera further down sat paused behind a dead one holding
-        // a stream it never used - the older Live screen already skips them the same way
-        // (native/screens/LiveScreen.tsx). They still go in the set, so each keeps
-        // reporting its own state rather than a pause this screen never chose.
-        if (camera.streamable && camera.health !== 'offline') {
-          if (budget === 0) {
-            waiting.add(camera.id);
-            continue;
+    const serve = (onScreen: ReadonlySet<string> | null) => {
+      if (onScreen === null) return;
+      for (const row of rows) {
+        if (row.kind !== 'tiles' || !onScreen.has(row.key)) continue;
+        for (const camera of row.cameras) {
+          // Already answered by the pass before this one. A camera the owner is squarely
+          // looking at is also, trivially, a camera peeking onto the screen.
+          if (allowed.has(camera.id) || waiting.has(camera.id)) continue;
+          // A camera that will never be dialled costs no slot. A camera the owner's own
+          // site reported offline is not asked (LiveTile's `active`), and one with no
+          // agent cannot be asked at all (decidePreview's 'no-agent'). Counting those
+          // against the six was how a working camera further down sat paused behind a
+          // dead one holding a stream it never used - the older Live screen already skips
+          // them the same way (native/screens/LiveScreen.tsx). They still go in the set,
+          // so each keeps reporting its own state rather than a pause this screen never
+          // chose.
+          if (camera.streamable && camera.health !== 'offline') {
+            if (budget === 0) {
+              waiting.add(camera.id);
+              continue;
+            }
+            budget -= 1;
           }
-          budget -= 1;
+          allowed.add(camera.id);
         }
-        allowed.add(camera.id);
       }
-    }
+    };
+    // Order is the whole point of the two passes. The cards the owner is squarely looking
+    // at are served before the ones peeking over an edge, so a card nine tenths scrolled
+    // off the top can never hold a picture while a card in the middle of the screen sits
+    // still. Reading order still decides it inside each pass.
+    serve(watching);
+    serve(peeking);
     return { allowed, waiting };
-  }, [rows, viewport]);
+  }, [measured, peeking, rows, watching]);
 
   // Hoisted out of the FlatList's own JSX. As an inline arrow it was a brand-new function
   // on every scroll tick, which is React's signal to rebuild every mounted row - a full
@@ -676,7 +708,7 @@ export function LiveGridScreen({
                 <LiveTile
                   appActive={appActive}
                   camera={camera}
-                  measured={viewport !== null}
+                  measured={measured}
                   onOpenCamera={onOpenCamera}
                   screenFocused={screenFocused}
                   overBudget={streaming !== null && streaming.waiting.has(camera.id)}
@@ -699,13 +731,13 @@ export function LiveGridScreen({
     [
       appActive,
       columns,
+      measured,
       onOpenCamera,
       rowOpen,
       rowToggle,
       screenFocused,
       streaming,
       theme,
-      viewport,
     ],
   );
 
@@ -823,8 +855,7 @@ export function LiveGridScreen({
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             keyExtractor={(row) => row.key}
-            onViewableItemsChanged={onViewableItemsChanged}
-            viewabilityConfig={VIEWABILITY}
+            viewabilityConfigCallbackPairs={viewabilityPairs}
             renderItem={renderRow}
             // The search field is the build's own addition - the prototype draws it as a
             // styled span with no handler and no results state - so this is the build's
