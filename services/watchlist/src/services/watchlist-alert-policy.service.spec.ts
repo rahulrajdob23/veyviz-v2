@@ -10,6 +10,11 @@ describe('WatchlistAlertPolicyService', () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
   });
 
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
   afterAll(() => {
     process.env.INTERNAL_SERVICE_TOKEN = originalToken;
   });
@@ -166,6 +171,80 @@ describe('WatchlistAlertPolicyService', () => {
     const result = await service.get('tenant-a');
 
     expect(result.projection.status).toBe('failed');
+  });
+
+  it('reports applied once the alerts sender is on the requested revision', async () => {
+    const { service, store } = policyWithDeadProjection(new Date());
+    store.getPolicyProjectionState.mockResolvedValue({
+      revision: 8,
+      projectedRevision: 8,
+      projectionStatus: 'projected',
+      projectionAttemptCount: 1,
+      projectionRequestedAt: new Date(Date.now() - 120_000),
+    });
+
+    const result = await service.get('tenant-a');
+
+    expect(result.projection).toMatchObject({
+      status: 'applied',
+      revision: 8,
+      appliedRevision: 8,
+    });
+    expect(result.projection.reason).toBeUndefined();
+  });
+
+  it('holds the 5s cadence while claiming and backs off to a 15s ceiling when idle', async () => {
+    jest.useFakeTimers();
+    jest.spyOn(Math, 'random').mockReturnValue(0);
+    const policy = {
+      key: 'watchlist_match',
+      label: 'Watchlist match',
+      category: 'suspicious',
+      enabled: true,
+      defaultSeverity: 'high',
+      notifications: { whatsapp: [], email: [] },
+    };
+    const store = {
+      claimPolicyProjection: jest
+        .fn()
+        .mockResolvedValueOnce({ tenantId: 'tenant-a', revision: 9, policy })
+        .mockResolvedValue(null),
+      markPolicyProjectionSucceeded: jest.fn(),
+      markPolicyProjectionRetry: jest.fn(),
+    };
+    const service = new WatchlistAlertPolicyService(store as never);
+    jest.spyOn(service as unknown as AlertsClientHost, 'createAlertsClient').mockReturnValue({
+      send: jest.fn().mockReturnValue(of({})),
+      close: jest.fn(),
+    });
+
+    service.onModuleInit();
+
+    // Jitter is 0 here, so the first pass runs immediately: one claim with work, one empty.
+    await jest.advanceTimersByTimeAsync(0);
+    expect(store.claimPolicyProjection).toHaveBeenCalledTimes(2);
+
+    // Work was found, so the next pass is one active interval away, not sooner.
+    await jest.advanceTimersByTimeAsync(4_999);
+    expect(store.claimPolicyProjection).toHaveBeenCalledTimes(2);
+    await jest.advanceTimersByTimeAsync(1);
+    expect(store.claimPolicyProjection).toHaveBeenCalledTimes(3);
+
+    // That pass was idle, so the gap doubles to 10s.
+    await jest.advanceTimersByTimeAsync(9_999);
+    expect(store.claimPolicyProjection).toHaveBeenCalledTimes(3);
+    await jest.advanceTimersByTimeAsync(1);
+    expect(store.claimPolicyProjection).toHaveBeenCalledTimes(4);
+
+    // And then caps at the 15s ceiling rather than doubling to 20s.
+    await jest.advanceTimersByTimeAsync(14_999);
+    expect(store.claimPolicyProjection).toHaveBeenCalledTimes(4);
+    await jest.advanceTimersByTimeAsync(1);
+    expect(store.claimPolicyProjection).toHaveBeenCalledTimes(5);
+
+    service.onModuleDestroy();
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(store.claimPolicyProjection).toHaveBeenCalledTimes(5);
   });
 
   it('does not claim applied or failed when the tenant has no mongo policy row', async () => {

@@ -1,8 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
-import { Interval } from '@nestjs/schedule';
 import {
   DEFAULT_ALERT_TYPES,
+  startAdaptivePoller,
+  type AdaptivePoller,
   type AlertTypeDefinition,
   type WatchlistAlertPolicy,
 } from '@veyviz/shared';
@@ -36,12 +37,34 @@ export type WatchlistAlertPolicyResponse = {
   projection: WatchlistPolicyProjectionReport;
 };
 
+const PROJECTION_ACTIVE_INTERVAL_MS = 5_000;
+const PROJECTION_MAX_IDLE_INTERVAL_MS = 15_000;
+
 @Injectable()
-export class WatchlistAlertPolicyService {
+export class WatchlistAlertPolicyService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(WatchlistAlertPolicyService.name);
   private dispatching = false;
+  private poller?: AdaptivePoller;
 
   constructor(private readonly store: WatchlistStore) {}
+
+  onModuleInit() {
+    // Recovery path only: every policy edit projects immediately via dispatchForTenant, so
+    // this timer exists to retry the failures that leave a recipient list stale. The ceiling
+    // stays low because a stalled projection is the E2 silent-failure defect.
+    this.poller = startAdaptivePoller(
+      {
+        activeIntervalMs: PROJECTION_ACTIVE_INTERVAL_MS,
+        maxIdleIntervalMs: PROJECTION_MAX_IDLE_INTERVAL_MS,
+      },
+      () => this.dispatchPending(),
+    );
+  }
+
+  onModuleDestroy() {
+    this.poller?.stop();
+    this.poller = undefined;
+  }
 
   async get(tenantId: string): Promise<WatchlistAlertPolicyResponse> {
     const legacyWhatsappSubscribers = await this.store.listSubscribers(tenantId);
@@ -88,20 +111,23 @@ export class WatchlistAlertPolicyService {
     return this.get(tenantId);
   }
 
-  @Interval(5_000)
-  async dispatchPending() {
+  /** Resolves true when the pass claimed at least one projection, which holds the active cadence. */
+  async dispatchPending(): Promise<boolean> {
     if (this.dispatching) {
-      return;
+      return false;
     }
     this.dispatching = true;
+    let claimed = 0;
     try {
       for (let count = 0; count < 20; count += 1) {
         const projection = await this.store.claimPolicyProjection();
         if (!projection) {
           break;
         }
+        claimed += 1;
         await this.project(projection);
       }
+      return claimed > 0;
     } finally {
       this.dispatching = false;
     }

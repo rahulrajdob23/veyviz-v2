@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import type { ClientProxy } from '@nestjs/microservices';
+import { startAdaptivePoller, type AdaptivePoller } from '@veyviz/shared';
 import { readFileSync } from 'node:fs';
 import { firstValueFrom, timeout } from 'rxjs';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
@@ -12,7 +13,7 @@ export const LPR_ANALYTICS_SUMMARY_INGEST_COMMAND = 'analytics.lpr_summary_facts
 export class LprAnalyticsSummaryDispatcher implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(LprAnalyticsSummaryDispatcher.name);
   private readonly analyticsClient: Pick<ClientProxy, 'send'>;
-  private timer?: ReturnType<typeof setInterval>;
+  private poller?: AdaptivePoller;
   private running = false;
 
   constructor(
@@ -31,12 +32,26 @@ export class LprAnalyticsSummaryDispatcher implements OnModuleInit, OnModuleDest
 
   onModuleInit() {
     const intervalMs = this.positiveNumber(process.env.LPR_ANALYTICS_DISPATCH_INTERVAL_MS, 5_000);
-    this.timer = setInterval(() => void this.dispatchDue(), intervalMs);
-    this.timer.unref?.();
+    this.poller = startAdaptivePoller(
+      { activeIntervalMs: intervalMs, maxIdleIntervalMs: Math.max(intervalMs, 30_000) },
+      () => this.dispatchOnce(),
+    );
   }
 
   onModuleDestroy() {
-    if (this.timer) clearInterval(this.timer);
+    this.poller?.stop();
+    this.poller = undefined;
+  }
+
+  /** Resolves true when the pass claimed at least one fact, which holds the active cadence. */
+  private async dispatchOnce(): Promise<boolean> {
+    try {
+      const { claimed } = await this.dispatchDue();
+      return claimed > 0;
+    } catch {
+      this.logger.warn('LPR analytics summary dispatch failed');
+      return false;
+    }
   }
 
   async dispatchDue(limit = 25) {

@@ -1,5 +1,6 @@
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { MobileNotificationSourceEventSchema } from '@veyviz/contracts';
+import { startAdaptivePoller, type AdaptivePoller } from '@veyviz/shared';
 import { hasMobileNotificationSubscriberToken, MobileOwnerClients } from '../internal-tcp-client';
 import { MobileNotificationInboxService } from './mobile-notification-inbox.service';
 import { MobilePushDeliveryService } from './mobile-push-delivery.service';
@@ -32,7 +33,7 @@ type ClaimedReportFact = {
 @Injectable()
 export class AlertFactConsumerService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(AlertFactConsumerService.name);
-  private timer?: ReturnType<typeof setInterval>;
+  private poller?: AdaptivePoller;
   private draining = false;
 
   constructor(
@@ -51,13 +52,32 @@ export class AlertFactConsumerService implements OnModuleInit, OnModuleDestroy {
       );
     }
     if (!this.enabled()) return;
-    this.timer = setInterval(() => this.requestDrain(), this.intervalMs());
-    this.timer.unref?.();
+    // Idle backoff costs mobile push latency after a quiet stretch: up to the ceiling, not
+    // the active interval. Claims cross an RPC into the alerts DB, so idle polls are not free.
+    this.poller = startAdaptivePoller(
+      {
+        activeIntervalMs: this.intervalMs(),
+        maxIdleIntervalMs: Math.max(this.intervalMs(), 15_000),
+      },
+      () => this.drainOnce(),
+    );
     this.requestDrain();
   }
 
   onModuleDestroy() {
-    if (this.timer) clearInterval(this.timer);
+    this.poller?.stop();
+    this.poller = undefined;
+  }
+
+  /** Resolves true when the pass claimed at least one fact, which holds the active cadence. */
+  private async drainOnce(): Promise<boolean> {
+    try {
+      const { claimed } = await this.consumeDue();
+      return claimed > 0;
+    } catch {
+      this.logger.warn('Mobile alert fact drain failed');
+      return false;
+    }
   }
 
   async consumeDue(now = new Date()) {

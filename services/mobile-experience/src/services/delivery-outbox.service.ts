@@ -19,7 +19,9 @@ import {
   isRetryableDeliveryError,
   maskDeliveryRecipient,
   sanitizeDeliveryProofText,
+  startAdaptivePoller,
   summarizeDeliveryPayload,
+  type AdaptivePoller,
   DELIVERY_JOB_STATUSES,
   DELIVERY_RESEND_STATUSES,
   DELIVERY_RETRY_MUTATION_STATUSES,
@@ -103,7 +105,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     'NOTIFICATION_DELIVERY_WORKER_BATCH_SIZE',
     10,
   );
-  private timer?: ReturnType<typeof setInterval>;
+  private poller?: AdaptivePoller;
   private drainRequested = false;
   private draining = false;
 
@@ -115,13 +117,32 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit() {
-    this.timer = setInterval(() => this.requestDrain(), this.workerIntervalMs);
-    this.timer.unref?.();
+    // Retry/recovery cadence only: enqueueAndSend, registerAdapter and retryForTenant drain
+    // directly, so backing this timer off when the outbox is empty delays no send.
+    this.poller = startAdaptivePoller(
+      {
+        activeIntervalMs: this.workerIntervalMs,
+        maxIdleIntervalMs: Math.max(this.workerIntervalMs, 30_000),
+      },
+      () => this.drainOnce(),
+    );
     this.requestDrain();
   }
 
   onModuleDestroy() {
-    if (this.timer) clearInterval(this.timer);
+    this.poller?.stop();
+    this.poller = undefined;
+  }
+
+  /** Resolves true when the pass claimed at least one job, which holds the active cadence. */
+  private async drainOnce(): Promise<boolean> {
+    try {
+      const { processed } = await this.processDueJobs();
+      return processed > 0;
+    } catch (error) {
+      this.logger.error(`Delivery worker drain failed: ${deliveryFailureReason(error)}`);
+      return false;
+    }
   }
 
   registerAdapter<TPayload extends Record<string, unknown>>(
@@ -209,10 +230,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     now = new Date(),
   ) {
     const tenantId = this.requireNonEmpty(input.tenantId, 'tenantId');
-    const deliveryJobId = this.requireNonEmpty(
-      input.deliveryJobId,
-      'deliveryJobId',
-    );
+    const deliveryJobId = this.requireNonEmpty(input.deliveryJobId, 'deliveryJobId');
     this.registerAdapter(adapter);
     const record = await this.exec(
       this.jobModel.findOne({
@@ -223,9 +241,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
       }),
     );
     if (!record) {
-      throw new NotFoundException(
-        'delivery job not found for tenant or retry payload expired',
-      );
+      throw new NotFoundException('delivery job not found for tenant or retry payload expired');
     }
     await this.exec(
       this.jobModel.updateOne(
@@ -281,10 +297,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     const counts = await Promise.all(
       DELIVERY_JOB_STATUSES.map(
         async (status) =>
-          [
-            status,
-            await this.exec(this.jobModel.countDocuments({ status })),
-          ] as const,
+          [status, await this.exec(this.jobModel.countDocuments({ status }))] as const,
       ),
     );
     const due = await this.exec(
@@ -299,10 +312,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
       }),
     );
     return {
-      statusCounts: Object.fromEntries(counts) as Record<
-        DeliveryJobStatus,
-        number
-      >,
+      statusCounts: Object.fromEntries(counts) as Record<DeliveryJobStatus, number>,
       due,
       indeterminate,
     };
@@ -314,9 +324,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     setImmediate(() => {
       this.drainRequested = false;
       void this.processDueJobs().catch((error) => {
-        this.logger.error(
-          `Delivery worker drain failed: ${deliveryFailureReason(error)}`,
-        );
+        this.logger.error(`Delivery worker drain failed: ${deliveryFailureReason(error)}`);
       });
     }).unref?.();
   }
@@ -360,8 +368,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
       idempotencyKey,
       providerRequestKey: this.providerRequestKey(idempotencyKey),
       providerAcceptanceState: 'not_started',
-      payload:
-        input.payload && typeof input.payload === 'object' ? input.payload : {},
+      payload: input.payload && typeof input.payload === 'object' ? input.payload : {},
       payloadSummary: summarizeDeliveryPayload(input.payload),
       status: 'queued' as DeliveryJobStatus,
       attemptCount: 0,
@@ -377,9 +384,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
       return { inserted: true, record: this.toPlain(created) };
     } catch (error) {
       if (!this.isDuplicateKeyError(error)) throw error;
-      const duplicate = await this.exec(
-        this.jobModel.findOne({ tenantId, idempotencyKey }),
-      );
+      const duplicate = await this.exec(this.jobModel.findOne({ tenantId, idempotencyKey }));
       if (!duplicate) throw error;
       return { inserted: false, record: this.toPlain(duplicate) };
     }
@@ -416,11 +421,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     return claimed ? this.toPlain(claimed) : undefined;
   }
 
-  private async sendClaimedJob(
-    job: DeliveryJobRecord,
-    registration: RegisteredAdapter,
-    now: Date,
-  ) {
+  private async sendClaimedJob(job: DeliveryJobRecord, registration: RegisteredAdapter, now: Date) {
     const tenantId = this.requireNonEmpty(job.tenantId, 'tenantId');
     const jobId = String(job._id);
     const claimToken = this.requireNonEmpty(job.claimToken, 'claimToken');
@@ -452,22 +453,12 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     let providerMessageId: string | undefined;
     try {
       const result =
-        registration.supportsProviderIdempotency &&
-        registration.adapter.sendWithIdempotencyKey
-          ? await registration.adapter.sendWithIdempotencyKey(
-              job.payload ?? {},
-              providerRequestKey,
-            )
+        registration.supportsProviderIdempotency && registration.adapter.sendWithIdempotencyKey
+          ? await registration.adapter.sendWithIdempotencyKey(job.payload ?? {}, providerRequestKey)
           : await registration.adapter.send(job.payload ?? {});
       providerMessageId = result.providerMessageId;
     } catch (error) {
-      await this.recordProviderFailure(
-        job,
-        attemptNumber,
-        claimToken,
-        error,
-        now,
-      );
+      await this.recordProviderFailure(job, attemptNumber, claimToken, error, now);
       return;
     }
 
@@ -531,13 +522,9 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     const retryable = isRetryableDeliveryError(error);
     const maxAttempts = Number(job.maxAttempts ?? 5);
     const status: DeliveryJobStatus =
-      retryable && attemptNumber < maxAttempts
-        ? 'retry_scheduled'
-        : 'retry_dead';
+      retryable && attemptNumber < maxAttempts ? 'retry_scheduled' : 'retry_dead';
     const retryAfter =
-      status === 'retry_scheduled'
-        ? deliveryRetryAfter(attemptNumber, now)
-        : undefined;
+      status === 'retry_scheduled' ? deliveryRetryAfter(attemptNumber, now) : undefined;
     const terminal = status === 'retry_dead';
 
     await this.exec(
@@ -635,8 +622,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
                   status: 'retry_scheduled',
                   retryAfter: now,
                   providerAcceptanceState: 'not_started',
-                  failureReason:
-                    'Worker lease expired; retrying with provider idempotency key',
+                  failureReason: 'Worker lease expired; retrying with provider idempotency key',
                   updatedAt: now,
                 },
             $unset: {
@@ -700,9 +686,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
   }
 
   private providerRequestKey(idempotencyKey: string) {
-    return `veyviz-${createHash('sha256')
-      .update(idempotencyKey)
-      .digest('hex')}`;
+    return `veyviz-${createHash('sha256').update(idempotencyKey).digest('hex')}`;
   }
 
   private requireNonEmpty(value: string | undefined, field: string) {
@@ -713,16 +697,12 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
 
   private positiveEnv(name: string, fallback: number) {
     const parsed = Number(process.env[name] ?? fallback);
-    return Number.isFinite(parsed) && parsed > 0
-      ? Math.floor(parsed)
-      : fallback;
+    return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : fallback;
   }
 
   private isDuplicateKeyError(error: unknown) {
     return Boolean(
-      error &&
-        typeof error === 'object' &&
-        (error as { code?: number }).code === 11000,
+      error && typeof error === 'object' && (error as { code?: number }).code === 11000,
     );
   }
 

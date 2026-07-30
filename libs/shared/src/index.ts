@@ -35,4 +35,5 @@ export * from './domain/redis-publisher';
 export * from './domain/ai-rule-criteria';
 export * from './domain/ai-rule-measurements';
 export * from './domain/plate-text';
+export * from './domain/adaptive-poller';
 export * from './i18n';
