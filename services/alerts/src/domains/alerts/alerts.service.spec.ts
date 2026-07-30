@@ -157,6 +157,77 @@ describe('AlertsDomainService media ingest', () => {
     );
   });
 
+  it('rejects an alert-type recipient that is not in the Settings address book', async () => {
+    const notificationRouting = {
+      getSettings: jest.fn().mockResolvedValue({ recipients: [] }),
+    };
+    const alertTypes = { update: jest.fn() };
+    const service = new AlertsDomainService(
+      {} as any,
+      alertTypes as any,
+      {} as any,
+      notificationRouting as any,
+      {} as any,
+    );
+
+    await expect(
+      service.updateAlertType({
+        tenantId: 'tenant-a',
+        internalToken: 'internal-test-token',
+        id: 'fire',
+        body: {
+          notifications: { whatsapp: ['+15559998888'], email: [] },
+        },
+      } as never),
+    ).rejects.toThrow('WhatsApp recipients must be selected');
+    expect(alertTypes.update).not.toHaveBeenCalled();
+  });
+
+  it('accepts alert-type recipients that match book entries across contact formats', async () => {
+    const notificationRouting = {
+      getSettings: jest.fn().mockResolvedValue({
+        recipients: [
+          {
+            id: 'wa',
+            label: 'SOC',
+            contact: '+15550001111',
+            channel: 'whatsapp',
+          },
+          {
+            id: 'em',
+            label: 'SOC',
+            contact: 'SOC@Example.com',
+            channel: 'email',
+          },
+        ],
+      }),
+    };
+    const alertTypes = {
+      create: jest.fn().mockResolvedValue({ key: 'fire' }),
+    };
+    const service = new AlertsDomainService(
+      {} as any,
+      alertTypes as any,
+      {} as any,
+      notificationRouting as any,
+      {} as any,
+    );
+
+    await service.createAlertType({
+      tenantId: 'tenant-a',
+      internalToken: 'internal-test-token',
+      body: {
+        key: 'fire',
+        notifications: {
+          whatsapp: ['whatsapp:+15550001111'],
+          email: ['soc@example.com'],
+        },
+      },
+    } as never);
+
+    expect(alertTypes.create).toHaveBeenCalled();
+  });
+
   it('stores notification routing under the authenticated tenant only', async () => {
     const notificationRouting = {
       setSettings: jest.fn().mockResolvedValue({

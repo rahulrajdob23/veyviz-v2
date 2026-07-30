@@ -5,6 +5,7 @@ import {
   Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { normalizeRecipientContact } from '@veyviz/shared';
 import { AppService } from '../../app.service';
 import { AlertIngestInput } from '../../dto/media.dto';
 import {
@@ -346,6 +347,7 @@ export class AlertsDomainService {
     if (!payload?.body || typeof payload.body !== 'object') {
       throw new BadRequestException('body is required');
     }
+    await this.assertRecipientsFromAddressBook(tenantId, payload.body);
     return this.alertTypes.create(payload.body as never, tenantId);
   }
 
@@ -358,7 +360,58 @@ export class AlertsDomainService {
     if (!payload?.body || typeof payload.body !== 'object') {
       throw new BadRequestException('body is required');
     }
+    await this.assertRecipientsFromAddressBook(tenantId, payload.body);
     return this.alertTypes.update(payload.id, payload.body as never, tenantId);
+  }
+
+  /**
+   * E3: the Settings recipient address book is the tenant recipient authority, and
+   * alert-type recipient config selects from it. A free-typed contact is rejected at
+   * write time instead of silently never delivering. The owned-policy projection path
+   * (`alert-types.upsert-owned-policy`) is deliberately exempt: the owning service
+   * validates at its own write boundary and a projection replay must never be refused.
+   */
+  private async assertRecipientsFromAddressBook(
+    tenantId: string,
+    body: Record<string, unknown>,
+  ) {
+    const notifications = (
+      body as { notifications?: { whatsapp?: unknown; email?: unknown } }
+    ).notifications;
+    const whatsapp = Array.isArray(notifications?.whatsapp)
+      ? notifications.whatsapp
+      : [];
+    const email = Array.isArray(notifications?.email)
+      ? notifications.email
+      : [];
+    if (whatsapp.length === 0 && email.length === 0) {
+      return;
+    }
+    // getSettings imports legacy free-typed contacts on first read, so pre-book
+    // configurations keep saving.
+    const book = await this.notificationRouting.getSettings(tenantId);
+    const known = new Set(
+      book.recipients.map(
+        (recipient) =>
+          `${recipient.channel}:${normalizeRecipientContact(recipient.channel, recipient.contact)}`,
+      ),
+    );
+    for (const entry of whatsapp) {
+      const key = `whatsapp:${normalizeRecipientContact('whatsapp', String(entry ?? ''))}`;
+      if (!known.has(key)) {
+        throw new BadRequestException(
+          'WhatsApp recipients must be selected from the Settings recipient list',
+        );
+      }
+    }
+    for (const entry of email) {
+      const key = `email:${normalizeRecipientContact('email', String(entry ?? ''))}`;
+      if (!known.has(key)) {
+        throw new BadRequestException(
+          'Email recipients must be selected from the Settings recipient list',
+        );
+      }
+    }
   }
 
   async upsertOwnedAlertType(payload: AlertTypePayload) {

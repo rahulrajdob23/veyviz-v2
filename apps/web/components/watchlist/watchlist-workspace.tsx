@@ -46,7 +46,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import WatchlistPersonEditorSheet, {
   type WatchlistRecipientOption,
 } from '@/components/watchlist/watchlist-person-editor-sheet';
@@ -62,6 +61,7 @@ import {
   WATCHLIST_POLICY_DAYS,
   type WatchlistEditorSubmitValues,
 } from '@/components/watchlist/watchlist-utils';
+import { normalizeRecipientContact } from '@veyviz/shared';
 import type {
   AlertSeverity,
   AlertTypeScope,
@@ -80,6 +80,11 @@ type WatchlistMatchEvidence = WatchlistMatch & {
 type WatchlistAlertPolicyResponse = {
   data?: WatchlistAlertPolicy;
 };
+
+/** Contacts match the Settings book by canonical form, so `whatsapp:+1x` pairs with `+1x`. */
+function sameRecipientContact(channel: 'whatsapp' | 'email', left: string, right: string) {
+  return normalizeRecipientContact(channel, left) === normalizeRecipientContact(channel, right);
+}
 
 function normalizeRecipientOptions(value: unknown): WatchlistRecipientOption[] {
   if (!Array.isArray(value)) return [];
@@ -480,8 +485,8 @@ export default function WatchlistWorkspace() {
   const [policyEnd, setPolicyEnd] = React.useState('23:59');
   const [policyDays, setPolicyDays] = React.useState<WeekdayNumber[]>(WATCHLIST_POLICY_DAYS);
   const [policyTags, setPolicyTags] = React.useState('');
-  const [policyWhatsapp, setPolicyWhatsapp] = React.useState('');
-  const [policyEmail, setPolicyEmail] = React.useState('');
+  const [policyWhatsapp, setPolicyWhatsapp] = React.useState<string[]>([]);
+  const [policyEmail, setPolicyEmail] = React.useState<string[]>([]);
   const [policyThresholdLow, setPolicyThresholdLow] = React.useState('');
   const [policyThresholdMedium, setPolicyThresholdMedium] = React.useState('');
   const [policyThresholdHigh, setPolicyThresholdHigh] = React.useState('');
@@ -577,8 +582,8 @@ export default function WatchlistWorkspace() {
         setPolicyEnd(firstWindow?.end ?? '23:59');
         setPolicyDays(normalizeWatchlistPolicyDays(firstWindow?.days));
         setPolicyTags(joinCommaList(policy.alertTags));
-        setPolicyWhatsapp(joinCommaList(policy.notifications?.whatsapp));
-        setPolicyEmail(joinCommaList(policy.notifications?.email));
+        setPolicyWhatsapp(policy.notifications?.whatsapp ?? []);
+        setPolicyEmail(policy.notifications?.email ?? []);
         setPolicyThresholdLow(policy.thresholds?.low?.toString() ?? '');
         setPolicyThresholdMedium(policy.thresholds?.medium?.toString() ?? '');
         setPolicyThresholdHigh(policy.thresholds?.high?.toString() ?? '');
@@ -812,8 +817,8 @@ export default function WatchlistWorkspace() {
           },
           alertTags: alertTags.length ? alertTags : undefined,
           notifications: {
-            whatsapp: splitCommaList(policyWhatsapp),
-            email: splitCommaList(policyEmail),
+            whatsapp: policyWhatsapp,
+            email: policyEmail,
           },
           thresholds: {
             low: policyThresholdLow ? Number(policyThresholdLow) : undefined,
@@ -1357,27 +1362,73 @@ export default function WatchlistWorkspace() {
                   />
                 </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="watchlist-policy-whatsapp">{t('policy.whatsappRecipients')}</Label>
-                <Input
-                  id="watchlist-policy-whatsapp"
-                  value={policyWhatsapp}
-                  onChange={(event) => setPolicyWhatsapp(event.target.value)}
-                  placeholder={t('policy.whatsappPlaceholder')}
-                  disabled={!canConfigureAlerting || policyLoading || policySaving}
-                />
-              </div>
-              <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="watchlist-policy-email">{t('policy.emailRecipients')}</Label>
-                <Textarea
-                  id="watchlist-policy-email"
-                  value={policyEmail}
-                  onChange={(event) => setPolicyEmail(event.target.value)}
-                  placeholder={t('policy.emailPlaceholder')}
-                  rows={3}
-                  disabled={!canConfigureAlerting || policyLoading || policySaving}
-                />
-              </div>
+              {(['whatsapp', 'email'] as const).map((channel) => {
+                const options = recipientOptions.filter((option) => option.channel === channel);
+                const selected = channel === 'whatsapp' ? policyWhatsapp : policyEmail;
+                const setSelected = channel === 'whatsapp' ? setPolicyWhatsapp : setPolicyEmail;
+                const toggle = (contact: string) =>
+                  setSelected((current) =>
+                    current.some((entry) => sameRecipientContact(channel, entry, contact))
+                      ? current.filter((entry) => !sameRecipientContact(channel, entry, contact))
+                      : [...current, contact],
+                  );
+                const broken = selected.filter(
+                  (entry) =>
+                    !options.some((option) => sameRecipientContact(channel, entry, option.contact)),
+                );
+                return (
+                  <fieldset
+                    key={channel}
+                    className="space-y-2 rounded-lg border p-3"
+                    data-testid={`watchlist-policy-${channel}`}
+                  >
+                    <legend className="px-1 text-sm font-medium">
+                      {channel === 'whatsapp'
+                        ? t('policy.whatsappRecipients')
+                        : t('policy.emailRecipients')}
+                    </legend>
+                    {options.length ? (
+                      options.map((option) => (
+                        <label key={option.id} className="flex items-center gap-2 text-sm">
+                          <input
+                            type="checkbox"
+                            checked={selected.some((entry) =>
+                              sameRecipientContact(channel, entry, option.contact),
+                            )}
+                            onChange={() => toggle(option.contact)}
+                            disabled={!canConfigureAlerting || policyLoading || policySaving}
+                          />
+                          <span>{option.label}</span>
+                          <span className="text-muted-foreground text-xs">{option.contact}</span>
+                        </label>
+                      ))
+                    ) : (
+                      <p className="text-muted-foreground text-xs">{t('policy.noRecipients')}</p>
+                    )}
+                    {broken.map((contact) => (
+                      <div
+                        key={contact}
+                        className="flex items-center justify-between rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-xs"
+                      >
+                        <span>
+                          {contact} — {t('policy.missingRecipient')}
+                        </span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() =>
+                            setSelected((current) => current.filter((entry) => entry !== contact))
+                          }
+                          disabled={!canConfigureAlerting || policyLoading || policySaving}
+                        >
+                          {t('policy.removeRecipient')}
+                        </Button>
+                      </div>
+                    ))}
+                  </fieldset>
+                );
+              })}
               <Button
                 className="sm:col-span-2 sm:w-fit"
                 onClick={() => void savePolicy()}

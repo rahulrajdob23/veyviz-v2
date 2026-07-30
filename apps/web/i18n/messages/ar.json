@@ -763,6 +763,9 @@
         "emailPlaceholder": "name@example.com",
         "whatsappRecipients": "WhatsApp recipients",
         "whatsappPlaceholder": "+15551234567",
+        "noRecipients": "لا يوجد مستلمون بأسماء محددة في الإعدادات.",
+        "missingRecipient": "غير موجود في قائمة مستلمي الإعدادات",
+        "removeRecipient": "إزالة",
         "save": "Save policy",
         "saving": "Saving"
       },

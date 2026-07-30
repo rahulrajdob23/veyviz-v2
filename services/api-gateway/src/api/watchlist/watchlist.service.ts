@@ -25,6 +25,10 @@ export type WatchlistAlertPolicyResponse = {
     lastError?: string;
     reason?: 'no-mongo-authority';
   };
+  /** E3 broken-reference report: recipients no longer present in the Settings book. */
+  recipientReferences?: {
+    missing: Array<{ channel: 'whatsapp' | 'email'; contact: string }>;
+  };
 };
 
 type InternalPayload = {

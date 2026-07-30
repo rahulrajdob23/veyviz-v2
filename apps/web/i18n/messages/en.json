@@ -764,6 +764,9 @@
         "emailPlaceholder": "name@example.com",
         "whatsappRecipients": "WhatsApp recipients",
         "whatsappPlaceholder": "+15551234567",
+        "noRecipients": "No named recipients are configured in Settings.",
+        "missingRecipient": "Not in the Settings recipient list",
+        "removeRecipient": "Remove",
         "save": "Save policy",
         "saving": "Saving"
       },

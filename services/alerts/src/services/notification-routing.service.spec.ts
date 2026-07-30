@@ -2,8 +2,14 @@ import { BadRequestException } from '@nestjs/common';
 import { NotificationRoutingService } from './notification-routing.service';
 
 describe('NotificationRoutingService', () => {
-  function createService(model: Record<string, jest.Mock>) {
-    return new NotificationRoutingService(model as never);
+  function createService(
+    model: Record<string, jest.Mock>,
+    alertTypeModel: Record<string, jest.Mock> = {},
+  ) {
+    return new NotificationRoutingService(
+      model as never,
+      alertTypeModel as never,
+    );
   }
 
   it('normalizes and deduplicates tenant notification recipients', async () => {
@@ -84,6 +90,108 @@ describe('NotificationRoutingService', () => {
         ],
       }),
     ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('rejects a WhatsApp contact that is not an E.164 number at write time', async () => {
+    const service = createService({ findOneAndUpdate: jest.fn() });
+
+    await expect(
+      service.setSettings('tenant-a', {
+        recipients: [
+          {
+            id: 'bad',
+            label: 'Bad',
+            contact: 'call the front desk',
+            channel: 'whatsapp',
+          },
+        ],
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('keeps returning a malformed legacy contact on read instead of throwing or dropping it', async () => {
+    const model = {
+      findOne: jest.fn().mockReturnValue({
+        lean: jest.fn().mockResolvedValue({
+          recipients: [
+            {
+              id: 'legacy',
+              label: 'Legacy pager',
+              contact: 'not-a-number',
+              channel: 'whatsapp',
+            },
+          ],
+        }),
+      }),
+    };
+    const service = createService(model);
+
+    const result = await service.getSettings('tenant-a');
+
+    expect(result.recipients).toEqual([
+      {
+        id: 'legacy',
+        label: 'Legacy pager',
+        contact: 'not-a-number',
+        channel: 'whatsapp',
+      },
+    ]);
+  });
+
+  it('imports free-typed alert-type contacts into the book on first read', async () => {
+    const model = {
+      findOne: jest.fn().mockReturnValue({
+        lean: jest.fn().mockResolvedValue(null),
+      }),
+      findOneAndUpdate: jest.fn().mockReturnValue({
+        lean: jest.fn().mockResolvedValue(null),
+      }),
+    };
+    const alertTypeModel = {
+      find: jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnValue({
+          lean: jest.fn().mockResolvedValue([
+            {
+              notifications: {
+                whatsapp: ['whatsapp:+15550001111'],
+                email: ['soc@example.com'],
+              },
+            },
+            {
+              notifications: {
+                whatsapp: ['+15550001111'],
+                email: [],
+              },
+            },
+          ]),
+        }),
+      }),
+    };
+    const service = createService(model, alertTypeModel);
+
+    const result = await service.getSettings('tenant-a');
+
+    expect(alertTypeModel.find).toHaveBeenCalledWith({ tenantId: 'tenant-a' });
+    // The prefixed and bare forms of the same number collapse to one entry.
+    expect(result.recipients).toEqual([
+      {
+        id: 'email-soc@example.com',
+        label: 'soc@example.com',
+        contact: 'soc@example.com',
+        channel: 'email',
+      },
+      {
+        id: 'whatsapp-+15550001111',
+        label: '+15550001111',
+        contact: '+15550001111',
+        channel: 'whatsapp',
+      },
+    ]);
+    expect(model.findOneAndUpdate).toHaveBeenCalledWith(
+      { tenantId: 'tenant-a' },
+      { $setOnInsert: { recipients: result.recipients } },
+      { new: true, upsert: true },
+    );
   });
 
   it('rejects missing tenant context', async () => {

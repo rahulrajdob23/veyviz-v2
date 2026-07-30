@@ -247,6 +247,121 @@ describe('WatchlistAlertPolicyService', () => {
     expect(store.claimPolicyProjection).toHaveBeenCalledTimes(5);
   });
 
+  const basePolicy = (notifications: { whatsapp: string[]; email: string[] }) => ({
+    key: 'watchlist_match',
+    label: 'Watchlist match',
+    category: 'suspicious',
+    enabled: true,
+    defaultSeverity: 'high',
+    notifications,
+  });
+
+  const clientWithBook = (
+    service: WatchlistAlertPolicyService,
+    recipients: Array<{ id: string; label: string; contact: string; channel: string }>,
+  ) => {
+    jest.spyOn(service as unknown as AlertsClientHost, 'createAlertsClient').mockReturnValue({
+      send: jest
+        .fn()
+        .mockImplementation((pattern: { cmd: string }) =>
+          pattern.cmd === 'notification-routing.get' ? of({ recipients }) : of({}),
+        ),
+      close: jest.fn(),
+    });
+  };
+
+  it('rejects a recipient that is not in the Settings address book at write time', async () => {
+    const store = {
+      listSubscribers: jest.fn().mockResolvedValue([]),
+      getPolicy: jest.fn().mockResolvedValue(basePolicy({ whatsapp: [], email: [] })),
+      upsertPolicy: jest.fn(),
+      claimPolicyProjection: jest.fn().mockResolvedValue(null),
+      getPolicyProjectionState: jest.fn().mockResolvedValue(undefined),
+    };
+    const service = new WatchlistAlertPolicyService(store as never);
+    clientWithBook(service, []);
+
+    await expect(
+      service.update('tenant-a', {
+        notifications: { whatsapp: ['+15559998888'], email: [] },
+      }),
+    ).rejects.toThrow('WhatsApp recipients must be selected');
+    expect(store.upsertPolicy).not.toHaveBeenCalled();
+  });
+
+  it('surfaces a recipient deleted from Settings as a broken reference instead of dropping it', async () => {
+    const store = {
+      listSubscribers: jest.fn().mockResolvedValue([]),
+      getPolicy: jest
+        .fn()
+        .mockResolvedValue(
+          basePolicy({ whatsapp: ['whatsapp:+15550002222'], email: ['soc@example.com'] }),
+        ),
+      upsertPolicy: jest.fn(),
+      claimPolicyProjection: jest.fn().mockResolvedValue(null),
+      getPolicyProjectionState: jest.fn().mockResolvedValue(undefined),
+    };
+    const service = new WatchlistAlertPolicyService(store as never);
+    clientWithBook(service, [
+      { id: 'em', label: 'SOC', contact: 'SOC@Example.com', channel: 'email' },
+    ]);
+
+    const result = await service.get('tenant-a');
+
+    expect(result.recipientReferences).toEqual({
+      missing: [{ channel: 'whatsapp', contact: 'whatsapp:+15550002222' }],
+    });
+  });
+
+  it('applies cleanly end to end: a valid selection projects and reports applied', async () => {
+    const policy = basePolicy({ whatsapp: [], email: [] });
+    let state = {
+      revision: 8,
+      projectedRevision: 7,
+      projectionStatus: 'pending',
+      projectionAttemptCount: 0,
+      projectionRequestedAt: new Date(),
+    };
+    const store = {
+      listSubscribers: jest.fn().mockResolvedValue([]),
+      getPolicy: jest.fn().mockResolvedValue(policy),
+      upsertPolicy: jest.fn().mockResolvedValue({ entityVersion: 8 }),
+      claimPolicyProjection: jest
+        .fn()
+        .mockResolvedValueOnce({ tenantId: 'tenant-a', revision: 8, policy })
+        .mockResolvedValue(null),
+      markPolicyProjectionSucceeded: jest.fn().mockImplementation(() => {
+        state = {
+          ...state,
+          projectedRevision: 8,
+          projectionStatus: 'projected',
+          projectionAttemptCount: 1,
+        };
+        return Promise.resolve();
+      }),
+      markPolicyProjectionRetry: jest.fn(),
+      getPolicyProjectionState: jest.fn().mockImplementation(() => Promise.resolve(state)),
+    };
+    const service = new WatchlistAlertPolicyService(store as never);
+    // The book stores the bare number; the policy edit uses the whatsapp: prefix.
+    clientWithBook(service, [
+      { id: 'wa', label: 'SOC', contact: '+15550002222', channel: 'whatsapp' },
+    ]);
+
+    const result = await service.update('tenant-a', {
+      notifications: { whatsapp: ['whatsapp:+15550002222'], email: [] },
+    });
+
+    expect(store.markPolicyProjectionSucceeded).toHaveBeenCalledWith('tenant-a', 8);
+    expect(store.markPolicyProjectionRetry).not.toHaveBeenCalled();
+    expect(result.projection).toMatchObject({
+      status: 'applied',
+      revision: 8,
+      appliedRevision: 8,
+    });
+    expect(result.recipientReferences).toEqual({ missing: [] });
+  });
+
   it('does not claim applied or failed when the tenant has no mongo policy row', async () => {
     const { service, store } = policyWithDeadProjection(new Date());
     store.getPolicyProjectionState.mockResolvedValue(undefined);
