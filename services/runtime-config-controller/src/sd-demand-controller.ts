@@ -50,6 +50,7 @@ export class SdDemandController {
   private readonly idleSince = new Map<string, number>();
   private readonly holdDownMs: number;
   private readonly now: () => number;
+  private inFlight: Promise<void> | null = null;
 
   constructor(
     private readonly authority: Pick<RuntimeConfigAuthorityStore, 'listSdOnDemandStreamPolicies'>,
@@ -61,7 +62,27 @@ export class SdDemandController {
     this.now = options.now ?? Date.now;
   }
 
+  /**
+   * Serialized: a tick that starts while another is running joins the running
+   * one instead of opening a second pass. Two concurrent passes share
+   * `idleSince` and the authority, so a slow pass can finish a write derived
+   * from a demand snapshot that a newer pass has already superseded — a camera
+   * with a live viewer gets `sdEnabled: false` written on top of the fresher
+   * read, blacking out the tile until the next poll.
+   */
   async tick(): Promise<void> {
+    // ponytail: coalesce, do not queue. This is a poll, so a dropped tick costs
+    // one interval of latency, whereas queuing lets a backlog grow without
+    // bound when a pass runs longer than the interval.
+    if (this.inFlight) return this.inFlight;
+    const run = this.runTick().finally(() => {
+      this.inFlight = null;
+    });
+    this.inFlight = run;
+    return run;
+  }
+
+  private async runTick(): Promise<void> {
     let demand: Map<string, number>;
     try {
       demand = await this.source.readActiveDemand();

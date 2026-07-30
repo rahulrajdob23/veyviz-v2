@@ -22,7 +22,17 @@ function policy(overrides = {}) {
 }
 
 function harness({ records = [policy()], demand = new Map(), holdDownMs = HOLD_DOWN_MS } = {}) {
-  const state = { clock: 0, writes: [], demand, listCalls: 0, failSource: false };
+  const state = {
+    clock: 0,
+    writes: [],
+    demand,
+    listCalls: 0,
+    readCalls: 0,
+    failSource: false,
+    // Set by the overlap test to hold one write open. Consumed once.
+    writeGate: null,
+    onWriteEntered: null,
+  };
   const authority = {
     listSdOnDemandStreamPolicies: async () => {
       state.listCalls += 1;
@@ -37,6 +47,12 @@ function harness({ records = [policy()], demand = new Map(), holdDownMs = HOLD_D
   };
   const controller = {
     setCameraSdEnabled: async (input) => {
+      const gate = state.writeGate;
+      if (gate) {
+        state.writeGate = null;
+        state.onWriteEntered?.();
+        await gate;
+      }
       state.writes.push(input);
       const target = records.find(
         (record) => record.tenantId === input.tenantId && record.cameraRecordId === input.cameraId,
@@ -49,6 +65,7 @@ function harness({ records = [policy()], demand = new Map(), holdDownMs = HOLD_D
   };
   const source = {
     readActiveDemand: async () => {
+      state.readCalls += 1;
       if (state.failSource) throw new Error('signaling_unreachable');
       return new Map(state.demand);
     },
@@ -232,6 +249,54 @@ test('repeated ticks at steady state produce zero writes', async () => {
 
   assert.deepEqual(watched.writes, [], 'a watched camera already enabled needs no version churn');
   assert.deepEqual(idle.writes, [], 'an idle camera already disabled needs no version churn');
+});
+
+test('a tick that starts while another is running joins it instead of racing it', async () => {
+  const record = policy({ sdEnabled: true });
+  const state = harness({ records: [record] });
+
+  await state.controller.tick();
+  assert.equal(state.readCalls, 1, 'the arming tick reads demand once');
+
+  state.clock = HOLD_DOWN_MS;
+  let releaseWrite;
+  let writeEntered;
+  const entered = new Promise((resolve) => {
+    writeEntered = resolve;
+  });
+  state.onWriteEntered = writeEntered;
+  state.writeGate = new Promise((resolve) => {
+    releaseWrite = resolve;
+  });
+
+  // The disable write is now in flight against a zero-demand snapshot.
+  const slow = state.controller.tick();
+  await entered;
+
+  // A viewer arrives before that write lands. Without serialization this second
+  // tick reads demand 1, clears the idle mark, finds sdEnabled still true and
+  // writes nothing — then the first tick's stale false lands on top, leaving a
+  // watched camera disabled.
+  state.demand.set('kgf-studio:agent-1-cam-01', 1);
+  const overlapping = state.controller.tick();
+
+  releaseWrite();
+  await Promise.all([slow, overlapping]);
+
+  assert.equal(state.readCalls, 2, 'the overlapping tick must not open a second demand read');
+  assert.equal(state.listCalls, 2, 'the overlapping tick must not open a second authority pass');
+  assert.deepEqual(
+    state.writes.map((write) => write.sdEnabled),
+    [false],
+  );
+
+  // The next poll is the one that observes the viewer, and it re-enables SD.
+  await state.controller.tick();
+  assert.deepEqual(
+    state.writes.map((write) => write.sdEnabled),
+    [false, true],
+  );
+  assert.equal(record.sdEnabled, true);
 });
 
 test('the store lists only on_demand policies, platform-wide', async () => {
