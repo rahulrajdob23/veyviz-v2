@@ -582,20 +582,6 @@ export const OperationsEscalationSchema = z.object({
   createdAt: z.string().datetime(),
 });
 
-export const OperationsNotificationAttemptSchema = z.object({
-  id: z.string().min(1).max(180),
-  tenantId: z.string().min(1).max(120),
-  ledgerEventId: z.string().min(1).max(180),
-  recipientUserId: z.string().min(1).max(160),
-  recipientRole: z.string().min(1).max(80),
-  channel: z.enum(['in_app', 'email', 'webhook']),
-  sentAt: z.string().datetime().optional(),
-  deliveryStatus: z.enum(['queued', 'sent', 'failed', 'cancelled']),
-  failureReason: z.string().max(500).optional(),
-  retryCount: z.number().int().nonnegative().default(0),
-  escalationLevel: z.number().int().positive().default(1),
-});
-
 export const OperationsIdentityEnableRequestSchema = z.object({
   id: z.string().min(1).max(180),
   tenantId: z.string().min(1).max(120),
@@ -658,7 +644,6 @@ export type OperationsFinancialBasis = z.infer<typeof OperationsFinancialBasisSc
 export type OperationsReportRequest = z.infer<typeof OperationsReportRequestSchema>;
 export type OperationsRetentionPolicy = z.infer<typeof OperationsRetentionPolicySchema>;
 export type OperationsCalibrationSync = z.infer<typeof OperationsCalibrationSyncSchema>;
-export type OperationsNotificationAttempt = z.infer<typeof OperationsNotificationAttemptSchema>;
 export type OperationsLedgerEventContractType = z.infer<
   typeof OperationsLedgerEventContractTypeSchema
 >;
