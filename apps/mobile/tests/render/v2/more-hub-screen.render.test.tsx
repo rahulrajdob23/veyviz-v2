@@ -15,8 +15,9 @@
 //    simulating a font-scale environment, because RNTL has no font-scale
 //    simulation and the props are what actually caps/truncates it.
 import React from 'react';
+import { Alert } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
-import { render } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import { MoreHubScreen } from '../../../src/redesign-v2/more/MoreHubScreen';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
@@ -30,6 +31,7 @@ const services = {
   onOpenAccount: jest.fn(),
   onSelectWorkspace: jest.fn(),
   onSignOut: jest.fn(),
+  biometric: { isEnabled: jest.fn().mockResolvedValue(false) },
 };
 
 const navigation = { navigate: jest.fn() };
@@ -64,5 +66,75 @@ describe('MoreHubScreen account card', () => {
     const view = wrap(<MoreHubScreen navigation={navigation as never} />);
     const name = view.getByText('Mehta Group');
     expect(name.props.maxFontSizeMultiplier).toBeUndefined();
+  });
+});
+
+describe('MoreHubScreen sign-out', () => {
+  let alertSpy: jest.SpyInstance;
+
+  beforeEach(() => {
+    services.onSignOut.mockClear();
+    services.biometric.isEnabled.mockClear();
+    services.biometric.isEnabled.mockResolvedValue(false);
+    alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => alertSpy.mockRestore());
+
+  // A tap used to sign the owner out immediately - no confirmation, no undo, and
+  // (per useAuthController.signOut) a silent fingerprint un-enrolment with it.
+  // The fingerprint check now runs at tap time (not once on mount, which used
+  // to race a fast tap and go stale after a trip to Settings), so this has to
+  // wait for that lookup to settle before the dialog appears.
+  it('asks before signing out and only signs out once that is confirmed', async () => {
+    const view = wrap(<MoreHubScreen navigation={navigation as never} />);
+
+    fireEvent.press(view.getByLabelText('Sign out'));
+
+    await waitFor(() => expect(alertSpy).toHaveBeenCalled());
+    expect(alertSpy).toHaveBeenCalledWith(
+      'Sign out?',
+      "You'll need your password to sign in again.",
+      expect.anything(),
+    );
+    expect(services.onSignOut).not.toHaveBeenCalled();
+
+    const buttons = alertSpy.mock.calls[0][2] as Array<{ text: string; onPress?: () => void }>;
+    buttons.find((button) => button.text === 'Sign out')?.onPress?.();
+
+    expect(services.onSignOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('names the fingerprint consequence when fingerprint unlock is on', async () => {
+    services.biometric.isEnabled.mockResolvedValueOnce(true);
+    const view = wrap(<MoreHubScreen navigation={navigation as never} />);
+
+    fireEvent.press(view.getByLabelText('Sign out'));
+    await waitFor(() => expect(alertSpy).toHaveBeenCalled());
+
+    expect(alertSpy).toHaveBeenCalledWith(
+      'Sign out?',
+      "You'll need your password to sign in again, and fingerprint unlock will be turned off - you'll need to set it up again next time.",
+      expect.anything(),
+    );
+  });
+
+  // The workspace switcher sheet already asks "Yes, sign out" / "Stay signed
+  // in" in place before it calls onSignOut. Wiring this screen's own
+  // Alert.alert confirmation to that same callback used to mean answering
+  // "yes" there popped a second, redundant system dialog on top.
+  it('does not ask twice when sign-out is confirmed from the workspace switcher', () => {
+    const view = wrap(<MoreHubScreen navigation={navigation as never} />);
+
+    fireEvent.press(view.getByLabelText('Mehta Group. Switch business.'));
+    // Two "Sign out" controls exist once the sheet is open: this screen's own
+    // red button underneath, and the sheet's link above it - press the one
+    // the sheet drew last.
+    const signOutControls = view.getAllByText('Sign out');
+    fireEvent.press(signOutControls[signOutControls.length - 1]);
+    fireEvent.press(view.getByText('Yes, sign out'));
+
+    expect(services.onSignOut).toHaveBeenCalledTimes(1);
+    expect(alertSpy).not.toHaveBeenCalled();
   });
 });
