@@ -327,6 +327,8 @@ The following endpoints are supported through service-client mTLS when the match
 | Forensics callbacks         | POST   | `/ingest-api/api/forensics/webhook`                          |
 | Forensics callbacks         | POST   | `/ingest-api/api/forensics/callbacks/search-results`         |
 
+`/webhook` is a legacy inbound alias; both routes land in the same callback handler today. `/callbacks/search-results` is the canonical route for new work.
+
 Plain English: do not call private internal service URLs. Use the ingest edge.
 
 For the current AI service recovery contract, including KGF/Pukalakkatt Redis handoff examples and the `cam-03` alert identity fix, see [Veyviz AI Service Recovery Handoff](./veyviz-ai-service-recovery-handoff.md).
@@ -638,6 +640,8 @@ Callback endpoints:
 POST /ingest-api/api/forensics/webhook
 POST /ingest-api/api/forensics/callbacks/search-results
 ```
+
+Both routes land in the same callback handler today. `/webhook` is a legacy alias; use `/callbacks/search-results` for new integrations.
 
 Deployment keys that control the processor side:
 
