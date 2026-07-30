@@ -1,6 +1,6 @@
 // apps/mobile/tests/render/v2/live-filter-sheet.render.test.tsx
 import React from 'react';
-import { StyleSheet } from 'react-native';
+import { AccessibilityInfo, Modal, StyleSheet } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { render } from '@testing-library/react-native';
 
@@ -8,6 +8,7 @@ import {
   LiveFilterSheet,
   NO_LIVE_FILTER,
 } from '../../../src/redesign-v2/live/components/LiveFilterSheet';
+import { ReduceMotionProvider } from '../../../src/redesign-v2/state/ReduceMotionContext';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { spacing } from '../../../src/redesign-v2/design-system/tokens';
 import type { LiveCamera } from '../../../src/redesign-v2/live/liveProjection';
@@ -58,5 +59,25 @@ describe('v2 LiveFilterSheet', () => {
     // A missing provider should cost only the extra inset, never the base
     // padding around the sheet.
     expect(sheet.paddingBottom).toBe(spacing.md);
+  });
+
+  it('drops the slide when the phone has "remove animations" turned on', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true as never);
+    const view = render(
+      <ReduceMotionProvider>
+        <ThemeProvider scheme="light">
+          <LiveFilterSheet
+            cameras={cameras}
+            filter={NO_LIVE_FILTER}
+            onChange={jest.fn()}
+            onClose={jest.fn()}
+            visible
+          />
+        </ThemeProvider>
+      </ReduceMotionProvider>,
+    );
+    await view.findByTestId('live-filter-sheet');
+    const modal = view.UNSAFE_getByType(Modal);
+    expect(modal.props.animationType).toBe('none');
   });
 });

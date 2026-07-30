@@ -15,6 +15,7 @@ import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useScreenInsets } from '../../design-system/safeArea';
 
 import { useTheme } from '../../design-system/theme';
+import { useModalAnimationType } from '../../state/ReduceMotionContext';
 import type { LiveCamera } from '../liveProjection';
 
 export type LiveFilter = { site: string | null; floor: string | null; zone: string | null };
@@ -70,8 +71,12 @@ export function LiveFilterSheet({
     [cameras],
   );
 
+  // An owner who turned on "remove animations" in Android accessibility settings
+  // gets the sheet without the slide.
+  const animationType = useModalAnimationType();
+
   return (
-    <Modal animationType="slide" onRequestClose={onClose} transparent visible={visible}>
+    <Modal animationType={animationType} onRequestClose={onClose} transparent visible={visible}>
       <Pressable
         accessibilityLabel="Close filter"
         accessibilityRole="button"

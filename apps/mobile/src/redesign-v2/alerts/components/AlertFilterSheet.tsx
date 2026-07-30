@@ -18,6 +18,7 @@ import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { PrimaryButton, SecondaryButton } from '../../design-system/components';
 import { useTheme } from '../../design-system/theme';
+import { useModalAnimationType } from '../../state/ReduceMotionContext';
 import type { AlertFilterState } from '../alertFilters';
 
 export type AlertFilterFacet = { id: string; name: string };
@@ -127,8 +128,12 @@ export function AlertFilterSheet({
 
   const clear = () => setDraft({ siteId: null, zoneId: null });
 
+  // An owner who turned on "remove animations" in Android accessibility settings
+  // gets the sheet without the slide.
+  const animationType = useModalAnimationType();
+
   return (
-    <Modal animationType="slide" onRequestClose={onClose} transparent visible={visible}>
+    <Modal animationType={animationType} onRequestClose={onClose} transparent visible={visible}>
       <Pressable
         accessibilityLabel="Close filters"
         accessibilityRole="button"

@@ -103,9 +103,12 @@ describe('v2 typography', () => {
     );
 
     fireEvent.press(view.getByText('Sign out'));
+    // The confirmation waits on a lookup of whether fingerprint unlock is on, so that it can
+    // name it - it is a frame later than the tap, not part of it.
     expect(
-      flatten(view.getByText(/Signing out removes this account from the phone/).props.style)
-        .fontFamily,
+      flatten(
+        (await view.findByText(/Signing out removes this account from the phone/)).props.style,
+      ).fontFamily,
     ).toBe('Inter_400Regular');
   });
 });
