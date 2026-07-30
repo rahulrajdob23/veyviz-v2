@@ -120,6 +120,10 @@ export function createHealthServer(state: HealthServerState): http.Server {
               streamPolicy: {
                 sdEnabled: record.sdEnabled,
                 aiHdEnabled: record.aiHdEnabled,
+                ...(record.aiHdDelivery ? { aiHdDelivery: record.aiHdDelivery } : {}),
+                ...(record.aiHdAllowedClients
+                  ? { aiHdAllowedClients: record.aiHdAllowedClients }
+                  : {}),
                 version: record.version,
                 updatedAt: record.updatedAt,
                 updatedBy: record.updatedBy,
@@ -144,6 +148,9 @@ export function createHealthServer(state: HealthServerState): http.Server {
             cameraId: typeof body.cameraId === 'string' ? body.cameraId : '',
             aiHdEnabled: body.aiHdEnabled as boolean,
             actorId: typeof body.actorId === 'string' ? body.actorId : '',
+            // Forwarded unvalidated on purpose: the authority store is the one validator.
+            aiHdDelivery: body.aiHdDelivery,
+            aiHdAllowedClients: body.aiHdAllowedClients,
           });
           // Policy persistence and MQTT publication complete inside
           // setCameraStreamPolicy. Reconciliation is follow-up work and must
@@ -158,6 +165,10 @@ export function createHealthServer(state: HealthServerState): http.Server {
               streamPolicy: {
                 sdEnabled: result.sdEnabled,
                 aiHdEnabled: result.aiHdEnabled,
+                ...(result.aiHdDelivery ? { aiHdDelivery: result.aiHdDelivery } : {}),
+                ...(result.aiHdAllowedClients
+                  ? { aiHdAllowedClients: result.aiHdAllowedClients }
+                  : {}),
                 version: result.version,
                 updatedAt: result.updatedAt,
                 updatedBy: result.updatedBy,
@@ -198,7 +209,7 @@ function writeError(res: http.ServerResponse, error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
   const status = /camera_not_found/.test(message)
     ? 404
-    : /tenant_mismatch|version_(invalid|stale)|required/.test(message)
+    : /tenant_mismatch|version_(invalid|stale)|required|_invalid$/.test(message)
       ? 400
       : 503;
   writeJson(res, status, { ok: false, error: message });

@@ -57,6 +57,9 @@ export interface CameraStreamPolicyWrite {
   cameraId: string;
   aiHdEnabled: boolean;
   actorId: string;
+  /** Untrusted wire input; validated into the record by `setCameraStreamPolicy`. */
+  aiHdDelivery?: unknown;
+  aiHdAllowedClients?: unknown;
 }
 
 export interface CameraStreamPolicyRecord {
@@ -66,6 +69,20 @@ export interface CameraStreamPolicyRecord {
   agentId: string;
   sdEnabled: boolean;
   aiHdEnabled: boolean;
+  /**
+   * Where the ai_hd feed is served from. Absent means the pre-direct-feed behaviour
+   * (cloud), so an older connector that never reads this field is unaffected.
+   */
+  aiHdDelivery?: 'cloud' | 'direct';
+  /**
+   * Service-client NAMES the connector may serve directly — a second, deny-only check
+   * behind the hub's own decision, never a grant on its own. Deliberately not addresses:
+   * the direct feed is authorized by a short-lived hub-signed read ticket, not by peer IP.
+   *
+   * Lease-free by design: there is no `expiresAt` on this record. The read ticket's TTL is
+   * the single freshness bound, so a second bound here could only disagree with it.
+   */
+  aiHdAllowedClients?: string[];
   version: number;
   updatedAt: number;
   updatedBy: string;
@@ -368,6 +385,8 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
     if (typeof input.aiHdEnabled !== 'boolean') {
       throw new Error('runtime_config_aiHdEnabled_required');
     }
+    const requestedDelivery = parseAiHdDelivery(input.aiHdDelivery);
+    const requestedAllowedClients = parseAiHdAllowedClients(input.aiHdAllowedClients);
     const snapshot = await this.db
       .collection<SnapshotDocument>(SNAPSHOT_COLLECTION)
       .findOne({ _id: tenantId });
@@ -382,6 +401,10 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
 
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const existing = await collection.findOne({ tenantId, cameraRecordId });
+      // A field the caller did not name keeps its stored value; a field neither the caller
+      // nor the stored record carries stays absent, so a legacy row never grows a key.
+      const aiHdDelivery = requestedDelivery ?? existing?.aiHdDelivery;
+      const aiHdAllowedClients = requestedAllowedClients ?? existing?.aiHdAllowedClients;
       const record: CameraStreamPolicyRecord = {
         tenantId,
         cameraRecordId,
@@ -389,6 +412,8 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
         agentId,
         sdEnabled: existing?.sdEnabled ?? camera.streamPolicy?.sdEnabled !== false,
         aiHdEnabled: input.aiHdEnabled,
+        ...(aiHdDelivery ? { aiHdDelivery } : {}),
+        ...(aiHdAllowedClients ? { aiHdAllowedClients } : {}),
         version: (existing?.version ?? (Number(camera.streamPolicy?.version) || 0)) + 1,
         updatedAt: Date.now(),
         updatedBy: actorId,
@@ -565,6 +590,23 @@ function normalizeTargets(targets: RuntimeConfigTarget[]) {
 
 function normalizeActions(actions: string[]) {
   return Array.from(new Set(actions.map((action) => action.trim()).filter(Boolean))).slice(-50);
+}
+
+function parseAiHdDelivery(value: unknown): 'cloud' | 'direct' | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (value === 'cloud' || value === 'direct') return value;
+  throw new Error('runtime_config_aiHdDelivery_invalid');
+}
+
+function parseAiHdAllowedClients(value: unknown): string[] | undefined {
+  if (value === undefined || value === null) return undefined;
+  const names = Array.isArray(value)
+    ? Array.from(new Set(value.map((name) => (typeof name === 'string' ? name.trim() : ''))))
+    : [];
+  if (!names.length || names.length > 16 || names.some((name) => !name)) {
+    throw new Error('runtime_config_aiHdAllowedClients_invalid');
+  }
+  return names;
 }
 
 function required(value: unknown, field: string) {

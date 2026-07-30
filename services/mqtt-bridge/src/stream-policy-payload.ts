@@ -4,6 +4,7 @@ export type RetainedStreamPolicyPayload = {
   aiHdEnabled: boolean;
   aiHdDelivery?: 'cloud' | 'direct';
   aiHdAllowedPeers?: string[];
+  aiHdAllowedClients?: string[];
   reason: string;
   updatedAt: number;
 };
@@ -25,6 +26,12 @@ function parseAiHdDelivery(value: unknown): 'cloud' | 'direct' | undefined {
   throw new Error('invalid aiHdDelivery');
 }
 
+/**
+ * NOT AN AUTHORIZATION INPUT ANY MORE. The direct feed is authorized by a short-lived
+ * hub-signed read ticket, plus the connector's `aiHdAllowedClients` deny-check. This peer
+ * IP list survives only so a connector built before the ticket model keeps working
+ * unchanged; nothing new should be gated on it, and no new caller should populate it.
+ */
 function parseAiHdAllowedPeers(value: unknown): string[] | undefined {
   if (value === undefined) return undefined;
   const peers = Array.isArray(value)
@@ -34,6 +41,18 @@ function parseAiHdAllowedPeers(value: unknown): string[] | undefined {
     throw new Error('invalid aiHdAllowedPeers');
   }
   return peers as string[];
+}
+
+/** Service-client names the connector may serve directly — a deny-only narrowing check. */
+function parseAiHdAllowedClients(value: unknown): string[] | undefined {
+  if (value === undefined) return undefined;
+  const clients = Array.isArray(value)
+    ? value.map((client) => (typeof client === 'string' ? client.trim() : ''))
+    : [];
+  if (!clients.length || clients.length > 16 || clients.some((client) => !client)) {
+    throw new Error('invalid aiHdAllowedClients');
+  }
+  return clients;
 }
 
 /**
@@ -54,6 +73,7 @@ export function buildRetainedStreamPolicyPayload(
 
   const aiHdDelivery = parseAiHdDelivery(body.aiHdDelivery);
   const aiHdAllowedPeers = parseAiHdAllowedPeers(body.aiHdAllowedPeers);
+  const aiHdAllowedClients = parseAiHdAllowedClients(body.aiHdAllowedClients);
   const reason =
     typeof body.reason === 'string' && body.reason.trim() ? body.reason.trim() : 'inventory_toggle';
 
@@ -63,6 +83,7 @@ export function buildRetainedStreamPolicyPayload(
     aiHdEnabled: body.aiHdEnabled === true,
     ...(aiHdDelivery ? { aiHdDelivery } : {}),
     ...(aiHdDelivery && aiHdAllowedPeers ? { aiHdAllowedPeers } : {}),
+    ...(aiHdDelivery && aiHdAllowedClients ? { aiHdAllowedClients } : {}),
     reason,
     updatedAt: Number(body.updatedAt) || Date.now(),
   };

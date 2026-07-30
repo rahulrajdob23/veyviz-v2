@@ -65,6 +65,74 @@ void (async () => {
     'peers without a delivery mode mean nothing to the connector and must not be emitted',
   );
 
+  assert.deepEqual(
+    buildRetainedStreamPolicyPayload({
+      ...legacyBody,
+      aiHdDelivery: 'direct',
+      aiHdAllowedClients: ['pukalakkatt-ai-runtime-prod-v2', ' kgf-ai-runtime '],
+    }),
+    {
+      version: 7,
+      sdEnabled: true,
+      aiHdEnabled: true,
+      aiHdDelivery: 'direct',
+      aiHdAllowedClients: ['pukalakkatt-ai-runtime-prod-v2', 'kgf-ai-runtime'],
+      reason: 'inventory_toggle',
+      updatedAt: 1_800_000_000_000,
+    },
+    'the allowed-client names must reach the connector as its deny-only narrowing check',
+  );
+
+  assert.equal(
+    buildRetainedStreamPolicyPayload({
+      ...legacyBody,
+      aiHdAllowedClients: ['pukalakkatt-ai-runtime-prod-v2'],
+    }).aiHdAllowedClients,
+    undefined,
+    'clients without a delivery mode mean nothing to the connector and must not be emitted',
+  );
+
+  assert.throws(
+    () =>
+      buildRetainedStreamPolicyPayload({
+        ...legacyBody,
+        aiHdDelivery: 'direct',
+        aiHdAllowedClients: [],
+      }),
+    /invalid aiHdAllowedClients/,
+    'an empty client list must be rejected rather than published as an allow-nothing list',
+  );
+  assert.throws(
+    () =>
+      buildRetainedStreamPolicyPayload({
+        ...legacyBody,
+        aiHdDelivery: 'direct',
+        aiHdAllowedClients: ['  '],
+      }),
+    /invalid aiHdAllowedClients/,
+    'a blank client name must be rejected',
+  );
+  assert.throws(
+    () =>
+      buildRetainedStreamPolicyPayload({
+        ...legacyBody,
+        aiHdDelivery: 'direct',
+        aiHdAllowedClients: [{ name: 'pukalakkatt-ai-runtime-prod-v2' }],
+      }),
+    /invalid aiHdAllowedClients/,
+    'a non-string client entry must be rejected',
+  );
+  assert.throws(
+    () =>
+      buildRetainedStreamPolicyPayload({
+        ...legacyBody,
+        aiHdDelivery: 'direct',
+        aiHdAllowedClients: Array.from({ length: 17 }, (_unused, index) => `client-${index}`),
+      }),
+    /invalid aiHdAllowedClients/,
+    'an unbounded client list must be rejected',
+  );
+
   // Version handling moved out of the handler verbatim; assert it still holds.
   assert.equal(
     buildRetainedStreamPolicyPayload({ ...legacyBody, version: -4.7 }).version,
