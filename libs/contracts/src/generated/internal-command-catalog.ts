@@ -278,6 +278,7 @@ export const INTERNAL_COMMANDS = [
   'watchlist.match_threshold.resolve',
   'watchlist.policy.get',
   'watchlist.policy.update',
+  'watchlist.projection.health',
   'watchlist.snapshot',
   'watchlist.sync-config.get',
   'watchlist.sync-config.upsert',
@@ -1718,6 +1719,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'watchlist.policy.update',
     handlers: ['services/watchlist/src/domains/watchlist/watchlist.controller.ts'],
     gatewaySenders: [],
+  },
+  {
+    command: 'watchlist.projection.health',
+    handlers: ['services/watchlist/src/domains/watchlist/watchlist.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/health/gateway-health.controller.ts'],
   },
   {
     command: 'watchlist.snapshot',

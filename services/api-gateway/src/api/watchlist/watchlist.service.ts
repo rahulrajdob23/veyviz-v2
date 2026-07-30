@@ -10,6 +10,23 @@ import type {
 } from '../../dto/watchlist.dto';
 import { AppI18nService } from '../../i18n/app-i18n.service';
 
+/**
+ * Watchlist reports what it stored plus whether the alerts sender has actually picked it up.
+ * Owner-shaped (watchlist-service is the authority); the gateway only passes it through.
+ */
+export type WatchlistAlertPolicyResponse = {
+  data: WatchlistAlertPolicy;
+  projection: {
+    status: 'applied' | 'pending' | 'failed';
+    revision?: number;
+    appliedRevision?: number;
+    attemptCount?: number;
+    requestedAt?: string;
+    lastError?: string;
+    reason?: 'no-mongo-authority';
+  };
+};
+
 type InternalPayload = {
   tenantId: string;
   locale?: AppLocale;
@@ -170,7 +187,7 @@ export class WatchlistService {
 
   async getAlertPolicy(
     tenantId: string,
-  ): Promise<{ data: WatchlistAlertPolicy }> {
+  ): Promise<WatchlistAlertPolicyResponse> {
     return this.sendWatchlist(
       'watchlist.policy.get',
       this.withInternalToken({
@@ -183,7 +200,7 @@ export class WatchlistService {
   async updateAlertPolicy(
     tenantId: string,
     input: WatchlistAlertPolicyUpdateInput,
-  ): Promise<{ data: WatchlistAlertPolicy }> {
+  ): Promise<WatchlistAlertPolicyResponse> {
     return this.sendWatchlist(
       'watchlist.policy.update',
       this.withInternalToken({

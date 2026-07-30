@@ -4,7 +4,15 @@ import {
   HEALTH_READY_PATH,
   HEALTH_SCHEMA_VERSION,
 } from '@veyviz/contracts';
+import { of, throwError } from 'rxjs';
+import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { GatewayHealthController } from './gateway-health.controller';
+
+jest.mock('../common/internal-tcp-client', () => ({
+  createInternalTcpClient: jest.fn(),
+}));
+
+const createInternalTcpClientMock = createInternalTcpClient as jest.Mock;
 
 describe('GatewayHealthController', () => {
   const originalEnv = process.env;
@@ -51,9 +59,9 @@ describe('GatewayHealthController', () => {
     expect(JSON.stringify(response)).not.toContain(['tenant', 'Id'].join(''));
   });
 
-  it('returns bounded metadata-only readiness and deep health', () => {
+  it('returns bounded metadata-only readiness and deep health', async () => {
     const ready = controller.ready();
-    const deep = controller.deep();
+    const deep = await controller.deep();
 
     expect(ready.kind).toBe('ready');
     expect(deep.kind).toBe('deep');
@@ -131,8 +139,8 @@ describe('GatewayHealthController', () => {
     );
   });
 
-  it('marks deep reports dependency as pending instead of unproven pass', () => {
-    const response = controller.deep();
+  it('marks deep reports dependency as pending instead of unproven pass', async () => {
+    const response = await controller.deep();
 
     expect(response.status).toBe('warn');
     expect(response.checks).toEqual(
@@ -149,6 +157,76 @@ describe('GatewayHealthController', () => {
         }),
       ]),
     );
+  });
+
+  describe('watchlist projection deep check', () => {
+    const withBacklog = (backlog: unknown) => {
+      process.env.API_GATEWAY_ROUTE_GROUPS = 'core,reports,watchlist';
+      createInternalTcpClientMock.mockReturnValue({
+        send: jest.fn().mockReturnValue(of(backlog)),
+        close: jest.fn(),
+      });
+    };
+
+    const watchlistCheck = async () =>
+      (await controller.deep()).checks.find(
+        (check) => check.name === 'api-gateway.downstream.watchlist-projection',
+      );
+
+    it('is absent when the watchlist route group is not served', async () => {
+      expect(await watchlistCheck()).toBeUndefined();
+    });
+
+    it('passes while the projection backlog is current', async () => {
+      withBacklog({ pendingCount: 0, oldestPendingSeconds: null });
+
+      expect(await watchlistCheck()).toMatchObject({
+        status: 'pass',
+        criticality: 'optional',
+        reasonCode: 'watchlist-projection-current',
+      });
+    });
+
+    it('warns when a policy revision has been unapplied past the stale threshold', async () => {
+      withBacklog({ pendingCount: 2, oldestPendingSeconds: 61 });
+
+      expect(await watchlistCheck()).toMatchObject({
+        status: 'warn',
+        criticality: 'optional',
+        reasonCode: 'watchlist-projection-stalled',
+        metadata: {
+          pendingCount: 2,
+          oldestPendingSeconds: 61,
+          staleAfterSeconds: 60,
+        },
+      });
+    });
+
+    it('warns without failing readiness when watchlist cannot be reached', async () => {
+      process.env.API_GATEWAY_ROUTE_GROUPS = 'core,reports,watchlist';
+      createInternalTcpClientMock.mockReturnValue({
+        send: jest
+          .fn()
+          .mockReturnValue(throwError(() => new Error('ECONNREFUSED'))),
+        close: jest.fn(),
+      });
+
+      const response = await controller.deep();
+
+      expect(response.status).toBe('warn');
+      expect(
+        response.checks.find(
+          (check) =>
+            check.name === 'api-gateway.downstream.watchlist-projection',
+        ),
+      ).toMatchObject({
+        status: 'warn',
+        criticality: 'optional',
+        reasonCode: 'watchlist-projection-unreachable',
+      });
+      expect(controller.ready().status).toBe('pass');
+      expect(JSON.stringify(response)).not.toContain('test-internal-token');
+    });
   });
 
   it('declares the canonical HTTP health paths', () => {

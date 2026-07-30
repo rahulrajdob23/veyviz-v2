@@ -32,6 +32,10 @@ export class WatchlistPolicyEntity {
   @Prop({ index: true })
   projectionNextAttemptAt?: Date;
 
+  /** Set once when a revision is persisted; never bumped by retries, so it anchors pending age. */
+  @Prop()
+  projectionRequestedAt?: Date;
+
   @Prop()
   projectionLeaseUntil?: Date;
 

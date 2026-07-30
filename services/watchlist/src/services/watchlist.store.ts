@@ -57,6 +57,20 @@ export type WatchlistPolicyProjection = {
   policy: WatchlistAlertPolicy;
 };
 
+export type WatchlistPolicyProjectionState = {
+  revision: number;
+  projectedRevision: number;
+  projectionStatus: 'pending' | 'projecting' | 'projected';
+  projectionAttemptCount: number;
+  projectionRequestedAt?: Date;
+  projectionLastError?: string;
+};
+
+export type WatchlistProjectionBacklog = {
+  pendingCount: number;
+  oldestPendingSeconds: number | null;
+};
+
 const resolveWatchlistRedisUrl = () =>
   resolveSecretEnvValue({
     fileKeys: ['WATCHLIST_REDIS_URL_FILE', 'REDIS_URL_FILE'],
@@ -941,6 +955,77 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       .exec();
   }
 
+  /** Undefined when this tenant has no Mongo policy row (pure-Redis mode or never written). */
+  async getPolicyProjectionState(
+    tenantId: string,
+  ): Promise<WatchlistPolicyProjectionState | undefined> {
+    if (!this.policyModel && !this.requiresMongoAuthority()) {
+      return undefined;
+    }
+    const policyModel = this.requireMongoModel(
+      this.policyModel,
+      'getPolicyProjectionState',
+      WatchlistPolicyEntity.name,
+    );
+    const row = await policyModel
+      .findOne({ tenantId, policyKey: 'watchlist_match' })
+      .select(
+        'revision projectedRevision projectionStatus projectionAttemptCount projectionRequestedAt projectionLastError',
+      )
+      .lean()
+      .exec();
+    if (!row) {
+      return undefined;
+    }
+    return {
+      revision: row.revision ?? 0,
+      projectedRevision: row.projectedRevision ?? 0,
+      projectionStatus: row.projectionStatus ?? 'pending',
+      projectionAttemptCount: row.projectionAttemptCount ?? 0,
+      projectionRequestedAt: row.projectionRequestedAt,
+      projectionLastError: row.projectionLastError,
+    };
+  }
+
+  /**
+   * Cross-tenant projection backlog for the health surface: counts and an age only, never
+   * tenant data. Rows written before `projectionRequestedAt` existed report a null age.
+   */
+  async getProjectionBacklog(): Promise<WatchlistProjectionBacklog> {
+    if (!this.policyModel && !this.requiresMongoAuthority()) {
+      return { pendingCount: 0, oldestPendingSeconds: null };
+    }
+    const policyModel = this.requireMongoModel(
+      this.policyModel,
+      'getProjectionBacklog',
+      WatchlistPolicyEntity.name,
+    );
+    // ponytail: $expr collection scan; the collection holds one row per tenant.
+    const notApplied = {
+      policyKey: 'watchlist_match',
+      $or: [
+        { projectionStatus: { $ne: 'projected' } },
+        { $expr: { $lt: ['$projectedRevision', '$revision'] } },
+      ],
+    };
+    const [pendingCount, oldest] = await Promise.all([
+      policyModel.countDocuments(notApplied).exec(),
+      policyModel
+        .findOne({ ...notApplied, projectionRequestedAt: { $ne: null } })
+        .select('projectionRequestedAt')
+        .sort({ projectionRequestedAt: 1 })
+        .lean()
+        .exec(),
+    ]);
+    const requestedAt = oldest?.projectionRequestedAt;
+    return {
+      pendingCount,
+      oldestPendingSeconds: requestedAt
+        ? Math.max(0, Math.round((Date.now() - requestedAt.getTime()) / 1_000))
+        : null,
+    };
+  }
+
   async listChanges(
     tenantId: string,
     after?: string,
@@ -1364,6 +1449,7 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
             policy,
             projectionStatus: 'pending',
             projectionNextAttemptAt: new Date(),
+            projectionRequestedAt: new Date(),
             projectionAttemptCount: 0,
           },
           $inc: { revision: 1 },

@@ -1,6 +1,8 @@
 import { of, throwError } from 'rxjs';
 import { WatchlistAlertPolicyService } from './watchlist-alert-policy.service';
 
+type AlertsClientHost = { createAlertsClient: () => unknown };
+
 describe('WatchlistAlertPolicyService', () => {
   const originalToken = process.env.INTERNAL_SERVICE_TOKEN;
 
@@ -26,9 +28,10 @@ describe('WatchlistAlertPolicyService', () => {
       getPolicy: jest.fn().mockResolvedValue(undefined),
       upsertPolicy: jest.fn().mockResolvedValue({ entityVersion: 1 }),
       claimPolicyProjection: jest.fn().mockResolvedValue(null),
+      getPolicyProjectionState: jest.fn().mockResolvedValue(undefined),
     };
     const service = new WatchlistAlertPolicyService(store as never);
-    jest.spyOn(service as any, 'createAlertsClient').mockReturnValue({
+    jest.spyOn(service as unknown as AlertsClientHost, 'createAlertsClient').mockReturnValue({
       send: jest.fn().mockReturnValue(
         of([
           {
@@ -85,9 +88,10 @@ describe('WatchlistAlertPolicyService', () => {
       claimPolicyProjection: jest.fn().mockResolvedValue(projection),
       markPolicyProjectionSucceeded: jest.fn(),
       markPolicyProjectionRetry: jest.fn(),
+      getPolicyProjectionState: jest.fn().mockResolvedValue(undefined),
     };
     const service = new WatchlistAlertPolicyService(store as never);
-    jest.spyOn(service as any, 'createAlertsClient').mockReturnValue({
+    jest.spyOn(service as unknown as AlertsClientHost, 'createAlertsClient').mockReturnValue({
       send: jest.fn().mockReturnValue(throwError(() => new Error('alerts unavailable'))),
       close: jest.fn(),
     });
@@ -103,5 +107,73 @@ describe('WatchlistAlertPolicyService', () => {
     );
     expect(store.markPolicyProjectionRetry).toHaveBeenCalledWith('tenant-a', 7, expect.any(Error));
     expect(store.markPolicyProjectionSucceeded).not.toHaveBeenCalled();
+  });
+
+  const policyWithDeadProjection = (projectionRequestedAt: Date) => {
+    const current = {
+      key: 'watchlist_match',
+      label: 'Watchlist match',
+      category: 'suspicious',
+      enabled: true,
+      defaultSeverity: 'high',
+      notifications: { whatsapp: [], email: [] },
+    };
+    const store = {
+      listSubscribers: jest.fn().mockResolvedValue([]),
+      getPolicy: jest.fn().mockResolvedValue(current),
+      upsertPolicy: jest.fn().mockResolvedValue({ entityVersion: 8 }),
+      claimPolicyProjection: jest
+        .fn()
+        .mockResolvedValue({ tenantId: 'tenant-a', revision: 8, policy: current }),
+      markPolicyProjectionSucceeded: jest.fn(),
+      markPolicyProjectionRetry: jest.fn(),
+      getPolicyProjectionState: jest.fn().mockResolvedValue({
+        revision: 8,
+        projectedRevision: 7,
+        projectionStatus: 'pending',
+        projectionAttemptCount: 3,
+        projectionRequestedAt,
+        projectionLastError: 'alerts unavailable',
+      }),
+    };
+    const service = new WatchlistAlertPolicyService(store as never);
+    jest.spyOn(service as unknown as AlertsClientHost, 'createAlertsClient').mockReturnValue({
+      send: jest.fn().mockReturnValue(throwError(() => new Error('alerts unavailable'))),
+      close: jest.fn(),
+    });
+    return { service, store };
+  };
+
+  it('reports the recipient edit as pending, not applied, while the projection is stuck', async () => {
+    const { service } = policyWithDeadProjection(new Date());
+
+    const result = await service.update('tenant-a', {
+      notifications: { whatsapp: ['whatsapp:+15550002222'], email: [] },
+    });
+
+    expect(result.projection).toMatchObject({
+      status: 'pending',
+      revision: 8,
+      appliedRevision: 7,
+      attemptCount: 3,
+      lastError: 'alerts unavailable',
+    });
+  });
+
+  it('derives failed once the projection has been pending past the threshold', async () => {
+    const { service } = policyWithDeadProjection(new Date(Date.now() - 61_000));
+
+    const result = await service.get('tenant-a');
+
+    expect(result.projection.status).toBe('failed');
+  });
+
+  it('does not claim applied or failed when the tenant has no mongo policy row', async () => {
+    const { service, store } = policyWithDeadProjection(new Date());
+    store.getPolicyProjectionState.mockResolvedValue(undefined);
+
+    const result = await service.get('tenant-a');
+
+    expect(result.projection).toEqual({ status: 'applied', reason: 'no-mongo-authority' });
   });
 });

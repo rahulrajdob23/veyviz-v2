@@ -79,4 +79,9 @@ export class WatchlistDomainController {
   updateAlertPolicy(@Payload() payload: WatchlistControllerPayload<'updateAlertPolicy'>) {
     return this.watchlistService.updateAlertPolicy(payload);
   }
+
+  @MessagePattern({ cmd: 'watchlist.projection.health' })
+  projectionHealth(@Payload() payload: WatchlistControllerPayload<'projectionHealth'>) {
+    return this.watchlistService.projectionHealth(payload);
+  }
 }

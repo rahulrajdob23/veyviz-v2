@@ -11,7 +11,30 @@ import {
   WatchlistAlertPolicySchema,
   type WatchlistAlertPolicyUpdateInput,
 } from '../dto/watchlist.dto';
-import { WatchlistStore, type WatchlistPolicyProjection } from './watchlist.store';
+import {
+  WatchlistStore,
+  type WatchlistPolicyProjection,
+  type WatchlistProjectionBacklog,
+} from './watchlist.store';
+
+/**
+ * What the caller asked for versus what the alerts sender is actually using. `failed` is
+ * derived, not stored: the store retries forever, so there is no terminal failure state.
+ */
+export type WatchlistPolicyProjectionReport = {
+  status: 'applied' | 'pending' | 'failed';
+  revision?: number;
+  appliedRevision?: number;
+  attemptCount?: number;
+  requestedAt?: string;
+  lastError?: string;
+  reason?: 'no-mongo-authority';
+};
+
+export type WatchlistAlertPolicyResponse = {
+  data: WatchlistAlertPolicy;
+  projection: WatchlistPolicyProjectionReport;
+};
 
 @Injectable()
 export class WatchlistAlertPolicyService {
@@ -20,7 +43,7 @@ export class WatchlistAlertPolicyService {
 
   constructor(private readonly store: WatchlistStore) {}
 
-  async get(tenantId: string): Promise<{ data: WatchlistAlertPolicy }> {
+  async get(tenantId: string): Promise<WatchlistAlertPolicyResponse> {
     const legacyWhatsappSubscribers = await this.store.listSubscribers(tenantId);
     let policy = await this.store.getPolicy(tenantId);
     if (!policy?.notifications) {
@@ -30,13 +53,19 @@ export class WatchlistAlertPolicyService {
     }
     return {
       data: this.withLegacySubscribers(policy, legacyWhatsappSubscribers),
+      projection: await this.projectionReport(tenantId),
     };
+  }
+
+  /** Tenant-free projection backlog for the api-gateway deep health check. */
+  async projectionHealth(): Promise<WatchlistProjectionBacklog> {
+    return this.store.getProjectionBacklog();
   }
 
   async update(
     tenantId: string,
     input: WatchlistAlertPolicyUpdateInput,
-  ): Promise<{ data: WatchlistAlertPolicy }> {
+  ): Promise<WatchlistAlertPolicyResponse> {
     const current = (await this.get(tenantId)).data;
     const policy = WatchlistAlertPolicySchema.parse({
       key: 'watchlist_match',
@@ -101,6 +130,35 @@ export class WatchlistAlertPolicyService {
         `Watchlist alert policy projection deferred for tenant=${projection.tenantId} revision=${projection.revision}`,
       );
     }
+  }
+
+  private async projectionReport(tenantId: string): Promise<WatchlistPolicyProjectionReport> {
+    const state = await this.store.getPolicyProjectionState(tenantId);
+    if (!state) {
+      return { status: 'applied', reason: 'no-mongo-authority' };
+    }
+    const applied =
+      state.projectionStatus === 'projected' && state.projectedRevision === state.revision;
+    const pendingForMs = state.projectionRequestedAt
+      ? Date.now() - state.projectionRequestedAt.getTime()
+      : undefined;
+    return {
+      status: applied
+        ? 'applied'
+        : pendingForMs !== undefined && pendingForMs > this.projectionFailedAfterMs()
+          ? 'failed'
+          : 'pending',
+      revision: state.revision,
+      appliedRevision: state.projectedRevision,
+      attemptCount: state.projectionAttemptCount,
+      requestedAt: state.projectionRequestedAt?.toISOString(),
+      lastError: state.projectionLastError,
+    };
+  }
+
+  private projectionFailedAfterMs() {
+    const parsed = Number(process.env.WATCHLIST_PROJECTION_FAILED_AFTER_MS ?? 60_000);
+    return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : 60_000;
   }
 
   private async composeInitialPolicy(
