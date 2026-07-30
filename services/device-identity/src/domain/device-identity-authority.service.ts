@@ -382,6 +382,7 @@ export class DeviceIdentityAuthorityService {
       clientId,
       displayName: this.required(body.displayName, 'displayName'),
       ...this.copyAllowed(body, ['description', 'vendor', 'owner', 'contactEmail', 'environment']),
+      ...this.tailnetAddressPatch(body),
       requestedPurposes: this.strings(body.requestedPurposes),
       permissionModel: 'scoped_runtime_bundle_v2',
       adminStatus: this.optional(body.adminStatus) || 'active',
@@ -405,6 +406,7 @@ export class DeviceIdentityAuthorityService {
         'environment',
         'adminStatus',
       ]),
+      ...this.tailnetAddressPatch(body),
       ...(Array.isArray(body.requestedPurposes)
         ? { requestedPurposes: this.strings(body.requestedPurposes) }
         : {}),
@@ -813,6 +815,39 @@ export class DeviceIdentityAuthorityService {
 
   private optional(value: unknown) {
     return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+  }
+
+  /**
+   * A registered tailnet address is the only source for a camera's `aiHdAllowedPeers`, so it
+   * must be a real tailnet node: Tailscale assigns every node an address inside CGNAT
+   * `100.64.0.0/10`. Anything outside it (LAN, public, `0.0.0.0`, IPv6) is rejected rather
+   * than stored, because a stored peer is later handed the direct HD feed.
+   */
+  private tailnetAddress(value: unknown) {
+    const normalized = this.optional(value);
+    if (!normalized) return undefined;
+    const octets = normalized
+      .split('.')
+      .map((octet) => (/^\d{1,3}$/.test(octet) ? Number(octet) : Number.NaN));
+    if (
+      octets.length !== 4 ||
+      octets.some((octet) => !Number.isInteger(octet) || octet < 0 || octet > 255) ||
+      octets[0] !== 100 ||
+      octets[1] < 64 ||
+      octets[1] > 127
+    ) {
+      throw new BadRequestException(
+        'tailnetAddress must be a tailnet CGNAT IPv4 address inside 100.64.0.0/10',
+      );
+    }
+    return normalized;
+  }
+
+  /** An absent key leaves the stored address alone; an empty one clears it (JSONB drops undefined). */
+  private tailnetAddressPatch(body: JsonRecord) {
+    return body.tailnetAddress === undefined
+      ? {}
+      : { tailnetAddress: this.tailnetAddress(body.tailnetAddress) };
   }
 
   private copyAllowed(body: JsonRecord, keys: string[]) {

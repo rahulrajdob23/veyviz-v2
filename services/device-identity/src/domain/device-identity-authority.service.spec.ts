@@ -479,3 +479,125 @@ test('certificate rotation requests publisher teardown after issuing the replace
   );
   assert.deepEqual(calls, ['revoke', 'issue', 'signaling']);
 });
+
+/**
+ * Mirrors the JSONB store: documents survive a JSON round-trip, so a key set to `undefined`
+ * disappears exactly as `JSON.stringify` drops it on the way into Postgres.
+ */
+function serviceClientRegistry() {
+  const documents = new Map<string, Record<string, unknown>>();
+  const persist = (clientId: string, document: Record<string, unknown>) => {
+    documents.set(clientId, JSON.parse(JSON.stringify(document)) as Record<string, unknown>);
+  };
+  return {
+    documents,
+    store: {
+      createServiceClient: async (
+        _tenantId: string,
+        clientId: string,
+        document: Record<string, unknown>,
+      ) => {
+        persist(clientId, document);
+        return document;
+      },
+      updateServiceClient: async (
+        tenantId: string,
+        clientId: string,
+        patch: Record<string, unknown>,
+      ) => {
+        persist(clientId, {
+          ...(documents.get(clientId) ?? {}),
+          ...patch,
+          tenantId,
+          clientId,
+        });
+      },
+      requireServiceClient: async (_tenantId: string, clientId: string) =>
+        documents.get(clientId) ?? {},
+      getActiveCertificate: async () => null,
+      listCertificates: async () => [],
+    },
+    integrations: { isWatchlistSyncEnabled: async () => false },
+  };
+}
+
+/** The response projection spreads the stored JSONB document, so it has no static shape. */
+function tailnetAddressOf(response: { data: object }) {
+  return (response.data as Record<string, unknown>).tailnetAddress;
+}
+
+function serviceClientAuthority(registry: ReturnType<typeof serviceClientRegistry>) {
+  return new DeviceIdentityAuthorityService(
+    registry.store as never,
+    {} as never,
+    {} as never,
+    registry.integrations as never,
+    {} as never,
+  );
+}
+
+test('records a CGNAT tailnet address on the service-client registration', async () => {
+  const registry = serviceClientRegistry();
+  const service = serviceClientAuthority(registry);
+
+  const created = await service.serviceClientCreate(
+    'tenant-a',
+    { clientId: 'client-a', displayName: 'Vendor AI', tailnetAddress: ' 100.101.1.7 ' },
+    'admin-a',
+  );
+
+  assert.equal(tailnetAddressOf(created), '100.101.1.7');
+  assert.equal(registry.documents.get('client-a')?.tailnetAddress, '100.101.1.7');
+});
+
+test('refuses a service-client tailnet address outside the CGNAT range', async () => {
+  const registry = serviceClientRegistry();
+  const service = serviceClientAuthority(registry);
+
+  for (const tailnetAddress of ['10.0.0.5', '100.128.0.1', '0.0.0.0', 'fd7a:115c::1', '100.64.1']) {
+    await assert.rejects(
+      service.serviceClientCreate(
+        'tenant-a',
+        { clientId: 'client-a', displayName: 'Vendor AI', tailnetAddress },
+        'admin-a',
+      ),
+      /100\.64\.0\.0\/10/,
+      `expected ${tailnetAddress} to be rejected as a non-tailnet peer`,
+    );
+  }
+
+  assert.equal(registry.documents.size, 0);
+});
+
+test('carries the tailnet address forward on unrelated edits and clears it only when submitted empty', async () => {
+  const registry = serviceClientRegistry();
+  const service = serviceClientAuthority(registry);
+  await service.serviceClientCreate(
+    'tenant-a',
+    { clientId: 'client-a', displayName: 'Vendor AI', tailnetAddress: '100.101.1.7' },
+    'admin-a',
+  );
+
+  const renamed = await service.serviceClientUpdate(
+    'tenant-a',
+    'client-a',
+    { displayName: 'Vendor AI Prod' },
+    'admin-a',
+  );
+  assert.equal(tailnetAddressOf(renamed), '100.101.1.7');
+
+  const revoked = await service.serviceClientUpdate(
+    'tenant-a',
+    'client-a',
+    { tailnetAddress: '' },
+    'admin-a',
+  );
+  assert.equal(tailnetAddressOf(revoked), undefined);
+  assert.equal(
+    Object.prototype.hasOwnProperty.call(
+      registry.documents.get('client-a') ?? {},
+      'tailnetAddress',
+    ),
+    false,
+  );
+});

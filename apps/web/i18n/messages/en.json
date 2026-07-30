@@ -970,6 +970,8 @@
         "onboardingState": "Onboarding state",
         "owner": "Owner",
         "permissionModel": "Permission model",
+        "tailnetAddress": "Tailnet address",
+        "tailnetAddressHint": "The client's Tailscale address, which must sit inside 100.64.0.0/10. Only a client registered with an address here can be authorized to receive a camera's direct HD feed. Leave it empty to withhold that authorization.",
         "updatedAt": "Updated at",
         "updatedBy": "Updated by",
         "vendor": "Vendor"
