@@ -13,14 +13,23 @@ adds files beside the production images rather than changing them.
 
 **No-go for fleet rollout — of both levers, not just bundling.** The spec's 20–40% RSS
 saving is disproven. Measured as a 2×2 (base image × bundling) against real datastores at
-steady state, the production shape is the best or joint-best cell on RSS for both services;
-every other cell is neutral or worse. The image-size win is real and large (-32%) but it is
-a registry/pull-time saving, not the memory-request saving the fleet plan rested on.
+steady state, across three independent container starts per cell, the production shape is the
+best or joint-best cell on RSS for both services; every other cell is neutral or worse. The
+image-size win is real and large (−32%) but it is a registry/pull-time saving, not the
+memory-request saving the fleet plan rested on.
 
-The correction that matters most is to this document's own first revision, which measured
-only one pilot cell and therefore **could not attribute** the RSS regression to bundling. It
-guessed that distroless-without-bundling "should not carry the RSS penalty". It does:
-+12.5% on legal, +7.0% on policy-audit. That guess is now replaced by a measurement.
+Two earlier revisions of this document are corrected here:
+
+- Revision 1 measured **one pilot cell** and therefore could not attribute the RSS regression
+  to bundling. It guessed that distroless-without-bundling "should not carry the RSS penalty".
+  It does, on both services.
+- Revision 2 built the 2×2 but took **one container start per cell** and five samples of that
+  one process, which measures short-window jitter, not run-to-run variance. It also let the
+  esbuild bundle leak into the `unbundled-distroless` control through `pnpm deploy --prod`,
+  inflating that cell's image size by the bundle it never runs. Both are fixed; the numbers
+  below are a fresh run of all eight images, and they move enough to justify the rework —
+  legal's distroless RSS penalty reads +5.5% here where revision 2 reported +12.5%, and
+  `unbundled-distroless` is 8 MB smaller now that it carries no bundle.
 
 ## What was built
 
@@ -57,6 +66,16 @@ Both bases are digest-pinned. `gcr.io/distroless/nodejs20-debian12:nonroot` is a
 tag; leaving it floating would make every number below unreproducible. The
 `unbundled-distroless` stage reuses the same `pnpm deploy --prod` + `prune-node-runtime`
 sequence the production image runs, so that cell differs from production in base image only.
+
+**The bundle is built in a separate `bundler` stage, not in `builder`.** This is
+load-bearing, not tidiness. `deploy` is `FROM builder`, and `pnpm deploy --prod /out` copies
+the package directory — including `dist-bundle/main.js` — into `/out`; `prune-node-runtime`
+does not remove it. Built in `builder`, the bundle therefore shipped inside
+`unbundled-distroless`, the one cell whose entire job is to isolate the base-image variable,
+and inflated its image size by 6.7 MB (legal) and 3.6 MB (policy-audit). `bundler` sits off
+the deploy path so `deploy` never sees a bundle. The setup step of the harness now asserts
+`dist-bundle=ABSENT` in both distroless-unbundled images before any cell is sampled
+(`bundle-pilot-raw.txt`, "unbundled-distroless must not carry a bundle").
 
 Known difference from production, accepted for a pilot: the distroless cells run as the base
 image's `nonroot` uid 65532, production runs as uid 10001. Both are non-root; nothing in
@@ -121,64 +140,74 @@ under `node dist-bundle/main.js` with no `MODULE_NOT_FOUND`.
 
 ## Measurements
 
-Run 2026-07-30, 05:11–11:00 UTC. Host: Windows 11 / Docker Desktop 29.3.1 (WSL2 backend),
-7.569 GiB container memory limit. Harness: `bundle-pilot-measure.sh` (committed beside this
-file byte-for-byte as it ran, so its internal usage line still shows the scratch name
-`d7-measure.sh`). Its raw output, including
-per-image config digests, every sample and the container log tails, is `bundle-pilot-raw.txt`
-(named `.txt` because `.gitignore:43` excludes `*.log`).
+Run 2026-07-30, 11:37–14:00 UTC, all eight images rebuilt for it. Host: Windows 11 / Docker
+Desktop 29.3.1 (WSL2 backend), 7.569 GiB container memory limit. Harness:
+`bundle-pilot-measure.sh`, committed beside this file byte-for-byte as it ran. Its raw output —
+per-image config digests, every sample, per-run medians and the container log tails — is
+`bundle-pilot-raw.txt` (named `.txt` because `.gitignore:43` excludes `*.log`).
 
 Protocol, identical for all eight images:
 
 - Real datastore attached on a shared Docker network — `mongo:7` for legal,
   `postgres:15-alpine` for policy-audit — so every cell reaches a **started** state rather
-  than a connect-retry loop. Verified per cell from the container log tail: legal reaches
+  than a connect-retry loop. Verified per run from the container log tail: legal reaches
   `Nest microservice successfully started`, policy-audit reaches
-  `Nest application successfully started` with all four routes mapped.
+  `Nest application successfully started`. All 24 runs did.
 - policy-audit additionally runs with internal TLS **enabled** and a cert/key pair mounted at
   `/run/internal-http-pki`, matching its production posture.
-- Single sampling window for every cell: settle 60 s, then five `docker stats --no-stream`
-  samples at 2 s spacing. Figures below are the median.
-- Container state and restart count recorded per cell; all eight read `running restarts=0`.
+- **Three independent container starts per cell.** Each start settles 60 s, then three
+  `docker stats --no-stream` samples at 2 s spacing; the run figure is the median of those
+  three, the cell figure is the median of the three runs. Sampling one long-lived process
+  repeatedly measures its own jitter, which cannot support a claim that one cell differs from
+  another — so the spread across independent starts is reported beside every cell and is the
+  only noise floor quoted below.
+- Container state and restart count recorded per run; all 24 read `running restarts=0`.
 
 Read the ceilings before quoting these numbers:
 
 - `MEM USAGE` is the cgroup working set, an **RSS proxy**, not `ps` RSS. The absolute value
   is Docker's; the claim is the delta between cells measured the same way.
-- **One container run per cell.** Within-run spread was tiny (policy-audit identical to two
-  decimals across all five samples; legal ≤1%), but run-to-run variance was not measured.
-  Treat sub-1 MiB differences as noise.
+- n=3 per cell on one host in one sitting. It is enough to separate effects larger than the
+  observed spread and not enough for a confidence interval. Compare across measurement
+  sessions with care: this session's legal baseline reads 39.66 MiB against the previous
+  session's 38.53, and its `unbundled-distroless` 41.85 against 43.33.
 - Idle. No request load was applied to either service.
 
-### Resident memory, median of five samples (MiB)
+### Resident memory (MiB), median of 3 independent runs
 
-| cell                 | legal     | Δ vs prod      | policy-audit | Δ vs prod      |
-| -------------------- | --------- | -------------- | ------------ | -------------- |
-| production shape     | **38.53** | —              | **32.14**    | —              |
-| bundle-node          | 45.17     | +6.64 (+17.2%) | 31.48        | −0.66 (−2.1%)  |
-| unbundled-distroless | 43.33     | +4.80 (+12.5%) | 34.39        | +2.25 (+7.0%)  |
-| bundle-distroless    | 50.87     | +12.34 (+32%)  | 36.12        | +3.98 (+12.4%) |
+| cell                 | legal     | per-run range | Δ vs prod       | policy-audit | per-run range | Δ vs prod      |
+| -------------------- | --------- | ------------- | --------------- | ------------ | ------------- | -------------- |
+| production shape     | **39.66** | 38.55 – 40.02 | —               | **29.84**    | 29.34 – 32.26 | —              |
+| bundle-node          | 45.79     | 45.65 – 45.84 | +6.13 (+15.5%)  | 31.44        | 31.35 – 31.57 | +1.60 (+5.4%)  |
+| unbundled-distroless | 41.85     | 41.62 – 42.30 | +2.19 (+5.5%)   | 32.65        | 32.43 – 34.33 | +2.81 (+9.4%)  |
+| bundle-distroless    | 51.03     | 50.54 – 51.51 | +11.37 (+28.7%) | 35.12        | 34.88 – 35.23 | +5.28 (+17.7%) |
 
-Reading the 2×2:
+Reading the 2×2 against the per-run ranges, not against the medians alone:
 
-- **Distroless costs RSS on both services** (+4.80 / +2.25 MiB) — consistently, and this is
-  the finding that overturns the first revision's untested "distroless should be free" claim.
-- **Bundling is not uniformly bad**: it costs 6.64 MiB on legal but is a 0.66 MiB wash on
-  policy-audit. So "bundling raises RSS" is too strong. The honest statement is that on the
-  two shapes tested bundling ranges from a 2% improvement inside the noise floor to 17%
-  worse — never a win worth taking, and never the 20–40% the spec assumed.
-- The two effects stack roughly additively in the combined cell on both services.
+- **Distroless costs RSS on both services**, +2.19 / +2.81 MiB. On legal the two ranges are
+  cleanly separated (40.02 < 41.62). On policy-audit they clear each other by 0.17 MiB
+  (32.26 < 32.43), which is directionally consistent across all three starts but is a thin
+  margin against a baseline whose own spread is 2.92 MiB. Call it a real cost on legal and a
+  likely-but-not-established cost on policy-audit.
+- **Bundling is not uniformly bad.** On legal it costs 6.13 MiB with no range overlap at all.
+  On policy-audit the whole `bundle-node` range (31.35 – 31.57) sits **inside** the baseline
+  range (29.34 – 32.26), so that +1.60 MiB median difference is not distinguishable from run
+  variance. The honest statement is that on the two shapes tested bundling ranges from
+  indistinguishable to 15.5% worse — never a win, and never the 20–40% the spec assumed.
+- The two effects stack roughly additively in the combined cell on both services, and that
+  combined cell is the worst on both.
 - Nothing anywhere near 20–40% better exists in this matrix. The best cell for legal is the
-  production shape; for policy-audit it is bundle-node, by an amount inside the noise floor.
+  production shape by a clear margin; for policy-audit the production shape and `bundle-node`
+  are indistinguishable.
 
 Working hypothesis for the bundling regression on legal, **not verified and not worth
-verifying** unless someone reopens the go/no-go: a 3.4–6.8 MB single script is parsed as one
+verifying** unless someone reopens the go/no-go: a 3.6–6.7 MB single script is parsed as one
 unit and its source string stays resident, whereas `require()` reads many small files that V8
 can lazily compile and release. The distroless delta has no hypothesis offered — it was not
 investigated, only measured.
 
 Neither service is anywhere near the 256Mi requests in guardrail rows 18/19; the worst cell
-measured is 50.87 MiB. So no cell of this matrix would move a memory request either way.
+measured is 51.03 MiB. So no cell of this matrix would move a memory request either way.
 Re-sizing those requests against measured idle RSS is a real and separate lever, and this
 pilot is not it.
 
@@ -187,29 +216,32 @@ pilot is not it.
 | cell                 | legal      | Δ vs prod    | policy-audit | Δ vs prod    |
 | -------------------- | ---------- | ------------ | ------------ | ------------ |
 | production shape     | 265 MB     | —            | 258 MB       | —            |
-| bundle-node          | 201 MB     | −64 (−24%)   | 197 MB       | −61 (−24%)   |
-| unbundled-distroless | 250 MB     | −15 (−5.7%)  | 240 MB       | −18 (−7.0%)  |
+| bundle-node          | 201 MB     | −64 (−24%)   | 197 MB       | −61 (−23.6%) |
+| unbundled-distroless | 242 MB     | −23 (−8.7%)  | 235 MB       | −23 (−8.9%)  |
 | bundle-distroless    | **178 MB** | −87 (−32.8%) | **175 MB**   | −83 (−32.2%) |
 
-This also corrects the first revision, which attributed −31.3 MB to the distroless base from
-`docker history` arithmetic. Measured directly, swapping the base alone is worth −15 MB on
-legal and −18 MB on policy-audit — half the claimed figure. Roughly three-quarters of the
-combined size win comes from bundling, not from the base image.
+The `unbundled-distroless` row is the one that moved: 250 → 242 MB on legal and 240 → 235 MB
+on policy-audit, once the leaked bundle was removed from that stage. Revision 1 attributed
+−31.3 MB to the distroless base from `docker history` arithmetic; measured directly on a
+clean control it is −23 MB on both services. Bundling still supplies roughly three-quarters
+of the combined win (−64 of −87 on legal, −61 of −83 on policy-audit).
 
 ## Recommendation
 
-1. **Do not roll single-file bundling across the fleet.** Best case it is a wash; on legal it
-   costs 17% RSS. The 20–40% RSS estimate in the program spec should be struck as disproven,
-   not re-labelled "unproven".
-2. **Do not roll the distroless base for a memory reason either.** It was measured this time
-   and it costs 7–12.5% RSS on both services. It remains defensible on _other_ grounds —
-   no shell, no package manager, smaller attack surface, −15 to −18 MB per image — and those
-   grounds are a security decision, not a cost one. Nothing in this pilot supports or blocks
-   it on that basis.
-3. **If image size is the goal, bundle-node is the efficient cell**: −24% size at ≤17% RSS
-   cost on one of two services and no cost on the other, without changing the runtime base or
-   the uid. Still not recommended tonight — it buys registry bytes and pull time, neither of
-   which is on the cost-fit critical path.
+1. **Do not roll single-file bundling across the fleet.** Best case it is indistinguishable
+   from doing nothing; on legal it costs 15.5% RSS with no overlap between the two cells'
+   run ranges. The 20–40% RSS estimate in the program spec should be struck as disproven, not
+   re-labelled "unproven".
+2. **Do not roll the distroless base for a memory reason either.** It costs 5.5% RSS on legal
+   (clearly separated) and 9.4% on policy-audit (directionally consistent across three starts
+   but only 0.17 MiB clear of a noisy baseline). Either way there is no memory saving to bank.
+   It remains defensible on _other_ grounds — no shell, no package manager, smaller attack
+   surface, −23 MB per image — and those grounds are a security decision, not a cost one.
+   Nothing in this pilot supports or blocks it on that basis.
+3. **If image size is the goal, bundle-node is the efficient cell**: −24% size at 15.5% RSS
+   cost on one of two services and no measurable cost on the other, without changing the
+   runtime base or the uid. Still not recommended tonight — it buys registry bytes and pull
+   time, neither of which is on the cost-fit critical path.
 4. Keep these two pilots on the branch as evidence. Rolling back is deleting
    `Dockerfile.pilot` ×2, the `build:bundle` scripts, the two `esbuild` devDependencies and
    these three doc files. Production images, Helm values and Terraform never referenced any
@@ -236,7 +268,9 @@ for svc in legal policy-audit; do
   done
 done
 
-# measure: setup starts the datastores and records image identity, then one mode per service
+# measure: setup starts the datastores, records image identity and asserts the
+# unbundled-distroless control carries no bundle; then one mode per service.
+# RUNS (default 3) is independent container starts per cell; SETTLE (default 60) their warmup.
 LOG=/tmp/d7-raw.log
 PKI=<windows path to a dir holding policy-audit-service.crt and .key>
 bash docs/web-simplification/bundle-pilot-measure.sh "$LOG" "$PKI" setup
@@ -252,7 +286,8 @@ docker image rm $(docker images 'veyviz-d7/*' -q)
 
 - `npx pnpm@9.12.3 --filter @veyviz/legal test` — 9 pass, 0 fail
 - `npx pnpm@9.12.3 --filter @veyviz/policy-audit test -- --runInBand` — 6 suites, 21 pass, 0 fail
-- all eight images build clean; eight config digests recorded in `bundle-pilot-raw.txt`
-- all eight containers reach a started state against a real datastore, `restarts=0`
+- all eight images rebuilt clean; eight config digests recorded in `bundle-pilot-raw.txt`
+- `dist-bundle=ABSENT` asserted in both `unbundled-distroless` images before sampling
+- all 24 container starts reach a started state against a real datastore, `restarts=0`
 - the runs created `legal_acceptances` + `legal_documents` in Mongo and `policy_audit_entries`
   in Postgres, so both services did real datastore work at the moment they were sampled

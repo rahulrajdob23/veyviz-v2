@@ -32,8 +32,14 @@ COPY libs/contracts ./libs/contracts
 COPY libs/shared ./libs/shared
 COPY services/legal ./services/legal
 RUN pnpm --filter @veyviz/shared build \
-    && pnpm --filter @veyviz/legal build \
-    && pnpm --filter @veyviz/legal build:bundle
+    && pnpm --filter @veyviz/legal build
+
+# The bundle is built in its own stage, off the deploy path. Built inside `builder` it would
+# land in the package directory, `pnpm deploy --prod /out` would copy it, and the
+# `unbundled-distroless` control would ship a bundle it never runs — contaminating the one
+# cell that exists to isolate the base image.
+FROM builder AS bundler
+RUN pnpm --filter @veyviz/legal build:bundle
 
 # Same pruned runtime tree the production image ships, so the distroless control differs
 # from production in base image only.
@@ -46,7 +52,7 @@ RUN chmod +x /usr/local/bin/prune-node-runtime \
 FROM node@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS bundle-node
 WORKDIR /app
 ENV NODE_ENV=production
-COPY --from=builder --chown=10001:10001 /app/services/legal/dist-bundle/main.js ./main.js
+COPY --from=bundler --chown=10001:10001 /app/services/legal/dist-bundle/main.js ./main.js
 USER 10001:10001
 EXPOSE 7007
 CMD ["node", "main.js"]
@@ -62,6 +68,6 @@ CMD ["dist/main.js"]
 FROM gcr.io/distroless/nodejs20-debian12:nonroot@sha256:2cd820156cf039c8b54ae2d2a97e424b6729070714de8707a6b79f20d56f6a9a AS bundle-distroless
 WORKDIR /app
 ENV NODE_ENV=production
-COPY --from=builder --chown=nonroot:nonroot /app/services/legal/dist-bundle/main.js ./main.js
+COPY --from=bundler --chown=nonroot:nonroot /app/services/legal/dist-bundle/main.js ./main.js
 EXPOSE 7007
 CMD ["main.js"]
