@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View, type ViewProps } from 'react-native';
+import { Alert, Modal, Pressable, StyleSheet, Text, View, type ViewProps } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import {
   Inter_400Regular,
@@ -17,6 +17,7 @@ import { NativeMobileLnprTriageRuntime } from '../services/mobileLnprTriageRunti
 import { createExpoRecordingPlaybackRuntimeFromEnv } from '../services/mobileRecordingPlaybackRuntime';
 import type { AuthSession } from '../services/veyvizPorts';
 import { createBiometricFlagStorage } from './auth/protectedStorage';
+import { signOutConsequence } from './auth/signOutCopy';
 import { SplashScreen } from './auth/SplashScreen';
 import {
   useAuthController,
@@ -44,7 +45,7 @@ import { resolveAccess } from './state/accessResolution';
 import { CapabilityProvider } from './state/CapabilityContext';
 import { ReduceMotionProvider } from './state/ReduceMotionContext';
 import { ServicesProvider, type ServiceNameMaps, type Services } from './state/ServicesContext';
-import { ScopeProvider } from './state/ScopeContext';
+import { primeStoredScope, ScopeProvider } from './state/ScopeContext';
 
 const GestureRootView = GestureHandlerRootView as React.ComponentType<
   React.PropsWithChildren<ViewProps>
@@ -70,7 +71,17 @@ type ServiceLoad =
       access: ReturnType<typeof resolveAccess>;
       displayName: string;
       rows: ServiceRows;
+      // Whether `rows.sites` is the owner's whole list of sites. A failed
+      // request looks exactly like a business with no sites once it has been
+      // turned into an empty array, and the server sends at most this many, so
+      // the app has to remember which it was rather than infer it later.
+      sitesComplete: boolean;
     };
+
+// The site list the server returns is capped, so a business at or past the cap
+// may have more sites than arrived. Matches the slice in the mobile-experience
+// service's sites handler.
+const SERVER_SITE_LIMIT = 100;
 
 function nameMap(rows: NamedRow[]): ReadonlyMap<string, string> {
   return new Map(
@@ -111,6 +122,7 @@ function AccountSheet({
   onClose,
   onSelectWorkspace,
   onSignOut,
+  isFingerprintEnrolled,
 }: {
   visible: boolean;
   // The person, when the gateway has told us their name. Never a login address and never a
@@ -123,13 +135,28 @@ function AccountSheet({
   onClose: () => void;
   onSelectWorkspace: (workspace: { tenantId: string; displayLabel: string }) => void;
   onSignOut: () => void;
+  /** Asked at the moment the owner taps Sign out, never once when the sheet opened:
+   * fingerprint unlock is turned on and off in Settings, and a sheet holding a stale
+   * answer would owe them a sentence it never says. */
+  isFingerprintEnrolled: () => Promise<boolean>;
 }) {
   const theme = useTheme();
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
+  // Signing out also removes the fingerprint enrolment, because the entry behind it holds a
+  // refresh token and leaving that on the handset after an explicit sign-out would leave a
+  // working way back into the account. That is right, but it was never said out loud.
+  const [fingerprintEnrolled, setFingerprintEnrolled] = useState(false);
+  // Counts the visits, so an answer about the fingerprint that arrives after the owner has
+  // already shut the sheet is dropped instead of applied. Without it, closing the sheet in the
+  // moment between the tap and the answer left the question armed: the next time they opened
+  // the sheet - from the top bar, from Home's business selector, from anywhere - it opened on
+  // "Yes, sign out" for a question nobody had asked on that visit.
+  const visit = useRef(0);
   const title = personName ?? email;
   const others = workspaces.filter((workspace) => workspace.tenantId !== activeWorkspaceId);
 
   function close() {
+    visit.current += 1;
     setConfirmingSignOut(false);
     onClose();
   }
@@ -240,8 +267,7 @@ function AccountSheet({
                     fontFamily: theme.fontFamily.regular,
                   }}
                 >
-                  Signing out removes this account from the phone. You will need your password to
-                  come back in.
+                  {signOutConsequence(fingerprintEnrolled)}
                 </Text>
                 <PrimaryButton
                   label="Yes, sign out"
@@ -256,7 +282,19 @@ function AccountSheet({
                 />
               </View>
             ) : (
-              <SecondaryButton label="Sign out" onPress={() => setConfirmingSignOut(true)} />
+              <SecondaryButton
+                label="Sign out"
+                onPress={() => {
+                  // The question waits for the answer rather than opening on the short
+                  // sentence and correcting itself a frame later.
+                  const asked = visit.current;
+                  void isFingerprintEnrolled().then((enrolled) => {
+                    if (visit.current !== asked) return;
+                    setFingerprintEnrolled(enrolled);
+                    setConfirmingSignOut(true);
+                  });
+                }}
+              />
             )}
           </View>
         </Pressable>
@@ -316,6 +354,11 @@ function AuthenticatedApp({
         controller.api.listSites(session),
         controller.api.getCameras(session),
         controller.api.listZones(session),
+        // Read the site the owner last chose while they are already waiting on
+        // the four requests above, so the first screen they see is filtered to
+        // it. Read after the tabs had mounted, it showed the whole business's
+        // figures for a moment first.
+        primeStoredScope(session.tenantId?.trim() || null),
       ]);
       if (cancelled) return;
       const results = [access, sites, cameras, zones];
@@ -351,6 +394,7 @@ function AuthenticatedApp({
           cameras: cameras.ok ? cameras.data : [],
           zones: zones.ok ? zones.data : [],
         },
+        sitesComplete: sites.ok && sites.data.length < SERVER_SITE_LIMIT,
       });
     })().catch(() => {
       if (!cancelled) setLoaded({ status: 'error' });
@@ -401,6 +445,11 @@ function AuthenticatedApp({
   const sites = loaded.rows.sites
     .map((site) => ({ id: site.id.trim(), name: site.name?.trim() ?? '' }))
     .filter((site) => site.id && site.name);
+  // A site we cannot name is never shown, but it is still one of the owner's -
+  // so once one has been dropped this list no longer proves what they do and do
+  // not have. Combined with a failed or capped request above, this is what stops
+  // the app deciding a saved site is gone when it simply never arrived.
+  const sitesComplete = loaded.sitesComplete && sites.length === loaded.rows.sites.length;
   const activeWorkspaceId = session.tenantId?.trim() || null;
   // A login address is not a person's name. When the gateway sends one as the display name -
   // and it does, for accounts created from an email - the sheet leads with the address itself
@@ -410,6 +459,25 @@ function AuthenticatedApp({
   const businessName =
     controller.workspaces.find((workspace) => workspace.tenantId === activeWorkspaceId)
       ?.displayLabel ?? null;
+  // Moving to another business is not signing out, and the owner does not think it is - they
+  // think they are changing which business they are looking at. It no longer costs them the
+  // fingerprint (see switchWorkspace), so nothing is said about one. What it does still cost
+  // is a password, because each business has its own login, and a tap landing here by accident
+  // should not spend that silently.
+  //
+  // Both ways in - this sheet's own business list and the switcher in the More tab - are
+  // wired from here, so one question covers both.
+  function confirmSwitchWorkspace(workspace: { tenantId: string; displayLabel: string }) {
+    Alert.alert(
+      `Switch to ${workspace.displayLabel}?`,
+      `Each business has its own login, so you will need your password for ${workspace.displayLabel}.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Switch', onPress: () => void controller.switchWorkspace(workspace) },
+      ],
+    );
+  }
+
   const services: Services = {
     api: controller.api,
     session,
@@ -427,7 +495,7 @@ function AuthenticatedApp({
     activeWorkspaceId,
     accountLabel: loaded.displayName || controller.account?.email || '',
     onOpenAccount: () => setAccountSheetOpen(true),
-    onSelectWorkspace: (workspace) => void controller.switchWorkspace(workspace),
+    onSelectWorkspace: confirmSwitchWorkspace,
     onRequestReauth: controller.requestReauth,
     onSignOut: () => void controller.signOut(),
   };
@@ -435,7 +503,7 @@ function AuthenticatedApp({
   return (
     <ServicesProvider value={services}>
       <CapabilityProvider granted={services.access.granted}>
-        <ScopeProvider>
+        <ScopeProvider sitesComplete={sitesComplete}>
           <RootNavigator controller={controller} />
         </ScopeProvider>
       </CapabilityProvider>
@@ -443,8 +511,9 @@ function AuthenticatedApp({
         activeWorkspaceId={activeWorkspaceId}
         businessName={businessName}
         email={controller.account?.email ?? ''}
+        isFingerprintEnrolled={() => controller.biometric.isEnabledOrAssumed()}
         onClose={() => setAccountSheetOpen(false)}
-        onSelectWorkspace={(workspace) => void controller.switchWorkspace(workspace)}
+        onSelectWorkspace={confirmSwitchWorkspace}
         onSignOut={() => void controller.signOut()}
         personName={personName}
         visible={accountSheetOpen}

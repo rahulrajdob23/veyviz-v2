@@ -28,8 +28,8 @@ describe('v2 WorkspaceSwitcherSheet', () => {
         onSignOut={jest.fn()}
       />,
     );
-    expect(view.getByText('Switch tenant')).toBeTruthy();
-    expect(view.getByText('Each business is a separate tenant with its own login.')).toBeTruthy();
+    expect(view.getByText('Switch business')).toBeTruthy();
+    expect(view.getByText('Each business has its own login.')).toBeTruthy();
     expect(view.getByText('KGF Studio')).toBeTruthy();
     // Workspace initials, derived from the workspace name - never the tenant id.
     expect(view.getByText('KS')).toBeTruthy();
@@ -40,10 +40,8 @@ describe('v2 WorkspaceSwitcherSheet', () => {
     // The explaining line sits below the heading it supports instead of
     // competing with it, and is drawn in the app's own typeface like everything
     // around it - it used to be set in the phone's default font, two sizes up.
-    const heading = style(view.getByText('Switch tenant'));
-    const subtitle = style(
-      view.getByText('Each business is a separate tenant with its own login.'),
-    );
+    const heading = style(view.getByText('Switch business'));
+    const subtitle = style(view.getByText('Each business has its own login.'));
     expect(subtitle.fontFamily).toBeTruthy();
     expect(subtitle.fontSize as number).toBeLessThan(heading.fontSize as number);
   });
@@ -127,6 +125,74 @@ describe('v2 WorkspaceSwitcherSheet', () => {
     fireEvent.press(view.getByLabelText('Close account switcher'));
     expect(view.getByLabelText('Sign out')).toBeTruthy();
     expect(view.queryByLabelText('Yes, sign out')).toBeNull();
+  });
+
+  // This sheet is the fourth way out of the app, and it was the last one still saying only
+  // "you will need your password". Signing out from here takes the fingerprint enrolment too,
+  // and the owner agreed to half the cost.
+  it('names the fingerprint before signing out when the owner has one', async () => {
+    const view = wrap(
+      <WorkspaceSwitcherSheet
+        visible
+        onClose={jest.fn()}
+        workspaces={workspaces}
+        activeTenantId="tenant-uuid-1"
+        onSwitchAccount={jest.fn()}
+        onSignOut={jest.fn()}
+        isFingerprintEnrolled={async () => true}
+      />,
+    );
+
+    fireEvent.press(view.getByLabelText('Sign out'));
+
+    expect(await view.findByText(/fingerprint unlock will be turned off/)).toBeTruthy();
+  });
+
+  it('promises nothing about a fingerprint the owner never set up', async () => {
+    const view = wrap(
+      <WorkspaceSwitcherSheet
+        visible
+        onClose={jest.fn()}
+        workspaces={workspaces}
+        activeTenantId="tenant-uuid-1"
+        onSwitchAccount={jest.fn()}
+        onSignOut={jest.fn()}
+        isFingerprintEnrolled={async () => false}
+      />,
+    );
+
+    fireEvent.press(view.getByLabelText('Sign out'));
+
+    expect(await view.findByLabelText('Yes, sign out')).toBeTruthy();
+    expect(view.queryByText(/fingerprint/)).toBeNull();
+  });
+
+  // Codex review: proving this reads at tap time (not once at mount) needs the answer to
+  // change between renders, the way a trip to Settings changes it without remounting the sheet.
+  it('reads the fingerprint setting fresh on every "Sign out" tap, not once at mount', async () => {
+    let enrolled = false;
+    const view = wrap(
+      <WorkspaceSwitcherSheet
+        visible
+        onClose={jest.fn()}
+        workspaces={workspaces}
+        activeTenantId="tenant-uuid-1"
+        onSwitchAccount={jest.fn()}
+        onSignOut={jest.fn()}
+        isFingerprintEnrolled={async () => enrolled}
+      />,
+    );
+
+    fireEvent.press(view.getByLabelText('Sign out'));
+    expect(await view.findByLabelText('Yes, sign out')).toBeTruthy();
+    expect(view.queryByText(/fingerprint/)).toBeNull();
+
+    fireEvent.press(view.getByLabelText('Stay signed in'));
+
+    // Settings turned fingerprint unlock on in between - no remount here.
+    enrolled = true;
+    fireEvent.press(view.getByLabelText('Sign out'));
+    expect(await view.findByText(/fingerprint unlock will be turned off/)).toBeTruthy();
   });
 
   it('fills the business you are in and outlines the ones you are not', () => {
@@ -223,6 +289,6 @@ describe('v2 WorkspaceSwitcherSheet', () => {
         onSignOut={jest.fn()}
       />,
     );
-    expect(view.queryByText('Switch tenant')).toBeNull();
+    expect(view.queryByText('Switch business')).toBeNull();
   });
 });

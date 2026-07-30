@@ -2,6 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
+import { signOutConsequence } from '../auth/signOutCopy';
 import { WorkspaceSwitcherSheet } from '../auth/WorkspaceSwitcherSheet';
 import { Avatar, Icon } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
@@ -51,17 +52,11 @@ export function MoreHubScreen({
   // to Settings to flip fingerprint on/off never re-ran it either), so the
   // dialog could silently drop the fingerprint sentence it owed the owner.
   const confirmSignOut = useCallback(() => {
-    void services.biometric.isEnabled().then((biometricEnabled) => {
-      Alert.alert(
-        'Sign out?',
-        biometricEnabled
-          ? "You'll need your password to sign in again, and fingerprint unlock will be turned off - you'll need to set it up again next time."
-          : "You'll need your password to sign in again.",
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Sign out', style: 'destructive', onPress: services.onSignOut },
-        ],
-      );
+    void services.biometric.isEnabledOrAssumed().then((biometricEnabled) => {
+      Alert.alert('Sign out?', signOutConsequence(biometricEnabled), [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Sign out', style: 'destructive', onPress: services.onSignOut },
+      ]);
     });
   }, [services.biometric, services.onSignOut]);
 
@@ -234,6 +229,7 @@ export function MoreHubScreen({
 
       <WorkspaceSwitcherSheet
         activeTenantId={services.activeWorkspaceId}
+        isFingerprintEnrolled={() => services.biometric.isEnabledOrAssumed()}
         onClose={() => setSwitcherOpen(false)}
         onSelectWorkspace={services.onSelectWorkspace}
         // This sheet already asks "Yes, sign out" / "Stay signed in" in

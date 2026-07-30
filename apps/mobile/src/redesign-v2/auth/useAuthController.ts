@@ -740,7 +740,19 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       return;
     }
 
-    if (stored.status !== 'ok' || !selected || !sessionMatchesAccount(stored.session, selected)) {
+    // What came out belongs to the other business - the owner changed which business they
+    // are in and has not put its password in yet. Nothing at all is wrong with their
+    // fingerprint, so nothing is destroyed and they are not told their fingerprints changed;
+    // the password for the business they picked is what re-seals the entry onto it.
+    if (stored.status === 'ok' && selected && !sessionMatchesAccount(stored.session, selected)) {
+      protectedSessionStale.current = true;
+      await runtime.sessions.clearLocalState();
+      setSession(null);
+      setUnlockState({ phase: 'password-fallback', reason: 'cancelled' });
+      return;
+    }
+
+    if (stored.status !== 'ok' || !selected) {
       const reauthenticate: UnlockState = {
         phase: 'reauthenticate-required',
         reason: 'enrollment-changed',
@@ -817,10 +829,14 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
 
   const switchAccount = useCallback(() => signOut(), [signOut]);
 
-  // Moving to another business is not a sign-out. The email is already known, so the only
-  // thing genuinely needed is the password for the business being opened - this used to cost
-  // a full trip back through email entry. The fingerprint enrolment does have to go: the
-  // session sealed behind it belongs to the business being left.
+  // Moving to another business is not a sign-out, and it no longer costs the owner their
+  // fingerprint. The phone has room for exactly one protected entry and the one it is holding
+  // belongs to the business being left, so it cannot be carried across as it stands - but
+  // answering that by turning fingerprint unlock off, and sending the owner to a "set it up
+  // again" screen, was the biggest hammer in the box for it. The entry is left where it is and
+  // marked stale instead, and the password for the business being opened re-seals it onto that
+  // business. One sensor prompt, inside a sign-in they were making anyway, and fingerprint
+  // unlock never reads as switched off.
   const switchWorkspace = useCallback(
     async (workspace: { tenantId: string; displayLabel: string }) => {
       const current = accountRef.current;
@@ -832,12 +848,16 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
         email: current.email,
       });
       if (!selected) return;
-      await clearAuthority();
-      protectedSessionStale.current = false;
+      // The session for the business being left goes. The enrolment stays.
+      await runtime.sessions.clearLocalState();
+      pendingBiometricSession.current = null;
+      setBiometricRecoveryMessage(null);
+      setSession(null);
+      protectedSessionStale.current = biometricEnabledRef.current;
       setUnlockState({ phase: 'password-fallback', reason: 'cancelled' });
       setDestination({ route: 'Unlock' });
     },
-    [clearAuthority, selectAccount, settleReauth],
+    [runtime.sessions, selectAccount, setSession, settleReauth],
   );
 
   return {

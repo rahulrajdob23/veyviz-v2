@@ -6,6 +6,7 @@ import { Avatar, Icon, PrimaryButton, SecondaryButton } from '../design-system/c
 import { useTheme } from '../design-system/theme';
 import { useScreenInsets } from '../design-system/safeArea';
 import { useModalAnimationType } from '../state/ReduceMotionContext';
+import { signOutConsequence } from './signOutCopy';
 
 export type WorkspaceSwitcherWorkspace = {
   tenantId: string;
@@ -44,27 +45,36 @@ export function WorkspaceSwitcherSheet({
   onSwitchAccount,
   onSelectWorkspace,
   onSignOut,
+  isFingerprintEnrolled,
 }: {
   visible: boolean;
   onClose: () => void;
   workspaces: readonly WorkspaceSwitcherWorkspace[];
   activeTenantId: string | null;
-  /** Adding another account and switching to a different known tenant both
-   * fund through the same re-authentication path - each business is a
-   * separate tenant with its own login, so there is no silent, tokenless
-   * hop between them. */
+  /** Adding another account and switching to a different known business both
+   * fund through the same re-authentication path - each business has its own
+   * login, so there is no silent, tokenless hop between them. */
   onSwitchAccount: () => void;
   /** Optional: re-authenticate and land on the business that was tapped. Without
    * it a tap only reopens account selection, which makes the list decorative -
    * the owner picked a business and did not arrive at it. */
   onSelectWorkspace?: (workspace: WorkspaceSwitcherWorkspace) => void;
   onSignOut: () => void;
+  /** Asked at the moment Sign out is tapped, never once when the sheet opened:
+   * fingerprint unlock is turned on and off in Settings, and an answer read on
+   * mount would leave this question owing the owner a sentence it never says.
+   * Without it the question is still asked, it just cannot name the fingerprint. */
+  isFingerprintEnrolled?: () => Promise<boolean>;
 }) {
   const theme = useTheme();
   // Signing out ends the session and drops the fingerprint enrolment with it, so
   // it asks first - the same two-step the account sheet in RedesignV2App uses.
   // One stray thumb on a bottom sheet must not log the owner out of a security app.
   const [confirmingSignOut, setConfirmingSignOut] = React.useState(false);
+  const [fingerprintEnrolled, setFingerprintEnrolled] = React.useState(false);
+  // Counts the visits, so an answer arriving after the sheet was shut is dropped rather than
+  // leaving the question armed for the next time it is opened.
+  const visit = React.useRef(0);
 
   // The sheet is a Modal, so it draws in its own window outside the app's
   // SafeAreaView and gets none of its padding; useScreenInsets explains the rest.
@@ -75,8 +85,22 @@ export function WorkspaceSwitcherSheet({
   const animationType = useModalAnimationType();
 
   function close() {
+    visit.current += 1;
     setConfirmingSignOut(false);
     onClose();
+  }
+
+  function askAboutSigningOut() {
+    if (!isFingerprintEnrolled) {
+      setConfirmingSignOut(true);
+      return;
+    }
+    const asked = visit.current;
+    void isFingerprintEnrolled().then((enrolled) => {
+      if (visit.current !== asked) return;
+      setFingerprintEnrolled(enrolled);
+      setConfirmingSignOut(true);
+    });
   }
 
   function chooseWorkspace(workspace: WorkspaceSwitcherWorkspace) {
@@ -139,7 +163,7 @@ export function WorkspaceSwitcherSheet({
               fontFamily: theme.fontFamily.bold,
             }}
           >
-            Switch tenant
+            Switch business
           </Text>
           {/* Supporting line, so it is set below the list it explains rather than
               competing with it (design: 500 13px against the heading's 700 18px). */}
@@ -151,7 +175,7 @@ export function WorkspaceSwitcherSheet({
               fontFamily: theme.fontFamily.medium,
             }}
           >
-            Each business is a separate tenant with its own login.
+            Each business has its own login.
           </Text>
 
           {/* flexShrink lets the list give up height to the capped sheet, which is
@@ -269,8 +293,7 @@ export function WorkspaceSwitcherSheet({
                     fontFamily: theme.fontFamily.regular,
                   }}
                 >
-                  Signing out removes this account from the phone. You will need your password to
-                  come back in.
+                  {signOutConsequence(fingerprintEnrolled)}
                 </Text>
                 <PrimaryButton
                   label="Yes, sign out"
@@ -288,7 +311,7 @@ export function WorkspaceSwitcherSheet({
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Sign out"
-                onPress={() => setConfirmingSignOut(true)}
+                onPress={askAboutSigningOut}
                 style={({ pressed }) => ({
                   minHeight: theme.touch.minimum + 4,
                   alignItems: 'center',

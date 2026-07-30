@@ -31,7 +31,7 @@ const services = {
   onOpenAccount: jest.fn(),
   onSelectWorkspace: jest.fn(),
   onSignOut: jest.fn(),
-  biometric: { isEnabled: jest.fn().mockResolvedValue(false) },
+  biometric: { isEnabledOrAssumed: jest.fn().mockResolvedValue(false) },
 };
 
 const navigation = { navigate: jest.fn() };
@@ -74,8 +74,8 @@ describe('MoreHubScreen sign-out', () => {
 
   beforeEach(() => {
     services.onSignOut.mockClear();
-    services.biometric.isEnabled.mockClear();
-    services.biometric.isEnabled.mockResolvedValue(false);
+    services.biometric.isEnabledOrAssumed.mockClear();
+    services.biometric.isEnabledOrAssumed.mockResolvedValue(false);
     alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   });
 
@@ -94,7 +94,7 @@ describe('MoreHubScreen sign-out', () => {
     await waitFor(() => expect(alertSpy).toHaveBeenCalled());
     expect(alertSpy).toHaveBeenCalledWith(
       'Sign out?',
-      "You'll need your password to sign in again.",
+      'Signing out removes this account from the phone. You will need your password to come back in.',
       expect.anything(),
     );
     expect(services.onSignOut).not.toHaveBeenCalled();
@@ -105,8 +105,36 @@ describe('MoreHubScreen sign-out', () => {
     expect(services.onSignOut).toHaveBeenCalledTimes(1);
   });
 
+  // Codex review: this store-backed reading was cached at mount and could go stale between
+  // a Settings toggle and the next sign-out tap. It is read fresh on every tap, not once.
+  it('reads the fingerprint setting fresh on every tap, not once at mount', async () => {
+    const view = wrap(<MoreHubScreen navigation={navigation as never} />);
+
+    services.biometric.isEnabledOrAssumed.mockResolvedValueOnce(false);
+    fireEvent.press(view.getByLabelText('Sign out'));
+    await waitFor(() =>
+      expect(alertSpy).toHaveBeenCalledWith(
+        'Sign out?',
+        'Signing out removes this account from the phone. You will need your password to come back in.',
+        expect.anything(),
+      ),
+    );
+    alertSpy.mockClear();
+
+    // Settings turned fingerprint unlock on in between - no remount here.
+    services.biometric.isEnabledOrAssumed.mockResolvedValueOnce(true);
+    fireEvent.press(view.getByLabelText('Sign out'));
+    await waitFor(() =>
+      expect(alertSpy).toHaveBeenCalledWith(
+        'Sign out?',
+        "Signing out removes this account from the phone. You will need your password to come back in, and fingerprint unlock will be turned off - you'll need to set it up again next time.",
+        expect.anything(),
+      ),
+    );
+  });
+
   it('names the fingerprint consequence when fingerprint unlock is on', async () => {
-    services.biometric.isEnabled.mockResolvedValueOnce(true);
+    services.biometric.isEnabledOrAssumed.mockResolvedValueOnce(true);
     const view = wrap(<MoreHubScreen navigation={navigation as never} />);
 
     fireEvent.press(view.getByLabelText('Sign out'));
@@ -114,7 +142,7 @@ describe('MoreHubScreen sign-out', () => {
 
     expect(alertSpy).toHaveBeenCalledWith(
       'Sign out?',
-      "You'll need your password to sign in again, and fingerprint unlock will be turned off - you'll need to set it up again next time.",
+      "Signing out removes this account from the phone. You will need your password to come back in, and fingerprint unlock will be turned off - you'll need to set it up again next time.",
       expect.anything(),
     );
   });
@@ -123,7 +151,7 @@ describe('MoreHubScreen sign-out', () => {
   // in" in place before it calls onSignOut. Wiring this screen's own
   // Alert.alert confirmation to that same callback used to mean answering
   // "yes" there popped a second, redundant system dialog on top.
-  it('does not ask twice when sign-out is confirmed from the workspace switcher', () => {
+  it('does not ask twice when sign-out is confirmed from the workspace switcher', async () => {
     const view = wrap(<MoreHubScreen navigation={navigation as never} />);
 
     fireEvent.press(view.getByLabelText('Mehta Group. Switch business.'));
@@ -132,9 +160,30 @@ describe('MoreHubScreen sign-out', () => {
     // the sheet drew last.
     const signOutControls = view.getAllByText('Sign out');
     fireEvent.press(signOutControls[signOutControls.length - 1]);
+    // The sheet now reads fingerprint enrolment at tap time (same rule as this
+    // screen's own button), so the confirmation text arrives after a promise
+    // settles rather than in the same tick as the press.
+    await waitFor(() => expect(view.queryByText('Yes, sign out')).not.toBeNull());
     fireEvent.press(view.getByText('Yes, sign out'));
 
     expect(services.onSignOut).toHaveBeenCalledTimes(1);
     expect(alertSpy).not.toHaveBeenCalled();
+  });
+
+  // The sheet used to be given no way to ask, so it always took its
+  // not-enrolled branch here regardless of the real setting - an owner with
+  // fingerprint unlock on was never told signing out from the sheet would
+  // turn it off.
+  it('tells the sheet the real fingerprint setting, not always "off"', async () => {
+    services.biometric.isEnabledOrAssumed.mockResolvedValueOnce(true);
+    const view = wrap(<MoreHubScreen navigation={navigation as never} />);
+
+    fireEvent.press(view.getByLabelText('Mehta Group. Switch business.'));
+    const signOutControls = view.getAllByText('Sign out');
+    fireEvent.press(signOutControls[signOutControls.length - 1]);
+
+    await waitFor(() =>
+      expect(view.queryByText(/fingerprint unlock will be turned off/)).not.toBeNull(),
+    );
   });
 });

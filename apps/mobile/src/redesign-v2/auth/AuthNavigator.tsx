@@ -8,6 +8,7 @@ import { PasswordLoginScreen } from './PasswordLoginScreen';
 import { SplashScreen } from './SplashScreen';
 import { BiometricEnrollmentScreen } from './screens/BiometricEnrollmentScreen';
 import { FingerprintUnlockScreen } from './screens/FingerprintUnlockScreen';
+import { signOutConsequence } from './signOutCopy';
 import type { AuthController } from './useAuthController';
 
 const Stack = createNativeStackNavigator<AuthStackParamList>();
@@ -91,19 +92,22 @@ export function AuthNavigator({ controller }: { controller: AuthController }) {
               // password. The account sheet (RedesignV2App.tsx) already asks this same
               // question before doing this same thing; a stray tap here must not do it
               // silently.
+              //
+              // The enrolment goes with the session, and the question now says so - but only
+              // when there is one. This screen is also reached with fingerprint unlock off,
+              // after a token was refused, and it is turned on and off in Settings, so the
+              // answer is read at the moment of the tap rather than assumed from being here.
               onSwitchAccount={() => {
-                Alert.alert(
-                  'Sign out?',
-                  'Signing out removes this account from the phone. You will need your password to come back in.',
-                  [
+                void controller.biometric.isEnabledOrAssumed().then((fingerprintEnrolled) => {
+                  Alert.alert('Sign out?', signOutConsequence(fingerprintEnrolled), [
                     { text: 'Cancel', style: 'cancel' },
                     {
                       text: 'Sign out',
                       style: 'destructive',
                       onPress: () => void controller.signOut(),
                     },
-                  ],
-                );
+                  ]);
+                });
               }}
               onSubmitPassword={async (password) => {
                 const result = await controller.signIn(password);

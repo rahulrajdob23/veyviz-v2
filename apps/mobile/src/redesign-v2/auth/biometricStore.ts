@@ -176,10 +176,22 @@ export class BiometricSessionStore {
   }
 
   async isEnabled(): Promise<boolean> {
+    return this.readEnabledFlag(false);
+  }
+
+  // Same flag, but a storage read that could not be answered assumes fingerprint protection
+  // is ON rather than off. Used only where silence on a real enrolment is the dangerous
+  // answer - the sign-out warning - never for gating whether to attempt a biometric prompt,
+  // where assuming ON when it might be missing would be the wrong direction to fail in.
+  async isEnabledOrAssumed(): Promise<boolean> {
+    return this.readEnabledFlag(true);
+  }
+
+  private async readEnabledFlag(onReadFailure: boolean): Promise<boolean> {
     try {
       return (await this.flagStorage.getItemAsync(BIOMETRIC_ENABLED_KEY)) === 'true';
     } catch {
-      return false;
+      return onReadFailure;
     }
   }
 

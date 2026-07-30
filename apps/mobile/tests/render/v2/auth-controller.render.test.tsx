@@ -573,7 +573,15 @@ describe('v2 auth controller bootstrap and unlock', () => {
 
     fireEvent.press(view.getByText('Alerts'));
     fireEvent.press(await view.findByRole('button', { name: 'Account and workspace' }));
+    // Picking a business is asked about before it happens: it costs a password, which is
+    // not something a stray thumb on a list of names should spend.
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     fireEvent.press(await view.findByRole('button', { name: 'Pukalakkatt Builders' }));
+
+    await waitFor(() => expect(alertSpy).toHaveBeenCalledTimes(1));
+    expect(alertSpy.mock.calls[0][1]).toContain('you will need your password');
+    alertSpy.mock.calls[0][2]?.find((button) => button.text === 'Switch')?.onPress?.();
+    alertSpy.mockRestore();
 
     // The business being opened, and a password for it - not the email again, and not a
     // sign-in from scratch.
@@ -583,15 +591,21 @@ describe('v2 auth controller bootstrap and unlock', () => {
 
     fireEvent.changeText(view.getByLabelText('Password'), 'transient-password');
     fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
-    // Fingerprint unlock belonged to the business they left, so they are offered it again for
-    // this one. Declining still lands them in the app.
-    fireEvent.press(await view.findByRole('button', { name: 'Not now' }));
 
+    // Straight into the app. No "turn on fingerprint unlock" screen, because it was never
+    // turned off: the password re-sealed the protected entry onto the business they picked.
     expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+    expect(view.queryByRole('button', { name: 'Not now' })).toBeNull();
     // Signed into the business they picked, never the one they were already in.
     expect(environment.api.signIn).toHaveBeenCalledWith(
       expect.objectContaining({ tenantId: 'tenant-b', email: 'owner@example.com' }),
     );
+    // The thing the owner actually cares about, read out of the store rather than inferred
+    // from a screen: fingerprint unlock is still on, and what it now opens is this business.
+    expect(environment.secureStore.values.get(BIOMETRIC_ENABLED_KEY)).toBe('true');
+    expect(
+      JSON.parse(environment.secureStore.values.get(BIOMETRIC_SESSION_KEY) ?? '{}').tenantId,
+    ).toBe('tenant-b');
   });
 
   it('never offers a business named after the key it is filed under', async () => {
