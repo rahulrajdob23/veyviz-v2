@@ -18,6 +18,7 @@ const sources = {
 const allowedKeys = new Set([
   'projectId',
   'region',
+  'zone',
   'baseDomain',
   'managedZone',
   'operatorIamMember',
@@ -61,6 +62,13 @@ function normalizeConfig(input) {
     throw new Error(`target config contains unsupported fields: ${unknown.join(', ')}`);
   requireMatch('projectId', input.projectId, /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/u, 'a GCP project id');
   requireMatch('region', input.region, /^[a-z]+-[a-z]+[0-9]$/u, 'a GCP region');
+  const zone = input.zone ?? `${input.region}-a`;
+  requireMatch(
+    'zone',
+    zone,
+    new RegExp(`^${input.region}-[a-z]$`, 'u'),
+    'a zone inside the target region',
+  );
   requireMatch(
     'baseDomain',
     input.baseDomain,
@@ -142,6 +150,7 @@ function normalizeConfig(input) {
   return {
     projectId: input.projectId,
     region: input.region,
+    zone,
     baseDomain: input.baseDomain,
     managedZone: input.managedZone,
     operatorIamMember: input.operatorIamMember,
@@ -151,6 +160,75 @@ function normalizeConfig(input) {
     repository,
     projectBootstrap,
   };
+}
+
+// Day-one cluster shape for a new account (Track C, C4a). Deliberately NOT the
+// approved veyviz-product source shape, which is a regional two-pool e2-standard-4
+// cluster with private nodes: that costs a Cloud NAT gateway (~$251/month measured)
+// plus a permanently warm second pool. A new account starts as one zonal
+// e2-standard-2 pool autoscaling 1->3 with public nodes and no NAT; the 1->3 range
+// IS the rollout surge, which is what the separate rollout-e2 pool used to provide.
+export const DAY_ONE_MACHINE_TYPES = ['e2-standard-2', 'e2-highmem-2'];
+
+export function dayOneClusterShape(zone) {
+  return {
+    cluster_location: zone,
+    enable_private_nodes: false,
+    create_cloud_nat: false,
+    node_pools: {
+      'app-e2': {
+        disk_size_gb: 50,
+        disk_type: 'pd-balanced',
+        initial_node_count: 1,
+        labels: {
+          pool: 'app',
+          'capacity-class': 'day-one-single-node',
+          'storage-compatibility': 'pd-balanced-stateful',
+        },
+        location_policy: 'BALANCED',
+        machine_type: 'e2-standard-2',
+        max_surge: 1,
+        max_unavailable: 0,
+        node_locations: [zone],
+        min_node_count: 1,
+        max_node_count: 3,
+        taints: [],
+      },
+    },
+  };
+}
+
+// Pins the end state so a hand-assembled target profile cannot reintroduce the
+// expensive shape. The artifact hashes already stop an unrendered edit; this stops
+// a self-consistent one.
+function assertDayOneClusterShape(tfvars, descriptor) {
+  if (tfvars.cluster_location !== descriptor.zone) {
+    throw new Error('zone disagrees across target artifacts');
+  }
+  if (tfvars.enable_private_nodes !== false || tfvars.create_cloud_nat !== false) {
+    throw new Error('day-one cluster must use public nodes with no Cloud NAT');
+  }
+  const pools = Object.entries(tfvars.node_pools ?? {});
+  if (pools.length !== 1) {
+    throw new Error('day-one cluster must declare exactly one node pool');
+  }
+  const [poolName, pool] = pools[0];
+  if (!DAY_ONE_MACHINE_TYPES.includes(pool?.machine_type)) {
+    throw new Error(`node pool ${poolName} must use one of ${DAY_ONE_MACHINE_TYPES.join(', ')}`);
+  }
+  if (
+    !Array.isArray(pool.node_locations) ||
+    pool.node_locations.length !== 1 ||
+    pool.node_locations[0] !== descriptor.zone
+  ) {
+    throw new Error(`node pool ${poolName} must run only in ${descriptor.zone}`);
+  }
+  if (pool.total_min_node_count != null || pool.total_max_node_count != null) {
+    throw new Error(`node pool ${poolName} must use per-location min/max node counts`);
+  }
+  if (pool.min_node_count !== 1 || pool.max_node_count !== 3) {
+    throw new Error(`node pool ${poolName} must autoscale 1 to 3 to absorb rollout surge`);
+  }
 }
 
 function substitute(value, replacements) {
@@ -243,6 +321,7 @@ export async function renderGreenfieldTargetProfile({ config: rawConfig, outputD
     cloud_build_release_service_account_id: releaseServiceAccountId,
     cloud_build_release_source_bucket_name: releaseSourceBucket,
     cloud_build_release_evidence_bucket_name: releaseEvidenceBucket,
+    ...dayOneClusterShape(config.zone),
   });
   const stateBucket = `${config.projectId}-veyviz-tfstate`;
   const backend = `bucket = "${stateBucket}"\nprefix = "${config.namespace}/premium-shared-cost"\n`;
@@ -272,6 +351,7 @@ export async function renderGreenfieldTargetProfile({ config: rawConfig, outputD
     schemaVersion: 1,
     project: config.projectId,
     region: config.region,
+    zone: config.zone,
     cluster: config.cluster,
     namespace: config.namespace,
     release: config.namespace,
@@ -328,6 +408,7 @@ export async function validateGreenfieldTargetProfile(profilePath) {
   const requiredStrings = [
     'project',
     'region',
+    'zone',
     'cluster',
     'namespace',
     'release',
@@ -411,6 +492,7 @@ export async function validateGreenfieldTargetProfile(profilePath) {
         throw new Error(`${field} disagrees across target artifacts`);
     }
   }
+  assertDayOneClusterShape(tfvars, descriptor);
   const derivedRegistry = `${tfvars.artifact_registry_location}-docker.pkg.dev/${tfvars.gcp_project_id}/${tfvars.artifact_registry_repository}`;
   if (derivedRegistry !== descriptor.registry) {
     throw new Error('registry disagrees across target artifacts');

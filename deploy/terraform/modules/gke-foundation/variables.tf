@@ -15,6 +15,24 @@ variable "cluster_deletion_protection" {
   default = true
 }
 
+variable "cluster_location" {
+  type        = string
+  description = "Zone to build a zonal cluster in, e.g. asia-south1-a. Null keeps the regional cluster at var.region."
+  default     = null
+}
+
+variable "enable_private_nodes" {
+  type        = bool
+  description = "Private node IPs behind Cloud NAT. False emits no private_cluster_config at all, so nodes get public IPs and no NAT egress path is required."
+  default     = true
+}
+
+variable "create_cloud_nat" {
+  type        = bool
+  description = "Create the Cloud Router and NAT gateway. Only takes effect when create_network is true. Set false alongside enable_private_nodes = false; public nodes egress directly and the NAT gateway is otherwise billed for nothing."
+  default     = true
+}
+
 variable "create_artifact_registry" {
   type    = bool
   default = true

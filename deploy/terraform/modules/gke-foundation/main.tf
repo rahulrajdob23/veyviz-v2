@@ -241,7 +241,7 @@ resource "google_compute_subnetwork" "gke" {
 }
 
 resource "google_compute_router" "nat" {
-  count = var.create_network ? 1 : 0
+  count = var.create_network && var.create_cloud_nat ? 1 : 0
 
   name    = "${var.cluster_name}-nat-router"
   project = var.gcp_project_id
@@ -250,7 +250,7 @@ resource "google_compute_router" "nat" {
 }
 
 resource "google_compute_router_nat" "nat" {
-  count = var.create_network ? 1 : 0
+  count = var.create_network && var.create_cloud_nat ? 1 : 0
 
   name                               = "${var.cluster_name}-nat"
   project                            = var.gcp_project_id
@@ -332,7 +332,7 @@ resource "google_container_cluster" "this" {
 
   name     = var.cluster_name
   project  = var.gcp_project_id
-  location = var.region
+  location = coalesce(var.cluster_location, var.region)
 
   network    = local.network_self_link
   subnetwork = var.create_network ? google_compute_subnetwork.gke[0].self_link : var.subnet_name
@@ -353,10 +353,17 @@ resource "google_container_cluster" "this" {
     workload_pool = "${var.gcp_project_id}.svc.id.goog"
   }
 
-  private_cluster_config {
-    enable_private_nodes    = true
-    enable_private_endpoint = false
-    master_ipv4_cidr_block  = var.master_ipv4_cidr_block
+  # Emitted only for private nodes. master_ipv4_cidr_block is documented as
+  # private-cluster-only, so public nodes omit the whole block rather than rely on
+  # GKE tolerating that field next to enable_private_nodes = false.
+  dynamic "private_cluster_config" {
+    for_each = var.enable_private_nodes ? [1] : []
+
+    content {
+      enable_private_nodes    = true
+      enable_private_endpoint = false
+      master_ipv4_cidr_block  = var.master_ipv4_cidr_block
+    }
   }
 
   ip_allocation_policy {
@@ -428,6 +435,9 @@ resource "google_container_cluster" "this" {
     }
   }
 
+  # private_cluster_config is ignored on UPDATE only; a cluster created fresh reads
+  # the block as written above. Flipping private/public on an existing cluster is a
+  # silent no-op until this entry is removed.
   lifecycle {
     ignore_changes = [
       datapath_provider,
@@ -452,7 +462,7 @@ resource "google_container_node_pool" "pool" {
 
   name     = each.key
   project  = var.gcp_project_id
-  location = var.region
+  location = coalesce(var.cluster_location, var.region)
   cluster  = google_container_cluster.this[0].name
 
   initial_node_count = each.value.initial_node_count

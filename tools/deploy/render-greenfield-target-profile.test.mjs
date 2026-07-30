@@ -174,6 +174,81 @@ test('validation rejects an artifact changed after rendering', async () => {
   });
 });
 
+test('renders the day-one zonal single-node cluster shape', async () => {
+  await temporary(async (directory) => {
+    const profile = await renderGreenfieldTargetProfile({
+      config: target,
+      outputDirectory: directory,
+    });
+    const tfvars = JSON.parse(await readFile(join(directory, profile.tfvarsPath), 'utf8'));
+    assert.equal(profile.zone, 'us-central1-a');
+    assert.equal(tfvars.cluster_location, 'us-central1-a');
+    assert.equal(tfvars.enable_private_nodes, false);
+    assert.equal(tfvars.create_cloud_nat, false);
+    assert.deepEqual(Object.keys(tfvars.node_pools), ['app-e2']);
+    const pool = tfvars.node_pools['app-e2'];
+    assert.equal(pool.machine_type, 'e2-standard-2');
+    assert.equal(pool.disk_size_gb, 50);
+    assert.deepEqual(pool.node_locations, ['us-central1-a']);
+    assert.equal(pool.min_node_count, 1);
+    assert.equal(pool.max_node_count, 3);
+    assert.equal(pool.total_min_node_count, undefined);
+    assert.equal(pool.total_max_node_count, undefined);
+  });
+});
+
+test('honours an explicit target zone and rejects one outside the region', async () => {
+  await temporary(async (directory) => {
+    const profile = await renderGreenfieldTargetProfile({
+      config: { ...target, zone: 'us-central1-c' },
+      outputDirectory: directory,
+    });
+    const tfvars = JSON.parse(await readFile(join(directory, profile.tfvarsPath), 'utf8'));
+    assert.equal(profile.zone, 'us-central1-c');
+    assert.deepEqual(tfvars.node_pools['app-e2'].node_locations, ['us-central1-c']);
+  });
+  await assert.rejects(
+    renderGreenfieldTargetProfile({
+      config: { ...target, zone: 'asia-south1-a' },
+      outputDirectory: tmpdir(),
+    }),
+    /zone must match a zone inside the target region/u,
+  );
+});
+
+test('validation rejects a re-hashed profile that restores the regional two-pool shape', async () => {
+  await temporary(async (directory) => {
+    const profile = await renderGreenfieldTargetProfile({
+      config: target,
+      outputDirectory: directory,
+    });
+    const tfvarsPath = join(directory, profile.tfvarsPath);
+    const tfvars = JSON.parse(await readFile(tfvarsPath, 'utf8'));
+    tfvars.node_pools['app-e2'] = {
+      ...tfvars.node_pools['app-e2'],
+      machine_type: 'e2-standard-4',
+      node_locations: ['us-central1-a', 'us-central1-b'],
+      min_node_count: undefined,
+      max_node_count: undefined,
+      total_min_node_count: 1,
+      total_max_node_count: 6,
+    };
+    tfvars.node_pools['rollout-e2'] = { machine_type: 'e2-standard-2' };
+    tfvars.enable_private_nodes = true;
+    tfvars.create_cloud_nat = true;
+    const source = JSON.stringify(tfvars, null, 2) + '\n';
+    await writeFile(tfvarsPath, source, 'utf8');
+    const descriptorPath = join(directory, 'target-profile.json');
+    const descriptor = JSON.parse(await readFile(descriptorPath, 'utf8'));
+    descriptor.artifacts.tfvars.sha256 = createHash('sha256').update(source).digest('hex');
+    await writeFile(descriptorPath, JSON.stringify(descriptor, null, 2) + '\n', 'utf8');
+    await assert.rejects(
+      validateGreenfieldTargetProfile(descriptorPath),
+      /public nodes with no Cloud NAT/u,
+    );
+  });
+});
+
 test('validation rejects bootstrap semantics even when an artifact hash is recomputed', async () => {
   await temporary(async (directory) => {
     const profile = await renderGreenfieldTargetProfile({

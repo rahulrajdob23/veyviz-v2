@@ -154,6 +154,24 @@ variable "cluster_deletion_protection" {
   default     = true
 }
 
+variable "cluster_location" {
+  type        = string
+  description = "Zone to build a zonal GKE cluster in, e.g. asia-south1-a. Null keeps the regional cluster at var.region."
+  default     = null
+}
+
+variable "enable_private_nodes" {
+  type        = bool
+  description = "Private node IPs behind Cloud NAT. Set false for public nodes, which removes the need for a NAT egress path."
+  default     = true
+}
+
+variable "create_cloud_nat" {
+  type        = bool
+  description = "Create the Cloud Router and NAT gateway for the GKE foundation. Set false together with enable_private_nodes = false."
+  default     = true
+}
+
 variable "create_artifact_registry" {
   type        = bool
   description = "Create the Artifact Registry repository for production images."
