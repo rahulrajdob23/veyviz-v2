@@ -99,3 +99,23 @@ test("formatStartedAt is day-relative with no seconds, matching every other scre
   assert.equal(m.formatStartedAt(startedAt.toISOString(), now), 'Today · 09:41');
   assert.equal(m.formatStartedAt(yesterday.toISOString(), now), 'Yesterday · 21:04');
 });
+
+test('formatStartedAt names the year for a clip from an earlier year, so two clips a year apart do not read identically', () => {
+  const now = new Date(2026, 6, 28, 12, 0, 0);
+  const thisJuly = new Date(2026, 6, 20, 21, 4, 0);
+  const lastJuly = new Date(2025, 6, 20, 21, 4, 0);
+  assert.equal(m.formatStartedAt(thisJuly.toISOString(), now), '20 Jul · 21:04');
+  assert.equal(m.formatStartedAt(lastJuly.toISOString(), now), '20 Jul 2025 · 21:04');
+});
+
+test('formatStartedAt crosses the New Year without mixing a relative-day word with a bare year', () => {
+  const now = new Date(2026, 0, 1, 10, 0, 0);
+  const yesterday = new Date(2025, 11, 31, 21, 4, 0);
+  const earlierInDecember = new Date(2025, 11, 29, 21, 4, 0);
+  // 'Yesterday' already says which day this is - stapling '2025' onto it reads
+  // as a garbled date, not extra information, so the year is dropped here.
+  assert.equal(m.formatStartedAt(yesterday.toISOString(), now), 'Yesterday · 21:04');
+  // Anything further back still gets the plain 'DD Mon' form, and it is from
+  // an earlier calendar year than 'now', so the year is still named.
+  assert.equal(m.formatStartedAt(earlierInDecember.toISOString(), now), '29 Dec 2025 · 21:04');
+});
