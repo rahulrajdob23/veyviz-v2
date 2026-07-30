@@ -66,12 +66,31 @@ describe('paging back through notifications', () => {
 
     await waitFor(() => expect(view.getByText('Someone at the gate')).toBeTruthy());
     fireEvent.press(view.getByLabelText('Show older'));
+    // Waits for the attempt to finish, not merely to start: the control reads
+    // "Still loading" and refuses presses until it has.
+    await waitFor(() =>
+      expect(view.getByLabelText('Show older').props.accessibilityState.disabled).toBe(false),
+    );
+    expect(listNotifications).toHaveBeenCalledTimes(2);
 
-    await waitFor(() => expect(view.getByText('Could not load')).toBeTruthy());
-    // The one action offered must retry the page that failed. Before this it
-    // reset to page one, so the way out of a flaky older page was to walk the
-    // whole history again.
-    fireEvent.press(view.getByLabelText('Try again'));
+    // The older page that did not arrive must not take the notifications
+    // already on screen with it: this used to hand the whole list over to
+    // "Could not load" and the owner lost their place.
+    expect(view.getByText('Someone at the gate')).toBeTruthy();
+    expect(view.queryByText('Could not load')).toBeNull();
+
+    // Keeping the rows is only half of it. Saying nothing about the page that
+    // failed made the press look as though it had done nothing at all, so the
+    // notice has to be there too - beside the control that asked, and worded
+    // for what happened: nothing here went out of date, older ones are missing.
+    expect(
+      view.getByText('Could not load older notifications. The ones already here are still shown.'),
+    ).toBeTruthy();
+
+    // Pressing the same control again asks for the page that failed, not the
+    // newest one - the way out of a flaky older page is not to walk the whole
+    // history again.
+    fireEvent.press(view.getByLabelText('Show older'));
 
     await waitFor(() => expect(view.getByText('Someone at the back door')).toBeTruthy());
     expect(view.getByText('Someone at the gate')).toBeTruthy();

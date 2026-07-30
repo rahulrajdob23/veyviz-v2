@@ -86,14 +86,34 @@ export function NotificationsScreen({
             // The list stopped at whatever fitted in the newest page, and
             // ResourceBoundary's banner said so without offering a way past it.
             ListFooterComponent={
-              state.hasMore ? (
-                <View style={{ paddingTop: theme.spacing.md }}>
-                  <SecondaryButton
-                    disabled={state.refreshing}
-                    disabledHint="Still loading"
-                    label="Show older"
-                    onPress={state.loadMore}
-                  />
+              state.hasMore || state.moreFailed ? (
+                <View style={{ gap: theme.spacing.sm, paddingTop: theme.spacing.md }}>
+                  {/* The older page did not arrive. The rows already here are kept -
+                      that is the point of keeping them - but keeping them and saying
+                      nothing made the press look as though it had done nothing at all.
+                      Worded for what actually happened: nothing on screen went out of
+                      date, an older page is simply missing, and pressing "Show older"
+                      again re-asks for that same page. */}
+                  {state.moreFailed ? (
+                    <Text
+                      accessibilityLiveRegion="polite"
+                      style={{
+                        color: theme.color.warning,
+                        fontFamily: theme.fontFamily.regular,
+                        fontSize: theme.fontSize.body,
+                      }}
+                    >
+                      Could not load older notifications. The ones already here are still shown.
+                    </Text>
+                  ) : null}
+                  {state.hasMore ? (
+                    <SecondaryButton
+                      disabled={state.refreshing}
+                      disabledHint="Still loading"
+                      label="Show older"
+                      onPress={state.loadMore}
+                    />
+                  ) : null}
                 </View>
               ) : null
             }

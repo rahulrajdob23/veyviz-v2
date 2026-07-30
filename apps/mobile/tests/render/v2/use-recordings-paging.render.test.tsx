@@ -11,6 +11,9 @@ import { Pressable, Text } from 'react-native';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
+import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
+import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
+import { RecordingsScreen } from '../../../src/redesign-v2/more/RecordingsScreen';
 import { useRecordings } from '../../../src/redesign-v2/more/useRecordings';
 
 // One full page's worth of otherwise-valid rows, so `capped` reads true the
@@ -18,7 +21,9 @@ import { useRecordings } from '../../../src/redesign-v2/more/useRecordings';
 function fullPage(prefix: string) {
   return Array.from({ length: 50 }, (_, index) => ({
     id: `${prefix}-${index}`,
-    cameraName: 'Front door',
+    // Named one per row so a screen-level test can point at a single recording
+    // and say "this one is still on screen".
+    cameraName: `${prefix} camera ${index}`,
     startedAt: '2026-07-20T10:00:00.000Z',
     durationSeconds: 30,
     hasClip: true,
@@ -215,5 +220,50 @@ describe('useRecordings paging', () => {
     await waitFor(() => expect(view.getByText('all-row')).toBeTruthy());
     expect(view.queryByText('camera-1-row')).toBeNull();
     expect(getRecordings).toHaveBeenLastCalledWith(expect.anything(), undefined, 1, undefined);
+  });
+});
+
+// The hook keeping its rows is only half of it: the owner presses "Show older",
+// the spinner stops, and unless the screen says something the list simply looks
+// as though the press did nothing at all. This is the screen, not the hook.
+describe('the Recordings screen when an older page will not come', () => {
+  it('keeps the recordings already listed and says the older ones did not arrive', async () => {
+    const getRecordings = jest.fn(async (_session: unknown, _siteId: unknown, page: number) => {
+      if (page === 1) return { ok: true, data: fullPage('p1'), meta: { total: 78 } };
+      return { ok: false, error: { code: 'request_failed', message: 'no', retryable: true } };
+    });
+    const services = {
+      api: { getRecordings },
+      session: {},
+      names: { camera: new Map(), site: new Map(), zone: new Map() },
+      sites: [],
+      onOpenAccount: jest.fn(),
+    };
+    const view = render(
+      <ThemeProvider scheme="dark">
+        <ServicesProvider value={services as never}>
+          <ScopeProvider>
+            <RecordingsScreen
+              navigation={{ navigate: jest.fn(), setParams: jest.fn() } as never}
+              route={{ params: undefined } as never}
+            />
+          </ScopeProvider>
+        </ServicesProvider>
+      </ThemeProvider>,
+    );
+
+    await waitFor(() => expect(view.getByText('p1 camera 0')).toBeTruthy());
+    fireEvent.press(view.getByLabelText('Show older'));
+
+    await waitFor(() =>
+      expect(
+        view.getByText('Could not load older recordings. The ones already here are still shown.'),
+      ).toBeTruthy(),
+    );
+    // The fifty already pulled in are untouched - no error page over the top of
+    // them, and no claim that they went out of date, because they did not.
+    expect(view.getByText('p1 camera 0')).toBeTruthy();
+    expect(view.queryByText('Could not load')).toBeNull();
+    expect(view.queryByText(/Showing saved information/)).toBeNull();
   });
 });

@@ -99,10 +99,13 @@ export function AlertsListScreen({
   onLoadMore,
   onRetry,
 }: {
-  // `refreshing` rides along on the object `useResource` already returns, so the
-  // navigator passes nothing new. It is separate from the loading state on
-  // purpose: a pull-to-refresh must never blank the list being read.
-  state: ResourceState<ProjectedAlert[]> & { refreshing?: boolean };
+  // `refreshing` and `moreFailed` ride along on the object `useResource`
+  // already returns, so the navigator passes nothing new. `refreshing` is
+  // separate from the loading state on purpose: a pull-to-refresh must never
+  // blank the list being read. `moreFailed` says the older alerts the owner
+  // pressed for did not arrive - the rows already here are untouched, so it is
+  // not the "may be out of date" banner and must not be worded as one.
+  state: ResourceState<ProjectedAlert[]> & { refreshing?: boolean; moreFailed?: boolean };
   categoryChips: readonly AlertChip[];
   severityChips: readonly AlertChip[];
   // The headline number, read over the whole estate the owner can see - not over
@@ -282,8 +285,26 @@ export function AlertsListScreen({
         // oldest alerts could not be reached by any gesture. Same footer control
         // the Notifications list already uses for the same reason.
         ListFooterComponent={
-          searchMissed || (hasMore && onLoadMore) ? (
+          searchMissed || state.moreFailed || (hasMore && onLoadMore) ? (
             <View style={{ gap: theme.spacing.sm, paddingHorizontal: theme.spacing.md }}>
+              {/* The older page did not arrive. Said here, beside the control
+                  that asked for it, rather than at the top of the screen the
+                  owner has already scrolled away from - and worded for what
+                  actually happened: nothing on screen went out of date, fifty
+                  more are simply missing. Pressing "Show older" again asks for
+                  the same page, so no second control is needed. */}
+              {state.moreFailed ? (
+                <Text
+                  accessibilityLiveRegion="polite"
+                  style={{
+                    color: theme.color.warning,
+                    fontFamily: theme.fontFamily.regular,
+                    fontSize: theme.fontSize.body,
+                  }}
+                >
+                  Could not load older alerts. The ones already here are still shown.
+                </Text>
+              ) : null}
               {searchMissed ? (
                 <Text
                   style={{

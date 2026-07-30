@@ -58,7 +58,19 @@ export function useRecordings(siteId: string | undefined, cameraId?: string) {
     };
   }, [services, siteId, cameraId, page]);
 
-  const state = useResource<RecordingListItem[]>(loader, { isEmpty: (data) => data.length === 0 });
+  // The site and camera are the question; the page is not. Without saying so, a
+  // failed "Show older" read as a brand new question and wiped the recordings
+  // already on screen (see useResource's `key`).
+  //
+  // "Extending" is asking for a page this list does not hold yet - what "Show
+  // older" does - and never the page number alone: a retry of a page already on
+  // screen is a refresh, and its failure means these rows may be out of date,
+  // not that older ones are missing.
+  const state = useResource<RecordingListItem[]>(loader, {
+    isEmpty: (data) => data.length === 0,
+    key: scope,
+    extending: page > 1 && !pagesRef.current.has(page),
+  });
 
   // Reaching the end of a page the owner already asked for is what "Show
   // older" (the same control every paged sibling screen already has) presses.

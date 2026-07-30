@@ -127,14 +127,10 @@ function searchFor(view: ReturnType<typeof wrap>, term: string) {
   fireEvent.changeText(view.getByLabelText('Search alerts'), term);
 }
 
-// A bare hook probe, not the screen: a page that fails on its first fetch
-// leaves useResource with no prior *same-loader* result to fall back on, so
-// the real screen's ResourceBoundary swaps the whole queue for "Could not
-// load" and there is no "Show older" left on screen to press again - that
-// full-screen swap is useRecordings.ts's own shared, pre-existing behaviour
-// (its screen has the identical gap), not something this defect asks to
-// change. useRecordings.ts's own render test proves its loadMore guard the
-// same way, for the same reason: straight against the hook.
+// A bare hook probe, not the screen. It reads the hook's own paging contract
+// (which page was asked for, and when) without the queue's chrome in the way;
+// what the owner sees when an older page fails is asserted through the real
+// screen further down.
 function PagingProbe() {
   const state = useAlerts({});
   const ids = state.data ? state.data.map((item) => item.id).join('|') : 'no-data';
@@ -229,15 +225,8 @@ describe('the Alerts queue past the first page', () => {
   // A failed "Show older" used to advance the page cursor anyway, so the fifty
   // alerts on the page that failed were never asked for again - nothing on
   // screen said why the count stopped growing. Same guard, same reasoning, as
-  // useRecordings.ts's own loadMore.
-  //
-  // Proven against the bare hook (PagingProbe), not the real screen: a page
-  // that fails on its very first fetch is exactly the case useResource does
-  // not carry the prior page's rows through (see the note above PagingProbe),
-  // so by the second press the real screen would already have swapped the
-  // whole queue for "Could not load" - the identical, pre-existing gap
-  // useRecordings.ts's own screen has today. useRecordings.ts's own render
-  // test proves this same guard the same way, for the same reason.
+  // useRecordings.ts's own loadMore. Proven against the bare hook because it is
+  // the hook's rule: which page the next press asks for.
   it('retries the page that failed instead of silently skipping the alerts on it', async () => {
     let secondPageAttempts = 0;
     const getAlerts = jest.fn((_session: unknown, _siteId: unknown, page: number) => {
@@ -277,6 +266,63 @@ describe('the Alerts queue past the first page', () => {
     expect(getAlerts.mock.calls.map((call) => call[2])).toEqual([1, 2, 2]);
 
     await waitFor(() => expect(view.getByText(/alert-78$/)).toBeTruthy());
+  });
+
+  // The whole queue used to be handed over to "Could not load" when the older
+  // page failed: the fifty alerts the owner had already pulled in disappeared,
+  // because asking for page two rebuilds the loader and that looked, to the
+  // shared resource hook, like a brand new question.
+  it('keeps the alerts already on screen when the older page fails, and says which ones are missing', async () => {
+    let secondPageAttempts = 0;
+    const getAlerts = jest.fn((_session: unknown, _siteId: unknown, page: number) => {
+      if (page === 1) {
+        return Promise.resolve({ ok: true as const, data: range(1, 50), meta: { total: 78 } });
+      }
+      secondPageAttempts += 1;
+      if (secondPageAttempts === 1) {
+        return Promise.resolve({
+          ok: false as const,
+          error: { code: 'request_failed', message: 'no', retryable: true },
+        });
+      }
+      return Promise.resolve({ ok: true as const, data: range(51, 78), meta: { total: 78 } });
+    });
+    const services = {
+      api: { getAlerts },
+      session: {},
+      names,
+      sites: [],
+      onOpenAccount: jest.fn(),
+    };
+    const view = wrap(services);
+
+    await waitFor(() => expect(view.getByText('Alert 1')).toBeTruthy());
+    fireEvent.press(view.getByLabelText('Show older'));
+
+    await waitFor(() =>
+      expect(
+        view.getByText('Could not load older alerts. The ones already here are still shown.'),
+      ).toBeTruthy(),
+    );
+    // The queue itself is untouched - no error page over the top of the fifty
+    // alerts that are still perfectly good.
+    expect(view.getByText('Alert 1')).toBeTruthy();
+    expect(view.queryByText('Could not load')).toBeNull();
+    // And nothing claims those fifty went out of date, because they did not.
+    expect(view.queryByText(/Showing saved information/)).toBeNull();
+
+    // The way to try again is the control the owner already pressed, still on
+    // screen, and it asks for the page that failed rather than the one after it.
+    fireEvent.press(view.getByLabelText('Show older'));
+    await waitFor(() => expect(getAlerts).toHaveBeenCalledTimes(3));
+    expect(getAlerts.mock.calls.map((call) => call[2])).toEqual([1, 2, 2]);
+    await waitFor(() =>
+      expect(
+        view.queryByText('Could not load older alerts. The ones already here are still shown.'),
+      ).toBeNull(),
+    );
+    searchFor(view, 'Alert 78');
+    expect(view.getByText('Alert 78')).toBeTruthy();
   });
 });
 
@@ -337,5 +383,92 @@ describe('refreshing what is already loaded', () => {
     expect(view.queryByLabelText('Show older')).toBeNull();
     searchFor(view, 'Alert 78');
     expect(view.getByText('Alert 78')).toBeTruthy();
+  });
+
+  // Two different things can go wrong here and they must not be told to the
+  // owner in the same words. Coming back from an alert refetches the page they
+  // are standing on - page two included - and that is a refresh, not a request
+  // for anything older. Told apart by the page number alone, it announced
+  // "could not load older alerts" to an owner who had pressed nothing, and said
+  // nothing at all about the thing that was true: these rows may be behind.
+  it('says the rows may be out of date, not that older ones are missing, when the refresh fails', async () => {
+    let pageTwoCalls = 0;
+    const getAlerts = jest.fn((_session: unknown, _siteId: unknown, page: number) => {
+      if (page === 1) {
+        return Promise.resolve({ ok: true as const, data: range(1, 50), meta: { total: 78 } });
+      }
+      pageTwoCalls += 1;
+      if (pageTwoCalls === 1) {
+        return Promise.resolve({ ok: true as const, data: range(51, 78), meta: { total: 78 } });
+      }
+      return Promise.resolve({
+        ok: false as const,
+        error: { code: 'request_failed', message: 'no', retryable: true },
+      });
+    });
+    const view = wrap({
+      api: { getAlerts },
+      session: {},
+      names,
+      sites: [],
+      onOpenAccount: jest.fn(),
+    });
+
+    await waitFor(() => expect(view.getByText('Alert 1')).toBeTruthy());
+    fireEvent.press(view.getByLabelText('Show older'));
+    await waitFor(() => {
+      if (view.queryByLabelText('Show older') !== null) throw new Error('still offered');
+    });
+
+    fireEvent.press(view.getByLabelText('refresh loaded pages'));
+
+    await waitFor(() => expect(view.getByText(/Showing saved information/)).toBeTruthy());
+    // Nothing was asked for and nothing older is missing, so the queue must not
+    // claim either.
+    expect(
+      view.queryByText('Could not load older alerts. The ones already here are still shown.'),
+    ).toBeNull();
+    // The queue itself is untouched.
+    expect(view.getByText('Alert 1')).toBeTruthy();
+  });
+
+  // The pages the owner is not standing on are refetched outside the shared
+  // resource hook, so a failure there had nowhere to land: an alert
+  // acknowledged on page one kept reading "New" and the queue looked healthy.
+  it('admits the queue may be behind when a page refreshed in the background fails', async () => {
+    let pageOneCalls = 0;
+    const getAlerts = jest.fn((_session: unknown, _siteId: unknown, page: number) => {
+      if (page === 1) {
+        pageOneCalls += 1;
+        if (pageOneCalls > 1) {
+          return Promise.resolve({
+            ok: false as const,
+            error: { code: 'request_failed', message: 'no', retryable: true },
+          });
+        }
+        return Promise.resolve({ ok: true as const, data: range(1, 50), meta: { total: 78 } });
+      }
+      return Promise.resolve({ ok: true as const, data: range(51, 78), meta: { total: 78 } });
+    });
+    const view = wrap({
+      api: { getAlerts },
+      session: {},
+      names,
+      sites: [],
+      onOpenAccount: jest.fn(),
+    });
+
+    await waitFor(() => expect(view.getByText('Alert 1')).toBeTruthy());
+    fireEvent.press(view.getByLabelText('Show older'));
+    await waitFor(() => {
+      if (view.queryByLabelText('Show older') !== null) throw new Error('still offered');
+    });
+
+    fireEvent.press(view.getByLabelText('refresh loaded pages'));
+
+    // Page two came back perfectly well; page one did not, and that is enough
+    // for the queue to stop presenting itself as current.
+    await waitFor(() => expect(view.getByText(/Showing saved information/)).toBeTruthy());
+    expect(view.getByText('Alert 1')).toBeTruthy();
   });
 });

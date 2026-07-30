@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { MobileApiError } from '../../services/mobileApiClient';
 import { resolveResourceState, statusForError, type ResourceState } from './resourceState';
 import { useConnectivity } from './useConnectivity';
+import { useOptionalServices } from './ServicesContext';
 
 export const PAGE_LIMIT = 50; // matches DEFAULT_PAGE_LIMIT in veyvizPorts.ts
 export const NOTIFICATION_LIMIT = 25; // matches boundedInteger(limit, 25, 1, 50)
@@ -29,26 +30,72 @@ function requestFailed(cause: unknown): { ok: false; error: MobileApiError } {
 // old. Session, permission and not-available failures still take the screen:
 // quietly showing yesterday's rows after a session expired would hide the only
 // prompt that offers a way back to sign-in.
-function keepLastGood<T>(previous: LoaderResult<T> | null, next: LoaderResult<T>): LoaderResult<T> {
+function keepLastGood<T>(
+  previous: LoaderResult<T> | null,
+  next: LoaderResult<T>,
+  // Whether the request that just failed was going to REPLACE what is on
+  // screen (a retry, a pull-to-refresh) or ADD to it ("Show older").
+  replacing: boolean,
+): LoaderResult<T> {
   if (next.ok || !previous?.ok) return next;
-  return statusForError(next.error) === 'error' ? { ...previous, stale: true } : next;
+  if (statusForError(next.error) !== 'error') return next;
+  // "Showing saved information - may be out of date" is only true of a request
+  // that was refreshing these rows. A failed "Show older" leaves every row on
+  // screen exactly as fresh as it was; what went wrong is that fifty more are
+  // missing, and the screen says that instead (see `moreFailed`).
+  return replacing ? { ...previous, stale: true } : previous;
 }
 
-// The loader that produced the held payload is remembered with it. Keeping the
-// old rows is only honest for a retry of the same request; after a new search
-// term or a different site those rows answer a different question, so a failure
-// there has to show the failure rather than stale answers to the old question.
-type HeldResult<T> = { loader: unknown; value: LoaderResult<T> };
+// The question the held payload answers, and the loader that fetched it.
+// Keeping the old rows is only honest while the question is the same; after a
+// new search term or a different site those rows answer a different question,
+// so a failure there has to show the failure rather than stale answers to the
+// question before it.
+type HeldResult<T> = { key: unknown; loader: unknown; value: LoaderResult<T>; moreFailed: boolean };
 
 export function useResource<T>(
   loader: (signal: AbortSignal) => Promise<LoaderResult<T>>,
-  options: { isEmpty?: (data: T) => boolean } = {},
-): ResourceState<T> & { reload: () => void; refreshing: boolean } {
+  options: {
+    isEmpty?: (data: T) => boolean;
+    // What question these rows answer, in the caller's own words - the site,
+    // the camera, the search term. Sameness used to be judged by the identity
+    // of the `loader` callback, and every paged screen rebuilds that callback
+    // when it asks for page two: pressing "Show older" therefore looked like a
+    // brand new question, so one failed older page threw away the fifty rows
+    // the owner had already pulled in. A caller that pages says which question
+    // it is asking here; a caller that does not still gets the old rule.
+    key?: string;
+    // True while this request adds to what is already held rather than
+    // replacing it. It is what tells "the numbers are old" apart from "the
+    // older ones never arrived" - two different things to tell the owner. A
+    // caller sets it from whether it already holds the page it is asking for,
+    // never from the page number alone: the same page two gets asked for both
+    // as "Show older" and as a plain refresh.
+    extending?: boolean;
+  } = {},
+): ResourceState<T> & { reload: () => void; refreshing: boolean; moreFailed: boolean } {
   const [held, setHeld] = useState<HeldResult<T> | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const isOffline = useConnectivity();
   const result = held?.value ?? null;
+  // The business these rows belong to is part of the question they answer.
+  // Switching workspace leaves this whole screen tree mounted - RedesignV2App
+  // rebuilds the services and keeps the navigator up - so a key built only from
+  // the site and the filters reads as the same string before and after. Without
+  // the business in it, a failed first fetch for the one just switched to would
+  // leave the previous business's rows on screen under its name. Read
+  // optionally: shared pieces rendered outside the signed-in tree have no
+  // provider, and no provider means there is no business to confuse.
+  const tenantId = useOptionalServices()?.activeWorkspaceId ?? '';
+  const key = options.key === undefined ? undefined : `${tenantId}|${options.key}`;
+  // Read where the result settles rather than listed as a dependency below. The
+  // same page is asked for with two different intents - pressed for as "Show
+  // older", then refetched in place when the owner comes back from an alert -
+  // and as a dependency that change on its own would fire a second request for
+  // a page already on screen.
+  const extending = useRef(false);
+  extending.current = options.extending === true;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -61,10 +108,22 @@ export function useResource<T>(
 
     const settle = (next: LoaderResult<T>) => {
       if (cancelled) return;
-      setHeld((previous) => ({
-        loader,
-        value: keepLastGood(previous?.loader === loader ? previous.value : null, next),
-      }));
+      setHeld((previous) => {
+        const sameQuestion =
+          previous !== null &&
+          (key === undefined ? previous.loader === loader : previous.key === key);
+        const kept = sameQuestion ? previous : null;
+        const value = keepLastGood(kept?.value ?? null, next, !extending.current);
+        return {
+          key,
+          loader,
+          value,
+          // Set only where rows survived a failure that was going to add to
+          // them: the owner asked for older ones and did not get them, and
+          // nothing else on screen would otherwise say so.
+          moreFailed: !next.ok && value.ok && extending.current,
+        };
+      });
     };
 
     loader(controller.signal)
@@ -81,8 +140,10 @@ export function useResource<T>(
     // `loader` is the dependency; every call site already wraps it in
     // useCallback with the correct inputs, so there is no separate `deps`
     // option - one that a caller supplied gave the effect variable arity,
-    // which React rejects.
-  }, [loader, attempt]);
+    // which React rejects. `key` is derived from those same inputs at every
+    // call site, so listing it costs no extra fetch. `extending` is
+    // deliberately not here - see the ref above.
+  }, [loader, attempt, key]);
 
   const reload = useCallback(() => setAttempt((value) => value + 1), []);
 
@@ -98,5 +159,5 @@ export function useResource<T>(
     [result, options.isEmpty, isOffline],
   );
 
-  return { ...state, reload, refreshing };
+  return { ...state, reload, refreshing, moreFailed: held?.moreFailed ?? false };
 }

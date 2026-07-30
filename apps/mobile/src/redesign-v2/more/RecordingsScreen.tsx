@@ -92,14 +92,33 @@ export function RecordingsScreen({
             // banner above said more existed with nothing pressable to reach
             // it. Same control, same wording, as Notifications' sibling list.
             ListFooterComponent={
-              state.hasMore ? (
-                <View style={{ paddingTop: theme.spacing.md }}>
-                  <SecondaryButton
-                    disabled={state.refreshing}
-                    disabledHint="Still loading"
-                    label="Show older"
-                    onPress={state.loadMore}
-                  />
+              state.hasMore || state.moreFailed ? (
+                <View style={{ gap: theme.spacing.sm, paddingTop: theme.spacing.md }}>
+                  {/* The older page did not arrive. Said beside the control that
+                      asked for it, and worded for what actually happened:
+                      nothing on screen went out of date, an older page is
+                      simply missing. Pressing "Show older" again re-asks for
+                      that same page. */}
+                  {state.moreFailed ? (
+                    <Text
+                      accessibilityLiveRegion="polite"
+                      style={{
+                        color: theme.color.warning,
+                        fontFamily: theme.fontFamily.regular,
+                        fontSize: theme.fontSize.body,
+                      }}
+                    >
+                      Could not load older recordings. The ones already here are still shown.
+                    </Text>
+                  ) : null}
+                  {state.hasMore ? (
+                    <SecondaryButton
+                      disabled={state.refreshing}
+                      disabledHint="Still loading"
+                      label="Show older"
+                      onPress={state.loadMore}
+                    />
+                  ) : null}
                 </View>
               ) : null
             }

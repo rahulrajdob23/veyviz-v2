@@ -39,6 +39,25 @@ export function ReportsScreen() {
     truncated: null,
   };
 
+  // The page further back did not arrive. The reports already found are kept - that is
+  // the point of keeping them - but keeping them and saying nothing made the press look
+  // as though it had done nothing at all. Nothing on screen went out of date; a page of
+  // notifications is simply missing, and pressing again re-asks for that same page.
+  // Written once because this screen offers the control twice: once under an empty
+  // result, once at the foot of a list.
+  const olderPageFailed = state.moreFailed ? (
+    <Text
+      accessibilityLiveRegion="polite"
+      style={{
+        color: theme.color.warning,
+        fontFamily: theme.fontFamily.regular,
+        fontSize: theme.fontSize.body,
+      }}
+    >
+      Could not look further back. The reports already here are still shown.
+    </Text>
+  ) : null;
+
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
       <ResourceBoundary
@@ -67,6 +86,7 @@ export function ReportsScreen() {
                   icon="reports"
                   title={state.hasMore ? 'No reports found yet' : 'No reports'}
                 />
+                {olderPageFailed}
                 {state.hasMore ? (
                   <SecondaryButton
                     disabled={state.refreshing}
@@ -107,14 +127,17 @@ export function ReportsScreen() {
               // an automatic trigger would walk the whole notification history
               // page after page without the owner asking for any of it.
               ListFooterComponent={
-                state.hasMore ? (
-                  <View style={{ paddingTop: theme.spacing.md }}>
-                    <SecondaryButton
-                      disabled={state.refreshing}
-                      disabledHint="Still loading"
-                      label="Look further back"
-                      onPress={state.loadMore}
-                    />
+                state.hasMore || state.moreFailed ? (
+                  <View style={{ gap: theme.spacing.sm, paddingTop: theme.spacing.md }}>
+                    {olderPageFailed}
+                    {state.hasMore ? (
+                      <SecondaryButton
+                        disabled={state.refreshing}
+                        disabledHint="Still loading"
+                        label="Look further back"
+                        onPress={state.loadMore}
+                      />
+                    ) : null}
                   </View>
                 ) : null
               }

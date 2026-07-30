@@ -53,6 +53,15 @@ export function useNotifications() {
 
   const state = useResource<NotificationListItem[]>(loader, {
     isEmpty: (data) => data.length === 0,
+    // There is only ever one question here - this phone's notifications - and
+    // the cursor is a page of it, not a different one. Saying so is what stops
+    // a failed "Show older" wiping the pages already on screen.
+    key: 'notifications',
+    // Asking for a page this list does not hold yet - what "Show older" does.
+    // A cursor whose page is already on screen is being refreshed, not
+    // extended, and a failure there means these rows may be out of date rather
+    // than that older ones are missing.
+    extending: cursor !== null && !pagesRef.current.has(cursor),
   });
 
   const data = useMemo(() => {

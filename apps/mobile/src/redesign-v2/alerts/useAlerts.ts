@@ -55,6 +55,13 @@ export function useAlerts(filters: MobileAlertFilters, siteId?: string) {
   // count and then throws it away, and the banner above the queue can only
   // ever say "more not loaded" instead of "50 of 78".
   const totalRef = useRef<number | null>(null);
+  // A page refreshed in the background that would not come back. Those fetches
+  // are made by `refresh` below, outside the shared resource hook, so a failure
+  // there used to be swallowed whole: an alert acknowledged on a page the owner
+  // is not looking at stayed reading "New" with nothing on screen admitting the
+  // list had stopped matching the server. Carried into the next loader result
+  // instead, where the "may be out of date" banner can say it.
+  const backgroundStaleRef = useRef(false);
   const [cursor, setCursor] = useState({ scope, page: 1 });
   // Derived rather than stored: a new filter has to be back on page 1 on the
   // very render that changes it. Resetting it from an effect instead would fire
@@ -78,6 +85,9 @@ export function useAlerts(filters: MobileAlertFilters, siteId?: string) {
       // were fetched before it.
       cache.scope = scope;
       cache.pages.clear();
+      // Every page on screen was just replaced by this one, so whatever went
+      // out of date behind the owner's back is gone with them.
+      backgroundStaleRef.current = false;
     } else if (cache.scope !== scope) {
       // A later page belonging to a filter the owner has already moved on from.
       return { ok: true as const, data: flattenPages(cache.pages) };
@@ -103,10 +113,30 @@ export function useAlerts(filters: MobileAlertFilters, siteId?: string) {
       // and the screen says so rather than presenting what it holds as the
       // number of alerts that exist.
       truncation: { shown: items.length, capped: hasMore },
+      // A page that could not be refreshed behind the owner's back leaves the
+      // whole list possibly behind the server, however fresh this page is.
+      stale: backgroundStaleRef.current,
     };
   }, [services, siteId, scope, page, severity, category, zoneId, cameraId]);
 
-  const state = useResource<ProjectedAlert[]>(loader, { isEmpty: (data) => data.length === 0 });
+  // "Extending" is asking for a page the queue does not hold yet, which is what
+  // "Show older" does. A refetch of a page already on screen is not - and
+  // coming back from an alert detail refetches whichever page the owner is on,
+  // page two included. Judged by the page number alone, that refresh failing
+  // announced "could not load older alerts" to an owner who had asked for no
+  // such thing, while staying silent about what was actually true: the rows in
+  // front of them may now be out of date.
+  const held = pagesRef.current;
+  const extending = page > 1 && !(held.scope === scope && held.pages.has(page));
+
+  // The scope is the question; the page is not. Without saying so, a failed
+  // "Show older" read as a brand new question and wiped the fifty alerts
+  // already on screen (see useResource's `key`).
+  const state = useResource<ProjectedAlert[]>(loader, {
+    isEmpty: (data) => data.length === 0,
+    key: scope,
+    extending,
+  });
 
   const loadMore = useCallback(() => {
     // A second press while the page is still in flight would jump straight to
@@ -162,12 +192,19 @@ export function useAlerts(filters: MobileAlertFilters, siteId?: string) {
         if (result.ok && cache.scope === scope) {
           cache.pages.set(number, projectAlerts(result.data, services.names));
         }
+        return result.ok;
       }),
       // The current page is refreshed by `state.reload()` below - it already
       // re-fetches whatever `page` the loader is bound to and flattens the
       // full cache (including the pages just updated above) into what the
       // screen reads.
-    ).then(() => state.reload());
+    ).then((refreshed) => {
+      // Keeping the rows is right; keeping quiet about them is not. A page that
+      // would not come back leaves the queue possibly behind the server, and
+      // the banner above it is how the owner gets told.
+      backgroundStaleRef.current = refreshed.includes(false);
+      state.reload();
+    });
   }, [services, siteId, scope, page, severity, category, zoneId, cameraId, state.reload]);
 
   // `truncated` is set only while the loader reported more to come, so it is the
