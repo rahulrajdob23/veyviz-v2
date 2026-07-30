@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { createHash, createPublicKey, generateKeyPairSync } from 'node:crypto';
 import { DeviceIdentityAuthorityService } from './device-identity-authority.service';
 
 function setPublisherControl(
@@ -600,4 +601,169 @@ test('carries the tailnet address forward on unrelated edits and clears it only 
     ),
     false,
   );
+});
+
+/**
+ * The connector verifies a direct-read ticket with the key it was handed at enrolment, so the
+ * `kid` device-identity publishes must be the one api-gateway stamps into the ticket header. The
+ * expectation below re-derives it from the raw JWK rather than from the implementation, which is
+ * what makes this a parity check and not a restatement.
+ */
+function streamTicketKeyPair() {
+  const { publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const publicKeyPem = publicKey.export({ format: 'pem', type: 'spki' }) as string;
+  const jwk = createPublicKey(publicKeyPem).export({ format: 'jwk' }) as Record<string, unknown>;
+  return {
+    publicKeyPem,
+    jwk,
+    kid: createHash('sha256').update(JSON.stringify(jwk)).digest('hex').slice(0, 16),
+  };
+}
+
+function enrollingDeviceAuthority() {
+  const store = {
+    requireDevice: async () => ({
+      deviceId: 'device-a',
+      agents: ['agent-a'],
+      cameras: [
+        { cameraId: 'cam-a', agentId: 'agent-a' },
+        { cameraId: 'cam-b', agentId: 'agent-b' },
+      ],
+    }),
+    getActiveCertificate: async () => null,
+    insertCertificate: async () => undefined,
+    upsertDevice: async () => ({}),
+  };
+  const ca = {
+    issue: async () => ({
+      serial: 'cert-a',
+      publicKeyFingerprint: 'fingerprint',
+      certificatePem: 'certificate',
+      validTo: '2027-01-01T00:00:00.000Z',
+    }),
+  };
+  return new DeviceIdentityAuthorityService(
+    store as never,
+    ca as never,
+    {} as never,
+    {} as never,
+    { reconcile: async () => ({}), delete: async () => ({ data: {} }) } as never,
+  );
+}
+
+async function withStreamTicketKey<T>(value: string | undefined, run: () => Promise<T>) {
+  const previous = process.env.STREAM_TICKET_JWT_PUBLIC_KEY_PEM;
+  if (value === undefined) delete process.env.STREAM_TICKET_JWT_PUBLIC_KEY_PEM;
+  else process.env.STREAM_TICKET_JWT_PUBLIC_KEY_PEM = value;
+  try {
+    return await run();
+  } finally {
+    if (previous === undefined) delete process.env.STREAM_TICKET_JWT_PUBLIC_KEY_PEM;
+    else process.env.STREAM_TICKET_JWT_PUBLIC_KEY_PEM = previous;
+  }
+}
+
+test('device enrolment carries the ticket verification key, audience and expiry, public half only', async () => {
+  const key = streamTicketKeyPair();
+  const service = enrollingDeviceAuthority();
+
+  const issued = await withStreamTicketKey(key.publicKeyPem, () =>
+    service.rotateDeviceCertificate('tenant-a', { deviceId: 'device-a', csr: 'csr' }, 'device-a'),
+  );
+
+  const jwks = (issued.data as Record<string, unknown>).streamTicketJwks as {
+    keys: Array<Record<string, unknown>>;
+    notAfter: string;
+    audience: string[];
+  };
+  assert.equal(jwks.keys.length, 1);
+  assert.equal(jwks.keys[0].kid, key.kid);
+  assert.equal(jwks.keys[0].alg, 'RS256');
+  assert.equal(jwks.keys[0].n, key.jwk.n);
+  assert.deepEqual(jwks.notAfter, '2027-01-01T00:00:00.000Z');
+  assert.deepEqual(jwks.audience, [
+    'mediamtx-read-direct:tenant-a:agent-a',
+    'mediamtx-read-direct:tenant-a:agent-b',
+  ]);
+  for (const secretField of ['d', 'p', 'q', 'dp', 'dq', 'qi']) {
+    assert.equal(
+      Object.prototype.hasOwnProperty.call(jwks.keys[0], secretField),
+      false,
+      `${secretField} is private RSA material and must never reach the connector`,
+    );
+  }
+});
+
+test('omits the ticket key set entirely when no verification key is configured', async () => {
+  const service = enrollingDeviceAuthority();
+
+  const issued = await withStreamTicketKey(undefined, () =>
+    service.rotateDeviceCertificate('tenant-a', { deviceId: 'device-a', csr: 'csr' }, 'device-a'),
+  );
+
+  assert.equal(
+    Object.prototype.hasOwnProperty.call(issued.data, 'streamTicketJwks'),
+    false,
+    'absence is the fail-closed state; a fabricated key would let the connector trust nothing real',
+  );
+});
+
+test('refuses ticket signing private key material placed in the public key variable', async () => {
+  const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const service = enrollingDeviceAuthority();
+
+  await assert.rejects(
+    withStreamTicketKey(privateKey.export({ format: 'pem', type: 'pkcs8' }) as string, () =>
+      service.rotateDeviceCertificate('tenant-a', { deviceId: 'device-a', csr: 'csr' }, 'device-a'),
+    ),
+    /private key material is refused/,
+  );
+});
+
+function revokingServiceClientAuthority() {
+  const service = new DeviceIdentityAuthorityService(
+    {
+      revokeActiveCertificate: async () => ({
+        serial: 'cert-a',
+        revokedAt: '2026-07-31T00:00:00.000Z',
+      }),
+    } as never,
+    {} as never,
+    {} as never,
+    {} as never,
+    {} as never,
+  );
+  return service;
+}
+
+test('service-client revocation asks runtime-config to republish the affected camera policies', async () => {
+  const calls: unknown[][] = [];
+  const service = revokingServiceClientAuthority();
+  Reflect.set(service, 'runtimeConfig', {
+    republishForServiceClient: async (...args: unknown[]) => {
+      calls.push(args);
+      return { ok: true, republishedCameras: 2 };
+    },
+  });
+
+  const result = await service.serviceClientRevokeActive('tenant-a', 'client-a', 'admin-a');
+
+  assert.deepEqual(calls, [['tenant-a', 'client-a']]);
+  assert.deepEqual(result.streamPolicyRepublish, { ok: true, republishedCameras: 2 });
+  assert.equal((result.data as Record<string, unknown>).serial, 'cert-a');
+});
+
+test('a runtime-config outage is reported on the revocation rather than failing it', async () => {
+  const service = revokingServiceClientAuthority();
+  Reflect.set(service, 'runtimeConfig', {
+    republishForServiceClient: async () => ({ ok: false, reason: 'runtime_config_unreachable' }),
+  });
+
+  const result = await service.serviceClientRevokeActive('tenant-a', 'client-a', 'admin-a');
+
+  assert.equal((result.data as Record<string, unknown>).revokedAt, '2026-07-31T00:00:00.000Z');
+  assert.deepEqual(result.streamPolicyRepublish, {
+    ok: false,
+    reason: 'runtime_config_unreachable',
+  });
 });

@@ -15,6 +15,8 @@ import { TopologyIdentityDependenciesClient } from './topology-identity-dependen
 import { SignalingPublisherControlClient } from './signaling-publisher-control.client';
 import { IntegrationSubscriptionsService } from './integration-subscriptions.service';
 import { IamDeviceRuntimeClient } from './iam-device-runtime.client';
+import { RuntimeConfigStreamPolicyClient } from './runtime-config-stream-policy.client';
+import { buildStreamTicketJwks } from './stream-ticket-jwks';
 
 type Mapping = { cameraId: string; agentId?: string; siteId?: string };
 type RtspVariant = 'sd' | 'hd_hevc' | 'hd_ai' | 'hd_source';
@@ -34,6 +36,7 @@ const SERVICE_CLIENT_CAPABILITY_PERMISSIONS: Record<string, string> = {
 @Injectable()
 export class DeviceIdentityAuthorityService {
   private readonly publisherControl = new SignalingPublisherControlClient();
+  private readonly runtimeConfig = new RuntimeConfigStreamPolicyClient();
 
   constructor(
     private readonly store: DeviceIdentityStore,
@@ -460,8 +463,18 @@ export class DeviceIdentityAuthorityService {
     return this.listCertificates(tenantId, 'service_client', clientId, includeRevoked);
   }
 
-  serviceClientRevokeActive(tenantId: string, clientId: string, actorId: string) {
-    return this.revokeActive(tenantId, 'service_client', clientId, actorId);
+  /**
+   * A revoked certificate must stop reaching cameras, not merely stop being issued. Revoking is
+   * authoritative on its own — the hub refuses the next direct-read ticket immediately — so the
+   * republish is reported, never awaited for correctness: a runtime-config outage must not leave
+   * the certificate active, and it must not be invisible either.
+   */
+  async serviceClientRevokeActive(tenantId: string, clientId: string, actorId: string) {
+    const result = await this.revokeActive(tenantId, 'service_client', clientId, actorId);
+    return {
+      ...result,
+      streamPolicyRepublish: await this.runtimeConfig.republishForServiceClient(tenantId, clientId),
+    };
   }
 
   private async issueBootstrapToken(
@@ -564,14 +577,48 @@ export class DeviceIdentityAuthorityService {
       serial: issued.serial,
       document: { ...issued, tenantId, [kind === 'device' ? 'deviceId' : 'clientId']: subjectId },
     });
-    if (kind === 'device') {
-      await this.store.upsertDevice(tenantId, subjectId, {
-        fingerprint: issued.publicKeyFingerprint,
-        lastSeen: new Date().toISOString(),
-        updatedBy: actorId,
-      });
+    if (kind !== 'device') {
+      return { data: { ...issued, clientId: subjectId } };
     }
-    return { data: { ...issued, [kind === 'device' ? 'deviceId' : 'clientId']: subjectId } };
+    await this.store.upsertDevice(tenantId, subjectId, {
+      fingerprint: issued.publicKeyFingerprint,
+      lastSeen: new Date().toISOString(),
+      updatedBy: actorId,
+    });
+    const streamTicketJwks = await this.streamTicketJwks(tenantId, subjectId, issued.validTo);
+    return {
+      data: {
+        ...issued,
+        deviceId: subjectId,
+        ...(streamTicketJwks ? { streamTicketJwks } : {}),
+      },
+    };
+  }
+
+  /**
+   * Public ticket-verification material, carried on the enrolment and rotation responses beside
+   * the CA chain the connector already persists. It expires with the certificate that carried it:
+   * a connector must rotate before then anyway, and the rotation response is what refreshes it,
+   * so no separate key-refresh schedule exists to drift.
+   *
+   * The audience is per-agent because a ticket minted for one site must not replay at another.
+   * A device with no mapped agents yields an empty list, which the connector reads as "accept
+   * nothing" — the fail-closed answer, not an unbounded one.
+   */
+  private async streamTicketJwks(tenantId: string, deviceId: string, notAfter: string) {
+    const mappings = (await this.mappingsGet(tenantId, deviceId)).data;
+    const agentIds = [
+      ...mappings.agents,
+      ...mappings.cameras
+        .map((camera) => camera.agentId)
+        .filter((value): value is string => Boolean(value)),
+    ];
+    return buildStreamTicketJwks({
+      tenantId,
+      agentIds,
+      notAfter,
+      publicKeyPem: process.env.STREAM_TICKET_JWT_PUBLIC_KEY_PEM,
+    });
   }
 
   private async listCertificates(
@@ -818,10 +865,16 @@ export class DeviceIdentityAuthorityService {
   }
 
   /**
-   * A registered tailnet address is the only source for a camera's `aiHdAllowedPeers`, so it
-   * must be a real tailnet node: Tailscale assigns every node an address inside CGNAT
-   * `100.64.0.0/10`. Anything outside it (LAN, public, `0.0.0.0`, IPv6) is rejected rather
-   * than stored, because a stored peer is later handed the direct HD feed.
+   * A registered tailnet address must be a real tailnet node: Tailscale assigns every node an
+   * address inside CGNAT `100.64.0.0/10`. Anything outside it (LAN, public, `0.0.0.0`, IPv6) is
+   * rejected rather than stored.
+   *
+   * NOT AN AUTHORIZATION INPUT. Under the hub-brokered ticket model the connector authorizes a
+   * direct read on the signed ticket alone — an address is routing telemetry the connector itself
+   * reports, and an allowlisted address with no ticket is refused. This field is retained only
+   * because the Product Owner has not yet decided whether it is removed (open question Q6 in
+   * `docs/superpowers/specs/2026-07-30-direct-hd-ai-authorization-recommendation.md`). Nothing may
+   * start reading it as a grant.
    */
   private tailnetAddress(value: unknown) {
     const normalized = this.optional(value);
