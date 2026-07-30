@@ -1,8 +1,15 @@
 # syntax=docker/dockerfile:1.7
 # Track D7 bundling pilot. NOT a release image, NOT referenced by Cloud Build, Helm or
 # Terraform. The production image stays services/legal/Dockerfile, unchanged.
-# Difference from production: the runtime stage carries one esbuild bundle and no
-# node_modules, on distroless instead of the full node image.
+#
+# Three runner stages so the two variables can be separated. The production image is
+# the fourth cell (node base + unbundled):
+#   --target bundle-node          node base      + esbuild bundle
+#   --target unbundled-distroless distroless base + pruned node_modules
+#   --target bundle-distroless    distroless base + esbuild bundle  (default, last stage)
+#
+# Both bases are digest-pinned. A mutable tag would make every size/RSS number here
+# unreproducible.
 FROM node@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS builder
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
@@ -17,18 +24,42 @@ COPY libs/shared/package.json libs/shared/package.json
 COPY tsconfig.base.json ./tsconfig.base.json
 ARG PNPM_INSTALL_OPTIONS=--no-frozen-lockfile
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-  pnpm install ${PNPM_INSTALL_OPTIONS} \
-    --filter @veyviz/contracts... \
-    --filter @veyviz/shared... \
-    --filter @veyviz/legal...
+    pnpm install ${PNPM_INSTALL_OPTIONS} \
+      --filter @veyviz/contracts... \
+      --filter @veyviz/shared... \
+      --filter @veyviz/legal...
 COPY libs/contracts ./libs/contracts
 COPY libs/shared ./libs/shared
 COPY services/legal ./services/legal
 RUN pnpm --filter @veyviz/shared build \
-  && pnpm --filter @veyviz/legal build \
-  && pnpm --filter @veyviz/legal build:bundle
+    && pnpm --filter @veyviz/legal build \
+    && pnpm --filter @veyviz/legal build:bundle
 
-FROM gcr.io/distroless/nodejs20-debian12:nonroot AS runner
+# Same pruned runtime tree the production image ships, so the distroless control differs
+# from production in base image only.
+FROM builder AS deploy
+COPY docker/prune-node-runtime.sh /usr/local/bin/prune-node-runtime
+RUN chmod +x /usr/local/bin/prune-node-runtime \
+    && pnpm --filter @veyviz/legal deploy --prod /out \
+    && /usr/local/bin/prune-node-runtime /out
+
+FROM node@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS bundle-node
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=builder --chown=10001:10001 /app/services/legal/dist-bundle/main.js ./main.js
+USER 10001:10001
+EXPOSE 7007
+CMD ["node", "main.js"]
+
+FROM gcr.io/distroless/nodejs20-debian12:nonroot@sha256:2cd820156cf039c8b54ae2d2a97e424b6729070714de8707a6b79f20d56f6a9a AS unbundled-distroless
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=deploy --chown=nonroot:nonroot /out ./
+COPY --from=deploy --chown=nonroot:nonroot /app/services/legal/dist ./dist
+EXPOSE 7007
+CMD ["dist/main.js"]
+
+FROM gcr.io/distroless/nodejs20-debian12:nonroot@sha256:2cd820156cf039c8b54ae2d2a97e424b6729070714de8707a6b79f20d56f6a9a AS bundle-distroless
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=builder --chown=nonroot:nonroot /app/services/legal/dist-bundle/main.js ./main.js

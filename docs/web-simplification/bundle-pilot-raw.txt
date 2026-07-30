@@ -1,0 +1,165 @@
+# d7 raw measurement log
+date_utc=2026-07-30T05:11:32Z
+docker_server=29.3.1
+host_mem_bytes=8126640128
+
+## image identity (config digest)
+sha256:bc2352c29fd3e3606ef6af0bab0341b2b48c7b750ba34a3f10b74a356d2c52b9 veyviz-d7/legal:baseline
+sha256:cdb905a1cdccea19ae50df5fb6005fd344da84081421a5931e17ac9dc3a98c8c veyviz-d7/legal:bundle-node
+sha256:1b2133fe56889719a7605363ca0645a11709bb92fec2d8d959b1ca0fbabbd8c1 veyviz-d7/legal:unbundled-distroless
+sha256:eb73a36ac1e247f46ba99abe94d0256497964602de6786942441ea8b4528adbb veyviz-d7/legal:bundle-distroless
+sha256:db2ef55c194eeb9aa1c5989a094fdc73b3b0e0032bdac3607e8a23aa6b412854 veyviz-d7/policy-audit:baseline
+sha256:eac53af6f49b4b02dc4c11b6508ffe06f316e8e82f1223d3cbf43ebecc4e275b veyviz-d7/policy-audit:bundle-node
+sha256:876d9bfdb2a68d7a7388f5f28f8b584a8f45e199c49b72be9290d907d7fa4998 veyviz-d7/policy-audit:unbundled-distroless
+sha256:f625e9bd78786e90c4a1811bc3216f77612a2cb7884dfe33e47057dfb841e704 veyviz-d7/policy-audit:bundle-distroless
+
+## reported image size
+veyviz-d7/legal:baseline 265MB
+veyviz-d7/legal:unbundled-distroless 250MB
+veyviz-d7/legal:bundle-node 201MB
+veyviz-d7/legal:pilot 178MB
+veyviz-d7/legal:bundle-distroless 178MB
+veyviz-d7/policy-audit:baseline 258MB
+veyviz-d7/policy-audit:unbundled-distroless 240MB
+veyviz-d7/policy-audit:bundle-node 197MB
+veyviz-d7/policy-audit:bundle-distroless 175MB
+veyviz-d7/policy-audit:pilot 175MB
+
+## datastores
+mongo=sha256:9bdaeb6dac6e7e762e84e2f84103d1f9bb078fa1ba6bde8bb9d2274f655ad173
+postgres=sha256:3d0f7584ed7d04e27fa050d6683a74746608faf21f202be78460d679cc56461f
+mongo_ready=1
+pg_ready=/var/run/postgresql:5432 - accepting connections
+
+## legal - mongo attached, sampled T+60s
+### legal:baseline (veyviz-d7/legal:baseline)
+state=running restarts=0
+sample1 38.5MiB / 7.569GiB | 0.50% | 0.42%
+sample2 38.53MiB / 7.569GiB | 0.50% | 0.19%
+sample3 38.53MiB / 7.569GiB | 0.50% | 0.21%
+sample4 38.49MiB / 7.569GiB | 0.50% | 0.24%
+sample5 38.82MiB / 7.569GiB | 0.50% | 0.15%
+--- container log tail ---
+[Nest] 1  - 07/30/2026, 5:12:28 AM     LOG [InstanceLoader] MongooseModule dependencies initialized +0ms
+[Nest] 1  - 07/30/2026, 5:12:28 AM     LOG [InstanceLoader] MongooseCoreModule dependencies initialized +72ms
+[Nest] 1  - 07/30/2026, 5:12:28 AM     LOG [InstanceLoader] MongooseModule dependencies initialized +6ms
+[Nest] 1  - 07/30/2026, 5:12:28 AM     LOG [InstanceLoader] LegalModule dependencies initialized +0ms
+[Nest] 1  - 07/30/2026, 5:12:28 AM     LOG [NestMicroservice] Nest microservice successfully started +39ms
+--- end ---
+
+### legal:bundle-node (veyviz-d7/legal:bundle-node)
+state=running restarts=0
+sample1 45.04MiB / 7.569GiB | 0.58% | 0.75%
+sample2 45.17MiB / 7.569GiB | 0.58% | 0.20%
+sample3 45.13MiB / 7.569GiB | 0.58% | 0.19%
+sample4 45.2MiB / 7.569GiB | 0.58% | 0.59%
+sample5 45.45MiB / 7.569GiB | 0.59% | 0.17%
+--- container log tail ---
+[Nest] 1  - 07/30/2026, 5:13:46 AM     LOG [InstanceLoader] MongooseModule dependencies initialized +0ms
+[Nest] 1  - 07/30/2026, 5:13:46 AM     LOG [InstanceLoader] MongooseCoreModule dependencies initialized +10ms
+[Nest] 1  - 07/30/2026, 5:13:46 AM     LOG [InstanceLoader] MongooseModule dependencies initialized +5ms
+[Nest] 1  - 07/30/2026, 5:13:46 AM     LOG [InstanceLoader] LegalModule dependencies initialized +1ms
+[Nest] 1  - 07/30/2026, 5:13:46 AM     LOG [NestMicroservice] Nest microservice successfully started +6ms
+--- end ---
+
+### legal:unbundled-distroless (veyviz-d7/legal:unbundled-distroless)
+state=running restarts=0
+sample1 43.29MiB / 7.569GiB | 0.56% | 0.20%
+sample2 43.33MiB / 7.569GiB | 0.56% | 0.20%
+sample3 43.41MiB / 7.569GiB | 0.56% | 0.26%
+sample4 43.3MiB / 7.569GiB | 0.56% | 0.18%
+sample5 43.41MiB / 7.569GiB | 0.56% | 0.17%
+--- container log tail ---
+[Nest] 1  - 07/30/2026, 5:15:06 AM     LOG [InstanceLoader] MongooseModule dependencies initialized +0ms
+[Nest] 1  - 07/30/2026, 5:15:06 AM     LOG [InstanceLoader] MongooseCoreModule dependencies initialized +25ms
+[Nest] 1  - 07/30/2026, 5:15:06 AM     LOG [InstanceLoader] MongooseModule dependencies initialized +5ms
+[Nest] 1  - 07/30/2026, 5:15:06 AM     LOG [InstanceLoader] LegalModule dependencies initialized +0ms
+[Nest] 1  - 07/30/2026, 5:15:06 AM     LOG [NestMicroservice] Nest microservice successfully started +7ms
+--- end ---
+
+### legal:bundle-distroless (veyviz-d7/legal:bundle-distroless)
+state=running restarts=0
+sample1 50.52MiB / 7.569GiB | 0.65% | 0.61%
+sample2 50.52MiB / 7.569GiB | 0.65% | 0.17%
+sample3 50.87MiB / 7.569GiB | 0.66% | 0.16%
+sample4 50.96MiB / 7.569GiB | 0.66% | 0.33%
+sample5 50.96MiB / 7.569GiB | 0.66% | 0.17%
+--- container log tail ---
+[Nest] 1  - 07/30/2026, 5:16:23 AM     LOG [InstanceLoader] MongooseModule dependencies initialized +0ms
+[Nest] 1  - 07/30/2026, 5:16:23 AM     LOG [InstanceLoader] MongooseCoreModule dependencies initialized +10ms
+[Nest] 1  - 07/30/2026, 5:16:23 AM     LOG [InstanceLoader] MongooseModule dependencies initialized +4ms
+[Nest] 1  - 07/30/2026, 5:16:23 AM     LOG [InstanceLoader] LegalModule dependencies initialized +1ms
+[Nest] 1  - 07/30/2026, 5:16:23 AM     LOG [NestMicroservice] Nest microservice successfully started +6ms
+--- end ---
+
+## policy-audit - postgres attached, internal TLS enabled, sampled T+60s
+### policy-audit:baseline (veyviz-d7/policy-audit:baseline)
+state=running restarts=0
+sample1 32.14MiB / 7.569GiB | 0.41% | 0.00%
+sample2 32.14MiB / 7.569GiB | 0.41% | 0.00%
+sample3 32.14MiB / 7.569GiB | 0.41% | 0.00%
+sample4 32.14MiB / 7.569GiB | 0.41% | 0.00%
+sample5 32.14MiB / 7.569GiB | 0.41% | 0.00%
+--- container log tail ---
+[Nest] 1  - 07/30/2026, 10:55:11 AM     LOG [RouterExplorer] Mapped {/health/live, GET} route +3ms
+[Nest] 1  - 07/30/2026, 10:55:11 AM     LOG [RouterExplorer] Mapped {/health/ready, GET} route +0ms
+[Nest] 1  - 07/30/2026, 10:55:11 AM     LOG [RouterExplorer] Mapped {/health/deep, GET} route +1ms
+[Nest] 1  - 07/30/2026, 10:55:11 AM     LOG [RoutesResolver] PolicyAuditController {/}: +1ms
+[Nest] 1  - 07/30/2026, 10:55:12 AM     LOG [NestApplication] Nest application successfully started +277ms
+--- end ---
+
+### policy-audit:bundle-node (veyviz-d7/policy-audit:bundle-node)
+state=running restarts=0
+sample1 31.48MiB / 7.569GiB | 0.41% | 0.00%
+sample2 31.48MiB / 7.569GiB | 0.41% | 0.00%
+sample3 31.48MiB / 7.569GiB | 0.41% | 0.00%
+sample4 31.48MiB / 7.569GiB | 0.41% | 0.00%
+sample5 31.47MiB / 7.569GiB | 0.41% | 0.00%
+--- container log tail ---
+[Nest] 1  - 07/30/2026, 10:56:25 AM     LOG [RouterExplorer] Mapped {/health/live, GET} route +2ms
+[Nest] 1  - 07/30/2026, 10:56:25 AM     LOG [RouterExplorer] Mapped {/health/ready, GET} route +0ms
+[Nest] 1  - 07/30/2026, 10:56:25 AM     LOG [RouterExplorer] Mapped {/health/deep, GET} route +1ms
+[Nest] 1  - 07/30/2026, 10:56:25 AM     LOG [RoutesResolver] PolicyAuditController {/}: +1ms
+[Nest] 1  - 07/30/2026, 10:56:25 AM     LOG [NestApplication] Nest application successfully started +53ms
+--- end ---
+
+### policy-audit:unbundled-distroless (veyviz-d7/policy-audit:unbundled-distroless)
+state=running restarts=0
+sample1 34.39MiB / 7.569GiB | 0.44% | 0.00%
+sample2 34.4MiB / 7.569GiB | 0.44% | 0.00%
+sample3 34.39MiB / 7.569GiB | 0.44% | 0.00%
+sample4 34.39MiB / 7.569GiB | 0.44% | 0.00%
+sample5 34.39MiB / 7.569GiB | 0.44% | 0.00%
+--- container log tail ---
+[Nest] 1  - 07/30/2026, 10:57:50 AM     LOG [RouterExplorer] Mapped {/health/live, GET} route +2ms
+[Nest] 1  - 07/30/2026, 10:57:50 AM     LOG [RouterExplorer] Mapped {/health/ready, GET} route +0ms
+[Nest] 1  - 07/30/2026, 10:57:50 AM     LOG [RouterExplorer] Mapped {/health/deep, GET} route +0ms
+[Nest] 1  - 07/30/2026, 10:57:50 AM     LOG [RoutesResolver] PolicyAuditController {/}: +1ms
+[Nest] 1  - 07/30/2026, 10:57:50 AM     LOG [NestApplication] Nest application successfully started +48ms
+--- end ---
+
+### policy-audit:bundle-distroless (veyviz-d7/policy-audit:bundle-distroless)
+state=running restarts=0
+sample1 36.36MiB / 7.569GiB | 0.47% | 0.03%
+sample2 36.12MiB / 7.569GiB | 0.47% | 0.00%
+sample3 36.12MiB / 7.569GiB | 0.47% | 0.00%
+sample4 36.12MiB / 7.569GiB | 0.47% | 0.00%
+sample5 36.11MiB / 7.569GiB | 0.47% | 0.00%
+--- container log tail ---
+[Nest] 1  - 07/30/2026, 10:59:08 AM     LOG [RouterExplorer] Mapped {/health/live, GET} route +2ms
+[Nest] 1  - 07/30/2026, 10:59:08 AM     LOG [RouterExplorer] Mapped {/health/ready, GET} route +1ms
+[Nest] 1  - 07/30/2026, 10:59:08 AM     LOG [RouterExplorer] Mapped {/health/deep, GET} route +0ms
+[Nest] 1  - 07/30/2026, 10:59:08 AM     LOG [RoutesResolver] PolicyAuditController {/}: +0ms
+[Nest] 1  - 07/30/2026, 10:59:08 AM     LOG [NestApplication] Nest application successfully started +394ms
+--- end ---
+
+## postgres schema created by the runs
+               List of relations
+ Schema |         Name         | Type  | Owner 
+--------+----------------------+-------+-------
+ public | policy_audit_entries | table | d7
+(1 row)
+
+## mongo collections created by the runs
+[ 'legal_acceptances', 'legal_documents' ]
+done
