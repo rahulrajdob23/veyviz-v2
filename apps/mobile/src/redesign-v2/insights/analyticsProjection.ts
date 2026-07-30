@@ -109,7 +109,29 @@ export function updatedLabel(
 // A section the account is not entitled to is not a hole in the numbers - LNPR
 // switched off for this tenant does not make the alert figures incomplete. Only
 // a section that failed or arrived half-built does.
-const NOT_ENTITLED_REASONS = new Set(['disabled', 'lpr_disabled', 'forbidden']);
+// `camera_scope_empty` belongs here too: the server sends it on all five
+// sections when the site has no cameras in scope at all - a known, correct
+// absence (see mobile-experience.service.ts's dashboard/analytics handlers),
+// not a section that failed to come back. Treating it as a failure printed
+// five false "could not be loaded" cards for a site that simply has no
+// cameras yet.
+const NOT_ENTITLED_REASONS = new Set([
+  'disabled',
+  'lpr_disabled',
+  'forbidden',
+  'camera_scope_empty',
+]);
+
+// A section the account is not entitled to (feature switched off, or walled
+// off by permission) is a normal, expected state and stays silent - that is
+// the difference NOT_ENTITLED_REASONS already draws. A section that failed to
+// parse or that the server marked unavailable for any other reason is not
+// expected: the owner asked for five cards and only got four, and the missing
+// one must say so on its own card rather than quietly not being there.
+export function sectionCouldNotLoad(section: MobileAnalyticsSection | undefined): boolean {
+  if (!section || section.status !== 'unavailable') return false;
+  return !NOT_ENTITLED_REASONS.has(section.reason ?? '');
+}
 
 export type ProjectedCompleteness = { label: string; complete: boolean };
 
@@ -507,7 +529,10 @@ export function analyticsEmptyReason(
   }
 
   const cameras = response?.sections?.cameras;
-  if (cameras && cameras.status !== 'unavailable' && (cameras.cameras ?? []).length === 0) {
+  const noCameras =
+    (cameras && cameras.status !== 'unavailable' && (cameras.cameras ?? []).length === 0) ||
+    sections.some((section) => section.reason === 'camera_scope_empty');
+  if (noCameras) {
     return {
       title: 'No cameras here yet',
       body: 'Insights are built from what the cameras see, and this site has none yet.',

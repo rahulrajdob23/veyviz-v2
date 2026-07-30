@@ -964,12 +964,16 @@ export function parseMobileAnalyticsResponse(value: unknown): MobileAnalyticsRes
     !validIsoDate(scope.to)
   )
     return undefined;
-  const overview = parseAnalyticsSection(sections.overview);
-  const alerts = parseAnalyticsSection(sections.alerts);
-  const cameras = parseAnalyticsSection(sections.cameras);
-  const occupancy = parseAnalyticsSection(sections.occupancy);
-  const lpr = parseAnalyticsSection(sections.lpr);
-  if (!overview || !alerts || !cameras || !occupancy || !lpr) return undefined;
+  // A section the server sent but this build could not parse must not sink
+  // the other four - the owner asked for five cards and four still answer.
+  // It becomes the same "unavailable" shape the server itself uses for a
+  // section it could not build, just with a reason no server ever sends, so
+  // the screen's own "could not load" wording (never this key) can find it.
+  const overview = parseAnalyticsSection(sections.overview) ?? unreadableAnalyticsSection();
+  const alerts = parseAnalyticsSection(sections.alerts) ?? unreadableAnalyticsSection();
+  const cameras = parseAnalyticsSection(sections.cameras) ?? unreadableAnalyticsSection();
+  const occupancy = parseAnalyticsSection(sections.occupancy) ?? unreadableAnalyticsSection();
+  const lpr = parseAnalyticsSection(sections.lpr) ?? unreadableAnalyticsSection();
   return {
     generatedAt: root.generatedAt as string,
     scope: {
@@ -981,6 +985,17 @@ export function parseMobileAnalyticsResponse(value: unknown): MobileAnalyticsRes
       to: scope.to as string,
     },
     sections: { overview, alerts, cameras, occupancy, lpr },
+  };
+}
+
+function unreadableAnalyticsSection(): MobileAnalyticsSection {
+  return {
+    status: 'unavailable',
+    reason: 'unreadable',
+    metrics: [],
+    points: [],
+    buckets: [],
+    cameras: [],
   };
 }
 

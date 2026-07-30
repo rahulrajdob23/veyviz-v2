@@ -45,6 +45,7 @@ import {
   projectOverview,
   projectTrend,
   projectVehicleActivity,
+  sectionCouldNotLoad,
   updatedLabel,
   windowLabel,
   type AnalyticsSectionName,
@@ -427,6 +428,37 @@ function partialOf(section: MobileAnalyticsSection | undefined): boolean {
   return section?.status === 'partial';
 }
 
+// One card's worth of "this part didn't come through" - the same card frame
+// as every other card, so it reads as a fifth citizen of the list rather than
+// an error banner, but with no figures to draw. Never the section's own
+// reason string or key: that is a diagnostic value, not owner language.
+function UnavailableCard({ title }: { title: string }) {
+  const theme = useTheme();
+  return (
+    <View style={cardStyle(theme)}>
+      <Text
+        style={{
+          color: theme.color.text,
+          fontFamily: theme.fontFamily.bold,
+          fontSize: theme.fontSize.section,
+          fontWeight: theme.fontWeight.bold,
+        }}
+      >
+        {title}
+      </Text>
+      <Text
+        style={{
+          color: theme.color.text3,
+          fontFamily: theme.fontFamily.regular,
+          fontSize: theme.fontSize.caption,
+        }}
+      >
+        This part could not be loaded right now.
+      </Text>
+    </View>
+  );
+}
+
 // The ring is the biggest coloured shape on the card, so it is the first
 // thing read - it must agree with the digits inside it, never contradict
 // them. Green at any availability below 100% tells the owner "all fine" while
@@ -468,7 +500,17 @@ function InsightsCards({
   // on screen belong to the answered one.
   const answered = windowLabel(data.scope.window);
 
-  const nothing = !overview && !alerts && !cameras && !vehicles && !occupancy;
+  // A section that failed to load still has something to show - its own
+  // "could not load" card - so it must not be counted as "nothing at all".
+  // Only sections that are silently, expectedly absent (disabled, forbidden)
+  // fall through to the whole-screen empty state below.
+  const anyCouldNotLoad =
+    sectionCouldNotLoad(sections.overview) ||
+    sectionCouldNotLoad(sections.alerts) ||
+    sectionCouldNotLoad(sections.cameras) ||
+    sectionCouldNotLoad(sections.occupancy) ||
+    sectionCouldNotLoad(sections.lpr);
+  const nothing = !overview && !alerts && !cameras && !vehicles && !occupancy && !anyCouldNotLoad;
   if (nothing) {
     const reason = analyticsEmptyReason(data);
     return <EmptyState body={reason.body} icon="check-circle" title={reason.title} />;
@@ -521,6 +563,8 @@ function InsightsCards({
             </View>
           ) : null}
         </Card>
+      ) : sectionCouldNotLoad(sections.overview) ? (
+        <UnavailableCard title={SECTION_TITLE.overview} />
       ) : null}
 
       {alerts ? (
@@ -564,6 +608,8 @@ function InsightsCards({
             <SecondaryButton label="Open filtered alerts" onPress={onReviewAlerts} />
           ) : null}
         </Card>
+      ) : sectionCouldNotLoad(sections.alerts) ? (
+        <UnavailableCard title={SECTION_TITLE.alerts} />
       ) : null}
 
       {cameras ? (
@@ -670,6 +716,8 @@ function InsightsCards({
             </View>
           ) : null}
         </Card>
+      ) : sectionCouldNotLoad(sections.cameras) ? (
+        <UnavailableCard title={SECTION_TITLE.cameras} />
       ) : null}
 
       {vehicles ? (
@@ -684,6 +732,8 @@ function InsightsCards({
             <SecondaryButton label="Open plate activity" onPress={onViewPlates} />
           ) : null}
         </Card>
+      ) : sectionCouldNotLoad(sections.lpr) ? (
+        <UnavailableCard title={SECTION_TITLE.lpr} />
       ) : null}
 
       {occupancy ? (
@@ -709,6 +759,8 @@ function InsightsCards({
             <Text style={caption}>people here now</Text>
           </View>
         </Card>
+      ) : sectionCouldNotLoad(sections.occupancy) ? (
+        <UnavailableCard title={SECTION_TITLE.occupancy} />
       ) : null}
     </View>
   );

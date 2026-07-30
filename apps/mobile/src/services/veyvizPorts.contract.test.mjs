@@ -963,3 +963,46 @@ test('rejects malformed analytics owner data instead of rendering unvalidated va
   });
   assert.equal(parsed, undefined);
 });
+
+test('one unreadable analytics section no longer blanks the other four', () => {
+  const { parseMobileAnalyticsResponse } = loadTypeScriptModule(
+    path.join(currentDir, 'veyvizPorts.ts'),
+  );
+  const goodSection = {
+    status: 'available',
+    metrics: [{ key: 'total', value: 3 }],
+    points: [],
+    buckets: [],
+    cameras: [],
+  };
+  const parsed = parseMobileAnalyticsResponse({
+    generatedAt: '2026-07-18T10:00:00.000Z',
+    scope: {
+      tenantId: 'tenant-a',
+      siteId: 'site-1',
+      cameraIds: ['camera-1'],
+      window: '7d',
+      from: '2026-07-17T10:00:00.000Z',
+      to: '2026-07-18T10:00:00.000Z',
+    },
+    sections: {
+      overview: goodSection,
+      alerts: goodSection,
+      cameras: goodSection,
+      occupancy: goodSection,
+      // Not a section shape at all - the thing that used to blank the screen.
+      lpr: { status: 'not-a-real-status' },
+    },
+  });
+  assert.notEqual(parsed, undefined);
+  assert.equal(parsed.sections.overview.status, 'available');
+  assert.equal(parsed.sections.alerts.status, 'available');
+  assert.equal(parsed.sections.cameras.status, 'available');
+  assert.equal(parsed.sections.occupancy.status, 'available');
+  // The one bad section becomes its own honest "unavailable", not a crash -
+  // and it must carry a reason InsightsHomeScreen's sectionCouldNotLoad
+  // recognises as a real failure (see analyticsProjection.ts), not one of
+  // the entitlement reasons that render as silently absent instead.
+  assert.equal(parsed.sections.lpr.status, 'unavailable');
+  assert.equal(parsed.sections.lpr.reason, 'unreadable');
+});

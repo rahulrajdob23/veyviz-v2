@@ -173,6 +173,27 @@ describe('InsightsHomeScreen', () => {
     expect(view.getByText('Some of this could not be loaded.')).toBeTruthy();
   });
 
+  it('says one section could not load instead of blanking it while the other four still render', () => {
+    const view = renderScreen({
+      state: ready({
+        ...response,
+        sections: {
+          ...response.sections,
+          lpr: section({ status: 'unavailable', reason: 'unreadable' }),
+        },
+      }),
+    });
+    // The other four cards are still there...
+    expect(view.getByText('Right now')).toBeTruthy();
+    expect(view.getByText('Alert analytics')).toBeTruthy();
+    expect(view.getByText('Camera availability')).toBeTruthy();
+    expect(view.getByText('Occupancy')).toBeTruthy();
+    // ...and the fifth says plainly it is missing, naming the card, not the reason.
+    expect(view.getByText('Number plates')).toBeTruthy();
+    expect(view.getByText('This part could not be loaded right now.')).toBeTruthy();
+    expect(view.queryByText('unreadable')).toBeNull();
+  });
+
   it('drops a section the account is not entitled to, never as an empty card', () => {
     const view = renderScreen({
       state: ready({
@@ -213,6 +234,22 @@ describe('InsightsHomeScreen', () => {
       }),
     });
     expect(view.getByText('No cameras here yet')).toBeTruthy();
+  });
+
+  it('shows the real no-cameras wire shape as "no cameras", not five false load failures', () => {
+    // This is what the server actually sends when a site has no cameras in
+    // scope at all: every one of the five sections unavailable with the same
+    // reason (mobile-experience.service.ts, camera_scope_empty) - not the
+    // four-disabled-plus-one-empty shape above, which the server never sends.
+    const empty = section({ status: 'unavailable', reason: 'camera_scope_empty' });
+    const view = renderScreen({
+      state: ready({
+        ...response,
+        sections: { overview: empty, alerts: empty, cameras: empty, occupancy: empty, lpr: empty },
+      }),
+    });
+    expect(view.getByText('No cameras here yet')).toBeTruthy();
+    expect(view.queryByText('This part could not be loaded right now.')).toBeNull();
   });
 
   it('says the account has no site at all rather than pointing at a selector with nothing in it', () => {
