@@ -10,6 +10,12 @@ export function ErrorState({
   body,
   onRetry,
   retryLabel = 'Try again',
+  // A press here used to look like nothing happened: the button gave no busy
+  // state, so an owner who was not sure the tap landed pressed it again and
+  // the second request threw away whatever the first one was about to return.
+  // Reuses SecondaryButton's own disabled/disabledHint pair rather than a new
+  // idiom, exactly as "Show older" already does in ResourceBoundary.
+  retrying = false,
 }: {
   title: string;
   body: string;
@@ -17,6 +23,7 @@ export function ErrorState({
   // Reauthenticate reuses this surface but needs "Sign in", not "Try again" -
   // the action is a way back to sign-in, not a retry of the same request.
   retryLabel?: string;
+  retrying?: boolean;
 }) {
   const theme = useTheme();
   return (
@@ -52,7 +59,14 @@ export function ErrorState({
         {body}
       </Text>
       {/* The action is offered only when it could actually help. */}
-      {onRetry ? <SecondaryButton label={retryLabel} onPress={onRetry} /> : null}
+      {onRetry ? (
+        <SecondaryButton
+          disabled={retrying}
+          disabledHint="Already retrying"
+          label={retryLabel}
+          onPress={onRetry}
+        />
+      ) : null}
     </View>
   );
 }

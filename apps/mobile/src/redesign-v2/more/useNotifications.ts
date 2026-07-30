@@ -26,30 +26,44 @@ export function useNotifications() {
   // actually confirmed go in here; a failed call leaves the row unread.
   const [readIds, setReadIds] = useState<readonly string[]>([]);
 
-  const loader = useCallback(async () => {
-    const result = await services.api.listNotifications(services.session, {
-      limit: NOTIFICATION_LIMIT,
-      ...(cursor === null ? {} : { cursor }),
-    });
-    if (!result.ok) {
-      setLastRequestId(result.error.requestId);
-      return result;
-    }
-    // Asking for the first page again means starting the list over - a refresh
-    // must not stack a fresh page 1 on top of pages fetched before it.
-    if (cursor === null) pagesRef.current.clear();
-    pagesRef.current.set(cursor ?? FIRST_PAGE, projectNotifications(result.data, services.names));
-    const nextCursor = result.meta.nextCursor;
-    nextCursorRef.current = typeof nextCursor === 'string' && nextCursor ? nextCursor : null;
-    const items = Array.from(pagesRef.current.values()).flat();
-    return {
-      ok: true as const,
-      data: items,
-      // The port only ever tells us there is more via nextCursor - a capped
-      // page is never a fabricated total.
-      truncation: { shown: items.length, capped: nextCursorRef.current !== null },
-    };
-  }, [services, cursor]);
+  const loader = useCallback(
+    async (signal: AbortSignal) => {
+      const result = await services.api.listNotifications(
+        services.session,
+        { limit: NOTIFICATION_LIMIT, ...(cursor === null ? {} : { cursor }) },
+        // Given to the network, not only inspected on arrival - see useRecordings.
+        signal,
+      );
+      if (!result.ok) {
+        // A request already given up on must not leave its id behind as the
+        // support reference for a failure the owner never saw.
+        if (!signal.aborted) setLastRequestId(result.error.requestId);
+        return result;
+      }
+      // Already given up on - a pull-to-refresh landed while "Show older" was
+      // still in the air. These rows are discarded either way, but the clear
+      // below would throw away the pages the newer request is filling, and the
+      // "Show older" button reads its cursor from this same shared place.
+      if (signal.aborted) {
+        return { ok: true as const, data: Array.from(pagesRef.current.values()).flat() };
+      }
+      // Asking for the first page again means starting the list over - a refresh
+      // must not stack a fresh page 1 on top of pages fetched before it.
+      if (cursor === null) pagesRef.current.clear();
+      pagesRef.current.set(cursor ?? FIRST_PAGE, projectNotifications(result.data, services.names));
+      const nextCursor = result.meta.nextCursor;
+      nextCursorRef.current = typeof nextCursor === 'string' && nextCursor ? nextCursor : null;
+      const items = Array.from(pagesRef.current.values()).flat();
+      return {
+        ok: true as const,
+        data: items,
+        // The port only ever tells us there is more via nextCursor - a capped
+        // page is never a fabricated total.
+        truncation: { shown: items.length, capped: nextCursorRef.current !== null },
+      };
+    },
+    [services, cursor],
+  );
 
   const state = useResource<NotificationListItem[]>(loader, {
     isEmpty: (data) => data.length === 0,

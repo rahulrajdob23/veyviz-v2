@@ -13,6 +13,7 @@ import {
   Icon,
   ResourceBoundary,
   SectionHeader,
+  StaleNotice,
   StatusPill,
 } from '../design-system/components';
 import { PrimaryButton } from '../design-system/components/PrimaryButton';
@@ -49,8 +50,20 @@ export function CameraDetailScreen({
   // not need a back-and-forth navigation just to ask again.
   const refreshControl = useRefreshControl(state.refreshing, state.reload);
 
+  const isStale = state.status === 'stale' || state.stale === true;
+
   return (
     <AppShell title={state.data?.name ?? 'Camera'} onBack={onBack}>
+      {/* Pinned above the scroll rather than left inside ResourceBoundary, where it
+          scrolled away as soon as the owner read past it. This screen answers "is this
+          camera still working", so an hour-old answer that looks current is the worst
+          thing it could show - and the health line it applies to sits further down the
+          scroll than the warning did. Same treatment as Alerts and Home. */}
+      {isStale ? (
+        <View style={{ paddingHorizontal: theme.spacing.md, paddingTop: theme.spacing.xs }}>
+          <StaleNotice state={state} />
+        </View>
+      ) : null}
       <ScrollView
         contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}
         refreshControl={refreshControl}
@@ -58,6 +71,8 @@ export function CameraDetailScreen({
         <ResourceBoundary
           emptyBody="There is nothing to show for this camera yet."
           emptyTitle="No camera details"
+          // Said once already, pinned above the scroll.
+          hideStaleNotice
           onReauthenticate={onReauthenticate}
           onRetry={state.reload}
           state={state}

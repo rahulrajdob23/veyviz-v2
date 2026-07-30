@@ -10,6 +10,43 @@ import { ErrorState } from './ErrorState';
 import { LoadingSkeleton } from './LoadingSkeleton';
 import { SecondaryButton } from './SecondaryButton';
 
+// Whether a state's data is on screen but possibly out of date - the one fact
+// both the inline banner below and the pinned `StaleNotice` a scrolling screen
+// renders in its own header have to agree on, so it is written once.
+function isStaleState(state: Pick<ResourceState<unknown>, 'status' | 'stale'>): boolean {
+  return state.status === 'stale' || state.stale === true;
+}
+
+// A screen that puts `ResourceBoundary` inside a FlatList/ScrollView's own
+// scrolling content (Alerts, Home, Insights, Plates) was carrying the "may be
+// out of date" warning down with it: the moment the owner scrolled into the
+// rows, the one thing telling them the numbers were old had already scrolled
+// off the top, while the rows themselves kept looking perfectly current. This
+// is the same banner, exported so those screens can render it once in their
+// own pinned header instead - and pass `hideStaleNotice` to the boundary below
+// so it is not said twice.
+export function StaleNotice({
+  state,
+}: {
+  state: Pick<ResourceState<unknown>, 'status' | 'stale'>;
+}) {
+  const theme = useTheme();
+  if (!isStaleState(state)) return null;
+  return (
+    <Text
+      accessibilityLiveRegion="polite"
+      accessibilityRole="text"
+      style={{
+        color: theme.color.warning,
+        fontSize: theme.fontSize.caption,
+        fontFamily: theme.fontFamily.regular,
+      }}
+    >
+      Showing saved information {'·'} may be out of date
+    </Text>
+  );
+}
+
 export function ResourceBoundary<T>({
   state,
   children,
@@ -36,8 +73,12 @@ export function ResourceBoundary<T>({
   hasMore,
   onLoadMore,
   loadingMore,
+  // Optional: a screen that renders `StaleNotice` itself in a pinned header
+  // (so the warning survives scrolling into the rows) sets this so the one
+  // underneath does not repeat the same sentence a second time.
+  hideStaleNotice = false,
 }: {
-  state: ResourceState<T>;
+  state: ResourceState<T> & { refreshing?: boolean };
   children: (data: T) => React.ReactNode;
   emptyTitle: string;
   emptyBody: string;
@@ -51,6 +92,7 @@ export function ResourceBoundary<T>({
   hasMore?: boolean;
   onLoadMore?: () => void;
   loadingMore?: boolean;
+  hideStaleNotice?: boolean;
 }) {
   const theme = useTheme();
   const services = useOptionalServices();
@@ -73,17 +115,44 @@ export function ResourceBoundary<T>({
     </View>
   );
 
+  // A capped list reports itself as `partial`, so the status alone could never
+  // also say "out of date"; `stale` carries that alongside it and both banners
+  // can appear on the same list. Suppressed when the caller already renders
+  // `StaleNotice` itself somewhere that survives scrolling - see that export's
+  // own comment.
+  const staleNotice = hideStaleNotice ? null : <StaleNotice state={state} />;
+
+  // Set only while a request against THIS state is actually in flight, so
+  // "Try again" can say so. Reused for 'offline' and 'error' below - never for
+  // 'reauthenticate', whose action leaves this resource entirely and opens the
+  // sign-in flow instead, so this resource's own refetch flag says nothing
+  // about it.
+  const retrying = state.refreshing === true;
+
   switch (state.status) {
     case 'loading':
       return loading;
+    // An empty list that could not be refreshed is the most dangerous screen
+    // this app can draw: a green tick and "nothing needs reviewing" is the
+    // reassuring answer, and it was being given by a tab that had stopped
+    // hearing from the server. The warning goes above the tick so "there is
+    // nothing to show" can never be mistaken for "we could not ask".
     case 'empty':
-      return <EmptyState icon={emptyIcon} title={emptyTitle} body={emptyBody} />;
+      return staleNotice === null ? (
+        <EmptyState icon={emptyIcon} title={emptyTitle} body={emptyBody} />
+      ) : (
+        <View style={{ gap: theme.spacing.xs }}>
+          {staleNotice}
+          <EmptyState icon={emptyIcon} title={emptyTitle} body={emptyBody} />
+        </View>
+      );
     case 'offline':
       return (
         <ErrorState
           title="You're offline"
           body="Showing nothing rather than something out of date. Reconnect to continue."
           onRetry={onRetry}
+          retrying={retrying}
         />
       );
     // A 401 means the session ended - the user has a way back in. Collapsing
@@ -110,6 +179,7 @@ export function ResourceBoundary<T>({
           title="Could not load"
           body="Something went wrong on our side. This is not an empty result."
           onRetry={state.error?.retryable ? onRetry : undefined}
+          retrying={retrying}
         />
       );
     default:
@@ -125,22 +195,7 @@ export function ResourceBoundary<T>({
     // fixed-height layout (the three More lists, the Live tree) passes
     // `style={{ flex: 1 }}` to get a real scroll viewport instead.
     <View style={[{ gap: theme.spacing.xs }, style]}>
-      {/* A capped list reports itself as `partial`, so the status alone could
-          never also say "out of date"; `stale` carries that alongside it and
-          both banners can now appear on the same list. */}
-      {state.status === 'stale' || state.stale === true ? (
-        <Text
-          accessibilityLiveRegion="polite"
-          accessibilityRole="text"
-          style={{
-            color: theme.color.warning,
-            fontSize: theme.fontSize.caption,
-            fontFamily: theme.fontFamily.regular,
-          }}
-        >
-          Showing saved information {'\u00B7'} may be out of date
-        </Text>
-      ) : null}
+      {staleNotice}
       {state.status === 'partial' && state.truncated ? (
         <Text
           accessibilityLiveRegion="polite"

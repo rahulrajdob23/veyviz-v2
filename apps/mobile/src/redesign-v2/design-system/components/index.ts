@@ -13,7 +13,7 @@ export { TextField } from './TextField';
 export { EmptyState } from './EmptyState';
 export { ErrorState } from './ErrorState';
 export { LoadingSkeleton } from './LoadingSkeleton';
-export { ResourceBoundary } from './ResourceBoundary';
+export { ResourceBoundary, StaleNotice } from './ResourceBoundary';
 export { TopBar } from './TopBar';
 export { ScopeSelector } from './ScopeSelector';
 export { AppShell } from './AppShell';

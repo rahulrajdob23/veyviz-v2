@@ -8,6 +8,14 @@ import { readTotal } from '../alerts/useAlerts';
 import { projectRecordings, type RecordingListItem } from './recordingProjection';
 import { setLastRequestId } from './supportReference';
 
+// Pages are read back in the order they were fetched, oldest page number first,
+// so the list stays in the order the owner pulled it in.
+function flattenPages(pages: Map<number, RecordingListItem[]>): RecordingListItem[] {
+  return Array.from(pages.entries())
+    .sort(([a], [b]) => a - b)
+    .flatMap(([, rows]) => rows);
+}
+
 export function useRecordings(siteId: string | undefined, cameraId?: string) {
   const services = useServices();
   // Pages are kept keyed by the page number that fetched them, in the order
@@ -31,32 +39,50 @@ export function useRecordings(siteId: string | undefined, cameraId?: string) {
     setPage(1);
   }
 
-  const loader = useCallback(async () => {
-    const result = await services.api.getRecordings(services.session, siteId, page, cameraId);
-    if (!result.ok) {
-      setLastRequestId(result.error.requestId);
-      return result;
-    }
-    const fetched = projectRecordings(result.data);
-    pagesRef.current.set(page, fetched);
-    const items = Array.from(pagesRef.current.entries())
-      .sort(([a], [b]) => a - b)
-      .flatMap(([, rows]) => rows);
-    // The server does send its own count of everything that matched, and the port keeps it.
-    // Reading it means "Show older" appears when there really is an older recording, and
-    // goes away when there is not: guessing from a full page alone kept the control on
-    // screen after a business whose recordings happen to be an exact multiple of the page
-    // had already reached its last one. The count is still never displayed - it decides
-    // whether the control exists, nothing more - and a response without one falls back to
-    // the full-page signal rather than to a fabricated total.
-    const total = readTotal(result.meta);
-    const capped = total === null ? fetched.length >= PAGE_LIMIT : items.length < total;
-    return {
-      ok: true as const,
-      data: items,
-      truncation: { shown: items.length, capped },
-    };
-  }, [services, siteId, cameraId, page]);
+  const loader = useCallback(
+    async (signal: AbortSignal) => {
+      // The signal goes to the network as well as being checked below: a camera
+      // switched away from used to keep downloading its page in full before the
+      // rows were discarded.
+      const result = await services.api.getRecordings(
+        services.session,
+        siteId,
+        page,
+        cameraId,
+        signal,
+      );
+      if (!result.ok) {
+        // A request nobody is waiting for any more must not become the support
+        // reference Help shows: the owner would quote a cancelled request's id to
+        // support for a failure they never saw.
+        if (!signal.aborted) setLastRequestId(result.error.requestId);
+        return result;
+      }
+      // Already given up on - a different site or camera was picked while this
+      // was in the air. These rows are discarded either way, but writing them
+      // into the shared page cache would leave one site's recordings sitting
+      // under another's name the next time the list is flattened.
+      if (signal.aborted) return { ok: true as const, data: flattenPages(pagesRef.current) };
+      const fetched = projectRecordings(result.data);
+      pagesRef.current.set(page, fetched);
+      const items = flattenPages(pagesRef.current);
+      // The server does send its own count of everything that matched, and the port keeps it.
+      // Reading it means "Show older" appears when there really is an older recording, and
+      // goes away when there is not: guessing from a full page alone kept the control on
+      // screen after a business whose recordings happen to be an exact multiple of the page
+      // had already reached its last one. The count is still never displayed - it decides
+      // whether the control exists, nothing more - and a response without one falls back to
+      // the full-page signal rather than to a fabricated total.
+      const total = readTotal(result.meta);
+      const capped = total === null ? fetched.length >= PAGE_LIMIT : items.length < total;
+      return {
+        ok: true as const,
+        data: items,
+        truncation: { shown: items.length, capped },
+      };
+    },
+    [services, siteId, cameraId, page],
+  );
 
   // The site and camera are the question; the page is not. Without saying so, a
   // failed "Show older" read as a brand new question and wiped the recordings

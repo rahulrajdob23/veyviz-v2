@@ -16,6 +16,7 @@ import {
   AppShell,
   Icon,
   ResourceBoundary,
+  StaleNotice,
   StatusPill,
   type StatusTone,
 } from '../design-system/components';
@@ -147,6 +148,7 @@ export function LnprListScreen({
   // tab, a purely local narrowing, is left to apply here.
   const visits = state.data ?? [];
   const filtered = useMemo(() => visits.filter((visit) => matchesTab(visit, tab)), [visits, tab]);
+  const isStale = state.status === 'stale' || state.stale === true;
 
   return (
     /* "Number plates" is the design's own heading for this screen
@@ -164,6 +166,15 @@ export function LnprListScreen({
        a visible duplicate - e.g. a future accessibility summary - but nothing
        here renders it. */
     <AppShell title="Number plates">
+      {/* Pinned above the scroller, not left inside ResourceBoundary further
+          down (hideStaleNotice below): a plate list is read one row at a
+          time, and the warning that the whole page might be old must not
+          scroll away the moment the owner reaches the rows it is about. */}
+      {isStale ? (
+        <View style={{ paddingHorizontal: theme.spacing.md, paddingTop: theme.spacing.xs }}>
+          <StaleNotice state={state} />
+        </View>
+      ) : null}
       <ScrollView
         contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}
         keyboardDismissMode="on-drag"
@@ -262,6 +273,9 @@ export function LnprListScreen({
           onReauthenticate={onReauthenticate}
           onRetry={onRetry}
           state={state}
+          // Said once already, pinned above the scroller - see the render
+          // just under AppShell's opening tag.
+          hideStaleNotice
         >
           {() => (
             <View style={{ gap: theme.spacing.xs }}>

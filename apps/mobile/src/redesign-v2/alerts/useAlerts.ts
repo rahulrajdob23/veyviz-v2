@@ -69,55 +69,70 @@ export function useAlerts(filters: MobileAlertFilters, siteId?: string) {
   // the screen before the reset landed.
   const page = cursor.scope === scope ? cursor.page : 1;
 
-  const loader = useCallback(async () => {
-    const result = await services.api.getAlerts(services.session, siteId, page, {
-      severity,
-      category,
-      zoneId,
-      cameraId,
-    });
-    if (!result.ok) return result;
+  const loader = useCallback(
+    async (signal: AbortSignal) => {
+      const result = await services.api.getAlerts(
+        services.session,
+        siteId,
+        page,
+        { severity, category, zoneId, cameraId },
+        // Handed to the network, not only checked when the answer lands. A filter
+        // changed twice in a second used to leave both abandoned pages downloading
+        // in full over the owner's mobile data before being thrown away.
+        signal,
+      );
+      if (!result.ok) return result;
 
-    const cache = pagesRef.current;
-    if (page === 1) {
-      // Page 1 always restarts the list: a pull-to-refresh, a new filter or a
-      // new site must not stack a fresh first page on top of the pages that
-      // were fetched before it.
-      cache.scope = scope;
-      cache.pages.clear();
-      // Every page on screen was just replaced by this one, so whatever went
-      // out of date behind the owner's back is gone with them.
-      backgroundStaleRef.current = false;
-    } else if (cache.scope !== scope) {
-      // A later page belonging to a filter the owner has already moved on from.
-      return { ok: true as const, data: flattenPages(cache.pages) };
-    }
-    cache.pages.set(page, projectAlerts(result.data, services.names));
+      const cache = pagesRef.current;
+      // This answer has already been given up on - the owner tapped a different
+      // severity chip, or pulled to refresh while "Show older" was still in the
+      // air. Its rows are discarded either way, but the page-one branch below
+      // would first clear the cache and stamp it with the filter the owner has
+      // already left, so an alert just acknowledged could reappear under the
+      // filter they moved to. Leave the cache to the request that replaced this
+      // one.
+      if (signal.aborted) return { ok: true as const, data: flattenPages(cache.pages) };
+      if (page === 1) {
+        // Page 1 always restarts the list: a pull-to-refresh, a new filter or a
+        // new site must not stack a fresh first page on top of the pages that
+        // were fetched before it.
+        cache.scope = scope;
+        cache.pages.clear();
+        // Every page on screen was just replaced by this one, so whatever went
+        // out of date behind the owner's back is gone with them.
+        backgroundStaleRef.current = false;
+      } else if (cache.scope !== scope) {
+        // A later page belonging to a filter the owner has already moved on from.
+        return { ok: true as const, data: flattenPages(cache.pages) };
+      }
+      cache.pages.set(page, projectAlerts(result.data, services.names));
 
-    const items = flattenPages(cache.pages);
-    const total = readTotal(result.meta);
-    // Kept alongside the pages, not inside them: a later page for the same
-    // scope should not blank out a total the first page already reported.
-    if (total !== null) totalRef.current = total;
-    else if (page === 1) totalRef.current = null;
-    // Whether anything is left is the server's own count when it sends one, and
-    // a full page when it does not - never a guess that keeps offering "Show
-    // older" after the last alert has already been reached. This tenant has 78
-    // alerts against a 50-row page, so the twenty-eight beyond page one were
-    // unreachable by any gesture until the list started accumulating pages.
-    const hasMore = total === null ? result.data.length >= PAGE_LIMIT : page * PAGE_LIMIT < total;
-    return {
-      ok: true as const,
-      data: items,
-      // "capped" means there is more than has been loaded - it is not a total,
-      // and the screen says so rather than presenting what it holds as the
-      // number of alerts that exist.
-      truncation: { shown: items.length, capped: hasMore },
-      // A page that could not be refreshed behind the owner's back leaves the
-      // whole list possibly behind the server, however fresh this page is.
-      stale: backgroundStaleRef.current,
-    };
-  }, [services, siteId, scope, page, severity, category, zoneId, cameraId]);
+      const items = flattenPages(cache.pages);
+      const total = readTotal(result.meta);
+      // Kept alongside the pages, not inside them: a later page for the same
+      // scope should not blank out a total the first page already reported.
+      if (total !== null) totalRef.current = total;
+      else if (page === 1) totalRef.current = null;
+      // Whether anything is left is the server's own count when it sends one, and
+      // a full page when it does not - never a guess that keeps offering "Show
+      // older" after the last alert has already been reached. This tenant has 78
+      // alerts against a 50-row page, so the twenty-eight beyond page one were
+      // unreachable by any gesture until the list started accumulating pages.
+      const hasMore = total === null ? result.data.length >= PAGE_LIMIT : page * PAGE_LIMIT < total;
+      return {
+        ok: true as const,
+        data: items,
+        // "capped" means there is more than has been loaded - it is not a total,
+        // and the screen says so rather than presenting what it holds as the
+        // number of alerts that exist.
+        truncation: { shown: items.length, capped: hasMore },
+        // A page that could not be refreshed behind the owner's back leaves the
+        // whole list possibly behind the server, however fresh this page is.
+        stale: backgroundStaleRef.current,
+      };
+    },
+    [services, siteId, scope, page, severity, category, zoneId, cameraId],
+  );
 
   // "Extending" is asking for a page the queue does not hold yet, which is what
   // "Show older" does. A refetch of a page already on screen is not - and

@@ -321,6 +321,7 @@ export type VeyvizApiPorts = {
     siteId?: string,
     page?: number,
     filters?: MobileAlertFilters,
+    signal?: AbortSignal,
   ): Promise<MobileApiResult<CanonicalAlert[]>>;
   getAlertAggregate(
     session: AuthSession,
@@ -384,6 +385,7 @@ export type VeyvizApiPorts = {
     siteId?: string,
     page?: number,
     cameraId?: string,
+    signal?: AbortSignal,
   ): Promise<MobileApiResult<CanonicalRecording[]>>;
   getRecordingDetail(
     session: AuthSession,
@@ -413,6 +415,7 @@ export type VeyvizApiPorts = {
   listNotifications(
     session: AuthSession,
     query?: MobileQuery,
+    signal?: AbortSignal,
   ): Promise<MobileApiResult<MobileNotification[]>>;
   markNotificationsRead(
     session: AuthSession,
@@ -489,6 +492,11 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
     siteId?: string,
     page = 1,
     filters: MobileAlertFilters = {},
+    // Given up on halfway through - a new filter, a different site, the screen
+    // left. Without it the phone kept paying for a page nobody would ever read;
+    // the caller only stopped looking at the answer. Same wiring getAnalytics
+    // already uses.
+    signal?: AbortSignal,
   ) =>
     mapRows<CanonicalAlert>(
       clientFor(session).request(
@@ -498,6 +506,7 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
           siteId: clean(siteId),
           ...mobileAlertQuery(filters),
         }),
+        { signal },
       ),
     );
 
@@ -779,7 +788,7 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
           retry: false,
         },
       ),
-    getRecordings: (session, siteId, page = 1, cameraId) =>
+    getRecordings: (session, siteId, page = 1, cameraId, signal) =>
       mapRows<CanonicalRecording>(
         clientFor(session).request(
           withQuery('/api/mobile/v1/recordings', {
@@ -788,6 +797,7 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
             siteId: clean(siteId),
             cameraId: clean(cameraId),
           }),
+          { signal },
         ),
       ),
     getRecordingDetail: async (session, recordingId) => {
@@ -830,13 +840,14 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
         `/api/mobile/v1/recording-exports/${encodeURIComponent(requireIdentifier(exportId))}`,
       ),
     requestRecordingExportDownloadToken: async () => unsupportedExport(),
-    listNotifications: (session, query = {}) =>
+    listNotifications: (session, query = {}, signal) =>
       mapNotificationRows(
         clientFor(session).request(
           withQuery('/api/mobile/v1/notifications', {
             cursor: clean(query.cursor),
             limit: boundedInteger(query.limit, 25, 1, 50),
           }),
+          { signal },
         ),
       ),
     markNotificationsRead: (session, notificationIds) => {

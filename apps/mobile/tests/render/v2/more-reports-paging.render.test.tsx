@@ -77,6 +77,7 @@ describe('the Reports screen', () => {
     expect(listNotifications).toHaveBeenLastCalledWith(
       expect.anything(),
       expect.objectContaining({ cursor: 'older-page' }),
+      expect.any(AbortSignal),
     );
     // Nothing left to fetch, so the screen stops offering to look further.
     await waitFor(() => expect(view.queryByLabelText('Look further back')).toBeNull());

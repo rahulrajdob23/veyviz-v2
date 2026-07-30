@@ -32,6 +32,7 @@ import {
   AppShell,
   ResourceBoundary,
   SecondaryButton,
+  StaleNotice,
   TextField,
 } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
@@ -143,6 +144,7 @@ export function AlertsListScreen({
   // second fetch, and the truncation banner below (ResourceBoundary's own
   // partial/truncated state) still describes what the server actually sent, not
   // what search happens to leave on screen.
+  const isStale = state.status === 'stale' || state.stale === true;
   const alerts = state.data ?? [];
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -168,6 +170,16 @@ export function AlertsListScreen({
 
   return (
     <AppShell title="Alerts">
+      {/* Pinned above the list rather than inside ResourceBoundary's own place
+          in ListHeaderComponent (below): that copy scrolled away the moment
+          the owner read into the rows, leaving nothing on screen to say the
+          numbers might be old while the cards themselves still looked current.
+          This is the one place on the screen that never scrolls. */}
+      {isStale ? (
+        <View style={{ paddingHorizontal: theme.spacing.md, paddingTop: theme.spacing.xs }}>
+          <StaleNotice state={state} />
+        </View>
+      ) : null}
       <FlatList
         contentContainerStyle={{ gap: theme.spacing.xs, paddingVertical: theme.spacing.md }}
         data={filtered}
@@ -274,6 +286,9 @@ export function AlertsListScreen({
                 emptyTitle="No alerts right now"
                 emptyBody="Nothing needs reviewing for the places you can see."
                 onRetry={onRetry}
+                // Said once already, pinned above the list - see the render
+                // just below AppShell's opening tag.
+                hideStaleNotice
               >
                 {() => null}
               </ResourceBoundary>

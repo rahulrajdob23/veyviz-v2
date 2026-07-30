@@ -108,6 +108,7 @@ describe('the alerts queue opened from one camera', () => {
       undefined,
       1,
       expect.objectContaining({ cameraId: 'camera-1' }),
+      expect.any(AbortSignal),
     );
     // Named, because the app knows this camera's name. A queue that silently
     // holds three rows out of hundreds reads as a broken tab.

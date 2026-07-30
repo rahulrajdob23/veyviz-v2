@@ -397,6 +397,26 @@ describe('InsightsHomeScreen', () => {
     expect(within(scrollView).queryByText(/^Updated .+ ·/)).toBeNull();
   });
 
+  // Codex review, 2026-07-30: the pinned "may be out of date" banner and the
+  // pinned "Updated ... · Complete"/"Some parts missing" line sit right next
+  // to each other in the same header. "Complete" describes the OLD payload's
+  // own section coverage, so printed beside a stale warning it reads as a
+  // contradictory current-success message. The freshness line steps aside
+  // while the data is stale rather than arguing with the warning above it.
+  it('does not claim freshness beside a "may be out of date" warning', () => {
+    const view = renderScreen({
+      state: {
+        status: 'stale',
+        data: response,
+        error: null,
+        truncated: null,
+        stale: true,
+      } as never,
+    });
+    expect(view.getByText('Showing saved information · may be out of date')).toBeTruthy();
+    expect(view.queryByText(/^Updated .+ ·/)).toBeNull();
+  });
+
   it('shows no way out of the overlay when the caller gives it nowhere to go', () => {
     const view = renderScreen();
     expect(view.queryByText('Review alerts')).toBeNull();

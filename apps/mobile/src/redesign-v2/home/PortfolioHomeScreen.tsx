@@ -12,6 +12,7 @@ import {
   MetricCard,
   ResourceBoundary,
   SectionHeader,
+  StaleNotice,
 } from '../design-system/components';
 import { AttentionCard, HomeHeader, SiteCard } from './components';
 import { useTheme } from '../design-system/theme';
@@ -125,6 +126,7 @@ export function PortfolioHomeScreen({
   const { workspaces, activeWorkspaceId } = useServices();
   const businessName =
     workspaces?.find((workspace) => workspace.tenantId === activeWorkspaceId)?.displayLabel ?? null;
+  const isStale = state.status === 'stale' || state.stale === true;
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
@@ -133,6 +135,16 @@ export function PortfolioHomeScreen({
         onOpenBusiness={onOpenBusiness}
         onOpenNotifications={onOpenNotifications}
       />
+      {/* Pinned between the header and the scroller, not inside
+          ResourceBoundary further down: that copy used to scroll away with
+          the rest of the page the moment the owner read past the metrics,
+          leaving the site cards below looking as current as if nothing had
+          gone wrong. */}
+      {isStale ? (
+        <View style={{ paddingHorizontal: theme.spacing.md, paddingTop: theme.spacing.xs }}>
+          <StaleNotice state={state} />
+        </View>
+      ) : null}
       <ScrollView
         contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}
         refreshControl={refreshControl}
@@ -181,6 +193,9 @@ export function PortfolioHomeScreen({
           emptyTitle="Nothing to show yet"
           emptyBody="Once your sites report in, their status appears here."
           onRetry={onRetry}
+          // Said once already, pinned above the scroller - see the render
+          // just under HomeHeader.
+          hideStaleNotice
         >
           {(model) => (
             // Whole sections are separated by this gap; inside each section below, the

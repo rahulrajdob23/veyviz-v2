@@ -1,6 +1,6 @@
 import React from 'react';
-import { Text } from 'react-native';
-import { act, render, waitFor } from '@testing-library/react-native';
+import { Pressable, Text } from 'react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 // Manual mock of the connectivity module, controllable per test, so every
 // reachable state of the hook is provable without a device.
@@ -39,7 +39,11 @@ function setConnectivity(state: { isConnected: boolean; isInternetReachable: boo
 
 // Imported after the mock setup above so the connectivity module is already
 // replaced when this module graph is first evaluated.
-import { useResource, type LoaderResult } from '../../../src/redesign-v2/state/useResource';
+import {
+  RESOURCE_TIMEOUT_MS,
+  useResource,
+  type LoaderResult,
+} from '../../../src/redesign-v2/state/useResource';
 
 function Probe<T>({
   loader,
@@ -55,6 +59,9 @@ function Probe<T>({
       <Text>{state.refreshing ? 'refreshing' : 'idle'}</Text>
       <Text>{state.truncated ? `shown:${state.truncated.shown}` : 'no-truncation'}</Text>
       <Text>{Array.isArray(state.data) ? (state.data as unknown[]).join('|') : 'no-data'}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel="Refresh" onPress={state.reload}>
+        <Text>refresh</Text>
+      </Pressable>
     </>
   );
 }
@@ -127,5 +134,73 @@ describe('useResource - reachable states through the real hook', () => {
       resolveSecond({ ok: true, data: ['second'] });
     });
     await waitFor(() => expect(view.getByText('second')).toBeTruthy());
+  });
+
+  it('says the connection is gone instead of quietly keeping the last numbers', async () => {
+    // A lift, a basement, a train. The rows already fetched used to stay up
+    // under a small "may be out of date" caption that the owner has usually
+    // scrolled past, so a security tab that had not heard from the server in an
+    // hour still read as live. The app's own offline copy promises "showing
+    // nothing rather than something out of date" - this is that promise kept.
+    let outcome: LoaderResult<string[]> = { ok: true, data: ['a'] };
+    // One loader identity throughout, so keeping the rows is genuinely on the
+    // table: this is the same question being asked again, not a new one.
+    const loader = async () => outcome;
+
+    const view = render(<Probe loader={loader} />);
+    await waitFor(() => expect(view.getByText('ready')).toBeTruthy());
+    expect(view.getByText('a')).toBeTruthy();
+
+    outcome = {
+      ok: false,
+      error: { code: 'request_failed', message: 'no route to host', retryable: true },
+    };
+    act(() => setConnectivity({ isConnected: false, isInternetReachable: false }));
+    fireEvent.press(view.getByRole('button', { name: 'Refresh' }));
+
+    await waitFor(() => expect(view.getByText('offline')).toBeTruthy());
+    expect(view.getByText('no-data')).toBeTruthy();
+  });
+
+  it('says the connection is gone even when no request had to fail to notice', async () => {
+    // The commoner half of the same lie, and the one the earlier test could not
+    // catch: the owner opens the tab, reads it, walks into a lift. Nothing is
+    // fetching, so nothing fails, so nothing used to change on screen - an hour
+    // later a security tab still showed those counts as though they were live.
+    const view = render(<Probe loader={async () => ({ ok: true as const, data: ['a'] })} />);
+    await waitFor(() => expect(view.getByText('ready')).toBeTruthy());
+    expect(view.getByText('a')).toBeTruthy();
+
+    act(() => setConnectivity({ isConnected: false, isInternetReachable: false }));
+
+    await waitFor(() => expect(view.getByText('offline')).toBeTruthy());
+    expect(view.getByText('no-data')).toBeTruthy();
+
+    // And the rows are not lost - they come straight back with the signal,
+    // without another round trip.
+    act(() => setConnectivity({ isConnected: true, isInternetReachable: true }));
+    await waitFor(() => expect(view.getByText('ready')).toBeTruthy());
+    expect(view.getByText('a')).toBeTruthy();
+  });
+
+  it('stops waiting on a request that never answers and offers a way out', async () => {
+    // A captive portal answers the connectivity check, so the offline screen
+    // never appears; without a deadline the owner sat on a shimmering grey
+    // placeholder with nothing to press and no way out but force-quitting.
+    jest.useFakeTimers();
+    try {
+      const view = render(<Probe loader={() => new Promise<LoaderResult<string[]>>(() => {})} />);
+      expect(view.getByText('loading')).toBeTruthy();
+
+      await act(async () => {
+        jest.advanceTimersByTime(RESOURCE_TIMEOUT_MS);
+      });
+
+      // 'error' is what puts "Could not load" and a working Try again on screen.
+      expect(view.getByText('error')).toBeTruthy();
+      expect(view.getByText('idle')).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

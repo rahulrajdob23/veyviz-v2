@@ -71,9 +71,27 @@ export function resolveResourceState<T>(input: ResolveResourceInput<T>): Resourc
     };
   }
 
+  // A connection lost with nothing in flight tells the same lie as one lost
+  // mid-request, and it is the commoner of the two: the owner opens the tab,
+  // reads it, walks into a lift, and the counts in front of them go on looking
+  // live because nothing had to fail for the phone to go quiet. The failed
+  // request path already refuses to soften that into a caption (useResource's
+  // keepLastGood), and this is the same rule where no request failed. Nothing
+  // is thrown away - the held rows come straight back when the signal does.
+  if (input.isOffline) return { ...base, status: 'offline' };
+
   const data = input.result.data;
 
-  if (input.isEmpty?.(data)) return { ...base, status: 'empty', data };
+  // "There is nothing to show" and "we could not ask" must never look the same.
+  // A list that was already quiet when the connection went is still empty, but
+  // the green all-clear painted over it is a claim the app cannot make - on a
+  // security app that reads as "everything is fine" at the one moment nobody
+  // knows whether it is. The empty state carries the same out-of-date flag
+  // every other state does, and the boundary says so above the tick. Only set
+  // when true so a fresh empty list keeps the exact shape it always had.
+  if (input.isEmpty?.(data)) {
+    return { ...base, status: 'empty', data, ...(input.isStale ? { stale: true } : {}) };
+  }
   if (input.truncation?.capped) {
     return {
       ...base,

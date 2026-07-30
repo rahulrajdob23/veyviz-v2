@@ -8,6 +8,12 @@ import { useOptionalServices } from './ServicesContext';
 export const PAGE_LIMIT = 50; // matches DEFAULT_PAGE_LIMIT in veyvizPorts.ts
 export const NOTIFICATION_LIMIT = 25; // matches boundedInteger(limit, 25, 1, 50)
 
+// How long the app is willing to wait for an answer before it admits it is not
+// coming. Generous enough that a slow train connection still gets to finish -
+// well past the ten seconds a good mobile round trip takes - and short enough
+// that nobody is left staring at a placeholder wondering whether to force-quit.
+export const RESOURCE_TIMEOUT_MS = 30_000;
+
 export type LoaderResult<T> =
   | { ok: true; data: T; truncation?: { shown: number; capped: boolean }; stale?: boolean }
   | { ok: false; error: MobileApiError };
@@ -36,8 +42,17 @@ function keepLastGood<T>(
   // Whether the request that just failed was going to REPLACE what is on
   // screen (a retry, a pull-to-refresh) or ADD to it ("Show older").
   replacing: boolean,
+  // Whether the phone has a connection at all right now.
+  offline: boolean,
 ): LoaderResult<T> {
   if (next.ok || !previous?.ok) return next;
+  // With no connection there is nothing to be confident about, and the app's
+  // own offline screen promises "showing nothing rather than something out of
+  // date". Softening a lost connection into a caption over the last numbers
+  // received breaks that promise at the exact moment it matters most: the owner
+  // in a lift or a basement reads a security tab that has not spoken to the
+  // server in an hour as if it were live. Let it reach the offline screen.
+  if (offline) return next;
   if (statusForError(next.error) !== 'error') return next;
   // "Showing saved information - may be out of date" is only true of a request
   // that was refreshing these rows. A failed "Show older" leaves every row on
@@ -96,6 +111,11 @@ export function useResource<T>(
   // a page already on screen.
   const extending = useRef(false);
   extending.current = options.extending === true;
+  // Read where the answer settles, not where the request started: a connection
+  // dropped mid-flight is why this one failed, and it is the honest thing to
+  // say about it.
+  const offline = useRef(false);
+  offline.current = isOffline;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -113,7 +133,7 @@ export function useResource<T>(
           previous !== null &&
           (key === undefined ? previous.loader === loader : previous.key === key);
         const kept = sameQuestion ? previous : null;
-        const value = keepLastGood(kept?.value ?? null, next, !extending.current);
+        const value = keepLastGood(kept?.value ?? null, next, !extending.current, offline.current);
         return {
           key,
           loader,
@@ -126,15 +146,34 @@ export function useResource<T>(
       });
     };
 
+    // A request that never answers used to leave a shimmering grey placeholder
+    // with nothing at all to press. On a captive portal the phone still reports
+    // itself as connected, so the offline screen never appeared either, and the
+    // only way out was to force-quit - which on this build costs a full sign-in.
+    // After the deadline the app stops waiting and says so, which puts the
+    // ordinary "Try again" back in front of the owner. The controller is
+    // deliberately NOT aborted here, even though the paged loaders now hand the
+    // signal to the network: a request that is merely slow may still answer, and
+    // rows that arrive at forty seconds are better than no rows. Pressing "Try
+    // again" replaces this effect, and that cleanup does abort - so a retry
+    // cannot leave the first request downloading behind it.
+    const deadline = setTimeout(() => {
+      if (cancelled) return;
+      settle(requestFailed(new Error('The request took too long to answer')));
+      setRefreshing(false);
+    }, RESOURCE_TIMEOUT_MS);
+
     loader(controller.signal)
       .then(settle)
       .catch((cause: unknown) => settle(requestFailed(cause)))
       .finally(() => {
+        clearTimeout(deadline);
         if (!cancelled) setRefreshing(false);
       });
 
     return () => {
       cancelled = true;
+      clearTimeout(deadline);
       controller.abort();
     };
     // `loader` is the dependency; every call site already wraps it in

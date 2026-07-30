@@ -8,13 +8,14 @@
 // at page one instead of stacking a fresh page on top of what is already open.
 import React from 'react';
 import { Pressable, Text } from 'react-native';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { RecordingsScreen } from '../../../src/redesign-v2/more/RecordingsScreen';
 import { useRecordings } from '../../../src/redesign-v2/more/useRecordings';
+import { getLastRequestId } from '../../../src/redesign-v2/more/supportReference';
 
 // One full page's worth of otherwise-valid rows, so `capped` reads true the
 // way the real port's DEFAULT_PAGE_LIMIT-sized page would.
@@ -126,7 +127,14 @@ describe('useRecordings paging', () => {
     expect(getRecordings).toHaveBeenCalledTimes(3);
     // Fourth argument is the camera the list is scoped to - none here, since this
     // is the whole-business list.
-    expect(getRecordings).toHaveBeenNthCalledWith(3, expect.anything(), undefined, 2, undefined);
+    expect(getRecordings).toHaveBeenNthCalledWith(
+      3,
+      expect.anything(),
+      undefined,
+      2,
+      undefined,
+      expect.any(AbortSignal),
+    );
   });
 
   it('starts back at page one on pull-to-refresh instead of stacking a new page on top', async () => {
@@ -213,13 +221,125 @@ describe('useRecordings paging', () => {
     const view = wrap(getRecordings, undefined, 'camera-1');
 
     await waitFor(() => expect(view.getByText('camera-1-row')).toBeTruthy());
-    expect(getRecordings).toHaveBeenLastCalledWith(expect.anything(), undefined, 1, 'camera-1');
+    expect(getRecordings).toHaveBeenLastCalledWith(
+      expect.anything(),
+      undefined,
+      1,
+      'camera-1',
+      expect.any(AbortSignal),
+    );
 
     view.setCamera(undefined);
 
     await waitFor(() => expect(view.getByText('all-row')).toBeTruthy());
     expect(view.queryByText('camera-1-row')).toBeNull();
-    expect(getRecordings).toHaveBeenLastCalledWith(expect.anything(), undefined, 1, undefined);
+    expect(getRecordings).toHaveBeenLastCalledWith(
+      expect.anything(),
+      undefined,
+      1,
+      undefined,
+      expect.any(AbortSignal),
+    );
+  });
+
+  // Being ignored on arrival is not the same as being stopped. The camera the
+  // owner left used to go on downloading its whole page over their mobile data
+  // before the rows were thrown away; the signal now reaches the network layer,
+  // which already knew how to act on one.
+  it('tells the network to stop fetching the camera the owner left', async () => {
+    const signals: AbortSignal[] = [];
+    const getRecordings = jest.fn(
+      async (
+        _session: unknown,
+        _siteId: unknown,
+        _page: number,
+        _cameraId: string | undefined,
+        signal: AbortSignal,
+      ) => {
+        signals.push(signal);
+        return { ok: true, data: fullPage('p') };
+      },
+    );
+    const view = wrap(getRecordings, undefined, 'camera-a');
+    await waitFor(() => expect(signals).toHaveLength(1));
+    expect(signals[0].aborted).toBe(false);
+
+    view.setCamera('camera-b');
+
+    await waitFor(() => expect(signals).toHaveLength(2));
+    expect(signals[0].aborted).toBe(true);
+    expect(signals[1].aborted).toBe(false);
+  });
+
+  // Help offers the last request id as a support reference. A request the owner
+  // walked away from is not a failure they ever saw, so quoting its id down the
+  // phone sends whoever picks up looking at the wrong thing.
+  it('does not hand a cancelled request to Help as the support reference', async () => {
+    const before = getLastRequestId();
+    let failLeftBehind: () => void = () => undefined;
+    const getRecordings = jest.fn(
+      async (_session: unknown, _siteId: unknown, _page: number, cameraId?: string) => {
+        if (cameraId === 'camera-a') {
+          return new Promise((resolve) => {
+            failLeftBehind = () =>
+              resolve({
+                ok: false,
+                error: {
+                  code: 'request_failed',
+                  message: 'no',
+                  retryable: true,
+                  requestId: 'abandoned-request',
+                },
+              });
+          });
+        }
+        return { ok: true, data: fullPage('b') };
+      },
+    );
+    const view = wrap(getRecordings, undefined, 'camera-a');
+    await waitFor(() => expect(getRecordings).toHaveBeenCalledTimes(1));
+
+    view.setCamera('camera-b');
+    await waitFor(() => expect(view.getByText(/^b-0\|/)).toBeTruthy());
+
+    await act(async () => {
+      failLeftBehind();
+    });
+
+    expect(getLastRequestId()).toBe(before);
+  });
+
+  // The camera the owner left answers a question nobody is asking any more. Its
+  // rows are never put on screen directly - the hook knows they arrived too late
+  // for that - but they were still being filed away in the pages this list is
+  // built from, so the next "Show older" quietly rebuilt the list with one
+  // camera's recordings sitting under another camera's name.
+  it('does not let the camera switched away from file its rows into the list', async () => {
+    let releaseLeftBehind: () => void = () => undefined;
+    const getRecordings = jest.fn(
+      async (_session: unknown, _siteId: unknown, page: number, cameraId?: string) => {
+        if (cameraId === 'camera-a') {
+          return new Promise((resolve) => {
+            releaseLeftBehind = () => resolve({ ok: true, data: fullPage('a') });
+          });
+        }
+        return { ok: true, data: fullPage(`b${page}`) };
+      },
+    );
+    const view = wrap(getRecordings, undefined, 'camera-a');
+    await waitFor(() => expect(getRecordings).toHaveBeenCalledTimes(1));
+
+    view.setCamera('camera-b');
+    await waitFor(() => expect(view.getByText(/^b1-0\|/)).toBeTruthy());
+
+    await act(async () => {
+      releaseLeftBehind();
+    });
+
+    fireEvent.press(view.getByLabelText('load-more'));
+
+    await waitFor(() => expect(view.getByText(/\|b2-0\|/)).toBeTruthy());
+    expect(view.queryByText(/(^|\|)a-0\|/)).toBeNull();
   });
 });
 

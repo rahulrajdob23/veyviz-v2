@@ -27,6 +27,7 @@ import {
   ResourceBoundary,
   SecondaryButton,
   SectionHeader,
+  StaleNotice,
   StatusPill,
 } from '../design-system/components';
 import { useTheme, type Theme } from '../design-system/theme';
@@ -808,6 +809,7 @@ export function InsightsHomeScreen({
   // it right at the top of a scroller, which is the one gesture an owner
   // reaching for a newer figure will try unprompted.
   const refreshControl = useRefreshControl(state.refreshing, onRetry);
+  const isStale = state.status === 'stale' || state.stale === true;
 
   return (
     <AppShell onBack={onClose} title="Insights">
@@ -822,7 +824,7 @@ export function InsightsHomeScreen({
       {/* Nothing to pin when there is no site to scope to (analyticsScopeNotice
           below fires and scopeLabel is never set alongside it) - an empty
           bordered strip above the "no sites" message would be its own defect. */}
-      {scopeLabel || !scopeNotice ? (
+      {scopeLabel || !scopeNotice || isStale ? (
         <View
           style={{
             borderBottomColor: theme.color.border,
@@ -831,6 +833,12 @@ export function InsightsHomeScreen({
             padding: theme.spacing.md,
           }}
         >
+          {/* Pinned here rather than left inside ResourceBoundary further
+              down (hideStaleNotice below): that copy lived in the scrolling
+              body, so it scrolled out of sight the moment the owner read past
+              Occupancy or LPR, at the exact point the freshness line beside
+              it (below) is meant to be trusted. */}
+          {isStale ? <StaleNotice state={state} /> : null}
           {scopeLabel ? (
             <Text
               style={{
@@ -845,7 +853,13 @@ export function InsightsHomeScreen({
           {scopeNotice ? null : (
             <>
               <WindowControl onSelect={onSelectWindow} window={window} />
-              {state.data ? <FreshnessLine response={state.data} /> : null}
+              {/* Codex review, 2026-07-30: "Complete" describes the old payload's
+                  own section coverage - true when it was fetched, but printed
+                  beside "may be out of date" it reads as a contradictory
+                  current-success message. StaleNotice above already says the
+                  honest thing, so this line steps aside while it is stale
+                  rather than arguing with it. */}
+              {state.data && !isStale ? <FreshnessLine response={state.data} /> : null}
             </>
           )}
         </View>
@@ -864,6 +878,9 @@ export function InsightsHomeScreen({
             onReauthenticate={onReauthenticate}
             onRetry={onRetry}
             state={state}
+            // Said once already, pinned above the scroller - see the sticky
+            // header block just above.
+            hideStaleNotice
           >
             {(data) => (
               <>

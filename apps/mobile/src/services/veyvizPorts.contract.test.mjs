@@ -604,6 +604,26 @@ test('requests explicit bounded pages for progressive operational loading', asyn
   );
 });
 
+// The three paged lists used to be ignored on arrival rather than stopped: a
+// filter changed twice, or a camera left, kept downloading a full page over the
+// owner's mobile data before the rows were thrown away. The signal the screen
+// already had now reaches the request itself.
+test('stops fetching a page the screen has already given up on', async () => {
+  const { api, calls } = createHarness();
+  const controller = new AbortController();
+  controller.abort();
+
+  const alerts = await api.getAlerts(session, 'site-1', 2, {}, controller.signal);
+  const recordings = await api.getRecordings(session, 'site-1', 2, undefined, controller.signal);
+  const notifications = await api.listNotifications(session, { limit: 25 }, controller.signal);
+
+  assert.equal(alerts.ok, false);
+  assert.equal(recordings.ok, false);
+  assert.equal(notifications.ok, false);
+  // Nothing left the phone at all.
+  assert.deepEqual(calls, []);
+});
+
 test('serializes combined Alerts filters and reads totals independently of loaded pages', async () => {
   const { api, calls } = createHarness();
   const filters = {

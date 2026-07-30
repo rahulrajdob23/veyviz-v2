@@ -97,6 +97,7 @@ describe('paging back through notifications', () => {
     expect(listNotifications).toHaveBeenLastCalledWith(
       expect.anything(),
       expect.objectContaining({ cursor: 'older-page' }),
+      expect.any(AbortSignal),
     );
     // Page one was fetched once. A retry that re-fetched it would mean the
     // older pages had been thrown away and re-walked.
