@@ -609,6 +609,31 @@ test('platform core permits only managed prometheus collectors to scrape metrics
   }
 });
 
+test('turn relays public media as a non-root container with no privilege escalation', () => {
+  const documents = renderHelmChart({ production: true });
+  const turn = documents.find(
+    (document) => document?.kind === 'Deployment' && document?.metadata?.name === 'turn',
+  );
+  assert.ok(turn, 'turn Deployment must render');
+
+  const pod = turn.spec.template.spec;
+  assert.equal(pod.securityContext?.runAsNonRoot, true);
+  assert.ok(
+    Number.isInteger(pod.securityContext?.runAsUser) && pod.securityContext.runAsUser > 0,
+    `turn must run as a non-zero uid, got ${pod.securityContext?.runAsUser}`,
+  );
+
+  const container = pod.containers.find((entry) => entry.name === 'turn');
+  assert.ok(container, 'turn container must render');
+  assert.equal(container.securityContext?.allowPrivilegeEscalation, false);
+  assert.equal(container.securityContext?.readOnlyRootFilesystem, true);
+  assert.deepEqual(container.securityContext?.capabilities?.drop, ['ALL']);
+  // coturn binds 3478/5349 and relays 49152-50175, all above 1024, so no capability
+  // may be added back. NET_BIND_SERVICE here would be an unearned grant on the only
+  // internet-exposed media path.
+  assert.equal(container.securityContext?.capabilities?.add, undefined);
+});
+
 test('runtime config owner can create missing ConfigMaps and mutate only named ConfigMaps', () => {
   for (const templatePath of [
     'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',

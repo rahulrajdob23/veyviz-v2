@@ -20,4 +20,5 @@ WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=builder /out ./
 EXPOSE 4012
+USER 10001:10001
 CMD ["node", "src/main.mjs"]
