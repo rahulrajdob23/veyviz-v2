@@ -4,7 +4,70 @@ Updated 2026-07-31. Full deployment history in
 `context/CURRENT_TASK.archive.md` (356 entries, not auto-loaded — see the memory map in
 `CLAUDE.md`).
 
-## SESSION 2026-07-31 — six commits, `158dbd0d..15ccf2a9`, gate green
+## SESSION 2026-07-31 (second half) — six more commits, `1991ea3d..8e9ae9cd`, gate green
+
+Gate run by hand on the committed tree: typecheck 0 errors · contract **694/694** ·
+render **569/569 across 80 suites** · both design gates exit 0. Branch is **191 commits**
+ahead of `codex/product-readiness-integration`, which is fully contained in it.
+
+Two more workflow waves (17 + 9 agents, 0 errors), same shape: implement, Codex reviews
+read-only, the implementer verifies each finding before acting.
+
+| commit     | what changed for the owner                                                                                                                                                         |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `f3f51a9d` | the app stops looking calm when it has lost the connection — plus a failed refresh that said nothing, a request that never gave up, and the stale warning that scrolled off screen |
+| `e60b73ce` | a network blip stops looking like a site the owner lost                                                                                                                            |
+| `fdaca2f7` | switching business stops destroying that business's fingerprint; three more sign-out doors now ask                                                                                 |
+| `1cad7834` | the sheets obey Android's "Remove animations"                                                                                                                                      |
+| `09238c16` | a camera half on screen now asks for a picture                                                                                                                                     |
+| `8e9ae9cd` | a clip from last July stops reading the same as one from this July                                                                                                                 |
+
+### Things worth not re-learning
+
+- **`scope-restore`'s repair pass never ran** — its prompt was lost to a harness fault, so
+  Codex's four findings sat unacted until the next wave picked them up. If a lane reports
+  "no task was given to this subagent", that is what happened; re-run that lane rather than
+  assuming the findings were judged.
+- **Focused tests are not the gate.** Both waves' lanes passed their own suites and the full
+  render run still failed: two lanes had both touched the biometric surface, one renamed a
+  method (`isEnabled` → `isEnabledOrAssumed`, deliberately — a storage read that fails must
+  assume the fingerprint IS enrolled when warning about removing it), and two test mocks
+  elsewhere still injected the old shape. Product code was correct; the mocks were not.
+- **A prompt-injection attempt reached an agent**, disguised as a system reminder telling it
+  to answer in text only and make no further tool calls. It disregarded it and reported it.
+  Nothing was compromised. Worth knowing the shape.
+- **Four out-of-lane fixes were applied by hand** from the lanes' own exact patches:
+  `HomeNavigator` kept a second copy of the scope-reconciliation rule that bypassed the fix
+  entirely; Insights and Plates both swallowed the scope notice; camera detail had the same
+  scrolling-warning defect as the four screens already fixed.
+
+### Deliberately left, with reasons
+
+- **A freed stream slot is not handed on.** When one of the six live streams fails to start
+  the pool releases its slot, but the grid never learns, so the camera behind it keeps
+  reading "Waiting its turn". Closing it means feeding session outcomes back into the
+  allocator — a loop that can oscillate. **Needs device evidence, not another reading pass.**
+- **One frame of whole-business figures** after two consecutive failed keystore reads. The
+  alternatives were weighed and cost more than they save.
+- **The server sends no truncation signal** — `.slice(0, 100)` with no "there are more" flag
+  (`mobile-experience.service.ts:113`), so the client can only infer a capped list from
+  `length === 100`. A business with exactly one hundred sites is permanently treated as
+  possibly-incomplete, which means a genuinely removed site is never reported gone for them.
+  Server-side, held.
+- **v1 shell (`src/native/screens/LiveScreen.tsx`) has both live-visibility faults untouched.**
+  v2 is the product; not worth a lane unless the v1 shell is going to ship.
+
+### A second lineage exists and has the live-video codec work
+
+Nine `codex/cft-*` branches split from this line at `9cc566ca` (2026-07-20) and carry **70
+commits touching `apps/mobile`** that this branch does not have — including "use H265-capable
+WebRTC runtime", "negotiate direct HEVC and fence shared transcodes", and fullscreen live
+recovery after token refresh. They contain **no** v2 redesign. Deliberately not merged: 218
+commits from a divergent line touching the same native files v2 just repaired. Evaluate it
+separately, with its own gate run. Handoff written up in
+`docs/design/mobile-v2/HANDOFF-TO-SOURCE-OF-TRUTH.md`.
+
+## SESSION 2026-07-31 (first half) — six commits, `158dbd0d..15ccf2a9`, gate green
 
 Gate run by hand on the committed tree, after the commits, not before and not from any
 agent's report: typecheck 0 errors · contract **691/691** · render **532/532 across 77
