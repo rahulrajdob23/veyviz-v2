@@ -10950,12 +10950,23 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: mongodb
+    {{ if not .Values.redisCore.enabled }}
     - ports:
         - port: 6379
           protocol: TCP
       to:
         - ipBlock:
             cidr: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "integration-dispatcher-redis-ip") }}/32
+    {{ end }}
+    {{ if .Values.redisCore.enabled }}
+    - ports:
+        - port: 6379
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: redis-core
+    {{ end }}
     - ports:
         - port: 7012
           protocol: TCP
@@ -11146,12 +11157,23 @@ spec:
         - namespaceSelector:
             matchLabels:
               egress.veyviz.com/surface: secret-manager-wif-placeholder
+    {{ if not .Values.redisCore.enabled }}
     - ports:
         - port: 6379
           protocol: TCP
       to:
         - ipBlock:
             cidr: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "live-video-redis-ip") }}/32
+    {{ end }}
+    {{ if .Values.redisCore.enabled }}
+    - ports:
+        - port: 6379
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: redis-core
+    {{ end }}
   podSelector:
     matchLabels:
       veyviz.io/service-pack: live-video

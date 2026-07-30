@@ -88,6 +88,13 @@ spec:
     - to:
         - podSelector:
             matchLabels:
+              app.kubernetes.io/name: redis-core
+      ports:
+        - protocol: TCP
+          port: 6379
+    - to:
+        - podSelector:
+            matchLabels:
               app.kubernetes.io/name: device-identity-service
       ports:
         - protocol: TCP

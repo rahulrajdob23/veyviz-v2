@@ -171,9 +171,14 @@ variable "redis_authorized_network" {
 variable "redis_mode" {
   type = string
 
+  # in-cluster creates no google_redis_instance at all and points every
+  # *-redis-url secret at the redis-core StatefulSet
+  # (deploy/helm/veyviz-hub/templates/redis-core.yaml). Switching between
+  # in-cluster and tenant-dedicated is the rollback: it is one variable and the
+  # secret values follow.
   validation {
-    condition     = contains(["tenant-dedicated", "shared", "external"], var.redis_mode)
-    error_message = "redis_mode must be tenant-dedicated, shared, or external."
+    condition     = contains(["tenant-dedicated", "in-cluster", "shared", "external"], var.redis_mode)
+    error_message = "redis_mode must be tenant-dedicated, in-cluster, shared, or external."
   }
 }
 

@@ -1,0 +1,190 @@
+{{- $core := .Values.redisCore | default dict -}}
+{{- if $core.enabled }}
+{{- $resources := $core.resources | default dict -}}
+{{- $requests := $resources.requests | default dict -}}
+{{- $limits := $resources.limits | default dict -}}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: redis-core
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: redis-core
+    app.kubernetes.io/name: redis-core
+    veyviz.io/service-pack: platform-core
+  annotations:
+    iam.gke.io/gcp-service-account: '{{ include "veyviz-hub.gsaEmail" (dict "root" . "name" "redis-core") }}'
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-core
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: redis-core
+    app.kubernetes.io/name: redis-core
+    connectivity.veyviz.com/public-service: "false"
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/component: redis-core
+    app.kubernetes.io/name: redis-core
+    app.kubernetes.io/part-of: veyviz-hub
+  ports:
+    - name: redis
+      protocol: TCP
+      port: 6379
+      targetPort: redis
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: redis-core
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: redis-core
+    app.kubernetes.io/name: redis-core
+    veyviz.io/service-pack: platform-core
+spec:
+  serviceName: redis-core
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: redis-core
+      app.kubernetes.io/name: redis-core
+      app.kubernetes.io/part-of: veyviz-hub
+  template:
+    metadata:
+      annotations:
+        secrets.veyviz.com/delivery: csi-file-mount
+        secrets.veyviz.com/mount-path: /run/secrets/veyviz
+        secrets.veyviz.com/placeholder-ref: redis-core-secret-manager-placeholder
+        checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
+        checksum.veyviz.com/redis-core-config: '{{ toJson .Values.redisCore | sha256sum }}'
+      labels:
+        app.kubernetes.io/component: redis-core
+        app.kubernetes.io/name: redis-core
+        app.kubernetes.io/part-of: veyviz-hub
+        mesh.veyviz.com/default: disabled
+        security.veyviz.com/wif: required
+        veyviz.io/service-pack: platform-core
+    spec:
+      automountServiceAccountToken: false
+      serviceAccountName: redis-core
+      securityContext:
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        # Same upstream Redis image as redis-publisher-gateway; the digest is
+        # pinned once under images.redis-publisher-gateway so the two cannot drift.
+        - name: redis
+          image: {{ include "veyviz-hub.image" (dict "root" . "name" "redis-publisher-gateway" "default" "redis:7-alpine") | quote }}
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - -ec
+          args:
+            - |
+              password="$(cat /run/secrets/veyviz/REDIS_CORE_ADMIN_PASSWORD)"
+              exec redis-server \
+                --appendonly yes \
+                --protected-mode yes \
+                --port 6379 \
+                --maxmemory {{ $core.maxmemory | default "512mb" }} \
+                --maxmemory-policy {{ $core.maxmemoryPolicy | default "volatile-lru" }} \
+                --requirepass "$password"
+          env:
+            - name: REDIS_CORE_ADMIN_PASSWORD_FILE
+              value: /run/secrets/veyviz/REDIS_CORE_ADMIN_PASSWORD
+          ports:
+            - name: redis
+              containerPort: 6379
+              protocol: TCP
+          resources:
+            requests:
+              cpu: {{ $requests.cpu | default "50m" | quote }}
+              memory: {{ $requests.memory | default "256Mi" | quote }}
+            limits:
+              cpu: {{ $limits.cpu | default "500m" | quote }}
+              memory: {{ $limits.memory | default "1Gi" | quote }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: redis-data
+              mountPath: /data
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+      volumes:
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: redis-core-secret-manager-placeholder
+  volumeClaimTemplates:
+    - metadata:
+        name: redis-data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: {{ $core.storageSize | default "2Gi" | quote }}
+        storageClassName: {{ $core.storageClassName | default "dynamic-rwo" | quote }}
+---
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: redis-core-secret-manager-placeholder
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: redis-core
+    app.kubernetes.io/name: redis-core
+    veyviz.io/service-pack: platform-core
+  annotations:
+    secrets.veyviz.com/delivery: csi-file-mount
+    secrets.veyviz.com/provider: google-secret-manager
+spec:
+  provider: gke
+  parameters:
+    secrets: |
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-redis-core-admin-password/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "REDIS_CORE_ADMIN_PASSWORD"
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redis-core-boundary
+  labels:
+{{ include "veyviz-hub.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: redis-core
+    app.kubernetes.io/name: redis-core
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: redis-core
+      app.kubernetes.io/name: redis-core
+  policyTypes:
+    - Ingress
+    - Egress
+  # Ingress is namespace-scoped rather than a per-consumer podSelector list.
+  # Fourteen workloads read the eight *-redis-url secrets; enumerating them by
+  # label would fail closed on any consumer missed. This is still strictly
+  # tighter than Memorystore, which was reachable from the whole authorized VPC.
+  # Authentication is the per-client boundary (requirepass, one password).
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Release.Namespace | quote }}
+      ports:
+        - protocol: TCP
+          port: 6379
+  egress: []
+{{- end }}

@@ -982,6 +982,12 @@ keycloakBootstrap:
       viewerUsername: pukalakkatt-builders-viewer@veyviz.com
       lnprDeniedUsername: pukalakkatt-builders-lnpr-denied@veyviz.com
 
+# Day-one shape: cache and session store run in-cluster, not on Memorystore.
+# Paired with redis_mode=in-cluster in
+# deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json.
+redisCore:
+  enabled: true
+
 redisPublisherBridge:
   enabled: true
   runtimeRegistry:
@@ -1064,6 +1070,7 @@ workloadIdentity:
     - operations-ledger-migration
     - recordings-service
     - reports-service
+    - redis-core
     - redis-publisher-bridge
     - redis-publisher-gateway
     - redis-publisher-lifecycle-service

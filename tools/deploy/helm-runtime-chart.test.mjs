@@ -4535,3 +4535,124 @@ test('integration-dispatcher can reach device-identity and topology rpc in produ
   );
   assert.ok(caVolume?.secret?.secretName, 'the internal CA volume must come from a secret');
 });
+
+function redisEgressTargets(documents) {
+  const targets = new Map();
+  for (const document of documents) {
+    if (document.kind !== 'NetworkPolicy') continue;
+    for (const rule of document.spec?.egress ?? []) {
+      if (!(rule.ports ?? []).some((port) => String(port.port) === '6379')) continue;
+      for (const to of rule.to ?? []) {
+        const key = document.metadata.name;
+        const entry = targets.get(key) ?? [];
+        if (to.ipBlock) entry.push(`ipBlock:${to.ipBlock.cidr}`);
+        if (to.podSelector)
+          entry.push(`pod:${to.podSelector.matchLabels['app.kubernetes.io/name']}`);
+        targets.set(key, entry);
+      }
+    }
+  }
+  return targets;
+}
+
+test('in-cluster Redis stays absent until redisCore is enabled', () => {
+  const documents = renderHelmChart();
+
+  assert.equal(
+    documents.filter((document) => String(document.metadata?.name ?? '').startsWith('redis-core'))
+      .length,
+    0,
+    'the chart default must not stand up redis-core',
+  );
+
+  const targets = redisEgressTargets(documents);
+  for (const name of [
+    'integrations-dispatcher-egress-boundary',
+    'live-video-egress-boundary',
+    'forensics-dependency-facade-boundary',
+  ]) {
+    const rules = targets.get(name) ?? [];
+    assert.equal(rules.length, 1, `${name} must keep exactly one Redis egress rule`);
+    assert.match(
+      rules[0],
+      /^ipBlock:/,
+      `with redisCore off, ${name} must still egress to the Memorystore address`,
+    );
+  }
+});
+
+test('production values stand up redis-core with a password-gated, namespace-scoped boundary', () => {
+  const documents = renderHelmChart({ production: true });
+  const named = (kind, name) =>
+    documents.find((document) => document.kind === kind && document.metadata?.name === name);
+
+  const statefulSet = named('StatefulSet', 'redis-core');
+  assert.ok(statefulSet, 'redis-core StatefulSet must render for the day-one production values');
+  const container = statefulSet.spec.template.spec.containers[0];
+  assert.match(
+    container.args.join('\n'),
+    /--requirepass "\$password"/,
+    'redis-core must refuse unauthenticated clients',
+  );
+  assert.match(
+    container.args.join('\n'),
+    /--maxmemory-policy volatile-lru/,
+    'eviction must match the Memorystore default the swap replaces',
+  );
+  assert.ok(
+    container.volumeMounts.some((mount) => mount.mountPath === '/run/secrets/veyviz'),
+    'the admin password must arrive by CSI file mount, never as a literal',
+  );
+  assert.ok(
+    (container.env ?? []).every((entry) => !/PASSWORD$/.test(entry.name)),
+    'no password value may be bound as a plain environment variable',
+  );
+
+  const service = named('Service', 'redis-core');
+  assert.equal(service.spec.type, 'ClusterIP', 'redis-core must never be externally exposed');
+
+  // Must match google_service_account.workload's account_id formula in
+  // deploy/terraform/modules/tenant-cell/main.tf; without the workloadIdentity
+  // derive-list entry this annotation renders empty and the CSI mount cannot
+  // authenticate, so redis-core never starts.
+  const serviceAccount = named('ServiceAccount', 'redis-core');
+  assert.equal(
+    serviceAccount.metadata.annotations['iam.gke.io/gcp-service-account'],
+    'veyviz-redis-core-d75233@veyviz-product.iam.gserviceaccount.com',
+  );
+
+  const provider = named('SecretProviderClass', 'redis-core-secret-manager-placeholder');
+  assert.match(provider.spec.parameters.secrets, /-redis-core-admin-password\/versions\//);
+
+  const boundary = named('NetworkPolicy', 'redis-core-boundary');
+  assert.deepEqual(boundary.spec.policyTypes, ['Ingress', 'Egress']);
+  assert.deepEqual(boundary.spec.egress, [], 'redis-core must originate no traffic');
+  assert.deepEqual(
+    boundary.spec.ingress[0].from,
+    [{ namespaceSelector: { matchLabels: { 'kubernetes.io/metadata.name': 'veyviz-product' } } }],
+    'ingress must be limited to the release namespace',
+  );
+});
+
+test('enabling redis-core repoints every Redis egress rule off the Memorystore CIDR', () => {
+  const targets = redisEgressTargets(renderHelmChart({ production: true }));
+
+  // Every policy that pinned a Memorystore address must now name the pod. An
+  // ipBlock rule surviving here would render an invalid cidr once
+  // redis_mode=in-cluster removes the Terraform output that fills it.
+  for (const [name, expected] of [
+    ['iam-service-boundary', ['pod:redis-core']],
+    ['forensics-dependency-facade-boundary', ['pod:redis-core']],
+    ['integrations-dispatcher-egress-boundary', ['pod:redis-core']],
+    ['live-video-egress-boundary', ['pod:redis-core']],
+    ['redis-publisher-bridge-boundary', ['pod:redis-publisher-gateway', 'pod:redis-core']],
+  ]) {
+    assert.deepEqual(targets.get(name), expected, `${name} must reach redis-core, not an ipBlock`);
+  }
+
+  assert.equal(
+    [...targets.values()].flat().filter((target) => target.startsWith('ipBlock:')).length,
+    0,
+    'no Redis egress rule may keep a Memorystore CIDR when redis-core is enabled',
+  );
+});

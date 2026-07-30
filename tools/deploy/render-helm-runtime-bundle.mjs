@@ -1454,6 +1454,68 @@ function wrapYamlListItem(lines, marker, condition, documentName) {
   lines.splice(start, 0, `${indentation}{{ if ${condition} }}`);
 }
 
+// Egress rules that reach Redis. The Memorystore ipBlock rule and its
+// redis-core podSelector replacement are mutually exclusive: with Terraform
+// redis_mode=in-cluster no google_redis_instance exists, so no Terraform output
+// can fill the CIDR placeholder and an unwrapped ipBlock rule would render an
+// invalid cidr. See deploy/helm/veyviz-hub/templates/redis-core.yaml.
+const REDIS_CORE_EGRESS_MEMORYSTORE_MARKERS = new Map([
+  ['NetworkPolicy/live-video-egress-boundary', 'cidr: <live-video-redis-ip>/32'],
+  [
+    'NetworkPolicy/integrations-dispatcher-egress-boundary',
+    'cidr: <integration-dispatcher-redis-ip>/32',
+  ],
+]);
+
+function wrapEgressRule(lines, marker, condition, documentName) {
+  const matches = lines
+    .map((line, index) => (line.includes(marker) ? index : -1))
+    .filter((index) => index >= 0);
+  if (matches.length !== 1) {
+    throw new Error(
+      `${documentName} redis egress marker ${marker} must occur exactly once; found ${matches.length}`,
+    );
+  }
+  // spec.egress items sit at indentation 4 in the js-yaml dump; kustomize sorts
+  // the keys so the item may start with either `ports:` or `to:`.
+  let start = matches[0];
+  while (start >= 0 && !/^ {4}- /.test(lines[start])) start -= 1;
+  if (start < 0) {
+    throw new Error(`${documentName} redis egress marker ${marker} has no enclosing egress item`);
+  }
+  const indentation = lines[start].match(/^(\s*)/)?.[1] ?? '';
+  let end = start + 1;
+  while (end < lines.length) {
+    const line = lines[end];
+    if (!line.trim()) {
+      end += 1;
+      continue;
+    }
+    if ((line.match(/^(\s*)/)?.[1].length ?? 0) <= indentation.length) break;
+    end += 1;
+  }
+  lines.splice(end, 0, `${indentation}{{ end }}`);
+  lines.splice(start, 0, `${indentation}{{ if ${condition} }}`);
+}
+
+function wrapRedisCoreEgress(dumped, document) {
+  const documentName = document?.metadata?.name ?? '';
+  const memorystoreMarker = REDIS_CORE_EGRESS_MEMORYSTORE_MARKERS.get(
+    `${document?.kind ?? ''}/${documentName}`,
+  );
+  if (!memorystoreMarker) return dumped;
+
+  const lines = dumped.split('\n');
+  wrapEgressRule(lines, memorystoreMarker, 'not .Values.redisCore.enabled', documentName);
+  wrapEgressRule(
+    lines,
+    'app.kubernetes.io/name: redis-core',
+    '.Values.redisCore.enabled',
+    documentName,
+  );
+  return lines.join('\n');
+}
+
 function wrapOptionalProviderBindings(dumped, document) {
   const documentName = document?.metadata?.name ?? '';
   const bindingKey = `${document?.kind ?? ''}/${documentName}`;
@@ -1506,6 +1568,7 @@ export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'de
       dumped = wrapMobileNotificationSubscriberToken(dumped, document);
       dumped = materializeProfileOwnedWorkloadPolicy(dumped, document);
       dumped = wrapOptionalProviderBindings(dumped, document);
+      dumped = wrapRedisCoreEgress(dumped, document);
       const condition = helmConditionForRuntimeDocument(document);
       if (!condition) {
         return dumped;

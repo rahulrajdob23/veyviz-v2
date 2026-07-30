@@ -747,8 +747,8 @@ variable "redis_mode" {
   description = "Redis isolation mode selected by ProductDeploymentConfig."
 
   validation {
-    condition     = contains(["tenant-dedicated", "shared", "external"], var.redis_mode)
-    error_message = "redis_mode must be tenant-dedicated, shared, or external."
+    condition     = contains(["tenant-dedicated", "in-cluster", "shared", "external"], var.redis_mode)
+    error_message = "redis_mode must be tenant-dedicated, in-cluster, shared, or external."
   }
 }
 
