@@ -1218,6 +1218,10 @@ metadata:
 apiVersion: v1
 data:
   CONFIG_PROFILE: integrations
+  DEVICE_IDENTITY_SERVICE_HOST: device-identity-service
+  DEVICE_IDENTITY_SERVICE_PORT: '7012'
+  DEVICE_IDENTITY_SERVICE_TLS_ENABLED: 'true'
+  INTEGRATION_DISPATCHER_CONFIG_TTL_MS: '30000'
   INTEGRATION_DISPATCHER_DEAD_LETTER_AUTHORITY: managed-mongodb-fields
   INTEGRATION_DISPATCHER_HTTP_PORT: '4012'
   INTEGRATION_DISPATCHER_MAX_ATTEMPTS: '20'
@@ -1229,16 +1233,18 @@ data:
   INTEGRATION_DISPATCHER_WEBHOOK_ALLOWLIST_JSON: '[]'
   INTEGRATION_DISPATCHER_WEBHOOK_EGRESS_POLICY_REF: integration-dispatcher-webhook-egress-policy
   INTEGRATION_DISPATCHER_WEBHOOK_PUBLIC_EGRESS_DEFAULT: denied
-  INTEGRATION_SUBSCRIPTIONS_COLLECTION: integration_subscriptions
   INTEGRATION_SYNC_ALLOWED_WEBHOOK_BASE_URLS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "integration-sync-allowed-webhook-base-urls") | quote }}
   INTEGRATIONS_MONGO_DB: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "integration-dispatcher-mongodb-database") | quote }}
+  INTERNAL_SERVICE_CA_CERT_FILE: /run/internal-http-pki/internal-http-ca.crt
   MONGO_ENDPOINT_REF: integration-dispatcher-mongodb
   NODE_ENV: production
   REDIS_DURABLE_AUTHORITY: 'false'
   REDIS_ENDPOINT_REF: integration-dispatcher-redis
   SECRETS_DELIVERY_MODE: external-secret-sync
+  TOPOLOGY_SERVICE_HOST: topology-service
+  TOPOLOGY_SERVICE_PORT: '7001'
+  TOPOLOGY_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-service-tls-enabled") | quote }}
   TOPOLOGY_SYNC_ALLOWED_WEBHOOK_BASE_URLS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-sync-allowed-webhook-base-urls") | quote }}
-  TOPOLOGY_SYNC_EVENTS_COLLECTION: topology_sync_events
   WATCHLIST_CHANGE_STREAM: watchlist:change:stream
   WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "watchlist-sync-allowed-webhook-base-urls") | quote }}
   WORKLOAD_IDENTITY_REQUIRED: 'true'
@@ -8162,7 +8168,7 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-integration-dispatcher-config: sha256:043e1d315144525ab899582b5e09523e8067661b98a1ea6ff42427c390566ba8
+        checksum.veyviz.com/configmap-integration-dispatcher-config: sha256:58b51ecee2e6a5ee872f09f4ec33013324bf903cc616da6a2c9f5e6449a11f65
       labels:
         app.kubernetes.io/component: integrations
         app.kubernetes.io/name: integration-dispatcher
@@ -8190,6 +8196,16 @@ spec:
               valueFrom:
                 secretKeyRef:
                   key: DISPATCHER_SIGNING_SECRET
+                  name: integration-dispatcher-runtime-secrets
+            - name: INTERNAL_SERVICE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  key: INTERNAL_SERVICE_TOKEN
+                  name: integration-dispatcher-runtime-secrets
+            - name: DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  key: DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN
                   name: integration-dispatcher-runtime-secrets
           envFrom:
             - configMapRef:
@@ -8228,6 +8244,9 @@ spec:
           volumeMounts:
             - mountPath: /tmp
               name: tmp
+            - mountPath: /run/internal-http-pki
+              name: internal-http-pki
+              readOnly: true
             - mountPath: /run/secrets/veyviz/integration-dispatcher-runtime
               name: integration-dispatcher-runtime-secrets-sync
               readOnly: true
@@ -8240,6 +8259,9 @@ spec:
       volumes:
         - emptyDir: {}
           name: tmp
+        - name: internal-http-pki
+          secret:
+            secretName: '{{ .Values.internalHttpPki.secretName }}'
         - csi:
             driver: secrets-store-gke.csi.k8s.io
             readOnly: true
@@ -11047,6 +11069,20 @@ spec:
         - ipBlock:
             cidr: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "integration-dispatcher-redis-ip") }}/32
     - ports:
+        - port: 7012
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: device-identity-service
+    - ports:
+        - port: 7001
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: topology-service
+    - ports:
         - port: 443
           protocol: TCP
       to:
@@ -11578,6 +11614,15 @@ spec:
             matchLabels:
               app.kubernetes.io/name: topology-service
       ports:
+        - port: 7012
+          protocol: TCP
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: integration-dispatcher
+      ports:
+        - port: 7001
+          protocol: TCP
         - port: 7012
           protocol: TCP
     - from:

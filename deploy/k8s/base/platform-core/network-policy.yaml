@@ -149,6 +149,15 @@ spec:
     - from:
         - podSelector:
             matchLabels:
+              app.kubernetes.io/name: integration-dispatcher
+      ports:
+        - protocol: TCP
+          port: 7001
+        - protocol: TCP
+          port: 7012
+    - from:
+        - podSelector:
+            matchLabels:
               app.kubernetes.io/name: redis-publisher-bridge
       ports:
         - protocol: TCP

@@ -19,9 +19,15 @@ data:
   INTEGRATION_DISPATCHER_DEAD_LETTER_AUTHORITY: managed-mongodb-fields
   MONGO_ENDPOINT_REF: integration-dispatcher-mongodb
   INTEGRATIONS_MONGO_DB: <integration-dispatcher-mongodb-database>
-  INTEGRATION_SUBSCRIPTIONS_COLLECTION: integration_subscriptions
-  TOPOLOGY_SYNC_EVENTS_COLLECTION: topology_sync_events
   INTEGRATION_DISPATCHER_MONGO_AUTHORITY: managed-mongodb
+  INTEGRATION_DISPATCHER_CONFIG_TTL_MS: '30000'
+  DEVICE_IDENTITY_SERVICE_HOST: device-identity-service
+  DEVICE_IDENTITY_SERVICE_PORT: '7012'
+  DEVICE_IDENTITY_SERVICE_TLS_ENABLED: 'true'
+  TOPOLOGY_SERVICE_HOST: topology-service
+  TOPOLOGY_SERVICE_PORT: '7001'
+  TOPOLOGY_SERVICE_TLS_ENABLED: <topology-service-tls-enabled>
+  INTERNAL_SERVICE_CA_CERT_FILE: /run/internal-http-pki/internal-http-ca.crt
   REDIS_ENDPOINT_REF: integration-dispatcher-redis
   WATCHLIST_CHANGE_STREAM: watchlist:change:stream
   INTEGRATION_DISPATCHER_REDIS_ROLE: transient-watchlist-stream-source

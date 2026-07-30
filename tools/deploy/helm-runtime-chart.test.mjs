@@ -4468,3 +4468,70 @@ test('machine-ingress runs 2 replicas with a PDB and pod anti-affinity in produc
     'machine-ingress-tcp-gateway',
   );
 });
+
+// E1c. The dispatcher now gets its subscription config from device-identity and pulls the topology
+// outbox from topology-service, both over internal RPC. Every other gate stays green if this wiring
+// is dropped and delivery is silently dead again one layer up, so assert the whole path here.
+test('integration-dispatcher can reach device-identity and topology rpc in production', () => {
+  const documents = renderHelmChart({ production: true });
+
+  const named = (kind, name) =>
+    documents.find((doc) => doc?.kind === kind && doc?.metadata?.name === name);
+  const rpcTargets = (rules, key) =>
+    new Map(
+      (rules ?? []).flatMap((rule) =>
+        (rule[key] ?? [])
+          .map((peer) => peer?.podSelector?.matchLabels?.['app.kubernetes.io/name'])
+          .filter(Boolean)
+          .map((name) => [name, (rule.ports ?? []).map((port) => port.port)]),
+      ),
+    );
+
+  const egress = named('NetworkPolicy', 'integrations-dispatcher-egress-boundary');
+  assert.ok(egress, 'integrations-dispatcher-egress-boundary must render');
+  const allowedEgress = rpcTargets(egress.spec.egress, 'to');
+  assert.deepEqual(allowedEgress.get('device-identity-service'), [7012]);
+  assert.deepEqual(allowedEgress.get('topology-service'), [7001]);
+
+  const ingress = named('NetworkPolicy', 'platform-core-ingress-boundary');
+  assert.ok(ingress, 'platform-core-ingress-boundary must render');
+  assert.deepEqual(
+    rpcTargets(ingress.spec.ingress, 'from').get('integration-dispatcher'),
+    [7001, 7012],
+    'platform-core must admit the dispatcher on both rpc ports',
+  );
+
+  const config = named('ConfigMap', 'integration-dispatcher-config');
+  assert.ok(config, 'integration-dispatcher-config must render');
+  assert.equal(config.data.DEVICE_IDENTITY_SERVICE_HOST, 'device-identity-service');
+  assert.equal(config.data.DEVICE_IDENTITY_SERVICE_PORT, '7012');
+  assert.equal(config.data.DEVICE_IDENTITY_SERVICE_TLS_ENABLED, 'true');
+  assert.equal(config.data.TOPOLOGY_SERVICE_HOST, 'topology-service');
+  assert.equal(config.data.TOPOLOGY_SERVICE_PORT, '7001');
+  assert.equal(config.data.TOPOLOGY_SERVICE_TLS_ENABLED, 'true');
+  assert.equal(
+    config.data.INTERNAL_SERVICE_CA_CERT_FILE,
+    '/run/internal-http-pki/internal-http-ca.crt',
+    'the rpc client fails closed without a readable CA',
+  );
+
+  const deployment = named('Deployment', 'integration-dispatcher');
+  assert.ok(deployment, 'integration-dispatcher Deployment must render');
+  const container = deployment.spec.template.spec.containers.find(
+    (item) => item.name === 'integration-dispatcher',
+  );
+  for (const key of ['INTERNAL_SERVICE_TOKEN', 'DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN']) {
+    const entry = (container.env ?? []).find((item) => item.name === key);
+    assert.ok(entry, `${key} must be bound on the dispatcher container`);
+    assert.equal(entry.valueFrom.secretKeyRef.name, 'integration-dispatcher-runtime-secrets');
+    assert.equal(entry.valueFrom.secretKeyRef.key, key);
+  }
+  const caMount = (container.volumeMounts ?? []).find(
+    (mount) => mount.mountPath === '/run/internal-http-pki',
+  );
+  assert.ok(caMount?.readOnly, 'the internal CA must be mounted read-only');
+  const caVolume = (deployment.spec.template.spec.volumes ?? []).find(
+    (volume) => volume.name === caMount.name,
+  );
+  assert.ok(caVolume?.secret?.secretName, 'the internal CA volume must come from a secret');
+});
