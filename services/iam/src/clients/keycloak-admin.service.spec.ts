@@ -93,6 +93,71 @@ describe('KeycloakAdminService owner behavior', () => {
     );
   });
 
+  it('supplies the sole product realm role of the discovered account', async () => {
+    mockToken();
+    (global.fetch as jest.Mock)
+      .mockImplementationOnce(() =>
+        response([{ id: 'user-9', email: 'alice@example.com', enabled: true }]),
+      )
+      .mockImplementationOnce(() =>
+        response([
+          { name: 'default-roles-tenant-a' },
+          { name: 'offline_access' },
+          { name: 'uma_authorization' },
+          { name: 'Site Manager' },
+        ]),
+      );
+
+    await expect(
+      new KeycloakAdminService().discoverTenantsByUserEmail('alice@example.com', [
+        { realm: 'tenant-a', displayName: 'Tenant A' },
+      ]),
+    ).resolves.toEqual({
+      status: 'single',
+      tenant: { realm: 'tenant-a', displayName: 'Tenant A', role: 'Site Manager' },
+    });
+    expect((global.fetch as jest.Mock).mock.calls[2][0].pathname).toContain(
+      '/admin/realms/tenant-a/users/user-9/role-mappings/realm',
+    );
+  });
+
+  it('omits the role rather than guessing when the account holds several', async () => {
+    mockToken();
+    (global.fetch as jest.Mock)
+      .mockImplementationOnce(() =>
+        response([{ id: 'user-9', email: 'alice@example.com', enabled: true }]),
+      )
+      .mockImplementationOnce(() => response([{ name: 'admin' }, { name: 'viewer' }]));
+
+    await expect(
+      new KeycloakAdminService().discoverTenantsByUserEmail('alice@example.com', [
+        { realm: 'tenant-a', displayName: 'Tenant A' },
+      ]),
+    ).resolves.toEqual({
+      status: 'single',
+      tenant: { realm: 'tenant-a', displayName: 'Tenant A' },
+    });
+  });
+
+  it('marks the discovery degraded when a realm probe is refused, not a non-match', async () => {
+    mockToken();
+    (global.fetch as jest.Mock)
+      .mockImplementationOnce(() => response({ error: 'boom' }, 503))
+      .mockImplementationOnce(() => response([{ email: 'alice@example.com', enabled: true }]));
+
+    await expect(
+      new KeycloakAdminService().discoverTenantsByUserEmail('alice@example.com', [
+        { realm: 'tenant-a', displayName: 'Tenant A' },
+        { realm: 'tenant-b', displayName: 'Tenant B' },
+      ]),
+    ).resolves.toEqual({
+      status: 'single',
+      tenant: { realm: 'tenant-b', displayName: 'Tenant B' },
+      degraded: true,
+      reason: 'keycloak_user_lookup_unanswered',
+    });
+  });
+
   it('discovers realms with CSI-mounted Keycloak admin credentials', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'veyviz-iam-keycloak-'));
     const usernameFile = join(directory, 'KEYCLOAK_ADMIN');
@@ -162,26 +227,17 @@ describe('KeycloakAdminService owner behavior', () => {
         'session-1',
         beforeDelete,
       ),
-    ).resolves.toEqual(
-      expect.objectContaining({ success: false, degraded: true }),
-    );
+    ).resolves.toEqual(expect.objectContaining({ success: false, degraded: true }));
     expect(beforeDelete).not.toHaveBeenCalled();
     expect(global.fetch).toHaveBeenCalledTimes(2);
   });
 
   it('rejects a current session that is not owned by the authenticated user', async () => {
     mockToken();
-    (global.fetch as jest.Mock).mockImplementationOnce(() =>
-      response([{ id: 'session-owned' }]),
-    );
+    (global.fetch as jest.Mock).mockImplementationOnce(() => response([{ id: 'session-owned' }]));
 
     await expect(
-      new KeycloakAdminService().logoutOwnSessions(
-        'demo',
-        'user-1',
-        'session',
-        'session-foreign',
-      ),
+      new KeycloakAdminService().logoutOwnSessions('demo', 'user-1', 'session', 'session-foreign'),
     ).resolves.toEqual({
       success: false,
       degraded: false,
@@ -193,9 +249,7 @@ describe('KeycloakAdminService owner behavior', () => {
   it('pre-revokes the exact owned target set before deleting Keycloak sessions', async () => {
     mockToken();
     (global.fetch as jest.Mock)
-      .mockImplementationOnce(() =>
-        response([{ id: 'session-current' }, { id: 'session-other' }]),
-      )
+      .mockImplementationOnce(() => response([{ id: 'session-current' }, { id: 'session-other' }]))
       .mockImplementationOnce(() => response({ access_token: 'delete-token' }))
       .mockImplementationOnce(() => response({}, 204));
     const beforeDelete = jest.fn(async () => undefined);

@@ -140,14 +140,14 @@ describe('MobileAuthService', () => {
     );
   });
 
-  it('returns the role and site count the owner supplies for a known address', async () => {
+  it('returns the role the owner supplies for a known address', async () => {
+    // Exactly the shape KeycloakAdminService.discoverTenantsByUserEmail returns.
     iam.discoverTenantsByUserEmail.mockResolvedValue({
       status: 'single',
       tenant: {
         realm: 'kgf',
         displayName: 'untrusted label',
         role: 'Site Manager',
-        siteCount: 3,
       },
     });
     const service = new MobileAuthService(iam as never, jwtVerifier as never);
@@ -160,7 +160,6 @@ describe('MobileAuthService', () => {
           tenantId: 'kgf',
           displayLabel: 'KGF Studio',
           role: 'Site Manager',
-          siteCount: 3,
         },
       ],
     });
@@ -171,14 +170,21 @@ describe('MobileAuthService', () => {
             tenantId: 'kgf',
             displayLabel: 'KGF Studio',
             role: 'Site Manager',
-            siteCount: 3,
           },
         ],
       }).success,
     ).toBe(true);
+    // No owner on this pre-auth path holds a site count, so the contract has none.
+    expect(
+      MobileV1TenantDiscoveryResponseSchema.safeParse({
+        tenants: [
+          { tenantId: 'kgf', displayLabel: 'KGF Studio', siteCount: 3 },
+        ],
+      }).success,
+    ).toBe(false);
   });
 
-  it('omits role and site count rather than fabricating them when IAM cannot answer', async () => {
+  it('omits the role rather than fabricating one when IAM cannot answer', async () => {
     iam.discoverTenantsByUserEmail.mockResolvedValue({
       status: 'multiple',
       tenants: [
@@ -187,7 +193,6 @@ describe('MobileAuthService', () => {
           realm: 'pukalakkatt',
           displayName: 'Pukalakkatt Builders',
           role: '   ',
-          siteCount: -1,
         },
       ],
     });
@@ -219,7 +224,7 @@ describe('MobileAuthService', () => {
   it('serves a repeated probe for the same address from a short-TTL cache', async () => {
     iam.discoverTenantsByUserEmail.mockResolvedValue({
       status: 'single',
-      tenant: { realm: 'kgf', displayName: 'KGF Studio', siteCount: 2 },
+      tenant: { realm: 'kgf', displayName: 'KGF Studio', role: 'viewer' },
     });
     const service = new MobileAuthService(iam as never, jwtVerifier as never);
 
@@ -233,6 +238,33 @@ describe('MobileAuthService', () => {
 
     await service.discoverTenants({ email: 'other@example.com' });
     expect(iam.discoverTenantsByUserEmail).toHaveBeenCalledTimes(2);
+  });
+
+  it('joins simultaneous probes for one address onto a single owner call', async () => {
+    let release: (value: unknown) => void = () => {};
+    const pending = new Promise((resolve) => {
+      release = resolve;
+    });
+    iam.discoverTenantsByUserEmail.mockImplementation(async () => {
+      await pending;
+      return {
+        status: 'single',
+        tenant: { realm: 'kgf', displayName: 'KGF Studio', role: 'viewer' },
+      };
+    });
+    const service = new MobileAuthService(iam as never, jwtVerifier as never);
+
+    const probes = Promise.all([
+      service.discoverTenants({ email: 'burst@example.com' }),
+      service.discoverTenants({ email: 'burst@example.com' }),
+      service.discoverTenants({ email: 'burst@example.com' }),
+    ]);
+    release(undefined);
+    const [first, second, third] = await probes;
+
+    expect(second).toEqual(first);
+    expect(third).toEqual(first);
+    expect(iam.discoverTenantsByUserEmail).toHaveBeenCalledTimes(1);
   });
 
   it('does not cache a degraded owner answer, so recovery is not hidden', async () => {

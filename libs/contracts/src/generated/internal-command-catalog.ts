@@ -143,6 +143,7 @@ export const INTERNAL_COMMANDS = [
   'lpr.vehicle_policies.list',
   'lpr.vehicle_policies.upsert',
   'lpr.visit_session',
+  'lpr.visit_session.media_metadata',
   'lpr.visit_sessions',
   'lpr.visit_sessions.authority_flag',
   'lpr.visit_sessions.decision',
@@ -1004,6 +1005,11 @@ export const INTERNAL_COMMAND_SOURCES = [
   },
   {
     command: 'lpr.visit_session',
+    handlers: ['services/lpr/src/domains/lpr-read.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'lpr.visit_session.media_metadata',
     handlers: ['services/lpr/src/domains/lpr-read.controller.ts'],
     gatewaySenders: [],
   },

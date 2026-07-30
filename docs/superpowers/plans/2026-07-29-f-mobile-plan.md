@@ -436,6 +436,15 @@ and no new field that is more specific than role + count (no names, no emails, n
 `mobile-auth.service.spec.ts` with: fields present for a known address, absent rather than
 fabricated when IAM cannot answer, and the rate limit still enforced.
 
+**Shipped as `role` only; `siteCount` was dropped and needs a Product Owner decision.**
+`role` now comes from the account's realm role mappings in
+`keycloak-admin.service.ts` (`discoverTenantsByUserEmail`), and is omitted when the account
+holds more than one product role rather than picking one. No owner reachable from this
+pre-authenticated path holds a site count: IAM knows Keycloak, not topology, and having the
+gateway call topology here would let an unauthenticated caller fan out to a second domain
+service. Rather than ship a field the owner can never populate, `siteCount` is out of the
+contract. Re-adding it is a decision about that fan-out, not a coding task.
+
 **Verify.**
 
 ```

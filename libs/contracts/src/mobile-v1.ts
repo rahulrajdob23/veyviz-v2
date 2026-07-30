@@ -556,15 +556,16 @@ export const MobileV1TenantDiscoveryResponseSchema = z
             .max(100),
           displayLabel: z.string().trim().min(1).max(200),
           // Additive and optional. This response is pre-authenticated, so the
-          // payload stays at role + count: no names, no emails, no site labels.
-          // Both are omitted, never fabricated, when the owner cannot answer.
+          // payload stays at the account's realm role: no names, no emails, no
+          // site labels. Omitted, never fabricated, when IAM cannot answer.
+          // siteCount is deliberately absent: no owner reachable from this
+          // pre-auth path holds it (see the mobile-auth service note).
           role: z
             .string()
             .trim()
             .regex(/^[A-Za-z0-9 ._-]+$/)
             .max(60)
             .optional(),
-          siteCount: z.number().int().min(0).max(10_000).optional(),
         })
         .strict(),
     ),

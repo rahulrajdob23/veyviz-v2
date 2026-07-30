@@ -36,7 +36,11 @@ type TenantDiscoveryOwnerResult = {
   tenant?: unknown;
   tenants?: unknown;
 };
-type TenantDiscoveryFacts = { role?: string; siteCount?: number };
+// `role` only. The Product Owner also approved a site count, but no owner
+// reachable from this pre-authenticated path holds one: IAM knows Keycloak,
+// not topology, and calling topology here would let an unauthenticated caller
+// fan out to a second domain service. Raised for a decision rather than faked.
+type TenantDiscoveryFacts = { role?: string };
 
 const DISCOVERY_CACHE_TTL_MS = 30_000;
 const DISCOVERY_CACHE_MAX_TTL_MS = 300_000;
@@ -51,6 +55,13 @@ export class MobileAuthService {
   private readonly discoveryCache = new Map<
     string,
     { expiresAt: number; result: TenantDiscoveryOwnerResult }
+  >();
+  // A cache alone only dedupes probes that arrive after the first one has
+  // answered. Concurrent probes for the same address all miss, so they are
+  // joined onto the one in-flight owner call instead of fanning out.
+  private readonly discoveryInFlight = new Map<
+    string,
+    Promise<TenantDiscoveryOwnerResult>
   >();
 
   constructor(
@@ -81,20 +92,9 @@ export class MobileAuthService {
     const cacheKey = `${input.email}\u0000${candidates
       .map((candidate) => candidate.realm)
       .join(',')}`;
-    let result = this.cachedDiscovery(cacheKey);
-    if (!result) {
-      try {
-        result = (await this.iamService.discoverTenantsByUserEmail(
-          input.email,
-          candidates,
-        )) as TenantDiscoveryOwnerResult;
-      } catch {
-        throw new ServiceUnavailableException(
-          'mobile tenant discovery unavailable',
-        );
-      }
-      this.cacheDiscovery(cacheKey, result);
-    }
+    const result =
+      this.cachedDiscovery(cacheKey) ??
+      (await this.lookupDiscovery(cacheKey, input.email, candidates));
 
     const matched = this.discoveryResultFacts(result);
     return {
@@ -107,12 +107,36 @@ export class MobileAuthService {
             displayLabel: candidate.displayName,
             // Omitted rather than fabricated when the owner cannot answer.
             ...(facts.role === undefined ? {} : { role: facts.role }),
-            ...(facts.siteCount === undefined
-              ? {}
-              : { siteCount: facts.siteCount }),
           };
         }),
     };
+  }
+
+  private async lookupDiscovery(
+    cacheKey: string,
+    email: string,
+    candidates: TenantDiscoveryCandidate[],
+  ) {
+    const joined = this.discoveryInFlight.get(cacheKey);
+    if (joined) return joined;
+
+    const pending = this.iamService
+      .discoverTenantsByUserEmail(email, candidates)
+      .then((result) => {
+        const owned = result as TenantDiscoveryOwnerResult;
+        this.cacheDiscovery(cacheKey, owned);
+        return owned;
+      })
+      .catch(() => {
+        throw new ServiceUnavailableException(
+          'mobile tenant discovery unavailable',
+        );
+      })
+      .finally(() => {
+        this.discoveryInFlight.delete(cacheKey);
+      });
+    this.discoveryInFlight.set(cacheKey, pending);
+    return pending;
   }
 
   private cachedDiscovery(key: string) {
@@ -488,10 +512,7 @@ export class MobileAuthService {
       if (!match || typeof match !== 'object') continue;
       const row = match as Record<string, unknown>;
       if (typeof row.realm !== 'string') continue;
-      facts.set(row.realm, {
-        role: boundedRoleName(row.role),
-        siteCount: boundedSiteCount(row.siteCount),
-      });
+      facts.set(row.realm, { role: boundedRoleName(row.role) });
     }
     return facts;
   }
@@ -623,15 +644,6 @@ function boundedRoleName(value: unknown) {
   const role = value.trim();
   return role.length && role.length <= 60 && /^[A-Za-z0-9 ._-]+$/.test(role)
     ? role
-    : undefined;
-}
-
-function boundedSiteCount(value: unknown) {
-  return typeof value === 'number' &&
-    Number.isInteger(value) &&
-    value >= 0 &&
-    value <= 10_000
-    ? value
     : undefined;
 }
 

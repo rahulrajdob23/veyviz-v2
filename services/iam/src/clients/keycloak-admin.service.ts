@@ -24,6 +24,11 @@ export type TenantDiscoveryCandidate = {
   displayName: string;
 };
 
+export type TenantDiscoveryMatch = TenantDiscoveryCandidate & { role?: string };
+
+/** Realm roles Keycloak creates itself; they are not the account's product role. */
+const KEYCLOAK_BUILT_IN_REALM_ROLES = new Set(['offline_access', 'uma_authorization']);
+
 type KeycloakUser = {
   id?: string;
   username?: string;
@@ -104,15 +109,31 @@ export class KeycloakAdminService {
 
     try {
       const token = await this.getAccessToken(config);
-      const matches: TenantDiscoveryCandidate[] = [];
+      const matches: TenantDiscoveryMatch[] = [];
+      // A realm Keycloak refused to answer for is unknown, not a non-match. Saying
+      // "none" there would cache a wrong answer, so the whole result is degraded.
+      let unanswered = false;
       for (const tenant of candidates) {
-        if (await this.realmHasEnabledUserEmail(config, token, tenant.realm, normalizedEmail)) {
-          matches.push(tenant);
+        const user = await this.findEnabledUserByEmail(
+          config,
+          token,
+          tenant.realm,
+          normalizedEmail,
+        );
+        if (user === 'unavailable') {
+          unanswered = true;
+          continue;
         }
+        if (!user) continue;
+        const role = await this.soleProductRealmRole(config, token, tenant.realm, user.id);
+        matches.push({ ...tenant, ...(role ? { role } : {}) });
       }
-      if (matches.length === 0) return { status: 'none' as const };
-      if (matches.length === 1) return { status: 'single' as const, tenant: matches[0] };
-      return { status: 'multiple' as const, tenants: matches };
+      const outage = unanswered
+        ? { degraded: true, reason: 'keycloak_user_lookup_unanswered' }
+        : {};
+      if (matches.length === 0) return { status: 'none' as const, ...outage };
+      if (matches.length === 1) return { status: 'single' as const, tenant: matches[0], ...outage };
+      return { status: 'multiple' as const, tenants: matches, ...outage };
     } catch {
       return {
         status: 'none' as const,
@@ -338,7 +359,7 @@ export class KeycloakAdminService {
     }
   }
 
-  private async realmHasEnabledUserEmail(
+  private async findEnabledUserByEmail(
     config: KeycloakAdminConfig,
     token: string,
     tenantId: string,
@@ -353,11 +374,53 @@ export class KeycloakAdminService {
       method: 'GET',
       headers: this.authHeaders(token),
     });
-    if (!response.ok) return false;
+    if (!response.ok) return 'unavailable' as const;
     const users = (await response.json()) as KeycloakUser[];
-    return Array.isArray(users)
-      ? users.some((user) => user?.enabled !== false && user.email?.trim().toLowerCase() === email)
-      : false;
+    if (!Array.isArray(users)) return null;
+    return (
+      users.find((user) => user?.enabled !== false && user.email?.trim().toLowerCase() === email) ??
+      null
+    );
+  }
+
+  /**
+   * The account's single product realm role, or undefined. Undefined when
+   * Keycloak cannot answer and when the account holds more than one product
+   * role: the discovery payload carries one role, so picking among several
+   * would be a guess rather than a fact.
+   */
+  private async soleProductRealmRole(
+    config: KeycloakAdminConfig,
+    token: string,
+    tenantId: string,
+    userId?: string,
+  ) {
+    if (!userId?.trim()) return undefined;
+    const response = await this.request(
+      config,
+      this.adminUrl(
+        config,
+        tenantId,
+        `users/${encodeURIComponent(userId.trim())}/role-mappings/realm`,
+      ),
+      { method: 'GET', headers: this.authHeaders(token) },
+    );
+    if (!response.ok) return undefined;
+    const roles = (await response.json()) as Array<{ name?: unknown }>;
+    if (!Array.isArray(roles)) return undefined;
+    const productRoles = [
+      ...new Set(
+        roles
+          .map((role) => (typeof role?.name === 'string' ? role.name.trim() : ''))
+          .filter(
+            (name) =>
+              name &&
+              !name.startsWith('default-roles-') &&
+              !KEYCLOAK_BUILT_IN_REALM_ROLES.has(name),
+          ),
+      ),
+    ];
+    return productRoles.length === 1 ? productRoles[0] : undefined;
   }
 
   private async fetchUser(
