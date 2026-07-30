@@ -3,6 +3,7 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, Text, useWindowDimensions, View } from 'react-native';
 
 import { RawLiveVideoView } from '../../native/media/NativeLiveVideoSurface';
+import { DEFAULT_MAX_SESSIONS } from '../../native/media/nativeLiveGridPlaybackPool';
 import {
   AppShell,
   Icon,
@@ -145,9 +146,13 @@ function chunk<T>(items: readonly T[], size: number): T[][] {
 }
 
 // A collapsed node contributes no descendant rows at all - so closing a site is how an
-// owner with many places puts one of them away. Nothing arrives closed any more; what
-// keeps a 210-camera tenant from opening 210 sockets is that a tile only streams while
-// its row is genuinely on screen, which is a separate rule from this one.
+// owner with many places puts one of them away. While a search or filter is narrowing,
+// the caller passes an `isOpen` that answers yes to everything, because a match the owner
+// asked for by name must not stay hidden behind a fold they made ten minutes ago.
+//
+// Nothing arrives closed any more; what keeps a 210-camera tenant from opening 210
+// sockets is that a tile only streams while its row is genuinely on screen and inside
+// the phone's six-stream budget, which is a separate rule from this one.
 //
 // A level with no resolvable name contributes no heading either - its children rise to
 // the parent and open with it, because a heading that reads as an identifier is worse
@@ -218,6 +223,7 @@ function flattenTree(
 const LiveTile = React.memo(function LiveTile({
   camera,
   visible,
+  overBudget,
   measured,
   screenFocused,
   appActive,
@@ -225,6 +231,9 @@ const LiveTile = React.memo(function LiveTile({
 }: {
   camera: LiveCamera;
   visible: boolean;
+  // On screen, but queueing behind the six streams the phone will run. Told apart from
+  // a tile that is merely scrolled away so the card can say which of the two it is.
+  overBudget: boolean;
   // False until the list has reported which rows are genuinely on screen.
   measured: boolean;
   screenFocused: boolean;
@@ -234,6 +243,7 @@ const LiveTile = React.memo(function LiveTile({
   const offline = camera.health === 'offline';
   const decision = decidePreview({
     visible,
+    overBudget,
     screenFocused,
     appActive,
     liveEnabled: true,
@@ -246,10 +256,9 @@ const LiveTile = React.memo(function LiveTile({
   // could not connect when the truth is that nothing ever tried. While unmeasured the
   // tile reads Connecting, which is what it is - not paused, which it is not.
   //
-  // ponytail: this bounds the race, it does not remove it. More than six tiles genuinely
-  // on screen at once - a tablet's four columns - still leaves the extras reading "Unable
-  // to connect right now". Fix by choosing the first six in reading order here, or by
-  // raising maxSessions where the pool is built (RedesignV2App.tsx).
+  // `visible` now means "on screen AND inside the six the phone can serve" - the caller
+  // hands the budget out in reading order (see `streaming` below), so no tile ever asks
+  // for a stream that would be refused.
   const session = useLiveVideoSession({
     camera,
     active: decision.active && !offline && measured,
@@ -295,18 +304,22 @@ const TreeRowButton = React.memo(function TreeRowButton({
   detail: string;
   detailTone?: 'danger' | 'warning' | 'muted';
   level: 'site' | 'floor' | 'zone';
-  onToggle: (key: string) => void;
+  // Absent while a search or filter is narrowing the tree. Everything with a match in it
+  // is forced open then, so this heading is a label rather than a control: offering a
+  // caret that cannot close anything, and quietly rewriting a fold whose effect the owner
+  // will not see until they clear the box, is worse than offering nothing.
+  onToggle?: (key: string) => void;
   rowKey: string;
 }) {
   const site = level === 'site';
   const zone = level === 'zone';
-  const handlePress = useCallback(() => onToggle(rowKey), [onToggle, rowKey]);
+  const handlePress = useCallback(() => onToggle?.(rowKey), [onToggle, rowKey]);
   return (
     <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ expanded: open }}
+      accessibilityRole={onToggle ? 'button' : 'header'}
+      accessibilityState={onToggle ? { expanded: open } : undefined}
       accessibilityLabel={`${title}. ${detail}.`}
-      onPress={handlePress}
+      onPress={onToggle ? handlePress : undefined}
       style={{
         alignItems: 'center',
         backgroundColor: site
@@ -497,9 +510,26 @@ export function LiveGridScreen({
         .map((camera) => camera.id),
     );
   }, [cameras, filter, filterActive, search]);
+  // While the owner is narrowing, every place opens. Typing the name of a camera that
+  // happens to sit inside a zone they folded earlier used to return nothing at all - no
+  // tile, and no "nothing matched" line either, because the folded site still drew its
+  // own heading and so the list was never empty. The screen looked broken rather than
+  // empty. Searching is a request to be shown the thing, so it wins over the fold.
+  //
+  // The fold itself is left exactly as they left it: `collapsed` is untouched here, so
+  // clearing the search box puts their places back the way they had them rather than
+  // leaving the whole tree flung open.
+  //
+  // One answer, used by both the tree builder and the heading it draws. Splitting them -
+  // building the tree forced open while the heading still read the stored fold - left a
+  // caret pointing "closed" over cameras plainly on screen and a screen reader announcing
+  // "collapsed" over them.
+  const narrowing = shown !== null;
+  const rowOpen = useCallback((key: string) => narrowing || isOpen(key), [narrowing, isOpen]);
+  const rowToggle = narrowing ? undefined : toggle;
   const rows = useMemo(
-    () => flattenTree(sites, isOpen, columns, shown),
-    [sites, isOpen, columns, shown],
+    () => flattenTree(sites, rowOpen, columns, shown),
+    [sites, rowOpen, columns, shown],
   );
 
   // null means the list has not measured itself yet. Treating that as "nothing is
@@ -517,6 +547,53 @@ export function LiveGridScreen({
       );
     },
   ).current;
+
+  // Which tiles are allowed to ask for a picture. Being on screen is no longer enough:
+  // the phone runs six live streams at once, and a dense zone or a tablet's four columns
+  // can easily put eight or ten tiles in front of the owner. Every tile past the sixth
+  // used to ask anyway, be turned away, and report "Unable to connect right now" - which
+  // was never true. Nothing failed; the phone will not run a seventh stream. The first
+  // six in reading order get the pictures, and the ones below them stay still and say the
+  // app's own word for a preview it chose not to start.
+  //
+  // null until the list has measured itself, exactly as `viewport` is: nothing may start
+  // before the list has said what is genuinely on screen.
+  //
+  // ponytail: first six in reading order, not least-recently-visible eviction in the
+  // pool. With eight tiles all on screen, eviction would have them take turns stealing
+  // each other's stream forever - a wall of flickering, which is worse than a still tile.
+  // Upgrade path if the lower tiles should ever come alive: evict in the pool, and only
+  // for tiles that have actually scrolled away.
+  const streaming = useMemo(() => {
+    if (viewport === null) return null;
+    const allowed = new Set<string>();
+    // The ones on screen that the budget turned away. Held apart from the tiles that are
+    // simply scrolled off, because the two deserve different words: one is a preview this
+    // screen chose to stop, the other is a camera queueing behind the six in front of it.
+    const waiting = new Set<string>();
+    let budget = DEFAULT_MAX_SESSIONS;
+    for (const row of rows) {
+      if (row.kind !== 'tiles' || !viewport.has(row.key)) continue;
+      for (const camera of row.cameras) {
+        // A camera that will never be dialled costs no slot. A camera the owner's own
+        // site reported offline is not asked (LiveTile's `active`), and one with no agent
+        // cannot be asked at all (decidePreview's 'no-agent'). Counting those against the
+        // six was how a working camera further down sat paused behind a dead one holding
+        // a stream it never used - the older Live screen already skips them the same way
+        // (native/screens/LiveScreen.tsx). They still go in the set, so each keeps
+        // reporting its own state rather than a pause this screen never chose.
+        if (camera.streamable && camera.health !== 'offline') {
+          if (budget === 0) {
+            waiting.add(camera.id);
+            continue;
+          }
+          budget -= 1;
+        }
+        allowed.add(camera.id);
+      }
+    }
+    return { allowed, waiting };
+  }, [rows, viewport]);
 
   // Hoisted out of the FlatList's own JSX. As an inline arrow it was a brand-new function
   // on every scroll tick, which is React's signal to rebuild every mounted row - a full
@@ -541,8 +618,8 @@ export function LiveGridScreen({
               detail={verdict.text}
               detailTone={verdict.tone}
               level="site"
-              onToggle={toggle}
-              open={isOpen(item.key)}
+              onToggle={rowToggle}
+              open={rowOpen(item.key)}
               rowKey={item.key}
               theme={theme}
               title={item.site.name}
@@ -559,8 +636,8 @@ export function LiveGridScreen({
             <TreeRowButton
               detail={plural(item.floor.zoneCount, 'zone', 'zones')}
               level="floor"
-              onToggle={toggle}
-              open={isOpen(item.key)}
+              onToggle={rowToggle}
+              open={rowOpen(item.key)}
               rowKey={item.key}
               theme={theme}
               title={item.floor.name ?? ''}
@@ -579,8 +656,8 @@ export function LiveGridScreen({
               // corrected, because "1 cams" is a defect rather than a register.
               detail={plural(item.zone.cameraCount, 'camera', 'cams')}
               level="zone"
-              onToggle={toggle}
-              open={isOpen(item.key)}
+              onToggle={rowToggle}
+              open={rowOpen(item.key)}
               rowKey={item.key}
               theme={theme}
               title={item.zone.name ?? ''}
@@ -602,7 +679,8 @@ export function LiveGridScreen({
                   measured={viewport !== null}
                   onOpenCamera={onOpenCamera}
                   screenFocused={screenFocused}
-                  visible={viewport === null || viewport.has(item.key)}
+                  overBudget={streaming !== null && streaming.waiting.has(camera.id)}
+                  visible={streaming === null || streaming.allowed.has(camera.id)}
                 />
               </View>
             ))}
@@ -618,7 +696,17 @@ export function LiveGridScreen({
         </View>
       );
     },
-    [appActive, columns, isOpen, onOpenCamera, screenFocused, theme, toggle, viewport],
+    [
+      appActive,
+      columns,
+      onOpenCamera,
+      rowOpen,
+      rowToggle,
+      screenFocused,
+      streaming,
+      theme,
+      viewport,
+    ],
   );
 
   return (

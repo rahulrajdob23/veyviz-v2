@@ -290,8 +290,10 @@ function AuthenticatedApp({
       playbackRuntime: createExpoRecordingPlaybackRuntimeFromEnv(() => undefined),
       livePool: new NativeLiveGridPlaybackPool({
         api: controller.api,
+        // The six-stream budget is the pool's own default. Repeating the number here
+        // let it drift away from the one the Live grid now hands out in reading
+        // order, which would have the grid promising a stream the pool refuses.
         session: () => sessionRef.current,
-        maxSessions: 6,
       }),
       triageRuntime: new NativeMobileLnprTriageRuntime({
         api: controller.api,

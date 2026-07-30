@@ -110,3 +110,28 @@ test('every member of the real status union has a label, so none can fall throug
     assert.ok(label.label.length > 0, status);
   }
 });
+
+// The phone runs six live streams at once. A seventh camera in front of the owner is
+// not broken and was never even dialled, so neither of the two strings the tile used to
+// reach for is true: "Unable to connect right now" is a false alarm, and "Live view
+// paused" reads as a choice the owner made about a card they can plainly see.
+test('a camera queueing for one of the six streams says so, and is never called paused', () => {
+  const decision = decidePreview({ ...watching, visible: false, overBudget: true });
+  assert.equal(decision.active, false);
+  assert.equal(decision.reason, 'over-budget');
+
+  const label = previewStatusLabel(decision, 'idle');
+  assert.equal(label.label, 'Waiting its turn');
+  assert.equal(label.tone, 'neutral');
+});
+
+// Order matters: the queue verdict has to beat 'offscreen', because the caller marks a
+// camera over budget only while it is on screen. Reversing these two would send every
+// queueing tile back to "Live view paused".
+test('queueing beats offscreen, but a camera with no agent still says so first', () => {
+  assert.equal(decidePreview({ ...watching, visible: false }).reason, 'offscreen');
+  assert.equal(
+    decidePreview({ ...watching, visible: false, overBudget: true, streamable: false }).reason,
+    'no-agent',
+  );
+});

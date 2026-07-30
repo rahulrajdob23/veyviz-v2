@@ -604,8 +604,9 @@ export function NativeApp() {
   if (!liveGridPoolRef.current) {
     liveGridPoolRef.current = new NativeLiveGridPlaybackPool({
       api: dependencies.api,
+      // The six-stream budget is the pool's own default; repeating the number here
+      // let it drift away from it.
       session: () => sessionRef.current,
-      maxSessions: 6,
     });
   }
   const liveGridPool = liveGridPoolRef.current;

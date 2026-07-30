@@ -13,7 +13,11 @@ type GridSession = {
   runtime?: NativeMobileWhepSessionRuntime;
 };
 
-const DEFAULT_MAX_SESSIONS = 6;
+// How many cameras this phone will show moving at once. Not a tuning knob: every extra
+// live session costs the handset a decoder and the relay a real slot, and one relay
+// carries all of it. Exported so the Live grid can stop asking for a seventh stream
+// rather than asking, being refused, and telling the owner the camera failed.
+export const DEFAULT_MAX_SESSIONS = 6;
 
 /**
  * Bounded pool for visible live-grid WHEP sessions. Each card owns one peer;
@@ -105,7 +109,10 @@ export class NativeLiveGridPlaybackPool {
         cameraId,
         stream: descriptor.data,
       });
-      return gridError('Mobile WHEP preview data is invalid.');
+      // Reaches an owner verbatim on the older Live screen (native/components/
+      // LivePreviewCard.tsx:205,236), so it says what happened rather than naming the
+      // transport: "WHEP" is our word, not theirs.
+      return gridError('This camera sent back a live preview we could not read.');
     }
     slot.runtime = runtime;
     const started = await runtime.startLiveSession({

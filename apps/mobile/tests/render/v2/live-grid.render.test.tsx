@@ -1,6 +1,7 @@
 // apps/mobile/tests/render/v2/live-grid.render.test.tsx
 import React from 'react';
-import { fireEvent, render } from '@testing-library/react-native';
+import { FlatList } from 'react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 
 import { buildTheme, ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
@@ -283,6 +284,151 @@ describe('v2 LiveGridScreen', () => {
     expect(view.getByText('2 cameras · all online')).toBeTruthy();
     expect(view.getByText('ENTRANCE')).toBeTruthy();
     expect(view.queryByText('LOADING BAY')).toBeNull();
+  });
+
+  // The owner folds a zone to tidy the tree, then later types the name of a camera that
+  // lives inside it. Before this, they got nothing: no tile, and no "nothing matched"
+  // line either - the folded site still drew its heading, so the list was not empty and
+  // the message never fired. The screen read as broken rather than as empty.
+  it('a search reaches inside a place the owner folded, and gives the fold back afterwards', () => {
+    const data = [
+      camera({ id: 'a', cameraId: 'a', name: 'Loading Dock C', zone: 'Loading bay' }),
+      camera({ id: 'b', cameraId: 'b', name: 'Main Entrance', zone: 'Entrance' }),
+    ];
+    const state = { status: 'ready' as const, data, error: null, truncated: null };
+    const screen = (search: string) => (
+      <ThemeProvider scheme="light">
+        <ServicesProvider value={services as never}>
+          <ScopeProvider>
+            <LiveGridScreen {...baseProps} search={search} state={state} />
+          </ScopeProvider>
+        </ServicesProvider>
+      </ThemeProvider>
+    );
+
+    const view = render(screen(''));
+    fireEvent.press(view.getByRole('button', { name: /LOADING BAY/ }));
+    expect(view.queryByText('Loading Dock C')).toBeNull();
+
+    view.rerender(screen('Loading Dock'));
+    expect(view.getByText('Loading Dock C')).toBeTruthy();
+
+    // A search that finds nothing says so, rather than leaving a site heading over
+    // nothing and no explanation.
+    view.rerender(screen('Bakery'));
+    expect(view.queryByText('Loading Dock C')).toBeNull();
+    expect(view.getByText('No cameras or sites match "Bakery".')).toBeTruthy();
+
+    // Clearing the box puts the tree back the way the owner had it. Searching reveals a
+    // fold for as long as it is looking; it does not undo the owner's own tidying.
+    view.rerender(screen(''));
+    expect(view.getByText('Main Entrance')).toBeTruthy();
+    expect(view.queryByText('Loading Dock C')).toBeNull();
+  });
+
+  // A heading that a search has forced open must not still say it is closed. The caret
+  // pointed the closed way and a screen reader announced "collapsed" over cameras that
+  // were plainly on screen, and tapping it rewrote a fold the owner could not see the
+  // effect of until they cleared the box.
+  it('a heading a search forced open is never announced as collapsed', () => {
+    const data = [
+      camera({ id: 'a', cameraId: 'a', name: 'Loading Dock C', zone: 'Loading bay' }),
+      camera({ id: 'b', cameraId: 'b', name: 'Main Entrance', zone: 'Entrance' }),
+    ];
+    const state = { status: 'ready' as const, data, error: null, truncated: null };
+    const screen = (search: string) => (
+      <ThemeProvider scheme="light">
+        <ServicesProvider value={services as never}>
+          <ScopeProvider>
+            <LiveGridScreen {...baseProps} search={search} state={state} />
+          </ScopeProvider>
+        </ServicesProvider>
+      </ThemeProvider>
+    );
+
+    const view = render(screen(''));
+    fireEvent.press(view.getByRole('button', { name: /LOADING BAY/ }));
+
+    view.rerender(screen('Loading Dock'));
+    expect(view.getByText('Loading Dock C')).toBeTruthy();
+    // While the search holds it open it is a label, not a control that lies about its
+    // own state and quietly changes the tree the owner will come back to.
+    expect(view.queryByRole('button', { name: /LOADING BAY/ })).toBeNull();
+    expect(view.getByRole('header', { name: /LOADING BAY/ })).toBeTruthy();
+
+    // Clearing the box hands the control back, still folded exactly as it was left.
+    view.rerender(screen(''));
+    expect(view.getByRole('button', { name: /LOADING BAY/ })).toBeTruthy();
+    expect(view.queryByText('Loading Dock C')).toBeNull();
+  });
+
+  // Eight tiles on screen, six streams in the phone. The two that cannot be served used
+  // to say "Unable to connect right now", which blamed a failure that never happened -
+  // nothing was even attempted for them.
+  it('never tells the owner a connection failed when the phone simply ran out of streams', () => {
+    const data = Array.from({ length: 8 }, (_, index) =>
+      camera({ id: `c${index + 1}`, cameraId: `c${index + 1}`, name: `Camera ${index + 1}` }),
+    );
+    const view = wrap(
+      <LiveGridScreen
+        {...baseProps}
+        state={{ status: 'ready', data, error: null, truncated: null }}
+      />,
+    );
+
+    // Stands in for the list reporting that every tile row is genuinely on screen, which
+    // only a real viewport can do.
+    const list = view.UNSAFE_getByType(FlatList);
+    const tileRows = (list.props.data as Array<{ kind: string; key: string }>).filter(
+      (row) => row.kind === 'tiles',
+    );
+    act(() => list.props.onViewableItemsChanged({ viewableItems: tileRows }));
+
+    // Six get a picture, in the order the owner reads them.
+    expect(view.getByLabelText(/^Camera 1\..*Live\.$/)).toBeTruthy();
+    expect(view.getByLabelText(/^Camera 6\..*Live\.$/)).toBeTruthy();
+    // The last two wait their turn, and say that rather than either of the two
+    // untruths available: nothing went wrong, and nobody paused them - "Live view
+    // paused" reads as a choice the owner made about a card they can plainly see.
+    expect(view.getAllByText('Waiting its turn')).toHaveLength(2);
+    expect(view.getByLabelText(/^Camera 7\..*Waiting its turn\.$/)).toBeTruthy();
+    expect(view.getByLabelText(/^Camera 8\..*Waiting its turn\.$/)).toBeTruthy();
+    expect(view.queryByText('Unable to connect right now')).toBeNull();
+    expect(view.queryByText('Camera unavailable')).toBeNull();
+    expect(view.queryByText('Live view paused')).toBeNull();
+  });
+
+  // A camera the site itself reported offline is never dialled, so it holds no stream.
+  // Counting it against the six anyway was how a working camera further down the screen
+  // sat paused behind a dead one, for a slot that was never in use.
+  it('a camera that is offline or has no agent does not use up one of the six streams', () => {
+    const data = Array.from({ length: 8 }, (_, index) =>
+      camera({
+        id: `c${index + 1}`,
+        cameraId: `c${index + 1}`,
+        name: `Camera ${index + 1}`,
+        ...(index === 0 ? { health: 'offline' as const } : {}),
+        ...(index === 1 ? { agentId: null, streamable: false } : {}),
+      }),
+    );
+    const view = wrap(
+      <LiveGridScreen
+        {...baseProps}
+        state={{ status: 'ready', data, error: null, truncated: null }}
+      />,
+    );
+    const list = view.UNSAFE_getByType(FlatList);
+    const tileRows = (list.props.data as Array<{ kind: string; key: string }>).filter(
+      (row) => row.kind === 'tiles',
+    );
+    act(() => list.props.onViewableItemsChanged({ viewableItems: tileRows }));
+
+    // The two that cannot stream say why, in their own words.
+    expect(view.getByLabelText(/^Camera 1\..*Camera unavailable\.$/)).toBeTruthy();
+    expect(view.getByLabelText(/^Camera 2\..*Live view not available\.$/)).toBeTruthy();
+    // And all six that can stream do, including the last tile on the screen.
+    expect(view.getByLabelText(/^Camera 8\..*Live\.$/)).toBeTruthy();
+    expect(view.queryByText('Live view paused')).toBeNull();
   });
 
   it('a tile the list has not measured yet reads Connecting, never paused', () => {
