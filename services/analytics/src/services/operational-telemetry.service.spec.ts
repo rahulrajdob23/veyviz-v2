@@ -149,6 +149,107 @@ describe('OperationalTelemetryService ownership', () => {
     ]);
   });
 
+  it('persists and re-serves the connector-reported direct-feed listener', async () => {
+    const { service, liveStateModel } = fixture();
+    (service as any).topologyClient = {
+      send: jest.fn().mockReturnValue(
+        of({
+          camera: {
+            tenantId: 'tenant-a',
+            id: 'agent-1-cam-1',
+            agentId: 'agent-1',
+            cameraId: 'cam-1',
+            name: 'Entrance',
+          },
+          items: [
+            {
+              tenantId: 'tenant-a',
+              id: 'agent-1-cam-1',
+              agentId: 'agent-1',
+              cameraId: 'cam-1',
+              name: 'Entrance',
+            },
+          ],
+        }),
+      ),
+    };
+
+    await service.upsertLiveState({
+      tenantId: 'tenant-a',
+      body: {
+        tenantId: 'tenant-a',
+        agentId: 'agent-1',
+        cameraId: 'cam-1',
+        status: 'online',
+        streamRuntime: {
+          aiHdRunning: true,
+          directFeed: { running: true, bindHost: '100.64.0.9', rtspPort: 8555 },
+          bogusField: 'dropped',
+        },
+      },
+    });
+
+    const written = liveStateModel.findOneAndUpdate.mock.calls[0][1].$set.streamRuntime;
+    expect(written).toEqual({
+      aiHdRunning: true,
+      directFeed: { running: true, bindHost: '100.64.0.9', rtspPort: 8555 },
+    });
+
+    liveStateModel.find.mockReturnValueOnce(
+      query([
+        {
+          tenantId: 'tenant-a',
+          cameraId: 'agent-1-cam-1',
+          agentId: 'agent-1',
+          status: 'online',
+          streamRuntime: written,
+          updatedAt: Date.now(),
+        },
+      ]),
+    );
+
+    await expect(service.listLiveCameras({ tenantId: 'tenant-a' })).resolves.toEqual([
+      expect.objectContaining({
+        id: 'agent-1-cam-1',
+        streamRuntime: {
+          directFeed: { running: true, bindHost: '100.64.0.9', rtspPort: 8555 },
+        },
+      }),
+    ]);
+  });
+
+  it('drops an unusable direct-feed report rather than storing a half address', async () => {
+    const { service, liveStateModel } = fixture();
+    (service as any).topologyClient = {
+      send: jest.fn().mockReturnValue(
+        of({
+          camera: {
+            tenantId: 'tenant-a',
+            id: 'agent-1-cam-1',
+            agentId: 'agent-1',
+            cameraId: 'cam-1',
+            name: 'Entrance',
+          },
+        }),
+      ),
+    };
+
+    await service.upsertLiveState({
+      tenantId: 'tenant-a',
+      body: {
+        tenantId: 'tenant-a',
+        agentId: 'agent-1',
+        cameraId: 'cam-1',
+        status: 'online',
+        streamRuntime: {
+          directFeed: { bindHost: '   ', rtspPort: 70000 },
+        },
+      },
+    });
+
+    expect(liveStateModel.findOneAndUpdate.mock.calls[0][1].$set.streamRuntime).toEqual({});
+  });
+
   it('builds dashboard history from Analytics perimeter events, not Topology dashboard handlers', async () => {
     const { service, perimeterEventModel } = fixture();
     perimeterEventModel.find.mockReturnValueOnce(

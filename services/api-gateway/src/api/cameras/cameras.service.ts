@@ -5,7 +5,13 @@ import { firstValueFrom } from 'rxjs';
 import type { RequestUser } from '../../auth/types';
 import { throwRpcHttpException } from '../../common/rpc-http-error';
 import { fetchWithTimeoutAndRetry } from '../../common/internal-fetch';
-import { readFileSync } from 'node:fs';
+import {
+  indexStreamPoliciesById,
+  listAuthoritativeStreamPolicies,
+  runtimeConfigOwnerBaseUrl,
+  runtimeConfigOwnerToken,
+  type StreamPolicyCamera,
+} from '../../common/runtime-config-stream-policy';
 
 type InternalMessage = {
   internalToken?: string;
@@ -37,30 +43,6 @@ type RequestAuditMetadata = {
   requestId?: string;
   sourceIp?: string;
   userAgent?: string;
-};
-
-type StreamPolicyCamera = {
-  id?: string;
-  cameraId?: string;
-  streamPolicy?: {
-    sdEnabled?: boolean;
-    aiHdEnabled?: boolean;
-    version?: number;
-    updatedAt?: number;
-    updatedBy?: string;
-    publication?: {
-      status: 'pending' | 'published';
-      attempts: number;
-      nextAttemptAt?: string;
-      publishedAt?: string;
-      failureCode?:
-        | 'downstream_unavailable'
-        | 'downstream_denied'
-        | 'downstream_rejected'
-        | 'downstream_publication_failed';
-    };
-  };
-  [key: string]: unknown;
 };
 
 @Injectable()
@@ -174,14 +156,14 @@ export class CamerasService {
     actorId: string,
   ) {
     try {
-      const baseUrl = this.runtimeConfigOwnerBaseUrl();
+      const baseUrl = runtimeConfigOwnerBaseUrl();
       const response = await fetchWithTimeoutAndRetry(
         `${baseUrl}/runtime-config/camera-stream-policies`,
         {
           method: 'POST',
           headers: {
             'content-type': 'application/json',
-            'x-veyviz-internal-token': this.runtimeConfigOwnerToken(),
+            'x-veyviz-internal-token': runtimeConfigOwnerToken(),
           },
           body: JSON.stringify({
             tenantId,
@@ -214,14 +196,9 @@ export class CamerasService {
     result: unknown,
     tenantId: string,
   ) {
-    const policies = await this.listAuthoritativeStreamPolicies(tenantId);
-    const policyById = new Map<string, StreamPolicyCamera>();
-    for (const policy of policies) {
-      for (const id of [policy.id, policy.cameraId]) {
-        if (typeof id === 'string' && id.trim())
-          policyById.set(id.trim(), policy);
-      }
-    }
+    const policyById = indexStreamPoliciesById(
+      await listAuthoritativeStreamPolicies(tenantId),
+    );
     if (!result || typeof result !== 'object') return result;
     const response = result as { data?: unknown; items?: unknown };
     const overlay = (rows: unknown): unknown =>
@@ -246,66 +223,6 @@ export class CamerasService {
         ? { items: overlay(response.items) }
         : {}),
     };
-  }
-
-  private async listAuthoritativeStreamPolicies(
-    tenantId: string,
-  ): Promise<StreamPolicyCamera[]> {
-    try {
-      const baseUrl = this.runtimeConfigOwnerBaseUrl();
-      const response = await fetchWithTimeoutAndRetry(
-        `${baseUrl}/runtime-config/camera-stream-policies/query`,
-        {
-          method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-            'x-veyviz-internal-token': this.runtimeConfigOwnerToken(),
-          },
-          body: JSON.stringify({ tenantId }),
-          timeoutMs: 5000,
-          retries: 1,
-          policy: { label: 'runtime-config owner', allowedBaseUrls: [baseUrl] },
-        },
-      );
-      const payload = (await response.json()) as {
-        ok?: boolean;
-        result?: unknown;
-        error?: string;
-      };
-      if (!response.ok || !payload.ok || !Array.isArray(payload.result)) {
-        throw { statusCode: response.status, message: payload.error };
-      }
-      return payload.result as StreamPolicyCamera[];
-    } catch (error) {
-      throwRpcHttpException(error, {
-        fallbackMessage: 'camera stream policy read failed',
-      });
-    }
-  }
-
-  private runtimeConfigOwnerBaseUrl() {
-    const value =
-      process.env.RUNTIME_CONFIG_OWNER_BASE_URL?.trim() ||
-      'http://runtime-config-controller:4012';
-    const url = new URL(value);
-    if (
-      ![
-        'http://runtime-config-controller:4012',
-        'https://runtime-config-controller-tls:4443',
-      ].includes(`${url.protocol}//${url.host}`)
-    ) {
-      throw new Error('runtime-config owner base is not allowlisted');
-    }
-    return value.replace(/\/+$/, '');
-  }
-
-  private runtimeConfigOwnerToken() {
-    const direct = process.env.RUNTIME_CONFIG_INTERNAL_TOKEN?.trim();
-    if (direct) return direct;
-    const file = process.env.RUNTIME_CONFIG_INTERNAL_TOKEN_FILE?.trim();
-    const value = file ? readFileSync(file, 'utf8').trim() : '';
-    if (!value) throw new Error('runtime-config owner token is not configured');
-    return value;
   }
 
   private getPrincipalIds(user?: RequestUser): string[] {

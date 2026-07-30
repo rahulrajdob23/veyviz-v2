@@ -207,6 +207,9 @@ export class OperationalTelemetryService {
                 ? `tenants/${tenantId}/agents/${camera.agentId}/${camera.cameraId}/hd_hevc`
                 : '',
           },
+          // Additive: the read-ticket minter needs the connector's own report of where
+          // its direct ai_hd listener is and whether it is up.
+          ...(runtime?.directFeed ? { streamRuntime: { directFeed: runtime.directFeed } } : {}),
           rtspUrl: camera.rtspUrl ?? '',
           lnprEnabled: camera.lnprEnabled === true,
           gateControlEnabled: camera.gateControlEnabled === true,
@@ -554,6 +557,7 @@ export class OperationalTelemetryService {
   private normalizeStreamRuntime(value: unknown) {
     if (!value || typeof value !== 'object') return undefined;
     const source = value as Record<string, unknown>;
+    const directFeed = this.normalizeDirectFeed(source.directFeed);
     return {
       ...(typeof source.sdRunning === 'boolean' ? { sdRunning: source.sdRunning } : {}),
       ...(typeof source.aiHdRunning === 'boolean' ? { aiHdRunning: source.aiHdRunning } : {}),
@@ -569,6 +573,25 @@ export class OperationalTelemetryService {
       ...(this.optionalString(source.lastError)
         ? { lastError: this.optionalString(source.lastError) }
         : {}),
+      ...(directFeed ? { directFeed } : {}),
     };
+  }
+
+  /**
+   * Connector-reported state of its own direct ai_hd listener. Routing telemetry only:
+   * the address authorizes nothing, it tells the read-ticket minter where the listener is
+   * and whether it is actually up.
+   */
+  private normalizeDirectFeed(value: unknown) {
+    if (!value || typeof value !== 'object') return undefined;
+    const source = value as Record<string, unknown>;
+    const bindHost = this.optionalString(source.bindHost);
+    const rtspPort = Number(source.rtspPort);
+    const directFeed = {
+      ...(typeof source.running === 'boolean' ? { running: source.running } : {}),
+      ...(bindHost && bindHost.length <= 255 ? { bindHost } : {}),
+      ...(Number.isSafeInteger(rtspPort) && rtspPort >= 1 && rtspPort <= 65535 ? { rtspPort } : {}),
+    };
+    return Object.keys(directFeed).length ? directFeed : undefined;
   }
 }

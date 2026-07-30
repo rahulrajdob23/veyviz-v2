@@ -16,6 +16,10 @@ import { MQTT_BRIDGE_INTERNAL_ALLOWED_BASE_URLS } from '../../common/mqtt-bridge
 import { resolveAllowlistedBaseUrl } from '../../common/outbound-target-policy';
 import { RtspAuthService } from '../../services/rtsp-auth.service';
 import {
+  indexStreamPoliciesById,
+  listAuthoritativeStreamPolicies,
+} from '../../common/runtime-config-stream-policy';
+import {
   API_GATEWAY_INTERNAL_COMMANDS,
   parseApiGatewayCommandPayload,
 } from '@veyviz/contracts';
@@ -59,9 +63,6 @@ type LiveCameraRow = {
     hd?: string;
   };
   streamCapabilities?: Record<string, unknown>;
-  streamPolicy?: {
-    aiHdDelivery?: 'cloud' | 'direct';
-  };
   streamRuntime?: {
     directFeed?: {
       running?: boolean;
@@ -250,7 +251,12 @@ export class LiveService {
           ? 'mobile'
           : 'web';
     const path = this.mediaPath(access.tenantId, agentId, cameraId, variant);
-    const directFeed = this.resolveDirectFeed(access.camera);
+    // Only the ai_hd feed can be served direct, so no other variant pays for the
+    // authority read.
+    const directFeed =
+      variant === 'hd_ai'
+        ? await this.resolveDirectFeed(access.tenantId, access.camera)
+        : undefined;
     const issued = await this.rtspAuth.issueReadTicket({
       ...(directFeed ? { directFeed } : {}),
       tenantId: access.tenantId,
@@ -286,22 +292,41 @@ export class LiveService {
   }
 
   /**
-   * Reads the camera's ai_hd delivery decision and the connector's own report of its
-   * direct listener off the authorized camera row. Absent or `cloud` means the unchanged
-   * cloud path; `direct` hands the ticket minter the connector address to bind to, and
-   * lets it fail closed when the listener is not reporting ready.
+   * Combines the two halves of the direct-feed decision, which have different owners.
+   *
+   * The delivery decision is read from Runtime Config Controller, which owns it. It is
+   * deliberately not read off the camera row: the camera projections carry a mirror that
+   * is refreshed from Topology upwards, so a row can name `cloud` for a camera the
+   * authority already flipped to `direct`, and the ticket would then point at a sink that
+   * carries no frames. An unreachable authority therefore fails the mint rather than
+   * silently taking the cloud branch.
+   *
+   * The listener address is the connector's own report of its direct listener, carried on
+   * the camera row's `streamRuntime`. It is routing telemetry, never an authorization
+   * input, and the ticket minter fails closed when it is absent or not running.
    */
-  private resolveDirectFeed(camera?: LiveCameraRow) {
-    if (camera?.streamPolicy?.aiHdDelivery !== 'direct') {
+  private async resolveDirectFeed(tenantId: string, camera?: LiveCameraRow) {
+    const policyById = indexStreamPoliciesById(
+      await this.listAuthoritativeStreamPolicies(tenantId),
+    );
+    const policy = [camera?.id, camera?.cameraId]
+      .map((id) => (id ? policyById.get(id.trim()) : undefined))
+      .find(Boolean);
+    if (policy?.streamPolicy?.aiHdDelivery !== 'direct') {
       return undefined;
     }
-    const reported = camera.streamRuntime?.directFeed;
+    const reported = camera?.streamRuntime?.directFeed;
     return {
       delivery: 'direct' as const,
       running: reported?.running === true,
       bindHost: reported?.bindHost,
       rtspPort: reported?.rtspPort,
     };
+  }
+
+  /** Seam for tests; see `runtime-config-stream-policy`. */
+  async listAuthoritativeStreamPolicies(tenantId: string) {
+    return listAuthoritativeStreamPolicies(tenantId);
   }
 
   async requestPtz(

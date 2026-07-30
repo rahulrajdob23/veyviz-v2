@@ -8,6 +8,11 @@ type StreamRuntime = {
   lastAppliedVersion?: number;
   lastPolicyAckAt?: number;
   lastError?: string;
+  directFeed?: {
+    running?: boolean;
+    bindHost?: string;
+    rtspPort?: number;
+  };
 };
 
 @Schema({ collection: 'live_states', versionKey: false })
