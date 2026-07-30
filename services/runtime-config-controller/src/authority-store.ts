@@ -48,6 +48,7 @@ export interface RuntimeConfigAuthorityStore {
   setCameraStreamPolicy(input: CameraStreamPolicyWrite): Promise<CameraStreamPolicyRecord>;
   setCameraSdEnabled(input: CameraSdEnabledWrite): Promise<CameraSdEnabledResult>;
   listCameraStreamPolicies(tenantId: string): Promise<CameraStreamPolicyReadRecord[]>;
+  listSdOnDemandStreamPolicies(): Promise<CameraStreamPolicyRecord[]>;
   listPendingStreamPolicies(limit?: number): Promise<CameraStreamPolicyRecord[]>;
   markStreamPolicyPublished(record: CameraStreamPolicyRecord): Promise<void>;
   markStreamPolicyFailed(record: CameraStreamPolicyRecord, reason: string): Promise<void>;
@@ -592,6 +593,18 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
         publicationByPolicyVersion.get(`${record.cameraRecordId}:${record.version}`),
       ),
     }));
+  }
+
+  /** Platform-wide by design: the SD demand controller is a platform component
+   * like the stream-policy owner, records are already tenant-keyed, and nothing
+   * joins across tenants. Records written before `sdMode` existed have no field
+   * and are correctly excluded — absent means `always`. */
+  async listSdOnDemandStreamPolicies(): Promise<CameraStreamPolicyRecord[]> {
+    const records = await this.db
+      .collection<StreamPolicyDocument>(STREAM_POLICY_COLLECTION)
+      .find({ sdMode: 'on_demand' })
+      .toArray();
+    return records.map(({ _id: _documentId, ...record }) => record);
   }
 
   async listPendingStreamPolicies(limit = 25): Promise<CameraStreamPolicyRecord[]> {

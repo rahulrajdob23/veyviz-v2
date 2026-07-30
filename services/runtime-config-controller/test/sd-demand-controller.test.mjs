@@ -1,0 +1,262 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { MongoRuntimeConfigAuthorityStore, SdDemandController } from '../dist/index.js';
+import { MemoryDb } from './memory-mongo.mjs';
+
+const HOLD_DOWN_MS = 600_000;
+
+function policy(overrides = {}) {
+  return {
+    tenantId: 'kgf-studio',
+    cameraRecordId: 'agent-1-cam-01',
+    cameraId: 'cam-01',
+    agentId: 'agent-1',
+    sdEnabled: true,
+    aiHdEnabled: false,
+    sdMode: 'on_demand',
+    version: 3,
+    updatedAt: 0,
+    updatedBy: 'operator',
+    ...overrides,
+  };
+}
+
+function harness({ records = [policy()], demand = new Map(), holdDownMs = HOLD_DOWN_MS } = {}) {
+  const state = { clock: 0, writes: [], demand, listCalls: 0, failSource: false };
+  const authority = {
+    listSdOnDemandStreamPolicies: async () => {
+      state.listCalls += 1;
+      // `always` cameras are excluded by the store filter, so the controller
+      // never sees them. The fake mirrors that contract.
+      return records
+        .filter((record) => record.sdMode === 'on_demand')
+        .map((record) => ({
+          ...record,
+        }));
+    },
+  };
+  const controller = {
+    setCameraSdEnabled: async (input) => {
+      state.writes.push(input);
+      const target = records.find(
+        (record) => record.tenantId === input.tenantId && record.cameraRecordId === input.cameraId,
+      );
+      if (!target) throw new Error('runtime_config_camera_not_found');
+      const changed = target.sdMode === 'on_demand' && target.sdEnabled !== input.sdEnabled;
+      if (changed) target.sdEnabled = input.sdEnabled;
+      return { record: { ...target }, changed };
+    },
+  };
+  const source = {
+    readActiveDemand: async () => {
+      if (state.failSource) throw new Error('signaling_unreachable');
+      return new Map(state.demand);
+    },
+  };
+  state.controller = new SdDemandController(authority, controller, source, {
+    holdDownMs,
+    now: () => state.clock,
+  });
+  return state;
+}
+
+test('zero to N demand publishes sdEnabled true immediately', async () => {
+  const state = harness({ records: [policy({ sdEnabled: false })] });
+  state.demand.set('kgf-studio:agent-1-cam-01', 1);
+
+  await state.controller.tick();
+
+  assert.deepEqual(state.writes, [
+    {
+      tenantId: 'kgf-studio',
+      cameraId: 'agent-1-cam-01',
+      sdEnabled: true,
+      actorId: 'runtime-config-controller.sd-demand',
+    },
+  ]);
+});
+
+test('N to zero waits the full hold-down before publishing sdEnabled false', async () => {
+  const state = harness();
+
+  await state.controller.tick();
+  assert.deepEqual(state.writes, [], 'arming tick must not write');
+
+  state.clock = HOLD_DOWN_MS - 1;
+  await state.controller.tick();
+  assert.deepEqual(state.writes, [], 'one millisecond short of the hold-down must not write');
+
+  state.clock = HOLD_DOWN_MS;
+  await state.controller.tick();
+  assert.equal(state.writes.length, 1);
+  assert.equal(state.writes[0].sdEnabled, false);
+});
+
+test('demand returning during the hold-down cancels it and re-arms from scratch', async () => {
+  const state = harness();
+
+  await state.controller.tick();
+  state.clock = HOLD_DOWN_MS - 1;
+  state.demand.set('kgf-studio:agent-1-cam-01', 2);
+  await state.controller.tick();
+  assert.deepEqual(state.writes, [], 'sd is already enabled, so returning demand writes nothing');
+
+  state.demand.clear();
+  state.clock = HOLD_DOWN_MS;
+  await state.controller.tick();
+  state.clock = HOLD_DOWN_MS * 2 - 1;
+  await state.controller.tick();
+  assert.deepEqual(state.writes, [], 'the cancelled hold-down must restart, not resume');
+
+  state.clock = HOLD_DOWN_MS * 2;
+  await state.controller.tick();
+  assert.equal(state.writes.length, 1);
+  assert.equal(state.writes[0].sdEnabled, false);
+});
+
+test('an always camera is never written even when the source names it', async () => {
+  const state = harness({
+    records: [policy({ sdMode: 'always', sdEnabled: false })],
+  });
+  state.demand.set('kgf-studio:agent-1-cam-01', 5);
+
+  await state.controller.tick();
+  state.demand.clear();
+  state.clock = HOLD_DOWN_MS * 3;
+  await state.controller.tick();
+
+  assert.deepEqual(state.writes, []);
+});
+
+test('a fresh instance at zero demand re-arms the full hold-down instead of publishing false', async () => {
+  const state = harness();
+  await state.controller.tick();
+  state.clock = HOLD_DOWN_MS;
+  await state.controller.tick();
+  assert.equal(state.writes.length, 1, 'baseline: the first instance does publish false');
+
+  // Restart: a new instance starts with an empty idle map, so an already-idle
+  // camera must serve a fresh hold-down rather than be blanked on boot.
+  const restarted = harness();
+  restarted.clock = HOLD_DOWN_MS * 10;
+  await restarted.controller.tick();
+  assert.deepEqual(restarted.writes, [], 'restart must not publish false on the first tick');
+
+  restarted.clock = HOLD_DOWN_MS * 11 - 1;
+  await restarted.controller.tick();
+  assert.deepEqual(restarted.writes, [], 'the full window must elapse after the restart');
+
+  restarted.clock = HOLD_DOWN_MS * 11;
+  await restarted.controller.tick();
+  assert.equal(restarted.writes.length, 1);
+  assert.equal(restarted.writes[0].sdEnabled, false);
+});
+
+test('a demand source failure writes nothing and resets every armed hold-down', async () => {
+  const state = harness();
+
+  await state.controller.tick();
+  state.clock = HOLD_DOWN_MS - 1;
+  state.failSource = true;
+  await state.controller.tick();
+  assert.deepEqual(state.writes, []);
+  assert.equal(state.listCalls, 1, 'a failed demand read must not even list policies');
+
+  state.failSource = false;
+  state.clock = HOLD_DOWN_MS;
+  await state.controller.tick();
+  assert.deepEqual(state.writes, [], 'the outage must reset the hold-down, not resume it');
+
+  state.clock = HOLD_DOWN_MS * 2;
+  await state.controller.tick();
+  assert.equal(state.writes.length, 1);
+  assert.equal(state.writes[0].sdEnabled, false);
+});
+
+test('a lease that expired is indistinguishable from one that was released', async () => {
+  const released = harness();
+  released.demand.set('kgf-studio:agent-1-cam-01', 1);
+  await released.controller.tick();
+  released.demand.set('kgf-studio:agent-1-cam-01', 0);
+  await released.controller.tick();
+  released.clock = HOLD_DOWN_MS;
+  await released.controller.tick();
+
+  // Expiry emits no event, so the future port is a poll: the camera simply
+  // stops appearing in the map with no prior release.
+  const expired = harness();
+  expired.demand.set('kgf-studio:agent-1-cam-01', 1);
+  await expired.controller.tick();
+  expired.demand.delete('kgf-studio:agent-1-cam-01');
+  await expired.controller.tick();
+  expired.clock = HOLD_DOWN_MS;
+  await expired.controller.tick();
+
+  assert.deepEqual(expired.writes, released.writes);
+  assert.equal(expired.writes.length, 1);
+  assert.equal(expired.writes[0].sdEnabled, false);
+});
+
+test('a camera that leaves on_demand drops its idle mark instead of keeping a stale one', async () => {
+  const record = policy();
+  const state = harness({ records: [record] });
+
+  await state.controller.tick();
+  record.sdMode = 'always';
+  state.clock = HOLD_DOWN_MS;
+  await state.controller.tick();
+  assert.deepEqual(state.writes, [], 'an always camera is not listed, so it is not written');
+
+  record.sdMode = 'on_demand';
+  state.clock = HOLD_DOWN_MS * 2;
+  await state.controller.tick();
+  assert.deepEqual(state.writes, [], 'coming back must re-arm, not fire the stale mark');
+
+  state.clock = HOLD_DOWN_MS * 3;
+  await state.controller.tick();
+  assert.equal(state.writes.length, 1);
+  assert.equal(state.writes[0].sdEnabled, false);
+});
+
+test('repeated ticks at steady state produce zero writes', async () => {
+  const watched = harness({ records: [policy({ sdEnabled: true })] });
+  watched.demand.set('kgf-studio:agent-1-cam-01', 4);
+  const idle = harness({ records: [policy({ sdEnabled: false })] });
+
+  for (let i = 0; i < 5; i += 1) {
+    watched.clock += 60_000;
+    idle.clock += 60_000;
+    await watched.controller.tick();
+    await idle.controller.tick();
+  }
+
+  assert.deepEqual(watched.writes, [], 'a watched camera already enabled needs no version churn');
+  assert.deepEqual(idle.writes, [], 'an idle camera already disabled needs no version churn');
+});
+
+test('the store lists only on_demand policies, platform-wide', async () => {
+  const db = new MemoryDb();
+  const store = new MongoRuntimeConfigAuthorityStore(db);
+  const collection = db.collection('runtime_config_camera_stream_policies');
+  collection.rows.set('kgf-studio:a', { _id: 'kgf-studio:a', ...policy({ cameraRecordId: 'a' }) });
+  collection.rows.set('sparemate:b', {
+    _id: 'sparemate:b',
+    ...policy({ tenantId: 'sparemate', cameraRecordId: 'b' }),
+  });
+  collection.rows.set('kgf-studio:c', {
+    _id: 'kgf-studio:c',
+    ...policy({ cameraRecordId: 'c', sdMode: 'always' }),
+  });
+  // Written before `sdMode` existed: absent means `always`.
+  const legacy = policy({ cameraRecordId: 'd' });
+  delete legacy.sdMode;
+  collection.rows.set('kgf-studio:d', { _id: 'kgf-studio:d', ...legacy });
+
+  const listed = await store.listSdOnDemandStreamPolicies();
+
+  assert.deepEqual(listed.map((record) => `${record.tenantId}:${record.cameraRecordId}`).sort(), [
+    'kgf-studio:a',
+    'sparemate:b',
+  ]);
+  assert.ok(!('_id' in listed[0]));
+});
