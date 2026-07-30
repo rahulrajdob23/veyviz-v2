@@ -281,6 +281,8 @@ export const ownerAlertAggregateResponseSchema = z
     byStatus: z.array(z.object({ ...ownerCountSchema, status: boundedString }).strict()),
     bySeverity: z.array(z.object({ ...ownerCountSchema, severity: boundedString }).strict()),
     byCategory: z.array(z.object({ ...ownerCountSchema, category: boundedString }).strict()),
+    // Optional: an alerts image older than this facet still answers the command.
+    byType: z.array(z.object({ ...ownerCountSchema, type: boundedString }).strict()).optional(),
     from: z.number().int().nonnegative(),
     to: z.number().int().nonnegative(),
     generatedAt: z.string().datetime(),

@@ -419,6 +419,76 @@ describe('MobileExperienceService tenant-safe composition', () => {
     expect(third.meta.total).toBe(101);
   });
 
+  it('carries the type breakdown and compares against the window before this one', async () => {
+    const statsWindows: Array<{ from?: number; to?: number }> = [];
+    const { service, send } = createService(
+      async (_owner, command, payload) => {
+        if (command !== 'alerts.list') throw new Error(`unexpected ${command}`);
+        const query = payload.query as { page: number; limit: number };
+        return { data: [], meta: { ...query, total: 0 } };
+      },
+      async (payload) => {
+        statsWindows.push({ from: payload.from as number, to: payload.to as number });
+        return {
+          ...aggregateResponse(payload),
+          total: payload.from === 1000 ? 4 : 9,
+          byType: [
+            { type: 'intrusion', count: 6 },
+            { type: 'door_held_open', count: 3 },
+          ],
+        };
+      },
+    );
+
+    const result = await service.alerts({
+      ...listRequest(),
+      query: { page: 1, limit: 20, from: 2000, to: 3000, order: 'occurredAt_desc' },
+    });
+
+    expect(result.meta.aggregate.byType).toEqual([
+      { type: 'intrusion', count: 6 },
+      { type: 'door_held_open', count: 3 },
+    ]);
+    // The previous window is the same length, immediately before, and its total
+    // is the owner's answer for it — not the current total reused.
+    expect(result.meta.aggregate.previousWindow).toEqual({ from: 1000, to: 2000, total: 4 });
+    expect(statsWindows).toEqual([
+      { from: 2000, to: 3000 },
+      { from: 1000, to: 2000 },
+    ]);
+    // Same scope and same filters, or the two totals are not comparable.
+    expect(send).toHaveBeenLastCalledWith(
+      'alerts',
+      'alerts.stats',
+      expect.objectContaining({ tenantId: 'tenant-a', cameraIds: ['camera-a'], severity: 'all' }),
+    );
+  });
+
+  it('omits the breakdown and the comparison rather than inventing either', async () => {
+    let statsCalls = 0;
+    const { service } = createService(
+      async (_owner, command, payload) => {
+        if (command !== 'alerts.list') throw new Error(`unexpected ${command}`);
+        const query = payload.query as { page: number; limit: number };
+        return { data: [], meta: { ...query, total: 0 } };
+      },
+      async (payload) => {
+        statsCalls += 1;
+        if (statsCalls > 1) throw new Error('owner down');
+        return { ...aggregateResponse(payload), total: 9 };
+      },
+    );
+
+    const result = await service.alerts({
+      ...listRequest(),
+      query: { page: 1, limit: 20, from: 2000, to: 3000, order: 'occurredAt_desc' },
+    });
+
+    expect(result.meta.aggregate.total).toBe(9);
+    expect(result.meta.aggregate).not.toHaveProperty('byType');
+    expect(result.meta.aggregate).not.toHaveProperty('previousWindow');
+  });
+
   it('fails closed when the Alerts aggregate carries another tenant', async () => {
     const { service } = createService(
       async (_owner, command, payload) => {
@@ -1658,6 +1728,21 @@ describe('dashboard totals', () => {
     expect(result.p0.alerts.total).toBe(0);
     expect(result.p0.alerts.availability).toBe('empty');
     expect(result.p0.alerts.completeness).toBe('complete');
+  });
+
+  it('does not buy a previous-window comparison the dashboard throws away', async () => {
+    const { service, statsPayloads } = stubOwnerClients({
+      sites: [{ id: 'site-a', name: 'Site A', timezone: 'Asia/Kolkata' }],
+      alertStats: () => ({ total: 3 }),
+      alerts: () => [alertRow('alert-1')],
+    });
+
+    await service.dashboard(dashboardRequest());
+
+    // Exactly two: the alert-list aggregate and the today count. The dashboard
+    // reads only rows off the alert list, so a third round-trip for a comparison
+    // it discards is spend for nothing.
+    expect(statsPayloads).toHaveLength(2);
   });
 
   it('anchors the window to the site timezone, not to UTC', async () => {

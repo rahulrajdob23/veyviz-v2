@@ -10,22 +10,36 @@ describe('AppService stats category contract', () => {
       aggregate: jest.fn(async () => [
         {
           total: [{ total: 3 }],
-          byFloor: [{ _id: { floorId: 'floor-a', floorName: 'Floor A' }, count: 2 }],
+          byFloor: [
+            { _id: { floorId: 'floor-a', floorName: 'Floor A' }, count: 2 },
+          ],
           byCategory: [
             { _id: { category: 'suspicious' }, count: 2 },
             { _id: { category: 'operational' }, count: 1 },
           ],
           byFloorCategory: [
             {
-              _id: { floorId: 'floor-a', floorName: 'Floor A', category: 'suspicious' },
+              _id: {
+                floorId: 'floor-a',
+                floorName: 'Floor A',
+                category: 'suspicious',
+              },
               count: 2,
             },
           ],
           byZoneCategory: [
             {
-              _id: { zoneId: 'zone-a', zoneName: 'Zone A', category: 'operational' },
+              _id: {
+                zoneId: 'zone-a',
+                zoneName: 'Zone A',
+                category: 'operational',
+              },
               count: 1,
             },
+          ],
+          byType: [
+            { _id: { type: 'intrusion' }, count: 2 },
+            { _id: { type: 'door_held_open' }, count: 1 },
           ],
           byStatus: [
             { _id: { status: 'open' }, count: 2 },
@@ -76,6 +90,12 @@ describe('AppService stats category contract', () => {
         count: 1,
       },
     ]);
+    // The type breakdown is finer than the category one: three alerts split
+    // across two types while byCategory only knows 'suspicious'/'operational'.
+    expect(result.byType).toEqual([
+      { type: 'intrusion', count: 2 },
+      { type: 'door_held_open', count: 1 },
+    ]);
     expect(result.byStatus).toEqual([
       { status: 'open', count: 2 },
       { status: 'ack', count: 1 },
@@ -100,6 +120,15 @@ describe('AppService stats category contract', () => {
           byStatus: expect.any(Array),
           bySeverity: expect.any(Array),
           byCategory: expect.any(Array),
+          byType: [
+            {
+              $group: {
+                _id: { type: { $ifNull: ['$type', 'unknown'] } },
+                count: { $sum: 1 },
+              },
+            },
+            { $sort: { count: -1, '_id.type': 1 } },
+          ],
         }),
       }),
     ]);

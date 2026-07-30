@@ -175,6 +175,24 @@ export const MobileV1AlertAggregateSchema = z
         .object({ category: z.string().min(1).max(160), count: z.number().int().nonnegative() })
         .strict(),
     ),
+    // Optional, and therefore additive under `.strict()`: absent from an owner
+    // that does not emit the facet, and absent when the previous window could
+    // not be answered for.
+    byType: z
+      .array(
+        z
+          .object({ type: z.string().min(1).max(160), count: z.number().int().nonnegative() })
+          .strict(),
+      )
+      .optional(),
+    previousWindow: z
+      .object({
+        from: z.number().int().nonnegative(),
+        to: z.number().int().nonnegative(),
+        total: z.number().int().nonnegative(),
+      })
+      .strict()
+      .optional(),
     from: z.number().int().nonnegative(),
     to: z.number().int().nonnegative(),
     generatedAt: z.string().datetime(),
