@@ -184,6 +184,31 @@ test('direct-mode proof passes when registry is direct and the cloud publisher i
   assert.equal(artifact.tailnetPull, null);
 });
 
+test('direct-mode proof refuses to read a broken probe as cloud-publisher absence', async () => {
+  const redisClient = {
+    hgetall: async () => ({
+      aiHdDelivery: 'direct',
+      aiHdUrl: 'rtsp://100.101.1.9:8554/tenants/tenant-a/agents/agent-1/cam-1/hd_ai',
+      aiHdPath: '',
+    }),
+  };
+  for (const status of ['auth_failed', 'ticket_failed', 'media_server_unavailable', 'timeout']) {
+    const artifact = await runDirectModeProof({
+      baseUrl: 'https://app.example.test',
+      bearerToken: 'must-not-appear',
+      target: { tenantId: 'tenant-a', agentId: 'agent-1', cameraId: 'cam-1' },
+      recordId: 'cam-1',
+      redisClient,
+      ticketRequester: async () => ({ status }),
+    });
+    assert.equal(artifact.registryErrors.length, 0);
+    assert.equal(artifact.cloudPublisherStatus, status);
+    assert.equal(artifact.cloudPublisherAbsent, false);
+    assert.equal(artifact.cloudPublisherInconclusive, true);
+    assert.equal(artifact.passed, false);
+  }
+});
+
 test('direct-mode proof only pulls the tailnet feed when explicitly attempted', async () => {
   let pullCalled = 0;
   const artifact = await runDirectModeProof({

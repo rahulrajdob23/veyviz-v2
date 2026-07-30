@@ -270,7 +270,12 @@ export async function runDirectModeProof({
     cloudTicket.status === 'success'
       ? await streamProber({ ticket: cloudTicket.ticket, timeoutMs, ffprobeBin })
       : cloudTicket;
-  const cloudPublisherAbsent = cloudProbe.status !== 'success';
+  // Only a conclusive "nothing is publishing this path" answer proves the cloud feed is
+  // dead. auth_failed (expired/wrong-tenant bearer), ticket_failed, media_server_unavailable
+  // (fetch/network error) and timeout all mean the probe never reached a verdict, so they
+  // must fail the proof instead of being read as absence.
+  const cloudPublisherAbsent = cloudProbe.status === 'publisher_absent';
+  const cloudPublisherInconclusive = !cloudPublisherAbsent && cloudProbe.status !== 'success';
 
   let tailnetPull = null;
   if (attemptTailnetPull) {
@@ -297,6 +302,7 @@ export async function runDirectModeProof({
     registryErrors,
     cloudPublisherStatus: cloudProbe.status,
     cloudPublisherAbsent,
+    cloudPublisherInconclusive,
     tailnetPullAttempted: attemptTailnetPull,
     tailnetPull,
     passed,
