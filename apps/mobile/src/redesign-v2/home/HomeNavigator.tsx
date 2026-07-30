@@ -212,8 +212,18 @@ function useHomeModel() {
     // that appears to have neither. A scope naming a site the business does not have is
     // not a filter, it is stale, so this load answers for the whole business instead
     // and re-asks the three scoped questions without it.
+    //
+    // Absence from the list is only evidence of removal when the list is the whole list.
+    // The server hands back at most a page of sites, so for a business with more than
+    // that, a perfectly current site is missing from every load - and treating that as
+    // "the site is gone" widened Home to the whole business while the top bar above it
+    // still named the site, two answers to one question on one screen. ScopeContext
+    // already refuses to withdraw a scope it cannot check in full; Home kept its own
+    // rule and bypassed that, so the same caution has to be stated here too.
     const siteId =
-      scopedSiteId !== undefined && sitesResult.data.some((site) => site.id === scopedSiteId)
+      scopedSiteId !== undefined &&
+      (sitesResult.data.some((site) => site.id === scopedSiteId) ||
+        sitesResult.data.length >= PAGE_LIMIT)
         ? scopedSiteId
         : undefined;
     const [camerasResult, alertsResult, aggregateResult] =

@@ -215,6 +215,12 @@ function servesSitesNobodyCanName() {
 describe('HomeNavigator', () => {
   afterEach(() => {
     mockStoredScope = null;
+    // ScopeContext now only restores a stored site if it is on this same list
+    // (the fix for the "remembered site the owner no longer has" defect), so
+    // any test that stores a scope naming a site beyond site-1 must also put
+    // that site on the fixture services.sites reads - reset it here so that
+    // widening stays scoped to the one test that needs it.
+    services.sites = [{ id: 'site-1', name: 'Warehouse' }];
     api.listSites.mockImplementation(() => apiResult([{ id: 'site-1', name: 'Warehouse' }]));
     api.getCameras.mockImplementation(() =>
       apiResult([{ id: 'cam-1', siteId: 'site-1', status: 'online', name: 'Cam 1' }]),
@@ -355,6 +361,12 @@ describe('HomeNavigator', () => {
   // business has with nothing on the screen saying it had ignored the choice.
   it('answers for the site the owner picked, not for the whole business', async () => {
     mockStoredScope = JSON.stringify({ kind: 'site', siteId: 'site-2', siteName: 'Depot' });
+    // The restored site is only honoured once it is confirmed against the
+    // owner's current site list - matching what api.listSites answers below.
+    services.sites = [
+      { id: 'site-1', name: 'Warehouse' },
+      { id: 'site-2', name: 'Depot' },
+    ];
     api.listSites.mockImplementation(() =>
       apiResult([
         { id: 'site-1', name: 'Warehouse' },

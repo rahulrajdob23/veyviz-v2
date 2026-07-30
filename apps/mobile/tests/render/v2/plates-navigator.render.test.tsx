@@ -151,4 +151,34 @@ describe('PlatesNavigator', () => {
     // stale headline on the same screen.
     expect(api.getAnalytics.mock.calls.length).toBeGreaterThan(summaryCallsBefore);
   });
+
+  // Codex review, 2026-07-30: the rows and the header count are two independent
+  // resources sharing one spinner and one "may be out of date" banner. Before
+  // this fix, a summary that failed to refresh left the old headline on screen
+  // with the spinner already retracted and no warning at all, because only the
+  // rows resource - which had refreshed fine - was asked whether anything was
+  // stale.
+  it('a header count that fails to refresh still shows the "may be out of date" warning', async () => {
+    const view = wrap(<PlatesNavigator />);
+    await waitFor(() => expect(view.getByText('312')).toBeTruthy());
+
+    api.getAnalytics.mockImplementationOnce(() =>
+      Promise.resolve({
+        ok: false,
+        error: { code: 'HTTP_500', message: 'failed', retryable: true },
+      }),
+    );
+
+    const control = view.UNSAFE_getByType(RefreshControl);
+    await act(async () => {
+      control.props.onRefresh();
+    });
+
+    await waitFor(() =>
+      expect(view.getByText('Showing saved information · may be out of date')).toBeTruthy(),
+    );
+    // The old headline is never silently dropped or zeroed - it stays on
+    // screen, just now flagged as possibly old.
+    expect(view.getByText('312')).toBeTruthy();
+  });
 });

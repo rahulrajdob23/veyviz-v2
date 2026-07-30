@@ -4,7 +4,7 @@
 // written and tested with nothing mounting them, because the build shipped an
 // Insights tab in the slot the design gives to Plates
 // (Veyviz Mobile v2.dc.html line 1315). This file is that connection.
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
@@ -115,7 +115,12 @@ function openRelatedAlert(navigation: NavigatesAcrossTabs, alertRef: string) {
 
 export default function PlatesNavigator() {
   const services = useServices();
-  const { scope } = useScope();
+  // `scopeNotice` is how the owner learns the app chose this scope rather than them -
+  // their saved site could not be found, or could not be checked against a full list.
+  // Plates can be reached without ever opening the scope selector that otherwise says
+  // so, and a plate list narrowed to a site the owner did not pick, presented as though
+  // they had, is the kind of quiet substitution this product does not do.
+  const { scope, scopeNotice } = useScope();
   // The box updates on every keystroke; the request it drives does not - a
   // request per letter would fire and abandon four requests for every one
   // the owner meant to send. 300ms is long enough to skip the keystrokes in
@@ -141,6 +146,22 @@ export default function PlatesNavigator() {
     state.reload();
     summary.reload();
   }, [state.reload, summary.reload]);
+
+  // Codex review, 2026-07-30: the rows and the summary are two independent
+  // resources sharing one spinner and one "may be out of date" banner. Without
+  // this, a summary that failed to refresh left the old headline on screen
+  // with the spinner already retracted and no warning at all - the rows
+  // refreshed fine, so `state` alone said everything was current. Folding the
+  // summary's own `refreshing`/`stale` into what the list screen is handed
+  // means either resource being behind makes the whole screen say so.
+  const listState = useMemo(
+    () => ({
+      ...state,
+      refreshing: state.refreshing || summary.refreshing,
+      stale: state.stale === true || summary.stale === true || state.status === 'stale',
+    }),
+    [state, summary.refreshing, summary.stale],
+  );
 
   // getAnalytics answers for exactly one site, but the list below covers
   // whatever the scope says - so at "All sites" the card and the list are
@@ -169,9 +190,9 @@ export default function PlatesNavigator() {
                The acronym is off-limits and no tenant display name is on the
                wire, so what is left - and true - is the scope the list is
                showing. */
-            scopeLabel={scopeLabel(scope)}
+            scopeLabel={[scopeNotice, scopeLabel(scope)].filter(Boolean).join(' ')}
             search={search}
-            state={state}
+            state={listState}
             summary={summary.data ?? null}
             summaryScope={summaryScope}
             summaryWindow={windowLabel(DEFAULT_ANALYTICS_WINDOW)}

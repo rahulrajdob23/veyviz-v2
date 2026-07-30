@@ -26,7 +26,7 @@ export function ScopeSelector() {
   // Sites come from the services seam, so every screen scopes correctly without
   // threading a prop - and no screen can quietly pass an empty list.
   const { sites } = useServices();
-  const { scope, setScope } = useScope();
+  const { scope, setScope, scopeNotice } = useScope();
   const [open, setOpen] = useState(false);
   const label = scopeLabel(scope);
   // An owner who has asked their phone to reduce motion gets no slide.
@@ -35,6 +35,10 @@ export function ScopeSelector() {
   // A Modal is its own native window, so the SafeAreaView the whole app sits in
   // does not inset it; useScreenInsets explains the rest.
   const bottomInset = useScreenInsets().bottom;
+
+  // The scope the app is holding when the site list cannot account for it.
+  const kept =
+    scope.kind === 'site' && !sites.some((site) => site.id === scope.siteId) ? scope : null;
 
   function choose(next: Scope) {
     setScope(next);
@@ -90,7 +94,14 @@ export function ScopeSelector() {
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Change scope. Currently ${label}`}
+        // When the app picked this scope rather than the owner, "Currently
+        // All sites" reads as a choice they made. The reason is said here as
+        // well as in the sheet, because a screen reader never sees the mark.
+        accessibilityLabel={
+          scopeNotice
+            ? `Change scope. Currently ${label}. ${scopeNotice}`
+            : `Change scope. Currently ${label}`
+        }
         onPress={() => setOpen(true)}
         style={{
           flexDirection: 'row',
@@ -116,6 +127,11 @@ export function ScopeSelector() {
         >
           {label}
         </Text>
+        {/* A mark on the button itself, so the owner can see at a glance that
+            this is not what they chose without having to open the sheet. */}
+        {scopeNotice ? (
+          <Icon color={theme.color.text2} name="attention" size={16} testID="scope-notice-mark" />
+        ) : null}
         <Icon color={theme.color.text2} name="expand" size={20} />
       </Pressable>
 
@@ -177,12 +193,35 @@ export function ScopeSelector() {
             >
               Show
             </Text>
+            {/* The owner opens this sheet to check what they are looking at, so
+                it is where the app owes them an explanation when the scope on
+                screen is not the one they last chose. */}
+            {scopeNotice ? (
+              <Text
+                testID="scope-notice"
+                style={{
+                  color: theme.color.text2,
+                  fontFamily: theme.fontFamily.regular,
+                  fontSize: theme.fontSize.label,
+                }}
+              >
+                {scopeNotice}
+              </Text>
+            ) : null}
             {/* flexShrink lets the list give way to the heading when the sheet
                 is at its cap, so the heading stays put and the rows scroll. */}
             <ScrollView contentContainerStyle={{ gap: theme.spacing.xs }} style={{ flexShrink: 1 }}>
               {scopeRow('all-sites', 'All sites', scope.kind === 'all-sites', () =>
                 choose(ALL_SITES),
               )}
+              {/* The site in force is not always on this list. When the list
+                  could not be checked in full, the app holds the owner's saved
+                  site rather than widening every screen to the whole business -
+                  and then the sheet they opened to confirm what they are looking
+                  at had nothing marked anywhere, neither a site nor "All sites".
+                  It gets its own row, already selected, so the answer is there.
+                  Tapping it changes nothing, so it only closes the sheet. */}
+              {kept ? scopeRow(kept.siteId, kept.siteName, true, () => setOpen(false)) : null}
               {sites.map((site) =>
                 scopeRow(
                   site.id,

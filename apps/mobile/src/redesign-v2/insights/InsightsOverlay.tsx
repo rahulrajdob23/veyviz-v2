@@ -57,7 +57,7 @@ function useAnalytics(siteId: string | null, window: AnalyticsWindow) {
 }
 
 function InsightsOverlayBody({ onClose }: { onClose: () => void }) {
-  const { scope } = useScope();
+  const { scope, scopeNotice } = useScope();
   const services = useServices();
   const [window, setWindow] = useState<AnalyticsWindow>(DEFAULT_ANALYTICS_WINDOW);
 
@@ -70,10 +70,22 @@ function InsightsOverlayBody({ onClose }: { onClose: () => void }) {
 
   // Never a silent narrowing: when the app picked the site rather than the
   // owner, the header says so in the same breath as the name.
+  //
+  // The notice comes first and applies to both branches. It is how the owner learns the
+  // app changed their scope for them - their saved site could not be found, or could not
+  // be checked - and Insights is reachable without ever opening the scope selector that
+  // otherwise carries it. Without this, Insights answered for a site the owner never
+  // chose and said only that insights cover one site at a time, which explains the
+  // narrowing and not the substitution.
   const scopeLabel = site
-    ? site.chosenByOwner
-      ? site.siteName
-      : `Showing ${site.siteName} — insights cover one site at a time`
+    ? [
+        scopeNotice,
+        site.chosenByOwner
+          ? site.siteName
+          : `Showing ${site.siteName} — insights cover one site at a time`,
+      ]
+        .filter(Boolean)
+        .join(' ')
     : null;
 
   const state = useAnalytics(site?.siteId ?? null, window);
