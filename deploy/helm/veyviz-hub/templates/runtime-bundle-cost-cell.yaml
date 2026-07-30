@@ -9976,9 +9976,9 @@ spec:
               name: secret-manager-csi
               readOnly: true
       securityContext:
-        runAsGroup: 10001
+        runAsGroup: 65534
         runAsNonRoot: true
-        runAsUser: 10001
+        runAsUser: 65534
         seccompProfile:
           type: RuntimeDefault
       serviceAccountName: turn

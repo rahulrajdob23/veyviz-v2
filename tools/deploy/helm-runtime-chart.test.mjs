@@ -618,10 +618,14 @@ test('turn relays public media as a non-root container with no privilege escalat
 
   const pod = turn.spec.template.spec;
   assert.equal(pod.securityContext?.runAsNonRoot, true);
-  assert.ok(
-    Number.isInteger(pod.securityContext?.runAsUser) && pod.securityContext.runAsUser > 0,
-    `turn must run as a non-zero uid, got ${pod.securityContext?.runAsUser}`,
-  );
+  // 65534 is the coturn image's own nobody:nogroup identity, and the only non-root
+  // uid this repo has ever proven against it -- the compose profile chowns
+  // turn-webrtc.key to 65534 and tools/security/asvs/v17-media-transport-proof.mjs
+  // checks coturn reads it there. Any other uid risks unreadable TLS material,
+  // which coturn survives by dropping its TLS/DTLS listeners while the 3478
+  // readiness probe stays green.
+  assert.equal(pod.securityContext?.runAsUser, 65534);
+  assert.equal(pod.securityContext?.runAsGroup, 65534);
 
   const container = pod.containers.find((entry) => entry.name === 'turn');
   assert.ok(container, 'turn container must render');

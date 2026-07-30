@@ -19,5 +19,10 @@ WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=builder /out ./
 EXPOSE 4011
-USER 10001:10001
+# Deliberately no USER directive. This service ships only in the local VM compose
+# profile -- it has no manifest anywhere under deploy/ -- and there it creates and
+# renames generated files inside host bind mounts (./docker/vernemq,
+# ./runtime/generated) and talks to /var/run/docker.sock. Compose sets no matching
+# ownership, no docker socket gid and no group_add, so a non-root USER here breaks
+# reconciliation on a Linux VM. Add one only together with that compose work.
 CMD ["node", "src/main.mjs"]

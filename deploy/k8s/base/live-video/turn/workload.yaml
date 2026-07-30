@@ -69,9 +69,17 @@ spec:
       serviceAccountName: turn
       automountServiceAccountToken: false
       securityContext:
+        # 65534 is the coturn image's own nobody:nogroup identity, not the 10001
+        # first-party convention. It is the only non-root uid proven against this
+        # image: docs/security/cryptographic-key-management.md and the compose
+        # profile chown turn-webrtc.key to 65534, and
+        # tools/security/asvs/v17-media-transport-proof.mjs verifies coturn reads
+        # it at that uid. Picking any other uid risks unreadable TLS material,
+        # which coturn survives by silently dropping its TLS/DTLS listeners
+        # (coturn#268) while the 3478 readiness probe stays green.
         runAsNonRoot: true
-        runAsUser: 10001
-        runAsGroup: 10001
+        runAsUser: 65534
+        runAsGroup: 65534
         seccompProfile:
           type: RuntimeDefault
       containers:
