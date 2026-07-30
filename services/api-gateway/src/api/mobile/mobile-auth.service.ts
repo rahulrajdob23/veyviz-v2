@@ -32,13 +32,26 @@ type KeycloakTokenResponse = {
 type TenantDiscoveryCandidate = { realm: string; displayName: string };
 type TenantDiscoveryOwnerResult = {
   status?: unknown;
+  degraded?: unknown;
   tenant?: unknown;
   tenants?: unknown;
 };
+type TenantDiscoveryFacts = { role?: string; siteCount?: number };
+
+const DISCOVERY_CACHE_TTL_MS = 30_000;
+const DISCOVERY_CACHE_MAX_TTL_MS = 300_000;
+const DISCOVERY_CACHE_MAX_ENTRIES = 500;
 
 @Injectable()
 export class MobileAuthService {
   private readonly logger = new Logger(MobileAuthService.name);
+  // ponytail: per-pod bounded map, not Redis. This only shields the IAM owner
+  // from repeated probes of the same address on an unauthenticated path; a miss
+  // costs exactly one owner call, so per-pod hit rate is good enough.
+  private readonly discoveryCache = new Map<
+    string,
+    { expiresAt: number; result: TenantDiscoveryOwnerResult }
+  >();
 
   constructor(
     private readonly iamService: IamService,
@@ -65,27 +78,69 @@ export class MobileAuthService {
       return { tenants: [] };
     }
 
-    let result: TenantDiscoveryOwnerResult;
-    try {
-      result = (await this.iamService.discoverTenantsByUserEmail(
-        input.email,
-        candidates,
-      )) as TenantDiscoveryOwnerResult;
-    } catch {
-      throw new ServiceUnavailableException(
-        'mobile tenant discovery unavailable',
-      );
+    const cacheKey = `${input.email}\u0000${candidates
+      .map((candidate) => candidate.realm)
+      .join(',')}`;
+    let result = this.cachedDiscovery(cacheKey);
+    if (!result) {
+      try {
+        result = (await this.iamService.discoverTenantsByUserEmail(
+          input.email,
+          candidates,
+        )) as TenantDiscoveryOwnerResult;
+      } catch {
+        throw new ServiceUnavailableException(
+          'mobile tenant discovery unavailable',
+        );
+      }
+      this.cacheDiscovery(cacheKey, result);
     }
 
-    const matchedRealms = this.discoveryResultRealms(result);
+    const matched = this.discoveryResultFacts(result);
     return {
       tenants: candidates
-        .filter((candidate) => matchedRealms.has(candidate.realm))
-        .map((candidate) => ({
-          tenantId: candidate.realm,
-          displayLabel: candidate.displayName,
-        })),
+        .filter((candidate) => matched.has(candidate.realm))
+        .map((candidate) => {
+          const facts = matched.get(candidate.realm) ?? {};
+          return {
+            tenantId: candidate.realm,
+            displayLabel: candidate.displayName,
+            // Omitted rather than fabricated when the owner cannot answer.
+            ...(facts.role === undefined ? {} : { role: facts.role }),
+            ...(facts.siteCount === undefined
+              ? {}
+              : { siteCount: facts.siteCount }),
+          };
+        }),
     };
+  }
+
+  private cachedDiscovery(key: string) {
+    const hit = this.discoveryCache.get(key);
+    if (!hit) return undefined;
+    if (hit.expiresAt <= Date.now()) {
+      this.discoveryCache.delete(key);
+      return undefined;
+    }
+    return hit.result;
+  }
+
+  private cacheDiscovery(key: string, result: TenantDiscoveryOwnerResult) {
+    // A degraded answer is an outage, not a fact — caching it would hide recovery.
+    if (result?.degraded === true) return;
+    const ttlMs = discoveryCacheTtlMs();
+    if (ttlMs <= 0) return;
+    const now = Date.now();
+    for (const [entryKey, entry] of this.discoveryCache) {
+      if (entry.expiresAt <= now) this.discoveryCache.delete(entryKey);
+    }
+    // The path is unauthenticated, so probing must not grow memory without bound.
+    while (this.discoveryCache.size >= DISCOVERY_CACHE_MAX_ENTRIES) {
+      const oldest = this.discoveryCache.keys().next();
+      if (oldest.done) break;
+      this.discoveryCache.delete(oldest.value);
+    }
+    this.discoveryCache.set(key, { expiresAt: now + ttlMs, result });
   }
 
   login(input: MobileV1AuthLoginInput) {
@@ -421,22 +476,24 @@ export class MobileAuthService {
       }));
   }
 
-  private discoveryResultRealms(result: TenantDiscoveryOwnerResult) {
+  private discoveryResultFacts(result: TenantDiscoveryOwnerResult) {
     const matches =
       result.status === 'single'
         ? [result.tenant]
         : result.status === 'multiple' && Array.isArray(result.tenants)
           ? result.tenants
           : [];
-    return new Set(
-      matches.flatMap((match) => {
-        if (!match || typeof match !== 'object') {
-          return [];
-        }
-        const realm = (match as { realm?: unknown }).realm;
-        return typeof realm === 'string' ? [realm] : [];
-      }),
-    );
+    const facts = new Map<string, TenantDiscoveryFacts>();
+    for (const match of matches) {
+      if (!match || typeof match !== 'object') continue;
+      const row = match as Record<string, unknown>;
+      if (typeof row.realm !== 'string') continue;
+      facts.set(row.realm, {
+        role: boundedRoleName(row.role),
+        siteCount: boundedSiteCount(row.siteCount),
+      });
+    }
+    return facts;
   }
 
   private clientId() {
@@ -549,6 +606,33 @@ export class MobileAuthService {
     }
     return `${url.origin}${url.pathname.replace(/\/+$/, '')}/realms/${tenantId}/protocol/openid-connect/token`;
   }
+}
+
+function discoveryCacheTtlMs() {
+  const parsed = Number(
+    process.env.MOBILE_TENANT_DISCOVERY_CACHE_TTL_MS?.trim(),
+  );
+  if (!Number.isInteger(parsed) || parsed < 0) return DISCOVERY_CACHE_TTL_MS;
+  return Math.min(parsed, DISCOVERY_CACHE_MAX_TTL_MS);
+}
+
+// Owner-supplied values are bounded here because the discovery response is
+// returned without a schema parse.
+function boundedRoleName(value: unknown) {
+  if (typeof value !== 'string') return undefined;
+  const role = value.trim();
+  return role.length && role.length <= 60 && /^[A-Za-z0-9 ._-]+$/.test(role)
+    ? role
+    : undefined;
+}
+
+function boundedSiteCount(value: unknown) {
+  return typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= 10_000
+    ? value
+    : undefined;
 }
 
 function positiveSeconds(value: unknown, fallback: number) {
