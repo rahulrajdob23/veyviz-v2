@@ -50,6 +50,18 @@ type PublishGrant = {
   transcoderFence?: number;
 };
 
+/**
+ * Connector-reported direct-feed state for one camera, plus the hub's own delivery
+ * decision for it. The address is routing telemetry the connector self-reports; it is
+ * never an authorization input (B9 is closed as won't-fix), so it needs no registry.
+ */
+type DirectFeedState = {
+  delivery?: 'cloud' | 'direct';
+  running?: boolean;
+  bindHost?: string;
+  rtspPort?: number;
+};
+
 type ReadGrant = {
   tenantId: string;
   subject: string;
@@ -67,6 +79,7 @@ type ReadGrant = {
   cameraId: string;
   variant: MediaMtxStreamVariant;
   path: string;
+  directFeed?: DirectFeedState;
 };
 
 type MediaMtxPermission = {
@@ -137,7 +150,13 @@ export type ReadyPublishPathDetails = {
 
 const RTSP_PUBLISH_TRANSPORT = 'tcp' as const;
 const READ_TICKET_AUDIENCE = 'mediamtx-read';
+// Per-connector audience: a cloud ticket cannot be replayed at any connector, and a
+// connector ticket cannot be replayed at the cloud or at another site. The cloud hook
+// below only ever accepts READ_TICKET_AUDIENCE, so the second direction is free.
+const DIRECT_READ_TICKET_AUDIENCE_PREFIX = 'mediamtx-read-direct';
 const SHA256_HEX = /^[a-f0-9]{64}$/;
+const DIRECT_BIND_HOST =
+  /^(?:\[[0-9a-f:]{2,45}\]|[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*)$/i;
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -155,6 +174,14 @@ export class RtspAuthService {
   private readonly readTtlSec = clampNumber(
     process.env.RTSP_READ_JWT_TTL_SEC,
     120,
+    15,
+    120,
+  );
+  // The ticket TTL is the single freshness bound on the direct feed: it is the longest a
+  // revoked client can keep an already-open stream at a site whose MQTT link is down.
+  private readonly directReadTtlSec = clampNumber(
+    process.env.DIRECT_READ_JWT_TTL_SEC,
+    30,
     15,
     120,
   );
@@ -226,7 +253,8 @@ export class RtspAuthService {
       'true';
     if (
       validTranscoderGrant &&
-      (hasAnyClaim !== hasCompleteClaim || (ownershipRequired && !hasCompleteClaim))
+      (hasAnyClaim !== hasCompleteClaim ||
+        (ownershipRequired && !hasCompleteClaim))
     ) {
       throw new ForbiddenException('current transcoder ownership is required');
     }
@@ -310,11 +338,12 @@ export class RtspAuthService {
       throw new ForbiddenException('invalid live transcoder workload grant');
     }
     const path = requireTenantStreamPath(grant);
+    const direct = this.resolveDirectReadTarget(grant);
     const key = await this.privateKeyPromise;
     const jwks = await this.jwksPromise;
     const kid = jwks.keys[0]?.kid;
     const now = Math.floor(Date.now() / 1000);
-    const exp = now + this.readTtlSec;
+    const exp = now + (direct?.ttlSec ?? this.readTtlSec);
     const grantJti = randomUUID();
     // Machine work (including the internal HD transcoder) has no browser SID.
     // Bind each such reader to its one-time grant so it is registrable and can
@@ -358,21 +387,59 @@ export class RtspAuthService {
       .setProtectedHeader({ alg: 'RS256', kid, typ: 'JWT' })
       .setIssuer(this.issuer)
       .setSubject(grant.subject)
-      .setAudience(READ_TICKET_AUDIENCE)
+      .setAudience(direct?.audience ?? READ_TICKET_AUDIENCE)
       .setJti(grantJti)
       .setIssuedAt(now)
       .setExpirationTime(exp)
       .sign(key);
 
+    const baseUrl = direct?.baseUrl ?? this.readBase;
     return {
       token,
       path,
-      readUrl: this.buildReadUrl(path),
+      readUrl: `${baseUrl}/${path}`,
       username: 'jwt',
       password: token,
-      baseUrl: this.readBase,
+      baseUrl,
+      delivery: direct ? ('direct' as const) : ('cloud' as const),
       expiresAt: new Date(exp * 1000).toISOString(),
       expiresInSec: Math.max(0, exp - now),
+    };
+  }
+
+  /**
+   * Returns the direct-feed minting parameters when the camera's policy says the ai_hd
+   * feed is served from the connector, and `undefined` when it is served from the cloud.
+   *
+   * Fails closed with 503 when the connector is not reporting a running direct listener:
+   * a direct camera is served direct or it is not served at all. There is deliberately no
+   * fallback to the cloud URL, because the cloud sink is dead in direct mode, so a
+   * fallback would hand out an address that silently never carries frames.
+   */
+  private resolveDirectReadTarget(grant: ReadGrant) {
+    if (grant.variant !== 'hd_ai' || grant.directFeed?.delivery !== 'direct') {
+      return undefined;
+    }
+    const bindHost = normalizeDirectBindHost(grant.directFeed.bindHost);
+    const rtspPort = grant.directFeed.rtspPort;
+    if (
+      grant.directFeed.running !== true ||
+      !bindHost ||
+      !Number.isSafeInteger(rtspPort) ||
+      Number(rtspPort) < 1 ||
+      Number(rtspPort) > 65_535
+    ) {
+      this.logger.warn(
+        `direct read ticket denied: listener not ready tenant="${grant.tenantId}" agentId="${grant.agentId}" cameraId="${grant.cameraId}" running=${grant.directFeed.running === true} hasBindHost=${bindHost.length > 0} hasPort=${Number.isSafeInteger(rtspPort)}`,
+      );
+      throw new ServiceUnavailableException(
+        'direct stream listener is not reporting ready',
+      );
+    }
+    return {
+      audience: `${DIRECT_READ_TICKET_AUDIENCE_PREFIX}:${grant.tenantId.trim()}:${grant.agentId.trim()}`,
+      baseUrl: `rtsp://${bindHost}:${rtspPort}`,
+      ttlSec: this.directReadTtlSec,
     };
   }
 
@@ -699,7 +766,9 @@ export class RtspAuthService {
       Number.isSafeInteger(claims.transcoderFence) &&
       Number(claims.transcoderFence) > 0;
     if (ownershipRequired && !hasClaim) {
-      throw new UnauthorizedException('current transcoder ownership is required');
+      throw new UnauthorizedException(
+        'current transcoder ownership is required',
+      );
     }
     if (hasClaim) {
       await this.liveControl!.assertTranscoderTargetClaim({
@@ -1180,6 +1249,14 @@ function normalizeReaderQuota(value: number | undefined) {
     value <= 10_000
     ? value
     : undefined;
+}
+
+function normalizeDirectBindHost(value: string | undefined) {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  if (!raw || raw.length > 255 || !DIRECT_BIND_HOST.test(raw)) {
+    return '';
+  }
+  return raw;
 }
 
 function normalizeAuthIp(value: string | undefined) {

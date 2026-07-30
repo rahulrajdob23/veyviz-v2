@@ -61,6 +61,16 @@ export const UpsertLiveStateSchema = z.object({
       lastAppliedVersion: z.coerce.number().int().nonnegative().optional(),
       lastPolicyAckAt: z.coerce.number().int().nonnegative().optional(),
       lastError: z.string().trim().optional(),
+      // Connector-reported direct-feed listener state. Routing telemetry only: the
+      // address never authorizes anything, it only tells the read-ticket minter where
+      // the listener is and whether it is actually up.
+      directFeed: z
+        .object({
+          running: z.boolean().optional(),
+          bindHost: z.string().trim().max(255).optional(),
+          rtspPort: z.coerce.number().int().min(1).max(65535).optional(),
+        })
+        .optional(),
     })
     .optional(),
 });

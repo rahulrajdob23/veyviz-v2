@@ -2,7 +2,7 @@ import { generateKeyPairSync } from 'crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { importPKCS8, SignJWT } from 'jose';
+import { decodeJwt, importPKCS8, SignJWT } from 'jose';
 
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const PRIVATE_KEY_PEM = privateKey.export({
@@ -31,6 +31,7 @@ describe('RtspAuthService', () => {
     process.env.RTSP_PUBLISH_JWT_PRIVATE_KEY_FILE;
   const originalPublishTtl = process.env.RTSP_PUBLISH_JWT_TTL_SEC;
   const originalReadTtl = process.env.RTSP_READ_JWT_TTL_SEC;
+  const originalDirectReadTtl = process.env.DIRECT_READ_JWT_TTL_SEC;
   const originalPublishBase = process.env.RTSP_PUBLISH_PUBLIC_BASE;
   const originalReadBase = process.env.MEDIA_MTX_RTSP_PUBLIC_BASE;
   const originalControlBase = process.env.MEDIA_MTX_CONTROL_API_BASE;
@@ -50,6 +51,7 @@ describe('RtspAuthService', () => {
     process.env.RTSP_PUBLISH_JWT_PRIVATE_KEY_FILE = originalPrivateKeyAltFile;
     process.env.RTSP_PUBLISH_JWT_TTL_SEC = originalPublishTtl;
     process.env.RTSP_READ_JWT_TTL_SEC = originalReadTtl;
+    process.env.DIRECT_READ_JWT_TTL_SEC = originalDirectReadTtl;
     process.env.RTSP_PUBLISH_PUBLIC_BASE = originalPublishBase;
     process.env.MEDIA_MTX_RTSP_PUBLIC_BASE = originalReadBase;
     process.env.MEDIA_MTX_CONTROL_API_BASE = originalControlBase;
@@ -363,6 +365,100 @@ describe('RtspAuthService', () => {
     expect(issued.username).toBe('jwt');
     expect(issued.password).toEqual(expect.any(String));
     expect(issued.path).toBe('tenants/demo/agents/agent-1/camera-1/hd_ai');
+    expect(issued.delivery).toBe('cloud');
+    expect(decodeJwt(issued.token).aud).toBe('mediamtx-read');
+  });
+
+  const directGrant = {
+    tenantId: 'demo',
+    subject: 'ai-reader',
+    principalType: 'client' as const,
+    agentId: 'agent-1',
+    cameraId: 'camera-1',
+    variant: 'hd_ai' as const,
+    path: 'tenants/demo/agents/agent-1/camera-1/hd_ai',
+  };
+
+  it('mints a per-connector 30 second ticket bound to the reported direct listener', async () => {
+    const service = await createService();
+
+    const issued = await service.issueReadTicket({
+      ...directGrant,
+      directFeed: {
+        delivery: 'direct',
+        running: true,
+        bindHost: '100.64.0.9',
+        rtspPort: 8555,
+      },
+    });
+
+    expect(issued.delivery).toBe('direct');
+    expect(issued.baseUrl).toBe('rtsp://100.64.0.9:8555');
+    expect(issued.readUrl).toBe(
+      'rtsp://100.64.0.9:8555/tenants/demo/agents/agent-1/camera-1/hd_ai',
+    );
+    expect(issued.expiresInSec).toBe(30);
+    expect(decodeJwt(issued.token).aud).toBe(
+      'mediamtx-read-direct:demo:agent-1',
+    );
+  });
+
+  it('refuses a direct camera rather than falling back to the cloud URL', async () => {
+    const service = await createService();
+
+    for (const directFeed of [
+      {
+        delivery: 'direct' as const,
+        running: false,
+        bindHost: '100.64.0.9',
+        rtspPort: 8555,
+      },
+      {
+        delivery: 'direct' as const,
+        running: true,
+        bindHost: '',
+        rtspPort: 8555,
+      },
+      {
+        delivery: 'direct' as const,
+        running: true,
+        bindHost: '100.64.0.9',
+        rtspPort: 0,
+      },
+      {
+        delivery: 'direct' as const,
+        running: true,
+        bindHost: 'evil host/x',
+        rtspPort: 8555,
+      },
+      { delivery: 'direct' as const },
+    ]) {
+      await expect(
+        service.issueReadTicket({ ...directGrant, directFeed }),
+      ).rejects.toThrow('direct stream listener is not reporting ready');
+    }
+  });
+
+  it('refuses a direct ticket at the cloud MediaMTX hook', async () => {
+    const service = await createService();
+
+    const issued = await service.issueReadTicket({
+      ...directGrant,
+      directFeed: {
+        delivery: 'direct',
+        running: true,
+        bindHost: '100.64.0.9',
+        rtspPort: 8555,
+      },
+    });
+
+    await expect(
+      service.authorizeMediamtxRequest({
+        action: 'read',
+        path: 'tenants/demo/agents/agent-1/camera-1/hd_ai',
+        token: issued.token,
+      }),
+    ).rejects.toThrow('invalid read ticket');
   });
 
   it('rejects tenantless and cross-tenant read ticket paths', async () => {

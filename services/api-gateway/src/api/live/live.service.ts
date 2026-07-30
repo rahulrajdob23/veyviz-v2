@@ -59,6 +59,16 @@ type LiveCameraRow = {
     hd?: string;
   };
   streamCapabilities?: Record<string, unknown>;
+  streamPolicy?: {
+    aiHdDelivery?: 'cloud' | 'direct';
+  };
+  streamRuntime?: {
+    directFeed?: {
+      running?: boolean;
+      bindHost?: string;
+      rtspPort?: number;
+    };
+  };
 };
 
 type StreamAccessTarget = {
@@ -81,6 +91,7 @@ type AuthorizedStreamAccess = {
   principalIds: string[];
   agentId?: string;
   cameraId?: string;
+  camera?: LiveCameraRow;
 };
 
 @Injectable()
@@ -198,11 +209,11 @@ export class LiveService {
       user,
       sourceIp,
     )) as LiveCameraRow[];
-    const allowed = Array.isArray(cameras)
-      ? cameras.some((row) => this.cameraMatches(row, agentId, cameraId))
-      : false;
+    const camera = Array.isArray(cameras)
+      ? cameras.find((row) => this.cameraMatches(row, agentId, cameraId))
+      : undefined;
 
-    if (!allowed) {
+    if (!camera) {
       throw new ForbiddenException('camera access denied');
     }
 
@@ -210,6 +221,7 @@ export class LiveService {
       ...access,
       agentId,
       cameraId,
+      camera,
     };
   }
 
@@ -238,7 +250,9 @@ export class LiveService {
           ? 'mobile'
           : 'web';
     const path = this.mediaPath(access.tenantId, agentId, cameraId, variant);
+    const directFeed = this.resolveDirectFeed(access.camera);
     const issued = await this.rtspAuth.issueReadTicket({
+      ...(directFeed ? { directFeed } : {}),
       tenantId: access.tenantId,
       subject: access.subject,
       principalType: access.principalType,
@@ -263,10 +277,30 @@ export class LiveService {
       password: issued.password,
       path: issued.path,
       variant,
+      delivery: issued.delivery,
       expiresAt: issued.expiresAt,
       expiresInSec: issued.expiresInSec,
       principalType: access.principalType,
       protocol: target.protocol,
+    };
+  }
+
+  /**
+   * Reads the camera's ai_hd delivery decision and the connector's own report of its
+   * direct listener off the authorized camera row. Absent or `cloud` means the unchanged
+   * cloud path; `direct` hands the ticket minter the connector address to bind to, and
+   * lets it fail closed when the listener is not reporting ready.
+   */
+  private resolveDirectFeed(camera?: LiveCameraRow) {
+    if (camera?.streamPolicy?.aiHdDelivery !== 'direct') {
+      return undefined;
+    }
+    const reported = camera.streamRuntime?.directFeed;
+    return {
+      delivery: 'direct' as const,
+      running: reported?.running === true,
+      bindHost: reported?.bindHost,
+      rtspPort: reported?.rtspPort,
     };
   }
 
