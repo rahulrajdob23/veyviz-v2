@@ -211,6 +211,98 @@ export async function probeRtspTicket({
   }
 }
 
+const CGNAT_HOST_PATTERN = /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}$/u;
+
+export function isCgnatHost(hostname) {
+  return CGNAT_HOST_PATTERN.test(text(hostname));
+}
+
+function urlHostname(rawUrl) {
+  try {
+    return new URL(text(rawUrl)).hostname;
+  } catch {
+    return '';
+  }
+}
+
+// Opt-in direct-mode proof (Task B7): the default proof above always asserts the cloud
+// path; this variant asserts the pilot's tailnet direct feed instead. It never runs
+// unless --delivery-mode=direct is passed, so the default export above is unaffected.
+export function assertDirectRegistryFields(fields = {}) {
+  const errors = [];
+  const delivery = text(fields.aiHdDelivery);
+  if (delivery !== 'direct') {
+    errors.push(`aiHdDelivery must be 'direct', found '${delivery}'`);
+  }
+  const url = text(fields.aiHdUrl);
+  if (!url) {
+    errors.push('aiHdUrl must be non-empty in direct mode');
+  } else if (!isCgnatHost(urlHostname(url))) {
+    errors.push(`aiHdUrl host is not CGNAT-hosted: '${urlHostname(url)}'`);
+  }
+  const path = text(fields.aiHdPath);
+  if (path !== '') {
+    errors.push(
+      `aiHdPath must be empty in direct mode (cloud path is intentionally dead), found '${path}'`,
+    );
+  }
+  return errors;
+}
+
+export async function runDirectModeProof({
+  baseUrl,
+  bearerToken,
+  target,
+  recordId,
+  redisClient,
+  timeoutMs = 12_000,
+  ffprobeBin = 'ffprobe',
+  attemptTailnetPull = false,
+  ticketRequester = requestRtspTicket,
+  streamProber = probeRtspTicket,
+}) {
+  const registryKey = `ai:camera:${target.tenantId}:${recordId}`;
+  const fields = (await redisClient.hgetall(registryKey)) ?? {};
+  const registryErrors = assertDirectRegistryFields(fields);
+
+  const cloudTicket = await ticketRequester({ baseUrl, bearerToken, target, variant: 'hd_ai' });
+  const cloudProbe =
+    cloudTicket.status === 'success'
+      ? await streamProber({ ticket: cloudTicket.ticket, timeoutMs, ffprobeBin })
+      : cloudTicket;
+  const cloudPublisherAbsent = cloudProbe.status !== 'success';
+
+  let tailnetPull = null;
+  if (attemptTailnetPull) {
+    tailnetPull = await streamProber({
+      ticket: { rtspUrl: fields.aiHdUrl },
+      timeoutMs,
+      ffprobeBin,
+    });
+  }
+
+  const passed =
+    registryErrors.length === 0 &&
+    cloudPublisherAbsent &&
+    (!attemptTailnetPull || tailnetPull?.status === 'success');
+
+  return redactSensitive({
+    schemaVersion: 'veyviz.service-client-hd-ai-direct-proof.v1',
+    registryKey,
+    registryFields: {
+      aiHdDelivery: fields.aiHdDelivery ?? null,
+      aiHdUrl: fields.aiHdUrl ?? null,
+      aiHdPath: fields.aiHdPath ?? null,
+    },
+    registryErrors,
+    cloudPublisherStatus: cloudProbe.status,
+    cloudPublisherAbsent,
+    tailnetPullAttempted: attemptTailnetPull,
+    tailnetPull,
+    passed,
+  });
+}
+
 export function summarizeSamples(samples) {
   const counts = Object.fromEntries(STREAM_RESULTS.map((status) => [status, 0]));
   for (const sample of samples) {
@@ -332,9 +424,53 @@ function usage() {
     '  --base-url https://app.example --tenant TENANT --agent AGENT --camera cam-01[,cam-02...]',
     '  [--bearer-env VEYVIZ_SERVICE_CLIENT_BEARER_TOKEN] [--duration-seconds 60]',
     '  [--interval-seconds 5] [--timeout-ms 12000] [--output artifact.json]',
+    '  [--delivery-mode direct --redis-url redis://... --record-id ID',
+    '   --attempt-tailnet-pull true]',
+    '',
+    'delivery-mode direct is an opt-in pilot check: asserts the ai:camera registry',
+    'points at a CGNAT direct feed with the cloud path dead, and that the cloud',
+    'publisher is absent. Default (cloud) behavior is unchanged.',
     '',
     'The bearer token and issued RTSP ticket are used in memory and never written to evidence.',
   ].join('\n');
+}
+
+async function runDirectModeCli({ options, baseUrl, bearerToken, tenantId, agentId, cameras }) {
+  const cameraId = cameras[0];
+  const recordId = text(options['record-id']) || cameraId;
+  const redisUrl = text(options['redis-url']) || text(process.env.AI_REDIS_URL);
+  const attemptTailnetPull = /^(1|true)$/iu.test(text(options['attempt-tailnet-pull']));
+  if (!redisUrl) {
+    process.stderr.write('--delivery-mode direct requires --redis-url (or AI_REDIS_URL)\n');
+    return 2;
+  }
+  const { default: Redis } = await import('ioredis');
+  const redisClient = new Redis(redisUrl, { lazyConnect: true });
+  await redisClient.connect();
+  let artifact;
+  try {
+    artifact = await runDirectModeProof({
+      baseUrl,
+      bearerToken,
+      target: { tenantId, agentId, cameraId },
+      recordId,
+      redisClient,
+      timeoutMs: positiveNumber(options['timeout-ms'], 12_000),
+      ffprobeBin: text(options['ffprobe-bin']) || 'ffprobe',
+      attemptTailnetPull,
+    });
+  } finally {
+    await redisClient.quit();
+  }
+  const output = text(options.output);
+  if (output) {
+    const outputPath = resolve(output);
+    await mkdir(dirname(outputPath), { recursive: true });
+    await writeFile(outputPath, `${JSON.stringify(artifact, null, 2)}\n`, 'utf8');
+  } else {
+    process.stdout.write(`${JSON.stringify(artifact, null, 2)}\n`);
+  }
+  return artifact.passed ? 0 : 1;
 }
 
 async function main(argv) {
@@ -352,6 +488,10 @@ async function main(argv) {
   if (!baseUrl || !tenantId || !agentId || !cameras.length || !bearerToken) {
     process.stderr.write(`${usage()}\n`);
     return 2;
+  }
+  const deliveryMode = text(options['delivery-mode']) || text(process.env.HD_AI_DELIVERY_MODE);
+  if (deliveryMode === 'direct') {
+    return runDirectModeCli({ options, baseUrl, bearerToken, tenantId, agentId, cameras });
   }
   const artifact = await runHdAiProof({
     baseUrl,
