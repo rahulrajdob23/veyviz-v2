@@ -197,6 +197,12 @@ autoscaling:
       web:
         minReplicas: 1
         maxReplicas: 10
+        # Both idle well under the shared 256Mi absolute memory target, so that
+        # metric never tracked load here - it just pinned a second replica
+        # permanently. Scale on CPU alone and accept one replica each: on a
+        # single-node cluster a second replica survives a pod crash but not the
+        # node loss that already takes the whole product down.
+        memoryMetricEnabled: false
       api-gateway-core:
         minReplicas: 1
         maxReplicas: 6
@@ -232,6 +238,8 @@ autoscaling:
       iam-service:
         minReplicas: 1
         maxReplicas: 4
+        # See web above.
+        memoryMetricEnabled: false
       redis-publisher-lifecycle-service:
         minReplicas: 1
         maxReplicas: 4

@@ -44,3 +44,22 @@ test('greenfield cost-cell HPA uses absolute targets and bounded idle replicas',
     'scheduled reports must remain singleton until distributed locking exists, so it declares no HPA',
   );
 });
+
+test('web and iam-service scale on CPU alone so idle memory cannot pin a second replica', () => {
+  const documents = yaml.loadAll(render()).filter(Boolean);
+  const hpas = new Map(
+    documents
+      .filter((document) => document.kind === 'HorizontalPodAutoscaler')
+      .map((document) => [document.metadata.name, document]),
+  );
+
+  for (const name of ['web-hpa', 'iam-service-hpa']) {
+    const hpa = hpas.get(name);
+    assert.ok(hpa, `expected ${name}`);
+    assert.deepEqual(
+      hpa.spec.metrics.map((metric) => metric.resource.name),
+      ['cpu'],
+      `${name} must declare no memory metric: the 256Mi absolute target sits below normal Node.js idle memory, so it holds replicas up permanently instead of tracking load`,
+    );
+  }
+});
