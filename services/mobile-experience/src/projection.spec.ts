@@ -1,4 +1,52 @@
-import { projectAlert, projectCamera, projectSite, responseRows } from './projection';
+import {
+  projectAlert,
+  projectCamera,
+  projectLprVisit,
+  projectSite,
+  responseRows,
+} from './projection';
+
+describe('LPR visit snapshot media path', () => {
+  const entrySnapshotUrl = (snapshot: Record<string, unknown>) => {
+    const visit = projectLprVisit(
+      { id: 'visit-1', cameraId: 'cam-1', plateText: 'KA01AB1234', entrySnapshot: snapshot },
+      true,
+      true,
+    ) as { entrySnapshot?: { snapshotUrl?: string } };
+    return visit.entrySnapshot?.snapshotUrl;
+  };
+
+  it('offers the plates media proxy for an owner-stored snapshot', () => {
+    expect(
+      entrySnapshotUrl({
+        tag: 'entry',
+        occurredAt: '2026-07-17T01:02:03.000Z',
+        media: { state: 'available' },
+      }),
+    ).toBe('/api/mobile/v1/plates/visit-1/snapshot?kind=entry');
+  });
+
+  it('leaves alert-owned evidence on the alert route', () => {
+    expect(
+      entrySnapshotUrl({
+        tag: 'entry',
+        occurredAt: '2026-07-17T01:02:03.000Z',
+        relationRefs: { alertRef: 'alert-1' },
+        media: { state: 'available', owner: 'alerts', ref: 'alert-1' },
+      }),
+    ).toBeUndefined();
+  });
+
+  it('offers no path when the owner reports no snapshot evidence', () => {
+    expect(
+      entrySnapshotUrl({
+        tag: 'entry',
+        occurredAt: '2026-07-17T01:02:03.000Z',
+        media: { state: 'missing' },
+      }),
+    ).toBeUndefined();
+  });
+});
 
 describe('projectSite timezone', () => {
   it('carries a site timezone through when the owner has one', () => {

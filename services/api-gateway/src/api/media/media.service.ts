@@ -20,10 +20,12 @@ import type { RequestUser } from '../../auth/types';
 import {
   API_GATEWAY_INTERNAL_COMMANDS,
   type InternalCommandName,
+  isInternalCommandName,
   parseApiGatewayCommandPayload,
 } from '@veyviz/contracts';
 
 type AlertMediaKind = 'preview' | 'clip' | 'download';
+type LprSnapshotKind = 'entry' | 'exit';
 
 type MediaMetadata = {
   id?: string;
@@ -52,6 +54,7 @@ type InternalMessage<T> = {
 export class MediaService {
   private readonly recordingsClient: ClientProxy;
   private readonly alertsClient: ClientProxy;
+  private readonly lprClient: ClientProxy;
 
   constructor(
     private readonly storageService: StorageService,
@@ -79,6 +82,12 @@ export class MediaService {
       hostEnvKeys: ['ALERTS_SERVICE_HOST'],
       portEnvKeys: ['ALERTS_SERVICE_PORT'],
       defaultHost: alertsHost,
+    });
+
+    this.lprClient = createInternalTcpClient({
+      hostEnvKeys: ['LPR_SERVICE_HOST', 'LPR_HOST'],
+      portEnvKeys: ['LPR_SERVICE_PORT', 'LPR_PORT'],
+      defaultHost: 'lpr-service',
     });
   }
 
@@ -182,6 +191,39 @@ export class MediaService {
     });
   }
 
+  async streamLprVisitSnapshot(
+    input: MediaStreamInput & { visitId: string; kind: LprSnapshotKind },
+  ) {
+    const tenantId = this.requireObjectKeySegment(input.tenantId, 'tenant');
+    const visitId = this.requireObjectKeySegment(input.visitId, 'visitId');
+    const allowedCameraIds = await this.resolveAllowedCameraIds(
+      tenantId,
+      'analytics.lnpr.read',
+      input.user,
+      input.sourceIp,
+    );
+    const metadata = await this.sendMediaMetadata<MediaMetadata>(
+      this.lprClient,
+      {
+        command:
+          API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.visitSnapshotMediaMetadata,
+        tenantId,
+        payload: this.withInternalToken({
+          tenantId,
+          id: visitId,
+          kind: input.kind,
+          allowedCameraIds,
+        }),
+      },
+    );
+    return this.streamResolvedMedia(metadata, {
+      tenantId,
+      allowedCameraIds,
+      dispositionType: 'inline',
+      fallbackFileName: `${visitId}-${input.kind}-snapshot.jpg`,
+    });
+  }
+
   async streamRecordingClip(input: MediaStreamInput & { recordingId: string }) {
     const tenantId = this.requireObjectKeySegment(input.tenantId, 'tenant');
     const recordingId = this.requireObjectKeySegment(
@@ -277,7 +319,7 @@ export class MediaService {
   private async sendMediaMetadata<TResponse>(
     client: ClientProxy,
     request: {
-      command: InternalCommandName;
+      command: InternalCommandName | string;
       tenantId: string;
       payload: Record<string, unknown>;
     },
@@ -285,10 +327,15 @@ export class MediaService {
     try {
       return await sendNestTcpInternalRpc<TResponse>(client, {
         ...request,
-        payload: parseApiGatewayCommandPayload(
-          request.command,
-          request.payload,
-        ) as Record<string, unknown>,
+        // A command reaches the generated catalog only when
+        // `pnpm run contracts:catalog` runs; until then there is no registered
+        // envelope schema to apply and the payload is sent as composed here.
+        payload: isInternalCommandName(request.command)
+          ? (parseApiGatewayCommandPayload(
+              request.command,
+              request.payload,
+            ) as Record<string, unknown>)
+          : request.payload,
       });
     } catch (error) {
       throwRpcHttpException(error, {

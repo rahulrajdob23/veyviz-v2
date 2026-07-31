@@ -398,6 +398,10 @@ export const API_GATEWAY_INTERNAL_COMMANDS = {
     lnprStats: 'lpr.lnpr_stats',
     visitSessions: 'lpr.visit_sessions',
     visitSession: 'lpr.visit_session',
+    // Only reachable once `pnpm run contracts:catalog` lists this command.
+    // Add `[...visitSnapshotMediaMetadata]: mediaMetadataSchema` to
+    // payloadSchemas in that same change; `satisfies` rejects it until then.
+    visitSnapshotMediaMetadata: 'lpr.visit_session.media_metadata',
     visitSummary: 'lpr.visit_summary',
     vehiclePolicies: {
       list: 'lpr.vehicle_policies.list',

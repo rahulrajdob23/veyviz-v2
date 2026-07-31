@@ -5,7 +5,9 @@ import {
 import {
   MobileV1AuthLoginSchema,
   MobileV1TenantDiscoverySchema,
+  MobileV1TenantDiscoveryResponseSchema,
 } from '@veyviz/contracts';
+import { createMobileAuthRateLimitMiddleware } from '../../common/rate-limit.middleware';
 import { MobileAuthService } from './mobile-auth.service';
 
 describe('MobileAuthService', () => {
@@ -136,6 +138,180 @@ describe('MobileAuthService', () => {
         { realm: 'pukalakkatt', displayName: 'Pukalakkatt Builders' },
       ],
     );
+  });
+
+  it('returns the role the owner supplies for a known address', async () => {
+    // Exactly the shape KeycloakAdminService.discoverTenantsByUserEmail returns.
+    iam.discoverTenantsByUserEmail.mockResolvedValue({
+      status: 'single',
+      tenant: {
+        realm: 'kgf',
+        displayName: 'untrusted label',
+        role: 'Site Manager',
+      },
+    });
+    const service = new MobileAuthService(iam as never, jwtVerifier as never);
+
+    await expect(
+      service.discoverTenants({ email: 'known@example.com' }),
+    ).resolves.toEqual({
+      tenants: [
+        {
+          tenantId: 'kgf',
+          displayLabel: 'KGF Studio',
+          role: 'Site Manager',
+        },
+      ],
+    });
+    expect(
+      MobileV1TenantDiscoveryResponseSchema.safeParse({
+        tenants: [
+          {
+            tenantId: 'kgf',
+            displayLabel: 'KGF Studio',
+            role: 'Site Manager',
+          },
+        ],
+      }).success,
+    ).toBe(true);
+    // No owner on this pre-auth path holds a site count, so the contract has none.
+    expect(
+      MobileV1TenantDiscoveryResponseSchema.safeParse({
+        tenants: [
+          { tenantId: 'kgf', displayLabel: 'KGF Studio', siteCount: 3 },
+        ],
+      }).success,
+    ).toBe(false);
+  });
+
+  it('omits the role rather than fabricating one when IAM cannot answer', async () => {
+    iam.discoverTenantsByUserEmail.mockResolvedValue({
+      status: 'multiple',
+      tenants: [
+        { realm: 'kgf', displayName: 'KGF Studio' },
+        {
+          realm: 'pukalakkatt',
+          displayName: 'Pukalakkatt Builders',
+          role: '   ',
+        },
+      ],
+    });
+    const service = new MobileAuthService(iam as never, jwtVerifier as never);
+
+    await expect(
+      service.discoverTenants({ email: 'unknown-role@example.com' }),
+    ).resolves.toEqual({
+      tenants: [
+        { tenantId: 'kgf', displayLabel: 'KGF Studio' },
+        { tenantId: 'pukalakkatt', displayLabel: 'Pukalakkatt Builders' },
+      ],
+    });
+    // The response is returned without a schema parse, so the bound has to hold
+    // in the service: an over-long or non-integer owner value never ships.
+    expect(
+      MobileV1TenantDiscoveryResponseSchema.safeParse({
+        tenants: [
+          {
+            tenantId: 'kgf',
+            displayLabel: 'KGF Studio',
+            role: 'x'.repeat(61),
+          },
+        ],
+      }).success,
+    ).toBe(false);
+  });
+
+  it('serves a repeated probe for the same address from a short-TTL cache', async () => {
+    iam.discoverTenantsByUserEmail.mockResolvedValue({
+      status: 'single',
+      tenant: { realm: 'kgf', displayName: 'KGF Studio', role: 'viewer' },
+    });
+    const service = new MobileAuthService(iam as never, jwtVerifier as never);
+
+    const first = await service.discoverTenants({ email: 'probe@example.com' });
+    const second = await service.discoverTenants({
+      email: 'probe@example.com',
+    });
+
+    expect(second).toEqual(first);
+    expect(iam.discoverTenantsByUserEmail).toHaveBeenCalledTimes(1);
+
+    await service.discoverTenants({ email: 'other@example.com' });
+    expect(iam.discoverTenantsByUserEmail).toHaveBeenCalledTimes(2);
+  });
+
+  it('joins simultaneous probes for one address onto a single owner call', async () => {
+    let release: (value: unknown) => void = () => {};
+    const pending = new Promise((resolve) => {
+      release = resolve;
+    });
+    iam.discoverTenantsByUserEmail.mockImplementation(async () => {
+      await pending;
+      return {
+        status: 'single',
+        tenant: { realm: 'kgf', displayName: 'KGF Studio', role: 'viewer' },
+      };
+    });
+    const service = new MobileAuthService(iam as never, jwtVerifier as never);
+
+    const probes = Promise.all([
+      service.discoverTenants({ email: 'burst@example.com' }),
+      service.discoverTenants({ email: 'burst@example.com' }),
+      service.discoverTenants({ email: 'burst@example.com' }),
+    ]);
+    release(undefined);
+    const [first, second, third] = await probes;
+
+    expect(second).toEqual(first);
+    expect(third).toEqual(first);
+    expect(iam.discoverTenantsByUserEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not cache a degraded owner answer, so recovery is not hidden', async () => {
+    iam.discoverTenantsByUserEmail.mockResolvedValue({
+      status: 'none',
+      degraded: true,
+      reason: 'keycloak_user_lookup_error',
+    });
+    const service = new MobileAuthService(iam as never, jwtVerifier as never);
+
+    await service.discoverTenants({ email: 'degraded@example.com' });
+    await service.discoverTenants({ email: 'degraded@example.com' });
+    expect(iam.discoverTenantsByUserEmail).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the discovery endpoint inside the mobile auth rate-limit buckets', async () => {
+    const consume = jest.fn().mockResolvedValue({
+      allowed: true,
+      limit: 10,
+      remaining: 9,
+      resetMs: 0,
+    });
+    const middleware = createMobileAuthRateLimitMiddleware({
+      service: { consume },
+    });
+    const next = jest.fn();
+    const res = { setHeader: jest.fn(), status: jest.fn(), json: jest.fn() };
+
+    await middleware(
+      {
+        method: 'POST',
+        path: '/api/mobile/v1/auth/config',
+        body: { email: 'probe@example.com' },
+        socket: { remoteAddress: '203.0.113.7' },
+        headers: {},
+      } as never,
+      res as never,
+      next,
+    );
+
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(consume.mock.calls.map(([input]) => input.scope)).toEqual([
+      'mobile-auth:/api/mobile/v1/auth/config:ip',
+      'mobile-auth:/api/mobile/v1/auth/config:tenant',
+      'mobile-auth:/api/mobile/v1/auth/config:account',
+    ]);
+    expect(consume.mock.calls[0][0].limit).toBe(10);
   });
 
   it('reports IAM discovery outage as retryable service unavailability', async () => {

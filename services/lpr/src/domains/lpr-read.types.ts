@@ -35,6 +35,10 @@ export type LprVisitSessionMessage = InternalMessage & {
   allowedRecordingCameraIds?: string[];
 };
 
+export type LprVisitSnapshotMediaMessage = LprVisitSessionMessage & {
+  kind?: string;
+};
+
 export type LprVehiclePolicyListMessage = InternalMessage & {
   tenantId: string;
   query?: {

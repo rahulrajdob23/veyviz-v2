@@ -46,28 +46,34 @@ export class MobilePushDeliveryService {
     this.outbox.registerAdapter(this.adapter);
   }
 
+  // The notification preference is the only filter on delivery: switch on means every alert
+  // is pushed, whatever its severity (Product Owner decision 2026-07-30). Severity is
+  // deliberately not consulted here, so it is not part of this input.
+  // Two neighbouring preferences are deliberately not consulted either:
+  // `lnprHits`/`systemUpdates` have no producer (alert facts are the only push source), and
+  // `backgroundPush` means "deliver while the app is backgrounded", which is a client-side
+  // condition the server cannot evaluate at enqueue time.
   async enqueueNotification(event: {
     tenantId: string;
     eventId: string;
     cameraId: string;
     notificationId: string;
-    severity: string;
   }) {
     if (!this.enabled()) return { queued: 0 };
     const tenantId = event.tenantId.trim();
     const cameraId = event.cameraId.trim();
     const eventId = event.eventId.trim();
     if (!tenantId || !cameraId || !eventId) return { queued: 0 };
-    if (!['critical', 'high'].includes(event.severity.trim().toLowerCase())) {
-      return { queued: 0 };
-    }
     const recipients = await this.devices.recipientsForAlert(tenantId, cameraId);
     let queued = 0;
     await forEachBounded(recipients, this.enqueueConcurrency(), async (device) => {
-      if (!(await this.preferences.allowsCriticalAlert({
-        tenantId,
-        principalId: device.principalId,
-      }))) return;
+      if (
+        !(await this.preferences.allowsCriticalAlert({
+          tenantId,
+          principalId: device.principalId,
+        }))
+      )
+        return;
       const registrationId = device.registrationId;
       await this.outbox.enqueueAndSend(
         {
@@ -101,12 +107,8 @@ export class MobilePushDeliveryService {
 
   private enabled() {
     return (
-      this.config.get<string>('MOBILE_PUSH_ENABLED')?.trim().toLowerCase() ===
-        'true' &&
-      this.config
-        .get<string>('MOBILE_PUSH_PROVIDER_MODE')
-        ?.trim()
-        .toLowerCase() === 'expo'
+      this.config.get<string>('MOBILE_PUSH_ENABLED')?.trim().toLowerCase() === 'true' &&
+      this.config.get<string>('MOBILE_PUSH_PROVIDER_MODE')?.trim().toLowerCase() === 'expo'
     );
   }
 
@@ -124,7 +126,9 @@ export class MobilePushDeliveryService {
           cameraId: payload.cameraId,
         });
         if (!target?.pushToken || !target.sessionIdHash || !target.principalId) {
-          throw new DeliveryProviderError('Mobile push registration is no longer authorized', { retryable: false });
+          throw new DeliveryProviderError('Mobile push registration is no longer authorized', {
+            retryable: false,
+          });
         }
         let authorization: { revoked: boolean; allowed: boolean };
         try {
@@ -135,7 +139,9 @@ export class MobilePushDeliveryService {
             cameraId: payload.cameraId,
           });
         } catch {
-          throw new DeliveryProviderError('Mobile push authorization is temporarily unavailable', { retryable: true });
+          throw new DeliveryProviderError('Mobile push authorization is temporarily unavailable', {
+            retryable: true,
+          });
         }
         if (authorization.revoked || !authorization.allowed) {
           await this.devices.revokeRegistration({
@@ -173,38 +179,27 @@ export class MobilePushDeliveryService {
             },
             body: JSON.stringify(providerPayload),
           });
-          const contentLength = Number(
-            response.headers.get('content-length') ?? 0,
-          );
+          const contentLength = Number(response.headers.get('content-length') ?? 0);
           if (contentLength > 64 * 1024) {
-            throw new DeliveryProviderError(
-              'Push provider response too large',
-              { retryable: true },
-            );
+            throw new DeliveryProviderError('Push provider response too large', {
+              retryable: true,
+            });
           }
           const raw = await response.text();
           if (raw.length > 64 * 1024) {
-            throw new DeliveryProviderError(
-              'Push provider response too large',
-              { retryable: true },
-            );
+            throw new DeliveryProviderError('Push provider response too large', {
+              retryable: true,
+            });
           }
           const result = safeJson(raw);
           if (!response.ok) {
-            throw new DeliveryProviderError(
-              `Push provider rejected request (${response.status})`,
-              {
-                retryable:
-                  response.status === 408 ||
-                  response.status === 429 ||
-                  response.status >= 500,
-              },
-            );
+            throw new DeliveryProviderError(`Push provider rejected request (${response.status})`, {
+              retryable:
+                response.status === 408 || response.status === 429 || response.status >= 500,
+            });
           }
           const ticket =
-            result &&
-            typeof result.data === 'object' &&
-            !Array.isArray(result.data)
+            result && typeof result.data === 'object' && !Array.isArray(result.data)
               ? (result.data as Record<string, unknown>)
               : undefined;
           if (ticket?.status === 'error') {
@@ -218,26 +213,18 @@ export class MobilePushDeliveryService {
                 registrationId: payload.registrationId,
               });
             }
-            throw new DeliveryProviderError(
-              'Push provider rejected device ticket',
-              {
-                retryable:
-                  details.error !== 'DeviceNotRegistered' &&
-                  details.error !== 'MessageTooBig',
-              },
-            );
+            throw new DeliveryProviderError('Push provider rejected device ticket', {
+              retryable:
+                details.error !== 'DeviceNotRegistered' && details.error !== 'MessageTooBig',
+            });
           }
           if (ticket?.status !== 'ok') {
-            throw new DeliveryProviderError(
-              'Push provider returned an invalid ticket',
-              {
-                retryable: true,
-              },
-            );
+            throw new DeliveryProviderError('Push provider returned an invalid ticket', {
+              retryable: true,
+            });
           }
           return {
-            providerMessageId:
-              typeof ticket.id === 'string' ? ticket.id : undefined,
+            providerMessageId: typeof ticket.id === 'string' ? ticket.id : undefined,
           };
         } catch (error) {
           if (error instanceof DeliveryProviderError) throw error;
@@ -258,21 +245,13 @@ export class MobilePushDeliveryService {
   }
 
   private timeoutMs() {
-    const value = Number(
-      this.config.get<string>('MOBILE_PUSH_PROVIDER_TIMEOUT_MS') ?? 5_000,
-    );
-    return Number.isFinite(value) && value >= 1_000 && value <= 15_000
-      ? value
-      : 5_000;
+    const value = Number(this.config.get<string>('MOBILE_PUSH_PROVIDER_TIMEOUT_MS') ?? 5_000);
+    return Number.isFinite(value) && value >= 1_000 && value <= 15_000 ? value : 5_000;
   }
 
   private enqueueConcurrency() {
-    const value = Number(
-      this.config.get<string>('MOBILE_PUSH_ENQUEUE_CONCURRENCY') ?? 20,
-    );
-    return Number.isFinite(value) && value >= 1 && value <= 100
-      ? Math.floor(value)
-      : 20;
+    const value = Number(this.config.get<string>('MOBILE_PUSH_ENQUEUE_CONCURRENCY') ?? 20);
+    return Number.isFinite(value) && value >= 1 && value <= 100 ? Math.floor(value) : 20;
   }
 }
 
@@ -282,16 +261,13 @@ async function forEachBounded<T>(
   operation: (value: T) => Promise<void>,
 ) {
   let cursor = 0;
-  const workers = Array.from(
-    { length: Math.min(concurrency, values.length) },
-    async () => {
-      while (cursor < values.length) {
-        const value = values[cursor];
-        cursor += 1;
-        await operation(value);
-      }
-    },
-  );
+  const workers = Array.from({ length: Math.min(concurrency, values.length) }, async () => {
+    while (cursor < values.length) {
+      const value = values[cursor];
+      cursor += 1;
+      await operation(value);
+    }
+  });
   await Promise.all(workers);
 }
 

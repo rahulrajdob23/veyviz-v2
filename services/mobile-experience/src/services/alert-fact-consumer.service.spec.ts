@@ -232,3 +232,50 @@ describe('report delivery notification projection', () => {
     expect(ingest).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('alert push enqueue', () => {
+  it('enqueues a low-severity alert without passing a severity signal', async () => {
+    const fact = {
+      claimId: 'claim-low',
+      claimToken: 'token-low',
+      tenantId: 'tenant-a',
+      aggregateId: 'alert-low',
+      payload: {
+        alertId: 'alert-low',
+        cameraId: 'camera-a',
+        severity: 'low',
+        occurredAt: '2026-07-17T10:00:00.000Z',
+      },
+    };
+    const sendSubscriberSystem = jest.fn(
+      async (_owner: string, command: string): Promise<unknown> => {
+        if (command === 'alerts.notification-facts.claim') return [fact];
+        if (command === 'reports.notification-facts.claim') return [];
+        return command.endsWith('.ack') ? { acknowledged: true } : { failed: true };
+      },
+    );
+    const ingest = jest.fn().mockResolvedValue({
+      notificationId: 'notification-low',
+      sourceEventId: 'alert-low',
+      accepted: true,
+    });
+    const enqueueNotification = jest.fn().mockResolvedValue({ queued: 1 });
+    const service = new AlertFactConsumerService(
+      { sendSubscriberSystem } as never,
+      { ingest } as never,
+      { enqueueNotification } as never,
+    );
+
+    await expect(service.consumeDue(new Date('2026-07-17T10:01:00.000Z'))).resolves.toEqual({
+      claimed: 1,
+      acknowledged: 1,
+      failed: 0,
+    });
+    expect(enqueueNotification).toHaveBeenCalledWith({
+      tenantId: 'tenant-a',
+      eventId: 'alert-low',
+      cameraId: 'camera-a',
+      notificationId: 'notification-low',
+    });
+  });
+});

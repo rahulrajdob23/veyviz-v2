@@ -101,7 +101,6 @@ export class AlertFactConsumerService implements OnModuleInit, OnModuleDestroy {
             eventId: event.eventId,
             cameraId: event.cameraId,
             notificationId: receipt.notificationId,
-            severity: event.severity,
           });
           await this.owners.sendSubscriberSystem('alerts', 'alerts.notification-facts.ack', {
             consumer: 'mobile-experience',

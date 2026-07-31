@@ -87,7 +87,12 @@ describe('MobileExperienceClient', () => {
 
   it('sends own-preference reads and replay-safe writes without broad domain lookups', async () => {
     const client = new MobileExperienceClient(permissionsResolver as never);
-    await client.preferences('tenant-a', user, '127.0.0.1', 'request-pref-read');
+    await client.preferences(
+      'tenant-a',
+      user,
+      '127.0.0.1',
+      'request-pref-read',
+    );
     await client.updatePreferences(
       'tenant-a',
       {
@@ -108,7 +113,10 @@ describe('MobileExperienceClient', () => {
       expect.objectContaining({
         tenantId: 'tenant-a',
         requestId: 'request-pref-read',
-        principal: expect.objectContaining({ sub: 'user-a', tenantId: 'tenant-a' }),
+        principal: expect.objectContaining({
+          sub: 'user-a',
+          tenantId: 'tenant-a',
+        }),
       }),
     );
     expect(send).toHaveBeenNthCalledWith(
@@ -150,6 +158,69 @@ describe('MobileExperienceClient', () => {
     );
   });
 
+  it('passes the type breakdown and the previous-window comparison through the strict aggregate contract', async () => {
+    const aggregate = {
+      total: 9,
+      byStatus: [{ status: 'open', count: 9 }],
+      bySeverity: [{ severity: 'critical', count: 9 }],
+      byCategory: [{ category: 'operational', count: 9 }],
+      byType: [
+        { type: 'intrusion', count: 6 },
+        { type: 'door_held_open', count: 3 },
+      ],
+      previousWindow: { from: 1000, to: 2000, total: 4 },
+      from: 2000,
+      to: 3000,
+      generatedAt: '2026-07-30T00:00:00.000Z',
+      completeness: 'complete',
+    };
+    send.mockReturnValue(of({ rows: [], meta: { total: 0, aggregate } }));
+    const client = new MobileExperienceClient(permissionsResolver as never);
+
+    await expect(
+      client.alertAggregate(
+        'tenant-a',
+        { page: 1, limit: 20, order: 'occurredAt_desc' },
+        user,
+        '127.0.0.1',
+        'request-aggregate',
+      ),
+    ).resolves.toEqual(aggregate);
+  });
+
+  it('rejects an aggregate field the mobile contract does not carry', async () => {
+    send.mockReturnValue(
+      of({
+        rows: [],
+        meta: {
+          total: 0,
+          aggregate: {
+            total: 0,
+            byStatus: [],
+            bySeverity: [],
+            byCategory: [],
+            byLunarPhase: [],
+            from: 2000,
+            to: 3000,
+            generatedAt: '2026-07-30T00:00:00.000Z',
+            completeness: 'complete',
+          },
+        },
+      }),
+    );
+    const client = new MobileExperienceClient(permissionsResolver as never);
+
+    await expect(
+      client.alertAggregate(
+        'tenant-a',
+        { page: 1, limit: 20, order: 'occurredAt_desc' },
+        user,
+        '127.0.0.1',
+        'request-aggregate-unknown',
+      ),
+    ).rejects.toThrow();
+  });
+
   it('builds an IAM-authoritative access revision from every mobile permission scope', async () => {
     permissionsResolver.resolvePermissions.mockResolvedValue([
       'topology.sites.read',
@@ -171,7 +242,9 @@ describe('MobileExperienceClient', () => {
       ['camera-alert'],
     );
     expect(payload.principal.accessRevision).toMatch(/^[a-f0-9]{64}$/);
-    expect(permissionsResolver.resolveAllowedCameraIds).toHaveBeenCalledTimes(13);
+    expect(permissionsResolver.resolveAllowedCameraIds).toHaveBeenCalledTimes(
+      13,
+    );
   });
 
   it('dashboard carries independent owner camera scopes instead of reusing dashboard scope', async () => {
@@ -226,7 +299,8 @@ describe('MobileExperienceClient', () => {
     permissionsResolver.resolveAllowedCameraIds.mockImplementation(
       async (_tenant, _type, _ids, permission) => {
         if (permission === 'analytics.lnpr.read') return ['kgf-registry-gate'];
-        if (permission === 'analytics.lnpr.full_plate.read') return ['kgf-transport-gate'];
+        if (permission === 'analytics.lnpr.full_plate.read')
+          return ['kgf-transport-gate'];
         if (permission === 'lpr.visits.annotate') return ['kgf-registry-gate'];
         return [];
       },

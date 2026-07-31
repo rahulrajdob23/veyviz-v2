@@ -301,6 +301,22 @@ not windowed, regardless of the requested window. Changing `getKpis` semantics a
 KPIs too (same handler), so the fix is a separate decision — write this finding into the PR body
 and the track doc, nothing else.
 
+**totalVisitors — re-verified against source 2026-07-30, unchanged and NOT fixed here.**
+`analytics-queries.service.ts` `getKpis(tenantId, agentId?, allowedCameraIds?)` takes no window
+argument at all, and its `baseFilter` is `{ tenantId, agentId?, cameraFilter }` with no `ts`
+clause on either the `is_mall_entry` aggregate or its all-footfall fallback. **`totalVisitors` is
+a lifetime sum and ignores the requested window entirely.** The mobile overview therefore labels
+a lifetime number with a period label, which is a wrong number rather than a missing one. The
+same handler feeds the web KPIs, so windowing it is a product decision with a blast radius beyond
+mobile — held, not fixed.
+
+**Placement deviation from step 3, deliberate.** The previous-window call sits in
+`alertsForCameraIds` as planned but behind a default-off `includePreviousWindow` flag that only
+`alerts()` sets. The dashboard also calls `alertsForCameraIds` and discards `meta.aggregate`
+entirely (it reads rows only), so an ungated second owner round-trip would be spend for a
+comparison nobody reads on the app's hottest screen. Two pre-existing dashboard tests also fail
+when the flag defaults on, because the extra call displaces the day-window payload they select.
+
 **Verify.**
 
 ```
@@ -419,6 +435,15 @@ and no new field that is more specific than role + count (no names, no emails, n
 `.strict()` — add `role` and `siteCount` as **optional** (additive). Update
 `mobile-auth.service.spec.ts` with: fields present for a known address, absent rather than
 fabricated when IAM cannot answer, and the rate limit still enforced.
+
+**Shipped as `role` only; `siteCount` was dropped and needs a Product Owner decision.**
+`role` now comes from the account's realm role mappings in
+`keycloak-admin.service.ts` (`discoverTenantsByUserEmail`), and is omitted when the account
+holds more than one product role rather than picking one. No owner reachable from this
+pre-authenticated path holds a site count: IAM knows Keycloak, not topology, and having the
+gateway call topology here would let an unauthenticated caller fan out to a second domain
+service. Rather than ship a field the owner can never populate, `siteCount` is out of the
+contract. Re-adding it is a decision about that fan-out, not a coding task.
 
 **Verify.**
 

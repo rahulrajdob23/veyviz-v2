@@ -12,6 +12,7 @@ import {
   MobileRecordingSummarySchema,
   MobileV1LprAggregateSchema,
   MobileV1LprTriageReceiptSchema,
+  type MobileV1AlertAggregate,
 } from '@veyviz/contracts';
 import {
   type MobileAlertAcknowledgeRequest,
@@ -159,7 +160,7 @@ export class MobileExperienceService {
   async alerts(request: MobileAlertsRequest) {
     this.policy.assertAvailable(request.tenantId, request.principal);
     const scope = await this.resolveCameraScope(request, 'alerts.alerts.read');
-    return this.alertsForCameraIds(request, scope.cameraIds, scope.rows);
+    return this.alertsForCameraIds(request, scope.cameraIds, scope.rows, true);
   }
 
   /**
@@ -195,10 +196,44 @@ export class MobileExperienceService {
     }
   }
 
+  /**
+   * The window immediately before the one the aggregate answered for, so the app
+   * can say "down 18% on the previous week" without computing that comparison on
+   * the phone. Derived from the *returned* `from`/`to`: the owner defaults `from`
+   * to its own start-of-today, so a locally recomputed midnight would compare
+   * against a window the owner never used.
+   *
+   * Undefined on any failure. The field is optional, and a comparison the owner
+   * could not supply must not take the alerts list down with it.
+   */
+  private async previousWindowTotal(
+    tenantId: string,
+    statsPayload: Record<string, unknown>,
+    aggregate: { from: number; to: number },
+  ): Promise<{ from: number; to: number; total: number } | undefined> {
+    const duration = aggregate.to - aggregate.from;
+    if (!Number.isFinite(duration) || duration <= 0) return undefined;
+    const to = aggregate.from;
+    const from = Math.max(0, to - duration);
+    try {
+      const previous = await this.clients.send<unknown>('alerts', OWNER_COMMANDS.alertStats, {
+        ...statsPayload,
+        from,
+        to,
+      });
+      return { from, to, total: projectAlertAggregate(previous, tenantId).total };
+    } catch {
+      return undefined;
+    }
+  }
+
   private async alertsForCameraIds(
     request: MobileAlertsRequest,
     cameraIds: string[],
     cameraRows: Record<string, unknown>[] = [],
+    // Off by default: the dashboard reads only the rows off this result and
+    // throws the aggregate away, so it must not pay for a second owner round-trip.
+    includePreviousWindow = false,
   ) {
     if (cameraIds.length === 0) return emptyAlertsList(request.query);
     const ownerQuery = {
@@ -216,28 +251,35 @@ export class MobileExperienceService {
       to: request.query.to,
       order: request.query.order,
     };
+    const statsPayload = {
+      tenantId: request.tenantId,
+      cameraIds,
+      // Severity cards are an overview of the current scope. The result list applies
+      // the selected severity, but the distribution must remain stable while switching cards.
+      severity: 'all',
+      status: request.query.status,
+      type: request.query.type,
+      category: request.query.category,
+      floorId: request.query.floorId,
+      zoneId: request.query.zoneId,
+      query: request.query.search,
+      from: request.query.from,
+      to: request.query.to,
+    };
     const [listResponse, statsResponse] = await Promise.all([
       this.clients.send<unknown>('alerts', OWNER_COMMANDS.alerts, {
         tenantId: request.tenantId,
         query: ownerQuery,
       }),
-      this.clients.send<unknown>('alerts', OWNER_COMMANDS.alertStats, {
-        tenantId: request.tenantId,
-        cameraIds,
-        // Severity cards are an overview of the current scope. The result list applies
-        // the selected severity, but the distribution must remain stable while switching cards.
-        severity: 'all',
-        status: request.query.status,
-        type: request.query.type,
-        category: request.query.category,
-        floorId: request.query.floorId,
-        zoneId: request.query.zoneId,
-        query: request.query.search,
-        from: request.query.from,
-        to: request.query.to,
-      }),
+      this.clients.send<unknown>('alerts', OWNER_COMMANDS.alertStats, statsPayload),
     ]);
-    const aggregate = projectAlertAggregate(statsResponse, request.tenantId);
+    const projected = projectAlertAggregate(statsResponse, request.tenantId);
+    const previousWindow = includePreviousWindow
+      ? await this.previousWindowTotal(request.tenantId, statsPayload, projected)
+      : undefined;
+    const aggregate: MobileV1AlertAggregate = previousWindow
+      ? { ...projected, previousWindow }
+      : projected;
     const page = boundedOwnerPage(listResponse, request, projectAlert);
     let presentationCameraRows = cameraRows;
     if (page.rows.length > 0 && presentationCameraRows.length === 0) {
@@ -431,7 +473,11 @@ export class MobileExperienceService {
 
   async lprVisits(request: MobileLprListRequest) {
     this.policy.assertCapability(request.tenantId, request.principal, 'lnpr');
-    const scope = await this.resolveCameraScope(request, 'analytics.lnpr.read');
+    // requireRows: true because LPR rows are keyed by source cameraId while
+    // access scope carries the registry id. Both identities resolve to the
+    // same cameras, so this is not a wider scope grant — it just matches the
+    // requireRows behavior already used by lprVisit/lprVisitHistory.
+    const scope = await this.resolveCameraScope(request, 'analytics.lnpr.read', true);
     return this.lprVisitsForCameraIds(request, scope.cameraIds);
   }
 
@@ -1206,27 +1252,25 @@ function emptyAlertsList(query: MobileAlertsRequest['query']) {
   const now = Date.now();
   const startOfToday = new Date(now);
   startOfToday.setHours(0, 0, 0, 0);
+  const aggregate: MobileV1AlertAggregate = {
+    total: 0,
+    byStatus: [],
+    bySeverity: [],
+    byCategory: [],
+    from: query.from ?? startOfToday.getTime(),
+    to: query.to ?? now,
+    generatedAt: new Date(now).toISOString(),
+    completeness: 'complete',
+  };
   return {
     rows: [],
-    meta: {
-      page: query.page,
-      limit: query.limit,
-      total: 0,
-      aggregate: {
-        total: 0,
-        byStatus: [],
-        bySeverity: [],
-        byCategory: [],
-        from: query.from ?? startOfToday.getTime(),
-        to: query.to ?? now,
-        generatedAt: new Date(now).toISOString(),
-        completeness: 'complete' as const,
-      },
-    },
+    meta: { page: query.page, limit: query.limit, total: 0, aggregate },
   };
 }
 
-function projectAlertAggregate(value: unknown, tenantId: string) {
+// Typed against the wire contract the gateway strict-parses, so a producer-side
+// field the contract does not carry fails here rather than at the gateway.
+function projectAlertAggregate(value: unknown, tenantId: string): MobileV1AlertAggregate {
   const row = asRecord(responseData(value)) ?? asRecord(value) ?? {};
   assertOwnerTenant([row], tenantId);
   const parsed = ownerAlertAggregateResponseSchema.parse(row);
@@ -1244,6 +1288,17 @@ function projectAlertAggregate(value: unknown, tenantId: string) {
       category: stringField(bucket, 'category') ?? 'operational',
       count: bucket.count,
     })),
+    // Absent when the owner does not emit the facet. Stays absent rather than
+    // becoming an empty array, so the client can tell "no breakdown available"
+    // from "the breakdown is empty".
+    ...(parsed.byType
+      ? {
+          byType: parsed.byType.map((bucket) => ({
+            type: stringField(bucket, 'type') ?? 'unknown',
+            count: bucket.count,
+          })),
+        }
+      : {}),
     from: parsed.from,
     to: parsed.to,
     generatedAt: parsed.generatedAt,

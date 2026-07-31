@@ -1424,6 +1424,18 @@ export class AppService {
               },
               { $sort: { count: -1 } },
             ],
+            // The alert *type* is what an operator recognises ("cold storage door
+            // held open"); `category` above is the coarse bucket it belongs to and
+            // defaults to 'operational' for everything that never set one.
+            byType: [
+              {
+                $group: {
+                  _id: { type: { $ifNull: ['$type', 'unknown'] } },
+                  count: { $sum: 1 },
+                },
+              },
+              { $sort: { count: -1, '_id.type': 1 } },
+            ],
             byStatus: [
               {
                 $group: {
@@ -1455,6 +1467,7 @@ export class AppService {
     const byZoneCategory = Array.isArray(facet.byZoneCategory)
       ? facet.byZoneCategory
       : [];
+    const byType = Array.isArray(facet.byType) ? facet.byType : [];
     const byStatus = Array.isArray(facet.byStatus) ? facet.byStatus : [];
     const bySeverity = Array.isArray(facet.bySeverity) ? facet.bySeverity : [];
 
@@ -1480,6 +1493,10 @@ export class AppService {
         zoneId: row?._id?.zoneId ?? 'unknown',
         zoneName: row?._id?.zoneName ?? row?._id?.zoneId ?? 'Unknown',
         category: row?._id?.category ?? 'operational',
+        count: row?.count ?? 0,
+      })),
+      byType: byType.map((row: any) => ({
+        type: row?._id?.type ?? 'unknown',
         count: row?.count ?? 0,
       })),
       byStatus: byStatus.map((row: any) => ({

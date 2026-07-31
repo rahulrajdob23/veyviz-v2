@@ -19,13 +19,26 @@ import type {
 } from '@veyviz/contracts';
 import type { RequestUser } from '../../auth/types';
 import { MobileExperienceClient } from './mobile-experience.client';
+import { tenantDisplayName } from './tenant-labels';
 
 @Injectable()
 export class MobileReadService {
   constructor(private readonly experience: MobileExperienceClient) {}
 
-  me(user?: RequestUser, sourceIp?: string, requestId?: string) {
-    return this.experience.me(user, sourceIp, requestId);
+  async me(user?: RequestUser, sourceIp?: string, requestId?: string) {
+    const me = await this.experience.me(user, sourceIp, requestId);
+    // Additive under mobile.v1.p0: the owner composes /me, the gateway only
+    // annotates it with the operator-facing tenant label when one is
+    // configured. Omitted entirely when it is not, so clients keep falling
+    // back to the realm slug.
+    const displayName = tenantDisplayName(user?.tenantId);
+    if (!displayName || !me || typeof me !== 'object') {
+      return me;
+    }
+    return {
+      ...(me as Record<string, unknown>),
+      tenantDisplayName: displayName,
+    };
   }
 
   sites(

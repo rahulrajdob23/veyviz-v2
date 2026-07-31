@@ -16,6 +16,7 @@ import type {
   LprVehiclePolicyListMessage,
   LprVisitSessionMessage,
   LprVisitSessionsMessage,
+  LprVisitSnapshotMediaMessage,
 } from './lpr-read.types';
 import { LprWorkflowStore } from '../workflow/lpr-workflow.store';
 
@@ -270,6 +271,38 @@ export class LprReadService {
     }
     const visit = this.serializeVisitSession(item, tenantId, payload);
     return this.resolveVisitOwnerMedia(visit, payload);
+  }
+
+  // Storage coordinates for one visit snapshot, for the gateway media proxy
+  // only. The raw stored URL never leaves this method.
+  async getLprVisitSnapshotMediaMetadata(payload: LprVisitSnapshotMediaMessage) {
+    const tenantId = this.requireTenant(payload);
+    const filter: LprDoc = {
+      tenantId,
+      $or: this.buildIdOr(payload.id),
+      ...this.buildAllowedCameraFilter(payload.allowedCameraIds),
+    };
+    const item = await this.visitSessionModel.findOne(filter).lean();
+    if (!item) {
+      throw new NotFoundException('media not found');
+    }
+    this.requireMatchingTenant(item, tenantId);
+    const kind = payload.kind === 'exit' ? 'exit' : 'entry';
+    const snapshot = this.record(kind === 'exit' ? item.exitSnapshot : item.entrySnapshot);
+    const object = storageObjectFromUrl(
+      snapshot?.imageUrl ?? (kind === 'entry' ? item.snapshotUrl : undefined),
+    );
+    if (!object) {
+      throw new NotFoundException('media not found');
+    }
+    return {
+      id: String(item.id ?? item._id ?? payload.id),
+      tenantId,
+      cameraId: String(item.cameraId ?? ''),
+      bucket: object.bucket,
+      objectKey: object.objectKey,
+      contentType: object.objectKey.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg',
+    };
   }
 
   async getLprVisitSummary(payload: LprScopedReadMessage) {
@@ -761,6 +794,9 @@ export class LprReadService {
         reason: 'owner_resolution_required',
       };
     }
+    if (storageObjectFromUrl(item.imageUrl ?? item.snapshotUrl)) {
+      return { state: 'available' as const, reason: 'stored_object' };
+    }
     return { state: 'missing' as const, reason: 'no_evidence_reference' };
   }
 
@@ -987,6 +1023,19 @@ function escapeRegExp(value: string) {
 
 function nonEmptyString(value: unknown) {
   return typeof value === 'string' && value.trim() ? value : undefined;
+}
+
+// A stored snapshot is only servable when it names a private object. A vendor
+// `https://` URL is neither readable by the gateway service account nor safe to
+// hand to a client, so it is treated as no stored object at all.
+function storageObjectFromUrl(value: unknown) {
+  const url = nonEmptyString(value)?.trim();
+  const match = url ? /^gs:\/\/([^/]+)\/(.+)$/.exec(url) : null;
+  if (!match) return undefined;
+  const bucket = match[1].trim();
+  const objectKey = match[2].trim();
+  if (!bucket || !objectKey) return undefined;
+  return { bucket, objectKey };
 }
 
 function numberToIso(value: unknown) {
