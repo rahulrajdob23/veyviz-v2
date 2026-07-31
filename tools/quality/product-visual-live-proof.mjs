@@ -1,34 +1,32 @@
 #!/usr/bin/env node
-import { createHash } from "node:crypto";
-import { execFile } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
-import { promisify } from "node:util";
-import { chromium, devices } from "@playwright/test";
+import { createHash } from 'node:crypto';
+import { execFile } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { promisify } from 'node:util';
+import { chromium, devices } from '@playwright/test';
 
 const execFileAsync = promisify(execFile);
-const DEFAULT_BASE_URL = "https://hub.veyviz.com";
-const DEFAULT_OUTPUT_ROOT = "artifacts/live-war-room";
-const PROD_AUTH_BOOTSTRAP = resolve(
-  "apps/web/tests/e2e/helpers/prod-auth-bootstrap.cjs",
-);
+const DEFAULT_BASE_URL = 'https://hub.veyviz.com';
+const DEFAULT_OUTPUT_ROOT = 'artifacts/live-war-room';
+const PROD_AUTH_BOOTSTRAP = resolve('apps/web/tests/e2e/helpers/prod-auth-bootstrap.cjs');
 
 const DEFAULT_SURFACES = [
-  { id: "dashboard", path: "/en/dashboard" },
-  { id: "alerts", path: "/en/alerts" },
-  { id: "analytics", path: "/en/analytics" },
-  { id: "lnpr", path: "/en/lnpr" },
-  { id: "watchlist", path: "/en/watchlist" },
-  { id: "forensics", path: "/en/forensics" },
-  { id: "recordings", path: "/en/recordings" },
-  { id: "operations-ledger", path: "/en/operations-ledger" },
-  { id: "live", path: "/en/live" },
-  { id: "inventory", path: "/en/inventory" },
-  { id: "devices", path: "/en/devices" },
-  { id: "access-control", path: "/en/iam" },
-  { id: "settings", path: "/en/settings" },
-  { id: "reports", path: "/en/reports" },
+  { id: 'dashboard', path: '/en/dashboard' },
+  { id: 'alerts', path: '/en/alerts' },
+  { id: 'analytics', path: '/en/analytics' },
+  { id: 'lnpr', path: '/en/lnpr' },
+  { id: 'watchlist', path: '/en/watchlist' },
+  { id: 'forensics', path: '/en/forensics' },
+  { id: 'recordings', path: '/en/recordings' },
+  { id: 'operations-ledger', path: '/en/operations-ledger' },
+  { id: 'live', path: '/en/live' },
+  { id: 'inventory', path: '/en/inventory' },
+  { id: 'devices', path: '/en/devices' },
+  { id: 'access-control', path: '/en/iam' },
+  { id: 'settings', path: '/en/settings' },
+  { id: 'reports', path: '/en/reports' },
 ];
 
 function env(name, fallback = undefined) {
@@ -37,34 +35,28 @@ function env(name, fallback = undefined) {
 }
 
 function timestampId() {
-  return new Date().toISOString().replace(/[:.]/g, "-");
+  return new Date().toISOString().replace(/[:.]/g, '-');
 }
 
 function sanitizeFileSegment(value) {
   return String(value)
     .trim()
-    .replace(/[^A-Za-z0-9_.-]+/g, "-")
-    .replace(/^-+|-+$/g, "")
+    .replace(/[^A-Za-z0-9_.-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
     .slice(0, 120);
 }
 
 function sha256(value) {
-  return createHash("sha256").update(String(value)).digest("hex");
+  return createHash('sha256').update(String(value)).digest('hex');
 }
 
 function normalizeTenant(entry, index) {
-  const tenantId = String(entry.tenantId ?? "").trim();
+  const tenantId = String(entry.tenantId ?? '').trim();
   const label = String(entry.label ?? tenantId).trim();
-  const username = String(
-    entry.username ?? env(entry.usernameEnv ?? "") ?? "",
-  ).trim();
-  const password = String(
-    entry.password ?? env(entry.passwordEnv ?? "") ?? "",
-  ).trim();
+  const username = String(entry.username ?? env(entry.usernameEnv ?? '') ?? '').trim();
+  const password = String(entry.password ?? env(entry.passwordEnv ?? '') ?? '').trim();
   if (!tenantId || !username || !password) {
-    throw new Error(
-      `tenant matrix entry ${index} must resolve tenantId, username, and password`,
-    );
+    throw new Error(`tenant matrix entry ${index} must resolve tenantId, username, and password`);
   }
   return {
     tenantId,
@@ -89,12 +81,12 @@ export function buildVisualProofPlan({
   surfaces = DEFAULT_SURFACES,
 } = {}) {
   if (!Array.isArray(tenants) || tenants.length < 1) {
-    throw new Error("at least one tenant is required for product visual proof");
+    throw new Error('at least one tenant is required for product visual proof');
   }
   const normalizedTenants = tenants.map(normalizeTenant);
   const plan = {
-    suite: "product-visual-live-proof",
-    baseURL: baseURL.replace(/\/$/, ""),
+    suite: 'product-visual-live-proof',
+    baseURL: baseURL.replace(/\/$/, ''),
     outputDir,
     tenants: normalizedTenants.map(publicTenant),
     surfaces: surfaces.map((surface) => ({
@@ -102,7 +94,7 @@ export function buildVisualProofPlan({
       path: surface.path,
     })),
   };
-  Object.defineProperty(plan, "privateTenants", {
+  Object.defineProperty(plan, 'privateTenants', {
     value: normalizedTenants,
     enumerable: false,
     configurable: false,
@@ -115,15 +107,13 @@ export function redactArtifact(value) {
   if (Array.isArray(value)) {
     return value.map(redactArtifact);
   }
-  if (!value || typeof value !== "object") {
+  if (!value || typeof value !== 'object') {
     return value;
   }
   const output = {};
   for (const [key, nested] of Object.entries(value)) {
-    if (
-      /password|secret|token|cookie|signedUrl|uploadUrl|privateKey/i.test(key)
-    ) {
-      output[key] = "<redacted>";
+    if (/password|secret|token|cookie|signedUrl|uploadUrl|privateKey/i.test(key)) {
+      output[key] = '<redacted>';
     } else {
       output[key] = redactArtifact(nested);
     }
@@ -133,29 +123,23 @@ export function redactArtifact(value) {
 
 function collectPageProblems(page) {
   const problems = [];
-  page.on("pageerror", (error) => {
+  page.on('pageerror', (error) => {
     problems.push(`pageerror:${error.message}`);
   });
-  page.on("console", (message) => {
-    if (message.type() !== "error") return;
+  page.on('console', (message) => {
+    if (message.type() !== 'error') return;
     const text = message.text();
     if (
-      /Failed to load resource: the server responded with a status of (?:400|403|404)/i.test(
-        text,
-      )
+      /Failed to load resource: the server responded with a status of (?:400|403|404)/i.test(text)
     ) {
       return;
     }
-    if (
-      /Blocked script execution in 'about:srcdoc'.*sandboxed.*allow-scripts/i.test(
-        text,
-      )
-    ) {
+    if (/Blocked script execution in 'about:srcdoc'.*sandboxed.*allow-scripts/i.test(text)) {
       return;
     }
     problems.push(`console:${text.slice(0, 240)}`);
   });
-  page.on("response", (response) => {
+  page.on('response', (response) => {
     const status = response.status();
     if (status >= 500) {
       problems.push(`response:${status}:${response.url()}`);
@@ -165,17 +149,17 @@ function collectPageProblems(page) {
 }
 
 export async function bootstrapCookies({ tenantId, username, password }, baseURL) {
-  const { stdout } = await execFileAsync("node", [PROD_AUTH_BOOTSTRAP], {
-    cwd: resolve("apps/web"),
+  const { stdout } = await execFileAsync('node', [PROD_AUTH_BOOTSTRAP], {
+    cwd: resolve('apps/web'),
     timeout: 240000,
     maxBuffer: 8 * 1024 * 1024,
     env: {
       ...process.env,
       E2E_WEB_BASE_URL: baseURL,
-      E2E_IGNORE_HTTPS_ERRORS: env("E2E_IGNORE_HTTPS_ERRORS", "1"),
+      E2E_IGNORE_HTTPS_ERRORS: env('E2E_IGNORE_HTTPS_ERRORS', '1'),
       E2E_DEFAULT_TENANT: tenantId,
-      E2E_PROD_ADMIN_USERNAME: "",
-      E2E_PROD_ADMIN_PASSWORD: "",
+      E2E_PROD_ADMIN_USERNAME: '',
+      E2E_PROD_ADMIN_PASSWORD: '',
       E2E_PROD_USERNAME: username,
       E2E_PROD_PASSWORD: password,
     },
@@ -184,12 +168,9 @@ export async function bootstrapCookies({ tenantId, username, password }, baseURL
 }
 
 export async function requestJson(context, baseURL, path) {
-  const response = await context.request.fetch(
-    new URL(path, baseURL).toString(),
-    {
-      headers: { accept: "application/json" },
-    },
-  );
+  const response = await context.request.fetch(new URL(path, baseURL).toString(), {
+    headers: { accept: 'application/json' },
+  });
   const text = await response.text();
   let json = null;
   try {
@@ -205,7 +186,7 @@ export async function requestJson(context, baseURL, path) {
 }
 
 export async function ensureLegalAccepted(context, baseURL) {
-  const current = await requestJson(context, baseURL, "/web-api/legal/me");
+  const current = await requestJson(context, baseURL, '/web-api/legal/me');
   if (current.status !== 200) {
     throw new Error(`legal status failed status=${current.status}`);
   }
@@ -213,9 +194,9 @@ export async function ensureLegalAccepted(context, baseURL) {
     return { status: current.status, acceptedBeforeProof: true };
   }
   const accepted = await context.request.fetch(
-    new URL("/web-api/legal/accept", baseURL).toString(),
+    new URL('/web-api/legal/accept', baseURL).toString(),
     {
-      method: "POST",
+      method: 'POST',
     },
   );
   if (accepted.status() >= 300) {
@@ -225,7 +206,7 @@ export async function ensureLegalAccepted(context, baseURL) {
 }
 
 function routeOk({ status, bodyText, problems }) {
-  if (typeof status === "number" && status >= 400) return false;
+  if (typeof status === 'number' && status >= 400) return false;
   if (!bodyText.trim()) return false;
   if (
     /Application error|Unhandled Runtime Error|Internal Server Error|Something went wrong/i.test(
@@ -240,23 +221,21 @@ function routeOk({ status, bodyText, problems }) {
 async function proveSurface(page, surface, tenant, allTenants, outputDir) {
   const problems = collectPageProblems(page);
   const response = await page.goto(surface.path, {
-    waitUntil: "domcontentloaded",
+    waitUntil: 'domcontentloaded',
     timeout: 90000,
   });
-  await page
-    .waitForLoadState("networkidle", { timeout: 15000 })
-    .catch(() => undefined);
+  await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => undefined);
   await page.waitForTimeout(500);
   const bodyText = await page
-    .locator("body")
+    .locator('body')
     .innerText()
-    .catch(() => "");
+    .catch(() => '');
   const screenshotPath = join(
     outputDir,
     sanitizeFileSegment(tenant.tenantId),
     `${sanitizeFileSegment(surface.id)}.png`,
   );
-  mkdirSync(resolve(screenshotPath, ".."), { recursive: true });
+  mkdirSync(resolve(screenshotPath, '..'), { recursive: true });
   await page.screenshot({ path: screenshotPath, fullPage: true });
 
   const otherTenantMarkers = allTenants
@@ -270,9 +249,7 @@ async function proveSurface(page, surface, tenant, allTenants, outputDir) {
     path: surface.path,
     finalUrl: page.url(),
     status,
-    ok:
-      routeOk({ status, bodyText, problems }) &&
-      otherTenantMarkers.length === 0,
+    ok: routeOk({ status, bodyText, problems }) && otherTenantMarkers.length === 0,
     screenshotPath,
     bodyTextDigest: sha256(bodyText),
     bodyTextLength: bodyText.length,
@@ -283,9 +260,9 @@ async function proveSurface(page, surface, tenant, allTenants, outputDir) {
 
 async function proveTenant(browser, plan, tenant) {
   const context = await browser.newContext({
-    ...devices["Desktop Chrome"],
+    ...devices['Desktop Chrome'],
     baseURL: plan.baseURL,
-    ignoreHTTPSErrors: env("E2E_IGNORE_HTTPS_ERRORS", "1") === "1",
+    ignoreHTTPSErrors: env('E2E_IGNORE_HTTPS_ERRORS', '1') === '1',
     viewport: { width: 1440, height: 1000 },
   });
   try {
@@ -293,19 +270,11 @@ async function proveTenant(browser, plan, tenant) {
     const legal = await ensureLegalAccepted(context, plan.baseURL);
     const page = await context.newPage();
     await page.addInitScript(() => {
-      window.localStorage.setItem("theme", "dark");
+      window.localStorage.setItem('theme', 'dark');
     });
     const surfaces = [];
     for (const surface of plan.surfaces) {
-      surfaces.push(
-        await proveSurface(
-          page,
-          surface,
-          tenant,
-          plan.privateTenants,
-          plan.outputDir,
-        ),
-      );
+      surfaces.push(await proveSurface(page, surface, tenant, plan.privateTenants, plan.outputDir));
     }
     return {
       tenantId: tenant.tenantId,
@@ -336,12 +305,8 @@ export async function runVisualProof(plan) {
       tenants: tenantResults,
     });
     mkdirSync(plan.outputDir, { recursive: true });
-    const manifestPath = join(plan.outputDir, "product-visual-live-proof.json");
-    writeFileSync(
-      manifestPath,
-      `${JSON.stringify(artifact, null, 2)}\n`,
-      "utf8",
-    );
+    const manifestPath = join(plan.outputDir, 'product-visual-live-proof.json');
+    writeFileSync(manifestPath, `${JSON.stringify(artifact, null, 2)}\n`, 'utf8');
     if (!artifact.ok) {
       throw new Error(`product visual proof failed; manifest=${manifestPath}`);
     }
@@ -354,29 +319,28 @@ export async function runVisualProof(plan) {
 function parseArgs(argv) {
   const options = {
     dryRun: false,
-    matrixFile: env("VEYVIZ_VISUAL_PROOF_TENANTS_FILE"),
-    matrixJson: env("VEYVIZ_VISUAL_PROOF_TENANTS_JSON"),
-    baseURL: env("E2E_WEB_BASE_URL", DEFAULT_BASE_URL),
-    outputDir: env("VEYVIZ_VISUAL_PROOF_OUTPUT_DIR"),
+    matrixFile: env('VEYVIZ_VISUAL_PROOF_TENANTS_FILE'),
+    matrixJson: env('VEYVIZ_VISUAL_PROOF_TENANTS_JSON'),
+    baseURL: env('E2E_WEB_BASE_URL', DEFAULT_BASE_URL),
+    outputDir: env('VEYVIZ_VISUAL_PROOF_OUTPUT_DIR'),
   };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
-    if (arg === "--dry-run") options.dryRun = true;
-    else if (arg === "--matrix-file") options.matrixFile = argv[++index];
-    else if (arg === "--matrix-json") options.matrixJson = argv[++index];
-    else if (arg === "--base-url") options.baseURL = argv[++index];
-    else if (arg === "--out-dir") options.outputDir = argv[++index];
+    if (arg === '--dry-run') options.dryRun = true;
+    else if (arg === '--matrix-file') options.matrixFile = argv[++index];
+    else if (arg === '--matrix-json') options.matrixJson = argv[++index];
+    else if (arg === '--base-url') options.baseURL = argv[++index];
+    else if (arg === '--out-dir') options.outputDir = argv[++index];
     else throw new Error(`Unknown argument: ${arg}`);
   }
   return options;
 }
 
 function loadTenantMatrix(options) {
-  const text =
-    options.matrixJson ?? readFileSync(resolve(options.matrixFile), "utf8");
+  const text = options.matrixJson ?? readFileSync(resolve(options.matrixFile), 'utf8');
   const matrix = JSON.parse(text);
   if (!Array.isArray(matrix)) {
-    throw new Error("visual proof tenant matrix must be a JSON array");
+    throw new Error('visual proof tenant matrix must be a JSON array');
   }
   return matrix;
 }
@@ -384,12 +348,9 @@ function loadTenantMatrix(options) {
 async function main() {
   const options = parseArgs(process.argv.slice(2));
   if (!options.matrixJson && !options.matrixFile) {
-    throw new Error(
-      "Set VEYVIZ_VISUAL_PROOF_TENANTS_JSON or pass --matrix-file",
-    );
+    throw new Error('Set VEYVIZ_VISUAL_PROOF_TENANTS_JSON or pass --matrix-file');
   }
-  const outputDir =
-    options.outputDir ?? join(DEFAULT_OUTPUT_ROOT, timestampId());
+  const outputDir = options.outputDir ?? join(DEFAULT_OUTPUT_ROOT, timestampId());
   const plan = buildVisualProofPlan({
     baseURL: options.baseURL,
     outputDir,
@@ -412,10 +373,7 @@ async function main() {
   );
 }
 
-if (
-  process.argv[1] &&
-  pathToFileURL(process.argv[1]).href === import.meta.url
-) {
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   main().catch((error) => {
     console.error(error?.message ?? String(error));
     process.exit(1);

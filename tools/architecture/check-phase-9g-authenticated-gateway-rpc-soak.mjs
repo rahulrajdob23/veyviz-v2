@@ -7,11 +7,9 @@ for (let index = 2; index < process.argv.length; index += 2) {
 }
 
 const ARTIFACT_PATH =
-  args.get('--artifact') ??
-  'artifacts/architecture/phase-9g-authenticated-gateway-rpc-soak.json';
+  args.get('--artifact') ?? 'artifacts/architecture/phase-9g-authenticated-gateway-rpc-soak.json';
 const REPORT_PATH =
-  args.get('--report') ??
-  'docs/architecture/phase-9g-authenticated-gateway-rpc-soak.md';
+  args.get('--report') ?? 'docs/architecture/phase-9g-authenticated-gateway-rpc-soak.md';
 
 const REQUIRED_COMMAND_FRAGMENTS = [
   'node --test tools/architecture/check-phase-9g-authenticated-gateway-rpc-soak.test.mjs',
@@ -152,7 +150,11 @@ const result = readJson(ARTIFACT_PATH);
 if (result) {
   requireExactValue(result.phase, '9G', 'phase');
   requireExactValue(result.objective, 'authenticated-gateway-rpc-soak', 'objective');
-  requireExactValue(result.authenticatedGatewayRpcSoakExecuted, true, 'authenticatedGatewayRpcSoakExecuted');
+  requireExactValue(
+    result.authenticatedGatewayRpcSoakExecuted,
+    true,
+    'authenticatedGatewayRpcSoakExecuted',
+  );
   requireExactValue(result.gatewayPath, 'alert-types', 'gatewayPath');
   if (!['pass', 'partial', 'fail'].includes(result.authenticatedReadOnlyRouteStatus)) {
     errors.push('authenticatedReadOnlyRouteStatus must be pass, partial, or fail.');
@@ -184,29 +186,83 @@ if (result) {
   requireExactValue(result.scope?.writeMethodsUsed, false, 'scope.writeMethodsUsed');
   requireExactValue(result.scope?.storageStatePersisted, false, 'scope.storageStatePersisted');
 
-  requireExactValue(result.authenticatedPublicRoute?.method, 'GET', 'authenticatedPublicRoute.method');
-  requireExactValue(result.authenticatedPublicRoute?.url, 'https://hub.veyviz.com/api/alert-types', 'authenticatedPublicRoute.url');
-  requireExactValue(result.authenticatedPublicRoute?.tenantReadOnlySessionEstablished, true, 'authenticatedPublicRoute.tenantReadOnlySessionEstablished');
+  requireExactValue(
+    result.authenticatedPublicRoute?.method,
+    'GET',
+    'authenticatedPublicRoute.method',
+  );
+  requireExactValue(
+    result.authenticatedPublicRoute?.url,
+    'https://hub.veyviz.com/api/alert-types',
+    'authenticatedPublicRoute.url',
+  );
+  requireExactValue(
+    result.authenticatedPublicRoute?.tenantReadOnlySessionEstablished,
+    true,
+    'authenticatedPublicRoute.tenantReadOnlySessionEstablished',
+  );
   requireExactValue(result.authenticatedPublicRoute?.rounds, 60, 'authenticatedPublicRoute.rounds');
-  requireExactValue(result.authenticatedPublicRoute?.requestCount, 60, 'authenticatedPublicRoute.requestCount');
-  requireExactValue(result.authenticatedPublicRoute?.http5xxCount, 0, 'authenticatedPublicRoute.http5xxCount');
-  requireExactValue(result.authenticatedPublicRoute?.timeoutCount, 0, 'authenticatedPublicRoute.timeoutCount');
-  requireNonEmptyArray(result.authenticatedPublicRoute?.statuses, 'authenticatedPublicRoute.statuses');
-  requireNonEmptyArray(result.authenticatedPublicRoute?.samples, 'authenticatedPublicRoute.samples');
+  requireExactValue(
+    result.authenticatedPublicRoute?.requestCount,
+    60,
+    'authenticatedPublicRoute.requestCount',
+  );
+  requireExactValue(
+    result.authenticatedPublicRoute?.http5xxCount,
+    0,
+    'authenticatedPublicRoute.http5xxCount',
+  );
+  requireExactValue(
+    result.authenticatedPublicRoute?.timeoutCount,
+    0,
+    'authenticatedPublicRoute.timeoutCount',
+  );
+  requireNonEmptyArray(
+    result.authenticatedPublicRoute?.statuses,
+    'authenticatedPublicRoute.statuses',
+  );
+  requireNonEmptyArray(
+    result.authenticatedPublicRoute?.samples,
+    'authenticatedPublicRoute.samples',
+  );
   requireString(result.authenticatedPublicRoute?.failure, 'authenticatedPublicRoute.failure');
 
   requireHealth(result, 'live', 'pass');
   requireHealth(result, 'ready', 'pass');
   requireHealth(result, 'deep', result.gatewayHealthDeep);
 
-  requireExactValue(result.typedErrorEnvelopeEvidence?.path, '/api/alert-types', 'typedErrorEnvelopeEvidence.path');
-  requireExactValue(result.typedErrorEnvelopeEvidence?.statusCode, 401, 'typedErrorEnvelopeEvidence.statusCode');
-  requireString(result.typedErrorEnvelopeEvidence?.problemTitle, 'typedErrorEnvelopeEvidence.problemTitle');
+  requireExactValue(
+    result.typedErrorEnvelopeEvidence?.path,
+    '/api/alert-types',
+    'typedErrorEnvelopeEvidence.path',
+  );
+  requireExactValue(
+    result.typedErrorEnvelopeEvidence?.statusCode,
+    401,
+    'typedErrorEnvelopeEvidence.statusCode',
+  );
+  requireString(
+    result.typedErrorEnvelopeEvidence?.problemTitle,
+    'typedErrorEnvelopeEvidence.problemTitle',
+  );
 
-  requireExactValue(result.sourcePolicyEvidence?.sourceFile, 'services/api-gateway/src/services/alert-types.service.ts', 'sourcePolicyEvidence.sourceFile');
-  requireNonEmptyArray(result.sourcePolicyEvidence?.timeoutPolicyFragments, 'sourcePolicyEvidence.timeoutPolicyFragments');
-  requireNonEmptyArray(result.sourcePolicyEvidence?.circuitBreakerFragments, 'sourcePolicyEvidence.circuitBreakerFragments');
-  requireNonEmptyArray(result.sourcePolicyEvidence?.typedErrorFragments, 'sourcePolicyEvidence.typedErrorFragments');
+  requireExactValue(
+    result.sourcePolicyEvidence?.sourceFile,
+    'services/api-gateway/src/services/alert-types.service.ts',
+    'sourcePolicyEvidence.sourceFile',
+  );
+  requireNonEmptyArray(
+    result.sourcePolicyEvidence?.timeoutPolicyFragments,
+    'sourcePolicyEvidence.timeoutPolicyFragments',
+  );
+  requireNonEmptyArray(
+    result.sourcePolicyEvidence?.circuitBreakerFragments,
+    'sourcePolicyEvidence.circuitBreakerFragments',
+  );
+  requireNonEmptyArray(
+    result.sourcePolicyEvidence?.typedErrorFragments,
+    'sourcePolicyEvidence.typedErrorFragments',
+  );
 
   for (const key of [
     'phase9gCheckerTest',

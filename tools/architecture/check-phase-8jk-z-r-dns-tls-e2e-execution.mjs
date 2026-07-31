@@ -101,7 +101,8 @@ function requireFragment(source, fragment, filePath) {
 
 function scanForbidden(filePath, source) {
   for (const fragment of SECRET_LOOKING_FRAGMENTS) {
-    if (source.includes(fragment)) errors.push(`${filePath} contains forbidden fragment: ${fragment}`);
+    if (source.includes(fragment))
+      errors.push(`${filePath} contains forbidden fragment: ${fragment}`);
   }
 }
 
@@ -128,8 +129,16 @@ if (result) {
     requireEqual(result.managedCertificateDomainStatus, 'Active', 'managedCertificateDomainStatus');
     requireEqual(result.publicHttpsWebReady, true, 'publicHttpsWebReady');
     requireEqual(result.publicHttpsKeycloakReady, true, 'publicHttpsKeycloakReady');
-    requireEqual(result.tenantAReadOnlyStorageStateCreated, true, 'tenantAReadOnlyStorageStateCreated');
-    requireEqual(result.tenantBReadOnlyStorageStateCreated, true, 'tenantBReadOnlyStorageStateCreated');
+    requireEqual(
+      result.tenantAReadOnlyStorageStateCreated,
+      true,
+      'tenantAReadOnlyStorageStateCreated',
+    );
+    requireEqual(
+      result.tenantBReadOnlyStorageStateCreated,
+      true,
+      'tenantBReadOnlyStorageStateCreated',
+    );
     requireEqual(result.phase8JExecuted, true, 'phase8JExecuted');
     requireEqual(result.phase8KExecuted, true, 'phase8KExecuted');
     requireEqual(result.phase8LExecuted, true, 'phase8LExecuted');
@@ -158,8 +167,16 @@ if (result) {
     requireEqual(result.managedCertificateReady, false, 'managedCertificateReady');
     requireEqual(result.publicHttpsWebReady, false, 'publicHttpsWebReady');
     requireEqual(result.publicHttpsKeycloakReady, false, 'publicHttpsKeycloakReady');
-    requireEqual(result.tenantAReadOnlyStorageStateCreated, false, 'tenantAReadOnlyStorageStateCreated');
-    requireEqual(result.tenantBReadOnlyStorageStateCreated, false, 'tenantBReadOnlyStorageStateCreated');
+    requireEqual(
+      result.tenantAReadOnlyStorageStateCreated,
+      false,
+      'tenantAReadOnlyStorageStateCreated',
+    );
+    requireEqual(
+      result.tenantBReadOnlyStorageStateCreated,
+      false,
+      'tenantBReadOnlyStorageStateCreated',
+    );
     requireEqual(result.phase8JExecuted, false, 'phase8JExecuted');
     requireEqual(result.phase8KExecuted, false, 'phase8KExecuted');
     requireEqual(result.phase8LExecuted, false, 'phase8LExecuted');
@@ -171,7 +188,11 @@ if (result) {
     }
   }
 
-  requireArrayIncludes(result.validationCommands, REQUIRED_VALIDATION_COMMANDS, 'validationCommands');
+  requireArrayIncludes(
+    result.validationCommands,
+    REQUIRED_VALIDATION_COMMANDS,
+    'validationCommands',
+  );
 }
 
 for (const fragment of [

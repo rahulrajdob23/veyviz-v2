@@ -158,3 +158,6 @@ libs/shared/src/**/*.js
 libs/shared/src/**/*.d.ts
 libs/shared/src/**/*.d.ts.map
 .tokensave
+
+# Agent session state; never part of the product.
+.claude/

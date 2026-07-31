@@ -134,7 +134,8 @@ test('checker rejects DNS-only or unsafe same-IP fake readiness', () => {
     'tlsHandshakeOnlyAcceptedForCompletion',
   );
   expectFailure(
-    (artifact) => (artifact.liveAppIngressHostsObserved = ['hub.veyviz.com', 'hubingest.veyviz.com']),
+    (artifact) =>
+      (artifact.liveAppIngressHostsObserved = ['hub.veyviz.com', 'hubingest.veyviz.com']),
     'liveAppIngressHostsObserved',
   );
   expectFailure(

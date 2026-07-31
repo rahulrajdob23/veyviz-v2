@@ -60,25 +60,21 @@ async function readSession(page: Page): Promise<SessionPayload> {
 }
 
 async function signIn(page: Page, username: string, password: string) {
-  const { stdout, stderr } = await execFileAsync(
-    'node',
-    [PROD_AUTH_BOOTSTRAP],
-    {
-      cwd: WEB_APP_ROOT,
-      timeout: 240_000,
-      maxBuffer: 8 * 1024 * 1024,
-      env: {
-        ...process.env,
-        E2E_WEB_BASE_URL: process.env.E2E_WEB_BASE_URL ?? 'https://hub.veyviz.com',
-        E2E_IGNORE_HTTPS_ERRORS: process.env.E2E_IGNORE_HTTPS_ERRORS ?? '1',
-        E2E_DEFAULT_TENANT: process.env.E2E_DEFAULT_TENANT ?? 'demo',
-        E2E_PROD_ADMIN_USERNAME: '',
-        E2E_PROD_ADMIN_PASSWORD: '',
-        E2E_PROD_USERNAME: username,
-        E2E_PROD_PASSWORD: password,
-      },
+  const { stdout, stderr } = await execFileAsync('node', [PROD_AUTH_BOOTSTRAP], {
+    cwd: WEB_APP_ROOT,
+    timeout: 240_000,
+    maxBuffer: 8 * 1024 * 1024,
+    env: {
+      ...process.env,
+      E2E_WEB_BASE_URL: process.env.E2E_WEB_BASE_URL ?? 'https://hub.veyviz.com',
+      E2E_IGNORE_HTTPS_ERRORS: process.env.E2E_IGNORE_HTTPS_ERRORS ?? '1',
+      E2E_DEFAULT_TENANT: process.env.E2E_DEFAULT_TENANT ?? 'demo',
+      E2E_PROD_ADMIN_USERNAME: '',
+      E2E_PROD_ADMIN_PASSWORD: '',
+      E2E_PROD_USERNAME: username,
+      E2E_PROD_PASSWORD: password,
     },
-  );
+  });
 
   if (stderr?.trim()) {
     console.warn(stderr.trim());
@@ -98,14 +94,17 @@ async function signIn(page: Page, username: string, password: string) {
   await page.context().addCookies(cookies);
   await page.goto('/en', { waitUntil: 'domcontentloaded' });
   await expect
-    .poll(async () => {
-      try {
-        const session = await readSession(page);
-        return Boolean(session.roles || session.permissions || session.scopedPermissions);
-      } catch {
-        return false;
-      }
-    }, { timeout: 30_000 })
+    .poll(
+      async () => {
+        try {
+          const session = await readSession(page);
+          return Boolean(session.roles || session.permissions || session.scopedPermissions);
+        } catch {
+          return false;
+        }
+      },
+      { timeout: 30_000 },
+    )
     .toBeTruthy();
 }
 

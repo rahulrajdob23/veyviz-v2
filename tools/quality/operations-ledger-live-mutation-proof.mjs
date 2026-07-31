@@ -9,13 +9,7 @@ const execFileAsync = promisify(execFile);
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const webRoot = path.join(repoRoot, 'apps', 'web');
-const authBootstrap = path.join(
-  webRoot,
-  'tests',
-  'e2e',
-  'helpers',
-  'prod-auth-bootstrap.cjs',
-);
+const authBootstrap = path.join(webRoot, 'tests', 'e2e', 'helpers', 'prod-auth-bootstrap.cjs');
 
 function readArg(name, fallback = '') {
   const prefix = `--${name}=`;
@@ -52,9 +46,7 @@ function readTenantMatrix() {
     username: process.env.E2E_TENANT_B_USERNAME ?? '',
     password: process.env.E2E_TENANT_B_PASSWORD ?? '',
   };
-  return [tenantA, tenantB].filter(
-    (entry) => entry.tenantId && entry.username && entry.password,
-  );
+  return [tenantA, tenantB].filter((entry) => entry.tenantId && entry.username && entry.password);
 }
 
 function cookieHeader(cookies) {
@@ -157,9 +149,14 @@ async function ensureLegalAccepted(session, checks) {
     path: '/web-api/legal/accept',
     method: 'POST',
   });
-  assertOk(checks, 'legal accepted when required', accepted.status >= 200 && accepted.status < 300, {
-    status: accepted.status,
-  });
+  assertOk(
+    checks,
+    'legal accepted when required',
+    accepted.status >= 200 && accepted.status < 300,
+    {
+      status: accepted.status,
+    },
+  );
 }
 
 function pickArea(areas) {
@@ -230,10 +227,15 @@ async function runTenantMutationProof(session, runId) {
     body: contextBody,
   });
   const contextId = isObject(contextCreate.payload) ? contextCreate.payload.id : undefined;
-  assertOk(checks, 'context create accepted', contextCreate.status >= 200 && contextCreate.status < 300 && contextId, {
-    status: contextCreate.status,
-    id: contextId,
-  });
+  assertOk(
+    checks,
+    'context create accepted',
+    contextCreate.status >= 200 && contextCreate.status < 300 && contextId,
+    {
+      status: contextCreate.status,
+      id: contextId,
+    },
+  );
 
   const contextsAfter = await requestJson({
     baseUrl: session.baseUrl,
@@ -243,10 +245,15 @@ async function runTenantMutationProof(session, runId) {
   const contextVisible = arrayPayload(contextsAfter).some(
     (entry) => entry?.id === contextId || entry?.label === contextBody.label,
   );
-  assertOk(checks, 'created context visible in same tenant', contextsAfter.status === 200 && contextVisible, {
-    status: contextsAfter.status,
-    id: contextId,
-  });
+  assertOk(
+    checks,
+    'created context visible in same tenant',
+    contextsAfter.status === 200 && contextVisible,
+    {
+      status: contextsAfter.status,
+      id: contextId,
+    },
+  );
 
   const ruleBody = {
     siteId: String(area.siteId),
@@ -270,10 +277,15 @@ async function runTenantMutationProof(session, runId) {
     body: ruleBody,
   });
   const ruleId = isObject(ruleCreate.payload) ? ruleCreate.payload.id : undefined;
-  assertOk(checks, 'disabled rule create accepted', ruleCreate.status >= 200 && ruleCreate.status < 300 && ruleId, {
-    status: ruleCreate.status,
-    id: ruleId,
-  });
+  assertOk(
+    checks,
+    'disabled rule create accepted',
+    ruleCreate.status >= 200 && ruleCreate.status < 300 && ruleId,
+    {
+      status: ruleCreate.status,
+      id: ruleId,
+    },
+  );
 
   const rulesAfter = await requestJson({
     baseUrl: session.baseUrl,
@@ -283,10 +295,15 @@ async function runTenantMutationProof(session, runId) {
   const ruleVisible = arrayPayload(rulesAfter).some(
     (entry) => entry?.id === ruleId || entry?.name === ruleBody.name,
   );
-  assertOk(checks, 'created disabled rule visible in same tenant', rulesAfter.status === 200 && ruleVisible, {
-    status: rulesAfter.status,
-    id: ruleId,
-  });
+  assertOk(
+    checks,
+    'created disabled rule visible in same tenant',
+    rulesAfter.status === 200 && ruleVisible,
+    {
+      status: rulesAfter.status,
+      id: ruleId,
+    },
+  );
 
   const reportBody = {
     siteId: String(area.siteId),
@@ -310,10 +327,15 @@ async function runTenantMutationProof(session, runId) {
     body: reportBody,
   });
   const reportId = isObject(reportCreate.payload) ? reportCreate.payload.id : undefined;
-  assertOk(checks, 'report preview create accepted', reportCreate.status >= 200 && reportCreate.status < 300 && reportId, {
-    status: reportCreate.status,
-    id: reportId,
-  });
+  assertOk(
+    checks,
+    'report preview create accepted',
+    reportCreate.status >= 200 && reportCreate.status < 300 && reportId,
+    {
+      status: reportCreate.status,
+      id: reportId,
+    },
+  );
 
   const reportGet = reportId
     ? await requestJson({
@@ -322,10 +344,15 @@ async function runTenantMutationProof(session, runId) {
         path: `/web-api/operations-ledger/reports/${encodeURIComponent(String(reportId))}`,
       })
     : { status: 0, payload: null };
-  assertOk(checks, 'created report fetches in same tenant', reportGet.status === 200 && reportGet.payload?.id === reportId, {
-    status: reportGet.status,
-    id: reportId,
-  });
+  assertOk(
+    checks,
+    'created report fetches in same tenant',
+    reportGet.status === 200 && reportGet.payload?.id === reportId,
+    {
+      status: reportGet.status,
+      id: reportId,
+    },
+  );
 
   return {
     tenantId: session.tenantId,
@@ -401,14 +428,12 @@ async function main() {
   const baseUrl = readArg('base-url', process.env.E2E_WEB_BASE_URL ?? 'https://hub.veyviz.com');
   const outPath = readArg(
     'out',
-    path.join(
-      repoRoot,
-      'artifacts',
-      'live-war-room',
-      'operations-ledger-live-mutation-proof.json',
-    ),
+    path.join(repoRoot, 'artifacts', 'live-war-room', 'operations-ledger-live-mutation-proof.json'),
   );
-  const runId = readArg('run-id', `ops-ledger-live-${new Date().toISOString().replace(/[:.]/g, '-')}`);
+  const runId = readArg(
+    'run-id',
+    `ops-ledger-live-${new Date().toISOString().replace(/[:.]/g, '-')}`,
+  );
   const tenantMatrix = readTenantMatrix();
   if (tenantMatrix.length < 2) {
     requireEnv('E2E_TENANT_A_USERNAME');

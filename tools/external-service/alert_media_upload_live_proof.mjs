@@ -113,7 +113,7 @@ function chooseCamera(topology) {
   const requested = env('VEYVIZ_ALERT_CAMERA_ID');
   const selected = requested
     ? cameras.find((camera) => camera.id === requested || camera.cameraId === requested)
-    : cameras.find((camera) => camera.permitted !== false) ?? cameras[0];
+    : (cameras.find((camera) => camera.permitted !== false) ?? cameras[0]);
   if (!selected) {
     throw new Error(`camera ${requested} was not present in topology snapshot`);
   }
@@ -123,9 +123,7 @@ function chooseCamera(topology) {
 function chooseZone(topology, camera) {
   const zones = topology?.data?.zones;
   const zoneId = env('VEYVIZ_ALERT_ZONE_ID', camera.zoneId);
-  const zone = Array.isArray(zones)
-    ? zones.find((entry) => entry.id === zoneId)
-    : undefined;
+  const zone = Array.isArray(zones) ? zones.find((entry) => entry.id === zoneId) : undefined;
   return {
     id: zoneId,
     name: zone?.name ?? camera.name ?? zoneId,
@@ -167,7 +165,9 @@ async function main() {
   const camera = chooseCamera(topology.json);
   const agentId = env('VEYVIZ_ALERT_AGENT_ID', camera.agentId);
   if (!agentId) {
-    throw new Error('selected camera does not have an agentId and VEYVIZ_ALERT_AGENT_ID was not set');
+    throw new Error(
+      'selected camera does not have an agentId and VEYVIZ_ALERT_AGENT_ID was not set',
+    );
   }
   const zone = chooseZone(topology.json, camera);
   const now = Date.now();
@@ -369,13 +369,15 @@ async function main() {
 
   mkdirSync(resolve(outputPath, '..'), { recursive: true });
   writeFileSync(outputPath, `${JSON.stringify(artifact, null, 2)}\n`, 'utf8');
-  console.log(JSON.stringify({
-    ok: true,
-    suite: artifact.suite,
-    tenantId,
-    alertId,
-    outputPath,
-  }));
+  console.log(
+    JSON.stringify({
+      ok: true,
+      suite: artifact.suite,
+      tenantId,
+      alertId,
+      outputPath,
+    }),
+  );
 }
 
 main().catch((error) => {

@@ -31,11 +31,11 @@ Use these base endpoints for the current environment.
 | Purpose                              | Endpoint                                                                                                                     |
 | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
 | Browser application                  | `https://hub.veyviz.com`                                                                                                     |
-| Machine/service ingest edge          | `https://hubingest.veyviz.com`                                                                                                  |
+| Machine/service ingest edge          | `https://hubingest.veyviz.com`                                                                                               |
 | Service-client certificate bootstrap | `https://hub.veyviz.com/api/service-clients/bootstrap-cert` unless the issued bundle provides a different bootstrap endpoint |
-| Service-client certificate rotation  | `https://hubingest.veyviz.com/ingest-api/api/service-clients/rotate-cert`                                                       |
-| Public write/ingest API prefix       | `https://hubingest.veyviz.com/ingest-api/api`                                                                                   |
-| Connector/device API prefix          | `https://hubingest.veyviz.com/connector-api/api`                                                                                |
+| Service-client certificate rotation  | `https://hubingest.veyviz.com/ingest-api/api/service-clients/rotate-cert`                                                    |
+| Public write/ingest API prefix       | `https://hubingest.veyviz.com/ingest-api/api`                                                                                |
+| Connector/device API prefix          | `https://hubingest.veyviz.com/connector-api/api`                                                                             |
 
 Plain English: vendors should call the URLs inside their issued bootstrap bundle. The table above explains the expected shape, but the bundle is the source of truth for the exact endpoint values.
 
@@ -63,10 +63,10 @@ For the current `vevyiz-tenants` production cell, KGF/Full Screen Cinemas integr
 | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | Veyviz tenant ID                                | `kgf-studio`                                                                                         |
 | Veyviz browser/bootstrap host                   | `https://hub.veyviz.com`                                                                             |
-| Veyviz ingest/callback host                     | `https://hubingest.veyviz.com`                                                                          |
+| Veyviz ingest/callback host                     | `https://hubingest.veyviz.com`                                                                       |
 | Approved AI service base URL                    | `https://kgfaiservices.veyviz.com`                                                                   |
 | Forensics processor submit URL expected from AI | `https://kgfaiservices.veyviz.com/api/forensics/searches`                                            |
-| Veyviz forensics callback URL sent to AI        | `https://hubingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results`                        |
+| Veyviz forensics callback URL sent to AI        | `https://hubingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results`                     |
 | Watchlist webhook URL supplied by AI            | `https://kgfaiservices.veyviz.com/api/watchlist/webhook`, if the vendor confirms this exact endpoint |
 | Topology webhook URL supplied by AI             | Required from vendor if topology push delivery is requested                                          |
 

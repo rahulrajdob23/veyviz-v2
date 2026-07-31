@@ -20,16 +20,16 @@ For canonical schemas and broader machine-ingest rules, also read:
 
 ## 1. Exact Live Endpoints
 
-| Purpose | Exact live URL | Method | Who calls it |
-| --- | --- | --- | --- |
-| User starts a search | `https://hub.veyviz.com/api/forensics/searches` | `POST` | browser-authenticated Veyviz user |
-| External processor receives Hub tasks | `<your_processor_base_url>/api/forensics/searches` | `POST` | Veyviz Hub |
-| Canonical callback into Hub | `https://hub.veyviz.com/ingest-api/api/forensics/callbacks/search-results` | `POST` | external processor |
-| Legacy callback alias | `https://hub.veyviz.com/ingest-api/api/forensics/webhook` | `POST` | external processor |
-| Admin bootstrap-token issue | `https://hub.veyviz.com/web-api/service-clients/bootstrap-token` | `POST` | Veyviz admin |
-| First certificate bootstrap | `https://hub.veyviz.com/ingest-bootstrap/api/service-clients/bootstrap-cert` | `POST` | external processor |
-| Certificate rotation | `https://hub.veyviz.com/ingest-api/api/service-clients/rotate-cert` | `POST` | external processor |
-| Human verification page | `https://hub.veyviz.com/en/forensics` | `GET` | Veyviz user |
+| Purpose                               | Exact live URL                                                               | Method | Who calls it                      |
+| ------------------------------------- | ---------------------------------------------------------------------------- | ------ | --------------------------------- |
+| User starts a search                  | `https://hub.veyviz.com/api/forensics/searches`                              | `POST` | browser-authenticated Veyviz user |
+| External processor receives Hub tasks | `<your_processor_base_url>/api/forensics/searches`                           | `POST` | Veyviz Hub                        |
+| Canonical callback into Hub           | `https://hub.veyviz.com/ingest-api/api/forensics/callbacks/search-results`   | `POST` | external processor                |
+| Legacy callback alias                 | `https://hub.veyviz.com/ingest-api/api/forensics/webhook`                    | `POST` | external processor                |
+| Admin bootstrap-token issue           | `https://hub.veyviz.com/web-api/service-clients/bootstrap-token`             | `POST` | Veyviz admin                      |
+| First certificate bootstrap           | `https://hub.veyviz.com/ingest-bootstrap/api/service-clients/bootstrap-cert` | `POST` | external processor                |
+| Certificate rotation                  | `https://hub.veyviz.com/ingest-api/api/service-clients/rotate-cert`          | `POST` | external processor                |
+| Human verification page               | `https://hub.veyviz.com/en/forensics`                                        | `GET`  | Veyviz user                       |
 
 Important separation:
 
@@ -268,13 +268,13 @@ If you need a safe first callback before wiring a real job:
 
 ## 6. Expected Failure Meanings
 
-| Status | Meaning | What the external processor should do |
-| --- | --- | --- |
-| `400` | malformed callback body or missing task identifier | fix the payload before retrying |
-| `401` | missing or invalid client certificate | correct the machine certificate material |
-| `403` | wrong callback client identity or missing `forensics.callbacks.write` | fix service-client identity or permission |
-| `404` | unknown search or task | usually stale or incorrect callback identifiers |
-| `5xx` | transient Hub failure | retry with the same `taskId` or `job_id` |
+| Status | Meaning                                                               | What the external processor should do           |
+| ------ | --------------------------------------------------------------------- | ----------------------------------------------- |
+| `400`  | malformed callback body or missing task identifier                    | fix the payload before retrying                 |
+| `401`  | missing or invalid client certificate                                 | correct the machine certificate material        |
+| `403`  | wrong callback client identity or missing `forensics.callbacks.write` | fix service-client identity or permission       |
+| `404`  | unknown search or task                                                | usually stale or incorrect callback identifiers |
+| `5xx`  | transient Hub failure                                                 | retry with the same `taskId` or `job_id`        |
 
 For Hub-to-processor submission failures, Veyviz should first check:
 

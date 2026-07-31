@@ -105,7 +105,10 @@ test('checker rejects threshold and safety drift', () => {
     'browserCrash',
     'productionReady',
   ]) {
-    expectFailure((fixture) => mutateArtifact(fixture, (artifact) => (artifact[field] = true)), field);
+    expectFailure(
+      (fixture) => mutateArtifact(fixture, (artifact) => (artifact[field] = true)),
+      field,
+    );
   }
   expectFailure(
     (fixture) => mutateArtifact(fixture, (artifact) => (artifact.durationSeconds = 299)),
@@ -171,7 +174,10 @@ test('checker rejects missing harness requirements and write methods', () => {
     (fixture) =>
       writeFileSync(
         fixture.spec,
-        readFileSync(fixture.spec, 'utf8').replace("loadContext.context.on('request'", 'context.off'),
+        readFileSync(fixture.spec, 'utf8').replace(
+          "loadContext.context.on('request'",
+          'context.off',
+        ),
       ),
     'request',
   );
@@ -187,7 +193,8 @@ test('checker rejects report gaps and secret-looking fragments', () => {
     'acceptance thresholds',
   );
   expectFailure(
-    (fixture) => writeFileSync(fixture.report, `${readFileSync(fixture.report, 'utf8')}\nBearer x\n`),
+    (fixture) =>
+      writeFileSync(fixture.report, `${readFileSync(fixture.report, 'utf8')}\nBearer x\n`),
     'secret-looking',
   );
 });

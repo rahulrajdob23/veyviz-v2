@@ -61,8 +61,8 @@ test('uses the Windows command interpreter only for trusted script shims', () =>
     resolveExecutionOptions({ command: 'gradlew.bat', cwd: 'android', platform: 'win32' }),
     { cwd: 'android', shell: true },
   );
-  assert.deepEqual(
-    resolveExecutionOptions({ command: 'pnpm', cwd: 'app', platform: 'linux' }),
-    { cwd: 'app', shell: false },
-  );
+  assert.deepEqual(resolveExecutionOptions({ command: 'pnpm', cwd: 'app', platform: 'linux' }), {
+    cwd: 'app',
+    shell: false,
+  });
 });

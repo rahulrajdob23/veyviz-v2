@@ -9,9 +9,7 @@ const execFileAsync = promisify(execFile);
 const DEFAULT_WEB_BASE = 'https://hub.veyviz.com';
 const DEFAULT_OUTPUT =
   'artifacts/external-ai-live-proof/alert-media-upload-url-dashboard-api-visibility-proof.json';
-const PROD_AUTH_BOOTSTRAP = resolve(
-  'apps/web/tests/e2e/helpers/prod-auth-bootstrap.cjs',
-);
+const PROD_AUTH_BOOTSTRAP = resolve('apps/web/tests/e2e/helpers/prod-auth-bootstrap.cjs');
 
 function env(name, fallback = undefined) {
   const value = process.env[name]?.trim();
@@ -49,7 +47,9 @@ function loadMatrix() {
       throw new Error(`proofFile for ${tenantId} is not a passed upload-url live proof`);
     }
     if (proof.tenantId !== tenantId) {
-      throw new Error(`proofFile tenant ${proof.tenantId} does not match matrix tenant ${tenantId}`);
+      throw new Error(
+        `proofFile tenant ${proof.tenantId} does not match matrix tenant ${tenantId}`,
+      );
     }
     if (!proof.alertId) {
       throw new Error(`proofFile for ${tenantId} does not include alertId`);
@@ -105,7 +105,9 @@ function findSignedMediaUrl(alert, expectedObjectKey) {
     if (!/^https:\/\/storage\.googleapis\.com\//i.test(value)) return false;
     if (!/[?&](?:X-Goog-Signature|Signature)=/i.test(value)) return false;
     if (!expectedObjectKey) return true;
-    return value.includes(encodeURIComponent(expectedObjectKey)) || value.includes(expectedObjectKey);
+    return (
+      value.includes(encodeURIComponent(expectedObjectKey)) || value.includes(expectedObjectKey)
+    );
   });
 }
 

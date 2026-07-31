@@ -6,21 +6,30 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const defaultOutDir = path.join(repoRoot, 'artifacts', 'mobile-v1', 'native-device-proof', 'latest');
+const defaultOutDir = path.join(
+  repoRoot,
+  'artifacts',
+  'mobile-v1',
+  'native-device-proof',
+  'latest',
+);
 
 function quoteCmd(value) {
   return `"${String(value).replace(/"/g, '\\"')}"`;
 }
 
 function localAndroidSdkRoot() {
-  const candidate = process.platform === 'win32' ? path.join('C:\\\\tmp', 'veyviz-android-sdk') : undefined;
+  const candidate =
+    process.platform === 'win32' ? path.join('C:\\\\tmp', 'veyviz-android-sdk') : undefined;
   return fileExists(candidate) ? candidate : undefined;
 }
 
 function localJavaHome() {
-  const candidateRoot = process.platform === 'win32' ? path.join('C:\\tmp', 'veyviz-jdk') : undefined;
+  const candidateRoot =
+    process.platform === 'win32' ? path.join('C:\\tmp', 'veyviz-jdk') : undefined;
   if (!candidateRoot || !fileExists(candidateRoot)) return undefined;
-  const entries = fs.readdirSync(candidateRoot, { withFileTypes: true })
+  const entries = fs
+    .readdirSync(candidateRoot, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && entry.name.toLowerCase().includes('jdk'))
     .map((entry) => path.join(candidateRoot, entry.name));
   return entries[0];
@@ -34,10 +43,10 @@ function run(command, args, options = {}) {
     env.PATH = `${path.join(javaHome, 'bin')}${path.delimiter}${env.PATH ?? ''}`;
   }
   const isWindowsBatch = process.platform === 'win32' && /\.(bat|cmd)$/iu.test(command);
-  const spawnCommand = isWindowsBatch ? (process.env.ComSpec || 'C:\\\\Windows\\\\System32\\\\cmd.exe') : command;
-  const spawnArgs = isWindowsBatch
-    ? ['/d', '/c', command, ...args]
-    : args;
+  const spawnCommand = isWindowsBatch
+    ? process.env.ComSpec || 'C:\\\\Windows\\\\System32\\\\cmd.exe'
+    : command;
+  const spawnArgs = isWindowsBatch ? ['/d', '/c', command, ...args] : args;
   const result = spawnSync(spawnCommand, spawnArgs, {
     cwd: repoRoot,
     encoding: 'utf8',
@@ -112,30 +121,75 @@ function fileExists(candidate) {
 }
 
 function resolveAndroidTool(toolName) {
-  const executable = process.platform === 'win32' && !toolName.endsWith('.bat') && !toolName.endsWith('.exe')
-    ? `${toolName}.exe`
-    : toolName;
-  const commandLineExecutable = process.platform === 'win32' && toolName === 'sdkmanager'
-    ? 'sdkmanager.bat'
-    : executable;
+  const executable =
+    process.platform === 'win32' && !toolName.endsWith('.bat') && !toolName.endsWith('.exe')
+      ? `${toolName}.exe`
+      : toolName;
+  const commandLineExecutable =
+    process.platform === 'win32' && toolName === 'sdkmanager' ? 'sdkmanager.bat' : executable;
   const candidates = [
     toolName === 'adb' && process.env.ADB_PATH,
     process.env.ANDROID_HOME && path.join(process.env.ANDROID_HOME, 'platform-tools', executable),
     process.env.ANDROID_HOME && path.join(process.env.ANDROID_HOME, 'emulator', executable),
-    process.env.ANDROID_HOME && path.join(process.env.ANDROID_HOME, 'cmdline-tools', 'latest', 'bin', commandLineExecutable),
-    process.env.ANDROID_HOME && path.join(process.env.ANDROID_HOME, 'cmdline-tools', 'bin', commandLineExecutable),
-    process.env.ANDROID_SDK_ROOT && path.join(process.env.ANDROID_SDK_ROOT, 'platform-tools', executable),
+    process.env.ANDROID_HOME &&
+      path.join(process.env.ANDROID_HOME, 'cmdline-tools', 'latest', 'bin', commandLineExecutable),
+    process.env.ANDROID_HOME &&
+      path.join(process.env.ANDROID_HOME, 'cmdline-tools', 'bin', commandLineExecutable),
+    process.env.ANDROID_SDK_ROOT &&
+      path.join(process.env.ANDROID_SDK_ROOT, 'platform-tools', executable),
     process.env.ANDROID_SDK_ROOT && path.join(process.env.ANDROID_SDK_ROOT, 'emulator', executable),
-    process.env.ANDROID_SDK_ROOT && path.join(process.env.ANDROID_SDK_ROOT, 'cmdline-tools', 'latest', 'bin', commandLineExecutable),
-    process.env.ANDROID_SDK_ROOT && path.join(process.env.ANDROID_SDK_ROOT, 'cmdline-tools', 'bin', commandLineExecutable),
-    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Android', 'Sdk', 'platform-tools', executable),
-    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Android', 'Sdk', 'emulator', executable),
-    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Android', 'Sdk', 'cmdline-tools', 'latest', 'bin', commandLineExecutable),
-    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Android', 'Sdk', 'cmdline-tools', 'bin', commandLineExecutable),
-    process.platform === 'win32' ? path.join('C:\\tmp', 'veyviz-android-sdk', 'cmdline-tools', 'latest', 'bin', commandLineExecutable) : undefined,
-    process.platform === 'win32' ? path.join('C:\\tmp', 'veyviz-android-sdk', 'cmdline-tools', 'bin', commandLineExecutable) : undefined,
-    process.platform === 'win32' ? path.join('C:\\tmp', 'veyviz-android-sdk', 'emulator', executable) : undefined,
-    process.platform === 'win32' ? path.join('C:\\tmp', 'veyviz-android-platform-tools', 'platform-tools', executable) : undefined,
+    process.env.ANDROID_SDK_ROOT &&
+      path.join(
+        process.env.ANDROID_SDK_ROOT,
+        'cmdline-tools',
+        'latest',
+        'bin',
+        commandLineExecutable,
+      ),
+    process.env.ANDROID_SDK_ROOT &&
+      path.join(process.env.ANDROID_SDK_ROOT, 'cmdline-tools', 'bin', commandLineExecutable),
+    process.env.LOCALAPPDATA &&
+      path.join(process.env.LOCALAPPDATA, 'Android', 'Sdk', 'platform-tools', executable),
+    process.env.LOCALAPPDATA &&
+      path.join(process.env.LOCALAPPDATA, 'Android', 'Sdk', 'emulator', executable),
+    process.env.LOCALAPPDATA &&
+      path.join(
+        process.env.LOCALAPPDATA,
+        'Android',
+        'Sdk',
+        'cmdline-tools',
+        'latest',
+        'bin',
+        commandLineExecutable,
+      ),
+    process.env.LOCALAPPDATA &&
+      path.join(
+        process.env.LOCALAPPDATA,
+        'Android',
+        'Sdk',
+        'cmdline-tools',
+        'bin',
+        commandLineExecutable,
+      ),
+    process.platform === 'win32'
+      ? path.join(
+          'C:\\tmp',
+          'veyviz-android-sdk',
+          'cmdline-tools',
+          'latest',
+          'bin',
+          commandLineExecutable,
+        )
+      : undefined,
+    process.platform === 'win32'
+      ? path.join('C:\\tmp', 'veyviz-android-sdk', 'cmdline-tools', 'bin', commandLineExecutable)
+      : undefined,
+    process.platform === 'win32'
+      ? path.join('C:\\tmp', 'veyviz-android-sdk', 'emulator', executable)
+      : undefined,
+    process.platform === 'win32'
+      ? path.join('C:\\tmp', 'veyviz-android-platform-tools', 'platform-tools', executable)
+      : undefined,
   ].filter(Boolean);
 
   const found = candidates.find(fileExists);
@@ -145,15 +199,17 @@ function resolveAndroidTool(toolName) {
 function probeAndroidSdkTool(toolName, args = ['--version']) {
   const command = resolveAndroidTool(toolName);
   const sdkRoot = localAndroidSdkRoot();
-  const toolArgs = toolName === 'sdkmanager' && sdkRoot
-    ? [`--sdk_root=${sdkRoot}`, ...args]
-    : args;
+  const toolArgs = toolName === 'sdkmanager' && sdkRoot ? [`--sdk_root=${sdkRoot}`, ...args] : args;
   const result = run(command, toolArgs, { timeoutMs: 5000 });
   return {
     available: !result.error && result.status === 0,
     command: result.command,
-    version: result.status === 0 ? redact(result.stdout.trim().split(/\r?\n/u)[0] ?? '') : undefined,
-    error: result.status === 0 ? undefined : redact(result.error || result.stderr || `exit ${result.status}`),
+    version:
+      result.status === 0 ? redact(result.stdout.trim().split(/\r?\n/u)[0] ?? '') : undefined,
+    error:
+      result.status === 0
+        ? undefined
+        : redact(result.error || result.stderr || `exit ${result.status}`),
   };
 }
 function resolveAdbCommand() {
@@ -194,14 +250,18 @@ async function probeUrl(url) {
 export async function buildNativeDeviceProofReport(options = {}) {
   const adbCommand = resolveAdbCommand();
   const android = summarizeProbe(run(adbCommand, ['devices', '-l']), parseAdbDevices);
-  const ios = process.platform === 'darwin'
-    ? summarizeProbe(run('xcrun', ['simctl', 'list', 'devices', 'booted', '--json']), parseBootedIosDevices)
-    : {
-        available: false,
-        command: 'xcrun simctl list devices booted --json',
-        error: 'iOS simulator/device proof requires macOS or an external iOS evidence artifact.',
-        devices: [],
-      };
+  const ios =
+    process.platform === 'darwin'
+      ? summarizeProbe(
+          run('xcrun', ['simctl', 'list', 'devices', 'booted', '--json']),
+          parseBootedIosDevices,
+        )
+      : {
+          available: false,
+          command: 'xcrun simctl list devices booted --json',
+          error: 'iOS simulator/device proof requires macOS or an external iOS evidence artifact.',
+          devices: [],
+        };
 
   const emulator = probeAndroidSdkTool('emulator', ['-version']);
   const sdkmanager = probeAndroidSdkTool('sdkmanager', ['--version']);
@@ -213,9 +273,18 @@ export async function buildNativeDeviceProofReport(options = {}) {
   ]);
 
   const blockers = [];
-  if (!android.available) blockers.push(android.error?.includes('ENOENT') ? 'Android Platform Tools adb is not installed or not on PATH.' : 'No authorized Android device/emulator detected by adb.');
-  if (!android.available && !emulator.available) blockers.push('Android emulator binary is not installed or not discoverable.');
-  if (!sdkmanager.available) blockers.push('Android SDK command-line tools sdkmanager is not installed or not discoverable.');
+  if (!android.available)
+    blockers.push(
+      android.error?.includes('ENOENT')
+        ? 'Android Platform Tools adb is not installed or not on PATH.'
+        : 'No authorized Android device/emulator detected by adb.',
+    );
+  if (!android.available && !emulator.available)
+    blockers.push('Android emulator binary is not installed or not discoverable.');
+  if (!sdkmanager.available)
+    blockers.push(
+      'Android SDK command-line tools sdkmanager is not installed or not discoverable.',
+    );
   if (!ios.available && !options.exemptIos) blockers.push(ios.error);
 
   return {
@@ -257,24 +326,33 @@ function assert(condition, message) {
 }
 
 export async function runSelfTest() {
-  const adb = parseAdbDevices(`List of devices attached\nemulator-5554 device product:sdk_gphone model:sdk_gphone device:emu transport_id:1\nunauthorized-1 unauthorized\n`);
+  const adb = parseAdbDevices(
+    `List of devices attached\nemulator-5554 device product:sdk_gphone model:sdk_gphone device:emu transport_id:1\nunauthorized-1 unauthorized\n`,
+  );
   assert(adb.length === 2, 'adb parser should return two rows.');
   assert(adb[0].serial.includes('[REDACTED]'), 'adb parser should mask serials.');
   assert(adb[0].state === 'device', 'adb parser should preserve state.');
 
-  const ios = parseBootedIosDevices(JSON.stringify({
-    devices: {
-      'com.apple.CoreSimulator.SimRuntime.iOS-17-5': [
-        { name: 'iPhone 15', udid: '12345678-1234-1234-1234-123456789abc', state: 'Booted' },
-        { name: 'iPhone 12', udid: 'abcdef', state: 'Shutdown' },
-      ],
-    },
-  }));
+  const ios = parseBootedIosDevices(
+    JSON.stringify({
+      devices: {
+        'com.apple.CoreSimulator.SimRuntime.iOS-17-5': [
+          { name: 'iPhone 15', udid: '12345678-1234-1234-1234-123456789abc', state: 'Booted' },
+          { name: 'iPhone 12', udid: 'abcdef', state: 'Shutdown' },
+        ],
+      },
+    }),
+  );
   assert(ios.length === 1, 'iOS parser should include only booted devices.');
   assert(ios[0].udid.includes('[REDACTED]'), 'iOS parser should mask UDIDs.');
 
-  const redacted = redact('Bearer abc token=secret rtsp://user:pass@camera/live https://x/y?sig=1 gs://bucket/key file:///tmp/a.mp4');
-  assert(!/abc|secret|user:pass|sig=1|bucket\/key|tmp\/a/.test(redacted), 'redaction should remove sensitive values.');
+  const redacted = redact(
+    'Bearer abc token=secret rtsp://user:pass@camera/live https://x/y?sig=1 gs://bucket/key file:///tmp/a.mp4',
+  );
+  assert(
+    !/abc|secret|user:pass|sig=1|bucket\/key|tmp\/a/.test(redacted),
+    'redaction should remove sensitive values.',
+  );
 
   return { status: 'passed', checks: 12 };
 }

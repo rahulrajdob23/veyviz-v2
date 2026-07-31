@@ -7,8 +7,7 @@ import { request as playwrightRequest } from '@playwright/test';
 import { bootstrapCookies } from './product-visual-live-proof.mjs';
 
 const DEFAULT_BASE_URL = 'https://hub.veyviz.com';
-const DEFAULT_OUTPUT =
-  'artifacts/live-war-room/all-camera-redis-post-publish-readback.json';
+const DEFAULT_OUTPUT = 'artifacts/live-war-room/all-camera-redis-post-publish-readback.json';
 
 function env(name, fallback = undefined) {
   const value = process.env[name]?.trim();
@@ -47,7 +46,8 @@ function sha256(value) {
 }
 
 function loadMatrix(args) {
-  const raw = args.matrixJson || (args.matrixFile ? readFileSync(resolve(args.matrixFile), 'utf8') : '');
+  const raw =
+    args.matrixJson || (args.matrixFile ? readFileSync(resolve(args.matrixFile), 'utf8') : '');
   if (!raw.trim()) {
     throw new Error(
       'tenant matrix is required through --matrix-json, --matrix-file, or VEYVIZ_ALL_CAMERA_READBACK_MATRIX_JSON',
@@ -69,9 +69,7 @@ function normalizeTenant(entry, index) {
     ? entry.expectedCameras.map((camera) => String(camera).trim()).filter(Boolean)
     : [];
   if (!tenantId || !username || !password) {
-    throw new Error(
-      `tenant matrix entry ${index} must resolve tenantId, username, and password`,
-    );
+    throw new Error(`tenant matrix entry ${index} must resolve tenantId, username, and password`);
   }
   return {
     tenantId,
@@ -155,11 +153,7 @@ export function summarizeTrend(trend) {
         row.peopleCount,
     );
     const rowPeak = numberValue(
-      row.peakOccupancy ??
-        row.peak_occupancy ??
-        row.maxOccupancy ??
-        row.peak ??
-        row.peopleCount,
+      row.peakOccupancy ?? row.peak_occupancy ?? row.maxOccupancy ?? row.peak ?? row.peopleCount,
     );
     entries += rowEntries;
     trueOccupancy += rowOccupancy;
@@ -286,7 +280,9 @@ async function readTenant(spec, baseURL) {
       registryCameraCount: cameras.length,
       liveCameraCount: liveItems.length,
       liveOnlineCount: liveItems.filter((camera) =>
-        /online|up|healthy/i.test(String(camera.status || camera.streamStatus || camera.state || '')),
+        /online|up|healthy/i.test(
+          String(camera.status || camera.streamStatus || camera.state || ''),
+        ),
       ).length,
       dashboard: {
         peopleCount: dashboardData.peopleCount ?? dashboardData.occupancy ?? null,
@@ -300,13 +296,16 @@ async function readTenant(spec, baseURL) {
         })),
       },
       analyticsKpis: analyticsData,
-      analyticsTrendSummary: summarizeTrend(asArray(analyticsTrends.json?.data ?? analyticsTrends.json)),
+      analyticsTrendSummary: summarizeTrend(
+        asArray(analyticsTrends.json?.data ?? analyticsTrends.json),
+      ),
       alerts: {
         listCount: alertsItems.length,
         listMetaTotal: alerts.json?.meta?.total ?? null,
         statsDefaultTotal:
           alertsStatsDefault.json?.total ?? alertsStatsDefault.json?.data?.total ?? null,
-        statsDefaultFrom: alertsStatsDefault.json?.from ?? alertsStatsDefault.json?.data?.from ?? null,
+        statsDefaultFrom:
+          alertsStatsDefault.json?.from ?? alertsStatsDefault.json?.data?.from ?? null,
         statsDefaultTo: alertsStatsDefault.json?.to ?? alertsStatsDefault.json?.data?.to ?? null,
         statsAllTimeTotal:
           alertsStatsAllTime.json?.total ?? alertsStatsAllTime.json?.data?.total ?? null,

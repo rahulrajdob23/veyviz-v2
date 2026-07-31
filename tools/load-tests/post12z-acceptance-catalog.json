@@ -21,21 +21,11 @@
       "maxDuration": "2m"
     },
     "thresholds": {
-      "http_req_failed": [
-        "rate<0.01"
-      ],
-      "server_errors": [
-        "count==0"
-      ],
-      "auth_failures": [
-        "count==0"
-      ],
-      "api_failures": [
-        "rate<0.01"
-      ],
-      "http_req_duration": [
-        "p(95)<2000"
-      ]
+      "http_req_failed": ["rate<0.01"],
+      "server_errors": ["count==0"],
+      "auth_failures": ["count==0"],
+      "api_failures": ["rate<0.01"],
+      "http_req_duration": ["p(95)<2000"]
     }
   },
   "onboarding-60m": {
@@ -59,25 +49,12 @@
       "duration": "60m"
     },
     "thresholds": {
-      "http_req_failed": [
-        "rate<0.01"
-      ],
-      "server_errors": [
-        "count==0"
-      ],
-      "auth_failures": [
-        "count==0"
-      ],
-      "api_failures": [
-        "rate<0.01"
-      ],
-      "page_failures": [
-        "rate<0.01"
-      ],
-      "http_req_duration": [
-        "p(95)<2000",
-        "p(99)<4000"
-      ]
+      "http_req_failed": ["rate<0.01"],
+      "server_errors": ["count==0"],
+      "auth_failures": ["count==0"],
+      "api_failures": ["rate<0.01"],
+      "page_failures": ["rate<0.01"],
+      "http_req_duration": ["p(95)<2000", "p(99)<4000"]
     }
   },
   "mtls-ingest-eventing": {
@@ -113,12 +90,8 @@
       "maxDuration": "2m"
     },
     "thresholds": {
-      "http_req_failed": [
-        "rate<0.01"
-      ],
-      "server_errors": [
-        "count==0"
-      ]
+      "http_req_failed": ["rate<0.01"],
+      "server_errors": ["count==0"]
     }
   },
   "stress-capacity": {
@@ -177,19 +150,10 @@
       ]
     },
     "thresholds": {
-      "http_req_failed": [
-        "rate<0.05"
-      ],
-      "server_errors": [
-        "rate<0.05"
-      ],
-      "auth_failures": [
-        "rate<0.01"
-      ],
-      "http_req_duration": [
-        "p(95)<5000",
-        "p(99)<10000"
-      ]
+      "http_req_failed": ["rate<0.05"],
+      "server_errors": ["rate<0.05"],
+      "auth_failures": ["rate<0.01"],
+      "http_req_duration": ["p(95)<5000", "p(99)<10000"]
     }
   },
   "spike": {
@@ -244,19 +208,10 @@
       ]
     },
     "thresholds": {
-      "http_req_failed": [
-        "rate<0.03"
-      ],
-      "server_errors": [
-        "rate<0.03"
-      ],
-      "auth_failures": [
-        "rate<0.01"
-      ],
-      "http_req_duration": [
-        "p(95)<4000",
-        "p(99)<8000"
-      ]
+      "http_req_failed": ["rate<0.03"],
+      "server_errors": ["rate<0.03"],
+      "auth_failures": ["rate<0.01"],
+      "http_req_duration": ["p(95)<4000", "p(99)<8000"]
     }
   },
   "soak-2h": {
@@ -278,25 +233,12 @@
       "duration": "120m"
     },
     "thresholds": {
-      "http_req_failed": [
-        "rate<0.01"
-      ],
-      "server_errors": [
-        "count==0"
-      ],
-      "auth_failures": [
-        "count==0"
-      ],
-      "api_failures": [
-        "rate<0.01"
-      ],
-      "page_failures": [
-        "rate<0.01"
-      ],
-      "http_req_duration": [
-        "p(95)<2000",
-        "p(99)<4000"
-      ]
+      "http_req_failed": ["rate<0.01"],
+      "server_errors": ["count==0"],
+      "auth_failures": ["count==0"],
+      "api_failures": ["rate<0.01"],
+      "page_failures": ["rate<0.01"],
+      "http_req_duration": ["p(95)<2000", "p(99)<4000"]
     }
   },
   "soak-4h": {
@@ -318,25 +260,12 @@
       "duration": "240m"
     },
     "thresholds": {
-      "http_req_failed": [
-        "rate<0.01"
-      ],
-      "server_errors": [
-        "count==0"
-      ],
-      "auth_failures": [
-        "count==0"
-      ],
-      "api_failures": [
-        "rate<0.01"
-      ],
-      "page_failures": [
-        "rate<0.01"
-      ],
-      "http_req_duration": [
-        "p(95)<2000",
-        "p(99)<4000"
-      ]
+      "http_req_failed": ["rate<0.01"],
+      "server_errors": ["count==0"],
+      "auth_failures": ["count==0"],
+      "api_failures": ["rate<0.01"],
+      "page_failures": ["rate<0.01"],
+      "http_req_duration": ["p(95)<2000", "p(99)<4000"]
     }
   },
   "hpa-steady-40m": {
@@ -360,25 +289,12 @@
       "duration": "40m"
     },
     "thresholds": {
-      "http_req_failed": [
-        "rate<0.05"
-      ],
-      "server_errors": [
-        "count==0"
-      ],
-      "auth_failures": [
-        "count==0"
-      ],
-      "api_failures": [
-        "rate<0.05"
-      ],
-      "page_failures": [
-        "rate<0.01"
-      ],
-      "http_req_duration": [
-        "p(95)<3000",
-        "p(99)<6000"
-      ]
+      "http_req_failed": ["rate<0.05"],
+      "server_errors": ["count==0"],
+      "auth_failures": ["count==0"],
+      "api_failures": ["rate<0.05"],
+      "page_failures": ["rate<0.01"],
+      "http_req_duration": ["p(95)<3000", "p(99)<6000"]
     }
   },
   "hpa-stress-100": {
@@ -413,19 +329,10 @@
       ]
     },
     "thresholds": {
-      "http_req_failed": [
-        "rate<0.05"
-      ],
-      "server_errors": [
-        "rate<0.02"
-      ],
-      "auth_failures": [
-        "rate<0.01"
-      ],
-      "http_req_duration": [
-        "p(95)<5000",
-        "p(99)<10000"
-      ]
+      "http_req_failed": ["rate<0.05"],
+      "server_errors": ["rate<0.02"],
+      "auth_failures": ["rate<0.01"],
+      "http_req_duration": ["p(95)<5000", "p(99)<10000"]
     }
   },
   "hpa-spike-250": {
@@ -468,19 +375,10 @@
       ]
     },
     "thresholds": {
-      "http_req_failed": [
-        "rate<0.05"
-      ],
-      "server_errors": [
-        "rate<0.03"
-      ],
-      "auth_failures": [
-        "rate<0.01"
-      ],
-      "http_req_duration": [
-        "p(95)<5000",
-        "p(99)<10000"
-      ]
+      "http_req_failed": ["rate<0.05"],
+      "server_errors": ["rate<0.03"],
+      "auth_failures": ["rate<0.01"],
+      "http_req_duration": ["p(95)<5000", "p(99)<10000"]
     }
   }
 }

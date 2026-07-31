@@ -79,11 +79,11 @@ configuration:
 | Kubernetes namespace                      | `veyviz-prod`                                                |
 | Helm release                              | `veyviz-prod`                                                |
 | Product/UI host                           | `https://hub.veyviz.com`                                     |
-| Machine ingest host                       | `https://hubingest.veyviz.com`                                  |
+| Machine ingest host                       | `https://hubingest.veyviz.com`                               |
 | Keycloak admin host                       | `https://idp-admin.veyviz.com`                               |
 | Product/IP edge                           | `hub.veyviz.com -> 34.98.80.50`                              |
 | Admin/IP edge                             | `idp-admin.veyviz.com -> 34.98.80.50`                        |
-| Machine ingest/IP edge                    | `hubingest.veyviz.com -> 35.201.126.219`                        |
+| Machine ingest/IP edge                    | `hubingest.veyviz.com -> 35.201.126.219`                     |
 | TURN IP                                   | `34.14.194.77`                                               |
 | Tailscale suffix                          | `tail4507f4.ts.net`                                          |
 | Machine ingress Tailscale host            | `veyviz-machine-ingress-prod.tail4507f4.ts.net`              |
@@ -1106,21 +1106,21 @@ Do not do these:
 
 ## 25. Troubleshooting Map
 
-| Symptom                                        | Likely cause                                            | What to check                                        |
-| ---------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------- |
-| `403 service client permission denied`         | missing permission or wrong tenant cert                 | service-client registry, cert SAN, permission list   |
-| watchlist snapshot empty                       | wrong tenant, disabled module, no people, or wrong cert | tenant realm, watchlist UI, service-client identity  |
-| topology snapshot lacks calibration            | calibration not published                               | Drawing publish state and topology changes           |
-| AI readiness not visible                       | wrong endpoint or missing permission                    | `calibration-readiness`, service-client permissions  |
-| AI measurements ignored                        | stale criteria hash/version                             | topology snapshot, criteria revision, `criteriaHash` |
-| alert rejected as camera not registered        | wrong camera id or tenant                               | topology camera ids, agentId, tenantId               |
+| Symptom                                        | Likely cause                                            | What to check                                                                |
+| ---------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `403 service client permission denied`         | missing permission or wrong tenant cert                 | service-client registry, cert SAN, permission list                           |
+| watchlist snapshot empty                       | wrong tenant, disabled module, no people, or wrong cert | tenant realm, watchlist UI, service-client identity                          |
+| topology snapshot lacks calibration            | calibration not published                               | Drawing publish state and topology changes                                   |
+| AI readiness not visible                       | wrong endpoint or missing permission                    | `calibration-readiness`, service-client permissions                          |
+| AI measurements ignored                        | stale criteria hash/version                             | topology snapshot, criteria revision, `criteriaHash`                         |
+| alert rejected as camera not registered        | wrong camera id or tenant                               | topology camera ids, agentId, tenantId                                       |
 | alert created but not watchlist recent match   | missing explicit stable Watchlist person id             | `watchlistPersonId`, accepted person-id aliases, tenant-scoped person exists |
-| alert category not what AI sent                | expected behavior                                       | tenant taxonomy                                      |
-| alert severity not what AI sent                | expected behavior                                       | policy/taxonomy/threshold                            |
-| recording visible but media fails              | object pointer invalid or no storage access             | Veyviz-issued bucket/objectKey and private playback proxy |
-| forensics search says processor not configured | current Helm processor disabled                         | `FORENSICS_PROCESSOR_ENABLED`, processor URL         |
-| RTSP read fails                                | wrong ticket/path/network                               | RTSP ticket path, Tailscale ACL, MediaMTX path       |
-| MQTT works on IPv4 but not IPv6                | tailnet/DNS/route issue                                 | Tailscale DNS, ACL, broker certificate               |
+| alert category not what AI sent                | expected behavior                                       | tenant taxonomy                                                              |
+| alert severity not what AI sent                | expected behavior                                       | policy/taxonomy/threshold                                                    |
+| recording visible but media fails              | object pointer invalid or no storage access             | Veyviz-issued bucket/objectKey and private playback proxy                    |
+| forensics search says processor not configured | current Helm processor disabled                         | `FORENSICS_PROCESSOR_ENABLED`, processor URL                                 |
+| RTSP read fails                                | wrong ticket/path/network                               | RTSP ticket path, Tailscale ACL, MediaMTX path                               |
+| MQTT works on IPv4 but not IPv6                | tailnet/DNS/route issue                                 | Tailscale DNS, ACL, broker certificate                                       |
 
 ## 26. Human Summary
 

@@ -34,7 +34,9 @@ function sanitizeFileSegment(value) {
 }
 
 function sha256(value) {
-  return createHash('sha256').update(String(value ?? '')).digest('hex');
+  return createHash('sha256')
+    .update(String(value ?? ''))
+    .digest('hex');
 }
 
 function normalizeTenant(entry, index) {
@@ -116,8 +118,9 @@ function findSubscriber(json, subscriberValue) {
     ? subscriberValue
     : `whatsapp:${subscriberValue}`;
   return (
-    unwrapWhatsapp(json).find((row) => String(row?.phoneNumber ?? row?.value ?? '') === normalized) ??
-    null
+    unwrapWhatsapp(json).find(
+      (row) => String(row?.phoneNumber ?? row?.value ?? '') === normalized,
+    ) ?? null
   );
 }
 
@@ -230,7 +233,10 @@ async function proveTenant(browser, plan, tenant) {
     );
     await page.goto('/en/watchlist', { waitUntil: 'domcontentloaded' });
     await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => undefined);
-    const bodyText = await page.locator('body').innerText({ timeout: 20_000 }).catch(() => '');
+    const bodyText = await page
+      .locator('body')
+      .innerText({ timeout: 20_000 })
+      .catch(() => '');
     await page.screenshot({ path: screenshot, fullPage: true });
     await page.close();
 
@@ -241,21 +247,33 @@ async function proveTenant(browser, plan, tenant) {
     const leakedOtherProofIds = otherTenantIds.filter((id) => afterText.includes(id));
     const checks = [
       { id: 'watchlist-list-before-status', ok: before.status === 200, status: before.status },
-      { id: 'watchlist-create-status', ok: created.status >= 200 && created.status < 300, status: created.status },
+      {
+        id: 'watchlist-create-status',
+        ok: created.status >= 200 && created.status < 300,
+        status: created.status,
+      },
       {
         id: 'created-person-id-returned',
         ok: String(created.json?.data?.id ?? created.json?.id ?? '') === personId,
         personId,
       },
       { id: 'watchlist-list-after-status', ok: after.status === 200, status: after.status },
-      { id: 'created-person-visible-in-list', ok: Boolean(findPerson(after.json, personId)), personId },
+      {
+        id: 'created-person-visible-in-list',
+        ok: Boolean(findPerson(after.json, personId)),
+        personId,
+      },
       {
         id: 'whatsapp-subscriber-visible-in-list',
         ok: Boolean(findSubscriber(after.json, tenant.subscriberValue)),
         subscriberValueHash: sha256(tenant.subscriberValue),
       },
       { id: 'watchlist-get-status', ok: one.status === 200, status: one.status },
-      { id: 'created-person-visible-by-id', ok: Boolean(findPerson({ data: [one.json?.data ?? one.json] }, personId)), personId },
+      {
+        id: 'created-person-visible-by-id',
+        ok: Boolean(findPerson({ data: [one.json?.data ?? one.json] }, personId)),
+        personId,
+      },
       {
         id: 'other-tenant-proof-ids-absent',
         ok: leakedOtherProofIds.length === 0,
@@ -281,7 +299,8 @@ async function proveTenant(browser, plan, tenant) {
         one: one.textDigest,
       },
       responseSummaries: {
-        created: created.status >= 200 && created.status < 300 ? undefined : safeResponseSummary(created),
+        created:
+          created.status >= 200 && created.status < 300 ? undefined : safeResponseSummary(created),
         one: one.status >= 200 && one.status < 300 ? undefined : safeResponseSummary(one),
       },
       rowCounts: {
@@ -365,9 +384,7 @@ function loadTenantMatrix(options) {
 async function main() {
   const options = parseArgs();
   if (!options.matrixJson && !options.matrixFile) {
-    throw new Error(
-      'Set VEYVIZ_WATCHLIST_SUBSCRIBER_PROOF_TENANTS_JSON or pass --matrix-file',
-    );
+    throw new Error('Set VEYVIZ_WATCHLIST_SUBSCRIBER_PROOF_TENANTS_JSON or pass --matrix-file');
   }
   const plan = buildWatchlistSubscriberProofPlan({
     baseURL: options.baseURL,
@@ -390,7 +407,9 @@ async function main() {
   if (options.json) {
     console.log(JSON.stringify(result.artifact, null, 2));
   } else {
-    console.log(`WATCHLIST_SUBSCRIBER_PROOF ok=${result.artifact.ok} artifact=${result.manifestPath}`);
+    console.log(
+      `WATCHLIST_SUBSCRIBER_PROOF ok=${result.artifact.ok} artifact=${result.manifestPath}`,
+    );
   }
 }
 

@@ -5,10 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium, devices } from '@playwright/test';
 
-import {
-  bootstrapCookies,
-  ensureLegalAccepted,
-} from './product-visual-live-proof.mjs';
+import { bootstrapCookies, ensureLegalAccepted } from './product-visual-live-proof.mjs';
 
 const DEFAULT_BASE_URL = 'https://hub.veyviz.com';
 const DEFAULT_OUTPUT_ROOT = 'artifacts/live-war-room';
@@ -23,7 +20,9 @@ function timestampId() {
 }
 
 function sha256(value) {
-  return createHash('sha256').update(String(value ?? '')).digest('hex');
+  return createHash('sha256')
+    .update(String(value ?? ''))
+    .digest('hex');
 }
 
 function redact(value) {
@@ -103,7 +102,11 @@ function publicTenant(tenant) {
 
 export function buildRecordingVisibilityProofPlan({
   baseURL = DEFAULT_BASE_URL,
-  output = join(DEFAULT_OUTPUT_ROOT, timestampId(), 'service-client-recording-visibility-proof.json'),
+  output = join(
+    DEFAULT_OUTPUT_ROOT,
+    timestampId(),
+    'service-client-recording-visibility-proof.json',
+  ),
   tenants,
 } = {}) {
   if (!Array.isArray(tenants) || tenants.length < 2) {
@@ -367,7 +370,9 @@ function parseArgs(argv = process.argv.slice(2)) {
 }
 
 function loadTenantMatrix(options) {
-  const text = options.matrixJson || (options.matrixFile ? readFileSync(resolve(options.matrixFile), 'utf8') : '');
+  const text =
+    options.matrixJson ||
+    (options.matrixFile ? readFileSync(resolve(options.matrixFile), 'utf8') : '');
   if (!text) {
     throw new Error(
       'Set VEYVIZ_RECORDING_VISIBILITY_MATRIX_JSON or pass --matrix-file for the tenant matrix',

@@ -17,8 +17,7 @@ const PHASE_12I_R =
 const PHASE_12I = 'artifacts/architecture/phase-12i-ai-service-client-mtls-validation.json';
 const PHASE_12N = 'artifacts/architecture/phase-12n-terraform-helm-drift-reconciliation.json';
 const QA_HELM_VALUES = 'deploy/helm/veyviz-hub/values-qa-preonboarding.yaml';
-const KEYCLOAK_BOOTSTRAP_TEMPLATE =
-  'deploy/helm/veyviz-hub/templates/keycloak-prod-bootstrap.yaml';
+const KEYCLOAK_BOOTSTRAP_TEMPLATE = 'deploy/helm/veyviz-hub/templates/keycloak-prod-bootstrap.yaml';
 const GKE_SECRET_SYNC_TEMPLATE = 'deploy/helm/veyviz-hub/templates/gke-secret-sync.yaml';
 
 const REQUIRED_VALUES = {
@@ -362,7 +361,8 @@ if (phase12N) {
     productionReady: false,
   };
   for (const [key, expected] of Object.entries(requiredPhase12NValues)) {
-    if (phase12N[key] !== expected) errors.push(`${PHASE_12N}.${key} must be ${JSON.stringify(expected)}.`);
+    if (phase12N[key] !== expected)
+      errors.push(`${PHASE_12N}.${key} must be ${JSON.stringify(expected)}.`);
   }
   if (phase12N.carriedForwardCheckerStatus?.phase12oAdminSuperadminRbacReadiness !== 'passed') {
     errors.push(`${PHASE_12N} must carry Phase 12O checker status as passed.`);
@@ -385,7 +385,8 @@ for (const fragment of [
   'adminUsername: tenant-b-admin@veyviz.com',
   'viewerUsername: tenant-b-read-only-user@veyviz.com',
 ]) {
-  if (!qaHelmValuesSource.includes(fragment)) errors.push(`${QA_HELM_VALUES} must include: ${fragment}`);
+  if (!qaHelmValuesSource.includes(fragment))
+    errors.push(`${QA_HELM_VALUES} must include: ${fragment}`);
 }
 
 for (const fragment of [
@@ -397,7 +398,8 @@ for (const fragment of [
   'KEYCLOAK_BOOTSTRAP_VIEWER_PASSWORD',
   'KEYCLOAK_BOOTSTRAP_LNPR_DENIED_PASSWORD',
 ]) {
-  if (!gkeSecretSyncSource.includes(fragment)) errors.push(`${GKE_SECRET_SYNC_TEMPLATE} must include: ${fragment}`);
+  if (!gkeSecretSyncSource.includes(fragment))
+    errors.push(`${GKE_SECRET_SYNC_TEMPLATE} must include: ${fragment}`);
 }
 
 for (const fragment of [

@@ -3,7 +3,8 @@ import ws from 'k6/ws';
 import { check, group, sleep } from 'k6';
 import { Counter, Rate } from 'k6/metrics';
 
-const scenarioCatalogPath = normalizeString(__ENV.SCENARIO_CATALOG_FILE) || '../auth-scenario-catalog.json';
+const scenarioCatalogPath =
+  normalizeString(__ENV.SCENARIO_CATALOG_FILE) || '../auth-scenario-catalog.json';
 const scenarioCatalog = JSON.parse(open(scenarioCatalogPath));
 const scenarioName = normalizeString(__ENV.SCENARIO) || 'contract-smoke';
 const scenarioProfile = scenarioCatalog[scenarioName];
@@ -245,10 +246,10 @@ export function setup() {
   );
 
   const assetSample = extractAssetSample(authenticatedRootResponse.body || '');
-  const directoryResponse = getFirstSuccessfulJson([
-    '/web-api/analytics/directory',
-    '/api/analytics/directory',
-  ], 'setup.analytics.directory');
+  const directoryResponse = getFirstSuccessfulJson(
+    ['/web-api/analytics/directory', '/api/analytics/directory'],
+    'setup.analytics.directory',
+  );
   const directoryPayload = safeJson(directoryResponse);
   if (directoryResponse.status >= 500) {
     serverErrors.add(1, { route_name: 'setup.analytics.directory' });
@@ -266,7 +267,9 @@ export function setup() {
     serverErrors.add(1, { route_name: 'setup.live.cameras' });
   }
   const liveDiscovery =
-    liveCameraResponse.status === 200 ? buildLiveDiscovery(liveCameraPayload) : buildLiveDiscovery([]);
+    liveCameraResponse.status === 200
+      ? buildLiveDiscovery(liveCameraPayload)
+      : buildLiveDiscovery([]);
   const sessionCookies = serializeCookies(jar, baseUrl);
   assertSetup(
     Object.keys(sessionCookies).length > 0,
@@ -705,10 +708,7 @@ function buildAnalyticsSmokeSpecs(setupData) {
   const discovery = setupData.analyticsDiscovery;
   const specs = [
     buildJsonApiSpec('api.analytics.kpis', browserApiPath('/api/analytics/kpis')),
-    buildJsonApiSpec(
-      'api.analytics.global-kpis',
-      browserApiPath('/api/analytics/global-kpis'),
-    ),
+    buildJsonApiSpec('api.analytics.global-kpis', browserApiPath('/api/analytics/global-kpis')),
     buildJsonApiSpec(
       'api.analytics.infrastructure',
       browserApiPath('/api/analytics/infrastructure'),
@@ -717,10 +717,7 @@ function buildAnalyticsSmokeSpecs(setupData) {
       'api.analytics.trends',
       browserApiPath(`/api/analytics/trends?${buildQuery({ range: discovery.range })}`),
     ),
-    buildJsonApiSpec(
-      'api.analytics.leaderboards',
-      browserApiPath('/api/analytics/leaderboards'),
-    ),
+    buildJsonApiSpec('api.analytics.leaderboards', browserApiPath('/api/analytics/leaderboards')),
     buildJsonApiSpec(
       'api.analytics.hot-cold-zones',
       browserApiPath('/api/analytics/hot-cold-zones'),
@@ -729,23 +726,31 @@ function buildAnalyticsSmokeSpecs(setupData) {
   ];
 
   if (discovery.hasEntitySet) {
-    specs.push(buildJsonApiSpec(
-      'api.analytics.conversion',
-      browserApiPath(`/api/analytics/conversion?${buildQuery({
-        sourceId: discovery.conversionSourceId,
-        targetId: discovery.conversionTargetId,
-        range: discovery.range,
-      })}`),
-    ));
-    specs.push(buildJsonApiSpec(
-      'api.analytics.unit-history',
-      browserApiPath(`/api/analytics/units/${encodeURIComponent(discovery.historyUnitId)}/history?${buildQuery(
-        {
-          range: discovery.range,
-          type: discovery.historyType,
-        },
-      )}`),
-    ));
+    specs.push(
+      buildJsonApiSpec(
+        'api.analytics.conversion',
+        browserApiPath(
+          `/api/analytics/conversion?${buildQuery({
+            sourceId: discovery.conversionSourceId,
+            targetId: discovery.conversionTargetId,
+            range: discovery.range,
+          })}`,
+        ),
+      ),
+    );
+    specs.push(
+      buildJsonApiSpec(
+        'api.analytics.unit-history',
+        browserApiPath(
+          `/api/analytics/units/${encodeURIComponent(discovery.historyUnitId)}/history?${buildQuery(
+            {
+              range: discovery.range,
+              type: discovery.historyType,
+            },
+          )}`,
+        ),
+      ),
+    );
   }
 
   return specs;
@@ -755,10 +760,7 @@ function buildAnalyticsFocusSpecs(setupData) {
   const discovery = setupData.analyticsDiscovery;
   return [
     buildJsonApiSpec('api.analytics.kpis', browserApiPath('/api/analytics/kpis')),
-    buildJsonApiSpec(
-      'api.analytics.global-kpis',
-      browserApiPath('/api/analytics/global-kpis'),
-    ),
+    buildJsonApiSpec('api.analytics.global-kpis', browserApiPath('/api/analytics/global-kpis')),
     buildJsonApiSpec(
       'api.analytics.infrastructure',
       browserApiPath('/api/analytics/infrastructure'),
@@ -1802,7 +1804,11 @@ function normalizeCallbackPath(value, origin) {
   if (/^https?:\/\//i.test(normalized)) {
     const originMatch = /^(https?:\/\/[^/]+)/i.exec(normalizeBaseUrl(origin));
     const callbackMatch = /^(https?:\/\/[^/]+)(\/.*)?$/i.exec(normalized);
-    if (originMatch && callbackMatch && originMatch[1].toLowerCase() === callbackMatch[1].toLowerCase()) {
+    if (
+      originMatch &&
+      callbackMatch &&
+      originMatch[1].toLowerCase() === callbackMatch[1].toLowerCase()
+    ) {
       return normalizePath(callbackMatch[2] || '/');
     }
   }

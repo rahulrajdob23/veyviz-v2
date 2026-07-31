@@ -20,7 +20,7 @@ This guide is the operator path for deploying Veyviz into a new GCP environment 
 | Cluster name             | `veyviz-qa-gke`                         | Terraform tfvars                 |
 | Namespace                | `veyviz-qa`                             | Helm values                      |
 | Public app host          | `hub.veyviz.com`                        | Helm values / DNS                |
-| Public ingest host       | `hubingest.veyviz.com`                     | Terraform + Helm                 |
+| Public ingest host       | `hubingest.veyviz.com`                  | Terraform + Helm                 |
 | Keycloak realms          | `qa-tenant-a`, `qa-tenant-b`            | Helm values                      |
 | Tenant display names     | `Tenant A`, `Tenant B`                  | Helm values                      |
 | Enabled modules          | `dashboard`, `alerts`, `lpr`, `reports` | Helm values                      |

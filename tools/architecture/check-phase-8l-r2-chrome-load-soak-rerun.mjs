@@ -162,7 +162,8 @@ function requireArtifact(artifact) {
   }
 
   if (artifact.loadSoakResult === 'pass') {
-    if (artifact.failureClass !== 'none') errors.push('passing load/soak must use failureClass none.');
+    if (artifact.failureClass !== 'none')
+      errors.push('passing load/soak must use failureClass none.');
     if (artifact.failureCount !== 0) errors.push('passing load/soak must have failureCount 0.');
     if (artifact.http5xxCount !== 0) errors.push('passing load/soak must have http5xxCount 0.');
     if (artifact.timeoutCount !== 0) errors.push('passing load/soak must have timeoutCount 0.');
@@ -186,7 +187,8 @@ function rejectFragments(source, fragments, label) {
 
 function rejectSecrets(source, label) {
   for (const fragment of SECRET_LOOKING_FRAGMENTS) {
-    if (source.includes(fragment)) errors.push(`${label} contains forbidden secret-looking fragment.`);
+    if (source.includes(fragment))
+      errors.push(`${label} contains forbidden secret-looking fragment.`);
   }
 }
 

@@ -124,35 +124,87 @@ if (result) {
   requireEqual(result.ingressAddress, '8.233.159.30', 'ingressAddress');
   requireEqual(result.ingressBackendsHealthy?.web, true, 'ingressBackendsHealthy.web');
   requireEqual(result.ingressBackendsHealthy?.keycloak, true, 'ingressBackendsHealthy.keycloak');
-  requireEqual(result.keycloakBootstrap?.realKeycloakUsed, true, 'keycloakBootstrap.realKeycloakUsed');
-  requireEqual(result.keycloakBootstrap?.tenantATokenStatusViaPortForward, 200, 'tenantATokenStatusViaPortForward');
-  requireEqual(result.keycloakBootstrap?.tenantBTokenStatusViaPortForward, 200, 'tenantBTokenStatusViaPortForward');
-  requireArrayIncludes(result.keycloakBootstrap?.realmsCreatedOrUpdated, ['qa-tenant-a', 'qa-tenant-b'], 'realmsCreatedOrUpdated');
+  requireEqual(
+    result.keycloakBootstrap?.realKeycloakUsed,
+    true,
+    'keycloakBootstrap.realKeycloakUsed',
+  );
+  requireEqual(
+    result.keycloakBootstrap?.tenantATokenStatusViaPortForward,
+    200,
+    'tenantATokenStatusViaPortForward',
+  );
+  requireEqual(
+    result.keycloakBootstrap?.tenantBTokenStatusViaPortForward,
+    200,
+    'tenantBTokenStatusViaPortForward',
+  );
+  requireArrayIncludes(
+    result.keycloakBootstrap?.realmsCreatedOrUpdated,
+    ['qa-tenant-a', 'qa-tenant-b'],
+    'realmsCreatedOrUpdated',
+  );
   requireArrayIncludes(
     result.keycloakBootstrap?.tenantUsersCreatedOrUpdated,
     ['tenant-a-read-only-user', 'tenant-b-read-only-user'],
     'tenantUsersCreatedOrUpdated',
   );
-  requireEqual(result.webBootstrap?.nextAuthUrl, 'https://hub.veyviz.com', 'webBootstrap.nextAuthUrl');
+  requireEqual(
+    result.webBootstrap?.nextAuthUrl,
+    'https://hub.veyviz.com',
+    'webBootstrap.nextAuthUrl',
+  );
   requireEqual(
     result.webBootstrap?.keycloakPublicBaseUrl,
     'https://hub.veyviz.com/keycloak',
     'webBootstrap.keycloakPublicBaseUrl',
   );
-  requireEqual(result.phase8J8K8LExecution?.readyFor8J8K8LExecution, false, 'readyFor8J8K8LExecution');
-  requireEqual(result.phase8J8K8LExecution?.executionStatus, 'blocked', 'phase8J8K8LExecution.executionStatus');
-  if (!String(result.phase8J8K8LExecution?.exactBlocker ?? '').includes('DNS for hub.veyviz.com still resolves')) {
+  requireEqual(
+    result.phase8J8K8LExecution?.readyFor8J8K8LExecution,
+    false,
+    'readyFor8J8K8LExecution',
+  );
+  requireEqual(
+    result.phase8J8K8LExecution?.executionStatus,
+    'blocked',
+    'phase8J8K8LExecution.executionStatus',
+  );
+  if (
+    !String(result.phase8J8K8LExecution?.exactBlocker ?? '').includes(
+      'DNS for hub.veyviz.com still resolves',
+    )
+  ) {
     errors.push('phase8J8K8LExecution.exactBlocker must name the DNS blocker.');
   }
-  requireEqual(result.phase8J8K8LExecution?.tenantAReadOnlyStorageStateCreated, false, 'tenantAReadOnlyStorageStateCreated');
-  requireEqual(result.phase8J8K8LExecution?.tenantBReadOnlyStorageStateCreated, false, 'tenantBReadOnlyStorageStateCreated');
-  requireExactArray(result.phase8J8K8LExecution?.commandsRun, [], 'phase8J8K8LExecution.commandsRun');
+  requireEqual(
+    result.phase8J8K8LExecution?.tenantAReadOnlyStorageStateCreated,
+    false,
+    'tenantAReadOnlyStorageStateCreated',
+  );
+  requireEqual(
+    result.phase8J8K8LExecution?.tenantBReadOnlyStorageStateCreated,
+    false,
+    'tenantBReadOnlyStorageStateCreated',
+  );
+  requireExactArray(
+    result.phase8J8K8LExecution?.commandsRun,
+    [],
+    'phase8J8K8LExecution.commandsRun',
+  );
   requireEqual(result.forbiddenMutationStatus?.authBypassAdded, false, 'authBypassAdded');
   requireEqual(result.forbiddenMutationStatus?.authDisabled, false, 'authDisabled');
   requireEqual(result.forbiddenMutationStatus?.tenantShortcutAdded, false, 'tenantShortcutAdded');
   requireEqual(result.forbiddenMutationStatus?.appSourceChanged, false, 'appSourceChanged');
-  requireEqual(result.forbiddenMutationStatus?.secretManifestCommitted, false, 'secretManifestCommitted');
-  requireEqual(result.forbiddenMutationStatus?.storageStatesCommitted, false, 'storageStatesCommitted');
+  requireEqual(
+    result.forbiddenMutationStatus?.secretManifestCommitted,
+    false,
+    'secretManifestCommitted',
+  );
+  requireEqual(
+    result.forbiddenMutationStatus?.storageStatesCommitted,
+    false,
+    'storageStatesCommitted',
+  );
   requireExactArray(result.validationCommands, REQUIRED_VALIDATION_COMMANDS, 'validationCommands');
 }
 
