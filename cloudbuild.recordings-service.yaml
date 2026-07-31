@@ -1,5 +1,5 @@
 substitutions:
-  _REGISTRY: asia-south1-docker.pkg.dev/vevyiz-tenants/veyviz
+  _REGISTRY: asia-south1-docker.pkg.dev/veyviz-product/veyviz
   _TAG: manual
 
 options:
