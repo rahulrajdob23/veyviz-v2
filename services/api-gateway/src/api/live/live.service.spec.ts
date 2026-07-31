@@ -170,6 +170,11 @@ describe('LiveService authorizeStreamAccess', () => {
         cameraId: 'camera-1',
       },
     ] as never);
+    jest
+      .spyOn(service, 'listAuthoritativeStreamPolicies')
+      .mockResolvedValue([
+        { id: 'agent-1-camera-1', streamPolicy: { aiHdEnabled: true } },
+      ]);
 
     const result = await service.issueRtspReadAccess(
       'demo',
@@ -209,6 +214,9 @@ describe('LiveService authorizeStreamAccess', () => {
     expect(rtspAuth.issueReadTicket.mock.calls[0][0]).not.toHaveProperty(
       'readerQuota',
     );
+    expect(rtspAuth.issueReadTicket.mock.calls[0][0]).not.toHaveProperty(
+      'directFeed',
+    );
     expect(result).toMatchObject({
       transport: 'rtsp',
       networkScope: 'private',
@@ -220,6 +228,133 @@ describe('LiveService authorizeStreamAccess', () => {
       username: 'jwt',
       password: 'signed-ticket',
       protocol: 'rtsp',
+    });
+  });
+
+  it('takes the cloud path when the authority has not flipped the camera to direct', async () => {
+    const rtspAuth = { issueReadTicket: jest.fn().mockResolvedValue({}) };
+    const service = new LiveService(rtspAuth as never);
+    jest.spyOn(service, 'listAuthorizedCameras').mockResolvedValue([
+      {
+        id: 'agent-1-camera-1',
+        agentId: 'agent-1',
+        cameraId: 'camera-1',
+        streamRuntime: {
+          directFeed: { running: true, bindHost: '100.64.0.9', rtspPort: 8555 },
+        },
+      },
+    ] as never);
+    jest
+      .spyOn(service, 'listAuthoritativeStreamPolicies')
+      .mockResolvedValue([
+        { id: 'agent-1-camera-1', streamPolicy: { aiHdDelivery: 'cloud' } },
+      ]);
+
+    await service.issueRtspReadAccess(
+      'demo',
+      baseUser({
+        sub: 'service-account-ai-service',
+        principalType: 'client',
+        principalIds: ['service-account-ai-service'],
+      }),
+      '203.0.113.10',
+      {
+        agentId: 'agent-1',
+        cameraId: 'camera-1',
+        variant: 'hd_ai',
+        protocol: 'rtsp',
+      },
+    );
+
+    expect(rtspAuth.issueReadTicket.mock.calls[0][0]).not.toHaveProperty(
+      'directFeed',
+    );
+  });
+
+  it('does not read the policy authority for a non-ai variant', async () => {
+    const rtspAuth = { issueReadTicket: jest.fn().mockResolvedValue({}) };
+    const service = new LiveService(rtspAuth as never);
+    jest
+      .spyOn(service, 'listAuthorizedCameras')
+      .mockResolvedValue([
+        { id: 'agent-1-camera-1', agentId: 'agent-1', cameraId: 'camera-1' },
+      ] as never);
+    const policies = jest
+      .spyOn(service, 'listAuthoritativeStreamPolicies')
+      .mockResolvedValue([]);
+
+    await service.issueRtspReadAccess('demo', baseUser(), '203.0.113.10', {
+      agentId: 'agent-1',
+      cameraId: 'camera-1',
+      variant: 'sd',
+      protocol: 'rtsp',
+    });
+
+    expect(policies).not.toHaveBeenCalled();
+  });
+
+  it('hands the ticket minter the direct listener a direct-delivery camera reports', async () => {
+    const rtspAuth = {
+      issueReadTicket: jest.fn().mockResolvedValue({
+        token: 'signed-ticket',
+        path: 'tenants/demo/agents/agent-1/camera-1/hd_ai',
+        readUrl:
+          'rtsp://100.64.0.9:8555/tenants/demo/agents/agent-1/camera-1/hd_ai',
+        baseUrl: 'rtsp://100.64.0.9:8555',
+        username: 'jwt',
+        password: 'signed-ticket',
+        delivery: 'direct',
+        expiresAt: '2026-03-26T00:00:00.000Z',
+        expiresInSec: 30,
+      }),
+    };
+    const service = new LiveService(rtspAuth as never);
+    jest.spyOn(service, 'listAuthorizedCameras').mockResolvedValue([
+      {
+        id: 'agent-1-camera-1',
+        agentId: 'agent-1',
+        cameraId: 'camera-1',
+        streamRuntime: {
+          directFeed: { running: true, bindHost: '100.64.0.9', rtspPort: 8555 },
+        },
+      },
+    ] as never);
+    jest
+      .spyOn(service, 'listAuthoritativeStreamPolicies')
+      .mockResolvedValue([
+        { cameraId: 'camera-1', streamPolicy: { aiHdDelivery: 'direct' } },
+      ]);
+
+    const result = await service.issueRtspReadAccess(
+      'demo',
+      baseUser({
+        sub: 'service-account-ai-service',
+        principalType: 'client',
+        principalIds: ['service-account-ai-service'],
+      }),
+      '203.0.113.10',
+      {
+        agentId: 'agent-1',
+        cameraId: 'camera-1',
+        variant: 'hd_ai',
+        protocol: 'rtsp',
+      },
+    );
+
+    expect(rtspAuth.issueReadTicket).toHaveBeenCalledWith(
+      expect.objectContaining({
+        directFeed: {
+          delivery: 'direct',
+          running: true,
+          bindHost: '100.64.0.9',
+          rtspPort: 8555,
+        },
+      }),
+    );
+    expect(result).toMatchObject({
+      delivery: 'direct',
+      rtspUrl:
+        'rtsp://100.64.0.9:8555/tenants/demo/agents/agent-1/camera-1/hd_ai',
     });
   });
 

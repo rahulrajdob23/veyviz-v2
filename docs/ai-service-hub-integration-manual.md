@@ -424,12 +424,18 @@ Current fields written by Hub:
 - `permitted`
 - `aiHdEnabled`
 - `aiHdPath`
+- `aiHdDelivery` (v1.1, see section 6.1.1)
+- `aiHdUrl` (v1.1, see section 6.1.1)
 
 Important meanings:
 
 - `permitted=false` means the camera should not be used for AI processing
 - `aiHdEnabled=true` means the AI service should prefer `hd_ai`
-- `aiHdPath` gives the canonical MediaMTX path such as `agents/<agentId>/<cameraId>/hd_ai`
+- `aiHdPath` gives the canonical MediaMTX path on the cloud broker, which is
+  `tenants/<tenantId>/agents/<agentId>/<cameraId>/hd_ai`
+- `aiHdDelivery` is `cloud` or `direct`; when the field is absent, treat it as `cloud`
+- `aiHdUrl`, when non-empty, is the absolute RTSP URL the AI client must use instead of
+  building one from `aiHdPath` (see section 6.1.1)
 
 ### Change stream
 
@@ -446,8 +452,75 @@ Typical fields:
 - `permitted`
 - `aiHdEnabled`
 - `aiHdPath`
+- `aiHdDelivery` (v1.1, see section 6.1.1)
+- `aiHdUrl` (v1.1, see section 6.1.1)
 
 Use this stream to react to camera enablement, disablement, or topology changes without polling the whole registry.
+
+### 6.1.1 Addendum v1.1 — ai_hd direct feed (2026-07-29)
+
+This addendum is additive to the v1.0 contract above. Everything in v1.0 stays true for
+cameras in cloud delivery, which is the default and the state of every camera today.
+The fields below are not live in production yet; adopt them before the first camera is
+flipped, because the flip has no compatibility mode.
+
+**1. Prefer `aiHdUrl` whenever it is non-empty.**
+
+```text
+if aiHdEnabled == false        -> no AI HD feed for this camera
+else if aiHdUrl != ''          -> open aiHdUrl directly (RTSP over the tailnet)
+else if aiHdPath != ''         -> cloud path, unchanged v1.0 behavior
+else                           -> no AI HD feed; do not guess a path
+```
+
+**2. In direct mode `aiHdPath` is empty on purpose, and there is no fallback.** When
+`aiHdDelivery=direct`, Hub stops the cloud `hd_ai` sink for that camera: the connector no
+longer publishes `hd_ai` to the cloud broker, so the cloud path is dead, not merely
+unpreferred. `aiHdPath` is written as `''` so an un-migrated client sees "no cloud feed"
+instead of pulling a path that will never carry frames. **A client must not fall back to
+the cloud path when the direct pull fails.** Silent fallback would resume the cloud egress
+this feature exists to remove, at roughly USD 191 per month, with nothing on screen to say
+it happened. A failed direct pull is a failure to report, not a case to route around.
+
+**3. Migration order: update the client first, then flip the camera.** The vendor client
+adopts the `aiHdUrl` preference above and ships. Only then does a Hub admin flip that
+camera's `aiHdDelivery` to `direct`. Flipping first leaves a non-migrated client pulling a
+dead cloud path with no error from Hub.
+
+**4. `aiHdUrl` puts a per-tenant connector address on a shared Redis lane — open gap.**
+`aiHdUrl` embeds the connector's tailnet address, and this manual has AI clients read the
+registry directly. `ai:cameras` spans every tenant in the cell, and hash keys are
+`ai:camera:<tenantId>:<cameraRecordId>`, so read scoping today is by convention, not by
+ACL. The lane already exposes `rtspUrl`, so this is not a new class of exposure, but it
+widens it. **Named open gap: per-tenant read ACLs on the AI registry Redis lane are not
+implemented.** Until they are, an AI client with lane credentials can read other tenants'
+camera addresses; treat the credential as tenant-sensitive and do not share it across
+customers.
+
+**5. Allowed peers and the connector address are admin-entered, not registered — open
+gap.** `aiHdAllowedPeers` and `aiHdDirectAddress` are typed into the camera's stream policy
+by a tenant admin. They are validated only as Tailscale CGNAT IPv4 addresses
+(`100.64.0.0/10`, at most 16 peers) and the actor is recorded in the policy's `updatedBy`
+audit field. **Named open gap: nothing binds a peer address to that tenant's registered
+service client**, so a tenant admin can point a camera's HD feed at any tailnet peer.
+A second consequence: if the connector re-enrols on a new tailnet IP, the operator must
+re-issue the policy. A stale `aiHdUrl` is a dead feed and surfaces only as
+`streamRuntime.lastError` in Hub.
+
+**6. Rollback for a pilot camera is a raw API call.** There is no operator UI for
+`aiHdDelivery` — the inventory screen still exposes only the AI HD on/off switch. To return
+one camera to cloud delivery:
+
+```text
+PATCH /api/cameras/{cameraDocId}/stream-policy
+Authorization: <admin session>   Content-Type: application/json
+
+{"aiHdEnabled": true, "aiHdDelivery": "cloud"}
+```
+
+Peers and address carry forward. Setting delivery back to `cloud` re-populates `aiHdPath`,
+blanks `aiHdUrl`, and the next retained MQTT policy tells the connector to resume the cloud
+sink.
 
 ### 6.2 Occupancy ingest Redis
 
@@ -776,8 +849,10 @@ For AI services, prefer:
 2. Read `ai:cameras` and `ai:camera:<cameraId>` from Redis.
 3. Pick cameras where `permitted=true`.
 4. Prefer `hd_ai` when `aiHdEnabled=true`.
-5. Call `/web-api/live/client/rtsp-access`.
-6. Open the RTSP session immediately.
+5. If `aiHdUrl` is non-empty, open that URL directly over the tailnet and stop here — steps
+   6 and 7 are the cloud path only, and there is no fallback to it (section 6.1.1).
+6. Call `/web-api/live/client/rtsp-access`.
+7. Open the RTSP session immediately.
 
 ### Flow B: AI reader plus alert writer
 

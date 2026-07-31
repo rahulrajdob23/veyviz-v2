@@ -213,6 +213,97 @@ test('camera stream policy is versioned in Runtime Config authority and overlays
   );
 });
 
+test('direct-feed policy fields are additive, sticky, and validated', async () => {
+  const store = new MongoRuntimeConfigAuthorityStore(new MemoryDb());
+  await store.initialize();
+  await store.publishSnapshot({
+    tenantId: 'tenant-a',
+    version: 1,
+    sourceEventId: 'camera-inventory-1',
+    snapshot: {
+      cameras: [
+        {
+          tenantId: 'tenant-a',
+          id: 'camera-record-1',
+          cameraId: 'cam-1',
+          agentId: 'agent-1',
+          permitted: true,
+        },
+      ],
+    },
+  });
+
+  const legacy = await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: true,
+    actorId: 'admin-1',
+  });
+  assert.equal(
+    'aiHdDelivery' in legacy || 'aiHdAllowedClients' in legacy,
+    false,
+    'a write that names neither field must not grow the keys',
+  );
+
+  const direct = await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: true,
+    actorId: 'admin-1',
+    aiHdDelivery: 'direct',
+    aiHdAllowedClients: [' pukalakkatt-ai-runtime-prod-v2 ', 'pukalakkatt-ai-runtime-prod-v2'],
+  });
+  assert.equal(direct.aiHdDelivery, 'direct');
+  assert.deepEqual(
+    direct.aiHdAllowedClients,
+    ['pukalakkatt-ai-runtime-prod-v2'],
+    'client names are trimmed and deduped before they become authority',
+  );
+
+  const untouched = await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: false,
+    actorId: 'admin-2',
+  });
+  assert.equal(untouched.aiHdDelivery, 'direct', 'an unnamed field keeps its stored value');
+  assert.deepEqual(untouched.aiHdAllowedClients, ['pukalakkatt-ai-runtime-prod-v2']);
+  assert.equal(untouched.expiresAt, undefined, 'the policy stays lease-free by design');
+
+  await assert.rejects(
+    store.setCameraStreamPolicy({
+      tenantId: 'tenant-a',
+      cameraId: 'cam-1',
+      aiHdEnabled: true,
+      actorId: 'admin-1',
+      aiHdDelivery: 'peer-to-peer',
+    }),
+    /aiHdDelivery_invalid/,
+  );
+  await assert.rejects(
+    store.setCameraStreamPolicy({
+      tenantId: 'tenant-a',
+      cameraId: 'cam-1',
+      aiHdEnabled: true,
+      actorId: 'admin-1',
+      aiHdDelivery: 'direct',
+      aiHdAllowedClients: [],
+    }),
+    /aiHdAllowedClients_invalid/,
+  );
+  await assert.rejects(
+    store.setCameraStreamPolicy({
+      tenantId: 'tenant-a',
+      cameraId: 'cam-1',
+      aiHdEnabled: true,
+      actorId: 'admin-1',
+      aiHdDelivery: 'direct',
+      aiHdAllowedClients: ['100.101.1.7', 42],
+    }),
+    /aiHdAllowedClients_invalid/,
+  );
+});
+
 test('authority startup requeues the current snapshot stream policy for retained MQTT recovery', async () => {
   const db = new MemoryDb();
   const store = new MongoRuntimeConfigAuthorityStore(db);
@@ -606,16 +697,12 @@ test('ai_hd direct-feed inputs outside the CGNAT contract fail closed', async ()
     /runtime_config_aiHdDirectAddress_invalid/,
     'a hostname is rejected — the address must be a CGNAT literal',
   );
-  await assert.rejects(
-    write({ aiHdDelivery: 'direct', aiHdDirectAddress: '100.101.1.9:8554' }),
-    /runtime_config_aiHd_direct_peers_and_address_required/,
-    'direct without allowed peers is rejected',
-  );
-  await assert.rejects(
-    write({ aiHdDelivery: 'direct', aiHdAllowedPeers: ['100.101.1.7'] }),
-    /runtime_config_aiHd_direct_peers_and_address_required/,
-    'direct without a connector address is rejected',
-  );
+  // The two assertions that stood here required a peer list and a connector address
+  // before direct delivery could be enabled. They were removed with the guard itself at
+  // the 2026-07-31 lane merge: the Product Owner's design authorizes each direct read
+  // with a 30-second hub-signed ticket, and the connector never consults a peer address,
+  // so a write-time requirement for one made the decided design unreachable. Shape
+  // validation for both fields, asserted above, is unchanged.
 
   const listed = await store.listCameraStreamPolicies('tenant-a');
   assert.deepEqual(listed, [], 'no rejected write reached the authority collection');

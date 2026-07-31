@@ -31,6 +31,7 @@ import {
   requireTelemetryTenantId,
 } from './telemetry-forwarding.js';
 import { createBridgeServiceTokenProvider } from './bridge-token.js';
+import { buildRetainedStreamPolicyPayload } from './stream-policy-payload.js';
 
 // ---------- ENV ----------
 const readSecretText = (filePath: string) => readFileSync(filePath, 'utf8');
@@ -399,6 +400,39 @@ function publishMqtt(topic: string, payload: string, options: IClientPublishOpti
       resolve();
     });
   });
+}
+
+/**
+ * Last retained stream policy per camera topic.
+ *
+ * A broker restart or an ACL change wipes VerneMQ's retained store, and nothing noticed:
+ * connectors kept enforcing the last policy they ever saw, and no replacement arrived
+ * until an operator happened to toggle that camera again. Republishing this cache when the
+ * bridge reconnects closes that window.
+ *
+ * ponytail: in-memory on purpose — no endpoint, no secret, no datastore. Ceiling: if the
+ * bridge process itself restarts the cache is empty, so a simultaneous broker + bridge
+ * restart still relies on runtime-config-controller requeueing its authoritative policies
+ * at initialize().
+ */
+const retainedStreamPolicies = new Map<string, { payload: string; tenantId: string }>();
+
+async function republishRetainedStreamPolicies(): Promise<void> {
+  for (const [topic, entry] of retainedStreamPolicies) {
+    try {
+      await publishMqtt(topic, entry.payload, {
+        qos: 1,
+        retain: true,
+        properties: { userProperties: { tenantId: entry.tenantId } },
+      });
+    } catch (error) {
+      log('warn', 'stream_policy_republish_failed', {
+        topic,
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+  log('info', 'stream_policy_republished', { topics: retainedStreamPolicies.size });
 }
 
 function extractWsAuthFromProtocol(
@@ -1115,27 +1149,13 @@ const server = http.createServer(async (req, res) => {
         );
         const agentId = typeof body.agentId === 'string' ? body.agentId.trim() : '';
         const cameraId = typeof body.cameraId === 'string' ? body.cameraId.trim() : '';
-        const version = Number(body.version);
-        const aiHdEnabled = body.aiHdEnabled === true;
-        const sdEnabled = body.sdEnabled !== false;
-        const updatedAt = Number(body.updatedAt) || Date.now();
-        const reason =
-          typeof body.reason === 'string' && body.reason.trim()
-            ? body.reason.trim()
-            : 'inventory_toggle';
 
-        if (!agentId || !cameraId || !Number.isFinite(version)) {
+        if (!agentId || !cameraId) {
           throw new Error('invalid payload');
         }
 
         const topic = `tenants/${tenantId}/agents/${agentId}/cameras/${cameraId}/policy`;
-        const payload = JSON.stringify({
-          version: Math.max(0, Math.floor(version)),
-          sdEnabled,
-          aiHdEnabled,
-          reason,
-          updatedAt,
-        });
+        const payload = JSON.stringify(buildRetainedStreamPolicyPayload(body));
 
         await publishMqtt(topic, payload, {
           qos: 1,
@@ -1146,6 +1166,7 @@ const server = http.createServer(async (req, res) => {
             },
           },
         });
+        retainedStreamPolicies.set(topic, { payload, tenantId });
 
         res.writeHead(200, {
           'content-type': 'application/json',
@@ -1780,6 +1801,8 @@ client.on('connect', () => {
   mqttConnected = true;
   log('info', 'mqtt_connected', { broker: MQTT_URL });
   subscribeBridgeTopics();
+  // Empty on the first connect, so this only does work on a genuine reconnect.
+  if (retainedStreamPolicies.size) void republishRetainedStreamPolicies();
 });
 client.on('close', markMqttNotReady);
 client.on('offline', markMqttNotReady);

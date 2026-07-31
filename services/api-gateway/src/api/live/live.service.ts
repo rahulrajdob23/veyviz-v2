@@ -16,6 +16,10 @@ import { MQTT_BRIDGE_INTERNAL_ALLOWED_BASE_URLS } from '../../common/mqtt-bridge
 import { resolveAllowlistedBaseUrl } from '../../common/outbound-target-policy';
 import { RtspAuthService } from '../../services/rtsp-auth.service';
 import {
+  indexStreamPoliciesById,
+  listAuthoritativeStreamPolicies,
+} from '../../common/runtime-config-stream-policy';
+import {
   API_GATEWAY_INTERNAL_COMMANDS,
   parseApiGatewayCommandPayload,
 } from '@veyviz/contracts';
@@ -59,6 +63,24 @@ type LiveCameraRow = {
     hd?: string;
   };
   streamCapabilities?: Record<string, unknown>;
+  streamRuntime?: {
+    directFeed?: {
+      active?: boolean;
+      running?: boolean;
+      bindHost?: string;
+      rtspPort?: number;
+      lastError?: string;
+      lastErrorDetail?: string;
+      appliedClients?: string[];
+      lastTicketAcceptedAt?: number;
+      lastDenyReason?: string;
+      authHeartbeatAt?: number;
+      authSessions?: number;
+      kickedTotal?: number;
+      controlPlaneAgeSec?: number;
+      jwksKid?: string;
+    };
+  };
 };
 
 type StreamAccessTarget = {
@@ -81,6 +103,7 @@ type AuthorizedStreamAccess = {
   principalIds: string[];
   agentId?: string;
   cameraId?: string;
+  camera?: LiveCameraRow;
 };
 
 @Injectable()
@@ -198,11 +221,11 @@ export class LiveService {
       user,
       sourceIp,
     )) as LiveCameraRow[];
-    const allowed = Array.isArray(cameras)
-      ? cameras.some((row) => this.cameraMatches(row, agentId, cameraId))
-      : false;
+    const camera = Array.isArray(cameras)
+      ? cameras.find((row) => this.cameraMatches(row, agentId, cameraId))
+      : undefined;
 
-    if (!allowed) {
+    if (!camera) {
       throw new ForbiddenException('camera access denied');
     }
 
@@ -210,6 +233,7 @@ export class LiveService {
       ...access,
       agentId,
       cameraId,
+      camera,
     };
   }
 
@@ -238,7 +262,14 @@ export class LiveService {
           ? 'mobile'
           : 'web';
     const path = this.mediaPath(access.tenantId, agentId, cameraId, variant);
+    // Only the ai_hd feed can be served direct, so no other variant pays for the
+    // authority read.
+    const directFeed =
+      variant === 'hd_ai'
+        ? await this.resolveDirectFeed(access.tenantId, access.camera)
+        : undefined;
     const issued = await this.rtspAuth.issueReadTicket({
+      ...(directFeed ? { directFeed } : {}),
       tenantId: access.tenantId,
       subject: access.subject,
       principalType: access.principalType,
@@ -263,11 +294,50 @@ export class LiveService {
       password: issued.password,
       path: issued.path,
       variant,
+      delivery: issued.delivery,
       expiresAt: issued.expiresAt,
       expiresInSec: issued.expiresInSec,
       principalType: access.principalType,
       protocol: target.protocol,
     };
+  }
+
+  /**
+   * Combines the two halves of the direct-feed decision, which have different owners.
+   *
+   * The delivery decision is read from Runtime Config Controller, which owns it. It is
+   * deliberately not read off the camera row: the camera projections carry a mirror that
+   * is refreshed from Topology upwards, so a row can name `cloud` for a camera the
+   * authority already flipped to `direct`, and the ticket would then point at a sink that
+   * carries no frames. An unreachable authority therefore fails the mint rather than
+   * silently taking the cloud branch.
+   *
+   * The listener address is the connector's own report of its direct listener, carried on
+   * the camera row's `streamRuntime`. It is routing telemetry, never an authorization
+   * input, and the ticket minter fails closed when it is absent or not running.
+   */
+  private async resolveDirectFeed(tenantId: string, camera?: LiveCameraRow) {
+    const policyById = indexStreamPoliciesById(
+      await this.listAuthoritativeStreamPolicies(tenantId),
+    );
+    const policy = [camera?.id, camera?.cameraId]
+      .map((id) => (id ? policyById.get(id.trim()) : undefined))
+      .find(Boolean);
+    if (policy?.streamPolicy?.aiHdDelivery !== 'direct') {
+      return undefined;
+    }
+    const reported = camera?.streamRuntime?.directFeed;
+    return {
+      delivery: 'direct' as const,
+      running: reported?.running === true,
+      bindHost: reported?.bindHost,
+      rtspPort: reported?.rtspPort,
+    };
+  }
+
+  /** Seam for tests; see `runtime-config-stream-policy`. */
+  async listAuthoritativeStreamPolicies(tenantId: string) {
+    return listAuthoritativeStreamPolicies(tenantId);
   }
 
   async requestPtz(

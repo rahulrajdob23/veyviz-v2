@@ -129,17 +129,34 @@ Why this matters:
 When the operator flips the toggle:
 
 1. the web app sends `PATCH /web-api/cameras/:cameraId/stream-policy`
-2. the generic `/web-api` proxy forwards to the API Gateway
-3. the API Gateway calls topology command `cameras.stream-policy.set`
-4. topology persists `streamPolicy.aiHdEnabled`, bumps `streamPolicy.version`, and updates timestamps
-5. the API Gateway publishes the durable policy to `mqtt-bridge`
-6. topology refreshes runtime manifests and syncs the AI camera registry
+2. the generic `/web-api` proxy forwards to the API Gateway route `PATCH /api/cameras/:id/stream-policy`
+3. the API Gateway posts the write to runtime-config-controller over internal HTTP,
+   `POST /runtime-config/camera-stream-policies`
+   (`services/api-gateway/src/api/cameras/cameras.service.ts`)
+4. runtime-config-controller is the persistence authority: it rebuilds the policy record,
+   bumps `version` under an optimistic-version replace, and stores it in its own Mongo
+   collection (`services/runtime-config-controller/src/authority-store.ts`)
+5. the controller immediately publishes that record through `stream-policy-owner` to
+   `mqtt-bridge` `POST /bridge/stream-policy`, then marks the record published or failed;
+   failed records are retried from the pending queue
+   (`services/runtime-config-controller/src/stream-policy-owner.ts`)
+6. the same owner writes the AI camera registry hash and event in Redis (see the
+   integration manual, section 6.1)
+7. mqtt-bridge rebuilds the retained payload and publishes it (section 7.1)
 
-Topology command:
+Topology is **not** the persistence authority for this policy. Its `streamPolicy` is a
+seeded read-side copy, and it is a second writer of the `ai:camera` Redis hash through its
+own camera sync.
+
+There is no `cameras.stream-policy.set` RPC command. The string survives only as the
+controller's internal refresh-action label and must not be used as a write API:
 
 ```text
 cameras.stream-policy.set
 ```
+
+Source: `services/runtime-config-controller/src/controller.ts` (`action:` field of the
+processor/transcoder refresh request issued after the policy is stored).
 
 ## 7. MQTT Contracts
 
@@ -148,8 +165,12 @@ cameras.stream-policy.set
 Current durable AI policy topic:
 
 ```text
-agents/{agentId}/cameras/{cameraId}/policy
+tenants/{tenantId}/agents/{agentId}/cameras/{cameraId}/policy
 ```
+
+Source: `services/mqtt-bridge/src/index.ts`, `/bridge/stream-policy` handler. The topic is
+tenant-scoped; the untenanted `agents/{agentId}/cameras/{cameraId}/policy` shape documented
+here previously never matched what the bridge publishes.
 
 Current payload shape:
 
@@ -163,12 +184,37 @@ Current payload shape:
 }
 ```
 
+Optional ai_hd direct-feed fields, published only when the stored policy sets them:
+
+```json
+{
+  "aiHdDelivery": "direct",
+  "aiHdAllowedPeers": ["100.101.1.7"]
+}
+```
+
+- `aiHdDelivery` is `cloud` or `direct`. **Absent means `cloud`** — an older policy record
+  produces exactly the five keys above, byte-identical to today, so a connector that has
+  never seen these fields is unaffected.
+- `aiHdAllowedPeers` is emitted only alongside `aiHdDelivery`, and only as Tailscale CGNAT
+  IPv4 addresses (`100.64.0.0/10`, at most 16). A peer list outside that range is rejected
+  with `400` at `/bridge/stream-policy` rather than published.
+- `aiHdDirectAddress` is **not** on this topic. The connector's own tailnet address reaches
+  AI clients through the `ai:camera` Redis hash (`aiHdUrl`), not through MQTT.
+
+Rollout order (binding when these fields ship): the **mqtt-bridge image rolls before, or in
+the same train as, runtime-config-controller, which rolls before or with api-gateway**. An
+older downstream drops the unknown fields and still answers `200`, so the operator sees a
+successful write while the connector never receives `direct` — a silent success, not an
+error.
+
 Current Hub publish behavior:
 
 - QoS: `1`
 - retain: `true`
 
-This is published by the API Gateway through the internal `mqtt-bridge` `/bridge/stream-policy` endpoint.
+This is published by runtime-config-controller's `stream-policy-owner` through the internal
+`mqtt-bridge` `/bridge/stream-policy` endpoint. The API Gateway does not publish it directly.
 
 ### 7.2 Temporary Viewer-HD Control Topic
 

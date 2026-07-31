@@ -8,6 +8,22 @@ type StreamRuntime = {
   lastAppliedVersion?: number;
   lastPolicyAckAt?: number;
   lastError?: string;
+  directFeed?: {
+    active?: boolean;
+    running?: boolean;
+    bindHost?: string;
+    rtspPort?: number;
+    lastError?: string;
+    lastErrorDetail?: string;
+    appliedClients?: string[];
+    lastTicketAcceptedAt?: number;
+    lastDenyReason?: string;
+    authHeartbeatAt?: number;
+    authSessions?: number;
+    kickedTotal?: number;
+    controlPlaneAgeSec?: number;
+    jwksKid?: string;
+  };
 };
 
 @Schema({ collection: 'live_states', versionKey: false })

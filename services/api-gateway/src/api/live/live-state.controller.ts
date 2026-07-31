@@ -30,6 +30,13 @@ const CONNECTOR_LIVE_STATUS_ALIASES: Record<string, LiveStatus> = {
   warning: 'degraded',
 };
 
+const DIRECT_FEED_ERROR_MAX_LENGTH = 255;
+const DIRECT_FEED_ERROR_DETAIL_MAX_LENGTH = 2048;
+const DIRECT_FEED_DENY_REASON_MAX_LENGTH = 255;
+const DIRECT_FEED_JWKS_KID_MAX_LENGTH = 255;
+const DIRECT_FEED_APPLIED_CLIENTS_MAX_LENGTH = 128;
+const DIRECT_FEED_APPLIED_CLIENT_MAX_LENGTH = 255;
+
 export function normalizeLiveStateStatusInput(value: unknown) {
   if (typeof value !== 'string') {
     return value;
@@ -42,6 +49,48 @@ const LiveStateStatusInputSchema = z.preprocess(
   normalizeLiveStateStatusInput,
   LiveStatusSchema,
 );
+
+// Direct-feed telemetry is best-effort operator information riding the same heartbeat as
+// status/fps. An oversized or malformed field is therefore bounded away rather than
+// rejected: a connector reporting an unbounded `str(exc)` in `lastErrorDetail` must not
+// take the whole camera's live state down with it.
+const boundedDirectFeedString = (maxLength: number) =>
+  z
+    .string()
+    .trim()
+    .transform((value) => value.slice(0, maxLength))
+    .optional()
+    .catch(undefined);
+
+const DirectFeedNonNegativeIntegerSchema = z.coerce
+  .number()
+  .finite()
+  .transform((value) =>
+    Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, Math.trunc(value))),
+  )
+  .optional()
+  .catch(undefined);
+
+const DirectFeedAppliedClientsSchema = z
+  .preprocess(
+    (value) =>
+      Array.isArray(value)
+        ? value
+            .filter((entry): entry is string => typeof entry === 'string')
+            .map((entry) => entry.trim())
+            // An identifier is dropped rather than truncated: a shortened client id is a
+            // different client, and the operator reading this list must not be shown one.
+            .filter(
+              (entry) =>
+                entry.length > 0 &&
+                entry.length <= DIRECT_FEED_APPLIED_CLIENT_MAX_LENGTH,
+            )
+            .slice(0, DIRECT_FEED_APPLIED_CLIENTS_MAX_LENGTH)
+        : value,
+    z.array(z.string()),
+  )
+  .optional()
+  .catch(undefined);
 
 export const UpsertLiveStateSchema = z.object({
   tenantId: z.string().trim().optional(),
@@ -61,6 +110,37 @@ export const UpsertLiveStateSchema = z.object({
       lastAppliedVersion: z.coerce.number().int().nonnegative().optional(),
       lastPolicyAckAt: z.coerce.number().int().nonnegative().optional(),
       lastError: z.string().trim().optional(),
+      // Connector-reported direct-feed listener state. Routing telemetry only: the
+      // address never authorizes anything, it only tells the read-ticket minter where
+      // the listener is and whether it is actually up.
+      directFeed: z
+        .object({
+          active: z.boolean().optional(),
+          running: z.boolean().optional(),
+          bindHost: z.string().trim().max(255).optional(),
+          rtspPort: z.coerce
+            .number()
+            .int()
+            .min(1)
+            .max(65535)
+            .optional()
+            .catch(undefined),
+          lastError: boundedDirectFeedString(DIRECT_FEED_ERROR_MAX_LENGTH),
+          lastErrorDetail: boundedDirectFeedString(
+            DIRECT_FEED_ERROR_DETAIL_MAX_LENGTH,
+          ),
+          appliedClients: DirectFeedAppliedClientsSchema,
+          lastTicketAcceptedAt: DirectFeedNonNegativeIntegerSchema,
+          lastDenyReason: boundedDirectFeedString(
+            DIRECT_FEED_DENY_REASON_MAX_LENGTH,
+          ),
+          authHeartbeatAt: DirectFeedNonNegativeIntegerSchema,
+          authSessions: DirectFeedNonNegativeIntegerSchema,
+          kickedTotal: DirectFeedNonNegativeIntegerSchema,
+          controlPlaneAgeSec: DirectFeedNonNegativeIntegerSchema,
+          jwksKid: boundedDirectFeedString(DIRECT_FEED_JWKS_KID_MAX_LENGTH),
+        })
+        .optional(),
     })
     .optional(),
 });

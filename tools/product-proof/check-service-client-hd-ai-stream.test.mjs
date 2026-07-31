@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  assertDirectRegistryFields,
   canonicalStreamPath,
   classifyHttpFailure,
   classifyProbeFailure,
+  isCgnatHost,
   redactSensitive,
+  runDirectModeProof,
   runHdAiProof,
 } from './check-service-client-hd-ai-stream.mjs';
 
@@ -106,4 +109,133 @@ test('canonical paths encode tenant identity without embedding credentials', () 
     canonicalStreamPath({ tenantId: 'tenant a', agentId: 'floor/one', cameraId: 'cam 1' }),
     'tenants/tenant%20a/agents/floor%2Fone/cam%201/hd_ai',
   );
+});
+
+test('CGNAT host check accepts only 100.64.0.0/10', () => {
+  assert.equal(isCgnatHost('100.101.1.9'), true);
+  assert.equal(isCgnatHost('100.64.0.1'), true);
+  assert.equal(isCgnatHost('100.127.255.255'), true);
+  assert.equal(isCgnatHost('100.63.0.1'), false);
+  assert.equal(isCgnatHost('100.128.0.1'), false);
+  assert.equal(isCgnatHost('10.0.0.5'), false);
+  assert.equal(isCgnatHost(''), false);
+});
+
+test('direct-mode registry assertion enforces the cloud-path-dead invariant', () => {
+  assert.deepEqual(
+    assertDirectRegistryFields({
+      aiHdDelivery: 'direct',
+      aiHdUrl: 'rtsp://100.101.1.9:8554/tenants/tenant-a/agents/agent-1/cam-1/hd_ai',
+      aiHdPath: '',
+    }),
+    [],
+  );
+  const errors = assertDirectRegistryFields({
+    aiHdDelivery: 'cloud',
+    aiHdUrl: '',
+    aiHdPath: 'tenants/tenant-a/agents/agent-1/cam-1/hd_ai',
+  });
+  assert.equal(errors.length, 3);
+  assert.match(errors[0], /aiHdDelivery must be 'direct'/u);
+  assert.match(errors[1], /aiHdUrl must be non-empty/u);
+  assert.match(errors[2], /aiHdPath must be empty/u);
+});
+
+test('direct-mode proof fails registry fields still pointing at the cloud path', async () => {
+  const artifact = await runDirectModeProof({
+    baseUrl: 'https://app.example.test',
+    bearerToken: 'must-not-appear',
+    target: { tenantId: 'tenant-a', agentId: 'agent-1', cameraId: 'cam-1' },
+    recordId: 'cam-1',
+    redisClient: {
+      hgetall: async () => ({
+        aiHdDelivery: 'cloud',
+        aiHdUrl: '',
+        aiHdPath: 'tenants/tenant-a/agents/agent-1/cam-1/hd_ai',
+      }),
+    },
+    ticketRequester: async () => ({ status: 'success', ticket: { rtspUrl: 'rtsp://cloud/path' } }),
+    streamProber: async () => ({ status: 'success' }),
+  });
+  assert.equal(artifact.passed, false);
+  assert.equal(artifact.registryErrors.length, 3);
+  assert.equal(artifact.cloudPublisherAbsent, false);
+});
+
+test('direct-mode proof passes when registry is direct and the cloud publisher is absent', async () => {
+  const artifact = await runDirectModeProof({
+    baseUrl: 'https://app.example.test',
+    bearerToken: 'must-not-appear',
+    target: { tenantId: 'tenant-a', agentId: 'agent-1', cameraId: 'cam-1' },
+    recordId: 'cam-1',
+    redisClient: {
+      hgetall: async () => ({
+        aiHdDelivery: 'direct',
+        aiHdUrl: 'rtsp://100.101.1.9:8554/tenants/tenant-a/agents/agent-1/cam-1/hd_ai',
+        aiHdPath: '',
+      }),
+    },
+    ticketRequester: async () => ({ status: 'publisher_absent' }),
+  });
+  assert.equal(artifact.registryErrors.length, 0);
+  assert.equal(artifact.cloudPublisherAbsent, true);
+  assert.equal(artifact.passed, true);
+  assert.equal(artifact.tailnetPullAttempted, false);
+  assert.equal(artifact.tailnetPull, null);
+});
+
+test('direct-mode proof refuses to read a broken probe as cloud-publisher absence', async () => {
+  const redisClient = {
+    hgetall: async () => ({
+      aiHdDelivery: 'direct',
+      aiHdUrl: 'rtsp://100.101.1.9:8554/tenants/tenant-a/agents/agent-1/cam-1/hd_ai',
+      aiHdPath: '',
+    }),
+  };
+  for (const status of ['auth_failed', 'ticket_failed', 'media_server_unavailable', 'timeout']) {
+    const artifact = await runDirectModeProof({
+      baseUrl: 'https://app.example.test',
+      bearerToken: 'must-not-appear',
+      target: { tenantId: 'tenant-a', agentId: 'agent-1', cameraId: 'cam-1' },
+      recordId: 'cam-1',
+      redisClient,
+      ticketRequester: async () => ({ status }),
+    });
+    assert.equal(artifact.registryErrors.length, 0);
+    assert.equal(artifact.cloudPublisherStatus, status);
+    assert.equal(artifact.cloudPublisherAbsent, false);
+    assert.equal(artifact.cloudPublisherInconclusive, true);
+    assert.equal(artifact.passed, false);
+  }
+});
+
+test('direct-mode proof only pulls the tailnet feed when explicitly attempted', async () => {
+  let pullCalled = 0;
+  const artifact = await runDirectModeProof({
+    baseUrl: 'https://app.example.test',
+    bearerToken: 'hidden',
+    target: { tenantId: 'tenant-a', agentId: 'agent-1', cameraId: 'cam-1' },
+    recordId: 'cam-1',
+    redisClient: {
+      hgetall: async () => ({
+        aiHdDelivery: 'direct',
+        aiHdUrl: 'rtsp://100.101.1.9:8554/tenants/tenant-a/agents/agent-1/cam-1/hd_ai',
+        aiHdPath: '',
+      }),
+    },
+    ticketRequester: async () => ({ status: 'publisher_absent' }),
+    streamProber: async ({ ticket }) => {
+      pullCalled += 1;
+      assert.equal(
+        ticket.rtspUrl,
+        'rtsp://100.101.1.9:8554/tenants/tenant-a/agents/agent-1/cam-1/hd_ai',
+      );
+      return { status: 'success', codec: 'h264' };
+    },
+    attemptTailnetPull: true,
+  });
+  assert.equal(pullCalled, 1);
+  assert.equal(artifact.tailnetPullAttempted, true);
+  assert.equal(artifact.tailnetPull.status, 'success');
+  assert.equal(artifact.passed, true);
 });

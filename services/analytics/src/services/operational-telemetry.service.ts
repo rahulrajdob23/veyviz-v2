@@ -18,6 +18,13 @@ import { PerimeterEntity } from '../models/perimeter.model';
 import { PerimeterEventEntity } from '../models/perimeter-event.model';
 import { buildDashboardHistory } from './dashboard-history.util';
 
+const DIRECT_FEED_ERROR_MAX_LENGTH = 255;
+const DIRECT_FEED_ERROR_DETAIL_MAX_LENGTH = 2048;
+const DIRECT_FEED_DENY_REASON_MAX_LENGTH = 255;
+const DIRECT_FEED_JWKS_KID_MAX_LENGTH = 255;
+const DIRECT_FEED_APPLIED_CLIENTS_MAX_LENGTH = 128;
+const DIRECT_FEED_APPLIED_CLIENT_MAX_LENGTH = 255;
+
 type CameraReference = {
   tenantId: string;
   id: string;
@@ -207,6 +214,9 @@ export class OperationalTelemetryService {
                 ? `tenants/${tenantId}/agents/${camera.agentId}/${camera.cameraId}/hd_hevc`
                 : '',
           },
+          // Additive: the read-ticket minter needs the connector's own report of where
+          // its direct ai_hd listener is and whether it is up.
+          ...(runtime?.directFeed ? { streamRuntime: { directFeed: runtime.directFeed } } : {}),
           rtspUrl: camera.rtspUrl ?? '',
           lnprEnabled: camera.lnprEnabled === true,
           gateControlEnabled: camera.gateControlEnabled === true,
@@ -538,6 +548,27 @@ export class OperationalTelemetryService {
     return typeof value === 'string' ? value.trim() || undefined : undefined;
   }
 
+  private boundedOptionalString(value: unknown, maxLength: number) {
+    const normalized = this.optionalString(value);
+    return normalized && normalized.length <= maxLength ? normalized : undefined;
+  }
+
+  private clampedNonNegativeInteger(value: unknown) {
+    const number = Number(value);
+    return Number.isFinite(number)
+      ? Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, Math.trunc(number)))
+      : undefined;
+  }
+
+  private normalizeAppliedClients(value: unknown) {
+    if (!Array.isArray(value)) return undefined;
+    return value
+      .filter((entry): entry is string => typeof entry === 'string')
+      .map((entry) => entry.trim())
+      .filter((entry) => entry.length > 0 && entry.length <= DIRECT_FEED_APPLIED_CLIENT_MAX_LENGTH)
+      .slice(0, DIRECT_FEED_APPLIED_CLIENTS_MAX_LENGTH);
+  }
+
   private normalizeStatus(value: unknown): 'online' | 'degraded' | 'offline' {
     return value === 'offline' || value === 'degraded' ? value : 'online';
   }
@@ -554,6 +585,7 @@ export class OperationalTelemetryService {
   private normalizeStreamRuntime(value: unknown) {
     if (!value || typeof value !== 'object') return undefined;
     const source = value as Record<string, unknown>;
+    const directFeed = this.normalizeDirectFeed(source.directFeed);
     return {
       ...(typeof source.sdRunning === 'boolean' ? { sdRunning: source.sdRunning } : {}),
       ...(typeof source.aiHdRunning === 'boolean' ? { aiHdRunning: source.aiHdRunning } : {}),
@@ -569,6 +601,52 @@ export class OperationalTelemetryService {
       ...(this.optionalString(source.lastError)
         ? { lastError: this.optionalString(source.lastError) }
         : {}),
+      ...(directFeed ? { directFeed } : {}),
     };
+  }
+
+  /**
+   * Connector-reported state of its own direct ai_hd listener. Routing telemetry only:
+   * the address authorizes nothing, it tells the read-ticket minter where the listener is
+   * and whether it is actually up.
+   */
+  private normalizeDirectFeed(value: unknown) {
+    if (!value || typeof value !== 'object') return undefined;
+    const source = value as Record<string, unknown>;
+    const bindHost = this.optionalString(source.bindHost);
+    const rtspPort = Number(source.rtspPort);
+    const lastError = this.boundedOptionalString(source.lastError, DIRECT_FEED_ERROR_MAX_LENGTH);
+    const lastErrorDetail = this.boundedOptionalString(
+      source.lastErrorDetail,
+      DIRECT_FEED_ERROR_DETAIL_MAX_LENGTH,
+    );
+    const appliedClients = this.normalizeAppliedClients(source.appliedClients);
+    const lastTicketAcceptedAt = this.clampedNonNegativeInteger(source.lastTicketAcceptedAt);
+    const lastDenyReason = this.boundedOptionalString(
+      source.lastDenyReason,
+      DIRECT_FEED_DENY_REASON_MAX_LENGTH,
+    );
+    const authHeartbeatAt = this.clampedNonNegativeInteger(source.authHeartbeatAt);
+    const authSessions = this.clampedNonNegativeInteger(source.authSessions);
+    const kickedTotal = this.clampedNonNegativeInteger(source.kickedTotal);
+    const controlPlaneAgeSec = this.clampedNonNegativeInteger(source.controlPlaneAgeSec);
+    const jwksKid = this.boundedOptionalString(source.jwksKid, DIRECT_FEED_JWKS_KID_MAX_LENGTH);
+    const directFeed = {
+      ...(typeof source.active === 'boolean' ? { active: source.active } : {}),
+      ...(typeof source.running === 'boolean' ? { running: source.running } : {}),
+      ...(bindHost && bindHost.length <= 255 ? { bindHost } : {}),
+      ...(Number.isSafeInteger(rtspPort) && rtspPort >= 1 && rtspPort <= 65535 ? { rtspPort } : {}),
+      ...(lastError ? { lastError } : {}),
+      ...(lastErrorDetail ? { lastErrorDetail } : {}),
+      ...(appliedClients ? { appliedClients } : {}),
+      ...(lastTicketAcceptedAt !== undefined ? { lastTicketAcceptedAt } : {}),
+      ...(lastDenyReason ? { lastDenyReason } : {}),
+      ...(authHeartbeatAt !== undefined ? { authHeartbeatAt } : {}),
+      ...(authSessions !== undefined ? { authSessions } : {}),
+      ...(kickedTotal !== undefined ? { kickedTotal } : {}),
+      ...(controlPlaneAgeSec !== undefined ? { controlPlaneAgeSec } : {}),
+      ...(jwksKid ? { jwksKid } : {}),
+    };
+    return Object.keys(directFeed).length ? directFeed : undefined;
   }
 }

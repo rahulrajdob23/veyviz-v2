@@ -125,6 +125,9 @@ export function createHealthServer(state: HealthServerState): http.Server {
                 aiHdDelivery: record.aiHdDelivery,
                 aiHdAllowedPeers: record.aiHdAllowedPeers,
                 aiHdDirectAddress: record.aiHdDirectAddress,
+                ...(record.aiHdAllowedClients
+                  ? { aiHdAllowedClients: record.aiHdAllowedClients }
+                  : {}),
                 version: record.version,
                 updatedAt: record.updatedAt,
                 updatedBy: record.updatedBy,
@@ -160,6 +163,11 @@ export function createHealthServer(state: HealthServerState): http.Server {
               ? { aiHdDirectAddress: body.aiHdDirectAddress }
               : {}),
             actorId: typeof body.actorId === 'string' ? body.actorId : '',
+            // Forwarded unvalidated on purpose: the authority store is the one validator.
+            // `aiHdDelivery` is deliberately not forwarded raw here: it is already carried
+            // above as a typed conditional spread, and forwarding it a second time made the
+            // same field arrive both typed and untyped.
+            aiHdAllowedClients: body.aiHdAllowedClients,
           });
           // Policy persistence and MQTT publication complete inside
           // setCameraStreamPolicy. Reconciliation is follow-up work and must
@@ -178,6 +186,9 @@ export function createHealthServer(state: HealthServerState): http.Server {
                 aiHdDelivery: result.aiHdDelivery,
                 aiHdAllowedPeers: result.aiHdAllowedPeers,
                 aiHdDirectAddress: result.aiHdDirectAddress,
+                ...(result.aiHdAllowedClients
+                  ? { aiHdAllowedClients: result.aiHdAllowedClients }
+                  : {}),
                 version: result.version,
                 updatedAt: result.updatedAt,
                 updatedBy: result.updatedBy,
@@ -218,7 +229,7 @@ function writeError(res: http.ServerResponse, error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
   const status = /camera_not_found/.test(message)
     ? 404
-    : /tenant_mismatch|version_(invalid|stale)|required|invalid/.test(message)
+    : /tenant_mismatch|version_(invalid|stale)|required|_invalid$/.test(message)
       ? 400
       : 503;
   writeJson(res, status, { ok: false, error: message });

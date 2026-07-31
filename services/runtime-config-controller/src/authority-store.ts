@@ -70,6 +70,8 @@ export interface CameraStreamPolicyWrite {
   aiHdAllowedPeers?: string[];
   aiHdDirectAddress?: string;
   actorId: string;
+  /** Untrusted wire input; validated into the record by `setCameraStreamPolicy`. */
+  aiHdAllowedClients?: unknown;
 }
 
 /** The SD demand controller flips `sdEnabled` on `on_demand` cameras only. It
@@ -96,9 +98,34 @@ export interface CameraStreamPolicyRecord {
   sdEnabled: boolean;
   aiHdEnabled: boolean;
   sdMode: CameraSdMode;
+  /**
+   * Where the ai_hd feed is served from. Absent means the pre-direct-feed behaviour
+   * (cloud), so an older connector that never reads this field is unaffected.
+   */
   aiHdDelivery?: CameraAiHdDelivery;
+  /**
+   * MERGE NOTE (2026-07-31): two authorization models for direct delivery are carried
+   * here at once. Two lanes each built one end to end, and a merge is the wrong place
+   * to discard either. They must not both ship.
+   *
+   * `aiHdAllowedPeers` / `aiHdDirectAddress` are the peer-address model: an operator
+   * registers the AI client's tailnet address and the connector admits that address.
+   * A full web surface exists for it (inventory and service-client screens).
+   *
+   * `aiHdAllowedClients` is the ticket model the Product Owner decided on: the hub mints
+   * a 30-second, single-use, per-camera read ticket, and this list of service-client
+   * NAMES is only a second deny-only check behind that decision -- never a grant on its
+   * own. Deliberately not addresses. Lease-free by design: there is no `expiresAt` here,
+   * because the ticket TTL is the single freshness bound and a second bound could only
+   * disagree with it.
+   *
+   * The connector enforces the ticket model (`stream_auth.py`), so the peer-address
+   * fields are inert configuration today. Retiring them is a decision plus a web change,
+   * not a merge resolution.
+   */
   aiHdAllowedPeers?: string[];
   aiHdDirectAddress?: string;
+  aiHdAllowedClients?: string[];
   /** Publish reason threaded to the retained MQTT payload. Absent means the
    * operator path, which publishes `inventory_toggle` exactly as it always has.
    * Stored on the record so outbox retries republish the same reason. */
@@ -420,6 +447,7 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
       throw new Error('runtime_config_aiHdEnabled_required');
     }
     assertAiHdDirectFeedInput(input);
+    const requestedAllowedClients = parseAiHdAllowedClients(input.aiHdAllowedClients);
     const snapshot = await this.db
       .collection<SnapshotDocument>(SNAPSHOT_COLLECTION)
       .findOne({ _id: tenantId });
@@ -446,9 +474,15 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
         const aiHdDelivery = input.aiHdDelivery ?? existing?.aiHdDelivery;
         const aiHdAllowedPeers = input.aiHdAllowedPeers ?? existing?.aiHdAllowedPeers;
         const aiHdDirectAddress = input.aiHdDirectAddress ?? existing?.aiHdDirectAddress;
-        if (aiHdDelivery === 'direct' && (!aiHdAllowedPeers?.length || !aiHdDirectAddress)) {
-          throw new Error('runtime_config_aiHd_direct_peers_and_address_required');
-        }
+        const aiHdAllowedClients = requestedAllowedClients ?? existing?.aiHdAllowedClients;
+        // MERGE NOTE (2026-07-31): the peer-address lane guarded this write with
+        // `runtime_config_aiHd_direct_peers_and_address_required`, refusing direct
+        // delivery unless an operator had registered a peer list and an address.
+        // That guard cannot survive the ticket model the Product Owner chose: the hub
+        // authorizes each read with a 30-second signed ticket and the connector never
+        // consults a peer address, so keeping it would make the decided design
+        // unreachable -- direct mode could not be turned on at all. The shape of these
+        // fields is still validated by assertAiHdDirectFeedInput when they are supplied.
         return {
           sdEnabled: existing?.sdEnabled ?? camera.streamPolicy?.sdEnabled !== false,
           aiHdEnabled: input.aiHdEnabled,
@@ -456,6 +490,7 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
           ...(aiHdDelivery ? { aiHdDelivery } : {}),
           ...(aiHdAllowedPeers ? { aiHdAllowedPeers } : {}),
           ...(aiHdDirectAddress ? { aiHdDirectAddress } : {}),
+          ...(aiHdAllowedClients ? { aiHdAllowedClients } : {}),
         };
       },
     }))!;
@@ -720,6 +755,22 @@ function normalizeTargets(targets: RuntimeConfigTarget[]) {
 
 function normalizeActions(actions: string[]) {
   return Array.from(new Set(actions.map((action) => action.trim()).filter(Boolean))).slice(-50);
+}
+
+// `parseAiHdDelivery` stood here. It validated the same field, with the same error
+// name, that assertAiHdDirectFeedInput already validates -- the two arrived from
+// different lanes at the 2026-07-31 merge. One validator, so the two cannot drift
+// into disagreeing about what a legal delivery value is.
+
+function parseAiHdAllowedClients(value: unknown): string[] | undefined {
+  if (value === undefined || value === null) return undefined;
+  const names = Array.isArray(value)
+    ? Array.from(new Set(value.map((name) => (typeof name === 'string' ? name.trim() : ''))))
+    : [];
+  if (!names.length || names.length > 16 || names.some((name) => !name)) {
+    throw new Error('runtime_config_aiHdAllowedClients_invalid');
+  }
+  return names;
 }
 
 function required(value: unknown, field: string) {
