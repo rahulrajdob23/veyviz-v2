@@ -8,7 +8,7 @@
 // Regional Manager"). Both are omitted rather than shown as a placeholder;
 // see this screen's render test for the assertion that neither ever renders.
 import React from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
 
 import {
   AppShell,
@@ -21,21 +21,38 @@ import {
 } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
 import type { ResourceState } from '../state/resourceState';
+import { useRefreshControl } from '../state/useRefreshControl';
 import { useServices } from '../state/ServicesContext';
 import { SiteCard } from './components';
 import type { HomeModel, SiteSummary } from './homeProjection';
 
+// Same threshold Portfolio Home stacks its metric row at (PortfolioHomeScreen.tsx),
+// so the three tiles here stop competing for width at the same font size they do
+// there rather than clipping "Cameras online" and its number first on this screen.
+const METRIC_STACK_FONT_SCALE = 1.3;
+
 // Mirrors SiteCard's own tone precedence (a fault outranks ignorance, and
 // "all clear" is a claim that needs every site's health to be known) rolled
-// up to the whole business rather than one site.
-function toneForBusiness(sites: SiteSummary[]): { tone: StatusTone; icon: string; label: string } {
+// up to the whole business rather than one site. A site the app could not name
+// at all is dropped from `sites` before this ever sees it - so without checking
+// `unavailable` too, a business of two named-healthy sites and one unnamed site
+// read as "All clear" one line above the caption admitting a site could not be
+// loaded at all.
+function toneForBusiness(
+  sites: SiteSummary[],
+  unavailable: readonly string[],
+): { tone: StatusTone; icon: string; label: string } {
   if (sites.some((site) => site.tone === 'danger')) {
     return { tone: 'danger', icon: 'error', label: 'Needs attention' };
   }
   if (sites.some((site) => site.tone === 'warning')) {
     return { tone: 'warning', icon: 'warning', label: 'Needs attention' };
   }
-  if (sites.length > 0 && sites.every((site) => site.tone === 'healthy')) {
+  if (
+    sites.length > 0 &&
+    sites.every((site) => site.tone === 'healthy') &&
+    !unavailable.includes('sites')
+  ) {
     return { tone: 'healthy', icon: 'check-circle', label: 'All clear' };
   }
   return { tone: 'neutral', icon: 'help-outline', label: 'Status unknown' };
@@ -57,7 +74,10 @@ export function BusinessOverviewScreen({
   onBack,
   onRetry,
 }: {
-  state: ResourceState<HomeModel>;
+  // `refreshing` rides alongside resource state, exactly as it does on Portfolio
+  // Home and the two pushed Home screens - without it this screen had no way to
+  // spin a pull gesture, and pulling down did nothing at all.
+  state: ResourceState<HomeModel> & { refreshing?: boolean };
   onOpenSite: (site: SiteSummary) => void;
   onBack?: () => void;
   onRetry: () => void;
@@ -70,10 +90,16 @@ export function BusinessOverviewScreen({
   const bizName = workspaces.find(
     (workspace) => workspace.tenantId === activeWorkspaceId,
   )?.displayLabel;
+  const refreshControl = useRefreshControl(state.refreshing, onRetry);
+  const { fontScale } = useWindowDimensions();
+  const stackMetrics = fontScale >= METRIC_STACK_FONT_SCALE;
 
   return (
     <AppShell title="Business" onBack={onBack}>
-      <ScrollView contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
+      <ScrollView
+        contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}
+        refreshControl={refreshControl}
+      >
         {bizName ? (
           <View style={{ alignItems: 'center', gap: theme.spacing.xs }}>
             <Avatar name={bizName} />
@@ -97,7 +123,7 @@ export function BusinessOverviewScreen({
           onRetry={onRetry}
         >
           {(model) => {
-            const tone = toneForBusiness(model.sites);
+            const tone = toneForBusiness(model.sites, model.unavailable);
             return (
               <View style={{ gap: theme.spacing.md }}>
                 <View style={{ alignItems: 'center' }}>

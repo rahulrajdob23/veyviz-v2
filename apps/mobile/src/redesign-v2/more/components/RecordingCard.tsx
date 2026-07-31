@@ -24,7 +24,13 @@ export function RecordingCard({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${cameraName}, ${formatStartedAt(recording.startedAt)}`}
+      // The availability word travels with the label, not just the pill
+      // beside it - a screen reader that only announces "camera, time" for a
+      // disabled row cannot tell "not ready yet" from a row that is simply
+      // unreachable for some other reason.
+      accessibilityLabel={`${cameraName}, ${formatStartedAt(recording.startedAt)}, ${
+        availability.label
+      }`}
       // A recording with no clip yet cannot honestly be opened - tapping it
       // used to reach the player, which then blamed the phone for a codec/DRM
       // failure that was really just "not ready". Disabling the row here (the
@@ -41,10 +47,11 @@ export function RecordingCard({
         paddingVertical: theme.spacing.sm,
         backgroundColor: pressed ? theme.color.surface2 : theme.color.surface,
         borderRadius: theme.radius.md,
-        // No opacity token exists in this design system yet (spacing/radius/
-        // font only) - 0.5 is the standard RN "disabled" dimming, not a
-        // colour or size, so the token gate does not govern it.
-        opacity: recording.hasClip ? 1 : 0.5,
+        // Whole-row dimming used to take the "Not ready" explanation down
+        // with the row it was explaining - a not-yet-available recording
+        // became unreadable, not just untappable. The play icon alone now
+        // carries the disabled look; the name, time, and pill stay full
+        // contrast so the owner can still read why.
       })}
     >
       <MaterialIcons

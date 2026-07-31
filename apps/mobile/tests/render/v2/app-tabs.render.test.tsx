@@ -1,6 +1,7 @@
 // apps/mobile/tests/render/v2/app-tabs.render.test.tsx
 import { render } from '@testing-library/react-native';
 import React from 'react';
+import { Dimensions, StyleSheet } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
@@ -128,6 +129,46 @@ describe('the v2 tab registry', () => {
       : label.props.style;
     expect(style.fontFamily).toBe('Inter_600SemiBold');
     expect(style.fontSize).toBe(11);
-    expect(style.lineHeight).toBe(16);
+    // No fixed line box. A 16dp lineHeight does not grow when the owner turns
+    // their phone's text size up, so the label was clipped inside it at exactly
+    // the setting chosen by the people who most need to read it.
+    expect(style.lineHeight).toBeUndefined();
+  });
+
+  // Dropping the fixed line box alone was not enough: the bar itself is a fixed
+  // height, so a label allowed to grow inside it was drawn on top of its own
+  // icon. An owner who turned their phone's text up did it because they cannot
+  // read the small size, and these five words are how they move around the app.
+  it('grows the bottom bar with the phone text size instead of drawing over the icons', async () => {
+    async function barHeightAtFontScale(fontScale: number) {
+      const size = { width: 360, height: 640, scale: 2, fontScale };
+      const dimensions = jest
+        .spyOn(Dimensions, 'get')
+        .mockReturnValue(size as ReturnType<typeof Dimensions.get>);
+      const view = render(
+        <ThemeProvider scheme="dark">
+          <ServicesProvider value={SERVICES}>
+            <NavigationContainer>
+              <AppTabs />
+            </NavigationContainer>
+          </ServicesProvider>
+        </ThemeProvider>,
+      );
+      await view.findByRole('header', { name: /^Good (morning|afternoon|evening)/ });
+      // The bar's own style sits on the container holding the row of tabs, so
+      // the row (which is the thing marked as a tab list) is one level in.
+      const bar = view.UNSAFE_getByProps({ role: 'tablist' }).parent;
+      const height = StyleSheet.flatten(bar?.props.style).minHeight;
+      view.unmount();
+      dimensions.mockRestore();
+      return height;
+    }
+
+    const normal = await barHeightAtFontScale(1);
+    expect(normal).toBeGreaterThan(0);
+    expect(await barHeightAtFontScale(1.5)).toBeCloseTo(normal * 1.5);
+    // Capped at double, so a very large setting cannot leave the bar eating
+    // half the phone.
+    expect(await barHeightAtFontScale(3)).toBeCloseTo(normal * 2);
   });
 });

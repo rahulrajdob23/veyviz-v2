@@ -261,3 +261,26 @@ test('a count that is known to be incomplete says so alongside the count', () =>
 test('an unknown site count is never rendered as a number', () => {
   assert.equal(m.summariseAttention([], null, []), 'Nothing needs your attention.');
 });
+
+test('a page of items is never printed as the portfolio total when the rollup explicitly could not confirm one', () => {
+  const item = {
+    id: 'a',
+    kind: 'urgent-alert',
+    title: 'a',
+    detail: '',
+    severityRank: 0,
+    occurredAt: null,
+    target: null,
+  };
+  // Home passes `null` here, not omits the argument, once it has a rollup mechanism
+  // that came back unable to say. `items` may be a capped page of 50 against a real
+  // total of 78 - printing "50 things need your attention" would state the page
+  // limit as fact.
+  assert.equal(
+    m.summariseAttention([item, item], 4, [], null),
+    'Something needs your attention, but the number could not be confirmed.',
+  );
+  // A caller with no rollup at all (the 3-argument legacy shape) is unaffected -
+  // it still counts what is in hand.
+  assert.equal(m.summariseAttention([item, item], 4, []), '2 things need your attention.');
+});

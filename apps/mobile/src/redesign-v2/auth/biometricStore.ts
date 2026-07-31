@@ -129,10 +129,17 @@ export class BiometricSessionStore {
 
   async read(): Promise<BiometricReadResult> {
     if (!(await this.isEnabled())) return { status: 'absent' };
-    if (!(await this.canUseBiometrics())) {
-      await this.invalidate();
-      return { status: 'unreadable' };
-    }
+    // This used to destroy the enrolment. It must not: the check behind canUseBiometrics is
+    // expo-secure-store's assertBiometricsSupport, which answers false for a sensor that is
+    // merely busy (BIOMETRIC_ERROR_HW_UNAVAILABLE) and for a state the phone could not
+    // determine (BIOMETRIC_STATUS_UNKNOWN) as readily as for a phone with no fingerprints
+    // left on it. Un-enrolling the owner over a condition that clears itself in a second
+    // costs them a full sign-in from scratch - exactly the defect the throw path below was
+    // already corrected for, arriving again through the door next to it. The enrolment stays
+    // and the owner is offered another go; a sensor that is genuinely gone for good is
+    // cleared where the evidence for it is, on the next password sign-in, when re-sealing
+    // the protected key fails.
+    if (!(await this.canUseBiometrics())) return { status: 'retry', reason: 'failed' };
 
     // This read is where the biometric prompt happens: the key requires per-use
     // authentication, so getItemAsync shows the sensor dialog itself and throws whatever

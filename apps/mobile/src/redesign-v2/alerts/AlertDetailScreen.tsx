@@ -25,6 +25,7 @@ import { useResource, type LoaderResult } from '../state/useResource';
 import {
   isAlertAcknowledged,
   projectAlertDetail,
+  terminalStatusLabel,
   type AlertDetailModel,
 } from './alertDetailProjection';
 // `FreshnessLabel`'s words ("Last seen") are true for a camera's liveness and
@@ -292,11 +293,28 @@ export function AlertDetailScreen({
       // carries `reason`. Checking the tag rather than falling through keeps
       // the union honest if a new server status is ever added.
       if (result.status === 'local-error') {
+        if (result.reason === 'namespace-full') {
+          // This one really does mean nothing was sent: too many acknowledgements
+          // are already queued for confirmation, and `prepare()` refuses to add
+          // one more before any request goes out
+          // (mobileAlertAcknowledgementRuntime.ts's `perform`).
+          setActionError(
+            'Too many acknowledgements are waiting to be confirmed on this device. Reconnect before acknowledging more.',
+          );
+          return;
+        }
+        // Every other local-error reason can come from either side of the
+        // network call: the same shape is returned when writing the pending
+        // intent fails up front, and when the server has already accepted the
+        // acknowledgement and only the local cleanup afterwards fails
+        // (mobileAlertAcknowledgementRuntime.ts:153-155). Claiming "no alert
+        // change was sent" here would be a guess that is wrong exactly when it
+        // matters most - reload the alert and let the server's own record
+        // answer instead of this device's broken bookkeeping.
         setActionError(
-          result.reason === 'namespace-full'
-            ? 'Too many acknowledgements are waiting to be confirmed on this device. Reconnect before acknowledging more.'
-            : 'Protected acknowledgement state is unavailable on this device. No alert change was sent.',
+          'Could not confirm this acknowledgement on this device. Checking what was recorded…',
         );
+        reload();
         return;
       }
       setActionError('The acknowledgement could not be completed. Try again in a moment.');
@@ -415,7 +433,12 @@ export function AlertDetailScreen({
                 {/* Title and its own time read as one fact, not two lines an
                     even 16px apart from everything else on the screen. */}
                 <View style={{ gap: theme.spacing.xxs }}>
+                  {/* The bar above says "Alert detail" - the same words for every
+                      alert. This is the only heading naming which one an owner
+                      landed on, so a screen-reader user needs it marked as a
+                      heading too, not only made to look like one. */}
                   <Text
+                    accessibilityRole="header"
                     style={{
                       color: theme.color.text,
                       fontSize: theme.fontSize.title,
@@ -524,24 +547,38 @@ export function AlertDetailScreen({
                       />
                     </View>
                   ) : null}
-                  {isAlertAcknowledged(model) || acknowledgedLocally ? (
-                    <StatusPill icon="check-circle" label="Acknowledged" tone="healthy" />
-                  ) : (
-                    <View style={{ flex: 1 }}>
+                  {/* One stable region, not a button that vanishes and a pill
+                      that appears in its place: `accessibilityLiveRegion`
+                      announces the swap to a screen reader even though the two
+                      states are different components underneath - without it,
+                      the control a screen-reader owner had their finger on just
+                      disappears with no word about what replaced it. */}
+                  <View accessibilityLiveRegion="polite" style={{ flex: 1 }}>
+                    {isAlertAcknowledged(model) || acknowledgedLocally ? (
+                      <StatusPill
+                        icon="check-circle"
+                        label={terminalStatusLabel(model) ?? 'Acknowledged'}
+                        tone="healthy"
+                      />
+                    ) : (
                       <SecondaryButton
                         disabled={acknowledging}
                         disabledHint="Sending the acknowledgement"
                         label="Acknowledge"
                         onPress={confirmAcknowledge}
                       />
-                    </View>
-                  )}
+                    )}
+                  </View>
                 </View>
 
                 {/* What actually happened, in the owner's own terms. A failure is
-                    never silent and a success is never claimed for one. */}
+                    never silent and a success is never claimed for one. Acknowledging
+                    is recorded and cannot be undone, so both outcomes are announced
+                    the moment they are known - polite for a plain notice, assertive
+                    for a failure the owner needs to act on. */}
                 {actionNotice ? (
                   <Text
+                    accessibilityLiveRegion="polite"
                     style={{
                       color: theme.color.text2,
                       fontSize: theme.fontSize.label,
@@ -553,6 +590,7 @@ export function AlertDetailScreen({
                 ) : null}
                 {actionError ? (
                   <Text
+                    accessibilityLiveRegion="assertive"
                     style={{
                       color: theme.color.warning,
                       fontSize: theme.fontSize.label,

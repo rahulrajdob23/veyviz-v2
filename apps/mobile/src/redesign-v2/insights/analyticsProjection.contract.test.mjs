@@ -209,10 +209,12 @@ test('the same alerts are never counted three times over in one flat list', () =
   assert.equal(rendered.includes('severity'), false);
 });
 
-test('an acknowledged alert no longer counts as still open', () => {
-  // Real vocabulary is 'new' | 'ack' | 'closed' - on a 77 new / 1 ack account the
-  // card must read 77, not 78, or the one figure that means "still needs me"
-  // drifts further out of true every time the owner acknowledges one.
+test('an acknowledged alert still counts as still open, matching Home', () => {
+  // Real vocabulary is 'new' | 'ack' | 'closed' - Home's own canonical rule
+  // (homeProjection.ts) is that only 'closed' is resolved, so on a 77 new / 1 ack
+  // account Home reads "78 open alerts". This card used to fold 'ack' into
+  // resolved and read "77 still open" for the exact same tenant at the exact same
+  // moment; it must now agree with Home rather than quietly disagree with it.
   const projected = m.projectAlertAnalytics(
     section({
       buckets: [
@@ -221,7 +223,7 @@ test('an acknowledged alert no longer counts as still open', () => {
       ],
     }),
   );
-  assert.equal(projected.activeNow, 77);
+  assert.equal(projected.activeNow, 78);
 });
 
 test('an unknown status counts as still needing someone, never as finished', () => {
@@ -264,10 +266,29 @@ test('camera availability carries a denominator and a percentage, not a bare cou
   assert.equal(availability.available, 3);
   assert.equal(availability.total, 5);
   assert.equal(availability.percentage, 60);
-  // Paused is its own state and is never folded into offline.
+  // A camera fault is its own state and is never folded into offline.
   assert.equal(availability.offline, 1);
-  assert.equal(availability.paused, 1);
+  assert.equal(availability.notWorking, 1);
   assert.equal(availability.capped, false);
+});
+
+test('a capped page of cameras withholds the percentage rather than guessing one', () => {
+  // libs/contracts/src/mobile-v1.ts caps `cameras` at 100. Counting only the first
+  // 100 of a larger estate and printing "80%" would be a portfolio figure computed
+  // from a page known to be incomplete - the same lie the design already refuses to
+  // tell about the site total elsewhere on this card.
+  const cameras = Array.from({ length: 100 }, (_, index) => ({
+    id: `c${index}`,
+    status: 'online',
+    siteId: 'site-1',
+  }));
+  const availability = m.projectCameraAvailability(section({ cameras }));
+  assert.equal(availability.capped, true);
+  assert.equal(availability.total, 100);
+  assert.equal('available' in availability, false);
+  assert.equal('percentage' in availability, false);
+  assert.equal('offline' in availability, false);
+  assert.equal('notWorking' in availability, false);
 });
 
 test('cameras are grouped by site under the site name, never under its identifier', () => {

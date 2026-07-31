@@ -85,12 +85,15 @@ function isOpen(alert: unknown): boolean {
   return status !== null && status !== CLOSED_STATUS;
 }
 
-// Online is counted only where the status string actually parsed. When nothing parsed
-// the count is unknown, because "0 of 21 cameras online" is a fault report the payload
-// does not support - "\u2014 of 21" is the truth.
+// Online is counted only when every row's health actually parsed. Requiring just one
+// readable status used to turn a partial join into a confident exact answer: one
+// camera matched against the live endpoint and one not (the second simply missing
+// from that response) read as "1 of 2 online" - a real count for the one camera that
+// answered, dressed up as the site's whole picture. The second camera's health is not
+// zero and not known; the honest total is "we do not know", not "1".
 function countOnline(rows: unknown[]): number | null {
   const states = rows.map(readCameraHealth);
-  return states.some((state) => state !== null)
+  return states.length > 0 && states.every((state) => state !== null)
     ? states.filter((state) => state === 'online').length
     : null;
 }
@@ -162,17 +165,19 @@ export function projectHome(input: {
       const health = readCameraHealth(camera);
       return health === 'offline' || health === 'degraded';
     }).length;
-    // Health may only be claimed when every source answered in full and at least one of
-    // them said something readable about this site. Otherwise the card reads "unknown"
-    // rather than "All clear" - which is what it printed over a site with every camera
-    // down, because a boolean `online` field the API never sends read as null. A capped
-    // camera or alert page has not answered in full: this site may own cameras or
-    // alerts that never arrived, so it cannot be called clear either.
+    // Health may only be claimed when every source answered in full and this site's own
+    // cameras all answered too - not merely one of them. Requiring only one used to let
+    // a site with two cameras, one matched against the live endpoint and one not, read
+    // as "healthy": the unmatched camera's status is not known to be fine, it is simply
+    // not known, and a partial join must not be allowed to look like a complete one.
+    const cameraHealthKnown =
+      siteCameras.length === 0 || siteCameras.every((camera) => readCameraHealth(camera) !== null);
     const known =
       failed.length === 0 &&
       !capped.cameras &&
       !capped.alerts &&
-      (siteCameras.some((camera) => readCameraHealth(camera) !== null) || siteAlerts.length > 0);
+      cameraHealthKnown &&
+      (siteCameras.length > 0 || siteAlerts.length > 0);
 
     siteSummaries.push({
       id,

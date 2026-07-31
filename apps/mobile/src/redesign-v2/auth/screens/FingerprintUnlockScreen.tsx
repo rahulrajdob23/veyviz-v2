@@ -12,8 +12,13 @@ import {
 
 import { logoMark } from '../../design-system/brand';
 import { Avatar, Icon, PrimaryButton, TextField } from '../../design-system/components';
+import { useScreenInsets } from '../../design-system/safeArea';
 import { useTheme, type Theme } from '../../design-system/theme';
-import type { ReauthenticationReason, UnlockOutcome, UnlockState } from '../biometricState';
+import type {
+  PasswordFallbackReason,
+  ReauthenticationReason,
+  UnlockState,
+} from '../biometricState';
 
 const LOGO_SIZE = 40;
 
@@ -27,12 +32,21 @@ const SENSOR_ICON_SIZE = 52;
 // Copy for each password-fallback reason. None of these describe a denied
 // permission or surface a native error code - a failed sensor read is not
 // "access denied", and the user never sees an OS error string.
-function fallbackCopy(reason: UnlockOutcome): string {
+//
+// The last two are reached after a gesture that WORKED. Before they existed the
+// owner was told either nothing at all, or that we could not read a fingerprint
+// we had just read perfectly well - so they touched the sensor again, harder,
+// for a problem the sensor was never part of.
+function fallbackCopy(reason: PasswordFallbackReason): string {
   switch (reason) {
     case 'cancelled':
       return 'Use your password to continue.';
     case 'lockout':
       return 'Too many fingerprint attempts. Use your password to continue.';
+    case 'session-expired':
+      return 'Your fingerprint worked, but the sign-in it was holding has ended. Use your password to continue.';
+    case 'offline':
+      return 'Your fingerprint worked, but we could not reach Veyviz just now. Check your connection and try again, or use your password.';
     default:
       return 'We could not read your fingerprint. Use your password to continue.';
   }
@@ -42,10 +56,16 @@ function reauthenticationCopy(reason: ReauthenticationReason): string {
   if (reason === 'enrollment-changed') {
     return 'Your device fingerprints changed. Sign in with your password to continue.';
   }
+  // Android throws this key away by design the moment the fingerprints on the
+  // phone change, and hands the app back nothing at all rather than a reason -
+  // so "the data could not be read" was the app describing its own storage
+  // while the owner had no idea what they had done or how to undo it. Named as
+  // the thing that actually causes it nearly every time, without claiming to
+  // be certain, since a reinstall lands here too.
   if (reason === 'storage-failure') {
-    return 'Fingerprint unlock data could not be read. Sign in with your password to set it up again.';
+    return 'Fingerprint unlock is no longer saved on this phone. This usually happens after the fingerprints on the phone change. Sign in with your password to set it up again.';
   }
-  return 'Fingerprint unlock has been turned off because Veyviz could not save your protected session. Sign in with your password to turn it back on.';
+  return 'Fingerprint unlock could not be set up on this phone, so it is off for now. Sign in with your password and you can try turning it on again.';
 }
 
 // A plain text link, not a bordered SecondaryButton box. The design draws
@@ -102,6 +122,7 @@ export function FingerprintUnlockScreen({
   workspaceName,
   displayName,
   state,
+  canRetryFingerprint = false,
   onRetry,
   onUsePassword,
   onSwitchAccount,
@@ -120,12 +141,24 @@ export function FingerprintUnlockScreen({
   // exactly as before rather than greeting a fabricated person.
   displayName?: string;
   state: UnlockState;
+  // Whether the fingerprint is still a way IN from this screen, not merely a way to resume
+  // something the app is already holding. Asked of the caller rather than guessed from the
+  // phase, because "we are asking for your password" covers two different situations: a
+  // dismissed or misread gesture, where the enrolment is untouched and one more touch signs
+  // the owner in; and a sealed session that cannot serve this login - the business was
+  // switched, or the server refused the token - where a second gesture returns them to this
+  // same screen. Defaults to false so no caller offers the sensor by accident.
+  canRetryFingerprint?: boolean;
   onRetry: () => void;
   onUsePassword: () => void;
   onSwitchAccount: () => void;
   onSubmitPassword: (password: string) => Promise<{ ok: boolean; message?: string }>;
 }) {
   const theme = useTheme();
+  // This screen fills the window edge to edge, so without these the logo and the top of the
+  // owner's name sit under the status bar or the camera cutout, and "Switch account" lands in
+  // the home-gesture strip where a press either misses or swipes the app away.
+  const insets = useScreenInsets();
   const [password, setPassword] = useState('');
   const [secure, setSecure] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -174,8 +207,8 @@ export function FingerprintUnlockScreen({
           flexGrow: 1,
           alignItems: 'center',
           paddingHorizontal: theme.spacing.lg,
-          paddingTop: theme.spacing.xl,
-          paddingBottom: theme.spacing.lg,
+          paddingTop: theme.spacing.xl + insets.top,
+          paddingBottom: theme.spacing.lg + insets.bottom,
         }}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
@@ -322,6 +355,20 @@ export function FingerprintUnlockScreen({
             <TextLink
               label="Use password instead"
               onPress={onUsePassword}
+              theme={theme}
+              tone="primary"
+            />
+          ) : null}
+          {/* The way back to the sensor. Leaving the sensor - by dismissing it, by one bad
+              read, or by tapping the link above - used to be permanent for the life of the
+              app: the password box replaced the fingerprint and nothing put it back, so an
+              owner who had turned fingerprint unlock on still typed their password to get in.
+              Offered only where the caller says the sealed session can still open this login
+              (see canRetryFingerprint), so this is never a door onto the same room. */}
+          {needsPassword && canRetryFingerprint && state.phase === 'password-fallback' ? (
+            <TextLink
+              label="Use fingerprint instead"
+              onPress={onRetry}
               theme={theme}
               tone="primary"
             />

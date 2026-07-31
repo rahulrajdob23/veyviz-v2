@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
-import { age } from '../../state/freshness';
+import { age, whenExact } from '../../state/freshness';
 import { Icon } from '../../design-system/components';
 import { useTheme } from '../../design-system/theme';
 import type { NotificationListItem } from '../notificationProjection';
@@ -47,7 +47,26 @@ export function NotificationRow({
   // do not. Only the marked tone says it, for the same reason only the marked
   // tone draws it: a severity word on every row is a word that stops meaning
   // anything.
-  const spokenLabel = marked ? `Critical. ${notification.title}` : notification.title;
+  //
+  // A sighted owner tells rows apart by border weight, second line, and the
+  // stamp in the corner - a screen-reader owner only ever gets the words said
+  // here, so the same signals go into the spoken label: unread state, Critical
+  // when marked, the headline, where it happened (or the report's own copy),
+  // and the exact time - the compact '22m' on screen is fine sighted, but
+  // useless spoken days later when every row again reads '3d'.
+  const spokenLabel = [
+    notification.read ? null : 'Unread',
+    marked ? 'Critical' : null,
+    notification.title,
+    secondLine,
+    whenExact(notification.occurredAt),
+  ]
+    .filter((part): part is string => Boolean(part))
+    .join('. ');
+  // The visual stamp stays a short dash rather than the four-word "Time
+  // unknown", which was eating the row's width the title needed; the full
+  // phrase still reaches a screen-reader owner through whenExact() above.
+  const visualAge = notification.occurredAt ? age(notification.occurredAt) : '—';
 
   return (
     <Pressable
@@ -137,7 +156,7 @@ export function NotificationRow({
           textAlign: 'right',
         }}
       >
-        {age(notification.occurredAt)}
+        {visualAge}
       </Text>
       {onPress ? <MaterialIcons color={theme.color.text3} name="chevron-right" size={20} /> : null}
     </Pressable>

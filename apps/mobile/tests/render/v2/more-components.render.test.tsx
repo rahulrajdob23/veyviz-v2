@@ -116,7 +116,7 @@ describe('NotificationRow', () => {
         />,
       ),
     );
-    expect(view.getByLabelText('Report delivery failed').props.accessibilityState.disabled).toBe(
+    expect(view.getByLabelText(/Report delivery failed/).props.accessibilityState.disabled).toBe(
       true,
     );
     // No place resolves for a report delivery, so its lifecycle message is the
@@ -179,8 +179,11 @@ describe('NotificationRow', () => {
     // A drawn triangle says nothing out loud, so the word has to be in the
     // row's own label - otherwise a blind owner gets the one row that matters
     // read out exactly like the seventy that do not.
-    expect(row('danger').getByLabelText('Critical. Perimeter breach')).toBeTruthy();
-    expect(row('dangerHigh').getByLabelText('Perimeter breach')).toBeTruthy();
+    expect(row('danger').getByLabelText(/Critical\. Perimeter breach/)).toBeTruthy();
+    // High is not Critical, so the word must not appear on a High row's label.
+    expect(
+      row('dangerHigh').getByLabelText(/Perimeter breach/).props.accessibilityLabel,
+    ).not.toContain('Critical');
   });
 
   it('is pressable and reports its destination when one exists', () => {
@@ -203,7 +206,7 @@ describe('NotificationRow', () => {
         />,
       ),
     );
-    fireEvent.press(view.getByLabelText('Perimeter breach'));
+    fireEvent.press(view.getByLabelText(/Perimeter breach/));
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
@@ -260,7 +263,12 @@ describe('NotificationRow', () => {
         />,
       ),
     );
-    expect(view.getByText('Time unknown')).toBeTruthy();
+    // The visible stamp is a short dash - the four-word phrase was taking the
+    // width the title needed. The full wording still reaches a screen-reader
+    // owner through the row's spoken label, which is what this ever protected.
+    expect(view.getByText('—')).toBeTruthy();
+    expect(view.queryByText(/Last seen/)).toBeNull();
+    expect(view.getByLabelText(/Time unknown/)).toBeTruthy();
   });
 
   // In the light palette `surface2` sits within a shade of the page
@@ -288,7 +296,7 @@ describe('NotificationRow', () => {
     );
     // A Critical row announces its severity ahead of its title, so the label
     // queried here carries the word too.
-    const unreadStyle = view.getByLabelText('Critical. Person detected after hours').props.style;
+    const unreadStyle = view.getByLabelText(/Critical\. Person detected after hours/).props.style;
     const unreadFlat = Array.isArray(unreadStyle) ? Object.assign({}, ...unreadStyle) : unreadStyle;
     expect(unreadFlat.borderWidth).toBe(1);
     expect(unreadFlat.borderLeftWidth).toBeGreaterThan(1);
@@ -311,7 +319,7 @@ describe('NotificationRow', () => {
         />
       </ThemeProvider>,
     );
-    const readStyle = readView.getByLabelText('Perimeter breach').props.style;
+    const readStyle = readView.getByLabelText(/Perimeter breach/).props.style;
     const readFlat = Array.isArray(readStyle) ? Object.assign({}, ...readStyle) : readStyle;
     // A read row still has the same border everywhere - it does not vanish either.
     expect(readFlat.borderWidth).toBe(1);

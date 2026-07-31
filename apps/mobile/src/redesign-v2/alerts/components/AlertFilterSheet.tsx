@@ -17,6 +17,7 @@ import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { PrimaryButton, SecondaryButton } from '../../design-system/components';
+import { useScreenInsets } from '../../design-system/safeArea';
 import { useTheme } from '../../design-system/theme';
 import { useModalAnimationType } from '../../state/ReduceMotionContext';
 import type { AlertFilterState } from '../alertFilters';
@@ -119,6 +120,10 @@ export function AlertFilterSheet({
   onClose: () => void;
 }) {
   const theme = useTheme();
+  // The sheet draws in a Modal, outside the app's SafeAreaView, so its own bottom
+  // padding is all it gets - without this the Apply row lands under Android's
+  // gesture bar and a tap can dismiss the app instead of applying the filter.
+  const insetBottom = useScreenInsets().bottom;
   const [draft, setDraft] = useState({ siteId: filters.siteId, zoneId: filters.zoneId });
 
   // Reopening shows what is actually applied, not the draft abandoned last time.
@@ -146,9 +151,10 @@ export function AlertFilterSheet({
           borderTopLeftRadius: theme.radius.lg,
           borderTopRightRadius: theme.radius.lg,
           maxHeight: '85%',
-          paddingBottom: theme.spacing.lg,
+          paddingBottom: theme.spacing.lg + insetBottom,
           paddingTop: theme.spacing.sm,
         }}
+        testID="alert-filter-sheet"
       >
         <View
           style={{

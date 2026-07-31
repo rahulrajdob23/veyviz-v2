@@ -152,3 +152,15 @@ export function isAlertAcknowledged(
   if (alert.acknowledgedAt) return true;
   return alert.status !== null && SETTLED.has(alert.status.trim().toLowerCase());
 }
+
+// `isAlertAcknowledged` above answers one question - is there still anything to
+// do - and both terminal states answer it the same way. But "Acknowledged" says
+// someone here reviewed it; "Closed" says the incident is over, which is not
+// necessarily a claim this owner's staff ever made. Painting both with the same
+// word tells the owner they personally cleared alerts nobody here acted on.
+export function terminalStatusLabel(
+  alert: Pick<AlertDetailModel, 'status' | 'acknowledgedAt'>,
+): 'Acknowledged' | 'Closed' | null {
+  if (!isAlertAcknowledged(alert)) return null;
+  return alert.status?.trim().toLowerCase() === 'closed' ? 'Closed' : 'Acknowledged';
+}

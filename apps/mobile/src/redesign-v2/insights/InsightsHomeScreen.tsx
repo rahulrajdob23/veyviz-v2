@@ -178,53 +178,60 @@ function Figure({ metric }: { metric: ProjectedMetric }) {
 // The design's 7-bar trend row. Bar heights are a share of the tallest bar in
 // the series, never of a total the response did not send, and every bar carries
 // its own value in its accessibility label because a bar has no text.
+// The bar track is its own fixed-height box, separate from the day labels below
+// it. It used to be one box holding both: a bar's height was a percentage of
+// the whole row, so the tallest bar (100%) plus its label underneath always
+// summed to more than the row's own height and pushed out of the chart area -
+// worse at a larger accessibility font, where the label alone could no longer
+// fit in what height the bar had left it.
+const TREND_BAR_TRACK_HEIGHT = 56;
+
 function TrendBars({ points, color }: { points: ProjectedTrendPoint[]; color: string }) {
   const theme = useTheme();
   const largest = points.reduce((max, point) => Math.max(max, point.total), 0);
   return (
-    <View
-      style={{
-        alignItems: 'flex-end',
-        flexDirection: 'row',
-        gap: theme.spacing.xxs,
-        height: 72,
-      }}
-    >
-      {points.map((point, index) => (
-        <View
-          key={`${point.label}-${index}`}
-          style={{
-            alignItems: 'center',
-            flex: 1,
-            gap: theme.spacing.xxs,
-            height: '100%',
-            justifyContent: 'flex-end',
-          }}
-        >
+    <View style={{ gap: theme.spacing.xxs }}>
+      <View
+        style={{
+          alignItems: 'flex-end',
+          flexDirection: 'row',
+          gap: theme.spacing.xxs,
+          height: TREND_BAR_TRACK_HEIGHT,
+        }}
+      >
+        {points.map((point, index) => (
           <View
             accessibilityLabel={`${point.label}: ${point.total}`}
             accessibilityRole="text"
             accessible
+            key={`${point.label}-${index}`}
             style={{
               backgroundColor: color,
               borderRadius: theme.radius.sm,
+              flex: 1,
               height: `${largest > 0 ? Math.round((point.total / largest) * 100) : 0}%`,
               minHeight: 2,
-              width: '100%',
             }}
           />
+        ))}
+      </View>
+      <View style={{ flexDirection: 'row', gap: theme.spacing.xxs }}>
+        {points.map((point, index) => (
           <Text
+            key={`${point.label}-label-${index}`}
             numberOfLines={1}
             style={{
               color: theme.color.text3,
+              flex: 1,
               fontFamily: theme.fontFamily.regular,
               fontSize: theme.fontSize.caption,
+              textAlign: 'center',
             }}
           >
             {point.label}
           </Text>
-        </View>
-      ))}
+        ))}
+      </View>
     </View>
   );
 }
@@ -467,10 +474,10 @@ function UnavailableCard({ title }: { title: string }) {
 // carry instead.
 function cameraRingColor(
   theme: Theme,
-  cameras: { percentage: number; offline: number; paused: number },
+  cameras: { percentage: number; offline: number; notWorking: number },
 ): string {
   if (cameras.percentage < 60) return theme.color.danger;
-  if (cameras.offline > 0 || cameras.paused > 0) return theme.color.warning;
+  if (cameras.offline > 0 || cameras.notWorking > 0) return theme.color.warning;
   return theme.color.healthy;
 }
 
@@ -615,107 +622,121 @@ function InsightsCards({
 
       {cameras ? (
         <Card partial={partialOf(sections.cameras)} title={SECTION_TITLE.cameras}>
-          <View style={{ alignItems: 'center', flexDirection: 'row', gap: theme.spacing.md }}>
-            <View
-              accessible
-              accessibilityLabel={`${cameras.percentage} percent available`}
-              style={{
-                alignItems: 'center',
-                borderColor: cameraRingColor(theme, cameras),
-                borderRadius: theme.radius.pill,
-                borderWidth: 3,
-                height: 58,
-                justifyContent: 'center',
-                width: 58,
-              }}
-            >
-              <Text
-                style={{
-                  color: theme.color.text,
-                  fontFamily: theme.fontFamily.heavy,
-                  fontSize: theme.fontSize.label,
-                  fontWeight: theme.fontWeight.heavy,
-                }}
-              >
-                {`${cameras.percentage}%`}
-              </Text>
-            </View>
-            <View style={{ flex: 1, gap: theme.spacing.xxs }}>
-              <Text
-                style={{
-                  color: theme.color.text,
-                  fontFamily: theme.fontFamily.semibold,
-                  fontSize: theme.fontSize.body,
-                  fontWeight: theme.fontWeight.semibold,
-                }}
-              >
-                {/* A count with no denominator means nothing: "4" is only a
-                    number once it is "4 of 5". `capped` says the list itself was
-                    cut short, so the total is a floor and must read as one. */}
-                {cameras.capped
-                  ? `${cameras.available} of at least ${cameras.total} cameras available`
-                  : `${cameras.available} of ${cameras.total} cameras available`}
-              </Text>
-              {cameras.offline > 0 ? (
-                <Text
+          {cameras.capped ? (
+            // Every figure below the ring - the percentage, the offline count, the
+            // fault count, the per-site breakdown - is counted from this same
+            // page of cameras. Above 100 that page is known to be incomplete, so
+            // showing any of them would be a guess dressed up as a fact; only
+            // the one honest thing survives.
+            <Text style={note}>
+              {`At least ${cameras.total} cameras — this account has too many to show an exact available count on the phone.`}
+            </Text>
+          ) : (
+            <>
+              <View style={{ alignItems: 'center', flexDirection: 'row', gap: theme.spacing.md }}>
+                <View
+                  accessible
+                  accessibilityLabel={`${cameras.percentage} percent available`}
                   style={{
-                    color: theme.color.warning,
-                    fontFamily: theme.fontFamily.medium,
-                    fontSize: theme.fontSize.label,
+                    alignItems: 'center',
+                    aspectRatio: 1,
+                    borderColor: cameraRingColor(theme, cameras),
+                    borderRadius: theme.radius.pill,
+                    borderWidth: 3,
+                    justifyContent: 'center',
+                    minHeight: 58,
+                    minWidth: 58,
+                    padding: theme.spacing.xxs,
                   }}
                 >
-                  {`${cameras.offline} offline`}
-                </Text>
-              ) : null}
-              {cameras.paused > 0 ? (
-                <Text style={note}>
-                  {`Offline is not the same as paused — ${cameras.paused} are paused, not down.`}
-                </Text>
-              ) : null}
-            </View>
-          </View>
-          {cameraSites.length > 0 ? (
-            <View style={{ gap: theme.spacing.xxs }}>
-              <Text
-                style={{
-                  color: theme.color.text3,
-                  fontFamily: theme.fontFamily.semibold,
-                  fontSize: theme.fontSize.caption,
-                  fontWeight: theme.fontWeight.semibold,
-                }}
-              >
-                By site
-              </Text>
-              {cameraSites.map((site, index) => (
-                <View
-                  key={`${site.name}-${index}`}
-                  style={{ alignItems: 'center', flexDirection: 'row', gap: theme.spacing.xs }}
-                >
                   <Text
+                    adjustsFontSizeToFit
                     numberOfLines={1}
                     style={{
                       color: theme.color.text,
-                      flex: 1,
-                      fontFamily: theme.fontFamily.medium,
+                      fontFamily: theme.fontFamily.heavy,
                       fontSize: theme.fontSize.label,
+                      fontWeight: theme.fontWeight.heavy,
                     }}
                   >
-                    {site.name}
-                  </Text>
-                  <Text
-                    style={{
-                      color: theme.color.text2,
-                      fontFamily: theme.fontFamily.medium,
-                      fontSize: theme.fontSize.label,
-                      fontVariant: ['tabular-nums'],
-                    }}
-                  >
-                    {`${site.online} of ${site.total}`}
+                    {`${cameras.percentage}%`}
                   </Text>
                 </View>
-              ))}
-            </View>
-          ) : null}
+                <View style={{ flex: 1, gap: theme.spacing.xxs }}>
+                  <Text
+                    style={{
+                      color: theme.color.text,
+                      fontFamily: theme.fontFamily.semibold,
+                      fontSize: theme.fontSize.body,
+                      fontWeight: theme.fontWeight.semibold,
+                    }}
+                  >
+                    {`${cameras.available} of ${cameras.total} cameras available`}
+                  </Text>
+                  {cameras.offline > 0 ? (
+                    <Text
+                      style={{
+                        color: theme.color.warning,
+                        fontFamily: theme.fontFamily.medium,
+                        fontSize: theme.fontSize.label,
+                      }}
+                    >
+                      {`${cameras.offline} offline`}
+                    </Text>
+                  ) : null}
+                  {cameras.notWorking > 0 ? (
+                    // Home calls this same wire status "Camera not working properly"
+                    // (SiteOverviewScreen.tsx). "Paused, not down" claimed a
+                    // deliberate, harmless choice for what is actually a fault - the
+                    // two screens must describe the same camera the same way.
+                    <Text style={note}>{`${cameras.notWorking} more not working properly`}</Text>
+                  ) : null}
+                </View>
+              </View>
+              {cameraSites.length > 0 ? (
+                <View style={{ gap: theme.spacing.xxs }}>
+                  <Text
+                    style={{
+                      color: theme.color.text3,
+                      fontFamily: theme.fontFamily.semibold,
+                      fontSize: theme.fontSize.caption,
+                      fontWeight: theme.fontWeight.semibold,
+                    }}
+                  >
+                    By site
+                  </Text>
+                  {cameraSites.map((site, index) => (
+                    <View
+                      key={`${site.name}-${index}`}
+                      style={{ alignItems: 'center', flexDirection: 'row', gap: theme.spacing.xs }}
+                    >
+                      <Text
+                        numberOfLines={1}
+                        style={{
+                          color: theme.color.text,
+                          flex: 1,
+                          fontFamily: theme.fontFamily.medium,
+                          fontSize: theme.fontSize.label,
+                        }}
+                      >
+                        {site.name}
+                      </Text>
+                      <Text
+                        style={{
+                          color: theme.color.text2,
+                          fontFamily: theme.fontFamily.medium,
+                          fontSize: theme.fontSize.label,
+                          fontVariant: ['tabular-nums'],
+                        }}
+                      >
+                        {`${site.online} of ${site.total}`}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+            </>
+          )}
         </Card>
       ) : sectionCouldNotLoad(sections.cameras) ? (
         <UnavailableCard title={SECTION_TITLE.cameras} />

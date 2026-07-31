@@ -1,6 +1,7 @@
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import React from 'react';
-import { Alert } from 'react-native';
+import { AccessibilityInfo, Alert, StyleSheet } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { RedesignV2App } from '../../../src/redesign-v2/RedesignV2App';
 import { HOME_HEADER_NAME, createEnvironment } from './authControllerHarness';
@@ -13,7 +14,7 @@ import { HOME_HEADER_NAME, createEnvironment } from './authControllerHarness';
 // because this harness has no sensor: a launch that believes it is enrolled cannot reach
 // Home at all. Switching it on afterwards is also the truer test - it is what a trip to
 // Settings does, and reading the store at the moment of the tap is the behaviour under test.
-async function openAccountSheet({ fingerprintEnrolled = false } = {}) {
+async function openAccountSheet({ fingerprintEnrolled = false, bottomInset = 0 } = {}) {
   const environment = await createEnvironment({ storedSession: true });
   environment.api.discoverTenants.mockResolvedValue({
     ok: true as const,
@@ -25,7 +26,14 @@ async function openAccountSheet({ fingerprintEnrolled = false } = {}) {
     },
     meta: {},
   });
-  const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+  // A Modal draws in its own native window and gets none of the app's safe-area
+  // padding, so the sheet has to take the gesture-bar inset itself. Supplied
+  // here the way a phone with a gesture bar supplies it.
+  const view = render(
+    <SafeAreaInsetsContext.Provider value={{ top: 0, bottom: bottomInset, left: 0, right: 0 }}>
+      <RedesignV2App auth={environment.dependencies} scheme={'dark'} />
+    </SafeAreaInsetsContext.Provider>,
+  );
   expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
   if (fingerprintEnrolled) {
     // The sign-out warning asks `isEnabledOrAssumed`, not `isEnabled` - a storage read
@@ -122,6 +130,66 @@ describe('RedesignV2App account sheet', () => {
     await waitFor(() => expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull());
 
     alertSpy.mockRestore();
+  });
+
+  // The dimmed area behind the sheet used to be the sheet's parent, and a labelled
+  // Pressable groups everything inside it into a single element - so a screen-reader
+  // owner heard the whole account sheet announced as one button called "Close account"
+  // and could reach neither the other business nor Sign out.
+  it('leaves the account sheet operable to a screen reader instead of one Close button', async () => {
+    const { view } = await openAccountSheet();
+    // The sheet is a sibling of the dimmed area, never inside it.
+    expect(within(view.getByLabelText('Close account')).queryByTestId('account-sheet')).toBeNull();
+    expect(view.getByTestId('account-sheet')).toBeTruthy();
+    expect(view.getByLabelText('Mehta Group')).toBeTruthy();
+    expect(view.getByText('Sign out')).toBeTruthy();
+  });
+
+  // The sign-out question and its two answers sit below the list of businesses,
+  // outside it, so they stay under the thumb. At the phone's largest text
+  // setting that block alone is taller than the sheet, and "Stay signed in" was
+  // pushed past the bottom edge with nothing to drag - leaving agreeing to sign
+  // out as the only reachable answer to a question about signing out.
+  it('keeps both answers to the sign-out question reachable however tall they get', async () => {
+    const { view } = await openAccountSheet({ fingerprintEnrolled: true });
+
+    fireEvent.press(view.getByText('Sign out'));
+    expect(await view.findByText(/fingerprint unlock will be turned off/)).toBeTruthy();
+
+    const actions = view.getByTestId('account-sheet-actions');
+    // A ScrollView, so a block taller than the space left can still be dragged.
+    // contentContainerStyle exists on nothing else.
+    expect(actions.props.contentContainerStyle).toBeDefined();
+    expect(StyleSheet.flatten(actions.props.style).flexShrink).toBe(1);
+    expect(within(actions).getByText('Yes, sign out')).toBeTruthy();
+    expect(within(actions).getByText('Stay signed in')).toBeTruthy();
+  });
+
+  // The sheet is a Modal: it draws in its own native window and inherits none of
+  // the app's safe-area padding, so "Sign out" sat inside the Android gesture
+  // strip where a press either misses or triggers a system swipe.
+  it('keeps the sheet clear of the phone gesture bar', async () => {
+    const { view } = await openAccountSheet({ bottomInset: 34 });
+    const sheet = StyleSheet.flatten(view.getByTestId('account-sheet').props.style);
+    expect(sheet.paddingBottom).toBeGreaterThanOrEqual(34);
+  });
+
+  // accessibilityLiveRegion is an Android-only property and iOS gives the
+  // "alert" role no VoiceOver trait, so on an iPhone one button silently became
+  // two and nothing was said about what signing out costs.
+  it('speaks what signing out costs where a live region alone says nothing', async () => {
+    const announce = jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibility')
+      .mockImplementation(() => undefined);
+    const { view } = await openAccountSheet({ fingerprintEnrolled: true });
+
+    fireEvent.press(view.getByText('Sign out'));
+    await view.findByText(/fingerprint unlock will be turned off/);
+
+    expect(announce).toHaveBeenCalledWith(
+      expect.stringContaining('fingerprint unlock will be turned off'),
+    );
+    announce.mockRestore();
   });
 
   // The sheet opens from three places - the top bar, the scrolling shell, and Home's own

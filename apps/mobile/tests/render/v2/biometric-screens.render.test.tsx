@@ -3,6 +3,8 @@ import { KeyboardAvoidingView, ScrollView, Text } from 'react-native';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { fontFamily, fontSize } from '../../../src/redesign-v2/design-system/tokens';
 import {
@@ -358,6 +360,35 @@ describe('v2 biometric screens', () => {
     expect(view.UNSAFE_getByType(KeyboardAvoidingView)).toBeTruthy();
     const scrollView = view.UNSAFE_getByType(ScrollView);
     expect(scrollView.props.contentContainerStyle.flexGrow).toBe(1);
+  });
+
+  it('keeps the logo and the switch-account link clear of the notch and the gesture bar', () => {
+    // This screen fills the window edge to edge and draws none of the app's own safe-area
+    // padding. Without the insets the Veyviz mark and the top of the owner's name sit under
+    // the status bar or the camera cutout, and "Switch account" - the last control on the
+    // screen - lands in the home-gesture strip, where a press either misses or swipes the
+    // app away. The existing scrolling test would stay green with all of that removed.
+    const view = render(
+      <SafeAreaInsetsContext.Provider value={{ top: 44, bottom: 34, left: 0, right: 0 }}>
+        <ThemeProvider scheme="dark">
+          <FingerprintUnlockScreen
+            {...unlockProps}
+            state={{ phase: 'prompting' }}
+            onRetry={jest.fn()}
+          />
+        </ThemeProvider>
+      </SafeAreaInsetsContext.Provider>,
+    );
+    const padded = view.UNSAFE_getByType(ScrollView).props.contentContainerStyle;
+    const bare = wrap(
+      <FingerprintUnlockScreen
+        {...unlockProps}
+        state={{ phase: 'prompting' }}
+        onRetry={jest.fn()}
+      />,
+    ).UNSAFE_getByType(ScrollView).props.contentContainerStyle;
+    expect(padded.paddingTop - bare.paddingTop).toBe(44);
+    expect(padded.paddingBottom - bare.paddingBottom).toBe(34);
   });
 
   it('reaches unlocked only after a real successful hardware gesture and a valid stored session', async () => {

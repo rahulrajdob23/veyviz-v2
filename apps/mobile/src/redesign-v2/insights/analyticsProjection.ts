@@ -284,14 +284,15 @@ export type ProjectedAlertAnalytics = {
   groups: ProjectedShareGroup[];
 };
 
-// Statuses that mean the alert no longer needs the owner. The real vocabulary is
-// 'new' | 'ack' | 'closed' (libs/shared/src/domain/alert.ts:48) - 'ack' means someone
-// has already taken it, so it belongs here alongside 'closed' or "still open" keeps
-// counting alerts the owner has already dealt with. 'acknowledged' never appears on
-// the wire (the field is always the three-letter 'ack') and was dead weight; the
-// extra guesses below are kept only because an unrecognised string must still count
-// as needing someone - the safe direction to be wrong in for a security product.
-const RESOLVED_STATUSES = new Set(['closed', 'ack', 'resolved', 'dismissed', 'cleared']);
+// Statuses that mean the alert no longer needs the owner. Home's own canonical rule
+// (homeProjection.ts CLOSED_STATUS) is that only 'closed' is resolved - 'ack' still
+// counts as open, because someone taking an alert is not the same as it being done.
+// This card used to fold 'ack' in here too, so on the captured tenant rollup
+// (new:77, ack:1) Home read "78 open alerts" while this card read "77 still open" -
+// the same alerts, two different answers, at the same moment. An unrecognised status
+// is likewise never treated as resolved, for the same reason Home never does: the
+// safe direction to be wrong in for a security product is to keep asking about it.
+const RESOLVED_STATUSES = new Set(['closed']);
 
 function bucketsIn(section: MobileAnalyticsSection, category: string): MobileAnalyticsBucket[] {
   return section.buckets.filter((bucket) => bucket.category === category);
@@ -351,21 +352,29 @@ export function projectAlertAnalytics(
 // Card 3: Camera availability (design elements 19-25)
 // ---------------------------------------------------------------------------
 
-export type ProjectedCameraAvailability = {
-  available: number;
-  total: number;
-  offline: number;
-  // The design's "3 are paused off-screen, not down" - a distinct state from
-  // offline, and never folded into it.
-  paused: number;
-  // available of total, as a whole percentage - the design's ring. "4" on its
-  // own means nothing; "4 of 5" and "80%" do.
-  percentage: number;
+// A discriminated union, not one shape with nullable fields: a capped page can
+// only honestly say how many cameras it saw, never how many of the whole estate
+// are available. Counting a 100-camera sample and printing it as "80%" would be a
+// portfolio figure dressed up from a page that is known to be incomplete - the
+// same lie a floor total already refuses to tell elsewhere on this screen.
+export type ProjectedCameraAvailability =
+  | {
+      capped: false;
+      available: number;
+      total: number;
+      offline: number;
+      // A camera reporting a fault ('degraded' on the wire) - not the same state
+      // as offline, and never folded into it. Never "paused": that word claims a
+      // deliberate, harmless choice for what the wire calls a fault.
+      notWorking: number;
+      // available of total, as a whole percentage - the design's ring. "4" on its
+      // own means nothing; "4 of 5" and "80%" do.
+      percentage: number;
+    }
   // The response caps `cameras` at 100 (libs/contracts/src/mobile-v1.ts). Above
-  // that, counting the array under-reports, so the screen must say "at least"
-  // rather than print a portfolio total it cannot know.
-  capped: boolean;
-};
+  // that, every other figure here would be counted from an incomplete page, so
+  // only the one honest fact - there are at least this many - survives.
+  | { capped: true; total: number };
 
 const CAMERA_PAGE_CAP = 100;
 
@@ -376,16 +385,17 @@ export function projectCameraAvailability(
   if (!source) return null;
   const cameras: MobileAnalyticsCamera[] = source.cameras;
   if (cameras.length === 0) return null;
+  if (cameras.length >= CAMERA_PAGE_CAP) return { capped: true, total: cameras.length };
   const count = (status: MobileAnalyticsCamera['status']) =>
     cameras.filter((camera) => camera.status === status).length;
   const available = count('online');
   return {
+    capped: false,
     available,
     total: cameras.length,
     offline: count('offline'),
-    paused: count('degraded'),
+    notWorking: count('degraded'),
     percentage: Math.round((available / cameras.length) * 100),
-    capped: cameras.length >= CAMERA_PAGE_CAP,
   };
 }
 

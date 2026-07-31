@@ -16,6 +16,7 @@ import { AttentionCard } from './components';
 import { useTheme } from '../design-system/theme';
 import { useCapability } from '../state/CapabilityContext';
 import type { ResourceState } from '../state/resourceState';
+import { useRefreshControl } from '../state/useRefreshControl';
 import type { AttentionItem } from './attentionRanking';
 import type { HomeModel, SiteCamera, SiteSummary } from './homeProjection';
 
@@ -101,8 +102,13 @@ export function SiteOverviewScreen({
   onOpenRecordings,
   onRetry,
 }: {
+  // The site tapped to get here. Only used before the first load answers, and as
+  // the fallback if this site has since dropped out of the model entirely - once
+  // real data exists, the numbers below are read from it instead, so a pull-to-
+  // refresh (or the alert list finishing behind it) actually changes what this
+  // screen shows rather than being frozen at the moment of the tap.
   site: SiteSummary;
-  state: ResourceState<HomeModel>;
+  state: ResourceState<HomeModel> & { refreshing?: boolean };
   onOpenAttention: (item: AttentionItem) => void;
   onBack: () => void;
   onOpenCamera: (cameraId: string) => void;
@@ -113,27 +119,37 @@ export function SiteOverviewScreen({
   const theme = useTheme();
   const liveEnabled = useCapability('live');
   const recordingsEnabled = useCapability('recordings');
+  const refreshControl = useRefreshControl(state.refreshing, onRetry);
+  // A ready model is the current truth; the route param is only what the tap
+  // carried at the moment it was pressed, which the design already treats as
+  // stale everywhere else. A site removed from the model since (rare, but the
+  // same caution SiteCard and Business apply) keeps showing the last snapshot
+  // rather than losing its name.
+  const current = state.data?.sites.find((candidate) => candidate.id === site.id) ?? site;
 
   return (
-    <AppShell title={site.name} onBack={onBack}>
-      <ScrollView contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
+    <AppShell title={current.name} onBack={onBack}>
+      <ScrollView
+        contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}
+        refreshControl={refreshControl}
+      >
         <View style={{ flexDirection: 'row', gap: theme.spacing.xs }}>
           {/* The denominator is not decoration: "26" alone says nothing, "26 of 27"
               says the site is fine and "26 of 84" says half of it is dark. */}
           <MetricCard
-            caption={site.camerasTotal === null ? undefined : `of ${site.camerasTotal}`}
+            caption={current.camerasTotal === null ? undefined : `of ${current.camerasTotal}`}
             label="Cameras online"
-            value={site.camerasOnline}
+            value={current.camerasOnline}
           />
-          <MetricCard label="Open alerts" value={site.openAlerts} />
+          <MetricCard label="Open alerts" value={current.openAlerts} />
         </View>
 
         {/* Actions appear only when the capability really exists for this site. */}
         {liveEnabled ? (
-          <SecondaryButton label="Open live view" onPress={() => onOpenLive(site)} />
+          <SecondaryButton label="Open live view" onPress={() => onOpenLive(current)} />
         ) : null}
         {recordingsEnabled ? (
-          <SecondaryButton label="View recordings" onPress={() => onOpenRecordings(site)} />
+          <SecondaryButton label="View recordings" onPress={() => onOpenRecordings(current)} />
         ) : null}
 
         {/* The design's main content for this screen, and it was simply absent: the
@@ -142,7 +158,7 @@ export function SiteOverviewScreen({
             nothing extra is fetched. */}
         <View style={{ gap: theme.spacing.xs }}>
           <SectionHeader title="Cameras" />
-          {site.cameras.length === 0 ? (
+          {current.cameras.length === 0 ? (
             // Both reasons in one line, because the payload cannot tell them apart: a
             // site with no cameras and a site whose cameras did not fit on the page
             // both arrive as an empty list. Claiming either one would be a guess.
@@ -152,7 +168,7 @@ export function SiteOverviewScreen({
               body="Either this site has none yet, or they could not be read this time."
             />
           ) : (
-            site.cameras.map((camera) => (
+            current.cameras.map((camera) => (
               <CameraRow camera={camera} key={camera.id} onPress={onOpenCamera} />
             ))
           )}
@@ -169,11 +185,24 @@ export function SiteOverviewScreen({
             // site's name - every row of it read as that site's. A row whose payload
             // named no site is dropped rather than attributed here: an incident shown
             // at the wrong place is worse than an incident not shown at all.
-            const incidents = model.attention.filter((item) => item.siteId === site.id);
+            const incidents = model.attention.filter((item) => item.siteId === current.id);
+            // current.openAlerts is null whenever this site's alert count could not be
+            // established - the alerts fetch failed, or the page was capped before
+            // every open alert was read (homeProjection.ts:199). An empty incident
+            // list from either of those is "we did not look", not "all clear", and
+            // an all-clear this screen cannot stand behind is the one thing worse
+            // than saying nothing at all.
+            const alertsUnknown = current.openAlerts === null;
             return (
               <View style={{ gap: theme.spacing.xs }}>
                 <SectionHeader title="Recent incidents" />
-                {incidents.length === 0 ? (
+                {incidents.length === 0 && alertsUnknown ? (
+                  <EmptyState
+                    icon="help"
+                    title="Recent incidents could not be confirmed."
+                    body="Alert data for this site did not fully load, so this list may be incomplete."
+                  />
+                ) : incidents.length === 0 ? (
                   <EmptyState
                     icon="check-circle"
                     title="Nothing has happened here recently."

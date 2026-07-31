@@ -32,3 +32,14 @@ test('Medium and Low keep their existing tones - only High moved', () => {
   assert.equal(medium.tone, 'warning');
   assert.equal(low.tone, 'primary');
 });
+
+// The server keeps every closed alert forever and only drops them from an
+// answer when asked (services/alerts/src/app.service.ts:1003-1006 filters
+// status only if the query sent one). Without this, a tenant's whole history
+// of settled alerts pads the queue and the "N critical now" headline forever.
+test('every alert query and facet asks for only new/ack alerts, never the closed ones', () => {
+  const state = { category: null, severity: 'all', siteId: null, zoneId: null };
+  assert.equal(m.toAlertQuery(state).status, 'new,ack');
+  assert.equal(m.toSeverityFacetQuery(state).status, 'new,ack');
+  assert.equal(m.toCategoryFacetQuery(state).status, 'new,ack');
+});

@@ -17,17 +17,32 @@ const FACETS = {
   byCategory: null,
 };
 
+// A tenant that does have a real Critical alert - the case the marking exists
+// for in the first place.
+const FACETS_WITH_CRITICAL = {
+  bySeverity: [
+    { severity: 'critical', count: 1 },
+    { severity: 'high', count: 77 },
+    { severity: 'medium', count: 1 },
+  ],
+  byCategory: null,
+};
+
 const flatten = (style: unknown): Record<string, unknown> =>
   Array.isArray(style)
     ? Object.assign({}, ...style.flat(Infinity).filter(Boolean))
     : ((style ?? {}) as Record<string, unknown>);
 
-const renderRail = (scheme: 'light' | 'dark', selected: 'all' | 'critical' | 'high' = 'all') =>
+const renderRail = (
+  scheme: 'light' | 'dark',
+  selected: 'all' | 'critical' | 'high' = 'all',
+  facets: typeof FACETS | typeof FACETS_WITH_CRITICAL = FACETS_WITH_CRITICAL,
+) =>
   render(
     <ThemeProvider scheme={scheme}>
       <AlertChipRail
         accessibilityLabel="Filter alerts by urgency"
-        chips={buildSeverityChips(FACETS, selected)}
+        chips={buildSeverityChips(facets, selected)}
         onSelect={() => {}}
         showCounts
       />
@@ -47,12 +62,21 @@ describe('severity chips separate Critical from High', () => {
     },
   );
 
-  it('marks Critical - and only Critical - with a glyph, so the difference is not colour alone', () => {
+  it('marks Critical - and only Critical - with a glyph when it actually holds one, so the difference is not colour alone', () => {
     const view = renderRail('light');
     // Exactly one mark in the whole rail: Critical never loses it, and High,
     // Medium, Low and All never gain one.
     expect(view.getAllByTestId(/^alert-chip-mark-/)).toHaveLength(1);
     expect(view.getByTestId('alert-chip-mark-critical')).toBeTruthy();
+  });
+
+  it('does not mark an empty Critical bucket - a zero is not an emergency', () => {
+    const view = renderRail('light', 'all', FACETS);
+    // FACETS carries no critical bucket at all, so its count is a real 0. The
+    // rail must stay as calm as every other chip that has nothing in it.
+    expect(within(view.getByTestId('alert-chip-critical')).getByText('0')).toBeTruthy();
+    expect(view.queryByTestId('alert-chip-mark-critical')).toBeNull();
+    expect(view.queryAllByTestId(/^alert-chip-mark-/)).toHaveLength(0);
   });
 
   it('keeps the two apart when either one is the selected chip', () => {
@@ -70,10 +94,6 @@ describe('severity chips separate Critical from High', () => {
     expect(view.getByText('Critical')).toBeTruthy();
     expect(view.getByText('High')).toBeTruthy();
     expect(within(view.getByTestId('alert-chip-high')).getByText('77')).toBeTruthy();
-    // Scoped to the Critical chip on purpose: Low is also 0 here, and "0" appearing
-    // twice in this rail is right - two severities really do have nothing in them.
-    // No bucket in the aggregate is the server saying "none", a real zero, not the
-    // dash that stands for an unreadable count.
-    expect(within(view.getByTestId('alert-chip-critical')).getByText('0')).toBeTruthy();
+    expect(within(view.getByTestId('alert-chip-critical')).getByText('1')).toBeTruthy();
   });
 });

@@ -17,6 +17,30 @@ const TONE_PRESENTATION: Record<
   unknown: { tone: 'neutral', icon: 'help-outline', label: 'Status unknown' },
 };
 
+// The footer icon used to be a hard-coded green checkmark beside whatever the camera
+// count actually said - a site with zero of four cameras online, or a count the app
+// could not even establish, still showed the same reassuring green dot as a site with
+// every camera up. "Healthy" is a claim that needs both numbers and needs them to
+// agree; anything else is a fault or an open question, never green.
+type CameraTone = 'healthy' | 'warning' | 'danger' | 'neutral';
+
+function cameraTone(camerasOnline: number | null, camerasTotal: number | null): CameraTone {
+  if (camerasOnline === null || camerasTotal === null || camerasTotal === 0) return 'neutral';
+  if (camerasOnline <= 0) return 'danger';
+  if (camerasOnline >= camerasTotal) return 'healthy';
+  return 'warning';
+}
+
+const CAMERA_TONE_PRESENTATION: Record<
+  CameraTone,
+  { icon: string; colorKey: 'healthy' | 'warning' | 'danger' | 'text2' }
+> = {
+  healthy: { icon: 'online', colorKey: 'healthy' },
+  warning: { icon: 'warning', colorKey: 'warning' },
+  danger: { icon: 'error', colorKey: 'danger' },
+  neutral: { icon: 'help-outline', colorKey: 'text2' },
+};
+
 // 40x40, prototype line 301 - a tile this size beside the pill is what turns a
 // list of names into a list a person can scan by colour alone.
 const TILE = 40;
@@ -50,11 +74,20 @@ export function SiteCard({
   }[presentation.tone];
   // An unknown count renders as a dash, so "we do not know" never reads as "none".
   const cameras = `${formatCountLabel(site.camerasOnline)} of ${formatCountLabel(site.camerasTotal)} cameras online`;
+  const camPresentation =
+    CAMERA_TONE_PRESENTATION[cameraTone(site.camerasOnline, site.camerasTotal)];
+  // The pill and the screen-reader label have to agree on the same words - the pill
+  // switches to the numeric "12 need attention" the moment there is a number to give,
+  // and the label used to keep saying the generic "Needs attention" underneath it.
+  const alertLabel =
+    site.openAlerts !== null && site.openAlerts > 0
+      ? `${site.openAlerts} need attention`
+      : presentation.label;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${site.name}. ${presentation.label}. ${cameras}`}
+      accessibilityLabel={`${site.name}. ${alertLabel}. ${cameras}`}
       onPress={() => onPress(site)}
       style={({ pressed }) => ({
         padding: theme.spacing.md,
@@ -82,15 +115,7 @@ export function SiteCard({
         >
           <Icon color={accent} name={presentation.icon} size={20} />
         </View>
-        <StatusPill
-          icon={presentation.icon}
-          label={
-            site.openAlerts !== null && site.openAlerts > 0
-              ? `${site.openAlerts} need attention`
-              : presentation.label
-          }
-          tone={presentation.tone}
-        />
+        <StatusPill icon={presentation.icon} label={alertLabel} tone={presentation.tone} />
       </View>
 
       <Text
@@ -118,7 +143,7 @@ export function SiteCard({
           borderTopColor: theme.color.border,
         }}
       >
-        <Icon color={theme.color.healthy} name="online" size={15} />
+        <Icon color={theme.color[camPresentation.colorKey]} name={camPresentation.icon} size={15} />
         <Text
           style={{
             color: theme.color.text2,

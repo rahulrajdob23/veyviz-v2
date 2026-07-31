@@ -8,7 +8,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
-import { useScope } from '../state/ScopeContext';
 import { useServices } from '../state/ServicesContext';
 import { PAGE_LIMIT, useResource, type LoaderResult } from '../state/useResource';
 import { AttentionCentreScreen } from './AttentionCentreScreen';
@@ -171,66 +170,54 @@ function hasSomethingToShow(model: HomeModel): boolean {
 
 function useHomeModel() {
   const services = useServices();
-  // The site the owner picked governs the whole app - Live, Plates and Recordings all
-  // read it - and Home was the one tab that ignored it. Pick "Reception" on Live, come
-  // back to Home, and Home still counted every camera and every alert the business has,
-  // with nothing on the screen saying it was answering a wider question than the one
-  // just asked. Same expression as LiveNavigator.tsx:75 and RecordingsScreen.tsx:20.
-  const { scope } = useScope();
-  const scopedSiteId = scope.kind === 'site' ? scope.siteId : undefined;
 
-  // The three calls that have to be told which site to answer for. Asked once for the
-  // site the owner picked, and asked again for the whole business if that site turns
-  // out not to exist any more.
+  // Home answers for the whole business, always - it is the one screen a multi-site
+  // owner can trust to add everything up. Live, Plates and Recordings read the site
+  // the owner picked there (LiveNavigator.tsx:75, RecordingsScreen.tsx:20) because
+  // each of those is about one place at a time; Home is the opposite kind of screen.
+  // It used to read that same picked-elsewhere scope and narrow its own cameras,
+  // alerts and site count to it, then show the result under a business-wide banner
+  // ("Business", the tenant's own name, "Sites: 1") with nothing on screen saying it
+  // had quietly answered a smaller question. Picking "Reception" on Live and coming
+  // back to Home used to turn a six-site business into a one-site one everywhere Home
+  // speaks. Home therefore never asks any of the three calls below for a siteId.
   const askAbout = useCallback(
-    (siteId: string | undefined) =>
+    () =>
       Promise.all([
-        services.api.getCameras(services.session, siteId),
-        services.api.getAlerts(services.session, siteId, 1, OPEN_ALERT_STATUSES),
-        services.api.getAlertAggregate(services.session, siteId, OPEN_ALERT_STATUSES),
+        services.api.getCameras(services.session, undefined),
+        services.api.getAlerts(services.session, undefined, 1, OPEN_ALERT_STATUSES),
+        services.api.getAlertAggregate(services.session, undefined, OPEN_ALERT_STATUSES),
       ]),
     [services.api, services.session],
   );
 
   const loader = useCallback(async (): Promise<LoaderResult<HomeModel>> => {
-    const [sitesResult, zonesResult, scopedAnswers] = await Promise.all([
-      services.api.listSites(services.session),
-      services.api.listZones(services.session),
-      askAbout(scopedSiteId),
-    ]);
+    const [sitesResult, zonesResult, [camerasResult, alertsResult, aggregateResult]] =
+      await Promise.all([
+        services.api.listSites(services.session),
+        services.api.listZones(services.session),
+        askAbout(),
+      ]);
 
     // Sites are the backbone of Home - without them there is nothing to
     // project, so a failed sites fetch is the whole screen's failure.
     if (!sitesResult.ok) return { ok: false, error: sitesResult.error };
 
-    // The picked site is remembered on the device and outlives the site itself: what
-    // comes back out of storage is checked for its shape and nothing else
-    // (ScopeContext.tsx:20-35), never for whether the business still has that site. So
-    // a site since removed, or left behind by any other stale write, would narrow the
-    // list below to nothing - and an empty site list is exactly what makes Home render
-    // "Nothing to show yet", turning a business with cameras and alerts into a business
-    // that appears to have neither. A scope naming a site the business does not have is
-    // not a filter, it is stale, so this load answers for the whole business instead
-    // and re-asks the three scoped questions without it.
-    //
-    // Absence from the list is only evidence of removal when the list is the whole list.
-    // The server hands back at most a page of sites, so for a business with more than
-    // that, a perfectly current site is missing from every load - and treating that as
-    // "the site is gone" widened Home to the whole business while the top bar above it
-    // still named the site, two answers to one question on one screen. ScopeContext
-    // already refuses to withdraw a scope it cannot check in full; Home kept its own
-    // rule and bypassed that, so the same caution has to be stated here too.
-    const siteId =
-      scopedSiteId !== undefined &&
-      (sitesResult.data.some((site) => site.id === scopedSiteId) ||
-        sitesResult.data.length >= PAGE_LIMIT)
-        ? scopedSiteId
-        : undefined;
-    const [camerasResult, alertsResult, aggregateResult] =
-      siteId === scopedSiteId ? scopedAnswers : await askAbout(undefined);
-
     const failed: string[] = [];
     const cameras = camerasResult.ok ? camerasResult.data : (failed.push('cameras'), []);
+    // The registry can succeed while the live health lookup behind it failed - the
+    // port still returns the camera list (a name is better than nothing) but flags
+    // that no camera's health was actually re-checked this load. Every registry
+    // camera keeps whatever health it last carried (usually none), so without this a
+    // site with no faults on record read as a site confirmed fault-free, when the
+    // truth is nobody looked this time.
+    if (
+      camerasResult.ok &&
+      camerasResult.meta?.liveStatusUnavailable &&
+      !failed.includes('camera status')
+    ) {
+      failed.push('camera status');
+    }
     // Copied, not aliased: the pages after the first are appended to this list, and the
     // array inside the API result is not this screen's to grow.
     const firstPage = alertsResult.ok ? [...alertsResult.data] : (failed.push('alerts'), []);
@@ -250,7 +237,7 @@ function useHomeModel() {
       firstPage.length >= PAGE_LIMIT ? Math.max(0, Math.min(pagesHolding, MAX_ALERT_PAGES) - 1) : 0;
     const laterPages = await Promise.all(
       Array.from({ length: remainingPages }, (_unused, index) =>
-        services.api.getAlerts(services.session, siteId, index + 2, OPEN_ALERT_STATUSES),
+        services.api.getAlerts(services.session, undefined, index + 2, OPEN_ALERT_STATUSES),
       ),
     );
     for (const page of laterPages) {
@@ -267,12 +254,9 @@ function useHomeModel() {
       new Map(firstPage.map((alert) => [alert.id, alert] as const)).values(),
     );
 
-    // Cameras and alerts were fetched for the scoped site, so listing every site beside
-    // them would put a card reading "we could not tell" against every other site the
-    // owner has, on a Home whose numbers describe only one of them. The list narrows
-    // with the scope so the cards under the numbers describe the same place. `siteId`,
-    // not the stored scope: a stale one filtered the list to nothing above.
-    const sites = siteId ? sitesResult.data.filter((site) => site.id === siteId) : sitesResult.data;
+    // Every site the business has - cameras and alerts above were fetched unscoped
+    // to match.
+    const sites = sitesResult.data;
 
     const capped = {
       sites: sitesResult.data.length >= PAGE_LIMIT,
@@ -288,9 +272,6 @@ function useHomeModel() {
     };
 
     const model = projectHome({
-      // Name resolution reads every site the business has, never the scoped few: an
-      // alert whose site is filtered out of the list below must still be able to say
-      // where it happened in words rather than fall back to an identifier.
       names: buildNameMaps({ cameras, sites: sitesResult.data, zones }),
       sites,
       cameras,
@@ -317,7 +298,7 @@ function useHomeModel() {
           ? { shown: capped.cameras ? cameras.length : sitesResult.data.length, capped: true }
           : undefined,
     };
-  }, [askAbout, services.api, services.session, scopedSiteId]);
+  }, [askAbout, services.api, services.session]);
 
   return useResource<HomeModel>(loader, { isEmpty: (data) => !hasSomethingToShow(data) });
 }
@@ -417,6 +398,7 @@ export default function HomeNavigator() {
         {({ navigation }: NativeStackScreenProps<HomeStackParamList, 'AttentionCentre'>) => (
           <AttentionCentreScreen
             onBack={() => navigation.goBack()}
+            onOpenAlerts={() => openCrossTab(navigation, 'Alerts', 'AlertsList', {})}
             onOpenAttention={(item: AttentionItem) => openAttentionTarget(navigation, item.target)}
             onRetry={model.reload}
             state={model}

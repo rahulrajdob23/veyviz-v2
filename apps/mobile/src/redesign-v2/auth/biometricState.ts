@@ -16,10 +16,17 @@ export type UnlockOutcome = 'success' | 'cancelled' | 'lockout' | 'enrollment-ch
 
 export type ReauthenticationReason = 'enrollment-changed' | 'storage-failure' | 'protection-lost';
 
+// Why the password box is being shown. UnlockOutcome above only describes what the SENSOR
+// did, and the password box is also reached after a gesture that worked perfectly - the
+// sign-in it was holding had expired, or the phone could not reach Veyviz to renew it. Those
+// two used to borrow 'cancelled' and 'failed', so the owner was told either nothing at all
+// or "we could not read your fingerprint" about a fingerprint that had just been read fine.
+export type PasswordFallbackReason = UnlockOutcome | 'session-expired' | 'offline';
+
 export type UnlockState =
   | { phase: 'prompting' }
   | { phase: 'unlocked' }
-  | { phase: 'password-fallback'; reason: UnlockOutcome }
+  | { phase: 'password-fallback'; reason: PasswordFallbackReason }
   | { phase: 'reauthenticate-required'; reason: ReauthenticationReason };
 
 export const GRACE_PERIODS = {

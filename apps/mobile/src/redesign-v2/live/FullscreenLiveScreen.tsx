@@ -156,18 +156,67 @@ function FullscreenLiveChrome({
           style={[StyleSheet.absoluteFill, { backgroundColor: chrome.color.scrim }]}
         />
 
-        <View style={[styles.topRow, { top: 14 + (insets?.top ?? 0) }]} testID="fullscreen-top-row">
+        {/* left/right as well as top: this app does not lock the phone to
+            portrait, and turned on its side a notch or a camera cutout moves to
+            one edge - straight over the Exit control at the far left. Read from
+            the same insets so the way out is never under the hole in the
+            screen, whichever way the phone is held. */}
+        <View
+          style={[
+            styles.topRow,
+            {
+              left: 14 + (insets?.left ?? 0),
+              right: 14 + (insets?.right ?? 0),
+              top: 14 + (insets?.top ?? 0),
+            },
+          ]}
+          testID="fullscreen-top-row"
+        >
           <Pressable
             accessibilityLabel="Exit fullscreen"
             accessibilityRole="button"
             onPress={onClose}
             style={({ pressed }) => [
               styles.iconButton,
-              { backgroundColor: chrome.color.surface2, opacity: pressed ? 0.7 : 1 },
+              {
+                backgroundColor: chrome.color.surface2,
+                height: chrome.touch.minimum,
+                opacity: pressed ? 0.7 : 1,
+                width: chrome.touch.minimum,
+              },
             ]}
           >
             <MaterialIcons color={chrome.color.text} name={'arrow-back' as never} size={22} />
           </Pressable>
+          {/* Laid out in the row, not floating over it. This badge used to be an
+              absolutely positioned sibling drawn after the top row - a full-width
+              invisible layer lying across the top of the screen. It swallowed taps
+              meant for Exit underneath it, so backing out of a camera often did
+              nothing, and a long camera name ran straight underneath the badge
+              itself. In the row, neither can happen. */}
+          <View style={styles.badge}>
+            {isLive ? (
+              <View style={[styles.livePill, { backgroundColor: chrome.color.surface2 }]}>
+                <View style={[styles.liveDot, { backgroundColor: chrome.color.danger }]} />
+                <Text
+                  style={{
+                    color: chrome.color.text,
+                    fontSize: chrome.fontSize.label,
+                    fontWeight: chrome.fontWeight.bold,
+                    fontFamily: chrome.fontFamily.bold,
+                  }}
+                >
+                  LIVE
+                </Text>
+              </View>
+            ) : (
+              <StatusPill
+                icon={status.icon}
+                label={status.label}
+                tone={status.tone as StatusTone}
+              />
+            )}
+          </View>
           <View style={styles.identity}>
             <Text
               numberOfLines={1}
@@ -199,26 +248,6 @@ function FullscreenLiveChrome({
           </View>
         </View>
 
-        <View style={[styles.badgeRow, { top: 14 + (insets?.top ?? 0) }]}>
-          {isLive ? (
-            <View style={[styles.livePill, { backgroundColor: chrome.color.surface2 }]}>
-              <View style={[styles.liveDot, { backgroundColor: chrome.color.danger }]} />
-              <Text
-                style={{
-                  color: chrome.color.text,
-                  fontSize: chrome.fontSize.label,
-                  fontWeight: chrome.fontWeight.bold,
-                  fontFamily: chrome.fontFamily.bold,
-                }}
-              >
-                LIVE
-              </Text>
-            </View>
-          ) : (
-            <StatusPill icon={status.icon} label={status.label} tone={status.tone as StatusTone} />
-          )}
-        </View>
-
         {isLive ? (
           // Same colour and size reasoning as the location line above: text2 at
           // 11px was the smallest type in the app sitting on the least
@@ -232,6 +261,9 @@ function FullscreenLiveChrome({
                 color: chrome.color.text,
                 fontFamily: chrome.fontFamily.mono,
                 fontSize: chrome.fontSize.label,
+                // Same left edge as the top row above it, cutout included, so the
+                // two never fall out of line when the phone is turned sideways.
+                left: 14 + (insets?.left ?? 0),
               },
             ]}
             testID="fullscreen-clock"
@@ -247,7 +279,14 @@ function FullscreenLiveChrome({
             onPress={onRetry}
             style={({ pressed }) => [
               styles.retry,
-              { backgroundColor: chrome.color.surface2, opacity: pressed ? 0.7 : 1 },
+              {
+                backgroundColor: chrome.color.surface2,
+                // The only way back from a failed feed was a ~34dp target. A
+                // control offered because something already went wrong is the
+                // last one that should be hard to hit.
+                minHeight: chrome.touch.minimum,
+                opacity: pressed ? 0.7 : 1,
+              },
             ]}
           >
             <MaterialIcons color={chrome.color.text} name={'refresh' as never} size={18} />
@@ -267,11 +306,19 @@ function FullscreenLiveChrome({
 
       {/* + insets.bottom: without it the gesture-nav bar sits directly under
           Recordings/Alerts/Details, so reaching "Recordings" competes with the
-          system's own swipe-up-from-bottom gesture. */}
+          system's own swipe-up-from-bottom gesture. Left and right for the same
+          reason held sideways: rotation is not locked, and in landscape the
+          cutout sits over the end of this row - Recordings on one turn, Details
+          on the other. */}
       <View
         style={[
           styles.actionBar,
-          { backgroundColor: chrome.color.surface, paddingBottom: 16 + (insets?.bottom ?? 0) },
+          {
+            backgroundColor: chrome.color.surface,
+            paddingBottom: 16 + (insets?.bottom ?? 0),
+            paddingLeft: 16 + (insets?.left ?? 0),
+            paddingRight: 16 + (insets?.right ?? 0),
+          },
         ]}
         testID="fullscreen-action-bar"
       >
@@ -323,6 +370,9 @@ function FullscreenAction({
       <Text
         style={{
           color: chrome.color.text,
+          // Without this the label sat in a row that would not let it wrap, so a
+          // scaled-up "Recordings" ran off the side of its own button.
+          flexShrink: 1,
           fontSize: chrome.fontSize.label,
           fontWeight: chrome.fontWeight.bold,
           fontFamily: chrome.fontFamily.bold,
@@ -348,14 +398,14 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   iconButton: {
-    width: 42,
-    height: 42,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
   identity: { flex: 1, alignItems: 'flex-end' },
-  badgeRow: { position: 'absolute', top: 14, left: 0, right: 0, alignItems: 'center' },
+  // Shrinks before the camera name does, so a long status wording narrows itself
+  // rather than pushing the name off the screen.
+  badge: { flexShrink: 1 },
   livePill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -378,9 +428,13 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
   actionBar: { flexDirection: 'row', gap: 10, padding: 16 },
+  // minHeight, not height: at the largest system text sizes a fixed 48 clipped
+  // "Recordings" and "Details" to a sliver. The bar grows with the words now.
   action: {
     flex: 1,
-    height: 48,
+    minHeight: 48,
+    paddingHorizontal: 8,
+    paddingVertical: 8,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',

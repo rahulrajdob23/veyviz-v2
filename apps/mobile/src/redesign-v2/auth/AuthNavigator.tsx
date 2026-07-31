@@ -84,6 +84,7 @@ export function AuthNavigator({ controller }: { controller: AuthController }) {
               accountName={account.email}
               workspaceName={account.tenantLabel}
               state={controller.unlockState}
+              canRetryFingerprint={controller.canRetryFingerprint}
               onRetry={() => void controller.unlock()}
               onUsePassword={controller.usePassword}
               // This is the button 16px under the one the owner reaches for right after a

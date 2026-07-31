@@ -47,6 +47,7 @@ function MetricDoor({
   label,
   destination,
   value,
+  caption,
   onPress,
   stacked,
 }: {
@@ -54,6 +55,9 @@ function MetricDoor({
   label: string;
   destination: string;
   value: number | null;
+  // Spoken form of MetricCard's own caption ("of 27", "of 50+"), so the door's one
+  // announcement carries the same total a sighted owner reads beside the number.
+  caption?: string;
   onPress: () => void;
   // One tile per row rather than three across. `flex: 1` has to come off with it:
   // inside a scrolling column a flex child is given no height of its own to share,
@@ -73,7 +77,7 @@ function MetricDoor({
       // nothing about the count being unknown rather than zero. "Not
       // available" is MetricCard's own wording for the same case, repeated
       // rather than reinvented.
-      accessibilityLabel={`${label}: ${value === null ? 'not available' : String(value)}. ${destination}`}
+      accessibilityLabel={`${label}: ${value === null ? 'not available' : String(value)}${caption ? ` ${caption}` : ''}. ${destination}`}
       onPress={onPress}
       style={({ pressed }) => ({
         flex: stacked ? undefined : 1,
@@ -118,7 +122,7 @@ export function PortfolioHomeScreen({
   const theme = useTheme();
   const refreshControl = useRefreshControl(state.refreshing, onRetry);
   const { fontScale } = useWindowDimensions();
-  const stackMetrics = fontScale > METRIC_STACK_FONT_SCALE;
+  const stackMetrics = fontScale >= METRIC_STACK_FONT_SCALE;
   // The design closes the scroll with "Sites in Mehta Group" (prototype 296) so a long
   // page re-confirms whose sites these are at the bottom. `displayLabel` is a human
   // name from tenant discovery; when there is none the header stays generic rather than
@@ -197,161 +201,167 @@ export function PortfolioHomeScreen({
           // just under HomeHeader.
           hideStaleNotice
         >
-          {(model) => (
-            // Whole sections are separated by this gap; inside each section below, the
-            // heading sits hard against the content it names. Every heading used to be
-            // exactly as far from the block above it as from its own rows, so nothing
-            // told the eye that "Portfolio status" belonged to the tiles under it rather
-            // than to the alert cards over it, and the page scrolled as one grey column.
-            <View style={{ gap: theme.spacing.lg }}>
-              {/* Naming what is missing is the difference between "nothing is wrong" and
+          {(model) => {
+            // "of 27" or "of 50+" once, shared by the visible caption and the door's
+            // spoken label - see the MetricDoor for "Cameras online" below.
+            const cameraCaption =
+              model.camerasTotal === null
+                ? undefined
+                : `of ${model.camerasTotal}${model.camerasPartial ? '+' : ''}`;
+            return (
+              // Whole sections are separated by this gap; inside each section below, the
+              // heading sits hard against the content it names. Every heading used to be
+              // exactly as far from the block above it as from its own rows, so nothing
+              // told the eye that "Portfolio status" belonged to the tiles under it rather
+              // than to the alert cards over it, and the page scrolled as one grey column.
+              <View style={{ gap: theme.spacing.lg }}>
+                {/* Naming what is missing is the difference between "nothing is wrong" and
                   "we could not check". Only one of those is true here. */}
-              {model.unavailable.length > 0 ? (
-                <View style={{ gap: theme.spacing.xxs }}>
-                  {model.unavailable.map((source) => (
-                    <Text
-                      key={source}
-                      style={{
-                        color: theme.color.warning,
-                        fontSize: theme.fontSize.label,
-                        lineHeight: theme.lineHeight.label,
-                        fontWeight: theme.fontWeight.medium,
-                        // Same missing typeface as the summary above: the one line that
-                        // admits a number is incomplete was set in the system font.
-                        fontFamily: theme.fontFamily.medium,
-                      }}
-                    >
-                      {`${source[0].toUpperCase()}${source.slice(1)} could not be loaded.`}
-                    </Text>
-                  ))}
-                </View>
-              ) : null}
+                {model.unavailable.length > 0 ? (
+                  <View style={{ gap: theme.spacing.xxs }}>
+                    {model.unavailable.map((source) => (
+                      <Text
+                        key={source}
+                        style={{
+                          color: theme.color.warning,
+                          fontSize: theme.fontSize.label,
+                          lineHeight: theme.lineHeight.label,
+                          fontWeight: theme.fontWeight.medium,
+                          // Same missing typeface as the summary above: the one line that
+                          // admits a number is incomplete was set in the system font.
+                          fontFamily: theme.fontFamily.medium,
+                        }}
+                      >
+                        {`${source[0].toUpperCase()}${source.slice(1)} could not be loaded.`}
+                      </Text>
+                    ))}
+                  </View>
+                ) : null}
 
-              <View style={{ gap: theme.spacing.xxs }}>
-                {/* The design's right-hand slot here is a count, not an action
+                <View style={{ gap: theme.spacing.xxs }}>
+                  {/* The design's right-hand slot here is a count, not an action
                     (prototype 237-238): it triages the list before the list is read, and
                     it is inert on purpose - there is nowhere better to go than the rows
                     immediately beneath it. */}
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                  }}
-                >
-                  <SectionHeader title="Needs your attention" />
-                  {/* Null means the count could not be established from the server's rollup.
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                    }}
+                  >
+                    <SectionHeader title="Needs your attention" />
+                    {/* Null means the count could not be established from the server's rollup.
                       The badge is then omitted rather than shown as 0 - "0 urgent" beside a
                       list of alerts reads as an all-clear over the opposite. */}
-                  {model.urgentCount !== null && model.urgentCount > 0 ? (
-                    <Text
-                      style={{
-                        color: theme.color.danger,
-                        fontSize: theme.fontSize.label,
-                        fontWeight: theme.fontWeight.semibold,
-                        fontFamily: theme.fontFamily.semibold,
-                      }}
-                    >
-                      {`${model.urgentCount} urgent`}
-                    </Text>
-                  ) : null}
-                </View>
-                {model.attention.length === 0 ? (
-                  model.unavailable.length === 0 ? (
-                    <EmptyState
-                      icon="check-circle"
-                      title="Nothing needs your attention right now."
-                      body="We will surface anything urgent here as soon as it happens."
-                    />
+                    {model.urgentCount !== null && model.urgentCount > 0 ? (
+                      <Text
+                        style={{
+                          color: theme.color.danger,
+                          fontSize: theme.fontSize.label,
+                          fontWeight: theme.fontWeight.semibold,
+                          fontFamily: theme.fontFamily.semibold,
+                        }}
+                      >
+                        {`${model.urgentCount} urgent`}
+                      </Text>
+                    ) : null}
+                  </View>
+                  {model.attention.length === 0 ? (
+                    model.unavailable.length === 0 ? (
+                      <EmptyState
+                        icon="check-circle"
+                        title="Nothing needs your attention right now."
+                        body="We will surface anything urgent here as soon as it happens."
+                      />
+                    ) : (
+                      <Text
+                        style={{
+                          color: theme.color.text2,
+                          fontSize: theme.fontSize.body,
+                          lineHeight: theme.lineHeight.body,
+                          fontFamily: theme.fontFamily.regular,
+                        }}
+                      >
+                        Attention details could not be fully checked.
+                      </Text>
+                    )
                   ) : (
-                    <Text
-                      style={{
-                        color: theme.color.text2,
-                        fontSize: theme.fontSize.body,
-                        lineHeight: theme.lineHeight.body,
-                        fontFamily: theme.fontFamily.regular,
-                      }}
-                    >
-                      Attention details could not be fully checked.
-                    </Text>
-                  )
-                ) : (
-                  <View style={{ gap: theme.spacing.xs }}>
-                    {model.attention.slice(0, ATTENTION_TEASER).map((item) => (
-                      <AttentionCard item={item} key={item.id} onPress={onOpenAttention} />
-                    ))}
-                    {/* Deliberately no count in this label. The rows in hand are one
+                    <View style={{ gap: theme.spacing.xs }}>
+                      {model.attention.slice(0, ATTENTION_TEASER).map((item) => (
+                        <AttentionCard item={item} key={item.id} onPress={onOpenAttention} />
+                      ))}
+                      {/* Deliberately no count in this label. The rows in hand are one
                         capped page, so "See all 50" would put the page limit on screen
                         as though it were the portfolio's figure - the exact mistake the
                         summary line above was fixed for. The badge beside the section
                         title already carries the number that is entitled to be there. */}
-                    {model.attention.length > ATTENTION_TEASER ? (
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel="See everything needing attention"
-                        onPress={onOpenAttentionCentre}
-                        style={({ pressed }) => ({
-                          minHeight: theme.touch.minimum,
-                          justifyContent: 'center',
-                          opacity: pressed ? 0.7 : 1,
-                        })}
-                      >
-                        <Text
-                          style={{
-                            color: theme.color.primary,
-                            fontSize: theme.fontSize.label,
-                            fontWeight: theme.fontWeight.semibold,
-                            fontFamily: theme.fontFamily.semibold,
-                          }}
+                      {model.attention.length > ATTENTION_TEASER ? (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel="See everything needing attention"
+                          onPress={onOpenAttentionCentre}
+                          style={({ pressed }) => ({
+                            minHeight: theme.touch.minimum,
+                            justifyContent: 'center',
+                            opacity: pressed ? 0.7 : 1,
+                          })}
                         >
-                          See everything needing attention
-                        </Text>
-                      </Pressable>
-                    ) : null}
-                  </View>
-                )}
-              </View>
+                          <Text
+                            style={{
+                              color: theme.color.primary,
+                              fontSize: theme.fontSize.label,
+                              fontWeight: theme.fontWeight.semibold,
+                              fontFamily: theme.fontFamily.semibold,
+                            }}
+                          >
+                            See everything needing attention
+                          </Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  )}
+                </View>
 
-              <View style={{ gap: theme.spacing.xxs }}>
-                {/* Insights is a top-bar button in the design, not a section
+                <View style={{ gap: theme.spacing.xxs }}>
+                  {/* Insights is a top-bar button in the design, not a section
                     action - see HomeHeader. */}
-                <SectionHeader title="Portfolio status" />
-                <View
-                  style={{
-                    flexDirection: stackMetrics ? 'column' : 'row',
-                    gap: theme.spacing.xs,
-                  }}
-                >
-                  {/* The caption carries the total. When the camera page came back at the
+                  <SectionHeader title="Portfolio status" />
+                  <View
+                    style={{
+                      flexDirection: stackMetrics ? 'column' : 'row',
+                      gap: theme.spacing.xs,
+                    }}
+                  >
+                    {/* The caption carries the total. When the camera page came back at the
                       server cap it reads "of 50+", because one page of 50 is a floor and
-                      not a count of the tenant's cameras. */}
-                  <MetricDoor
-                    destination="Opens live cameras"
-                    label="Cameras online"
-                    onPress={onOpenCameras}
-                    stacked={stackMetrics}
-                    value={model.camerasOnline}
-                  >
-                    <MetricCard
-                      caption={
-                        model.camerasTotal === null
-                          ? undefined
-                          : `of ${model.camerasTotal}${model.camerasPartial ? '+' : ''}`
-                      }
+                      not a count of the tenant's cameras. Computed once and shared with
+                      the door's spoken label, so TalkBack hears the same total a sighted
+                      owner reads on the card. */}
+                    <MetricDoor
+                      caption={cameraCaption}
+                      destination="Opens live cameras"
                       label="Cameras online"
+                      onPress={onOpenCameras}
+                      stacked={stackMetrics}
                       value={model.camerasOnline}
-                    />
-                  </MetricDoor>
-                  <MetricDoor
-                    destination="Opens alerts"
-                    label="Open alerts"
-                    onPress={onOpenAlerts}
-                    stacked={stackMetrics}
-                    value={model.openAlerts}
-                  >
-                    <MetricCard label="Open alerts" value={model.openAlerts} />
-                  </MetricDoor>
-                  {/* null renders as a dash: no site's health being known is not the same
+                    >
+                      <MetricCard
+                        caption={cameraCaption}
+                        label="Cameras online"
+                        value={model.camerasOnline}
+                      />
+                    </MetricDoor>
+                    <MetricDoor
+                      destination="Opens alerts"
+                      label="Open alerts"
+                      onPress={onOpenAlerts}
+                      stacked={stackMetrics}
+                      value={model.openAlerts}
+                    >
+                      <MetricCard label="Open alerts" value={model.openAlerts} />
+                    </MetricDoor>
+                    {/* null renders as a dash: no site's health being known is not the same
                       as zero sites needing attention. The follow-up question is "what is
                       wrong at them", which is the attention list, not the alert list.
 
@@ -359,41 +369,47 @@ export function PortfolioHomeScreen({
                       (prototype 1182). The build had lengthened it to "Sites needing
                       attention", which is the longest of the three labels and the first
                       to be cut off in the narrowest box on the screen. */}
-                  <MetricDoor
-                    destination="Opens everything needing attention"
-                    label="Sites need attention"
-                    onPress={onOpenAttentionCentre}
-                    stacked={stackMetrics}
-                    value={model.sitesNeedingAttention}
-                  >
-                    <MetricCard label="Sites need attention" value={model.sitesNeedingAttention} />
-                  </MetricDoor>
-                </View>
-              </View>
-
-              {model.sites.length === 0 && model.unavailable.includes('sites') ? (
-                <Text
-                  style={{
-                    color: theme.color.text2,
-                    fontSize: theme.fontSize.body,
-                    lineHeight: theme.lineHeight.body,
-                    fontFamily: theme.fontFamily.regular,
-                  }}
-                >
-                  Sites could not be named.
-                </Text>
-              ) : (
-                <View style={{ gap: theme.spacing.xxs }}>
-                  <SectionHeader title={businessName ? `Sites in ${businessName}` : 'Your sites'} />
-                  <View style={{ gap: theme.spacing.xs }}>
-                    {model.sites.map((site) => (
-                      <SiteCard key={site.id} onPress={onOpenSite} site={site} />
-                    ))}
+                    <MetricDoor
+                      destination="Opens everything needing attention"
+                      label="Sites need attention"
+                      onPress={onOpenAttentionCentre}
+                      stacked={stackMetrics}
+                      value={model.sitesNeedingAttention}
+                    >
+                      <MetricCard
+                        label="Sites need attention"
+                        value={model.sitesNeedingAttention}
+                      />
+                    </MetricDoor>
                   </View>
                 </View>
-              )}
-            </View>
-          )}
+
+                {model.sites.length === 0 && model.unavailable.includes('sites') ? (
+                  <Text
+                    style={{
+                      color: theme.color.text2,
+                      fontSize: theme.fontSize.body,
+                      lineHeight: theme.lineHeight.body,
+                      fontFamily: theme.fontFamily.regular,
+                    }}
+                  >
+                    Sites could not be named.
+                  </Text>
+                ) : (
+                  <View style={{ gap: theme.spacing.xxs }}>
+                    <SectionHeader
+                      title={businessName ? `Sites in ${businessName}` : 'Your sites'}
+                    />
+                    <View style={{ gap: theme.spacing.xs }}>
+                      {model.sites.map((site) => (
+                        <SiteCard key={site.id} onPress={onOpenSite} site={site} />
+                      ))}
+                    </View>
+                  </View>
+                )}
+              </View>
+            );
+          }}
         </ResourceBoundary>
       </ScrollView>
     </View>

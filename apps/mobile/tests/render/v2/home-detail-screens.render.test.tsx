@@ -148,7 +148,7 @@ describe('v2 home detail screens', () => {
     expect(view.queryByText('Loading bay door forced')).toBeNull();
   });
 
-  it('says this site is quiet rather than leaving the list blank', () => {
+  it('says this site is quiet rather than leaving the list blank, when the alert count is a known zero', () => {
     const view = wrap(
       <SiteOverviewScreen
         site={{
@@ -156,7 +156,7 @@ describe('v2 home detail screens', () => {
           name: 'MG Road Store',
           camerasOnline: 4,
           camerasTotal: 4,
-          openAlerts: null,
+          openAlerts: 0,
           tone: 'healthy',
           cameras: [],
         }}
@@ -175,6 +175,41 @@ describe('v2 home detail screens', () => {
       />,
     );
     expect(view.getByText('Nothing has happened here recently.')).toBeTruthy();
+    expect(view.queryByText('Perimeter breach')).toBeNull();
+  });
+
+  // site.openAlerts is null when this site's alerts failed to load or the page was
+  // capped before every open alert was read - it is not a proven zero. An empty
+  // incident list built from that must not read as "all clear": this site can have
+  // an incident sitting behind the failure that the owner is never told about.
+  it('does not call the incident list clear when this site’s alert count could not be confirmed', () => {
+    const view = wrap(
+      <SiteOverviewScreen
+        site={{
+          id: 'site-9',
+          name: 'MG Road Store',
+          camerasOnline: 4,
+          camerasTotal: 4,
+          openAlerts: null,
+          tone: 'unknown',
+          cameras: [],
+        }}
+        state={{
+          status: 'ready',
+          data: { ...model, attention: [item, elsewhere] },
+          error: null,
+          truncated: null,
+        }}
+        onOpenAttention={jest.fn()}
+        onBack={jest.fn()}
+        onOpenCamera={jest.fn()}
+        onOpenLive={jest.fn()}
+        onOpenRecordings={jest.fn()}
+        onRetry={jest.fn()}
+      />,
+    );
+    expect(view.getByText('Recent incidents could not be confirmed.')).toBeTruthy();
+    expect(view.queryByText('Nothing has happened here recently.')).toBeNull();
     expect(view.queryByText('Perimeter breach')).toBeNull();
   });
 
@@ -303,6 +338,56 @@ describe('v2 home detail screens', () => {
       />,
     );
     expect(overview.getByLabelText('Go back')).toBeTruthy();
+  });
+
+  // The site prop is only what the tap carried at the moment it was pressed. A pull
+  // to refresh (or the load simply finishing behind it) can bring back different
+  // numbers for the same site, and this screen used to keep showing the snapshot
+  // from the tap forever - stuck cameras, a stale alert count, nothing a refresh
+  // could ever change.
+  it('shows the refreshed numbers for this site once the model has them, not the tap snapshot', () => {
+    const view = wrap(
+      <SiteOverviewScreen
+        site={{
+          id: 'site-1',
+          name: 'Warehouse',
+          camerasOnline: 1,
+          camerasTotal: 2,
+          openAlerts: 9,
+          tone: 'danger',
+          cameras: [{ id: 'camera-1', name: 'Main Gate', health: 'offline' as const }],
+        }}
+        state={{
+          status: 'ready',
+          data: {
+            ...model,
+            attention: [],
+            sites: [
+              {
+                id: 'site-1',
+                name: 'Warehouse',
+                camerasOnline: 2,
+                camerasTotal: 2,
+                openAlerts: 0,
+                tone: 'healthy' as const,
+                cameras: [{ id: 'camera-1', name: 'Main Gate', health: 'online' as const }],
+              },
+            ],
+          },
+          error: null,
+          truncated: null,
+        }}
+        onOpenAttention={jest.fn()}
+        onBack={jest.fn()}
+        onOpenCamera={jest.fn()}
+        onOpenLive={jest.fn()}
+        onOpenRecordings={jest.fn()}
+        onRetry={jest.fn()}
+      />,
+    );
+    expect(view.getByText('2')).toBeTruthy();
+    expect(view.getByText('0')).toBeTruthy();
+    expect(view.getByText('Nothing has happened here recently.')).toBeTruthy();
   });
 
   it('does not claim a site is clear while a source is missing', () => {

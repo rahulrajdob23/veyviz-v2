@@ -19,6 +19,17 @@ import { Avatar, PrimaryButton, TextField } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
 
 const DISCOVERY_FAILURE = 'We could not find an account for that address.';
+// The two honest things that can be said when the lookup itself never got an answer. The
+// screen used to print whatever text came back instead, and what comes back is written for
+// engineers, not for the owner: a flat network hands over the phone's own "Network request
+// failed", and a server that refuses the request hands over its problem key verbatim -
+// "problem.detail.validationFailed" on the very first screen of the app.
+const CONNECTION_FAILURE = 'We could not reach Veyviz. Check your connection and try again.';
+// A refusal, not a dropped request. Pressing the same button against the same address will
+// bring back the same refusal, so this sentence must not send the owner round that loop -
+// and the "Try again" control is withheld with it.
+const LOOKUP_FAILURE =
+  'Something went wrong at our end and we could not look up that account. Trying again now will not help - please come back in a few minutes.';
 const LOGO_WIDTH = 180;
 // A sample address for the placeholder only - never a real person's, and never
 // sent anywhere. The design reference shows a name-like address; this is a
@@ -36,6 +47,10 @@ export function AccountDiscoveryScreen({
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
+  // Whether pressing something again is actually a way forward. Only a dropped, timed-out or
+  // overloaded request is - a refusal and a wrong address are not, and offering "Try again"
+  // for those promises the owner an action that cannot work.
+  const [canRetry, setCanRetry] = useState(false);
   const [tenants, setTenants] = useState<MobileTenantDiscovery['tenants']>([]);
 
   const trimmedEmail = email.trim();
@@ -54,10 +69,14 @@ export function AccountDiscoveryScreen({
       // A transport failure ("could not reach the server") is a different
       // claim than "no account uses that address" - showing DISCOVERY_FAILURE
       // for both sent an owner on a weak connection off retyping an address
-      // that was never wrong. The client already tells the two apart in
-      // result.error.message; use that instead of guessing which one happened.
+      // that was never wrong. The client already tells the two apart, in
+      // result.error.retryable: a dropped, timed-out or overloaded request is
+      // worth trying again, an outright refusal is not. That flag is what
+      // chooses the sentence now - the server's own words never reach the
+      // screen, because neither the owner nor anyone else can read them.
       setTenants([]);
-      setError(result.error.message);
+      setCanRetry(result.error.retryable);
+      setError(result.error.retryable ? CONNECTION_FAILURE : LOOKUP_FAILURE);
       return;
     }
     // A tenant with an empty id can never be signed into safely - an empty tenant
@@ -66,9 +85,14 @@ export function AccountDiscoveryScreen({
     const usable = result.data.tenants.filter((tenant) => tenant.tenantId.trim().length > 0);
     if (usable.length === 0) {
       setTenants([]);
+      // The server answered, and its answer was "nobody uses that address". Asking it the
+      // same question again gets the same answer; the address is the thing to change, and
+      // the field holding it is directly above.
+      setCanRetry(false);
       setError(DISCOVERY_FAILURE);
       return;
     }
+    setCanRetry(false);
     setTenants(usable);
   }
 
@@ -128,9 +152,20 @@ export function AccountDiscoveryScreen({
         {/* A failed lookup with no retry left the owner nowhere to go but back
             into the field to guess a different address. "Try again" replays
             the same address - the right move when the phone, not the address,
-            was the problem. */}
-        {error ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Try again" onPress={discover}>
+            was the problem, and only then. Drawn for every error, it promised
+            a way forward after a refusal and after an address nobody uses,
+            where pressing it can only bring back the very same answer. */}
+        {error && canRetry ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Try again"
+            onPress={discover}
+            // An 18px line of text was the whole target, on the one screen an owner reaches
+            // when something has already gone wrong. Every other link in this flow is a full
+            // touch target; this one now is too.
+            hitSlop={12}
+            style={{ minHeight: theme.touch.minimum, justifyContent: 'center' }}
+          >
             <Text
               style={{
                 color: theme.color.primary,

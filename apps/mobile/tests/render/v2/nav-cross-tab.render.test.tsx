@@ -169,11 +169,15 @@ describe('cross-tab navigation', () => {
     const view = await launch();
 
     fireEvent.press(view.getByText('Plates'));
-    // The row masks the plate (a number plate is personal data, and
-    // maskPlateForList in LnprListScreen.tsx keeps only the last two
-    // characters visible) - the row's accessible name is 'TEST ••01',
-    // never the plain 'TEST 0001' this fixture supplies as the wire value.
-    fireEvent.press(await view.findByRole('button', { name: /TEST ••01/ }));
+    // A number plate is personal data. maskPlateForList (LnprListScreen.tsx:91-99)
+    // now bullets every group, not only the tail, so the printed form leaks neither
+    // the characters nor the shape of the plate: 'TEST 0001' shows as '•••• ••01'.
+    expect(await view.findByText('•••• ••01')).toBeTruthy();
+    expect(view.queryByText('TEST 0001')).toBeNull();
+    // The spoken name is not the bulleted string - read aloud that is "bullet
+    // bullet bullet" and nothing about the vehicle - so the row announces only the
+    // legible tail. Pressing by that name is what a screen-reader owner does.
+    fireEvent.press(await view.findByRole('button', { name: /Plate ending 01/ }));
 
     fireEvent.press(await view.findByRole('button', { name: 'Related alert' }));
     expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();

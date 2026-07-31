@@ -1,6 +1,6 @@
 // apps/mobile/tests/render/v2/workspace-switcher-sheet.render.test.tsx
 import React from 'react';
-import { fireEvent, render } from '@testing-library/react-native';
+import { fireEvent, render, within } from '@testing-library/react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { WorkspaceSwitcherSheet } from '../../../src/redesign-v2/auth/WorkspaceSwitcherSheet';
@@ -251,6 +251,30 @@ describe('v2 WorkspaceSwitcherSheet', () => {
     expect(
       style(view.getByTestId('workspace-switcher-sheet')).paddingBottom as number,
     ).toBeGreaterThan(0);
+  });
+
+  // The sheet is capped at 70% of the screen. The scrolling region used to hold only the
+  // list of businesses, so "Add another account", "Sign out", and the two buttons the
+  // sign-out question puts in their place sat outside any scroll at all - and on a small
+  // phone, or at a large system font, that fixed block is taller than the cap. "Yes, sign
+  // out" then goes off the bottom edge: the owner is asked a question they cannot answer.
+  it('keeps every control inside the scrolling area, including the sign-out confirmation', () => {
+    const view = wrap(
+      <WorkspaceSwitcherSheet
+        visible
+        onClose={jest.fn()}
+        workspaces={workspaces}
+        activeTenantId="tenant-uuid-1"
+        onSwitchAccount={jest.fn()}
+        onSignOut={jest.fn()}
+      />,
+    );
+    fireEvent.press(view.getByLabelText('Sign out'));
+
+    const scrollable = view.getByTestId('workspace-switcher-list');
+    for (const label of ['Add another account', 'Yes, sign out', 'Stay signed in']) {
+      expect(within(scrollable).getByLabelText(label)).toBeTruthy();
+    }
   });
 
   it('sends a tap on a different workspace through the same re-authentication path as adding one', () => {

@@ -314,8 +314,11 @@ describe('v2 auth controller bootstrap and unlock', () => {
       biometricEnabled: true,
       backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
     });
-    environment.secureStore.failNextProtectedRead.message =
-      'KeyPermanentlyInvalidatedException: biometric enrollment changed';
+    // The wording expo-secure-store itself produces (SecureStoreExceptions.kt). The
+    // KeyPermanentlyInvalidatedException this used to fake never crosses the bridge on the
+    // read path - the module catches it and returns null, which the storage-failure test
+    // below covers instead.
+    environment.secureStore.failNextProtectedRead.message = `Could not decrypt the value for key 'veyviz.mobile.v2.biometric-session' under keychain 'veyviz.mobile.v2.biometric'. Caused by: unknown`;
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
 
     // The unlock screen starts the protected read on mount. With the protected
@@ -343,7 +346,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
 
     expect(
       await view.findByText(
-        'Fingerprint unlock data could not be read. Sign in with your password to set it up again.',
+        'Fingerprint unlock is no longer saved on this phone. This usually happens after the fingerprints on the phone change. Sign in with your password to set it up again.',
       ),
     ).toBeTruthy();
     expect(
@@ -417,6 +420,132 @@ describe('v2 auth controller bootstrap and unlock', () => {
     }
   });
 
+  it('tries the renewal again after one is lost, instead of letting the login die', async () => {
+    jest.useFakeTimers();
+    const environment = await createEnvironment({ storedSession: true });
+    // A lift, a tunnel, one dropped packet. Nothing is wrong with the login; the request
+    // simply never got there. Then the connection comes back.
+    environment.api.refreshSession
+      .mockResolvedValueOnce({
+        ok: false as const,
+        error: {
+          code: 'NETWORK_UNAVAILABLE',
+          message: 'Network request failed.',
+          retryable: true,
+        },
+        meta: {},
+      })
+      .mockResolvedValue({ ok: true as const, data: RENEWED_SESSION, meta: {} });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    try {
+      expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+      // SESSION expires at 13:00 and the controller renews one minute early.
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(59 * 60_000);
+      });
+      await waitFor(() => expect(environment.api.refreshSession).toHaveBeenCalledTimes(1));
+
+      // This is the whole defect: before, that was the last attempt the app ever made.
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(5_000);
+      });
+      await waitFor(() => expect(environment.api.refreshSession).toHaveBeenCalledTimes(2));
+
+      // The owner was never taken off the screen they were on and never asked for anything.
+      expect(view.getByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+      expect(view.queryByLabelText('Password')).toBeNull();
+    } finally {
+      view.unmount();
+      jest.useRealTimers();
+    }
+  });
+
+  // The one thing the owner actually asked for: the fingerprint has to be a way IN.
+  // It was not, by exactly one route. An owner who had turned fingerprint unlock on was sent
+  // all the way back to "enter your email" whenever the phone's own sensor check happened to
+  // answer no - and that check says no for a sensor that is merely busy just as readily as
+  // for a phone whose fingerprints are gone. One unlucky moment at launch, and the sensor
+  // they had set up was nowhere on screen and they typed an address and a password instead.
+  it('an enrolled owner reaches the sensor even when the phone says it is unavailable', async () => {
+    const environment = await createEnvironment({
+      storedSession: true,
+      biometricEnabled: true,
+      backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
+    });
+    environment.secureStore.module.canUseBiometricAuthentication.mockReturnValue(false);
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    // Not the email screen.
+    expect(
+      await view.findByText('We could not read your fingerprint. Use your password to continue.'),
+    ).toBeTruthy();
+    expect(view.queryByText('Welcome back')).toBeNull();
+    // And the sensor is still on offer, on this same screen, for the moment it frees up.
+    expect(view.getByRole('button', { name: 'Use fingerprint instead' })).toBeTruthy();
+    // Above all, the enrolment survives. Destroying it here cost a sign-in from scratch.
+    expect(await environment.biometric.isEnabled()).toBe(true);
+  });
+
+  // A renewal the server REFUSES is not a renewal that got lost. The retry loop above must
+  // not be pointed at it: the same answer comes back in five seconds and in a minute, so the
+  // owner would carry on working inside an app that had quietly stopped being signed in.
+  it('stops retrying a renewal the server refused, and does not offer a dead fingerprint', async () => {
+    jest.useFakeTimers();
+    const environment = await createEnvironment({
+      storedSession: true,
+      biometricEnabled: true,
+      backgroundedAt: NOW - 60_000,
+    });
+    environment.api.refreshSession.mockResolvedValue(REFUSED);
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    try {
+      expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(59 * 60_000);
+      });
+      await waitFor(() => expect(environment.api.refreshSession).toHaveBeenCalledTimes(1));
+
+      // Two minutes of backoff would have been four more attempts.
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(120_000);
+      });
+      expect(environment.api.refreshSession).toHaveBeenCalledTimes(1);
+
+      // The owner is told, once, instead of being left inside a signed-out app.
+      expect(await view.findByLabelText('Password')).toBeTruthy();
+      // And the sensor is NOT offered: the token it is holding is the one just refused, so
+      // a gesture would hand over the same dead credential and land back on this screen.
+      expect(view.queryByRole('button', { name: 'Use fingerprint instead' })).toBeNull();
+    } finally {
+      view.unmount();
+      jest.useRealTimers();
+    }
+  });
+
+  // The gesture worked. Saying "we could not read your fingerprint" here sends the owner
+  // back to the sensor, harder, for a problem the sensor was never part of.
+  it('does not blame the fingerprint when the fingerprint worked and the sign-in had ended', async () => {
+    const environment = await createEnvironment({
+      storedSession: true,
+      biometricEnabled: true,
+      backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
+    });
+    environment.api.refreshSession.mockResolvedValue(REFUSED);
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    expect(
+      await view.findByText(
+        'Your fingerprint worked, but the sign-in it was holding has ended. Use your password to continue.',
+      ),
+    ).toBeTruthy();
+    expect(
+      view.queryByText('We could not read your fingerprint. Use your password to continue.'),
+    ).toBeNull();
+    expect(view.queryByRole('button', { name: 'Use fingerprint instead' })).toBeNull();
+  });
+
   it('a proactive biometric renewal never triggers a protected write', async () => {
     jest.useFakeTimers();
     const environment = await createEnvironment({
@@ -482,7 +611,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
 
       expect(
         await view.findByText(
-          'Fingerprint unlock has been turned off because Veyviz could not save your protected session. Sign in with your password to turn it back on.',
+          'Fingerprint unlock could not be set up on this phone, so it is off for now. Sign in with your password and you can try turning it on again.',
         ),
       ).toBeTruthy();
       await waitFor(async () => expect(await environment.biometric.isEnabled()).toBe(false));
@@ -493,7 +622,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
 
       expect(
         await view.findByText(
-          'Fingerprint unlock was turned off because Veyviz could not save your protected session. Turn it on again below.',
+          'Fingerprint unlock could not be set up on this phone, so it stays off for now. Try turning it on again below.',
         ),
       ).toBeTruthy();
       expect(view.queryByRole('button', { name: 'Not now' })).toBeNull();
@@ -633,6 +762,35 @@ describe('v2 auth controller bootstrap and unlock', () => {
     expect(await view.findByLabelText('Password')).toBeTruthy();
     expect(view.getAllByText('Your business').length).toBeGreaterThan(0);
     expect(view.queryByText('kgf-studio')).toBeNull();
+  });
+
+  it('tells two unnamed businesses apart instead of stacking two identical rows', async () => {
+    const environment = await createEnvironment({ selectedAccount: false });
+    // Two businesses, neither of which the server has been given a name for. Both used to be
+    // rewritten to the same honest stand-in and listed one under the other, so the owner had
+    // two rows reading exactly the same thing, no way to choose between them, and no way to
+    // tell which one they had already tried after guessing wrong.
+    environment.api.discoverTenants.mockResolvedValue({
+      ok: true as const,
+      data: {
+        tenants: [
+          { tenantId: 'kgf-studio', displayLabel: 'kgf-studio' },
+          { tenantId: 'pukalakkatt', displayLabel: 'pukalakkatt' },
+        ],
+      },
+      meta: {},
+    });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    fireEvent.changeText(await view.findByLabelText('Email or username'), 'owner@example.com');
+    fireEvent.press(view.getByRole('button', { name: 'Continue' }));
+
+    expect(await view.findByRole('button', { name: 'Your business 1' })).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Your business 2' })).toBeTruthy();
+    // A number says nothing about either business, which is the honest position. What must
+    // never appear is the key they are filed under.
+    expect(view.queryByText('kgf-studio')).toBeNull();
+    expect(view.queryByText('pukalakkatt')).toBeNull();
   });
 
   it('asks only for the password when the session cannot be renewed, and keeps the fingerprint', async () => {

@@ -4,10 +4,12 @@ import {
   Image,
   PanResponder,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
   type GestureResponderEvent,
+  type LayoutChangeEvent,
 } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
@@ -306,6 +308,36 @@ function MediaFrame({
   preview: MediaResult<LocalAlertEvidencePreview>;
 }) {
   const theme = useTheme();
+  // A ready still or clip is the only thing the fixed 16:9 crop is for. Error
+  // copy and placeholders vary in height with the owner's own text size, and
+  // the "Sign in again" panel carries a button - forcing either into that same
+  // crop clipped the button clean off the screen and shrank the sentence to
+  // whatever fit, regardless of what the owner's phone was set to show.
+  const ready = activeMedia === 'still' ? preview.status === 'ready' : clip.status === 'ready';
+
+  if (!ready) {
+    return (
+      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
+        {activeMedia === 'still' ? (
+          <StillBody
+            onRetry={onRetryPreview}
+            onReauthenticate={onReauthenticate}
+            preview={preview}
+            evidence={evidence}
+          />
+        ) : (
+          <VideoBody
+            cameraName={cameraName}
+            clip={clip}
+            evidence={evidence}
+            onReauthenticate={onReauthenticate}
+            onRetry={onRetryClip}
+          />
+        )}
+      </ScrollView>
+    );
+  }
+
   return (
     // 16:9 as long as it fits, but never taller than the space it was given.
     // Without the cap, a sideways phone renders a box taller than the screen and
@@ -506,8 +538,10 @@ function MediaPlaceholder({
       }}
     >
       <MaterialIcons color={theme.color.text2} name={icon as never} size={32} />
+      {/* Not capped like the media-overlay captions and the tab labels: this text
+          stands alone on a plain background with nothing else to crowd, so the
+          owner who enlarged their phone's text should see it that large here too. */}
       <Text
-        maxFontSizeMultiplier={EVIDENCE_MAX_FONT_SCALE}
         style={{
           color: theme.color.text2,
           fontSize: theme.fontSize.label,
@@ -577,50 +611,100 @@ function touchDistance(touches: readonly { pageX: number; pageY: number }[]) {
   return Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY);
 }
 
-// ponytail: two-finger pinch drives scale only (no pan/translate), and re-renders
-// on every move via plain state rather than an Animated-driven value. That is a
-// real ceiling on very large images on low-end devices - upgrade path is an
-// Animated.Value scale driven by useNativeDriver if that is ever measured to jank.
+// ponytail: re-renders on every move via plain state rather than an
+// Animated-driven value. That is a real ceiling on very large images on
+// low-end devices - upgrade path is an Animated.Value pair driven by
+// useNativeDriver if that is ever measured to jank.
 //
 // The responder is rebuilt every render (not memoized behind useRef) on purpose:
 // PanResponder.create is cheap, and memoizing it would freeze onPanResponderGrant's
-// closure over `scale` at whatever it was on first render, so every gesture after
-// the first would start its ratio from a stale base scale instead of the current one.
+// closure over `scale`/`translate` at whatever they were on first render, so every
+// gesture after the first would start from a stale base instead of the current one.
+type ZoomGesture =
+  | { kind: 'pinch'; distance: number; scale: number }
+  | { kind: 'pan'; pageX: number; pageY: number; translateX: number; translateY: number };
+
 function PinchZoomStill({ uri }: { uri: string }) {
   const [scale, setScale] = useState(1);
-  const gestureStart = useRef<{ distance: number; scale: number } | null>(null);
+  const [translate, setTranslate] = useState({ x: 0, y: 0 });
+  const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
+  const gestureStart = useRef<ZoomGesture | null>(null);
+
+  const onLayout = (event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    setContainerSize({ width, height });
+  };
+
+  // With `contain`, the image fills at most the container's own box - so the
+  // most either axis can be dragged before the near edge reaches the middle
+  // of the screen is half of what the zoom added beyond the original size.
+  const clampTranslate = (x: number, y: number, atScale: number) => {
+    const maxX = Math.max(0, (containerSize.width * (atScale - 1)) / 2);
+    const maxY = Math.max(0, (containerSize.height * (atScale - 1)) / 2);
+    return {
+      x: Math.min(maxX, Math.max(-maxX, x)),
+      y: Math.min(maxY, Math.max(-maxY, y)),
+    };
+  };
 
   const responder = PanResponder.create({
     onStartShouldSetPanResponder: (event: GestureResponderEvent) =>
-      event.nativeEvent.touches.length === 2,
+      event.nativeEvent.touches.length === 2 ||
+      (event.nativeEvent.touches.length === 1 && scale > 1),
     onMoveShouldSetPanResponder: (event: GestureResponderEvent) =>
-      event.nativeEvent.touches.length === 2,
+      event.nativeEvent.touches.length === 2 ||
+      (event.nativeEvent.touches.length === 1 && scale > 1),
     onPanResponderGrant: (event: GestureResponderEvent) => {
-      if (event.nativeEvent.touches.length !== 2) return;
-      gestureStart.current = { distance: touchDistance(event.nativeEvent.touches), scale };
+      const touches = event.nativeEvent.touches;
+      if (touches.length === 2) {
+        gestureStart.current = { kind: 'pinch', distance: touchDistance(touches), scale };
+      } else if (touches.length === 1 && scale > 1) {
+        gestureStart.current = {
+          kind: 'pan',
+          pageX: touches[0].pageX,
+          pageY: touches[0].pageY,
+          translateX: translate.x,
+          translateY: translate.y,
+        };
+      }
     },
     onPanResponderMove: (event: GestureResponderEvent) => {
       const start = gestureStart.current;
-      if (!start || event.nativeEvent.touches.length !== 2) return;
-      const distance = touchDistance(event.nativeEvent.touches);
-      const next = (start.scale * distance) / start.distance;
-      setScale(Math.min(4, Math.max(1, next)));
+      const touches = event.nativeEvent.touches;
+      if (start?.kind === 'pinch' && touches.length === 2) {
+        const distance = touchDistance(touches);
+        const nextScale = Math.min(4, Math.max(1, (start.scale * distance) / start.distance));
+        setScale(nextScale);
+        setTranslate((current) => clampTranslate(current.x, current.y, nextScale));
+      } else if (start?.kind === 'pan' && touches.length === 1) {
+        const dx = touches[0].pageX - start.pageX;
+        const dy = touches[0].pageY - start.pageY;
+        setTranslate(clampTranslate(start.translateX + dx, start.translateY + dy, scale));
+      }
     },
     onPanResponderRelease: () => {
       gestureStart.current = null;
+      // Zoomed all the way back out puts the picture back where it started -
+      // otherwise a corner dragged into view at 4x would stay off-centre the
+      // moment the owner pinched back to the normal size.
+      if (scale <= 1) setTranslate({ x: 0, y: 0 });
     },
     onPanResponderTerminate: () => {
       gestureStart.current = null;
+      if (scale <= 1) setTranslate({ x: 0, y: 0 });
     },
   });
 
   return (
-    <View {...responder.panHandlers} style={StyleSheet.absoluteFillObject}>
+    <View {...responder.panHandlers} onLayout={onLayout} style={StyleSheet.absoluteFillObject}>
       <Image
         accessibilityLabel="Still image"
         resizeMode="contain"
         source={{ uri }}
-        style={[StyleSheet.absoluteFillObject, { transform: [{ scale }] }]}
+        style={[
+          StyleSheet.absoluteFillObject,
+          { transform: [{ translateX: translate.x }, { translateY: translate.y }, { scale }] },
+        ]}
         testID="evidence-viewer.still"
       />
     </View>

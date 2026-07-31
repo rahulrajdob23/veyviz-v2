@@ -311,6 +311,90 @@ describe('LiveNavigator', () => {
     await waitFor(() => expect(view.getByLabelText('Exit fullscreen')).toBeTruthy());
   });
 
+  it('says so when play finds nothing, instead of leaving the phone unchanged', async () => {
+    // Two network round trips used to run behind a press that changed nothing on
+    // screen, and said nothing when they came back empty - so pressing play on a
+    // camera opened from a notification looked like a phone ignoring the owner.
+    api.getLiveGroups.mockImplementation(() => apiResult([]));
+    api.getCameraDetail
+      .mockImplementationOnce(() =>
+        apiResult({
+          id: 'camera-1',
+          cameraId: 'cam-01',
+          name: 'Loading Dock C',
+          siteId: 'site-1',
+          status: 'online',
+        }),
+      )
+      .mockImplementation(
+        () =>
+          Promise.resolve({
+            ok: false,
+            error: { code: 'MOBILE_UPSTREAM_FAILED', message: 'no', retryable: true },
+            meta: {},
+          }) as never,
+      );
+    const view = wrap({
+      routes: [{ name: 'LiveGrid' }, { name: 'CameraDetail', params: { cameraId: 'cam-01' } }],
+      index: 1,
+    });
+
+    await waitFor(() => expect(view.getByRole('button', { name: 'Open live view' })).toBeTruthy());
+    fireEvent.press(view.getByRole('button', { name: 'Open live view' }));
+
+    await waitFor(() => expect(view.getByText('Live view did not open')).toBeTruthy());
+    // Never "we could not reach this camera": every failure on this path is the phone
+    // failing to load a list, and an owner reading the old wording heard that their
+    // camera was broken.
+    expect(
+      view.getByText(
+        'We could not open the live view just now. This may be the connection rather than the camera.',
+      ),
+    ).toBeTruthy();
+    // Both ways out are offered, and no black player is thrown open over the owner.
+    expect(view.getByLabelText('Try again')).toBeTruthy();
+    expect(view.getByLabelText('Close')).toBeTruthy();
+    expect(view.queryByLabelText('Exit fullscreen')).toBeNull();
+  });
+
+  it('a dropped live-list request is offered as try again, not as a camera that has no live view', async () => {
+    // The live list is the ONLY place a camera's agent id exists. When that request
+    // itself failed, the app used to fall back to the detail row - which never carries
+    // one - and open a player that announced "Live view not available": a permanent
+    // answer, with nothing to press, about a camera that plays perfectly the moment the
+    // list loads. A dropped request is not a capability answer.
+    api.getLiveGroups.mockImplementation(
+      () =>
+        Promise.resolve({
+          ok: false,
+          error: { code: 'MOBILE_UPSTREAM_FAILED', message: 'no', retryable: true },
+          meta: {},
+        }) as never,
+    );
+    // The detail row as the wire really sends it: no agentId anywhere on it.
+    api.getCameraDetail.mockImplementation(() =>
+      apiResult({
+        id: 'camera-1',
+        cameraId: 'cam-01',
+        name: 'Loading Dock C',
+        siteId: 'site-1',
+        status: 'online',
+      }),
+    );
+    const view = wrap({
+      routes: [{ name: 'LiveGrid' }, { name: 'CameraDetail', params: { cameraId: 'cam-01' } }],
+      index: 1,
+    });
+
+    await waitFor(() => expect(view.getByRole('button', { name: 'Open live view' })).toBeTruthy());
+    fireEvent.press(view.getByRole('button', { name: 'Open live view' }));
+
+    await waitFor(() => expect(view.getByText('Live view did not open')).toBeTruthy());
+    expect(view.getByLabelText('Try again')).toBeTruthy();
+    // No player was opened over the owner to say the camera cannot be streamed.
+    expect(view.queryByLabelText('Exit fullscreen')).toBeNull();
+  });
+
   it('opens camera detail straight from route params, as a notification tap does', async () => {
     // The route arrives carrying a cameraId and nothing else: no tile was
     // tapped, so there is no navigator-local selection to read. Depending on

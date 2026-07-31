@@ -1,5 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Modal, Pressable, StyleSheet, Text, View, type ViewProps } from 'react-native';
+import {
+  AccessibilityInfo,
+  Alert,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type ViewProps,
+} from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import {
   Inter_400Regular,
@@ -31,6 +42,7 @@ import {
   PrimaryButton,
   SecondaryButton,
 } from './design-system/components';
+import { useScreenInsets } from './design-system/safeArea';
 import { ThemeProvider, useTheme, type ThemeScheme } from './design-system/theme';
 import {
   isThemeScheme,
@@ -43,7 +55,7 @@ import {
 import { RootNavigator } from './navigation/RootNavigator';
 import { resolveAccess } from './state/accessResolution';
 import { CapabilityProvider } from './state/CapabilityContext';
-import { ReduceMotionProvider } from './state/ReduceMotionContext';
+import { ReduceMotionProvider, useModalAnimationType } from './state/ReduceMotionContext';
 import { ServicesProvider, type ServiceNameMaps, type Services } from './state/ServicesContext';
 import { primeStoredScope, ScopeProvider } from './state/ScopeContext';
 
@@ -154,6 +166,23 @@ function AccountSheet({
   const visit = useRef(0);
   const title = personName ?? email;
   const others = workspaces.filter((workspace) => workspace.tenantId !== activeWorkspaceId);
+  // A Modal draws in its own native window, outside the SafeAreaView the rest of
+  // the app sits in, so it gets none of that padding - and "Sign out", the last
+  // thing in this sheet, landed inside the Android gesture strip where a press
+  // either misses or triggers a system swipe.
+  const insetBottom = useScreenInsets().bottom;
+  // An owner who asked Android to remove animations gets no slide here either.
+  const animationType = useModalAnimationType();
+  // The live region on the question below is an Android-only property, and iOS
+  // gives the "alert" role no VoiceOver trait - so on an iPhone one button
+  // silently became two and nothing was said. Spoken explicitly there, and only
+  // there, or TalkBack reads the question twice.
+  const consequence = signOutConsequence(fingerprintEnrolled);
+  useEffect(() => {
+    if (confirmingSignOut && Platform.OS === 'ios') {
+      AccessibilityInfo.announceForAccessibility(consequence);
+    }
+  }, [confirmingSignOut, consequence]);
 
   function close() {
     visit.current += 1;
@@ -162,22 +191,51 @@ function AccountSheet({
   }
 
   return (
-    <Modal animationType="slide" transparent visible={visible} onRequestClose={close}>
-      <Pressable
-        accessibilityLabel="Close account"
-        onPress={close}
-        style={{ flex: 1, backgroundColor: theme.color.scrim, justifyContent: 'flex-end' }}
-      >
-        {/* Swallow taps inside the sheet so they do not fall through to the scrim. */}
-        <Pressable onPress={() => undefined}>
-          <View
-            style={{
-              backgroundColor: theme.color.surface,
-              borderTopLeftRadius: theme.radius.xl,
-              borderTopRightRadius: theme.radius.xl,
-              padding: theme.spacing.md,
-              gap: theme.spacing.sm,
-            }}
+    <Modal animationType={animationType} transparent visible={visible} onRequestClose={close}>
+      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+        {/* The dimmed area is a sibling of the sheet, not its parent. As a parent it
+            was a labelled Pressable, and a labelled Pressable groups everything
+            inside it into one element - so a screen-reader owner heard the whole
+            sheet as a single button called "Close account" and could reach neither
+            "Switch business" nor "Sign out". */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close account"
+          onPress={close}
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: theme.color.scrim,
+          }}
+        />
+        {/* Drawn over the scrim, so a tap that misses a control stops here instead
+            of shutting the sheet. maxHeight caps it against the full-height parent:
+            at a large text setting the sheet grew off the top of the phone, taking
+            the owner's own name and every business above the fold with it and
+            leaving nothing to scroll. */}
+        {/* No accessibilityViewIsModal: on iOS it hides everything outside this
+            panel from VoiceOver, and the only thing outside it is the tap target
+            that closes the sheet. The Modal already keeps the rest of the app out
+            of reach. */}
+        <View
+          testID="account-sheet"
+          style={{
+            backgroundColor: theme.color.surface,
+            borderTopLeftRadius: theme.radius.xl,
+            borderTopRightRadius: theme.radius.xl,
+            maxHeight: '85%',
+            paddingBottom: theme.spacing.md + insetBottom,
+            paddingHorizontal: theme.spacing.md,
+            paddingTop: theme.spacing.md,
+          }}
+        >
+          <ScrollView
+            contentContainerStyle={{ gap: theme.spacing.sm }}
+            style={{ flexShrink: 1 }}
+            testID="account-sheet-scroll"
           >
             <View
               style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}
@@ -257,17 +315,35 @@ function AccountSheet({
                 ))}
               </View>
             ) : null}
+          </ScrollView>
 
+          {/* Outside the list on purpose: whatever else this sheet has to show,
+              the way out of the account stays where the thumb already is. It
+              scrolls in its own right all the same - at the phone's largest text
+              setting the sign-out question alone is taller than the sheet, and
+              it was pushing "Stay signed in" past the bottom edge with nothing
+              to drag, so the only way to answer was to agree. */}
+          <ScrollView
+            contentContainerStyle={{ gap: theme.spacing.xs, paddingTop: theme.spacing.sm }}
+            style={{ flexShrink: 1 }}
+            testID="account-sheet-actions"
+          >
             {confirmingSignOut ? (
               <View style={{ gap: theme.spacing.xs }}>
+                {/* The question replaces the button that was just pressed, with no
+                    navigation and no new screen, so a screen reader said nothing at
+                    all - the owner was left holding a Sign out button that had
+                    silently become two different buttons. */}
                 <Text
+                  accessibilityLiveRegion="assertive"
+                  accessibilityRole="alert"
                   style={{
                     color: theme.color.text2,
                     fontSize: theme.fontSize.body,
                     fontFamily: theme.fontFamily.regular,
                   }}
                 >
-                  {signOutConsequence(fingerprintEnrolled)}
+                  {consequence}
                 </Text>
                 <PrimaryButton
                   label="Yes, sign out"
@@ -296,9 +372,9 @@ function AccountSheet({
                 }}
               />
             )}
-          </View>
-        </Pressable>
-      </Pressable>
+          </ScrollView>
+        </View>
+      </View>
     </Modal>
   );
 }
@@ -589,19 +665,26 @@ export function RedesignV2App({ auth, scheme }: RedesignV2AppProps = {}) {
   // A font pop on first paint is worse than a slightly longer splash: every
   // screen renders Inter, so nothing else in the tree renders until it is
   // loaded, not just the top-level app shell.
-  const [fontsLoaded] = useFonts({
+  //
+  // But a font that fails to load never becomes loaded, and the splash it was
+  // holding back has no way out - the owner sat on "Starting Veyviz" for ever,
+  // with nothing said and nothing to press. An app in the phone's own font is a
+  // worse-looking app; an app that never opens is no app at all. So a failure
+  // opens it anyway and the platform substitutes its own typeface.
+  const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
     Inter_700Bold,
     Inter_800ExtraBold,
   });
+  const fontsSettled = fontsLoaded || fontError !== null;
 
   return (
     <GestureRootView style={styles.app}>
       <ThemeProvider scheme={activeScheme}>
         <ReduceMotionProvider>
-          {fontsLoaded ? <ResolvedApp controller={controller} /> : <SplashScreen />}
+          {fontsSettled ? <ResolvedApp controller={controller} /> : <SplashScreen />}
         </ReduceMotionProvider>
       </ThemeProvider>
     </GestureRootView>

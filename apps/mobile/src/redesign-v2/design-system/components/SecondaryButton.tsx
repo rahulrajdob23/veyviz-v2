@@ -16,6 +16,12 @@ export function SecondaryButton({
   disabledHint?: string;
 }) {
   const theme = useTheme();
+  // Fading the whole control to half opacity is what made a disabled "Show
+  // older" unreadable: the label washed out below the contrast floor and the
+  // owner could not tell what the button they could not press even said. It is
+  // dimmed with a real token instead, which stays legible, and the fact that it
+  // cannot be pressed is carried by accessibilityState and the hint.
+  const labelColour = disabled ? theme.color.text3 : theme.color.text;
   return (
     <Pressable
       accessibilityRole="button"
@@ -33,13 +39,13 @@ export function SecondaryButton({
         borderWidth: 1,
         borderColor: theme.color.border,
         backgroundColor: 'transparent',
-        opacity: disabled ? 0.5 : pressed ? 0.9 : 1,
+        opacity: pressed && !disabled ? 0.9 : 1,
         transform: [{ scale: pressed && !disabled ? 0.98 : 1 }],
       })}
     >
       <Text
         style={{
-          color: theme.color.text,
+          color: labelColour,
           fontSize: theme.fontSize.body,
           fontWeight: theme.fontWeight.medium,
           fontFamily: theme.fontFamily.medium,

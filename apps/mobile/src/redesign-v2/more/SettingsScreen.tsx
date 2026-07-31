@@ -232,7 +232,12 @@ export function SettingsScreen() {
             >
               Require unlock after
             </Text>
-            <View style={{ flexDirection: 'row', gap: theme.spacing.xs }}>
+            {/* Four equal-width chips forced onto one line truncated the
+                longest label ("Immediately") on a narrow phone, and shrinking
+                the font to fit fought the owner's own text-size setting. Wrapping
+                into two columns instead gives each chip room to keep its own
+                font size and its full word, at any width and any font scale. */}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.xs }}>
               {UNLOCK_DELAY_OPTIONS.map((option) => {
                 const selected = option === unlockDelay;
                 return (
@@ -243,7 +248,8 @@ export function SettingsScreen() {
                     key={option}
                     onPress={() => selectUnlockDelay(option)}
                     style={{
-                      flex: 1,
+                      flexBasis: '47%',
+                      flexGrow: 1,
                       minHeight: theme.touch.minimum,
                       flexDirection: 'row',
                       alignItems: 'center',
@@ -251,6 +257,7 @@ export function SettingsScreen() {
                       gap: theme.spacing.xxs,
                       borderRadius: theme.radius.sm,
                       borderWidth: 1,
+                      paddingHorizontal: theme.spacing.xs,
                       // Solid fill for the selected chip, not a pale tint - a tint
                       // plus a blue outline read as identical to every other chip
                       // in sunlight, or to a colour-blind owner, on a security
@@ -264,10 +271,9 @@ export function SettingsScreen() {
                         elsewhere (site picker, workspace switcher). */}
                     {selected ? <Icon color={theme.color.surface} name="check" size={14} /> : null}
                     <Text
-                      adjustsFontSizeToFit
-                      minimumFontScale={0.85}
-                      numberOfLines={1}
                       style={{
+                        flexShrink: 1,
+                        textAlign: 'center',
                         color: selected ? theme.color.surface : theme.color.text2,
                         fontSize: theme.fontSize.label,
                         fontWeight: theme.fontWeight.semibold,

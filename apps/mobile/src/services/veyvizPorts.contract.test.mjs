@@ -541,6 +541,47 @@ test('maps adaptable capabilities to the mobile BFF with bounded queries', async
   assert.ok(calls.every((call) => !call.url.includes('/api/lpr/')));
 });
 
+test('getCameras joins the live endpoint status onto the registry rows Home reads', async () => {
+  const { api } = createHarness();
+
+  // Registry fixture holds camera-1 (site-1) and camera-2 (site-2); only camera-1
+  // has a matching row from /live/cameras, whose fixture reports sourceStatus
+  // 'online'. Home used to read the registry alone, whose own status field is a
+  // placeholder, and show a dash for cameras Live itself reports online.
+  const result = await api.getCameras(session);
+
+  assert.equal(result.ok, true);
+  const byId = Object.fromEntries((result.ok ? result.data : []).map((row) => [row.id, row]));
+  assert.equal(byId['camera-1'].sourceStatus, 'online');
+  // camera-2 has no live counterpart in the fixture. Absence must not become a
+  // guessed status - it is left exactly as the registry sent it (no sourceStatus).
+  assert.equal(byId['camera-2'].sourceStatus, undefined);
+  // The registry's own name/site fields survive the join untouched.
+  assert.equal(byId['camera-1'].siteId, 'site-1');
+});
+
+test("getCameras also reads a flat status field, the shape this repo's own gateway sends", async () => {
+  // Two backends answer the same endpoint two different ways: production nests the
+  // health as `sourceStatus` (fixture above), but this repo's own
+  // mobile-live.service.ts (services/api-gateway) sends a flat `status` with no
+  // nesting at all. Reading only `sourceStatus` made every camera read as unreachable
+  // against this tree's own server, even though the wire told it plainly.
+  const { api } = createHarness({
+    handler: (url) => {
+      if (url.pathname === '/api/mobile/v1/live/cameras') {
+        return json({ data: [{ id: 'camera-1', cameraId: 'cam-01', status: 'online' }] });
+      }
+      return undefined;
+    },
+  });
+
+  const result = await api.getCameras(session);
+
+  assert.equal(result.ok, true);
+  const byId = Object.fromEntries((result.ok ? result.data : []).map((row) => [row.id, row]));
+  assert.equal(byId['camera-1'].sourceStatus, 'online');
+});
+
 test('maps current and all-session logout through the mobile BFF without mutation retries', async () => {
   const { api, calls } = createHarness();
 

@@ -44,7 +44,11 @@ export function CameraDetailScreen({
   onReauthenticate?: () => void;
 }) {
   const theme = useTheme();
-  const state = useCameraDetail(cameraId);
+  // The health the Live tree already showed travels in with the camera. The
+  // detail endpoint's own row frequently carries no status at all, and a screen
+  // that answers "Status not reported" about a camera the tab behind it calls
+  // online reads as two different answers about one camera.
+  const state = useCameraDetail(cameraId, liveCamera?.health);
   // Pulling down is the one gesture a person tries without being taught, and
   // this is the screen that answers "is this camera still working" - it must
   // not need a back-and-forth navigation just to ask again.

@@ -112,6 +112,20 @@ test('an expired session outranks keeping data, a server hiccup does not', () =>
   assert.equal(statusForError({ code: 'request_failed', message: 'm', retryable: true }), 'error');
 });
 
+test('updated terms are their own answer, not a server fault the owner cannot act on', () => {
+  // Classed as 'error' this was two lies at once: it blamed Veyviz for a hold
+  // the owner can lift themselves, and - because only 'error' may keep the last
+  // rows (see useResource keepLastGood) - it left the previous numbers on
+  // screen looking current while the account was actually gated.
+  const byStatus = statusForError({ code: 'x', message: 'failed', retryable: false, status: 428 });
+  assert.equal(byStatus, 'terms');
+  // Payloads that carry the reason but no HTTP status classify the same way.
+  assert.equal(
+    statusForError({ code: 'LEGAL_ACCEPTANCE_REQUIRED', message: 'm', retryable: false }),
+    'terms',
+  );
+});
+
 test('unknown never renders as zero', () => {
   assert.equal(formatCountLabel(null), '\u2014');
   assert.equal(formatCountLabel(undefined), '\u2014');

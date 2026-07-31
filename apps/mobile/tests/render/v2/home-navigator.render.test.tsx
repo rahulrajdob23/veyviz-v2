@@ -357,12 +357,13 @@ describe('HomeNavigator', () => {
     expect(view.queryByText('489 urgent')).toBeNull();
   });
 
-  // Pick a site on Live, come back to Home, and Home used to answer for every site the
-  // business has with nothing on the screen saying it had ignored the choice.
-  it('answers for the site the owner picked, not for the whole business', async () => {
+  // Pick a site on Live, come back to Home, and Home used to answer only for that site
+  // while every screen around it still spoke as if it were the whole business - a
+  // "Business" page with the tenant's own name over one site's cameras and alerts, with
+  // nothing on screen saying so. Home is the one screen that always adds up the whole
+  // business; the site the owner picked elsewhere is Live's business, not Home's.
+  it('answers for the whole business, ignoring a site picked elsewhere', async () => {
     mockStoredScope = JSON.stringify({ kind: 'site', siteId: 'site-2', siteName: 'Depot' });
-    // The restored site is only honoured once it is confirmed against the
-    // owner's current site list - matching what api.listSites answers below.
     services.sites = [
       { id: 'site-1', name: 'Warehouse' },
       { id: 'site-2', name: 'Depot' },
@@ -383,13 +384,13 @@ describe('HomeNavigator', () => {
     });
 
     const view = wrap(<HomeNavigator />);
-    // The site list narrows with the numbers. Leaving the other site on screen beside
-    // figures that no longer describe it would put "we could not tell" against a site the
-    // owner knows is running.
+    // Both sites are still Home's, regardless of what is picked on Live.
     await waitFor(() => {
       expect(view.getByText('Depot')).toBeTruthy();
-      expect(view.queryByText('Warehouse')).toBeNull();
+      expect(view.getByText('Warehouse')).toBeTruthy();
     });
+    // And the calls that built those numbers asked for the whole business, not site-2.
+    expect(api.getCameras).toHaveBeenCalledWith(expect.anything(), undefined);
   });
 
   // The picked site is remembered on the device and only its shape is checked when it
@@ -439,7 +440,10 @@ describe('HomeNavigator', () => {
     // All three doors, each with the number it is entitled to state. Sites needing
     // attention is genuinely unknowable here - no site's health could be established -
     // so it reads as a dash rather than a reassuring zero.
-    expect(view.getByLabelText('Cameras online: 5. Opens live cameras')).toBeTruthy();
+    // The total travels with the count now. "5" alone and "5 of 5" sound identical to a
+    // sighted owner reading the tile but not to a screen reader, where a bare number could
+    // be five of five or five of four hundred. The door speaks the caption too.
+    expect(view.getByLabelText('Cameras online: 5 of 5. Opens live cameras')).toBeTruthy();
     expect(view.getByLabelText('Open alerts: 78. Opens alerts')).toBeTruthy();
     // A screen reader hears "not available", not the raw em dash sighted
     // owners see on the tile - the same word MetricCard already uses for an

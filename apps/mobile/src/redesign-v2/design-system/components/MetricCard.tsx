@@ -76,7 +76,7 @@ export function MetricCard({
           same number's other half ("4 of 27"), not a second fact wedged
           between the value and its label - that ordering is what let "4"
           get read as a standalone total. */}
-      <View style={styles.valueRow}>
+      <View style={styles.valueRow} testID="metric-value-row">
         <Text
           style={{
             color: theme.color.text,
@@ -93,6 +93,11 @@ export function MetricCard({
           <Text
             style={{
               color: theme.color.text3,
+              // "198" alone says every camera is online; "198 of 210" says
+              // twelve are not. Losing the caption at the tile edge reverses
+              // what the tile means, so it shrinks and wraps under the number
+              // rather than being pushed outside the card.
+              flexShrink: 1,
               fontSize: theme.fontSize.caption,
               fontFamily: theme.fontFamily.regular,
             }}
@@ -117,5 +122,5 @@ export function MetricCard({
 const styles = StyleSheet.create({
   card: { borderWidth: 1, flex: 1, gap: 4 },
   iconTile: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
-  valueRow: { flexDirection: 'row', alignItems: 'baseline', gap: 3 },
+  valueRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 3 },
 });

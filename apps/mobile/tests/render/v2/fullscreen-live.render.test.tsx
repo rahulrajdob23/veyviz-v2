@@ -1,13 +1,13 @@
 // apps/mobile/tests/render/v2/fullscreen-live.render.test.tsx
 import React from 'react';
 import { StyleSheet } from 'react-native';
-import { fireEvent, render } from '@testing-library/react-native';
+import { fireEvent, render, within } from '@testing-library/react-native';
 import { BackHandler } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { FullscreenLiveScreen } from '../../../src/redesign-v2/live/FullscreenLiveScreen';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
-import { palette } from '../../../src/redesign-v2/design-system/tokens';
+import { palette, touch } from '../../../src/redesign-v2/design-system/tokens';
 import type {
   PreviewDecision,
   PreviewFeedStatus,
@@ -39,6 +39,10 @@ function screen(
 
 // A phone with a gesture bar, same shape scope-selector.render.test.tsx uses.
 const gestureBar = { top: 24, bottom: 48, left: 0, right: 0 };
+// The same phone turned on its side: app.json sets orientation "default", so this
+// is a real position for this screen. The cutout has moved to the left edge and the
+// gesture bar to the right - directly over Exit and over Details.
+const turnedSideways = { top: 0, bottom: 0, left: 44, right: 32 };
 
 describe('v2 FullscreenLiveScreen', () => {
   it('shows the camera name and its human location', () => {
@@ -120,6 +124,26 @@ describe('v2 FullscreenLiveScreen', () => {
     expect(actionBar.paddingBottom).toBe(16 + gestureBar.bottom);
   });
 
+  it('keeps Exit and the bottom actions clear of a side cutout when the phone is turned', () => {
+    const view = render(
+      <SafeAreaInsetsContext.Provider value={turnedSideways}>
+        {screen(streaming, 'live')}
+      </SafeAreaInsetsContext.Provider>,
+    );
+    const topRow = StyleSheet.flatten(view.getByTestId('fullscreen-top-row').props.style);
+    const actionBar = StyleSheet.flatten(view.getByTestId('fullscreen-action-bar').props.style);
+    const clock = StyleSheet.flatten(view.getByTestId('fullscreen-clock').props.style);
+    // Only top and bottom were ever read. Held sideways that left Exit under the
+    // camera cutout and Details under the gesture bar - the way out of a fullscreen
+    // camera, unpressable, with no other way back except the hardware key.
+    expect(topRow.left).toBe(14 + turnedSideways.left);
+    expect(topRow.right).toBe(14 + turnedSideways.right);
+    expect(actionBar.paddingLeft).toBe(16 + turnedSideways.left);
+    expect(actionBar.paddingRight).toBe(16 + turnedSideways.right);
+    // And the clock keeps the same left edge as the row above it.
+    expect(clock.left).toBe(14 + turnedSideways.left);
+  });
+
   it('still lays out with no safe-area provider mounted', () => {
     const view = render(screen(streaming, 'live'));
     const topRow = StyleSheet.flatten(view.getByTestId('fullscreen-top-row').props.style);
@@ -140,6 +164,35 @@ describe('v2 FullscreenLiveScreen', () => {
     // 11px was the smallest type in the app, sitting on its least predictable
     // backdrop; 13px matches every other secondary label in the app.
     expect(clock.fontSize).toBe(13);
+  });
+
+  it('lays the LIVE badge in the top row rather than over it, so it cannot cover the way out', () => {
+    // The badge used to be an absolutely positioned sibling drawn after the top
+    // row: a full-width invisible layer across the top of the screen, on top of
+    // the Exit control. Taps aimed at Exit landed on it and did nothing, and a
+    // long camera name ran underneath the badge itself.
+    const view = render(screen(streaming, 'live'));
+    expect(within(view.getByTestId('fullscreen-top-row')).getByText('LIVE')).toBeTruthy();
+  });
+
+  it('gives Exit and Try again the minimum touch target the design system sets', () => {
+    const view = render(screen(streaming, 'unavailable'));
+    const exit = StyleSheet.flatten(view.getByLabelText('Exit fullscreen').props.style);
+    const retry = StyleSheet.flatten(view.getByLabelText('Try again').props.style);
+    expect(exit.width).toBe(touch.minimum);
+    expect(exit.height).toBe(touch.minimum);
+    // Offered only because something already failed - the last control that
+    // should be hard to hit. It was a ~34dp target.
+    expect(retry.minHeight).toBe(touch.minimum);
+  });
+
+  it('lets the bottom actions grow with the words instead of clipping them', () => {
+    const view = render(screen(streaming, 'live'));
+    const action = StyleSheet.flatten(view.getByLabelText('Recordings').props.style);
+    // A fixed height cut "Recordings" and "Details" to a sliver at the largest
+    // system text sizes.
+    expect(action.height).toBeUndefined();
+    expect(action.minHeight).toBe(48);
   });
 
   it('draws its status pill from the pinned dark palette, not whatever theme the rest of the app is in', () => {

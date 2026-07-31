@@ -109,6 +109,18 @@ test('an alert that still needs working is offered the action; one already dealt
   assert.equal(m.isAlertAcknowledged(m.projectAlertDetail(names, { id: 'alert-9' })), false);
 });
 
+// The detail screen used to paint every terminal alert "Acknowledged", whether
+// staff actually reviewed it or the incident was simply closed. Those are not
+// the same fact, and the wrong one was the one being claimed to the owner.
+test('closed and acknowledged are the same "nothing left to do" but not the same word', () => {
+  const acked = m.projectAlertDetail(names, { id: 'alert-10', status: 'ack' });
+  const closed = m.projectAlertDetail(names, { id: 'alert-11', status: 'closed' });
+  const open = m.projectAlertDetail(names, { id: 'alert-12', status: 'new' });
+  assert.equal(m.terminalStatusLabel(acked), 'Acknowledged');
+  assert.equal(m.terminalStatusLabel(closed), 'Closed');
+  assert.equal(m.terminalStatusLabel(open), null);
+});
+
 // Opening a High alert and opening a Critical one produced the same screen: the
 // same pill colour and the same word, "Urgent". On this tenant that is 77 alerts
 // wearing the badge of the one alert that actually needed someone now. Critical

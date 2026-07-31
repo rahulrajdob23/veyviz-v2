@@ -176,14 +176,23 @@ test('a valid protected session round-trips only while biometric mode is enabled
   assert.deepEqual(normalize(await store.read()), { status: 'absent' });
 });
 
-test('an invalidated key returns unreadable and invalidates biometric state', async () => {
+// The error this mock throws is the one the installed Android module actually produces.
+// A KeyPermanentlyInvalidatedException never reaches JavaScript on this path - SecureStore's
+// own getItemImpl catches it and returns null instead (SecureStoreModule.kt, "The requested
+// key has been permanently invalidated. Returning null"), which is the separate test below.
+// What DOES arrive here is DecryptException, wrapping any security failure the keystore
+// raises while decoding, worded by SecureStoreExceptions.kt exactly as written below. Mocking
+// the exception the module swallows tested a branch the phone can never take.
+test('an undecryptable protected entry returns unreadable and invalidates biometric state', async () => {
   const runtime = createRuntime();
   runtime.values.set(BIOMETRIC_ENABLED_KEY, 'true');
   runtime.values.set(BIOMETRIC_SESSION_KEY, JSON.stringify(session));
   runtime.secureStore.getItemAsync = async (key, secureOptions) => {
     runtime.calls.push({ kind: 'get', key, options: secureOptions });
     if (key === BIOMETRIC_SESSION_KEY) {
-      throw new Error('KeyPermanentlyInvalidatedException: biometric enrollment changed');
+      throw new Error(
+        `Could not decrypt the value for key '${BIOMETRIC_SESSION_KEY}' under keychain 'veyviz.mobile.v2.biometric'. Caused by: unknown`,
+      );
     }
     return runtime.values.get(key) ?? null;
   };
@@ -268,8 +277,15 @@ test('unavailable secure storage and unusable biometrics return no session', asy
     secureStore: unusable.secureStore,
     sessions: unusable.sessions,
   });
-  assert.deepEqual(normalize(await unusableStore.read()), { status: 'unreadable' });
-  assert.equal(unusable.values.has(BIOMETRIC_SESSION_KEY), false);
+  // A sensor that cannot be used RIGHT NOW is not evidence that the owner's fingerprint
+  // enrolment is finished. expo-secure-store answers false here for a sensor that is merely
+  // busy and for a state the phone could not determine, and this used to delete the
+  // enrolment outright over it - a full sign-in from scratch for a condition that clears
+  // itself. The entry survives and another go is offered.
+  assert.deepEqual(normalize(await unusableStore.read()), { status: 'retry', reason: 'failed' });
+  assert.equal(unusable.values.get(BIOMETRIC_ENABLED_KEY), 'true');
+  assert.equal(unusable.values.has(BIOMETRIC_SESSION_KEY), true);
+  // Writing a new one is still refused: an entry that cannot be sealed must not be promised.
   await assert.rejects(
     unusableStore.enable(session),
     /Unable to enable biometric session protection/,

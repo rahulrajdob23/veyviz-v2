@@ -123,7 +123,7 @@ describe('paging back through notifications', () => {
 
     // Tapping a notification is how one is opened, and it marks it read on the
     // way. That used to reset the list to the newest page.
-    fireEvent.press(view.getByLabelText('Someone at the back door'));
+    fireEvent.press(view.getByLabelText(/Someone at the back door/));
 
     await waitFor(() =>
       expect(markNotificationsRead).toHaveBeenCalledWith(expect.anything(), ['n2']),

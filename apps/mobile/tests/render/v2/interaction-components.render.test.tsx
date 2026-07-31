@@ -7,6 +7,7 @@ import {
   IconButton,
   PrimaryButton,
   ResourceBoundary,
+  SecondaryButton,
   TextField,
 } from '../../../src/redesign-v2/design-system/components';
 
@@ -40,6 +41,26 @@ describe('v2 interaction components', () => {
     expect(flat.backgroundColor).toBe(theme.color.surface2);
     expect(flat.opacity).toBe(1);
     expect(view.getByText('Continue').props.style.color).toBe(theme.color.text3);
+  });
+
+  // Same defect, the other button. A disabled "Show older" faded the whole
+  // control to half opacity, so the owner could not read what the button they
+  // could not press even said - and "Show older" is the only thing standing
+  // between them and the alerts, recordings and plates past the first fifty.
+  it('gives a disabled secondary button a readable label instead of a faded one', () => {
+    const theme = buildTheme('dark');
+    const view = wrap(
+      <SecondaryButton
+        label="Show older"
+        disabled
+        disabledHint="Still loading"
+        onPress={jest.fn()}
+      />,
+    );
+    const style = view.getByRole('button').props.style;
+    const flat = Array.isArray(style) ? Object.assign({}, ...style) : style;
+    expect(flat.opacity).toBe(1);
+    expect(view.getByText('Show older').props.style.color).toBe(theme.color.text3);
   });
 
   it('requires an accessibility label on every icon-only control', () => {

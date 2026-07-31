@@ -117,18 +117,41 @@ export function WorkspaceSwitcherSheet({
 
   return (
     <Modal animationType={animationType} transparent visible={visible} onRequestClose={close}>
-      <Pressable
-        accessibilityLabel="Close account switcher"
-        onPress={close}
-        style={{ flex: 1, backgroundColor: theme.color.scrim, justifyContent: 'flex-end' }}
-      >
-        {/* Swallow taps inside the sheet so they don't fall through to the scrim's close.
-            maxHeight caps the sheet against the full screen height - its parent is the
-            flex:1 scrim, so the percentage has something definite to resolve against.
-            Without it the sheet grows off the top of the phone once a few businesses
-            are listed, and nothing inside it can be reached. */}
+      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+        {/* The dimmed area is a sibling of the sheet, not its parent. As a parent it was a
+            Pressable carrying an accessibility label, and a labelled Pressable groups
+            everything inside it into one element - so a screen-reader owner heard the whole
+            sheet announced as a single button called "Close account switcher" and could not
+            reach one business, let alone choose it. */}
         <Pressable
-          onPress={() => undefined}
+          accessibilityRole="button"
+          accessibilityLabel="Close account switcher"
+          onPress={close}
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: theme.color.scrim,
+          }}
+        />
+        {/* maxHeight caps the sheet against the full screen height - its parent is the
+            flex:1 container, so the percentage has something definite to resolve against.
+            Without it the sheet grows off the top of the phone once a few businesses
+            are listed, and nothing inside it can be reached.
+
+            Drawn over the scrim, so a tap anywhere on it stops here rather than closing the
+            sheet; that is what the tap-swallowing Pressable used to be for, and a plain View
+            does it without grouping its children away from a screen reader. */}
+        {/* Deliberately NOT marked as an accessibility-modal view. Doing that walls off
+            everything outside this panel from a screen reader - and the one labelled way out
+            of the sheet, "Close account switcher", is outside it on purpose, because as a
+            parent it grouped the whole sheet into a single button. Marking this modal made
+            that button unreachable, so a screen-reader owner who opened the sheet had no
+            announced way to shut it again. The Modal above already owns its own window and
+            the scrim already covers the app behind it, so there is nothing left to wall off. */}
+        <View
           testID="workspace-switcher-sheet"
           style={{
             maxHeight: '70%',
@@ -154,189 +177,208 @@ export function WorkspaceSwitcherSheet({
             }}
           />
 
-          <Text
-            style={{
-              color: theme.color.text,
-              fontSize: theme.fontSize.section,
-              lineHeight: theme.lineHeight.section,
-              fontWeight: theme.fontWeight.bold,
-              fontFamily: theme.fontFamily.bold,
-            }}
-          >
-            Switch business
-          </Text>
-          {/* Supporting line, so it is set below the list it explains rather than
-              competing with it (design: 500 13px against the heading's 700 18px). */}
-          <Text
-            style={{
-              color: theme.color.text2,
-              fontSize: theme.fontSize.label,
-              lineHeight: theme.lineHeight.label,
-              fontFamily: theme.fontFamily.medium,
-            }}
-          >
-            Each business has its own login.
-          </Text>
+          {/* flexShrink lets this give up height to the capped sheet, which is what turns it
+              into a scrolling viewport instead of an overflowing column.
 
-          {/* flexShrink lets the list give up height to the capped sheet, which is
-              what turns it into a scrolling viewport instead of an overflowing column. */}
+              It used to wrap the list of businesses alone, so everything under it - "Add
+              another account", "Sign out", and the two buttons the sign-out question puts in
+              their place - sat outside any scroll at all. On a small phone, or at a large
+              system font, that fixed block is taller than the 70% the sheet is capped to, and
+              "Yes, sign out" goes off the bottom edge with no way to reach it: the owner is
+              asked a question they cannot answer and cannot dismiss except by tapping away.
+              Everything below the drag handle scrolls now. */}
           <ScrollView
             testID="workspace-switcher-list"
             style={{ flexShrink: 1 }}
-            contentContainerStyle={{ gap: theme.spacing.xs }}
+            contentContainerStyle={{ gap: theme.spacing.sm }}
           >
-            {workspaces.map((workspace) => {
-              const current = workspace.tenantId === activeTenantId;
-              return (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={workspace.displayLabel}
-                  accessibilityState={{ selected: current }}
-                  key={workspace.tenantId}
-                  onPress={() => chooseWorkspace(workspace)}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: theme.spacing.sm,
-                    minHeight: theme.touch.minimum,
-                    padding: theme.spacing.sm,
-                    borderRadius: theme.radius.lg,
-                    borderWidth: 1.5,
-                    // Each business is its own outlined card, and the one you are
-                    // in is filled and outlined in the brand colour. Before this,
-                    // three names stacked into one grey wall and the only answer to
-                    // "which am I in?" was a small tick at the far right edge.
-                    borderColor: current ? theme.color.primary : theme.color.border,
-                    backgroundColor: current ? theme.color.primarySoft : theme.color.surface,
-                  }}
-                >
-                  <Avatar name={workspace.displayLabel} />
-                  <Text
-                    style={{
-                      flex: 1,
-                      color: theme.color.text,
-                      fontSize: theme.fontSize.body,
-                      lineHeight: theme.lineHeight.body,
-                      fontWeight: current ? theme.fontWeight.bold : theme.fontWeight.regular,
-                      fontFamily: current ? theme.fontFamily.bold : theme.fontFamily.regular,
-                    }}
-                  >
-                    {workspace.displayLabel}
-                  </Text>
-                  {/* Every row carries a marker, filled on the current business and
-                      empty on the others, so the choice reads like a set of options
-                      rather than one row that happens to have an extra icon. */}
-                  <View
-                    accessible={current}
-                    accessibilityLabel={current ? 'Current workspace' : undefined}
-                    style={{
-                      width: MARK_SIZE,
-                      height: MARK_SIZE,
-                      borderRadius: theme.radius.pill,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      borderWidth: current ? 0 : 1.5,
-                      borderColor: theme.color.border,
-                      backgroundColor: current ? theme.color.primary : 'transparent',
-                    }}
-                  >
-                    {current ? (
-                      <Icon color={theme.color.surface} name="check" size={MARK_TICK_SIZE} />
-                    ) : null}
-                  </View>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-
-          {/* Out of the list on purpose. Inside it, this action looked like a fourth
-              business sitting under the three real ones. */}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Add another account"
-            onPress={addAnotherAccount}
-            style={({ pressed }) => ({
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: theme.spacing.xs,
-              minHeight: theme.touch.minimum + 4,
-              borderRadius: theme.radius.lg,
-              backgroundColor: theme.color.surface2,
-              opacity: pressed ? 0.9 : 1,
-            })}
-          >
-            <Icon color={theme.color.text} name="add-circle-outline" size={20} />
             <Text
               style={{
                 color: theme.color.text,
-                fontSize: theme.fontSize.body,
-                lineHeight: theme.lineHeight.body,
-                fontWeight: theme.fontWeight.semibold,
-                fontFamily: theme.fontFamily.semibold,
+                fontSize: theme.fontSize.section,
+                lineHeight: theme.lineHeight.section,
+                fontWeight: theme.fontWeight.bold,
+                fontFamily: theme.fontFamily.bold,
               }}
             >
-              Add another account
+              Switch business
             </Text>
-          </Pressable>
+            {/* Supporting line, so it is set below the list it explains rather than
+                competing with it (design: 500 13px against the heading's 700 18px). */}
+            <Text
+              style={{
+                color: theme.color.text2,
+                fontSize: theme.fontSize.label,
+                lineHeight: theme.lineHeight.label,
+                fontFamily: theme.fontFamily.medium,
+              }}
+            >
+              Each business has its own login.
+            </Text>
 
-          {/* A whole spacing step away from the neutral action above it, because the
-              next control ends the session and the two used to sit 12px apart. */}
-          <View style={{ marginTop: theme.spacing.xs, gap: theme.spacing.xs }}>
-            {confirmingSignOut ? (
-              <>
-                <Text
-                  style={{
-                    color: theme.color.text2,
-                    fontSize: theme.fontSize.body,
-                    lineHeight: theme.lineHeight.body,
-                    fontFamily: theme.fontFamily.regular,
-                  }}
-                >
-                  {signOutConsequence(fingerprintEnrolled)}
-                </Text>
-                <PrimaryButton
-                  label="Yes, sign out"
-                  onPress={() => {
-                    close();
-                    onSignOut();
-                  }}
-                />
-                <SecondaryButton
-                  label="Stay signed in"
-                  onPress={() => setConfirmingSignOut(false)}
-                />
-              </>
-            ) : (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Sign out"
-                onPress={askAboutSigningOut}
-                style={({ pressed }) => ({
-                  minHeight: theme.touch.minimum + 4,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderRadius: theme.radius.lg,
-                  backgroundColor: theme.color.dangerSoft,
-                  opacity: pressed ? 0.9 : 1,
-                })}
+            {/* The businesses sit closer to one another than to anything else in the
+                sheet, so they read as one set of choices rather than as loose rows. */}
+            <View style={{ gap: theme.spacing.xs }}>
+              {workspaces.map((workspace) => {
+                const current = workspace.tenantId === activeTenantId;
+                return (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={workspace.displayLabel}
+                    accessibilityState={{ selected: current }}
+                    key={workspace.tenantId}
+                    onPress={() => chooseWorkspace(workspace)}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: theme.spacing.sm,
+                      minHeight: theme.touch.minimum,
+                      padding: theme.spacing.sm,
+                      borderRadius: theme.radius.lg,
+                      borderWidth: 1.5,
+                      // Each business is its own outlined card, and the one you are
+                      // in is filled and outlined in the brand colour. Before this,
+                      // three names stacked into one grey wall and the only answer to
+                      // "which am I in?" was a small tick at the far right edge.
+                      borderColor: current ? theme.color.primary : theme.color.border,
+                      backgroundColor: current ? theme.color.primarySoft : theme.color.surface,
+                    }}
+                  >
+                    <Avatar name={workspace.displayLabel} />
+                    <Text
+                      style={{
+                        flex: 1,
+                        color: theme.color.text,
+                        fontSize: theme.fontSize.body,
+                        lineHeight: theme.lineHeight.body,
+                        fontWeight: current ? theme.fontWeight.bold : theme.fontWeight.regular,
+                        fontFamily: current ? theme.fontFamily.bold : theme.fontFamily.regular,
+                      }}
+                    >
+                      {workspace.displayLabel}
+                    </Text>
+                    {/* Every row carries a marker, filled on the current business and
+                      empty on the others, so the choice reads like a set of options
+                      rather than one row that happens to have an extra icon. */}
+                    <View
+                      accessible={current}
+                      accessibilityLabel={current ? 'Current workspace' : undefined}
+                      style={{
+                        width: MARK_SIZE,
+                        height: MARK_SIZE,
+                        borderRadius: theme.radius.pill,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        borderWidth: current ? 0 : 1.5,
+                        borderColor: theme.color.border,
+                        backgroundColor: current ? theme.color.primary : 'transparent',
+                      }}
+                    >
+                      {current ? (
+                        <Icon color={theme.color.surface} name="check" size={MARK_TICK_SIZE} />
+                      ) : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {/* Outside the group above on purpose. Sitting among the businesses, this
+                action looked like a fourth business under the three real ones. */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Add another account"
+              onPress={addAnotherAccount}
+              style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: theme.spacing.xs,
+                minHeight: theme.touch.minimum + 4,
+                borderRadius: theme.radius.lg,
+                backgroundColor: theme.color.surface2,
+                opacity: pressed ? 0.9 : 1,
+              })}
+            >
+              <Icon color={theme.color.text} name="add-circle-outline" size={20} />
+              <Text
+                style={{
+                  color: theme.color.text,
+                  fontSize: theme.fontSize.body,
+                  lineHeight: theme.lineHeight.body,
+                  fontWeight: theme.fontWeight.semibold,
+                  fontFamily: theme.fontFamily.semibold,
+                }}
               >
-                <Text
-                  style={{
-                    color: theme.color.danger,
-                    fontSize: theme.fontSize.body,
-                    lineHeight: theme.lineHeight.body,
-                    fontWeight: theme.fontWeight.semibold,
-                    fontFamily: theme.fontFamily.semibold,
-                  }}
+                Add another account
+              </Text>
+            </Pressable>
+
+            {/* A whole spacing step away from the neutral action above it, because the
+                next control ends the session and the two used to sit 12px apart. */}
+            <View style={{ marginTop: theme.spacing.xs, gap: theme.spacing.xs }}>
+              {confirmingSignOut ? (
+                <>
+                  {/* The question appears in place of the button that was just pressed, with no
+                      navigation and no new screen, so a screen reader said nothing at all - the
+                      owner was left holding a Sign out button that had silently become two
+                      different buttons. Announced the moment it appears, the same way a rejected
+                      sign-in is announced under the password field. */}
+                  <Text
+                    accessibilityLiveRegion="assertive"
+                    accessibilityRole="alert"
+                    style={{
+                      color: theme.color.text2,
+                      fontSize: theme.fontSize.body,
+                      lineHeight: theme.lineHeight.body,
+                      fontFamily: theme.fontFamily.regular,
+                    }}
+                  >
+                    {signOutConsequence(fingerprintEnrolled)}
+                  </Text>
+                  <PrimaryButton
+                    label="Yes, sign out"
+                    onPress={() => {
+                      close();
+                      onSignOut();
+                    }}
+                  />
+                  <SecondaryButton
+                    label="Stay signed in"
+                    onPress={() => setConfirmingSignOut(false)}
+                  />
+                </>
+              ) : (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Sign out"
+                  onPress={askAboutSigningOut}
+                  style={({ pressed }) => ({
+                    minHeight: theme.touch.minimum + 4,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderRadius: theme.radius.lg,
+                    backgroundColor: theme.color.dangerSoft,
+                    opacity: pressed ? 0.9 : 1,
+                  })}
                 >
-                  Sign out
-                </Text>
-              </Pressable>
-            )}
-          </View>
-        </Pressable>
-      </Pressable>
+                  <Text
+                    style={{
+                      color: theme.color.danger,
+                      fontSize: theme.fontSize.body,
+                      lineHeight: theme.lineHeight.body,
+                      fontWeight: theme.fontWeight.semibold,
+                      fontFamily: theme.fontFamily.semibold,
+                    }}
+                  >
+                    Sign out
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+          </ScrollView>
+        </View>
+      </View>
     </Modal>
   );
 }

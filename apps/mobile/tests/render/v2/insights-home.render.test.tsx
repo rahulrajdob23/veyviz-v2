@@ -355,6 +355,38 @@ describe('InsightsHomeScreen', () => {
     expect(ring.props.style).toEqual(expect.objectContaining({ borderColor: palette.dark.danger }));
   });
 
+  it('calls a degraded camera "not working properly", the same words Home uses, never "paused"', () => {
+    // "Paused, not down" claimed a deliberate, harmless choice for what the wire
+    // calls 'degraded' - a fault. Home's SiteOverviewScreen calls the identical
+    // camera "Camera not working properly"; this card must agree with it.
+    const view = renderScreen();
+    expect(view.getByText('1 more not working properly')).toBeTruthy();
+    expect(view.queryByText(/paused/i)).toBeNull();
+  });
+
+  it('withholds the percentage for a capped page of cameras instead of guessing one', () => {
+    // Above 100 cameras the array itself is an incomplete page (mobile-v1.ts caps
+    // it), so a percentage counted from it is a guess dressed up as a fact.
+    const cameras = Array.from({ length: 100 }, (_, index) => ({
+      id: `c${index}`,
+      status: 'online' as const,
+      siteId: 'site-1',
+    }));
+    const view = renderScreen({
+      state: ready({
+        ...response,
+        sections: { ...response.sections, cameras: section({ cameras }) },
+      }),
+    });
+    expect(
+      view.getByText(
+        'At least 100 cameras — this account has too many to show an exact available count on the phone.',
+      ),
+    ).toBeTruthy();
+    expect(view.queryByText(/percent available/)).toBeNull();
+    expect(view.queryByText(/cameras available/)).toBeNull();
+  });
+
   it('hands the owner straight to Alerts or Plates instead of leaving them to close the overlay and find the tab themselves', () => {
     const onReviewAlerts = jest.fn();
     const onViewPlates = jest.fn();

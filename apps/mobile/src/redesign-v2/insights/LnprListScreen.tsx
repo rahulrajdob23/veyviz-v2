@@ -71,32 +71,30 @@ export function presentDisposition(disposition: LnprDisposition | null): {
 }
 
 // A number plate is personal data (context/CURRENT_TASK.md's standing
-// constraint: "masking is the default"). This list is a glance-past surface
-// - nobody taps a row before reading it - so it should not be less careful
-// with somebody's actual registration than it already is with the
-// watchlist confidence figure it withholds outright. Only the last two
-// characters stay legible, matching whoever already knows the vehicle;
-// everything else is masked, one bullet per hidden character, with any
-// space-separated grouping (e.g. state code) kept so the shape still reads
-// as a plate rather than a redacted blob. The unmasked value still travels
-// with the visit object into onOpenVisit, so VehicleVisitDetailScreen (a
-// sibling task) is where a reveal control belongs - never here.
+// constraint: "masking is the default, last 2 characters only"). This list is
+// a glance-past surface - nobody taps a row before reading it - so it should
+// not be less careful with somebody's actual registration than it already is
+// with the watchlist confidence figure it withholds outright. Only the final
+// two characters of the whole plate stay legible; every other character is
+// masked, in every space-separated group (e.g. a leading state code), with no
+// exemption for a short plate - a 3-character plate reveals one bullet plus
+// its own last two, never the whole thing. Space grouping is kept so the
+// shape still reads as a plate rather than a redacted blob. The unmasked
+// value still travels with the visit object into onOpenVisit, so
+// VehicleVisitDetailScreen (a sibling task) is where a reveal control
+// belongs - never here.
+function maskToLastTwo(value: string): string {
+  if (value.length <= 2) return value; // nothing left to mask without hiding the allowed reveal
+  return `${'•'.repeat(value.length - 2)}${value.slice(-2)}`;
+}
+
 export function maskPlateForList(plate: string): string {
   const trimmed = plate.trim();
-  if (trimmed.length <= 4) return trimmed; // too short to mask without hiding all of it
   const groups = trimmed.split(' ');
-  if (groups.length === 1) {
-    return `${'•'.repeat(trimmed.length - 2)}${trimmed.slice(-2)}`;
-  }
+  if (groups.length === 1) return maskToLastTwo(trimmed);
   const lastIndex = groups.length - 1;
   return groups
-    .map((group, index) => {
-      if (index === 0) return group;
-      if (index === lastIndex) {
-        return group.length <= 2 ? group : `${'•'.repeat(group.length - 2)}${group.slice(-2)}`;
-      }
-      return '•'.repeat(group.length);
-    })
+    .map((group, index) => (index === lastIndex ? maskToLastTwo(group) : '•'.repeat(group.length)))
     .join(' ');
 }
 
@@ -407,10 +405,28 @@ function LnprRow({
   const direction = visit.direction ?? '—';
   const where = visit.where || '—';
   const plate = visit.plateText ? maskPlateForList(visit.plateText) : '—';
+  // The visual plate is a bullet-filled string - correct to look at, but a
+  // screen reader reading it character by character says "bullet bullet
+  // bullet" and nothing about the vehicle. The spoken form names only the
+  // legible tail (the same two characters printed) or says outright that the
+  // plate could not be read, and leads with disposition - "on the watchlist"
+  // is the one fact this row exists to surface, and it was missing entirely.
+  const spokenPlate = visit.plateText
+    ? `Plate ending ${visit.plateText.trim().slice(-2)}`
+    : 'Plate not read';
+  const spokenLabel = [
+    disposition.label !== '—' ? disposition.label : null,
+    spokenPlate,
+    where,
+    direction,
+    time,
+  ]
+    .filter((part): part is string => Boolean(part))
+    .join('. ');
 
   return (
     <Pressable
-      accessibilityLabel={[plate, where, direction, time].join('. ')}
+      accessibilityLabel={spokenLabel}
       accessibilityRole="button"
       onPress={() => onPress(visit)}
       style={({ pressed }) => ({

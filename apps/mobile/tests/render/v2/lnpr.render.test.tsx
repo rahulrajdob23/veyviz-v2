@@ -6,7 +6,7 @@ import { ScrollView } from 'react-native';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
-import { LnprListScreen } from '../../../src/redesign-v2/insights/LnprListScreen';
+import { LnprListScreen, maskPlateForList } from '../../../src/redesign-v2/insights/LnprListScreen';
 import { VehicleVisitDetailScreen } from '../../../src/redesign-v2/insights/VehicleVisitDetailScreen';
 import type { ProjectedVehicleVisit } from '../../../src/redesign-v2/insights/lnprProjection';
 import type { ResourceState } from '../../../src/redesign-v2/state/resourceState';
@@ -81,7 +81,7 @@ describe('v2 LnprListScreen (F5)', () => {
     expect(view.getAllByText('Known').length).toBeGreaterThan(0);
     // Plates are masked on this glance-past list; the full registration only
     // travels with the visit into the detail screen.
-    expect(view.getByText('KA05 •• ••31')).toBeTruthy();
+    expect(view.getByText('•••• •• ••31')).toBeTruthy();
     expect(view.queryByText('KA05 MH 2231')).toBeNull();
     expect(view.getByText('Skyline Towers · Main Gate')).toBeTruthy();
   });
@@ -92,9 +92,9 @@ describe('v2 LnprListScreen (F5)', () => {
       <LnprListScreen onOpenVisit={onOpenVisit} onRetry={jest.fn()} state={readyState} />,
     );
     fireEvent.press(view.getAllByText('Known')[0]);
-    await waitFor(() => expect(view.queryByText('KA05 •• ••31')).toBeNull());
-    expect(view.getByText('KA01 •• ••34')).toBeTruthy();
-    fireEvent.press(view.getByText('KA01 •• ••34'));
+    await waitFor(() => expect(view.queryByText('•••• •• ••31')).toBeNull());
+    expect(view.getByText('•••• •• ••34')).toBeTruthy();
+    fireEvent.press(view.getByText('•••• •• ••34'));
     // The row still hands the whole visit over, unmasked plate included, so
     // the detail screen is not left guessing which vehicle was tapped.
     expect(onOpenVisit).toHaveBeenCalledWith(knownVisit);
@@ -121,8 +121,8 @@ describe('v2 LnprListScreen (F5)', () => {
     expect(onSearchChange).toHaveBeenCalledWith('KA05 MH 2231');
     // Nothing was filtered locally - both rows the caller handed it are
     // still on screen, because the caller is the one that asks the server.
-    expect(view.getByText('KA05 •• ••31')).toBeTruthy();
-    expect(view.getByText('KA01 •• ••34')).toBeTruthy();
+    expect(view.getByText('•••• •• ••31')).toBeTruthy();
+    expect(view.getByText('•••• •• ••34')).toBeTruthy();
   });
 
   it('renders the server-side search result, and never quotes the typed registration back', () => {
@@ -140,8 +140,8 @@ describe('v2 LnprListScreen (F5)', () => {
         state={searchState}
       />,
     );
-    expect(view.getByText('KA05 •• ••31')).toBeTruthy();
-    expect(view.queryByText('KA01 •• ••34')).toBeNull();
+    expect(view.getByText('•••• •• ••31')).toBeTruthy();
+    expect(view.queryByText('•••• •• ••34')).toBeNull();
   });
 
   it('says a search found nothing without reprinting the full registration', () => {
@@ -191,6 +191,52 @@ describe('v2 LnprListScreen (F5)', () => {
       <LnprListScreen onOpenVisit={jest.fn()} onRetry={jest.fn()} state={emptyState} />,
     );
     expect(view.getByText('No plate activity yet')).toBeTruthy();
+  });
+
+  // worklist: masking is the default, last 2 characters only, with no length
+  // exemption and no group left fully exposed.
+  it('masks every character of a plate short enough to have been shown in full before', () => {
+    expect(maskPlateForList('KA1')).toBe('•A1');
+    expect(maskPlateForList('AB12')).toBe('••12');
+  });
+
+  it('masks the leading group of a spaced plate, not just the trailing one', () => {
+    expect(maskPlateForList('KA05 MH 2231')).toBe('•••• •• ••31');
+  });
+
+  it('leaves nothing to mask on a plate of two characters or fewer', () => {
+    expect(maskPlateForList('A1')).toBe('A1');
+  });
+
+  it('speaks a row without reading the masked bullets, and names the watchlist status', () => {
+    const view = wrap(
+      <LnprListScreen onOpenVisit={jest.fn()} onRetry={jest.fn()} state={readyState} />,
+    );
+    // Not "bullet bullet bullet ..." - a screen reader must say something a
+    // person can act on, not narrate the redaction - and it must lead with
+    // disposition, the one fact this row exists to surface.
+    const row = view.getByLabelText(/^Watchlist\. Plate ending 31\./);
+    expect(row).toBeTruthy();
+    expect(row.props.accessibilityLabel).not.toMatch(/•/);
+  });
+
+  it('says a plate could not be read instead of speaking an em dash', () => {
+    const unreadVisit: ProjectedVehicleVisit = {
+      id: 'visit-3',
+      plateText: null,
+      direction: 'Entry',
+      disposition: 'unknown',
+      where: 'Skyline Towers · Main Gate',
+      occurredAt: '2026-07-27T12:00:00.000Z',
+    };
+    const state: ResourceState<ProjectedVehicleVisit[]> = {
+      status: 'ready',
+      data: [unreadVisit],
+      error: null,
+      truncated: null,
+    };
+    const view = wrap(<LnprListScreen onOpenVisit={jest.fn()} onRetry={jest.fn()} state={state} />);
+    expect(view.getByLabelText(/Plate not read/)).toBeTruthy();
   });
 });
 

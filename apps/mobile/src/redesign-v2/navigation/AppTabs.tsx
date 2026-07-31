@@ -1,5 +1,6 @@
 // apps/mobile/src/redesign-v2/navigation/AppTabs.tsx
 import React from 'react';
+import { useWindowDimensions } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 
 import { Icon } from '../design-system/components';
@@ -29,6 +30,16 @@ const TAB_SCREENS: Record<keyof TabParamList, React.ComponentType> = {
 
 export function AppTabs() {
   const theme = useTheme();
+  // An owner who turned their phone's text size up did it because they cannot
+  // read the small one. The bar has to grow with that text or the five labels
+  // they navigate by are clipped on every screen. Capped at double so a very
+  // large setting cannot leave the bar eating half the phone. Past that cap the
+  // bar stops growing while the label carries on scaling, so the two or three
+  // largest settings on Android can still crop a word - the icon and the full
+  // tap target stay, which is what the owner navigates by.
+  const { fontScale } = useWindowDimensions();
+  const tabBarHeight =
+    (theme.touch.minimum + theme.spacing.md) * Math.min(Math.max(fontScale, 1), 2);
   return (
     // One Insights overlay for the whole app, mounted above the tabs. Home,
     // Live, Alerts and Plates each show the button; all four open this.
@@ -41,16 +52,21 @@ export function AppTabs() {
           tabBarStyle: {
             backgroundColor: theme.color.surface,
             borderTopColor: theme.color.border,
-            minHeight: theme.touch.minimum + theme.spacing.md,
+            minHeight: tabBarHeight,
           },
           // The tab labels were the one strip of text on every screen still
           // set in the phone's system font at a size the type scale doesn't
           // define (Roboto 10px) - this is what makes them Inter, at the
           // design's caption size, like everything else the owner reads.
+          //
+          // No lineHeight here on purpose. A fixed 16dp line box does not grow
+          // with the phone's text setting, so at a larger size the label was
+          // drawn taller than the box holding it and came out clipped or
+          // sitting on top of its own icon. Left off, the platform lays the
+          // scaled text out itself and it stays whole.
           tabBarLabelStyle: {
             fontFamily: theme.fontFamily.semibold,
             fontSize: theme.fontSize.caption,
-            lineHeight: theme.lineHeight.caption,
           },
           // Route names double as icon names one-for-one (Home -> 'home',
           // Live -> 'live', ...) so the bottom bar draws the design's own

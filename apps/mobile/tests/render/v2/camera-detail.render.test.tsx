@@ -150,6 +150,52 @@ describe('CameraDetailScreen', () => {
     expect(view.queryByText(/floor-1/)).toBeNull();
   });
 
+  it('keeps the health the Live tree already showed when the detail row carries no status', async () => {
+    // The detail endpoint frequently sends a row with no status at all. On its
+    // own this screen then answered "Status not reported" about a camera the tab
+    // the owner arrived from had just called online - two different answers
+    // about one camera, one tap apart.
+    const api = buildApi({
+      getCameraDetail: jest.fn(() =>
+        apiResult({ id: 'camera-1', name: 'Loading Dock C', siteId: 'site-1', zoneId: 'zone-1' }),
+      ),
+    });
+    const view = wrap(
+      <CameraDetailScreen
+        cameraId="camera-1"
+        liveCamera={{ cameraId: 'camera-1', health: 'online' } as never}
+        onBack={jest.fn()}
+        onOpenLive={jest.fn()}
+        onOpenRecording={jest.fn()}
+      />,
+      api,
+    );
+
+    await waitFor(() => expect(view.getByText('Live · healthy')).toBeTruthy());
+    expect(view.queryByText('Status not reported')).toBeNull();
+  });
+
+  it('still says the status is not reported when neither screen was ever told one', async () => {
+    // The fallback must not invent a state. With no live row and no status on
+    // the detail row, the honest answer is that nobody said.
+    const api = buildApi({
+      getCameraDetail: jest.fn(() =>
+        apiResult({ id: 'camera-1', name: 'Loading Dock C', siteId: 'site-1', zoneId: 'zone-1' }),
+      ),
+    });
+    const view = wrap(
+      <CameraDetailScreen
+        cameraId="camera-1"
+        onBack={jest.fn()}
+        onOpenLive={jest.fn()}
+        onOpenRecording={jest.fn()}
+      />,
+      api,
+    );
+
+    await waitFor(() => expect(view.getByText('Status not reported')).toBeTruthy());
+  });
+
   it('reloads this camera on a pull down, the same as backing out and back in', async () => {
     const api = buildApi();
     const view = wrap(

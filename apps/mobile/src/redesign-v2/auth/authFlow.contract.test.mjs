@@ -15,7 +15,6 @@ test('a cold start without stored authority goes to discovery', () => {
       resolveLaunchDestination({
         bootstrapStatus: 'signed-out',
         biometricEnabled: false,
-        biometricUsable: false,
         requiresUnlock: true,
         hasAccount: false,
       }),
@@ -30,7 +29,6 @@ test('a stored session without account context cannot enter the app', () => {
       resolveLaunchDestination({
         bootstrapStatus: 'authenticated',
         biometricEnabled: false,
-        biometricUsable: false,
         requiresUnlock: false,
         hasAccount: false,
       }),
@@ -45,7 +43,6 @@ test('an authenticated session inside the grace period enters the app', () => {
       resolveLaunchDestination({
         bootstrapStatus: 'authenticated',
         biometricEnabled: true,
-        biometricUsable: true,
         requiresUnlock: false,
         hasAccount: true,
       }),
@@ -60,7 +57,6 @@ test('an authenticated session past the grace period reaches unlock', () => {
       resolveLaunchDestination({
         bootstrapStatus: 'authenticated',
         biometricEnabled: true,
-        biometricUsable: true,
         requiresUnlock: true,
         hasAccount: true,
       }),
@@ -75,7 +71,6 @@ test('a protected-only cold session reaches unlock without reading its key', () 
       resolveLaunchDestination({
         bootstrapStatus: 'signed-out',
         biometricEnabled: true,
-        biometricUsable: true,
         requiresUnlock: true,
         hasAccount: true,
       }),
@@ -84,23 +79,37 @@ test('a protected-only cold session reaches unlock without reading its key', () 
   );
 });
 
-test('unusable biometrics or missing account context fail closed to discovery', () => {
-  for (const input of [
-    {
-      bootstrapStatus: 'authenticated',
-      biometricEnabled: true,
-      biometricUsable: false,
-      requiresUnlock: true,
-      hasAccount: true,
-    },
-    {
-      bootstrapStatus: 'authenticated',
-      biometricEnabled: true,
-      biometricUsable: true,
-      requiresUnlock: true,
-      hasAccount: false,
-    },
-  ]) {
-    assert.deepEqual(plain(resolveLaunchDestination(input)), { route: 'Discovery' });
+test('missing account context fails closed to discovery', () => {
+  assert.deepEqual(
+    plain(
+      resolveLaunchDestination({
+        bootstrapStatus: 'authenticated',
+        biometricEnabled: true,
+        requiresUnlock: true,
+        hasAccount: false,
+      }),
+    ),
+    { route: 'Discovery' },
+  );
+});
+
+// An owner who turned fingerprint unlock on must never be dropped at "enter your email".
+// Whether the sensor can actually be used this second is not decided here and not guessed
+// at: the unlock screen asks the sensor itself, and shows the password box beside it when
+// the answer is no. Deciding it here is what used to cost an enrolled owner a full sign-in
+// because the phone happened to say "busy" once at launch.
+test('an enrolled owner with an account always reaches the sensor, never the email screen', () => {
+  for (const bootstrapStatus of ['authenticated', 'signed-out', 'error']) {
+    assert.deepEqual(
+      plain(
+        resolveLaunchDestination({
+          bootstrapStatus,
+          biometricEnabled: true,
+          requiresUnlock: true,
+          hasAccount: true,
+        }),
+      ),
+      { route: 'Unlock' },
+    );
   }
 });

@@ -142,22 +142,41 @@ export function ScopeSelector() {
         visible={open}
         onRequestClose={() => setOpen(false)}
       >
-        <Pressable
-          accessibilityLabel="Close scope selection"
-          onPress={() => setOpen(false)}
-          style={{ flex: 1, backgroundColor: theme.color.scrim, justifyContent: 'flex-end' }}
-        >
-          {/* The sheet swallows its own taps. Without this, reaching for a site
-              and landing a few pixels off a row closed the whole sheet, and the
-              owner had to open it and aim again - on the one control that
-              decides what every other tab is showing.
+        <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+          {/* The dimmed area is a sibling of the sheet, not its parent. As a parent
+              it was a labelled Pressable, and a labelled Pressable groups everything
+              inside it into a single element - so a screen-reader owner heard this
+              whole sheet announced as one button called "Close scope selection" and
+              could not reach a single site, let alone choose one. The one control
+              that decides what every other tab is showing was unusable to them.
+              Same fix, same reason, as the account switcher sheet. */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close scope selection"
+            onPress={() => setOpen(false)}
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              backgroundColor: theme.color.scrim,
+            }}
+          />
+          {/* Drawn over the scrim, so a tap that misses a row stops here instead of
+              falling through and shutting the sheet - the owner used to have to open
+              it and aim again. A plain View does that without grouping its children
+              away from a screen reader.
               It is also where the height cap lives: '80%' can only resolve
-              against a parent with a real height, which is the full-screen
-              scrim above. That cap is what gives the list below a viewport to
+              against a parent with a real height, which is the flex:1 container
+              above. That cap is what gives the list below a viewport to
               scroll inside; without it the sheet simply grew past the top of
               the phone, taking "Show" with it, and dragging did nothing. */}
-          <Pressable
-            onPress={() => undefined}
+          {/* No accessibilityViewIsModal here: on iOS it hides everything outside
+              this panel from VoiceOver, and the one thing outside it is the only
+              way to close the sheet. The Modal already keeps the rest of the app
+              out of reach. */}
+          <View
             testID="scope-sheet"
             style={{
               backgroundColor: theme.color.surface,
@@ -231,8 +250,8 @@ export function ScopeSelector() {
                 ),
               )}
             </ScrollView>
-          </Pressable>
-        </Pressable>
+          </View>
+        </View>
       </Modal>
     </>
   );

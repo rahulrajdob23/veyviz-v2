@@ -5,7 +5,15 @@
 // committed with nothing that mounted them - the Live tab still rendered its
 // placeholder. This file is that connection.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Modal, StyleSheet, type AppStateStatus } from 'react-native';
+import {
+  ActivityIndicator,
+  AppState,
+  Modal,
+  StyleSheet,
+  Text,
+  View,
+  type AppStateStatus,
+} from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type {
   NativeStackNavigationProp,
@@ -13,6 +21,9 @@ import type {
 } from '@react-navigation/native-stack';
 
 import { RawLiveVideoView } from '../../native/media/NativeLiveVideoSurface';
+import { ErrorState, SecondaryButton } from '../design-system/components';
+import { useTheme } from '../design-system/theme';
+import { useModalAnimationType } from '../state/ReduceMotionContext';
 import { useScope } from '../state/ScopeContext';
 import { useServices } from '../state/ServicesContext';
 import { useResource, type LoaderResult } from '../state/useResource';
@@ -213,6 +224,52 @@ export default function LiveNavigator() {
     return () => subscription.remove();
   }, []);
 
+  // A camera reached by deep link or notification is not in the loaded list, so it
+  // has to be looked up. Never throws and never leaves the caller guessing: null
+  // means "we could not find this camera", however that came about.
+  const findCamera = useCallback(
+    async (cameraId: string): Promise<LiveCamera | null> => {
+      try {
+        // Ask the live endpoint first: it is the ONLY place the agent id exists, and
+        // the agent id is the one thing the video needs. Reading the flat camera row
+        // instead - which is all this did before - produced a camera that could never
+        // be played, and the overlay then told the owner "Live view not available"
+        // about a perfectly streamable camera.
+        const live = await services.api.getLiveGroups(services.session, undefined);
+        // A live list that FAILED tells us nothing about this camera. Carrying on to
+        // the detail row - which never carries an agent id - built a camera the app
+        // then declared unstreamable, so a dropped request came out as "Live view not
+        // available": a permanent-sounding answer, with nothing to press, about a
+        // camera that plays perfectly once the list loads. Stop here instead, which is
+        // the one path that offers Try again.
+        if (!live.ok) return null;
+        const match = projectLiveCameras(live.data, services.names).find(
+          (row) => row.cameraId === cameraId || row.id === cameraId,
+        );
+        if (match) return match;
+        // The list answered and this camera is not in it, so live view really is not
+        // on offer. Still worth opening: the camera's name and place are honest even
+        // when the stream is not, and the overlay says so plainly.
+        const result = await services.api.getCameraDetail(services.session, cameraId);
+        if (!result.ok) return null;
+        return projectLiveCameras([result.data], services.names)[0] ?? null;
+      } catch {
+        return null;
+      }
+    },
+    [services],
+  );
+
+  // What the owner is waiting on when the camera they pressed play on is not in the
+  // loaded list. Two network round trips used to run with nothing whatsoever changing
+  // on screen - no progress while they ran, and not a word when they came back with
+  // nothing - so pressing play on a camera opened from a notification simply looked
+  // like a phone that ignored the press.
+  const [opening, setOpening] = useState<{ cameraId: string; failed: boolean } | null>(null);
+  // Bumped by Close and by each new request, so a lookup the owner has already given
+  // up on cannot throw a camera open on top of them when it finally answers.
+  const openToken = useRef(0);
+
   const openLive = useCallback(
     async (cameraId: string) => {
       const known = cameras.find((row) => row.cameraId === cameraId || row.id === cameraId);
@@ -220,31 +277,32 @@ export default function LiveNavigator() {
         setFullscreen(known);
         return;
       }
-      // A camera reached by deep link or notification is not in the loaded list, so
-      // it has to be looked up. Ask the live endpoint first: it is the ONLY place the
-      // agent id exists, and the agent id is the one thing the video needs. Reading
-      // the flat camera row instead - which is all this did before - produced a camera
-      // that could never be played, and the overlay then told the owner "Live view not
-      // available" about a perfectly streamable camera.
-      const live = await services.api.getLiveGroups(services.session, undefined);
-      if (live.ok) {
-        const match = projectLiveCameras(live.data, services.names).find(
-          (row) => row.cameraId === cameraId || row.id === cameraId,
-        );
-        if (match) {
-          setFullscreen(match);
-          return;
-        }
+      const token = ++openToken.current;
+      setOpening({ cameraId, failed: false });
+      const found = await findCamera(cameraId);
+      if (openToken.current !== token) return;
+      if (found) {
+        setOpening(null);
+        setFullscreen(found);
+        return;
       }
-      // Still worth opening: the camera's name and place are honest even when the
-      // stream is not on offer, and the overlay says so plainly.
-      const result = await services.api.getCameraDetail(services.session, cameraId);
-      if (result.ok) setFullscreen(projectLiveCameras([result.data], services.names)[0] ?? null);
+      setOpening({ cameraId, failed: true });
     },
-    [cameras, services],
+    [cameras, findCamera],
   );
 
+  const cancelOpening = useCallback(() => {
+    openToken.current += 1;
+    setOpening(null);
+  }, []);
+
+  const openingCameraId = opening?.cameraId;
+  const retryOpening = useCallback(() => {
+    if (openingCameraId) void openLive(openingCameraId);
+  }, [openLive, openingCameraId]);
+
   const closeFullscreen = useCallback(() => setFullscreen(null), []);
+  const modalAnimation = useModalAnimationType('fade');
 
   return (
     <>
@@ -331,6 +389,95 @@ export default function LiveNavigator() {
           />
         ) : null}
       </Modal>
+
+      {/* Only ever on screen while a camera the tab does not already hold is being
+          looked up, or after that lookup came back with nothing. */}
+      <Modal
+        animationType={modalAnimation}
+        onRequestClose={cancelOpening}
+        transparent
+        visible={opening !== null}
+      >
+        <OpeningLiveCard
+          failed={opening?.failed === true}
+          onClose={cancelOpening}
+          onRetry={retryOpening}
+        />
+      </Modal>
     </>
   );
 }
+
+function OpeningLiveCard({
+  failed,
+  onClose,
+  onRetry,
+}: {
+  failed: boolean;
+  onClose: () => void;
+  onRetry: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <View
+      style={[
+        styles.openingBackdrop,
+        { backgroundColor: theme.color.scrim, padding: theme.spacing.lg },
+      ]}
+    >
+      <View
+        style={[
+          styles.openingCard,
+          {
+            backgroundColor: theme.color.surface,
+            borderRadius: theme.radius.lg,
+            gap: theme.spacing.sm,
+            padding: theme.spacing.md,
+          },
+        ]}
+      >
+        {failed ? (
+          // What went wrong is not knowable from here - the camera may be gone, the
+          // request may have failed, the connection may have dropped mid-way. What is
+          // knowable is that the live view did not open and that trying again is worth
+          // a press, so that is all this says.
+          //
+          // It does not say we could not reach the CAMERA, which is what it used to
+          // say. Every failure on this path is the phone failing to load a list, and
+          // an owner reading "we could not reach this camera" hears that their camera
+          // is broken - a false alarm raised by the app about hardware that is very
+          // likely fine.
+          <ErrorState
+            body="We could not open the live view just now. This may be the connection rather than the camera."
+            onRetry={onRetry}
+            title="Live view did not open"
+          />
+        ) : (
+          <View
+            accessible
+            accessibilityLiveRegion="polite"
+            accessibilityRole="progressbar"
+            style={{ alignItems: 'center', gap: theme.spacing.xs, padding: theme.spacing.lg }}
+          >
+            <ActivityIndicator color={theme.color.primary} />
+            <Text
+              style={{
+                color: theme.color.text,
+                fontFamily: theme.fontFamily.medium,
+                fontSize: theme.fontSize.body,
+              }}
+            >
+              Opening live view…
+            </Text>
+          </View>
+        )}
+        <SecondaryButton label="Close" onPress={onClose} />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  openingBackdrop: { alignItems: 'center', flex: 1, justifyContent: 'center' },
+  openingCard: { alignSelf: 'stretch' },
+});

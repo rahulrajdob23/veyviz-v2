@@ -220,6 +220,48 @@ describe('v2 home cards', () => {
     expect(nameIndex).toBeLessThan(cameraIndex);
   });
 
+  // The footer glyph used to be a hard-coded green checkmark no matter what the
+  // numbers beside it said - a site with every camera dark still showed the same
+  // reassuring green dot as one with every camera up.
+  it('shows a red fault glyph in the footer when every camera is offline, never green', () => {
+    const view = wrap(
+      <SiteCard
+        site={{
+          id: 's1',
+          name: 'Warehouse',
+          camerasOnline: 0,
+          camerasTotal: 4,
+          openAlerts: null,
+          tone: 'danger',
+          cameras: [],
+        }}
+        onPress={jest.fn()}
+      />,
+    );
+    expect(view.UNSAFE_getAllByProps({ name: 'error' }).length).toBeGreaterThan(0);
+    expect(view.UNSAFE_queryAllByProps({ name: 'online' }).length).toBe(0);
+  });
+
+  // An unresolved camera count is an open question, not a green all-clear.
+  it('shows a neutral footer glyph, never green, when the camera count is unknown', () => {
+    const view = wrap(
+      <SiteCard
+        site={{
+          id: 's1',
+          name: 'Warehouse',
+          camerasOnline: null,
+          camerasTotal: null,
+          openAlerts: null,
+          tone: 'unknown',
+          cameras: [],
+        }}
+        onPress={jest.fn()}
+      />,
+    );
+    expect(view.UNSAFE_getAllByProps({ name: 'help-outline' }).length).toBeGreaterThan(0);
+    expect(view.UNSAFE_queryAllByProps({ name: 'online' }).length).toBe(0);
+  });
+
   // A site name in the phone's system font next to an Inter status pill reads
   // as an unfinished screen even to someone who cannot name what is wrong.
   it('renders the site name and camera count in the app’s own typeface', () => {

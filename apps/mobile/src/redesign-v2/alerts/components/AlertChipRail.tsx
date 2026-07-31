@@ -63,7 +63,12 @@ export function AlertChipRail({
     >
       {chips.map((chip) => {
         const tone = accent[chip.tone];
-        const marked = chip.tone === MARKED_TONE;
+        // A Critical chip reading zero is not an emergency - only mark it when
+        // the count is a real, known number above zero. `null` (unreadable) and
+        // `0` (the server's own "none") must both look as calm as every other
+        // chip that has nothing in it.
+        const marked =
+          chip.tone === MARKED_TONE && typeof chip.count === 'number' && chip.count > 0;
         // Selected fills with the chip's own tone and inverts the text, exactly
         // as PrimaryButton does - `surface` is this design system's on-accent
         // colour, and there is no separate white token. Unselected, only the

@@ -239,7 +239,7 @@ describe('PortfolioHomeScreen', () => {
         state={{ status: 'ready', data: model, error: null, truncated: null }}
       />,
     );
-    fireEvent.press(view.getByLabelText('Cameras online: 18. Opens live cameras'));
+    fireEvent.press(view.getByLabelText('Cameras online: 18 of 21. Opens live cameras'));
     expect(props.onOpenCameras).toHaveBeenCalled();
 
     fireEvent.press(view.getByLabelText('Open alerts: 2. Opens alerts'));
@@ -270,6 +270,53 @@ describe('PortfolioHomeScreen', () => {
     expect(view.getByText('of 21')).toBeTruthy();
 
     // Each tile now takes the whole width instead of a third of it.
+    const tile = StyleSheet.flatten(
+      view.getByLabelText('Sites need attention: 1. Opens everything needing attention').props
+        .style,
+    ) as { flex?: number };
+    expect(tile.flex).toBeUndefined();
+  });
+
+  // MetricDoor's accessibilityLabel used to override MetricCard's own descendant
+  // label without repeating its "of N" caption, so a screen-reader owner heard
+  // "Cameras online: 18" and never learned it was 18 of 21.
+  it('speaks the camera total, not only the count, to a screen reader', () => {
+    const view = wrap(
+      <PortfolioHomeScreen
+        {...props}
+        state={{ status: 'ready', data: model, error: null, truncated: null }}
+      />,
+    );
+    expect(view.getByLabelText('Cameras online: 18 of 21. Opens live cameras')).toBeTruthy();
+  });
+
+  // A page-capped camera total ("of 50+") must reach TalkBack too, not only the
+  // visible caption.
+  it('speaks the partial-page plus suffix in the camera door label', () => {
+    const view = wrap(
+      <PortfolioHomeScreen
+        {...props}
+        state={{
+          status: 'partial',
+          data: { ...model, camerasOnline: 18, camerasTotal: 50, camerasPartial: true },
+          error: null,
+          truncated: { shown: 50 },
+        }}
+      />,
+    );
+    expect(view.getByLabelText('Cameras online: 18 of 50+. Opens live cameras')).toBeTruthy();
+  });
+
+  // The stack threshold is inclusive: a phone whose largest font setting is exactly
+  // 1.3 must already get one tile per row, not the row layout that starts clipping.
+  it('stacks the metrics at exactly the threshold font scale, not only above it', () => {
+    setFontScale(1.3);
+    const view = wrap(
+      <PortfolioHomeScreen
+        {...props}
+        state={{ status: 'ready', data: model, error: null, truncated: null }}
+      />,
+    );
     const tile = StyleSheet.flatten(
       view.getByLabelText('Sites need attention: 1. Opens everything needing attention').props
         .style,

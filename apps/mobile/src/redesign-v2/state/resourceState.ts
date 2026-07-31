@@ -10,6 +10,10 @@ export type ResourceStatus =
   | 'reauthenticate'
   | 'denied'
   | 'unavailable'
+  // Updated terms are waiting to be accepted. Its own status because it is the
+  // one refusal the owner can actually clear themselves, and because it must
+  // never be softened into "showing saved information" - see keepLastGood.
+  | 'terms'
   | 'error';
 
 export type ResourceState<T> = {
@@ -44,6 +48,14 @@ export function statusForError(error: MobileApiError): ResourceStatus {
   }
   if (error.status === 403 || /PERMISSION_DENIED|FORBIDDEN|HTTP_403/.test(code)) {
     return 'denied';
+  }
+  // The server holds this screen back until someone on the account accepts the
+  // updated terms (mobileApiClient.ts:292). Falling through to the generic
+  // error told the owner Veyviz had broken, offered no button, and left the
+  // last numbers on screen looking current - so the one thing they could do
+  // about it was the one thing nothing on the phone mentioned.
+  if (error.status === 428 || /LEGAL_ACCEPTANCE_REQUIRED|HTTP_428/.test(code)) {
+    return 'terms';
   }
   if (
     error.status === 404 ||

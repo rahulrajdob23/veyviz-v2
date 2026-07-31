@@ -188,6 +188,13 @@ export function isPlaceFilterActive(state: AlertFilterState): boolean {
   return state.siteId !== null || state.zoneId !== null;
 }
 
+// The server has no `open` and does not drop `closed` rows unless asked
+// (services/alerts/src/app.service.ts:1003-1006 only filters status when the
+// query sends one). Left off, a tenant's whole history of settled alerts
+// counts toward "N critical now" and pads the current queue forever. Every
+// query below asks only for what is still live to work.
+const LIVE_STATUS = 'new,ack';
+
 // The alerts list query. `siteId` is passed separately by the caller because
 // getAlerts takes it as its own argument.
 export function toAlertQuery(state: AlertFilterState): MobileAlertFilters {
@@ -195,6 +202,7 @@ export function toAlertQuery(state: AlertFilterState): MobileAlertFilters {
     severity: state.severity === 'all' ? undefined : state.severity,
     category: state.category ?? undefined,
     zoneId: state.zoneId ?? undefined,
+    status: LIVE_STATUS,
   };
 }
 
@@ -204,9 +212,13 @@ export function toAlertQuery(state: AlertFilterState): MobileAlertFilters {
 // category rail must not follow the category filter at all, or choosing a
 // category would delete every other chip, so it reads a place-only scope.
 export function toSeverityFacetQuery(state: AlertFilterState): MobileAlertFilters {
-  return { category: state.category ?? undefined, zoneId: state.zoneId ?? undefined };
+  return {
+    category: state.category ?? undefined,
+    zoneId: state.zoneId ?? undefined,
+    status: LIVE_STATUS,
+  };
 }
 
 export function toCategoryFacetQuery(state: AlertFilterState): MobileAlertFilters {
-  return { zoneId: state.zoneId ?? undefined };
+  return { zoneId: state.zoneId ?? undefined, status: LIVE_STATUS };
 }

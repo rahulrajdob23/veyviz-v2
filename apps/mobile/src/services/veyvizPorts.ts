@@ -476,8 +476,11 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
     }
   };
 
-  const cameras = (session: AuthSession, siteId?: string) =>
-    mapRows<CanonicalCamera>(
+  const cameras = async (
+    session: AuthSession,
+    siteId?: string,
+  ): Promise<MobileApiResult<CanonicalCamera[]>> => {
+    const registryResult = await mapRows<CanonicalCamera>(
       clientFor(session).request(
         withQuery('/api/mobile/v1/cameras', {
           page: 1,
@@ -486,6 +489,58 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
         }),
       ),
     );
+    if (!registryResult.ok) return registryResult;
+
+    // The registry answers what a camera is, never whether it is on right now - its
+    // own `status` field is a placeholder ("unknown") for this tenant's five real
+    // cameras, captured 2026-07-28. Only `/live/cameras` carries `sourceStatus`,
+    // which is what the Live tab reads to say "5 of 5 online" while Home, reading
+    // the registry alone, showed a dash for the same cameras at the same moment.
+    // A failed or empty live lookup must not turn "we did not check" into a guess:
+    // it leaves every registry row exactly as it was, still unknown.
+    const liveResult = await mapRows<CanonicalCamera>(
+      clientFor(session).request(
+        withQuery('/api/mobile/v1/live/cameras', { siteId: clean(siteId) }),
+      ),
+    );
+    // A failed live lookup used to return `registryResult` completely unmarked - a
+    // caller reading `.ok` sees the same success it would see if every camera's
+    // health had genuinely come back unknown for lack of any live cameras, and Home
+    // went on to call sites "healthy" on cameras whose health was never actually
+    // checked this time. The registry rows are still worth keeping (a name is better
+    // than nothing), so this stays a success - but callers that need to know the
+    // health join itself did not happen can read `meta.liveStatusUnavailable`.
+    if (!liveResult.ok) {
+      return { ...registryResult, meta: { ...registryResult.meta, liveStatusUnavailable: true } };
+    }
+
+    const liveStatusByCameraId = new Map<string, string>();
+    for (const row of liveResult.data) {
+      // Two backends answer this same endpoint with two different field names for the
+      // identical fact: production nests it as `sourceStatus` (captured 2026-07-28),
+      // this repo's own mobile-live.service.ts sends a flat `status`. Reading only the
+      // first name silently read every camera as unreachable against this tree's own
+      // gateway - records.ts's readCameraHealth already checks both, this join did not.
+      const status = row.sourceStatus ?? row.status;
+      if (typeof status !== 'string' || !status.trim()) continue;
+      const id = canonicalId(row);
+      const cameraId = canonicalCameraId(row);
+      if (id) liveStatusByCameraId.set(id, status.trim());
+      if (cameraId) liveStatusByCameraId.set(cameraId, status.trim());
+    }
+
+    return {
+      ...registryResult,
+      data: registryResult.data.map((row) => {
+        const status =
+          liveStatusByCameraId.get(canonicalId(row) ?? '') ??
+          liveStatusByCameraId.get(canonicalCameraId(row) ?? '');
+        // Only the live status is copied on. Name, location and every other
+        // registry field are left untouched - this is a health join, not a merge.
+        return status ? { ...row, sourceStatus: status } : row;
+      }),
+    };
+  };
 
   const alerts = (
     session: AuthSession,

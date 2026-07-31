@@ -202,15 +202,31 @@ describe('EvidenceViewerScreen', () => {
   // screen and the two media buttons sat off the bottom edge with no scroll to
   // reach them. Capping it to the height actually available is what keeps them on
   // screen; `contain` on the image means the cap never crops the evidence.
-  it('never lets the picture grow taller than the space it was given', () => {
-    const { services } = harness();
+  // The fixed 16:9 frame is deliberately not drawn until there is a picture to put
+  // in it: while the still is still being fetched the screen scrolls freely so the
+  // waiting copy can use the height it needs. So resolve the preview first - the cap
+  // this test exists to prove only applies once the media is there.
+  it('never lets the picture grow taller than the space it was given', async () => {
+    const { services, previewDeferred } = harness();
     const view = wrap(<EvidenceViewerScreen evidence={evidence()} onClose={jest.fn()} />, services);
-    const frame = StyleSheet.flatten(view.getByTestId('evidence-viewer.frame').props.style);
+    await act(async () => {
+      previewDeferred.resolve({
+        ok: true,
+        data: { alertId: 'alert-1', kind: 'preview', uri: 'file:///still.jpg', expiresAt: '' },
+        meta: {},
+      });
+      await Promise.resolve();
+    });
+    const frame = StyleSheet.flatten(
+      (await view.findByTestId('evidence-viewer.frame')).props.style,
+    );
     expect(frame.maxHeight).toBe('100%');
     expect(frame.aspectRatio).toBeCloseTo(16 / 9);
-    // Both media buttons are still there to press, whatever the frame does.
-    expect(view.getByLabelText('Still image')).toBeTruthy();
-    expect(view.getByLabelText('Play video')).toBeTruthy();
+    // Both media buttons are still there to press, whatever the frame does. By role,
+    // because once the still has loaded the picture itself also answers to "Still
+    // image" - the button is the one that has to stay reachable.
+    expect(view.getByRole('button', { name: 'Still image' })).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Play video' })).toBeTruthy();
   });
 
   // A daylight camera - a loading bay, a forecourt, a gate - is nearly white
@@ -258,7 +274,7 @@ describe('EvidenceViewerScreen', () => {
     expect(view.getByText('Still image').props.maxFontSizeMultiplier).toBeLessThanOrEqual(1.5);
   });
 
-  it('keeps the whole "no evidence" sentence inside the frame at enlarged text', () => {
+  it('shows the whole "no evidence" sentence at the owner\'s own text size', () => {
     const { services } = harness();
     const view = wrap(
       <EvidenceViewerScreen
@@ -268,9 +284,13 @@ describe('EvidenceViewerScreen', () => {
       services,
     );
     const message = view.getByText('No video was captured for this alert.');
-    expect(message.props.maxFontSizeMultiplier).toBeLessThanOrEqual(1.5);
-    // Never truncated: the sentence names what is missing, and half of it names
-    // nothing.
+    // This copy used to sit inside the fixed 16:9 crop, so it had to be capped or it
+    // pushed the media buttons off the bottom. It now stands alone on a plain
+    // scrolling background, and capping it there would shrink the text of exactly the
+    // owner who asked their phone for larger text. No cap is the correct answer now.
+    expect(message.props.maxFontSizeMultiplier).toBeUndefined();
+    // Unchanged guarantee: never truncated. The sentence names what is missing, and
+    // half of it names nothing.
     expect(message.props.numberOfLines).toBeUndefined();
   });
 

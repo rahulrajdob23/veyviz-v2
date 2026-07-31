@@ -66,6 +66,52 @@ describe('ResourceBoundary "Try again" while a retry is in flight', () => {
   });
 });
 
+describe('ResourceBoundary when updated terms are waiting to be accepted', () => {
+  const TERMS: ResourceState<string[]> = {
+    status: 'terms',
+    data: null,
+    error: { code: 'LEGAL_ACCEPTANCE_REQUIRED', message: 'failed', retryable: false },
+    truncated: null,
+  };
+
+  it('names the real hold-up instead of blaming Veyviz for it', () => {
+    const view = wrap(
+      <ResourceBoundary emptyBody="body" emptyTitle="title" onRetry={jest.fn()} state={TERMS}>
+        {() => null}
+      </ResourceBoundary>,
+    );
+    expect(view.getByText('Updated terms need accepting')).toBeTruthy();
+    expect(view.queryByText(/on our side/)).toBeNull();
+    // No status code, no internal reason key.
+    expect(view.queryByText(/428|LEGAL_ACCEPTANCE_REQUIRED/)).toBeNull();
+  });
+
+  // The terms can only be accepted on the Veyviz website - this app has no
+  // screen for it, and the gateway lets almost nothing else through until they
+  // are. "Accept them, then try again" therefore sent the owner hunting round a
+  // phone that cannot do it, with no idea where else to look.
+  it('says where the terms can actually be accepted, which is not on this phone', () => {
+    const view = wrap(
+      <ResourceBoundary emptyBody="body" emptyTitle="title" onRetry={jest.fn()} state={TERMS}>
+        {() => null}
+      </ResourceBoundary>,
+    );
+    expect(view.getByText(/only be accepted on the Veyviz website/)).toBeTruthy();
+  });
+
+  it('leaves a working way back once the terms have been accepted', () => {
+    // This is the one refusal the owner can clear themselves, so unlike a
+    // permission wall it keeps its button - and keeps it even though the error
+    // itself is marked not retryable, which is what used to remove it.
+    const view = wrap(
+      <ResourceBoundary emptyBody="body" emptyTitle="title" onRetry={jest.fn()} state={TERMS}>
+        {() => null}
+      </ResourceBoundary>,
+    );
+    expect(view.getByRole('button', { name: 'Try again' })).toBeTruthy();
+  });
+});
+
 describe('ResourceBoundary hideStaleNotice', () => {
   it('says "may be out of date" once by default', () => {
     const view = wrap(

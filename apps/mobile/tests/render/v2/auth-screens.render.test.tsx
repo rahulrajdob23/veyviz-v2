@@ -87,17 +87,18 @@ describe('v2 auth screens', () => {
 
   it('blames a broken login only when the login is actually the problem, and never guesses that instead', async () => {
     // The server call itself failed - a bad connection, a timeout, anything
-    // that never reached an actual answer about the address. The client's own
-    // message says so; the screen must show that, not the generic "we could
-    // not find an account" line, which would send the owner off re-typing an
-    // address that was never wrong.
+    // that never reached an actual answer about the address. The screen must
+    // say so, not show the generic "we could not find an account" line, which
+    // would send the owner off re-typing an address that was never wrong.
     const view = wrap(
       <AccountDiscoveryScreen
         onDiscover={async () => ({
           ok: false,
+          // What the client really hands over on a flat network: the phone's own
+          // words, written for whoever is reading a log.
           error: {
-            code: 'network_unreachable',
-            message: 'Could not reach the server. Check your connection and try again.',
+            code: 'NETWORK_UNAVAILABLE',
+            message: 'Network request failed.',
             retryable: true,
           },
           meta: {},
@@ -110,17 +111,26 @@ describe('v2 auth screens', () => {
 
     await waitFor(() =>
       expect(
-        view.getByText('Could not reach the server. Check your connection and try again.'),
+        view.getByText('We could not reach Veyviz. Check your connection and try again.'),
       ).toBeTruthy(),
     );
     expect(view.queryByText('We could not find an account for that address.')).toBeNull();
+    expect(view.queryByText('Network request failed.')).toBeNull();
     expect(view.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
 
-  it('reports a human error, with no dead end, when discovery genuinely finds no account', async () => {
+  it('never prints the server own words at the owner on the very first screen', async () => {
+    // The real shape of a refused lookup, captured from the gateway: the "message"
+    // is a translation key. Printed as it stands, the first screen of the app reads
+    // "problem.detail.validationFailed" at a business owner.
     const onDiscover = jest.fn(async () => ({
       ok: false as const,
-      error: { code: 'not_found', message: 'no match', retryable: false },
+      error: {
+        code: 'HTTP_400',
+        message: 'problem.detail.validationFailed',
+        retryable: false,
+        status: 400,
+      },
       meta: {},
     }));
     const view = wrap(
@@ -129,12 +139,40 @@ describe('v2 auth screens', () => {
     fireEvent.changeText(view.getByLabelText('Email or username'), 'nobody@example.com');
     fireEvent.press(view.getByRole('button', { name: 'Continue' }));
 
-    await waitFor(() => expect(view.getByText('no match')).toBeTruthy());
+    await waitFor(() =>
+      expect(
+        view.getByText(
+          'Something went wrong at our end and we could not look up that account. Trying again now will not help - please come back in a few minutes.',
+        ),
+      ).toBeTruthy(),
+    );
+    expect(view.queryByText('problem.detail.validationFailed')).toBeNull();
+    // A refusal is not evidence that the address is wrong, so it must not claim to be.
+    expect(view.queryByText('We could not find an account for that address.')).toBeNull();
 
-    // Retrying stays possible instead of leaving re-typing the address as the
-    // only way forward.
-    fireEvent.press(view.getByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(onDiscover).toHaveBeenCalledTimes(2));
+    // And it must not offer an action that cannot work. The server refused this request;
+    // asking it the same thing again brings back the same refusal, so a "Try again" button
+    // here is a promise the app cannot keep - the owner presses it, watches nothing change,
+    // and is left believing they have done something wrong.
+    expect(view.queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+
+  it('does not offer a retry for an address nobody uses', async () => {
+    // The server answered, and the answer was "no account here". The address is the thing
+    // to change, and the field holding it is directly above; replaying it is not a way out.
+    const view = wrap(
+      <AccountDiscoveryScreen
+        onDiscover={async () => ({ ok: true as const, data: { tenants: [] }, meta: {} })}
+        onSelectTenant={jest.fn()}
+      />,
+    );
+    fireEvent.changeText(view.getByLabelText('Email or username'), 'nobody@example.com');
+    fireEvent.press(view.getByRole('button', { name: 'Continue' }));
+
+    await waitFor(() =>
+      expect(view.getByText('We could not find an account for that address.')).toBeTruthy(),
+    );
+    expect(view.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 
   it('refuses to let a tenant with no id be selected', async () => {

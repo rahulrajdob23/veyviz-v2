@@ -96,7 +96,7 @@ describe('v2 Plates tab header (F5)', () => {
     // by default (see maskPlateForList) - only the last two characters stay
     // legible, the same privacy stance the screen already takes with the
     // watchlist confidence figure it never shows at all.
-    expect(view.getByText('KA05 •• ••31')).toBeTruthy();
+    expect(view.getByText('•••• •• ••31')).toBeTruthy();
     expect(view.queryByText('KA05 MH 2231')).toBeNull();
   });
 
@@ -121,6 +121,6 @@ describe('v2 Plates tab header (F5)', () => {
     expect(view.getByText('Number plates')).toBeTruthy();
     expect(view.queryByText('Plate activity')).toBeNull();
     expect(view.getByLabelText('Insights')).toBeTruthy();
-    expect(view.getByText('KA05 •• ••31')).toBeTruthy();
+    expect(view.getByText('•••• •• ••31')).toBeTruthy();
   });
 });

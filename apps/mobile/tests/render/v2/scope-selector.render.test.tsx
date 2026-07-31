@@ -2,7 +2,7 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { fireEvent, render } from '@testing-library/react-native';
+import { fireEvent, render, within } from '@testing-library/react-native';
 
 // ScopeProvider remembers the chosen site in the device keystore, and reads it
 // back on mount. There is no keystore under jest, so let the read fail the way
@@ -72,6 +72,20 @@ describe('v2 ScopeSelector', () => {
     open(view);
     fireEvent.press(view.getByLabelText('Close scope selection'));
     expect(view.queryByLabelText('Warehouse')).toBeNull();
+  });
+
+  // The dimmed area used to be the sheet's parent, and a labelled Pressable
+  // groups everything inside it into one element - so a screen-reader owner
+  // heard this whole sheet announced as a single button called "Close scope
+  // selection" and could not reach a single site, let alone choose one.
+  it('leaves every site reachable to a screen reader instead of one Close button', () => {
+    const view = wrap();
+    open(view);
+    // The sheet is a sibling of the dimmed area, never inside it.
+    expect(
+      within(view.getByLabelText('Close scope selection')).queryByTestId('scope-sheet'),
+    ).toBeNull();
+    expect(view.getByTestId('scope-sheet')).toBeTruthy();
   });
 
   it('marks the scope already in force, and moves that mark when another is picked', () => {

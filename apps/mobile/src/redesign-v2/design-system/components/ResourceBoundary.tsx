@@ -173,6 +173,25 @@ export function ResourceBoundary<T>({
       return (
         <ErrorState title="Not available here" body="This is not switched on for this site." />
       );
+    // The only refusal on this list the owner can clear themselves, so it is
+    // the only one that must say what to do and leave a button to do it with.
+    // It used to read as "something went wrong on our side" with nothing
+    // pressable, which named the wrong culprit and offered no way forward.
+    //
+    // It has to say WHERE, too. The terms can only be accepted on the Veyviz
+    // website - this app has no screen for it and the gateway lets nothing
+    // else through until they are - so "accept them, then try again" sent the
+    // owner hunting through a phone that cannot do it. The button stays: it is
+    // what they press when they come back.
+    case 'terms':
+      return (
+        <ErrorState
+          title="Updated terms need accepting"
+          body="Veyviz needs the updated terms accepted for this account before this can be shown. They can only be accepted on the Veyviz website - sign in there to accept them, then come back and try again."
+          onRetry={onRetry}
+          retrying={retrying}
+        />
+      );
     case 'error':
       return (
         <ErrorState

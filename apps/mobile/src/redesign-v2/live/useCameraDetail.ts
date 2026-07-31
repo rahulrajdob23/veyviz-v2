@@ -9,9 +9,18 @@ import { projectRecordings } from '../more/recordingProjection';
 import { PAGE_LIMIT, useResource, type LoaderResult } from '../state/useResource';
 import { useServices } from '../state/ServicesContext';
 import { projectCameraDetail, type CameraDetailModel } from './cameraDetailProjection';
-import { buildNameMaps, readString } from './records';
+import { buildNameMaps, readString, type CameraHealth } from './records';
 
-export function useCameraDetail(cameraId: string) {
+export function useCameraDetail(
+  cameraId: string,
+  // What the Live tree already showed for this camera, from the other endpoint.
+  // The detail row often carries no status of its own, and without this the
+  // screen answered "Status not reported" about a camera the owner had just
+  // watched being called online one tap earlier. A primitive, so a re-render
+  // with the same health does not refetch; a deep link that meets its live row
+  // late does.
+  liveHealth?: CameraHealth | null,
+) {
   const services = useServices();
 
   const loader = useCallback(async (): Promise<LoaderResult<CameraDetailModel>> => {
@@ -60,6 +69,7 @@ export function useCameraDetail(cameraId: string) {
       // exactly that rather than a site page that may have crowded this camera out.
       recordingsCapped: recordingRows.length >= PAGE_LIMIT,
       unavailable,
+      liveHealth,
     });
 
     return {
@@ -73,7 +83,7 @@ export function useCameraDetail(cameraId: string) {
             }
           : undefined,
     };
-  }, [services, cameraId]);
+  }, [services, cameraId, liveHealth]);
 
   return useResource<CameraDetailModel>(loader);
 }

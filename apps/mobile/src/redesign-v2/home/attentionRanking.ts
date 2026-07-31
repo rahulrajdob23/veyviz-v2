@@ -208,6 +208,14 @@ export function rankAttention(items: readonly AttentionItem[]): AttentionItem[] 
 
 const INCOMPLETE = 'Some information could not be loaded, so this is not the full picture.';
 
+// `items` is a page, never a total - a business holding more than the page limit in
+// open alerts or cameras still hands this function a full page, and printing that
+// page's length as the portfolio's count is a lie of precision ("50 things need your
+// attention" over a business that has 78). This is the honest alternative: attention
+// is owed, and the exact number cannot be stated.
+const NEEDS_ATTENTION_UNCOUNTED =
+  'Something needs your attention, but the number could not be confirmed';
+
 // The one-glance answer to "do I need to do anything?" (SCREEN_INVENTORY.md Home
 // contract). It counts attention ITEMS, not sites: the owner asking "what needs me"
 // wants a number of things to look at, not a number of places. Reassurance ("looks
@@ -223,11 +231,17 @@ export function summariseAttention(
   items: readonly AttentionItem[],
   siteCount: number | null,
   unavailable: readonly string[],
-  knownTotal: number | null = null,
+  knownTotal?: number | null,
 ): string {
+  // `undefined` (the caller never asked) still counts what is in hand, for callers
+  // with no rollup at all. An explicit `null` is different: Home has a rollup
+  // mechanism and it came back unable to say - the items in hand may be a capped
+  // page, so they may not be printed as if they were the total.
+  const totalUnconfirmed = knownTotal === null && items.length > 0;
   const count = knownTotal ?? items.length;
-  const needing =
-    count > 0
+  const needing = totalUnconfirmed
+    ? NEEDS_ATTENTION_UNCOUNTED
+    : count > 0
       ? count === 1
         ? '1 thing needs your attention'
         : `${count} things need your attention`

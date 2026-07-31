@@ -98,8 +98,10 @@ describe('AlertDetailScreen', () => {
     expect(services.api.getAlertDetail).toHaveBeenCalledWith({}, 'alert-1');
     expect(view.getByText('Urgent')).toBeTruthy();
     expect(view.getByText('Main Gate')).toBeTruthy();
-    // The large still is shown as its own section, immediately - not behind a tap.
-    expect(view.getByText('Still evidence')).toBeTruthy();
+    // The large still leads the screen, not hidden behind a tap. The badge naming it
+    // now sits ON the photograph (the design puts it bottom-right of the image), so it
+    // arrives with the picture rather than before it - awaited, still never tapped for.
+    expect(await view.findByText('Still evidence')).toBeTruthy();
     expect(view.getByRole('button', { name: 'Open live' })).toBeTruthy();
     // No video clip on this alert, so there is nothing to view.
     expect(view.queryByRole('button', { name: 'View Video' })).toBeNull();
