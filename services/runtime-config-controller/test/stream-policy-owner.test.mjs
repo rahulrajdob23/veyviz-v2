@@ -143,16 +143,33 @@ test('the ai:camera:events entry carries the delivery mode and the absolute url'
   assert.equal(cloudEvent.aiHdUrl, '');
 });
 
-test('a direct address without a port defaults to the rtsp port', async () => {
+test('a direct address without a port defaults to the direct listener port', async () => {
   const { fields } = await publishAndCapture({
     ...directRecord,
     aiHdDirectAddress: '100.101.1.9',
   });
 
+  // 8555 is the connector's tailnet direct listener. The first version of this test
+  // pinned 8554, which on the connector is the loopback-only relay: the URL looked
+  // right and could never carry a frame off the box.
   assert.equal(
     fields.aiHdUrl,
-    'rtsp://100.101.1.9:8554/tenants/tenant-a/agents/agent-1/cam-1/hd_ai',
+    'rtsp://100.101.1.9:8555/tenants/tenant-a/agents/agent-1/cam-1/hd_ai',
   );
+});
+
+test('a direct policy with no usable address publishes no feed at all, not the dead cloud path', async () => {
+  const { fields } = await publishAndCapture({
+    ...directRecord,
+    aiHdDirectAddress: undefined,
+  });
+
+  // The connector kills the cloud sink the moment delivery is direct, so writing the
+  // cloud path here would hand the AI client an address that silently never carries
+  // frames. No feed is the honest state until the operator supplies the address.
+  assert.equal(fields.aiHdPath, '');
+  assert.equal(fields.aiHdUrl, '');
+  assert.equal(fields.aiHdDelivery, 'direct');
 });
 
 test('a legacy record with no delivery fields stays on the cloud path and adds no keys to the bridge body', async () => {
