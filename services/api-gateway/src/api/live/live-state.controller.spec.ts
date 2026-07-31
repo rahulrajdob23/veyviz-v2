@@ -86,6 +86,33 @@ describe('UpsertLiveStateSchema', () => {
     });
   });
 
+  it('drops unusable connector rtsp ports without losing the heartbeat', () => {
+    const parseHeartbeat = (rtspPort: number) =>
+      UpsertLiveStateSchema.parse({
+        ...basePayload,
+        status: 'online',
+        fps: 12,
+        streamRuntime: {
+          directFeed: {
+            active: false,
+            running: false,
+            bindHost: '',
+            rtspPort,
+          },
+        },
+      });
+
+    const unconfigured = parseHeartbeat(0);
+
+    expect(unconfigured.fps).toBe(12);
+    expect(unconfigured.streamRuntime?.directFeed?.rtspPort).toBeUndefined();
+
+    const outOfRange = parseHeartbeat(70000);
+
+    expect(outOfRange.fps).toBe(12);
+    expect(outOfRange.streamRuntime?.directFeed?.rtspPort).toBeUndefined();
+  });
+
   // The connector reports an unbounded `str(exc)` in lastErrorDetail. Bounding must never
   // cost the operator the rest of the heartbeat, so an oversized field is truncated and
   // the camera's status/fps still land.

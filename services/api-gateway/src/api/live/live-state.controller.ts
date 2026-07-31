@@ -118,7 +118,13 @@ export const UpsertLiveStateSchema = z.object({
           active: z.boolean().optional(),
           running: z.boolean().optional(),
           bindHost: z.string().trim().max(255).optional(),
-          rtspPort: z.coerce.number().int().min(1).max(65535).optional(),
+          rtspPort: z.coerce
+            .number()
+            .int()
+            .min(1)
+            .max(65535)
+            .optional()
+            .catch(undefined),
           lastError: boundedDirectFeedString(DIRECT_FEED_ERROR_MAX_LENGTH),
           lastErrorDetail: boundedDirectFeedString(
             DIRECT_FEED_ERROR_DETAIL_MAX_LENGTH,
