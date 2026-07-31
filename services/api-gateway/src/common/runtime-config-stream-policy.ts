@@ -16,11 +16,6 @@ export type StreamPolicyCamera = {
     aiHdEnabled?: boolean;
     sdMode?: 'always' | 'on_demand';
     aiHdDelivery?: 'cloud' | 'direct';
-    // Both direct-feed authorization models are carried while one is retired; see the
-    // MERGE NOTE in runtime-config-controller's authority-store.ts. The connector
-    // enforces the ticket model, so the two peer-address fields are inert today.
-    aiHdAllowedPeers?: string[];
-    aiHdDirectAddress?: string;
     aiHdAllowedClients?: string[];
     version?: number;
     updatedAt?: number;

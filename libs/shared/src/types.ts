@@ -145,10 +145,12 @@ export type StreamPolicy = {
   aiHdEnabled?: boolean;
   /** Absent means cloud delivery. No default is materialized into storage. */
   aiHdDelivery?: 'cloud' | 'direct';
-  /** Tailnet CGNAT addresses allowed to pull the direct hd_ai feed. */
-  aiHdAllowedPeers?: string[];
-  /** Connector tailnet address serving the direct hd_ai feed, `<ip>[:port]`. */
-  aiHdDirectAddress?: string;
+  /**
+   * Service-client ids the connector may serve the direct hd_ai feed to. A deny-only
+   * narrowing check behind the hub-signed read ticket, never a grant on its own: the
+   * connector compares this list against the ticket's subject.
+   */
+  aiHdAllowedClients?: string[];
   version?: number;
   updatedAt?: number;
   publication?: StreamPolicyPublication;

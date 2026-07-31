@@ -128,8 +128,6 @@ export function createHealthServer(state: HealthServerState): http.Server {
                 aiHdEnabled: record.aiHdEnabled,
                 sdMode: record.sdMode,
                 aiHdDelivery: record.aiHdDelivery,
-                aiHdAllowedPeers: record.aiHdAllowedPeers,
-                aiHdDirectAddress: record.aiHdDirectAddress,
                 ...(record.aiHdAllowedClients
                   ? { aiHdAllowedClients: record.aiHdAllowedClients }
                   : {}),
@@ -165,12 +163,6 @@ export function createHealthServer(state: HealthServerState): http.Server {
             ...('aiHdDelivery' in body
               ? { aiHdDelivery: body.aiHdDelivery as CameraAiHdDelivery }
               : {}),
-            ...('aiHdAllowedPeers' in body
-              ? { aiHdAllowedPeers: body.aiHdAllowedPeers as string[] }
-              : {}),
-            ...('aiHdDirectAddress' in body
-              ? { aiHdDirectAddress: body.aiHdDirectAddress as string }
-              : {}),
             actorId: typeof body.actorId === 'string' ? body.actorId : '',
             // Forwarded unvalidated on purpose: the authority store is the one validator.
             // `aiHdDelivery` is deliberately not forwarded raw here: it is already carried
@@ -198,8 +190,6 @@ export function createHealthServer(state: HealthServerState): http.Server {
                 aiHdEnabled: result.aiHdEnabled,
                 sdMode: result.sdMode,
                 aiHdDelivery: result.aiHdDelivery,
-                aiHdAllowedPeers: result.aiHdAllowedPeers,
-                aiHdDirectAddress: result.aiHdDirectAddress,
                 ...(result.aiHdAllowedClients
                   ? { aiHdAllowedClients: result.aiHdAllowedClients }
                   : {}),

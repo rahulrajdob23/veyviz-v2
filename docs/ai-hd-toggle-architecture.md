@@ -189,18 +189,21 @@ Optional ai_hd direct-feed fields, published only when the stored policy sets th
 ```json
 {
   "aiHdDelivery": "direct",
-  "aiHdAllowedPeers": ["100.101.1.7"]
+  "aiHdAllowedClients": ["pukalakkatt-ai-runtime-prod-v2"]
 }
 ```
 
 - `aiHdDelivery` is `cloud` or `direct`. **Absent means `cloud`** — an older policy record
   produces exactly the five keys above, byte-identical to today, so a connector that has
   never seen these fields is unaffected.
-- `aiHdAllowedPeers` is emitted only alongside `aiHdDelivery`, and only as Tailscale CGNAT
-  IPv4 addresses (`100.64.0.0/10`, at most 16). A peer list outside that range is rejected
-  with `400` at `/bridge/stream-policy` rather than published.
-- `aiHdDirectAddress` is **not** on this topic. The connector's own tailnet address reaches
-  AI clients through the `ai:camera` Redis hash (`aiHdUrl`), not through MQTT.
+- `aiHdAllowedClients` is emitted only alongside `aiHdDelivery`, and holds at most 16
+  service-client ids. It is a **deny-only narrowing check, never a grant**: the connector
+  admits a read only when the caller presents a short-lived hub-signed ticket, and then
+  additionally requires that ticket's subject to appear in this list. The subject is the
+  service client's stable id, so these are ids — never display names.
+- **No address anywhere in this system authorizes a read.** The peer-address surface that
+  once stood here (`aiHdAllowedPeers`, `aiHdDirectAddress`) is deleted: the connector never
+  consulted it, so it was configuration that looked like authorization and was not.
 
 Rollout order (binding when these fields ship): the **mqtt-bridge image rolls before, or in
 the same train as, runtime-config-controller, which rolls before or with api-gateway**. An

@@ -1,12 +1,25 @@
 import {
-  isCgnatIpv4Address,
-  isDirectFeedConnectorAddress,
   readCameraStreamPolicy,
   resolveCameraInventoryPresentationState,
   resolveDirectFeedAuthorization,
   resolveDirectFeedStatus,
   updateCameraAiHdPolicy,
 } from './camera-stream-policy';
+
+/**
+ * The exact PATCH answer the Gateway forwards from runtime-config: the policy fields sit
+ * under `streamPolicy`, beside the canonical camera id.
+ */
+const policyWriteResponse = (streamPolicy: Record<string, unknown>) => ({
+  ok: true,
+  status: 200,
+  json: async () => ({
+    id: 'tenant-site-agent-cam-01',
+    cameraId: 'cam-01',
+    agentId: 'agent-1',
+    streamPolicy,
+  }),
+});
 
 describe('camera stream policy readback', () => {
   it('reads the authoritative canonical camera row from registry envelopes', () => {
@@ -30,14 +43,7 @@ describe('camera stream policy readback', () => {
   it('PATCHes the canonical camera then accepts matching owner readback', async () => {
     const fetcher = jest
       .fn()
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        json: async () => ({
-          cameraRecordId: 'tenant-site-agent-cam-01',
-          aiHdEnabled: true,
-        }),
-      })
+      .mockResolvedValueOnce(policyWriteResponse({ aiHdEnabled: true }))
       .mockResolvedValueOnce({
         ok: true,
         status: 200,
@@ -64,35 +70,45 @@ describe('camera stream policy readback', () => {
     ['PATCH denial', [{ ok: false, status: 403 }], 'Failed to update stream policy (403)'],
     [
       'readback denial',
-      [
-        {
-          ok: true,
-          status: 200,
-          json: async () => ({
-            cameraRecordId: 'tenant-site-agent-cam-01',
-            aiHdEnabled: true,
-          }),
-        },
-        { ok: false, status: 403 },
-      ],
+      [policyWriteResponse({ aiHdEnabled: true }), { ok: false, status: 403 }],
       'Stream policy readback failed (403)',
     ],
     [
       'readback mismatch',
       [
-        {
-          ok: true,
-          status: 200,
-          json: async () => ({
-            cameraRecordId: 'tenant-site-agent-cam-01',
-            aiHdEnabled: true,
-          }),
-        },
+        policyWriteResponse({ aiHdEnabled: true }),
         {
           ok: true,
           status: 200,
           json: async () => ({
             data: [{ id: 'tenant-site-agent-cam-01', streamPolicy: { aiHdEnabled: false } }],
+          }),
+        },
+      ],
+      'Stream policy readback did not confirm the requested value',
+    ],
+    [
+      'a write answer with no owner stream policy',
+      [
+        {
+          ok: true,
+          status: 200,
+          json: async () => ({ cameraRecordId: 'tenant-site-agent-cam-01', aiHdEnabled: true }),
+        },
+      ],
+      'Stream policy update did not return the authoritative camera policy',
+    ],
+    [
+      'a readback at a different version than the write just assigned',
+      [
+        policyWriteResponse({ aiHdEnabled: true, version: 4 }),
+        {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            data: [
+              { id: 'tenant-site-agent-cam-01', streamPolicy: { aiHdEnabled: true, version: 3 } },
+            ],
           }),
         },
       ],
@@ -170,117 +186,40 @@ describe('camera stream-policy publication truth', () => {
 });
 
 describe('ai_hd direct-feed authorization', () => {
-  const registered = {
-    clientId: 'ai-runtime-prod',
-    displayName: 'AI Runtime Production',
-    tailnetAddress: '100.101.1.7',
-  };
-  const unregistered = { clientId: 'ai-runtime-lab', displayName: 'AI Runtime Lab' };
+  const prod = { clientId: 'ai-runtime-prod', displayName: 'AI Runtime Production' };
+  const lab = { clientId: 'ai-runtime-lab', displayName: 'AI Runtime Lab' };
 
-  it.each([
-    ['100.64.0.1', true],
-    ['100.127.255.254', true],
-    ['100.63.255.255', false],
-    ['100.128.0.1', false],
-    ['10.0.0.5', false],
-    ['100.101.1', false],
-    ['100.101.1.256', false],
-  ])('treats %s as a CGNAT peer address: %s', (value, expected) => {
-    expect(isCgnatIpv4Address(value)).toBe(expected);
-  });
-
-  it.each([
-    ['100.101.1.9', true],
-    ['100.101.1.9:8554', true],
-    ['100.101.1.9:65535', true],
-    ['100.101.1.9:0', false],
-    ['100.101.1.9:70000', false],
-    ['100.101.1.9:8554:1', false],
-    ['10.0.0.5:8554', false],
-  ])('treats %s as a connector address: %s', (value, expected) => {
-    expect(isDirectFeedConnectorAddress(value)).toBe(expected);
-  });
-
-  it('derives peers from the selected registrations rather than typed input', () => {
+  it('authorizes the selected clients by id, which is what the connector matches on', () => {
     expect(
       resolveDirectFeedAuthorization({
         delivery: 'direct',
-        connectorAddress: ' 100.101.1.9:8554 ',
-        selectedClientIds: ['ai-runtime-prod'],
-        clients: [registered, unregistered],
+        selectedClientIds: ['ai-runtime-prod', 'ai-runtime-prod'],
+        clients: [prod, lab],
       }),
-    ).toEqual({
-      ok: true,
-      delivery: 'direct',
-      connectorAddress: '100.101.1.9:8554',
-      peers: ['100.101.1.7'],
-    });
-  });
-
-  it('refuses direct delivery when a selected client has no registered tailnet address', () => {
-    expect(
-      resolveDirectFeedAuthorization({
-        delivery: 'direct',
-        connectorAddress: '100.101.1.9',
-        selectedClientIds: ['ai-runtime-prod', 'ai-runtime-lab'],
-        clients: [registered, unregistered],
-      }),
-    ).toEqual({
-      ok: false,
-      reason: 'client_tailnet_address_unregistered',
-      clientIds: ['ai-runtime-lab'],
-    });
+    ).toEqual({ ok: true, delivery: 'direct', clients: ['ai-runtime-prod'] });
   });
 
   it.each([
-    [{ connectorAddress: '', selectedClientIds: [] as string[] }, 'connector_address_missing'],
-    [
-      { connectorAddress: '192.168.1.5', selectedClientIds: ['ai-runtime-prod'] },
-      'connector_address_invalid',
-    ],
-    [
-      { connectorAddress: '100.101.1.9', selectedClientIds: [] as string[] },
-      'no_authorized_client',
-    ],
-    [
-      { connectorAddress: '100.101.1.9', selectedClientIds: ['ai-runtime-rogue'] },
-      'no_authorized_client',
-    ],
-  ])('refuses %j with %s', (input, reason) => {
+    [[] as string[], 'no_authorized_client'],
+    [['ai-runtime-rogue'], 'no_authorized_client'],
+  ])('refuses %j with %s', (selectedClientIds, reason) => {
     expect(
       resolveDirectFeedAuthorization({
         delivery: 'direct',
-        ...input,
-        clients: [registered, unregistered],
+        selectedClientIds,
+        clients: [prod, lab],
       }),
     ).toEqual({ ok: false, reason });
-  });
-
-  it('refuses a selected client whose registered address is outside CGNAT', () => {
-    expect(
-      resolveDirectFeedAuthorization({
-        delivery: 'direct',
-        connectorAddress: '100.101.1.9',
-        selectedClientIds: ['ai-runtime-prod'],
-        clients: [{ ...registered, tailnetAddress: '10.0.0.5' }],
-      }),
-    ).toEqual({
-      ok: false,
-      reason: 'client_tailnet_address_invalid',
-      clientIds: ['ai-runtime-prod'],
-    });
   });
 
   it('refuses more authorized clients than the owner accepts', () => {
     const clients = Array.from({ length: 17 }, (_, index) => ({
       clientId: `client-${index}`,
       displayName: `Client ${index}`,
-      tailnetAddress: `100.64.1.${index + 1}`,
     }));
     expect(
       resolveDirectFeedAuthorization({
         delivery: 'direct',
-        connectorAddress: '100.101.1.9',
         selectedClientIds: clients.map((client) => client.clientId),
         clients,
       }),
@@ -344,42 +283,31 @@ describe('ai_hd direct-feed policy write', () => {
   const writeThenReadback = (streamPolicy: Record<string, unknown>) =>
     jest
       .fn()
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        json: async () => ({ cameraRecordId: 'tenant-site-agent-cam-01', aiHdEnabled: true }),
-      })
+      .mockResolvedValueOnce(policyWriteResponse({ aiHdEnabled: true }))
       .mockResolvedValueOnce({
         ok: true,
         status: 200,
         json: async () => ({ data: [{ id: 'tenant-site-agent-cam-01', streamPolicy }] }),
       });
 
-  it('sends the derived peers and reads the delivery mode back authoritatively', async () => {
+  it('sends the authorized client ids and reads the delivery mode back authoritatively', async () => {
     const fetcher = writeThenReadback({
       aiHdEnabled: true,
       aiHdDelivery: 'direct',
-      aiHdAllowedPeers: ['100.101.1.7'],
-      aiHdDirectAddress: '100.101.1.9:8554',
+      aiHdAllowedClients: ['ai-runtime-prod'],
     });
     await expect(
       updateCameraAiHdPolicy({
         cameraResourceId: 'tenant-site-agent-cam-01',
         enabled: true,
         fetcher: fetcher as unknown as typeof fetch,
-        directFeed: {
-          ok: true,
-          delivery: 'direct',
-          connectorAddress: '100.101.1.9:8554',
-          peers: ['100.101.1.7'],
-        },
+        directFeed: { ok: true, delivery: 'direct', clients: ['ai-runtime-prod'] },
       }),
     ).resolves.toEqual({
       id: 'tenant-site-agent-cam-01',
       aiHdEnabled: true,
       aiHdDelivery: 'direct',
-      aiHdAllowedPeers: ['100.101.1.7'],
-      aiHdDirectAddress: '100.101.1.9:8554',
+      aiHdAllowedClients: ['ai-runtime-prod'],
     });
     expect(fetcher).toHaveBeenNthCalledWith(
       1,
@@ -388,8 +316,7 @@ describe('ai_hd direct-feed policy write', () => {
         body: JSON.stringify({
           aiHdEnabled: true,
           aiHdDelivery: 'direct',
-          aiHdAllowedPeers: ['100.101.1.7'],
-          aiHdDirectAddress: '100.101.1.9:8554',
+          aiHdAllowedClients: ['ai-runtime-prod'],
         }),
       }),
     );
@@ -402,14 +329,56 @@ describe('ai_hd direct-feed policy write', () => {
         cameraResourceId: 'tenant-site-agent-cam-01',
         enabled: true,
         fetcher: fetcher as unknown as typeof fetch,
+        directFeed: { ok: true, delivery: 'direct', clients: ['ai-runtime-prod'] },
+      }),
+    ).rejects.toThrow('Stream policy readback did not confirm the requested delivery mode');
+  });
+
+  it('never claims an authorization the owner did not store', async () => {
+    const fetcher = writeThenReadback({
+      aiHdEnabled: true,
+      aiHdDelivery: 'direct',
+      aiHdAllowedClients: ['ai-runtime-prod'],
+    });
+    await expect(
+      updateCameraAiHdPolicy({
+        cameraResourceId: 'tenant-site-agent-cam-01',
+        enabled: true,
+        fetcher: fetcher as unknown as typeof fetch,
         directFeed: {
           ok: true,
           delivery: 'direct',
-          connectorAddress: '100.101.1.9:8554',
-          peers: ['100.101.1.7'],
+          clients: ['ai-runtime-prod', 'ai-runtime-lab'],
         },
       }),
-    ).rejects.toThrow('Stream policy readback did not confirm the requested delivery mode');
+    ).rejects.toThrow('Stream policy readback did not confirm the authorized AI services');
+  });
+
+  it('reads a stored policy that still carries the retired peer-address fields', () => {
+    expect(
+      readCameraStreamPolicy(
+        {
+          data: [
+            {
+              id: 'tenant-site-agent-cam-01',
+              streamPolicy: {
+                aiHdEnabled: true,
+                aiHdDelivery: 'direct',
+                aiHdAllowedClients: ['ai-runtime-prod'],
+                aiHdAllowedPeers: ['100.101.1.7'],
+                aiHdDirectAddress: '100.101.1.9:8554',
+              },
+            },
+          ],
+        },
+        'tenant-site-agent-cam-01',
+      ),
+    ).toEqual({
+      id: 'tenant-site-agent-cam-01',
+      aiHdEnabled: true,
+      aiHdDelivery: 'direct',
+      aiHdAllowedClients: ['ai-runtime-prod'],
+    });
   });
 
   it('sends only the delivery mode when the admin returns a camera to cloud', async () => {

@@ -74,7 +74,7 @@ import {
 import { Switch } from '@/components/ui/switch';
 import SdPlaybackSurface from '@/components/live/sd-playback-surface';
 import {
-  DIRECT_FEED_MAX_PEERS,
+  DIRECT_FEED_MAX_CLIENTS,
   resolveCameraInventoryPresentationState,
   resolveDirectFeedAuthorization,
   resolveDirectFeedStatus,
@@ -543,8 +543,7 @@ function AuthorizedInventoryPage({
                   ...item.streamPolicy,
                   aiHdEnabled: readback.aiHdEnabled,
                   aiHdDelivery: readback.aiHdDelivery,
-                  aiHdAllowedPeers: readback.aiHdAllowedPeers,
-                  aiHdDirectAddress: readback.aiHdDirectAddress,
+                  aiHdAllowedClients: readback.aiHdAllowedClients,
                   version: readback.version,
                   publication: readback.publication,
                 },
@@ -2262,9 +2261,8 @@ function CameraRow({
           : 'bg-muted text-muted-foreground border-border/50';
   const aiHdDelivery: CameraAiHdDelivery = camera.streamPolicy?.aiHdDelivery ?? 'cloud';
   // Stable identity: the dialog re-reads the service-client registry when this changes.
-  const storedAllowedPeers = camera.streamPolicy?.aiHdAllowedPeers;
-  const aiHdAllowedPeers = useMemo(() => storedAllowedPeers ?? [], [storedAllowedPeers]);
-  const aiHdDirectAddress = camera.streamPolicy?.aiHdDirectAddress ?? '';
+  const storedAllowedClients = camera.streamPolicy?.aiHdAllowedClients;
+  const aiHdAllowedClients = useMemo(() => storedAllowedClients ?? [], [storedAllowedClients]);
   const directFeedStatus = resolveDirectFeedStatus({
     aiHdEnabled,
     delivery: aiHdDelivery,
@@ -2447,7 +2445,6 @@ function CameraRow({
                       ? 'border-sky-500/30 bg-sky-500/10 text-sky-300'
                       : 'border-border/50 bg-background/60 text-muted-foreground',
                   )}
-                  title={aiHdDelivery === 'direct' ? aiHdDirectAddress : undefined}
                 >
                   {aiHdDelivery === 'direct'
                     ? copy.cameras.directFeedDirectBadge
@@ -2460,7 +2457,7 @@ function CameraRow({
                       className="border-border/50 bg-background/60 text-muted-foreground h-5 px-1.5 text-[10px]"
                     >
                       {formatInventoryText(copy.cameras.directFeedAuthorizedCount, {
-                        count: aiHdAllowedPeers.length,
+                        count: aiHdAllowedClients.length,
                       })}
                     </Badge>
                     <Badge
@@ -2548,8 +2545,7 @@ function CameraRow({
           onOpenChange={setDeliveryOpen}
           cameraName={camera.name}
           delivery={aiHdDelivery}
-          connectorAddress={aiHdDirectAddress}
-          allowedPeers={aiHdAllowedPeers}
+          allowedClients={aiHdAllowedClients}
           onSave={onSaveAiHdDelivery}
         />
       )}
@@ -2650,21 +2646,18 @@ function AiHdDeliveryDialog({
   onOpenChange,
   cameraName,
   delivery,
-  connectorAddress,
-  allowedPeers,
+  allowedClients,
   onSave,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   cameraName: string;
   delivery: CameraAiHdDelivery;
-  connectorAddress: string;
-  allowedPeers: string[];
+  allowedClients: string[];
   onSave: (authorization: Extract<DirectFeedAuthorization, { ok: true }>) => Promise<unknown>;
 }) {
   const copy = useInventoryCopy();
   const [mode, setMode] = useState<CameraAiHdDelivery>(delivery);
-  const [address, setAddress] = useState(connectorAddress);
   const [selectedClientIds, setSelectedClientIds] = useState<string[]>([]);
   const [clients, setClients] = useState<ServiceClientSummary[]>([]);
   const [clientsLoading, setClientsLoading] = useState(false);
@@ -2674,9 +2667,8 @@ function AiHdDeliveryDialog({
   useEffect(() => {
     if (!open) return;
     setMode(delivery);
-    setAddress(connectorAddress);
     setSaving(false);
-  }, [open, delivery, connectorAddress]);
+  }, [open, delivery]);
 
   useEffect(() => {
     if (!open) return;
@@ -2697,13 +2689,10 @@ function AiHdDeliveryDialog({
           (client) => client.adminStatus !== 'revoked',
         );
         setClients(normalized);
-        // Reselect the registrations whose address is already authorized on this camera.
+        // Reselect the registrations this camera already authorizes.
         setSelectedClientIds(
           normalized
-            .filter((client) => {
-              const registered = client.tailnetAddress?.trim();
-              return Boolean(registered) && allowedPeers.includes(String(registered));
-            })
+            .filter((client) => allowedClients.includes(client.clientId))
             .map((client) => client.clientId),
         );
       })
@@ -2718,39 +2707,21 @@ function AiHdDeliveryDialog({
     return () => {
       cancelled = true;
     };
-  }, [open, allowedPeers]);
+  }, [open, allowedClients]);
 
   const authorization = resolveDirectFeedAuthorization({
     delivery: mode,
-    connectorAddress: address,
     selectedClientIds,
     clients,
   });
 
-  const clientNames = (clientIds: string[]) =>
-    clientIds
-      .map((id) => clients.find((client) => client.clientId === id)?.displayName ?? id)
-      .join(', ');
-
   const blockedReason = authorization.ok
     ? null
-    : authorization.reason === 'connector_address_missing'
-      ? copy.cameras.directFeedErrorConnectorAddressMissing
-      : authorization.reason === 'connector_address_invalid'
-        ? copy.cameras.directFeedErrorConnectorAddressInvalid
-        : authorization.reason === 'no_authorized_client'
-          ? copy.cameras.directFeedErrorNoAuthorizedClient
-          : authorization.reason === 'too_many_authorized_clients'
-            ? formatInventoryText(copy.cameras.directFeedErrorTooManyClients, {
-                max: DIRECT_FEED_MAX_PEERS,
-              })
-            : authorization.reason === 'client_tailnet_address_invalid'
-              ? formatInventoryText(copy.cameras.directFeedErrorClientAddressInvalid, {
-                  clients: clientNames(authorization.clientIds ?? []),
-                })
-              : formatInventoryText(copy.cameras.directFeedErrorClientAddressUnregistered, {
-                  clients: clientNames(authorization.clientIds ?? []),
-                });
+    : authorization.reason === 'no_authorized_client'
+      ? copy.cameras.directFeedErrorNoAuthorizedClient
+      : formatInventoryText(copy.cameras.directFeedErrorTooManyClients, {
+          max: DIRECT_FEED_MAX_CLIENTS,
+        });
 
   const submit = async () => {
     if (!authorization.ok) return;
@@ -2789,72 +2760,43 @@ function AiHdDeliveryDialog({
           </div>
 
           {mode === 'direct' && (
-            <>
-              <div className="space-y-1.5">
-                <Label htmlFor="ai-hd-connector-address">
-                  {copy.cameras.directFeedConnectorAddressLabel}
-                </Label>
-                <Input
-                  id="ai-hd-connector-address"
-                  value={address}
-                  onChange={(event) => setAddress(event.target.value)}
-                  autoComplete="off"
-                  spellCheck={false}
-                />
+            <div className="space-y-2">
+              <Label>{copy.cameras.directFeedClientsLabel}</Label>
+              <p className="text-muted-foreground text-xs">{copy.cameras.directFeedClientsHint}</p>
+              {clientsLoading ? (
                 <p className="text-muted-foreground text-xs">
-                  {copy.cameras.directFeedConnectorAddressHint}
+                  {copy.cameras.directFeedClientsLoading}
                 </p>
-              </div>
-
-              <div className="space-y-2">
-                <Label>{copy.cameras.directFeedClientsLabel}</Label>
+              ) : clientsFailed ? (
+                <p className="text-xs text-red-400">{copy.cameras.directFeedClientsFailed}</p>
+              ) : clients.length === 0 ? (
                 <p className="text-muted-foreground text-xs">
-                  {copy.cameras.directFeedClientsHint}
+                  {copy.cameras.directFeedClientsEmpty}
                 </p>
-                {clientsLoading ? (
-                  <p className="text-muted-foreground text-xs">
-                    {copy.cameras.directFeedClientsLoading}
-                  </p>
-                ) : clientsFailed ? (
-                  <p className="text-xs text-red-400">{copy.cameras.directFeedClientsFailed}</p>
-                ) : clients.length === 0 ? (
-                  <p className="text-muted-foreground text-xs">
-                    {copy.cameras.directFeedClientsEmpty}
-                  </p>
-                ) : (
-                  <div className="border-border/60 divide-border/40 max-h-56 divide-y overflow-y-auto rounded-md border">
-                    {clients.map((client) => {
-                      const registeredAddress = client.tailnetAddress?.trim() ?? '';
-                      return (
-                        <div
-                          key={client.clientId}
-                          className="flex items-center justify-between gap-3 px-3 py-2"
-                        >
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-medium">{client.displayName}</p>
-                            <p className="text-muted-foreground truncate font-mono text-[10px]">
-                              {registeredAddress ||
-                                copy.cameras.directFeedClientUnregisteredAddress}
-                            </p>
-                          </div>
-                          <Switch
-                            checked={selectedClientIds.includes(client.clientId)}
-                            onCheckedChange={(checked) =>
-                              setSelectedClientIds((prev) =>
-                                checked
-                                  ? [...new Set([...prev, client.clientId])]
-                                  : prev.filter((id) => id !== client.clientId),
-                              )
-                            }
-                            aria-label={client.displayName}
-                          />
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </>
+              ) : (
+                <div className="border-border/60 divide-border/40 max-h-56 divide-y overflow-y-auto rounded-md border">
+                  {clients.map((client) => (
+                    <div
+                      key={client.clientId}
+                      className="flex items-center justify-between gap-3 px-3 py-2"
+                    >
+                      <p className="min-w-0 truncate text-sm font-medium">{client.displayName}</p>
+                      <Switch
+                        checked={selectedClientIds.includes(client.clientId)}
+                        onCheckedChange={(checked) =>
+                          setSelectedClientIds((prev) =>
+                            checked
+                              ? [...new Set([...prev, client.clientId])]
+                              : prev.filter((id) => id !== client.clientId),
+                          )
+                        }
+                        aria-label={client.displayName}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           )}
 
           {blockedReason && <p className="text-xs text-red-400">{blockedReason}</p>}

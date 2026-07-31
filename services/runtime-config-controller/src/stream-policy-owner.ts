@@ -84,30 +84,16 @@ export class RuntimeConfigStreamPolicyPublisher implements CameraStreamPolicyPub
   private async publishAiRegistry(record: CameraStreamPolicyRecord): Promise<void> {
     const registryKey = `${record.tenantId}:${record.cameraRecordId}`;
     const feedPath = `tenants/${record.tenantId}/agents/${record.agentId}/${record.cameraId}/hd_ai`;
-    const directAddress = record.aiHdDirectAddress ?? '';
     const wantsDirect = record.aiHdDelivery === 'direct';
-    const direct = wantsDirect && record.aiHdEnabled && directAddress !== '';
-    // Direct delivery kills the cloud sink, so aiHdPath is blanked: an AI client that
-    // has not adopted aiHdUrl must see "no cloud feed" rather than pull a dead path.
-    // Both fields are always written so an HSET field-merge can never leave a stale
-    // absolute URL sitting behind a disabled or cloud policy.
-    // ponytail: known ceiling — an agentId/cameraId change leaves aiHdPath/aiHdUrl
-    // stale until the next policy publish or a controller restart, which re-queues
-    // every authoritative policy. Same ceiling aiHdPath already carried.
     const aiHdDelivery = record.aiHdDelivery ?? 'cloud';
-    // 8555 is the connector's direct tailnet listener (DIRECT_FEED_RTSP_PORT in the
-    // connector's config.py). 8554 there is its loopback-only relay, which refuses
-    // off-box connections — a bare-IP address defaulted to 8554 is a dead URL that
-    // looks alive.
-    const aiHdUrl = direct
-      ? `rtsp://${directAddress.includes(':') ? directAddress : `${directAddress}:8555`}/${feedPath}`
-      : '';
-    // Gated on the POLICY saying cloud, not on the direct URL being buildable. A
-    // direct policy with no usable address must publish no feed at all: the
-    // connector has already killed the cloud sink, so falling back to the cloud
-    // path here hands the AI client an address that silently never carries frames.
-    // Computed once and written to both the hash and the event so a consumer that
-    // only watches ai:camera:events can still observe a cloud/direct path transition.
+    // Direct delivery kills the cloud sink, so aiHdPath is blanked and no address is
+    // published in its place. The registry tells an AI client only whether the feed is
+    // on and whether it is cloud or direct; the routable address comes from the read
+    // ticket the client must request anyway, which is built from the connector's own
+    // live report of its listener and fails closed when that listener is not running.
+    // ponytail: known ceiling — an agentId/cameraId change leaves aiHdPath stale until
+    // the next policy publish or a controller restart, which re-queues every
+    // authoritative policy.
     const aiHdPath = record.aiHdEnabled && !wantsDirect ? feedPath : '';
     const pipeline = this.redis.multi();
     pipeline.hset(
@@ -118,9 +104,11 @@ export class RuntimeConfigStreamPolicyPublisher implements CameraStreamPolicyPub
       aiHdPath,
       'aiHdDelivery',
       aiHdDelivery,
-      'aiHdUrl',
-      aiHdUrl,
     );
+    // HSET merges fields, so a camera written before aiHdUrl was retired would keep its
+    // last absolute URL forever. Deleted explicitly: an AI client must not find a stale
+    // address sitting beside a current policy.
+    pipeline.hdel(`ai:camera:${registryKey}`, 'aiHdUrl');
     pipeline.sadd('ai:cameras', registryKey);
     pipeline.xadd(
       'ai:camera:events',
@@ -141,8 +129,6 @@ export class RuntimeConfigStreamPolicyPublisher implements CameraStreamPolicyPub
       aiHdPath,
       'aiHdDelivery',
       aiHdDelivery,
-      'aiHdUrl',
-      aiHdUrl,
       'version',
       String(record.version),
     );

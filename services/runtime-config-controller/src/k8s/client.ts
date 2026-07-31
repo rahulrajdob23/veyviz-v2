@@ -162,27 +162,3 @@ export class KubernetesApiRuntimeConfigClient implements RuntimeConfigKubernetes
     }
   }
 }
-
-export class NotImplementedKubernetesClient implements RuntimeConfigKubernetesClient {
-  async readRequestConfigMap(): Promise<KubernetesConfigMapModel | null> {
-    return null;
-  }
-
-  async writeRequestConfigMap(_configMap: KubernetesConfigMapModel): Promise<void> {
-    throw new Error('Kubernetes request writes are not implemented in this runtime');
-  }
-
-  async writeStatusConfigMap(_configMap: KubernetesConfigMapModel): Promise<void> {
-    throw new Error('Kubernetes status writes are not implemented in this runtime');
-  }
-
-  async upsertGeneratedConfigMap(_configMap: KubernetesConfigMapModel): Promise<void> {
-    throw new Error('Kubernetes generated ConfigMap writes are not implemented in this runtime');
-  }
-
-  async patchWorkloadAnnotations(
-    _patch: RuntimeConfigWorkloadPatch,
-  ): Promise<RuntimeConfigWorkloadPatchResult> {
-    throw new Error('Kubernetes workload annotation patching is not implemented in this runtime');
-  }
-}

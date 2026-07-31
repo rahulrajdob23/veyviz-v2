@@ -207,8 +207,7 @@ test('the stream-policy write surface carries the ai_hd direct fields in and bac
       sdEnabled: true,
       aiHdEnabled: input.aiHdEnabled,
       aiHdDelivery: input.aiHdDelivery,
-      aiHdAllowedPeers: input.aiHdAllowedPeers,
-      aiHdDirectAddress: input.aiHdDirectAddress,
+      aiHdAllowedClients: input.aiHdAllowedClients,
       version: 3,
       updatedAt: 1710000000000,
       updatedBy: input.actorId,
@@ -220,6 +219,9 @@ test('the stream-policy write surface carries the ai_hd direct fields in and bac
     cameraId: 'cam-1',
     aiHdEnabled: true,
     aiHdDelivery: 'direct',
+    aiHdAllowedClients: ['pukalakkatt-ai-runtime-prod-v2'],
+    // The retired peer-address surface. An old admin client can still send it; nothing
+    // must forward it to the store or echo it back onto the wire.
     aiHdAllowedPeers: ['100.101.1.7'],
     aiHdDirectAddress: '100.101.1.9:8554',
     actorId: 'admin-1',
@@ -227,14 +229,14 @@ test('the stream-policy write surface carries the ai_hd direct fields in and bac
 
   assert.equal(accepted.status, 200);
   assert.equal(calls[0].aiHdDelivery, 'direct');
-  assert.deepEqual(calls[0].aiHdAllowedPeers, ['100.101.1.7']);
-  assert.equal(calls[0].aiHdDirectAddress, '100.101.1.9:8554');
+  assert.deepEqual(calls[0].aiHdAllowedClients, ['pukalakkatt-ai-runtime-prod-v2']);
+  assert.equal('aiHdAllowedPeers' in calls[0], false);
+  assert.equal('aiHdDirectAddress' in calls[0], false);
   assert.deepEqual(accepted.body.result.streamPolicy, {
     sdEnabled: true,
     aiHdEnabled: true,
     aiHdDelivery: 'direct',
-    aiHdAllowedPeers: ['100.101.1.7'],
-    aiHdDirectAddress: '100.101.1.9:8554',
+    aiHdAllowedClients: ['pukalakkatt-ai-runtime-prod-v2'],
     version: 3,
     updatedAt: 1710000000000,
     updatedBy: 'admin-1',

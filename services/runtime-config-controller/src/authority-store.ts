@@ -67,8 +67,6 @@ export interface CameraStreamPolicyWrite {
   aiHdEnabled: boolean;
   sdMode?: CameraSdMode;
   aiHdDelivery?: CameraAiHdDelivery;
-  aiHdAllowedPeers?: string[];
-  aiHdDirectAddress?: string;
   actorId: string;
   /** Untrusted wire input; validated into the record by `setCameraStreamPolicy`. */
   aiHdAllowedClients?: unknown;
@@ -104,27 +102,14 @@ export interface CameraStreamPolicyRecord {
    */
   aiHdDelivery?: CameraAiHdDelivery;
   /**
-   * MERGE NOTE (2026-07-31): two authorization models for direct delivery are carried
-   * here at once. Two lanes each built one end to end, and a merge is the wrong place
-   * to discard either. They must not both ship.
-   *
-   * `aiHdAllowedPeers` / `aiHdDirectAddress` are the peer-address model: an operator
-   * registers the AI client's tailnet address and the connector admits that address.
-   * A full web surface exists for it (inventory and service-client screens).
-   *
-   * `aiHdAllowedClients` is the ticket model the Product Owner decided on: the hub mints
-   * a 30-second, single-use, per-camera read ticket, and this list of service-client
-   * NAMES is only a second deny-only check behind that decision -- never a grant on its
-   * own. Deliberately not addresses. Lease-free by design: there is no `expiresAt` here,
-   * because the ticket TTL is the single freshness bound and a second bound could only
-   * disagree with it.
-   *
-   * The connector enforces the ticket model (`stream_auth.py`), so the peer-address
-   * fields are inert configuration today. Retiring them is a decision plus a web change,
-   * not a merge resolution.
+   * The one authorization model for direct delivery: the hub mints a short-lived,
+   * per-camera read ticket, and this list of service-client ids is a second deny-only
+   * check behind that decision -- never a grant on its own. The connector
+   * (`stream_auth.py`) compares the ticket's subject against it, and the subject is the
+   * stable client id, so these are client ids and never display names or addresses.
+   * Lease-free by design: there is no `expiresAt` here, because the ticket TTL is the
+   * single freshness bound and a second bound could only disagree with it.
    */
-  aiHdAllowedPeers?: string[];
-  aiHdDirectAddress?: string;
   aiHdAllowedClients?: string[];
   /** Publish reason threaded to the retained MQTT payload. Absent means the
    * operator path, which publishes `inventory_toggle` exactly as it always has.
@@ -138,14 +123,7 @@ export interface CameraStreamPolicyRecord {
 /** The mutable half of a policy record: everything the version loop does not own. */
 type CameraStreamPolicyFields = Pick<
   CameraStreamPolicyRecord,
-  | 'sdEnabled'
-  | 'aiHdEnabled'
-  | 'sdMode'
-  | 'aiHdDelivery'
-  | 'aiHdAllowedPeers'
-  | 'aiHdDirectAddress'
-  | 'aiHdAllowedClients'
-  | 'reason'
+  'sdEnabled' | 'aiHdEnabled' | 'sdMode' | 'aiHdDelivery' | 'aiHdAllowedClients' | 'reason'
 >;
 
 export type StreamPolicyPublicationFailureCode =
@@ -473,24 +451,17 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
         // forward here is erased. An aiHdEnabled-only toggle must not revert a
         // direct feed back to the paid cloud sink.
         const aiHdDelivery = input.aiHdDelivery ?? existing?.aiHdDelivery;
-        const aiHdAllowedPeers = input.aiHdAllowedPeers ?? existing?.aiHdAllowedPeers;
-        const aiHdDirectAddress = input.aiHdDirectAddress ?? existing?.aiHdDirectAddress;
         const aiHdAllowedClients = requestedAllowedClients ?? existing?.aiHdAllowedClients;
-        // MERGE NOTE (2026-07-31): the peer-address lane guarded this write with
-        // `runtime_config_aiHd_direct_peers_and_address_required`, refusing direct
-        // delivery unless an operator had registered a peer list and an address.
-        // That guard cannot survive the ticket model the Product Owner chose: the hub
-        // authorizes each read with a 30-second signed ticket and the connector never
-        // consults a peer address, so keeping it would make the decided design
-        // unreachable -- direct mode could not be turned on at all. The shape of these
-        // fields is still validated by assertAiHdDirectFeedInput when they are supplied.
+        // Direct delivery is deliberately not gated on an authorized-client list being
+        // present: the hub's own per-camera permission check gates the ticket mint, and
+        // the connector's list is a narrowing check behind it. A write that reintroduces
+        // the retired peer-address fields is dropped here rather than stored, so a legacy
+        // client cannot resurrect a surface nothing enforces.
         return {
           sdEnabled: existing?.sdEnabled ?? camera.streamPolicy?.sdEnabled !== false,
           aiHdEnabled: input.aiHdEnabled,
           sdMode: normalizeSdMode(input.sdMode) ?? existing?.sdMode ?? 'always',
           ...(aiHdDelivery ? { aiHdDelivery } : {}),
-          ...(aiHdAllowedPeers ? { aiHdAllowedPeers } : {}),
-          ...(aiHdDirectAddress ? { aiHdDirectAddress } : {}),
           ...(aiHdAllowedClients ? { aiHdAllowedClients } : {}),
         };
       },
@@ -530,12 +501,12 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
           aiHdEnabled: existing.aiHdEnabled,
           sdMode: existing.sdMode,
           ...(existing.aiHdDelivery ? { aiHdDelivery: existing.aiHdDelivery } : {}),
-          ...(existing.aiHdAllowedPeers ? { aiHdAllowedPeers: existing.aiHdAllowedPeers } : {}),
-          ...(existing.aiHdDirectAddress ? { aiHdDirectAddress: existing.aiHdDirectAddress } : {}),
           // Carried like the other ai_hd fields: this write is a full-document replace,
           // so a field left out here is erased. Dropping the ticket allowlist on a routine
           // SD demand toggle would silently strip a camera's direct-read authorization.
-          ...(existing.aiHdAllowedClients ? { aiHdAllowedClients: existing.aiHdAllowedClients } : {}),
+          ...(existing.aiHdAllowedClients
+            ? { aiHdAllowedClients: existing.aiHdAllowedClients }
+            : {}),
           reason: 'sd_demand',
         };
       },
@@ -768,7 +739,10 @@ function normalizeActions(actions: string[]) {
 // into disagreeing about what a legal delivery value is.
 
 function parseAiHdAllowedClients(value: unknown): string[] | undefined {
-  if (value === undefined || value === null) return undefined;
+  // Only an absent key means "leave the stored list alone". An explicit null is a
+  // malformed list, and reading it as omission would keep the camera's previous
+  // authorization while reporting the write as applied.
+  if (value === undefined) return undefined;
   const names = Array.isArray(value)
     ? Array.from(new Set(value.map((name) => (typeof name === 'string' ? name.trim() : ''))))
     : [];
@@ -790,24 +764,6 @@ function normalizeSdMode(value: unknown): CameraSdMode | undefined {
   throw new Error('runtime_config_sdMode_invalid');
 }
 
-function isCgnatIpv4(value: unknown): boolean {
-  if (typeof value !== 'string') return false;
-  const octets = value.split('.');
-  if (octets.length !== 4) return false;
-  if (!octets.every((octet) => /^\d{1,3}$/.test(octet) && Number(octet) <= 255)) return false;
-  return Number(octets[0]) === 100 && Number(octets[1]) >= 64 && Number(octets[1]) <= 127;
-}
-
-function isCgnatAddress(value: unknown): boolean {
-  if (typeof value !== 'string') return false;
-  const [host, port, ...extra] = value.split(':');
-  if (extra.length > 0) return false;
-  if (port !== undefined && (!/^\d{1,5}$/.test(port) || Number(port) < 1 || Number(port) > 65535)) {
-    return false;
-  }
-  return isCgnatIpv4(host);
-}
-
 function assertAiHdDirectFeedInput(input: CameraStreamPolicyWrite) {
   if (
     input.aiHdDelivery !== undefined &&
@@ -815,18 +771,6 @@ function assertAiHdDirectFeedInput(input: CameraStreamPolicyWrite) {
     input.aiHdDelivery !== 'direct'
   ) {
     throw new Error('runtime_config_aiHdDelivery_invalid');
-  }
-  if (
-    input.aiHdAllowedPeers !== undefined &&
-    (!Array.isArray(input.aiHdAllowedPeers) ||
-      input.aiHdAllowedPeers.length < 1 ||
-      input.aiHdAllowedPeers.length > 16 ||
-      !input.aiHdAllowedPeers.every(isCgnatIpv4))
-  ) {
-    throw new Error('runtime_config_aiHdAllowedPeers_invalid');
-  }
-  if (input.aiHdDirectAddress !== undefined && !isCgnatAddress(input.aiHdDirectAddress)) {
-    throw new Error('runtime_config_aiHdDirectAddress_invalid');
   }
 }
 

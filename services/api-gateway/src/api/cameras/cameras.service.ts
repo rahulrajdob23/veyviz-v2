@@ -155,8 +155,7 @@ export class CamerasService {
       aiHdEnabled: boolean;
       sdMode?: 'always' | 'on_demand';
       aiHdDelivery?: 'cloud' | 'direct';
-      aiHdAllowedPeers?: string[];
-      aiHdDirectAddress?: string;
+      aiHdAllowedClients?: string[];
     },
     tenantId: string,
     actorId: string,
@@ -178,11 +177,12 @@ export class CamerasService {
             actorId,
             ...(body.sdMode ? { sdMode: body.sdMode } : {}),
             ...(body.aiHdDelivery ? { aiHdDelivery: body.aiHdDelivery } : {}),
-            ...(body.aiHdAllowedPeers
-              ? { aiHdAllowedPeers: body.aiHdAllowedPeers }
-              : {}),
-            ...(body.aiHdDirectAddress
-              ? { aiHdDirectAddress: body.aiHdDirectAddress }
+            // Forwarded on PRESENCE, not on truthiness: the authority store is the one
+            // validator, and it can only reject a bad shape it actually receives.
+            // Dropping a present-but-malformed list here would silently keep the
+            // camera's old authorization while reporting the write as applied.
+            ...('aiHdAllowedClients' in body
+              ? { aiHdAllowedClients: body.aiHdAllowedClients }
               : {}),
           }),
           timeoutMs: 5000,

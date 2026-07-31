@@ -154,13 +154,6 @@ export type ServiceClientSummary = {
   environment?: string;
   requestedPurposes: string[];
   requestedCapabilities: string[];
-  /**
-   * Tailnet address recorded on the registration; the only source for the
-   * `aiHdAllowedPeers` a camera may serve its direct HD feed to. The device-identity
-   * service-client record does not carry this field yet, so it currently always reads
-   * undefined and direct delivery cannot be authorized.
-   */
-  tailnetAddress?: string;
   adminStatus: ServiceClientAdminStatus;
   onboardingState: ServiceClientOnboardingState;
   certificateSummary?: ServiceClientCertificateSummary | null;
@@ -578,7 +571,6 @@ function normalizeServiceClientRecord(record: unknown): ServiceClientSummary {
     environment: asString(obj.environment) || undefined,
     requestedPurposes,
     requestedCapabilities,
-    tailnetAddress: asString(obj.tailnetAddress) || undefined,
     adminStatus,
     onboardingState,
     certificateSummary: summary,

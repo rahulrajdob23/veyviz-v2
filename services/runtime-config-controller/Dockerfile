@@ -29,6 +29,8 @@ ENV NODE_ENV=production
 RUN addgroup -S -g 10001 veyviz \
   && adduser -S -D -H -u 10001 -G veyviz veyviz
 COPY --from=builder --chown=10001:10001 /out ./
+RUN --mount=type=bind,source=docker/strip-package-managers.sh,target=/strip-package-managers.sh \
+  sh /strip-package-managers.sh
 USER 10001:10001
 EXPOSE 4012
 CMD ["node", "dist/main.js"]

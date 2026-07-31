@@ -88,12 +88,6 @@ type ServiceClientFormState = {
   owner: string;
   contactEmail: string;
   environment: string;
-  /**
-   * The client's tailnet address. Registration is the authorization for the direct HD feed, so
-   * this is the only source a camera's `aiHdAllowedPeers` may be derived from. Empty leaves the
-   * client unauthorized; clearing it on an existing registration revokes that authorization.
-   */
-  tailnetAddress: string;
   permissionModel: string;
   requestedPurposes: string[];
   adminStatus: string;
@@ -117,7 +111,6 @@ function emptyForm(): ServiceClientFormState {
     owner: '',
     contactEmail: '',
     environment: 'prod',
-    tailnetAddress: '',
     permissionModel: 'scoped_runtime_bundle_v2',
     requestedPurposes: [],
     adminStatus: 'active',
@@ -136,7 +129,6 @@ function formFromClient(
     owner: client.owner ?? '',
     contactEmail: client.contactEmail ?? '',
     environment: client.environment ?? 'prod',
-    tailnetAddress: client.tailnetAddress ?? '',
     permissionModel: client.permissionModel ?? 'scoped_runtime_bundle_v2',
     requestedPurposes: [...client.requestedPurposes],
     adminStatus: client.adminStatus ?? 'active',
@@ -1075,10 +1067,6 @@ function ServiceClientDetailTabs({
                 value={client.environment ?? t('common.notProvided')}
               />
               <InfoField
-                label={t('fields.tailnetAddress')}
-                value={client.tailnetAddress ?? t('common.notProvided')}
-              />
-              <InfoField
                 label={t('fields.adminStatus')}
                 value={formatAdminStatus(client.adminStatus)}
               />
@@ -1525,7 +1513,6 @@ function ClientFormDialog({
   onSubmit: () => Promise<void>;
   saving: boolean;
 }) {
-  const t = useTranslations('settings.serviceClients');
   const isEdit = mode === 'edit';
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -1598,16 +1585,6 @@ function ClientFormDialog({
                   <SelectItem value="other">other</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="tailnetAddress">{t('fields.tailnetAddress')}</Label>
-              <Input
-                id="tailnetAddress"
-                value={form.tailnetAddress}
-                onChange={(event) => onChange({ ...form, tailnetAddress: event.target.value })}
-                placeholder="100.101.1.7"
-              />
-              <p className="text-muted-foreground text-xs">{t('fields.tailnetAddressHint')}</p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="permissionModel">Runtime bundle</Label>

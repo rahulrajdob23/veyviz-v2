@@ -302,6 +302,23 @@ test('direct-feed policy fields are additive, sticky, and validated', async () =
     }),
     /aiHdAllowedClients_invalid/,
   );
+  await assert.rejects(
+    store.setCameraStreamPolicy({
+      tenantId: 'tenant-a',
+      cameraId: 'cam-1',
+      aiHdEnabled: true,
+      actorId: 'admin-1',
+      aiHdDelivery: 'direct',
+      aiHdAllowedClients: null,
+    }),
+    /aiHdAllowedClients_invalid/,
+    'an explicit null must be rejected, not read as "keep the stored list"',
+  );
+  assert.deepEqual(
+    (await store.listCameraStreamPolicies('tenant-a'))[0].aiHdAllowedClients,
+    ['pukalakkatt-ai-runtime-prod-v2'],
+    'a rejected write leaves the stored authorization exactly as it was',
+  );
 });
 
 test('authority startup requeues the current snapshot stream policy for retained MQTT recovery', async () => {
@@ -551,7 +568,7 @@ const outboxRow = (db, version) =>
     .collection('runtime_config_stream_policy_outbox')
     .rows.get(`tenant-a:camera-record-1:${version}`);
 
-test('an ai_hd direct write persists delivery, allowed peers, and the connector address', async () => {
+test('an ai_hd direct write persists delivery and the authorized service clients', async () => {
   const store = await storeWithSeededCamera('aihd-direct-write-1');
 
   const record = await store.setCameraStreamPolicy({
@@ -559,20 +576,17 @@ test('an ai_hd direct write persists delivery, allowed peers, and the connector 
     cameraId: 'cam-1',
     aiHdEnabled: true,
     aiHdDelivery: 'direct',
-    aiHdAllowedPeers: ['100.101.1.7'],
-    aiHdDirectAddress: '100.101.1.9:8554',
+    aiHdAllowedClients: ['pukalakkatt-ai-runtime-prod-v2'],
     actorId: 'admin-1',
   });
 
   assert.equal(record.aiHdDelivery, 'direct');
-  assert.deepEqual(record.aiHdAllowedPeers, ['100.101.1.7']);
-  assert.equal(record.aiHdDirectAddress, '100.101.1.9:8554');
+  assert.deepEqual(record.aiHdAllowedClients, ['pukalakkatt-ai-runtime-prod-v2']);
   assert.equal(record.version, 1);
 
   const listed = await store.listCameraStreamPolicies('tenant-a');
   assert.equal(listed[0].aiHdDelivery, 'direct');
-  assert.deepEqual(listed[0].aiHdAllowedPeers, ['100.101.1.7']);
-  assert.equal(listed[0].aiHdDirectAddress, '100.101.1.9:8554');
+  assert.deepEqual(listed[0].aiHdAllowedClients, ['pukalakkatt-ai-runtime-prod-v2']);
 });
 
 test('an aiHdEnabled-only write does not silently revert direct delivery back to cloud', async () => {
@@ -582,8 +596,7 @@ test('an aiHdEnabled-only write does not silently revert direct delivery back to
     cameraId: 'cam-1',
     aiHdEnabled: true,
     aiHdDelivery: 'direct',
-    aiHdAllowedPeers: ['100.101.1.7', '100.127.255.254'],
-    aiHdDirectAddress: '100.101.1.9:8554',
+    aiHdAllowedClients: ['pukalakkatt-ai-runtime-prod-v2', 'kgf-ai-runtime'],
     actorId: 'admin-1',
   });
 
@@ -596,8 +609,7 @@ test('an aiHdEnabled-only write does not silently revert direct delivery back to
 
   assert.equal(second.aiHdEnabled, false);
   assert.equal(second.aiHdDelivery, 'direct');
-  assert.deepEqual(second.aiHdAllowedPeers, ['100.101.1.7', '100.127.255.254']);
-  assert.equal(second.aiHdDirectAddress, '100.101.1.9:8554');
+  assert.deepEqual(second.aiHdAllowedClients, ['pukalakkatt-ai-runtime-prod-v2', 'kgf-ai-runtime']);
   assert.equal(second.version, 2);
 });
 
@@ -612,6 +624,8 @@ test('a policy written without ai_hd delivery fields reads back without them (ab
   });
 
   assert.equal('aiHdDelivery' in record, false);
+  // The retired peer-address surface must stay unreachable: an old caller that still
+  // sends these fields cannot put them back into authority.
   assert.equal('aiHdAllowedPeers' in record, false);
   assert.equal('aiHdDirectAddress' in record, false);
 
@@ -628,8 +642,7 @@ test('an explicit cloud write clears nothing but keeps delivery readable as clou
     cameraId: 'cam-1',
     aiHdEnabled: true,
     aiHdDelivery: 'direct',
-    aiHdAllowedPeers: ['100.101.1.7'],
-    aiHdDirectAddress: '100.101.1.9',
+    aiHdAllowedClients: ['pukalakkatt-ai-runtime-prod-v2'],
     actorId: 'admin-1',
   });
 
@@ -642,11 +655,42 @@ test('an explicit cloud write clears nothing but keeps delivery readable as clou
   });
 
   assert.equal(reverted.aiHdDelivery, 'cloud');
-  assert.deepEqual(reverted.aiHdAllowedPeers, ['100.101.1.7']);
-  assert.equal(reverted.aiHdDirectAddress, '100.101.1.9');
+  assert.deepEqual(reverted.aiHdAllowedClients, ['pukalakkatt-ai-runtime-prod-v2']);
 });
 
-test('ai_hd direct-feed inputs outside the CGNAT contract fail closed', async () => {
+test('a stored policy carrying the retired peer-address fields still reads, and the next write erases them', async () => {
+  const { store, db } = await seedCameraStore('aihd-legacy-erasure-1');
+  await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: true,
+    aiHdDelivery: 'direct',
+    aiHdAllowedClients: ['pukalakkatt-ai-runtime-prod-v2'],
+    actorId: 'admin-1',
+  });
+  // A document written before the peer-address surface was deleted. No migration runs,
+  // so the read path must tolerate the extra keys and the next write must drop them.
+  const stored = policyRow(db);
+  stored.aiHdAllowedPeers = ['100.101.1.7'];
+  stored.aiHdDirectAddress = '100.101.1.9:8554';
+
+  const listed = await store.listCameraStreamPolicies('tenant-a');
+  assert.equal(listed[0].aiHdDelivery, 'direct', 'a legacy document still reads back');
+
+  const rewritten = await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: false,
+    actorId: 'admin-2',
+  });
+  assert.equal('aiHdAllowedPeers' in rewritten, false);
+  assert.equal('aiHdDirectAddress' in rewritten, false);
+  assert.equal('aiHdAllowedPeers' in policyRow(db), false, 'storage is cleaned by the replace');
+  assert.equal('aiHdDirectAddress' in policyRow(db), false);
+  assert.deepEqual(rewritten.aiHdAllowedClients, ['pukalakkatt-ai-runtime-prod-v2']);
+});
+
+test('ai_hd direct-feed inputs outside the contract fail closed', async () => {
   const store = await storeWithSeededCamera('aihd-validation-1');
   const write = (overrides) =>
     store.setCameraStreamPolicy({
@@ -663,46 +707,18 @@ test('ai_hd direct-feed inputs outside the CGNAT contract fail closed', async ()
     'an unknown delivery mode is rejected',
   );
   await assert.rejects(
-    write({ aiHdAllowedPeers: ['10.0.0.5'] }),
-    /runtime_config_aiHdAllowedPeers_invalid/,
-    'a private-range peer outside 100.64.0.0/10 is rejected',
+    write({ aiHdDelivery: 'direct', aiHdAllowedClients: [] }),
+    /runtime_config_aiHdAllowedClients_invalid/,
+    'an empty authorized-client list is rejected',
   );
   await assert.rejects(
-    write({ aiHdAllowedPeers: ['100.128.0.1'] }),
-    /runtime_config_aiHdAllowedPeers_invalid/,
-    'a 100.x peer above the CGNAT second octet is rejected',
+    write({
+      aiHdDelivery: 'direct',
+      aiHdAllowedClients: Array.from({ length: 17 }, (_unused, index) => `client-${index}`),
+    }),
+    /runtime_config_aiHdAllowedClients_invalid/,
+    'more than 16 authorized clients is rejected',
   );
-  await assert.rejects(
-    write({ aiHdAllowedPeers: ['100.63.255.255'] }),
-    /runtime_config_aiHdAllowedPeers_invalid/,
-    'a 100.x peer below the CGNAT second octet is rejected',
-  );
-  await assert.rejects(
-    write({ aiHdAllowedPeers: [] }),
-    /runtime_config_aiHdAllowedPeers_invalid/,
-    'an empty peer list is rejected',
-  );
-  await assert.rejects(
-    write({ aiHdAllowedPeers: Array.from({ length: 17 }, () => '100.101.1.7') }),
-    /runtime_config_aiHdAllowedPeers_invalid/,
-    'more than 16 peers is rejected',
-  );
-  await assert.rejects(
-    write({ aiHdDirectAddress: '100.101.1.9:70000' }),
-    /runtime_config_aiHdDirectAddress_invalid/,
-    'a port above 65535 is rejected',
-  );
-  await assert.rejects(
-    write({ aiHdDirectAddress: 'connector.example.com:8554' }),
-    /runtime_config_aiHdDirectAddress_invalid/,
-    'a hostname is rejected — the address must be a CGNAT literal',
-  );
-  // The two assertions that stood here required a peer list and a connector address
-  // before direct delivery could be enabled. They were removed with the guard itself at
-  // the 2026-07-31 lane merge: the Product Owner's design authorizes each direct read
-  // with a 30-second hub-signed ticket, and the connector never consults a peer address,
-  // so a write-time requirement for one made the decided design unreachable. Shape
-  // validation for both fields, asserted above, is unchanged.
 
   const listed = await store.listCameraStreamPolicies('tenant-a');
   assert.deepEqual(listed, [], 'no rejected write reached the authority collection');
@@ -716,8 +732,6 @@ test('an sd demand write flips sdEnabled and carries every other policy field fo
     aiHdEnabled: true,
     sdMode: 'on_demand',
     aiHdDelivery: 'direct',
-    aiHdAllowedPeers: ['100.101.1.7'],
-    aiHdDirectAddress: '100.101.1.9:8554',
     aiHdAllowedClients: ['pukalakkatt-ai-runtime-prod-v2'],
     actorId: 'admin-1',
   });
@@ -737,8 +751,6 @@ test('an sd demand write flips sdEnabled and carries every other policy field fo
   assert.equal(record.aiHdEnabled, true);
   assert.equal(record.sdMode, 'on_demand');
   assert.equal(record.aiHdDelivery, 'direct');
-  assert.deepEqual(record.aiHdAllowedPeers, ['100.101.1.7']);
-  assert.equal(record.aiHdDirectAddress, '100.101.1.9:8554');
   // A routine SD demand toggle must not strip the ticket authorization list: it is
   // a full replace, so the client allowlist has to be carried like every other
   // ai_hd field. This assertion is the one that fails if that carry-forward is dropped.

@@ -376,6 +376,10 @@ class FakeRedisPipeline {
     this.calls.push(['hset', ...args]);
     return this;
   }
+  hdel(...args) {
+    this.calls.push(['hdel', ...args]);
+    return this;
+  }
   sadd(...args) {
     this.calls.push(['sadd', ...args]);
     return this;
@@ -433,8 +437,7 @@ test('ai_hd direct delivery survives store, controller, and publisher into the b
     cameraId: 'cam-1',
     aiHdEnabled: true,
     aiHdDelivery: 'direct',
-    aiHdAllowedPeers: ['100.101.1.7'],
-    aiHdDirectAddress: '100.101.1.9:8554',
+    aiHdAllowedClients: ['pukalakkatt-ai-runtime-prod-v2'],
     actorId: 'admin-1',
   });
   await controller.setCameraStreamPolicy({
@@ -447,14 +450,13 @@ test('ai_hd direct delivery survives store, controller, and publisher into the b
   assert.equal(bridgeBodies.length, 2);
   assert.equal(bridgeBodies[0][0], 'http://mqtt-bridge:4000/bridge/stream-policy');
   assert.equal(bridgeBodies[0][1].aiHdDelivery, 'direct');
-  assert.deepEqual(bridgeBodies[0][1].aiHdAllowedPeers, ['100.101.1.7']);
-  assert.equal(bridgeBodies[0][1].aiHdDirectAddress, '100.101.1.9:8554');
+  assert.deepEqual(bridgeBodies[0][1].aiHdAllowedClients, ['pukalakkatt-ai-runtime-prod-v2']);
   // The aiHdEnabled-only toggle must not tell the connector to fall back to the
-  // cloud sink, which is the paid path this whole track exists to remove.
+  // cloud sink, which is the paid path this whole track exists to remove, and it must
+  // not drop the camera's authorized-client list on the way through.
   assert.equal(bridgeBodies[1][1].aiHdEnabled, false);
   assert.equal(bridgeBodies[1][1].aiHdDelivery, 'direct');
-  assert.deepEqual(bridgeBodies[1][1].aiHdAllowedPeers, ['100.101.1.7']);
-  assert.equal(bridgeBodies[1][1].aiHdDirectAddress, '100.101.1.9:8554');
+  assert.deepEqual(bridgeBodies[1][1].aiHdAllowedClients, ['pukalakkatt-ai-runtime-prod-v2']);
 });
 
 test('controller sd-demand writes refresh only the transcoder and stay silent when unchanged', async () => {

@@ -117,7 +117,7 @@ describe('CamerasService stream policy owner command', () => {
     expect(Object.keys(sentBody)).not.toContain('sdMode');
   });
 
-  it('forwards aiHdDelivery/aiHdAllowedPeers/aiHdDirectAddress in the owner request body when supplied', async () => {
+  it('forwards aiHdDelivery/aiHdAllowedClients in the owner request body when supplied', async () => {
     const camera = persistedCamera(1);
     const fetchMock = jest.fn().mockResolvedValue(
       new Response(JSON.stringify({ ok: true, result: camera }), {
@@ -131,8 +131,7 @@ describe('CamerasService stream policy owner command', () => {
       {
         aiHdEnabled: true,
         aiHdDelivery: 'direct',
-        aiHdAllowedPeers: ['100.101.1.7'],
-        aiHdDirectAddress: '100.101.1.9:8554',
+        aiHdAllowedClients: ['pukalakkatt-ai-runtime-prod-v2'],
       },
       'tenant-a',
       'admin-1',
@@ -144,12 +143,34 @@ describe('CamerasService stream policy owner command', () => {
       aiHdEnabled: true,
       actorId: 'admin-1',
       aiHdDelivery: 'direct',
-      aiHdAllowedPeers: ['100.101.1.7'],
-      aiHdDirectAddress: '100.101.1.9:8554',
+      aiHdAllowedClients: ['pukalakkatt-ai-runtime-prod-v2'],
     });
   });
 
-  it('never invents aiHdDelivery/aiHdAllowedPeers/aiHdDirectAddress for a legacy PATCH body', async () => {
+  it('forwards a malformed aiHdAllowedClients so the owner rejects it, rather than dropping it', async () => {
+    const camera = persistedCamera(1);
+    const fetchMock = jest.fn().mockResolvedValue(
+      new Response(JSON.stringify({ ok: true, result: camera }), {
+        status: 200,
+      }),
+    );
+    global.fetch = fetchMock as never;
+
+    await new CamerasService().setStreamPolicy(
+      'camera-doc-1',
+      { aiHdEnabled: true, aiHdAllowedClients: [] },
+      'tenant-a',
+      'admin-1',
+    );
+
+    // Dropping an empty list here would let the owner keep the camera's old
+    // authorization while the operator is told the write applied.
+    expect(
+      JSON.parse(fetchMock.mock.calls[0][1].body).aiHdAllowedClients,
+    ).toEqual([]);
+  });
+
+  it('never invents aiHdDelivery/aiHdAllowedClients for a legacy PATCH body', async () => {
     const camera = persistedCamera(1);
     const fetchMock = jest.fn().mockResolvedValue(
       new Response(JSON.stringify({ ok: true, result: camera }), {

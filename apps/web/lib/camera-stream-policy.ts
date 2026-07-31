@@ -16,109 +16,52 @@ export type CameraStreamPolicyReadback = {
   id: string;
   aiHdEnabled: boolean;
   aiHdDelivery?: CameraAiHdDelivery;
-  aiHdAllowedPeers?: string[];
-  aiHdDirectAddress?: string;
+  aiHdAllowedClients?: string[];
   version?: number;
   publication?: CameraStreamPolicyPublicationReadback;
 };
 
-/** Peers and the connector address must sit inside the CGNAT range Tailscale assigns. */
-export function isCgnatIpv4Address(value: unknown): value is string {
-  if (typeof value !== 'string') return false;
-  const octets = value.split('.');
-  if (octets.length !== 4) return false;
-  const parsed = octets.map((octet) => (/^\d{1,3}$/.test(octet) ? Number(octet) : Number.NaN));
-  if (parsed.some((octet) => !Number.isInteger(octet) || octet < 0 || octet > 255)) return false;
-  return parsed[0] === 100 && parsed[1] >= 64 && parsed[1] <= 127;
-}
-
-/** `<cgnat-ip>` or `<cgnat-ip>:<1-65535>`; the owner appends the default port when absent. */
-export function isDirectFeedConnectorAddress(value: unknown): value is string {
-  if (typeof value !== 'string') return false;
-  const [host, port, ...rest] = value.split(':');
-  if (rest.length > 0) return false;
-  if (!isCgnatIpv4Address(host)) return false;
-  if (port === undefined) return true;
-  if (!/^\d{1,5}$/.test(port)) return false;
-  const parsed = Number(port);
-  return parsed >= 1 && parsed <= 65535;
-}
-
-export const DIRECT_FEED_MAX_PEERS = 16;
+/** Matches `parseAiHdAllowedClients` in runtime-config-controller's authority store. */
+export const DIRECT_FEED_MAX_CLIENTS = 16;
 
 export type DirectFeedAuthorizationClient = {
   clientId: string;
   displayName: string;
   adminStatus?: string;
-  /**
-   * Tailnet address recorded on the service-client registration. The device-identity
-   * service-client record does not carry this field yet, so every client currently reads
-   * as unregistered and direct delivery cannot be saved — fail closed, by design.
-   */
-  tailnetAddress?: string;
 };
 
 export type DirectFeedAuthorization =
   | { ok: true; delivery: 'cloud' }
-  | { ok: true; delivery: 'direct'; connectorAddress: string; peers: string[] }
+  | { ok: true; delivery: 'direct'; clients: string[] }
   | {
       ok: false;
-      reason:
-        | 'connector_address_missing'
-        | 'connector_address_invalid'
-        | 'no_authorized_client'
-        | 'client_tailnet_address_unregistered'
-        | 'client_tailnet_address_invalid'
-        | 'too_many_authorized_clients';
-      clientIds?: string[];
+      reason: 'no_authorized_client' | 'too_many_authorized_clients';
     };
 
 /**
- * Derives `aiHdAllowedPeers` from the selected registered service clients. Peers are never
- * typed by hand: registration is the authorization, so a selected client without a
- * registered tailnet address makes the camera unsavable in direct mode.
+ * Turns the operator's selection into `aiHdAllowedClients`: the service-client ids the
+ * connector may serve the direct feed to. The connector compares this list against the
+ * subject of the hub-signed read ticket, so the client id is the only value that matches
+ * — never a display name, and never an address.
  */
 export function resolveDirectFeedAuthorization(input: {
   delivery: CameraAiHdDelivery;
-  connectorAddress?: string;
   selectedClientIds: readonly string[];
   clients: readonly DirectFeedAuthorizationClient[];
 }): DirectFeedAuthorization {
   if (input.delivery === 'cloud') return { ok: true, delivery: 'cloud' };
 
-  const connectorAddress = input.connectorAddress?.trim() ?? '';
-  if (!connectorAddress) return { ok: false, reason: 'connector_address_missing' };
-  if (!isDirectFeedConnectorAddress(connectorAddress))
-    return { ok: false, reason: 'connector_address_invalid' };
-
   const selected = input.clients.filter((client) =>
     input.selectedClientIds.includes(client.clientId),
   );
   if (selected.length === 0) return { ok: false, reason: 'no_authorized_client' };
-  if (selected.length > DIRECT_FEED_MAX_PEERS)
+  if (selected.length > DIRECT_FEED_MAX_CLIENTS)
     return { ok: false, reason: 'too_many_authorized_clients' };
-
-  const unregistered = selected.filter((client) => !client.tailnetAddress?.trim());
-  if (unregistered.length > 0)
-    return {
-      ok: false,
-      reason: 'client_tailnet_address_unregistered',
-      clientIds: unregistered.map((client) => client.clientId),
-    };
-
-  const invalid = selected.filter((client) => !isCgnatIpv4Address(client.tailnetAddress?.trim()));
-  if (invalid.length > 0)
-    return {
-      ok: false,
-      reason: 'client_tailnet_address_invalid',
-      clientIds: invalid.map((client) => client.clientId),
-    };
 
   return {
     ok: true,
     delivery: 'direct',
-    connectorAddress,
-    peers: [...new Set(selected.map((client) => String(client.tailnetAddress).trim()))],
+    clients: [...new Set(selected.map((client) => client.clientId))],
   };
 }
 
@@ -212,19 +155,16 @@ export function readCameraStreamPolicy(
       streamPolicy.aiHdDelivery === 'cloud' || streamPolicy.aiHdDelivery === 'direct'
         ? streamPolicy.aiHdDelivery
         : undefined;
-    const peers = Array.isArray(streamPolicy.aiHdAllowedPeers)
-      ? streamPolicy.aiHdAllowedPeers.filter((peer): peer is string => typeof peer === 'string')
+    const allowedClients = Array.isArray(streamPolicy.aiHdAllowedClients)
+      ? streamPolicy.aiHdAllowedClients.filter(
+          (client): client is string => typeof client === 'string' && client.trim().length > 0,
+        )
       : undefined;
-    const directAddress =
-      typeof streamPolicy.aiHdDirectAddress === 'string' && streamPolicy.aiHdDirectAddress.trim()
-        ? streamPolicy.aiHdDirectAddress
-        : undefined;
     return {
       id: canonicalCameraResourceId,
       aiHdEnabled: streamPolicy.aiHdEnabled === true,
       ...(delivery ? { aiHdDelivery: delivery } : {}),
-      ...(peers ? { aiHdAllowedPeers: peers } : {}),
-      ...(directAddress ? { aiHdDirectAddress: directAddress } : {}),
+      ...(allowedClients?.length ? { aiHdAllowedClients: allowedClients } : {}),
       ...(version !== undefined ? { version } : {}),
       ...(publication ? { publication } : {}),
     };
@@ -248,23 +188,14 @@ export async function updateCameraAiHdPolicy(options: {
       body: JSON.stringify({
         aiHdEnabled: enabled,
         ...(directFeed ? { aiHdDelivery: directFeed.delivery } : {}),
-        ...(directFeed?.delivery === 'direct'
-          ? {
-              aiHdAllowedPeers: directFeed.peers,
-              aiHdDirectAddress: directFeed.connectorAddress,
-            }
-          : {}),
+        ...(directFeed?.delivery === 'direct' ? { aiHdAllowedClients: directFeed.clients } : {}),
       }),
     },
   );
   if (!response.ok) throw new Error(`Failed to update stream policy (${response.status})`);
   const writeResult = await response.json().catch(() => null);
   const writeRecord = cameraPolicyWriteRecord(writeResult);
-  if (
-    !writeRecord ||
-    writeRecord.cameraRecordId !== cameraResourceId ||
-    writeRecord.aiHdEnabled !== enabled
-  ) {
+  if (!writeRecord || writeRecord.id !== cameraResourceId || writeRecord.aiHdEnabled !== enabled) {
     throw new Error('Stream policy update did not return the authoritative camera policy');
   }
   const registryResponse = await fetcher('/web-api/cameras/registry', { cache: 'no-store' });
@@ -281,6 +212,15 @@ export async function updateCameraAiHdPolicy(options: {
   }
   if (directFeed && (readback.aiHdDelivery ?? 'cloud') !== directFeed.delivery) {
     throw new Error('Stream policy readback did not confirm the requested delivery mode');
+  }
+  // The authorization list is the whole point of a direct save, so a silently dropped or
+  // partially stored list must not read as success.
+  if (directFeed?.delivery === 'direct') {
+    const stored = [...(readback.aiHdAllowedClients ?? [])].sort();
+    const requested = [...directFeed.clients].sort();
+    if (stored.length !== requested.length || stored.some((id, index) => id !== requested[index])) {
+      throw new Error('Stream policy readback did not confirm the authorized AI services');
+    }
   }
   return readback;
 }
@@ -308,27 +248,33 @@ export function resolveCameraInventoryPresentationState(input: {
   return 'loaded';
 }
 
+/**
+ * Reads the owner's answer to the PATCH. The Gateway hands the runtime-config result
+ * straight through, so the shape on the wire is `{ id, cameraId, agentId, streamPolicy }`
+ * — the policy fields live under `streamPolicy`, never at the top level.
+ */
 function cameraPolicyWriteRecord(payload: unknown): {
-  cameraRecordId: string;
+  id: string;
   aiHdEnabled: boolean;
   version?: number;
 } | null {
   if (!payload || typeof payload !== 'object') return null;
   const record = payload as Record<string, unknown>;
-  const source =
-    record.result && typeof record.result === 'object'
-      ? (record.result as Record<string, unknown>)
-      : record;
-  const cameraRecordId =
-    typeof source.cameraRecordId === 'string' ? source.cameraRecordId.trim() : '';
-  if (!cameraRecordId || typeof source.aiHdEnabled !== 'boolean') return null;
+  const id = typeof record.id === 'string' ? record.id.trim() : '';
+  const streamPolicy =
+    record.streamPolicy && typeof record.streamPolicy === 'object'
+      ? (record.streamPolicy as Record<string, unknown>)
+      : null;
+  if (!id || !streamPolicy || typeof streamPolicy.aiHdEnabled !== 'boolean') return null;
   const version =
-    typeof source.version === 'number' && Number.isInteger(source.version) && source.version >= 1
-      ? source.version
+    typeof streamPolicy.version === 'number' &&
+    Number.isInteger(streamPolicy.version) &&
+    streamPolicy.version >= 1
+      ? streamPolicy.version
       : undefined;
   return {
-    cameraRecordId,
-    aiHdEnabled: source.aiHdEnabled,
+    id,
+    aiHdEnabled: streamPolicy.aiHdEnabled,
     ...(version !== undefined ? { version } : {}),
   };
 }

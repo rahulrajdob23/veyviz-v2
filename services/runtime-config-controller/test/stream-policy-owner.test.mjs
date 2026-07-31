@@ -8,6 +8,10 @@ class FakePipeline {
     this.calls.push(['hset', ...args]);
     return this;
   }
+  hdel(...args) {
+    this.calls.push(['hdel', ...args]);
+    return this;
+  }
   sadd(...args) {
     this.calls.push(['sadd', ...args]);
     return this;
@@ -99,82 +103,50 @@ const directRecord = {
   aiHdEnabled: true,
   sdMode: 'always',
   aiHdDelivery: 'direct',
-  aiHdAllowedPeers: ['100.101.1.7'],
-  aiHdDirectAddress: '100.101.1.9:8554',
+  aiHdAllowedClients: ['pukalakkatt-ai-runtime-prod-v2'],
   version: 4,
   updatedAt: 1710000000000,
   updatedBy: 'admin-1',
 };
 
-test('a direct policy publishes an absolute aiHdUrl and blanks the dead cloud path', async () => {
-  const { fields, body } = await publishAndCapture(directRecord);
+test('a direct policy publishes no feed path and no address, only the delivery mode', async () => {
+  const { fields, body, pipeline } = await publishAndCapture(directRecord);
 
-  assert.equal(
-    fields.aiHdUrl,
-    'rtsp://100.101.1.9:8554/tenants/tenant-a/agents/agent-1/cam-1/hd_ai',
-  );
-  // The cloud sink stops in direct mode: a client that has not adopted aiHdUrl must
-  // see no cloud feed rather than keep pulling a path nothing writes any more.
+  // The registry states whether the feed is on and where it comes from. It never
+  // states an address: the AI client gets one from the read ticket it has to request
+  // anyway, built from the connector's own live report of its listener.
+  assert.equal('aiHdUrl' in fields, false);
+  // The cloud sink stops in direct mode, so the cloud path must read empty rather than
+  // hand the AI client a path nothing writes any more.
   assert.equal(fields.aiHdPath, '');
   assert.equal(fields.aiHdDelivery, 'direct');
   assert.equal(body.aiHdDelivery, 'direct');
-  assert.deepEqual(body.aiHdAllowedPeers, ['100.101.1.7']);
-  assert.equal(body.aiHdDirectAddress, '100.101.1.9:8554');
+  assert.deepEqual(body.aiHdAllowedClients, ['pukalakkatt-ai-runtime-prod-v2']);
+
+  // HSET merges fields, so a camera last written while aiHdUrl still existed would keep
+  // that stale absolute URL forever unless it is explicitly deleted.
+  const hdel = pipeline.calls.find((call) => call[0] === 'hdel');
+  assert.deepEqual(hdel, ['hdel', 'ai:camera:tenant-a:camera-record-1', 'aiHdUrl']);
 });
 
-test('the ai:camera:events entry carries the delivery mode and the absolute url', async () => {
+test('the ai:camera:events entry carries the delivery mode and the cloud/direct path transition', async () => {
   const { pipeline } = await publishAndCapture(directRecord);
   const event = eventFields(pipeline);
 
   assert.equal(event.op, 'stream-policy');
   assert.equal(event.aiHdDelivery, 'direct');
-  assert.equal(
-    event.aiHdUrl,
-    'rtsp://100.101.1.9:8554/tenants/tenant-a/agents/agent-1/cam-1/hd_ai',
-  );
+  assert.equal('aiHdUrl' in event, false);
   // Direct blanks the cloud path in the event too: a consumer that only reads the
   // event stream, never the hash, must still see the path go empty on the switch to
   // direct, or it keeps routing to a cloud sink the connector has shut down.
   assert.equal(event.aiHdPath, '');
   assert.equal(event.version, '4');
 
-  // A cloud entry must still carry every field, or a reader that consumed an
-  // earlier direct event keeps that stale url and empty path as the camera's state.
   const cloud = await publishAndCapture({ ...directRecord, aiHdDelivery: 'cloud' });
   const cloudEvent = eventFields(cloud.pipeline);
 
   assert.equal(cloudEvent.aiHdDelivery, 'cloud');
-  assert.equal(cloudEvent.aiHdUrl, '');
   assert.equal(cloudEvent.aiHdPath, 'tenants/tenant-a/agents/agent-1/cam-1/hd_ai');
-});
-
-test('a direct address without a port defaults to the direct listener port', async () => {
-  const { fields } = await publishAndCapture({
-    ...directRecord,
-    aiHdDirectAddress: '100.101.1.9',
-  });
-
-  // 8555 is the connector's tailnet direct listener. The first version of this test
-  // pinned 8554, which on the connector is the loopback-only relay: the URL looked
-  // right and could never carry a frame off the box.
-  assert.equal(
-    fields.aiHdUrl,
-    'rtsp://100.101.1.9:8555/tenants/tenant-a/agents/agent-1/cam-1/hd_ai',
-  );
-});
-
-test('a direct policy with no usable address publishes no feed at all, not the dead cloud path', async () => {
-  const { fields } = await publishAndCapture({
-    ...directRecord,
-    aiHdDirectAddress: undefined,
-  });
-
-  // The connector kills the cloud sink the moment delivery is direct, so writing the
-  // cloud path here would hand the AI client an address that silently never carries
-  // frames. No feed is the honest state until the operator supplies the address.
-  assert.equal(fields.aiHdPath, '');
-  assert.equal(fields.aiHdUrl, '');
-  assert.equal(fields.aiHdDelivery, 'direct');
 });
 
 test('a legacy record with no delivery fields stays on the cloud path and adds no keys to the bridge body', async () => {
@@ -192,16 +164,15 @@ test('a legacy record with no delivery fields stays on the cloud path and adds n
   const { fields, body } = await publishAndCapture(legacy);
 
   assert.equal(fields.aiHdPath, 'tenants/tenant-a/agents/agent-1/cam-1/hd_ai');
-  assert.equal(fields.aiHdUrl, '');
   assert.equal(fields.aiHdDelivery, 'cloud');
   assert.deepEqual(body, { ...legacy, reason: 'inventory_toggle' });
 });
 
-test('a disabled direct policy blanks both the cloud path and the direct url', async () => {
+test('a disabled direct policy blanks the cloud path', async () => {
   const { fields } = await publishAndCapture({ ...directRecord, aiHdEnabled: false });
 
   assert.equal(fields.aiHdPath, '');
-  assert.equal(fields.aiHdUrl, '');
+  assert.equal(fields.aiHdDelivery, 'direct');
 });
 
 test('a record carrying its own reason publishes that reason instead of the operator default', async () => {

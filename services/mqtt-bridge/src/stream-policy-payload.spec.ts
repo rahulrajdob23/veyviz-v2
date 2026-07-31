@@ -35,7 +35,11 @@ void (async () => {
     buildRetainedStreamPolicyPayload({
       ...legacyBody,
       aiHdDelivery: 'direct',
-      aiHdAllowedPeers: ['100.101.1.7', ' 100.127.255.254 '],
+      aiHdAllowedClients: ['pukalakkatt-ai-runtime-prod-v2'],
+      // The retired peer-address surface. An outbox row queued before it was deleted
+      // still carries these keys, and this rebuild is the drop-point that stops them
+      // ever reaching a connector.
+      aiHdAllowedPeers: ['100.101.1.7'],
       aiHdDirectAddress: '100.101.1.9:8554',
     }),
     {
@@ -43,26 +47,17 @@ void (async () => {
       sdEnabled: true,
       aiHdEnabled: true,
       aiHdDelivery: 'direct',
-      aiHdAllowedPeers: ['100.101.1.7', '100.127.255.254'],
+      aiHdAllowedClients: ['pukalakkatt-ai-runtime-prod-v2'],
       reason: 'inventory_toggle',
       updatedAt: 1_800_000_000_000,
     },
-    'a direct body must carry delivery and the peer list to the connector, and must not leak the hub-side direct address',
+    'a stale peer list on an old outbox row must not reach the connector',
   );
 
   assert.equal(
     buildRetainedStreamPolicyPayload({ ...legacyBody, aiHdDelivery: 'cloud' }).aiHdDelivery,
     'cloud',
     'an explicit revert to cloud must reach the connector rather than being flattened to absence',
-  );
-
-  assert.equal(
-    buildRetainedStreamPolicyPayload({
-      ...legacyBody,
-      aiHdAllowedPeers: ['100.101.1.7'],
-    }).aiHdAllowedPeers,
-    undefined,
-    'peers without a delivery mode mean nothing to the connector and must not be emitted',
   );
 
   assert.deepEqual(
@@ -80,7 +75,7 @@ void (async () => {
       reason: 'inventory_toggle',
       updatedAt: 1_800_000_000_000,
     },
-    'the allowed-client names must reach the connector as its deny-only narrowing check',
+    'the allowed-client ids must reach the connector as its deny-only narrowing check',
   );
 
   assert.equal(
@@ -149,46 +144,6 @@ void (async () => {
     () => buildRetainedStreamPolicyPayload({ ...legacyBody, aiHdDelivery: 'edge' }),
     /invalid aiHdDelivery/,
     'an unknown delivery mode must be rejected, not forwarded to the connector',
-  );
-  assert.throws(
-    () =>
-      buildRetainedStreamPolicyPayload({
-        ...legacyBody,
-        aiHdDelivery: 'direct',
-        aiHdAllowedPeers: ['10.0.0.5'],
-      }),
-    /invalid aiHdAllowedPeers/,
-    'a LAN peer is outside the tailnet and must be rejected',
-  );
-  assert.throws(
-    () =>
-      buildRetainedStreamPolicyPayload({
-        ...legacyBody,
-        aiHdDelivery: 'direct',
-        aiHdAllowedPeers: ['100.128.0.1'],
-      }),
-    /invalid aiHdAllowedPeers/,
-    'an address just above 100.64.0.0/10 must be rejected',
-  );
-  assert.throws(
-    () =>
-      buildRetainedStreamPolicyPayload({
-        ...legacyBody,
-        aiHdDelivery: 'direct',
-        aiHdAllowedPeers: [{ ip: '100.101.1.7' }],
-      }),
-    /invalid aiHdAllowedPeers/,
-    'a non-string peer entry must be rejected',
-  );
-  assert.throws(
-    () =>
-      buildRetainedStreamPolicyPayload({
-        ...legacyBody,
-        aiHdDelivery: 'direct',
-        aiHdAllowedPeers: [],
-      }),
-    /invalid aiHdAllowedPeers/,
-    'an empty peer list must be rejected',
   );
 })().catch((error) => {
   console.error(error);
