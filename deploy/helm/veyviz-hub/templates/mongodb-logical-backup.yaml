@@ -63,8 +63,8 @@ spec:
                   RUN_ID="$(date -u +%Y%m%dT%H%M%SZ)"
                   echo "RUN_ID=${RUN_ID}" > /backup/backup.env
                   {{- if $authManaged }}
-                  MONGO_URI="$(cat /run/secrets/veyviz/BACKUP_URI)"
-                  mongodump --uri "$MONGO_URI" --archive=/backup/mongodb.archive.gz --gzip
+                  MONGO_SERVER_URI="$(mongosh --nodb --quiet --eval 'const { readFileSync } = require("fs"); const uri = new URL(readFileSync("/run/secrets/veyviz/BACKUP_URI", "utf8").trim()); uri.pathname = "/"; print(uri.toString())')"
+                  mongodump --uri "$MONGO_SERVER_URI" --archive=/backup/mongodb.archive.gz --gzip
                   {{- else }}
                   mongodump --host "$MONGODB_HOST" --port "$MONGODB_PORT" --archive=/backup/mongodb.archive.gz --gzip
                   {{- end }}

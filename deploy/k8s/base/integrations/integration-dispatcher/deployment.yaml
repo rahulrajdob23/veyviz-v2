@@ -66,6 +66,16 @@ spec:
                 secretKeyRef:
                   name: integration-dispatcher-runtime-secrets
                   key: DISPATCHER_SIGNING_SECRET
+            - name: INTERNAL_SERVICE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: integration-dispatcher-runtime-secrets
+                  key: INTERNAL_SERVICE_TOKEN
+            - name: DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: integration-dispatcher-runtime-secrets
+                  key: DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN
           ports:
             - name: http
               containerPort: 4012
@@ -97,12 +107,18 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            - name: internal-http-pki
+              mountPath: /run/internal-http-pki
+              readOnly: true
             - name: integration-dispatcher-runtime-secrets-sync
               mountPath: /run/secrets/veyviz/integration-dispatcher-runtime
               readOnly: true
       volumes:
         - name: tmp
           emptyDir: {}
+        - name: internal-http-pki
+          secret:
+            secretName: internal-http-pki-placeholder
         - name: integration-dispatcher-runtime-secrets-sync
           csi:
             driver: secrets-store-gke.csi.k8s.io

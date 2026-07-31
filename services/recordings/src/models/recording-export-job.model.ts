@@ -159,3 +159,10 @@ RecordingExportJobSchema.index(
   { purgeAt: 1 },
   { name: 'recording_export_purge_ttl', expireAfterSeconds: 0 },
 );
+// Matches the exact sort of nextWorkerTenant(), so its every-2s findOne walks in index order
+// and stops at the first match instead of collection-scanning and blocking-sorting. The $expr
+// branches of that query remain residual filters by construction.
+RecordingExportJobSchema.index(
+  { expiresAt: 1, availableAt: 1, createdAt: 1 },
+  { name: 'recording_export_worker_scan' },
+);

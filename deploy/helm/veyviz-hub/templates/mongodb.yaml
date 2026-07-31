@@ -123,6 +123,9 @@ spec:
             - --bind_ip_all
             - --replSet={{ .Values.mongodb.replicaSetName }}
             - --dbpath=/data/db
+            {{- if .Values.mongodb.wiredTigerCacheSizeGB }}
+            - --wiredTigerCacheSizeGB={{ .Values.mongodb.wiredTigerCacheSizeGB }}
+            {{- end }}
             {{- if $authEnforced }}
             - --auth
             - --keyFile=/run/mongodb-auth/keyfile

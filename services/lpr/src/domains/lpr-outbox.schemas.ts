@@ -48,3 +48,9 @@ export const LprOutboxEventSchema = new Schema<LprOutboxEventDocument>(
 LprOutboxEventSchema.index({ tenantId: 1, status: 1, nextAttemptAt: 1, occurredAt: 1 });
 LprOutboxEventSchema.index({ tenantId: 1, aggregateType: 1, aggregateId: 1, occurredAt: -1 });
 LprOutboxEventSchema.index({ tenantId: 1, idempotencyKey: 1 }, { unique: true, sparse: true });
+// Serves claimPendingAnalyticsSummaryFact, which filters on eventType + status + nextAttemptAt
+// with no tenantId, so the tenant-prefixed index above cannot serve it.
+LprOutboxEventSchema.index(
+  { eventType: 1, status: 1, nextAttemptAt: 1, occurredAt: 1 },
+  { name: 'lpr_outbox_event_status_due' },
+);

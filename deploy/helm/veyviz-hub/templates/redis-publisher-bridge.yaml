@@ -234,6 +234,15 @@ spec:
       ports:
         - protocol: TCP
           port: 6379
+{{- if .Values.redisCore.enabled }}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: redis-core
+      ports:
+        - protocol: TCP
+          port: 6379
+{{- else }}
     - to:
         - ipBlock:
             cidr: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-redis-host") }}/32
@@ -246,4 +255,5 @@ spec:
       ports:
         - protocol: TCP
           port: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-redis-port") }}
+{{- end }}
 {{- end }}

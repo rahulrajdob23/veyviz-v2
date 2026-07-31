@@ -9,6 +9,7 @@ locals {
   tenant_dedicated       = var.tenant_isolation_tier != "shared"
   sql_enabled            = var.postgres_mode == "tenant-dedicated"
   redis_enabled          = var.redis_mode == "tenant-dedicated"
+  redis_in_cluster       = var.redis_mode == "in-cluster"
   bucket_enabled         = var.bucket_mode == "tenant-dedicated-bucket"
   secret_prefix          = coalesce(var.secret_prefix, "veyviz-${var.environment}-${var.tenant_isolation_tier}")
   turn_ip_name           = coalesce(var.turn_static_ip_name, "${var.name_prefix}-${var.tenant_id}-turn-ip")
@@ -28,6 +29,18 @@ locals {
   mongo_host                         = "mongodb-0.mongodb.${var.kubernetes_namespace}.svc.cluster.local"
   mongo_authority_enabled            = var.mongodb_authority_enabled && local.manage_secret_material
   redis_scheme                       = var.redis_transit_encryption_mode == "SERVER_AUTHENTICATION" ? "rediss" : "redis"
+
+  # The redis-core StatefulSet endpoint. This is both the authority for the
+  # *-redis-url secrets below and the value the redis_main_host/redis_main_port
+  # outputs carry when redis_mode = "in-cluster", because those outputs feed the
+  # eight *-redis-host/*-redis-ip Helm runtime placeholders. Leaving them null
+  # would leave the base values at TERRAFORM_OUTPUT_REQUIRED and fail
+  # tools/deploy/validate-veyviz-product-greenfield-config.mjs on the day-one
+  # path. The placeholders that render an ipBlock CIDR are all wrapped in
+  # {{- if .Values.redisCore.enabled }} and are not emitted in this mode, so a
+  # DNS name here is only ever consumed as REDIS_HOST/REDIS_PORT.
+  redis_in_cluster_host = "redis-core.${var.kubernetes_namespace}.svc.cluster.local"
+  redis_in_cluster_port = 6379
 
   mongo_service_authorities = {
     alerts = {
@@ -202,6 +215,7 @@ locals {
     "${local.secret_prefix}-provider-delivery-callback-hmac-key",
     "${local.secret_prefix}-recordings-internal-service-token",
     "${local.secret_prefix}-reports-internal-service-token",
+    "${local.secret_prefix}-redis-core-admin-password",
     "${local.secret_prefix}-redis-publisher-gateway-admin-password",
     "${local.secret_prefix}-redis-publisher-lifecycle-internal-service-token",
     "${local.secret_prefix}-runtime-config-internal-service-token",
@@ -253,7 +267,35 @@ locals {
   ))
   mqtt_server_ip_addresses = distinct(var.mqtt_server_additional_ip_addresses)
 
-  redis_secret_values = local.redis_enabled ? {
+  # In-cluster Redis (redis_mode = "in-cluster") replaces Memorystore with the
+  # redis-core StatefulSet. The DB-index partition is preserved key for key:
+  # alerts /1, analytics /2, api /0, integrations /3, live-video /4, topology /0,
+  # watchlist /1, web-auth /0. api, topology and web-auth already share DB 0 on
+  # one instance because redis_instance_topology is "shared", so collapsing onto
+  # a single in-cluster server changes no key namespace.
+  #
+  # Plaintext redis:// deliberately, not rediss://. Memorystore here runs with
+  # redis_transit_encryption_mode = "DISABLED", so this is not a downgrade, and
+  # six of the fourteen consumers (web, iam-service, signaling, mqtt-bridge,
+  # api-gateway-alerts, watchlist-service) do not mount
+  # internal-http-pki/node-extra-ca-bundle.crt, so a self-signed rediss:// would
+  # fail closed for them. The boundary is the redis-core NetworkPolicy plus
+  # requirepass. Enabling TLS means mounting the CA into every consumer first.
+  redis_in_cluster_secret_values = local.redis_in_cluster && local.manage_secret_material ? {
+    for suffix, db in {
+      "alerts"       = 1
+      "analytics"    = 2
+      "api"          = 0
+      "integrations" = 3
+      "live-video"   = 4
+      "topology"     = 0
+      "watchlist"    = 1
+      "web-auth"     = 0
+    } :
+    "${local.secret_prefix}-${suffix}-redis-url" => "redis://default:${urlencode(random_password.runtime_secret["${local.secret_prefix}-redis-core-admin-password"].result)}@${local.redis_in_cluster_host}:${local.redis_in_cluster_port}/${db}"
+  } : {}
+
+  redis_memorystore_secret_values = local.redis_enabled ? {
     "${local.secret_prefix}-alerts-redis-url"       = "${local.redis_scheme}://:${urlencode(google_redis_instance.main[0].auth_string)}@${google_redis_instance.main[0].host}:${google_redis_instance.main[0].port}/1"
     "${local.secret_prefix}-analytics-redis-url"    = "${local.redis_scheme}://:${urlencode(google_redis_instance.main[0].auth_string)}@${google_redis_instance.main[0].host}:${google_redis_instance.main[0].port}/2"
     "${local.secret_prefix}-api-redis-url"          = "${local.redis_scheme}://:${urlencode(google_redis_instance.main[0].auth_string)}@${google_redis_instance.main[0].host}:${google_redis_instance.main[0].port}/0"
@@ -264,7 +306,12 @@ locals {
     "${local.secret_prefix}-web-auth-redis-url"     = "${local.redis_scheme}://:${urlencode(local.redis_auth_auth_string)}@${local.redis_auth_host}:${local.redis_auth_port}/0"
   } : {}
 
-  redis_publisher_gateway_secret_values = local.redis_enabled && local.manage_secret_material ? {
+  redis_secret_values = local.redis_in_cluster ? local.redis_in_cluster_secret_values : local.redis_memorystore_secret_values
+
+  # The publisher gateway is its own in-cluster StatefulSet and has nothing to do
+  # with Memorystore; gating it on redis_enabled alone would drop its URL secret
+  # the moment redis_mode became "in-cluster".
+  redis_publisher_gateway_secret_values = (local.redis_enabled || local.redis_in_cluster) && local.manage_secret_material ? {
     "${local.secret_prefix}-redis-publisher-gateway-url" = "rediss://default:${urlencode(random_password.runtime_secret["${local.secret_prefix}-redis-publisher-gateway-admin-password"].result)}@redis-publisher-gateway.${var.kubernetes_namespace}.svc.cluster.local:6379/0"
   } : {}
 

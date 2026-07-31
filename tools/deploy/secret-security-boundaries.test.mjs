@@ -53,6 +53,8 @@ const materializers = {
       'integrations-mongo-uri',
       'integrations-redis-url',
       'integrations-webhook-signing-secret',
+      'api-internal-service-token',
+      'device-identity-internal-service-token',
     ],
   },
   'secret-materializer-web': {

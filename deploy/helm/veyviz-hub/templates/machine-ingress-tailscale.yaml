@@ -92,6 +92,15 @@ spec:
         connectivity.veyviz.com/private-machine-media: rtsp-mqtt-tcp-gateway
     spec:
       automountServiceAccountToken: false
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: machine-ingress-tcp-gateway
       containers:
         - name: haproxy
           image: {{ $imageRef | quote }}
@@ -139,6 +148,22 @@ spec:
         - name: haproxy-config
           configMap:
             name: machine-ingress-tcp-gateway-config
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: machine-ingress-tcp-gateway
+  namespace: {{ $namespace | quote }}
+  labels:
+    app.kubernetes.io/name: machine-ingress-tcp-gateway
+    app.kubernetes.io/part-of: veyviz-hub
+    connectivity.veyviz.com/private-machine-media: rtsp-mqtt-tcp-gateway
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: machine-ingress-tcp-gateway
+      app.kubernetes.io/part-of: veyviz-hub
 ---
 {{- if $proxyGroupEnabled }}
 apiVersion: tailscale.com/v1alpha1

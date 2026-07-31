@@ -197,6 +197,12 @@ autoscaling:
       web:
         minReplicas: 1
         maxReplicas: 10
+        # Both idle well under the shared 256Mi absolute memory target, so that
+        # metric never tracked load here - it just pinned a second replica
+        # permanently. Scale on CPU alone and accept one replica each: on a
+        # single-node cluster a second replica survives a pod crash but not the
+        # node loss that already takes the whole product down.
+        memoryMetricEnabled: false
       api-gateway-core:
         minReplicas: 1
         maxReplicas: 6
@@ -232,6 +238,8 @@ autoscaling:
       iam-service:
         minReplicas: 1
         maxReplicas: 4
+        # See web above.
+        memoryMetricEnabled: false
       redis-publisher-lifecycle-service:
         minReplicas: 1
         maxReplicas: 4
@@ -318,6 +326,7 @@ mongodb:
   networkPolicy:
     enabled: true
     mode: clients
+  wiredTigerCacheSizeGB: 0.5
   readinessProbe:
     timeoutSeconds: 15
     failureThreshold: 6
@@ -326,7 +335,7 @@ mongodb:
     failureThreshold: 6
   resources:
     requests:
-      cpu: 100m
+      cpu: 300m
       memory: 1Gi
     limits:
       cpu: '1'
@@ -977,6 +986,12 @@ keycloakBootstrap:
       viewerUsername: pukalakkatt-builders-viewer@veyviz.com
       lnprDeniedUsername: pukalakkatt-builders-lnpr-denied@veyviz.com
 
+# Day-one shape: cache and session store run in-cluster, not on Memorystore.
+# Paired with redis_mode=in-cluster in
+# deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json.
+redisCore:
+  enabled: true
+
 redisPublisherBridge:
   enabled: true
   runtimeRegistry:
@@ -1007,7 +1022,7 @@ machineIngress:
     proxyTag: tag:veyviz-k8s-prod-proxy
     operatorNamespace: tailscale
     gateway:
-      replicas: 1
+      replicas: 2
     proxyReplicas: 2
 
 keycloakAdminPrivateAccess:
@@ -1059,6 +1074,7 @@ workloadIdentity:
     - operations-ledger-migration
     - recordings-service
     - reports-service
+    - redis-core
     - redis-publisher-bridge
     - redis-publisher-gateway
     - redis-publisher-lifecycle-service

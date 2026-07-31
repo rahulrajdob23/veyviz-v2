@@ -410,6 +410,28 @@ redisPublisherGateway:
       cpu: 500m
       memory: 512Mi
 
+# In-cluster Redis replacing Memorystore. Enabling this must be paired with
+# Terraform redis_mode=in-cluster, which repoints the eight *-redis-url secrets
+# at redis-core and stops creating google_redis_instance. Leaving the two out of
+# step is visible either way: enabled here with Memorystore URLs leaves an idle
+# pod; redis_mode=in-cluster without this leaves every consumer pointing at
+# nothing.
+redisCore:
+  enabled: false
+  storageSize: 2Gi
+  storageClassName: dynamic-rwo
+  # volatile-lru matches the Memorystore default, so eviction behaviour does not
+  # change with the swap.
+  maxmemory: 512mb
+  maxmemoryPolicy: volatile-lru
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi
+
 internalHttpPki:
   enabled: true
   secretName: internal-http-pki
@@ -458,6 +480,7 @@ mongodb:
   nodeSelector: {}
   port: 27017
   replicaSetName: rs0
+  wiredTigerCacheSizeGB: 0.5
   backup:
     enabled: false
     bucket: ''
@@ -971,6 +994,7 @@ workloadIdentity:
     - operations-ledger-service
     - recordings-service
     - reports-service
+    - redis-core
     - redis-publisher-bridge
     - redis-publisher-gateway
     - redis-publisher-lifecycle-service

@@ -1,0 +1,82 @@
+# syntax=docker/dockerfile:1.7
+# ARCHIVED measured-NO-GO experiment harness; see
+# docs/web-simplification/bundle-pilot.md. NOT a release image, NOT referenced by Cloud
+# Build, Helm or Terraform. The production image stays services/legal/Dockerfile, unchanged.
+#
+# Three runner stages so the two variables can be separated. The production image is
+# the fourth cell (node base + unbundled):
+#   --target bundle-node          node base      + esbuild bundle
+#   --target unbundled-distroless distroless base + pruned node_modules
+#   --target bundle-distroless    distroless base + esbuild bundle  (default, last stage)
+#
+# Both bases are digest-pinned. A mutable tag would make every size/RSS number here
+# unreproducible.
+FROM node@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS builder
+ENV PNPM_HOME=/pnpm
+ENV PATH=$PNPM_HOME:$PATH
+ENV HUSKY=0
+ENV NODE_OPTIONS=--max-old-space-size=768
+RUN corepack enable pnpm
+WORKDIR /app
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY services/legal/package.json services/legal/package.json
+COPY libs/contracts/package.json libs/contracts/package.json
+COPY libs/shared/package.json libs/shared/package.json
+COPY tsconfig.base.json ./tsconfig.base.json
+ARG PNPM_INSTALL_OPTIONS=--no-frozen-lockfile
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+    pnpm install ${PNPM_INSTALL_OPTIONS} \
+      --filter @veyviz/contracts... \
+      --filter @veyviz/shared... \
+      --filter @veyviz/legal...
+COPY libs/contracts ./libs/contracts
+COPY libs/shared ./libs/shared
+COPY services/legal ./services/legal
+RUN pnpm --filter @veyviz/shared build \
+    && pnpm --filter @veyviz/legal build
+
+# The bundle is built in its own stage, off the deploy path. Built inside `builder` it would
+# land in the package directory, `pnpm deploy --prod /out` would copy it, and the
+# `unbundled-distroless` control would ship a bundle it never runs — contaminating the one
+# cell that exists to isolate the base image.
+#
+# The bundler is NOT lockfile-pinned. The `esbuild` devDependency went with the rest of the
+# abandoned build path, so this stage fetches esbuild@0.25.10 from the public npm registry at
+# build time: the version is exact, the bytes are not integrity-pinned by pnpm-lock.yaml, and
+# the fetch needs network. This form has also never been built — every number in
+# bundle-pilot.md was produced by the lockfile-installed bundler this line replaced. Rebuild
+# and re-measure before quoting anything from a fresh run.
+FROM builder AS bundler
+RUN cd services/legal \
+    && npx --yes esbuild@0.25.10 dist/main.js --bundle --platform=node --target=node20 --keep-names --external:@nestjs/websockets/socket-module --external:kafkajs --external:amqplib --external:amqp-connection-manager --external:ioredis --external:mqtt --external:nats --external:@grpc/grpc-js --external:@grpc/proto-loader --external:class-validator --external:class-transformer --outfile=dist-bundle/main.js
+
+# Same pruned runtime tree the production image ships, so the distroless control differs
+# from production in base image only.
+FROM builder AS deploy
+COPY docker/prune-node-runtime.sh /usr/local/bin/prune-node-runtime
+RUN chmod +x /usr/local/bin/prune-node-runtime \
+    && pnpm --filter @veyviz/legal deploy --prod /out \
+    && /usr/local/bin/prune-node-runtime /out
+
+FROM node@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS bundle-node
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=bundler --chown=10001:10001 /app/services/legal/dist-bundle/main.js ./main.js
+USER 10001:10001
+EXPOSE 7007
+CMD ["node", "main.js"]
+
+FROM gcr.io/distroless/nodejs20-debian12:nonroot@sha256:2cd820156cf039c8b54ae2d2a97e424b6729070714de8707a6b79f20d56f6a9a AS unbundled-distroless
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=deploy --chown=nonroot:nonroot /out ./
+COPY --from=deploy --chown=nonroot:nonroot /app/services/legal/dist ./dist
+EXPOSE 7007
+CMD ["dist/main.js"]
+
+FROM gcr.io/distroless/nodejs20-debian12:nonroot@sha256:2cd820156cf039c8b54ae2d2a97e424b6729070714de8707a6b79f20d56f6a9a AS bundle-distroless
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=bundler --chown=nonroot:nonroot /app/services/legal/dist-bundle/main.js ./main.js
+EXPOSE 7007
+CMD ["main.js"]

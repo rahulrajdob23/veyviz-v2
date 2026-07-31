@@ -1,5 +1,6 @@
 import { Inject, Injectable, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+import { startAdaptivePoller, type AdaptivePoller } from '@veyviz/shared';
 import type { Model } from 'mongoose';
 import { randomUUID } from 'node:crypto';
 import {
@@ -8,9 +9,7 @@ import {
 } from './live-reader-security-event';
 import { LiveReaderSecurityOutboxEntity } from '../models/live-reader-security-outbox.model';
 
-export const LIVE_READER_SECURITY_EVENT_TRANSPORT = Symbol(
-  'LIVE_READER_SECURITY_EVENT_TRANSPORT',
-);
+export const LIVE_READER_SECURITY_EVENT_TRANSPORT = Symbol('LIVE_READER_SECURITY_EVENT_TRANSPORT');
 
 export interface LiveReaderSecurityEventTransport {
   appendDurableRedisStream(event: LiveReaderSecurityEvent): Promise<void>;
@@ -26,7 +25,7 @@ export type LiveReaderSecurityDispatchResult =
 export class LiveReaderSecurityOutboxDispatcher implements OnModuleInit, OnModuleDestroy {
   private readonly workerId = `iam-${randomUUID()}`;
   private readonly leaseMs = 15_000;
-  private timer: NodeJS.Timeout | null = null;
+  private poller?: AdaptivePoller;
   private dispatching = false;
 
   constructor(
@@ -37,24 +36,27 @@ export class LiveReaderSecurityOutboxDispatcher implements OnModuleInit, OnModul
     private readonly transport?: LiveReaderSecurityEventTransport,
   ) {}
 
-
   async onModuleInit() {
     await this.recoverExpiredClaims();
-    this.timer = setInterval(() => void this.pump(), 250);
-    this.timer.unref();
+    this.poller = startAdaptivePoller({ activeIntervalMs: 250, maxIdleIntervalMs: 1_000 }, () =>
+      this.pump(),
+    );
   }
 
   onModuleDestroy() {
-    if (this.timer) clearInterval(this.timer);
-    this.timer = null;
+    this.poller?.stop();
+    this.poller = undefined;
   }
 
-  private async pump() {
-    if (this.dispatching) return;
+  /** Resolves true when the outbox held rows this pass, which keeps the poller at 250 ms. */
+  private async pump(): Promise<boolean> {
+    if (this.dispatching) return false;
     this.dispatching = true;
+    let didWork = false;
     try {
       for (let index = 0; index < 25; index += 1) {
         const result = await this.dispatchOne();
+        if (result.status !== 'idle') didWork = true;
         if (result.status === 'idle' || result.status === 'retry') break;
       }
     } catch {
@@ -62,6 +64,7 @@ export class LiveReaderSecurityOutboxDispatcher implements OnModuleInit, OnModul
     } finally {
       this.dispatching = false;
     }
+    return didWork;
   }
   async dispatchOne(now = new Date()): Promise<LiveReaderSecurityDispatchResult> {
     if (!this.transport) return { status: 'idle' };
@@ -145,12 +148,7 @@ export class LiveReaderSecurityOutboxDispatcher implements OnModuleInit, OnModul
     if ((result.modifiedCount ?? 0) !== 1) throw new Error('claim_lost_before_ack');
   }
 
-  private async releaseForRetry(
-    eventId: string,
-    attempts: number,
-    now: Date,
-    errorCode: string,
-  ) {
+  private async releaseForRetry(eventId: string, attempts: number, now: Date, errorCode: string) {
     const boundedAttempts = Math.max(1, Math.min(16, attempts));
     const delayMs = Math.min(60_000, 250 * 2 ** (boundedAttempts - 1));
     await this.outboxModel

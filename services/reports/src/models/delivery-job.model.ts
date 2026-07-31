@@ -177,3 +177,9 @@ DeliveryJobSchema.index(
   { expiresAt: 1 },
   { name: 'delivery_job_expires_ttl', expireAfterSeconds: 0 },
 );
+// Serves the worker claim findOneAndUpdate, which filters channel + provider + status + retryAfter
+// and sorts {retryAfter, createdAt} with no tenantId, so delivery_job_due_claim cannot serve it.
+DeliveryJobSchema.index(
+  { channel: 1, provider: 1, status: 1, retryAfter: 1, createdAt: 1 },
+  { name: 'delivery_job_provider_due_claim' },
+);

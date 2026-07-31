@@ -609,6 +609,35 @@ test('platform core permits only managed prometheus collectors to scrape metrics
   }
 });
 
+test('turn relays public media as a non-root container with no privilege escalation', () => {
+  const documents = renderHelmChart({ production: true });
+  const turn = documents.find(
+    (document) => document?.kind === 'Deployment' && document?.metadata?.name === 'turn',
+  );
+  assert.ok(turn, 'turn Deployment must render');
+
+  const pod = turn.spec.template.spec;
+  assert.equal(pod.securityContext?.runAsNonRoot, true);
+  // 65534 is the coturn image's own nobody:nogroup identity, and the only non-root
+  // uid this repo has ever proven against it -- the compose profile chowns
+  // turn-webrtc.key to 65534 and tools/security/asvs/v17-media-transport-proof.mjs
+  // checks coturn reads it there. Any other uid risks unreadable TLS material,
+  // which coturn survives by dropping its TLS/DTLS listeners while the 3478
+  // readiness probe stays green.
+  assert.equal(pod.securityContext?.runAsUser, 65534);
+  assert.equal(pod.securityContext?.runAsGroup, 65534);
+
+  const container = pod.containers.find((entry) => entry.name === 'turn');
+  assert.ok(container, 'turn container must render');
+  assert.equal(container.securityContext?.allowPrivilegeEscalation, false);
+  assert.equal(container.securityContext?.readOnlyRootFilesystem, true);
+  assert.deepEqual(container.securityContext?.capabilities?.drop, ['ALL']);
+  // coturn binds 3478/5349 and relays 49152-50175, all above 1024, so no capability
+  // may be added back. NET_BIND_SERVICE here would be an unearned grant on the only
+  // internet-exposed media path.
+  assert.equal(container.securityContext?.capabilities?.add, undefined);
+});
+
 test('runtime config owner can create missing ConfigMaps and mutate only named ConfigMaps', () => {
   for (const templatePath of [
     'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',
@@ -842,6 +871,29 @@ test('Mongo logical backup stays enabled after the one-time vevyiz restore proof
   assert.equal(vevyizValues.mongodb?.backup?.proofJob?.runId, 'tpc-restore-20260710');
 });
 
+test('MongoDB pins a wiredTiger cache cap and an honest CPU request in production', () => {
+  const defaultValues = yaml.load(fs.readFileSync('deploy/helm/veyviz-hub/values.yaml', 'utf8'));
+  assert.equal(defaultValues.mongodb?.wiredTigerCacheSizeGB, 0.5);
+  assert.equal(defaultValues.mongodb?.resources?.requests?.cpu, '250m');
+
+  const prodValues = yaml.load(
+    fs.readFileSync('deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml', 'utf8'),
+  );
+  assert.equal(prodValues.mongodb?.wiredTigerCacheSizeGB, 0.5);
+  assert.equal(prodValues.mongodb?.resources?.requests?.cpu, '300m');
+
+  const documents = renderHelmChart({ production: true });
+  const statefulSet = documents.find(
+    (document) => document.kind === 'StatefulSet' && document.metadata?.name === 'mongodb',
+  );
+  assert.ok(statefulSet, 'mongodb StatefulSet must render');
+  const container = statefulSet.spec.template.spec.containers.find(
+    (candidate) => candidate.name === 'mongodb',
+  );
+  assert.ok(container?.args?.includes('--wiredTigerCacheSizeGB=0.5'));
+  assert.equal(container?.resources?.requests?.cpu, '300m');
+});
+
 test('disabled cloud processor is absent instead of rendered as a misleading zero-replica workload', () => {
   const defaultValues = yaml.load(fs.readFileSync('deploy/helm/veyviz-hub/values.yaml', 'utf8'));
   const vevyizValues = yaml.load(
@@ -889,6 +941,26 @@ test('Mongo logical backup chart renders scheduled backup and proof restore jobs
   assert.match(template, /RESTORE_DATABASES/);
   assert.match(template, /databaseCount/);
   assert.doesNotMatch(template, /kubectl apply|kubectl patch|kubectl edit|kubectl delete/);
+});
+
+test('nightly Mongo dump under enforced auth dumps the whole server, not the admin database', () => {
+  const cronJob = renderHelmChart({ production: true }).find(
+    (document) =>
+      document.kind === 'CronJob' && document.metadata?.name === 'mongodb-logical-backup',
+  );
+  assert.ok(cronJob, 'nightly mongodb-logical-backup CronJob must render for production values');
+
+  const dump = cronJob.spec.jobTemplate.spec.template.spec.initContainers.find(
+    (candidate) => candidate.name === 'mongodump',
+  );
+  const script = (dump?.args ?? []).join('\n');
+
+  // The backup user's URI carries an explicit /admin path, and mongodump reads a
+  // URI database path as --db. Dumping it raw produced ~5 KB archives that held
+  // no product data. The pathname must be stripped before the dump.
+  assert.match(script, /uri\.pathname = "\/"/);
+  assert.match(script, /mongodump --uri "\$MONGO_SERVER_URI"/);
+  assert.doesNotMatch(script, /mongodump --uri "\$MONGO_URI"/);
 });
 
 test('QA pre-onboarding values derive GSAs for CSI-mounted runtime services', () => {
@@ -1283,7 +1355,7 @@ test('runtime bundles expose the runtime-config owner through a least-privilege 
   }
 });
 
-test('runtime bundle makes reports probes honor internal service TLS', () => {
+test('runtime bundle gives reports-service tcpSocket probes like its siblings', () => {
   const rendered = fs.readFileSync('deploy/helm/veyviz-hub/templates/runtime-bundle.yaml', 'utf8');
   const reportsDeployment = rendered
     .split(/\r?\n---\r?\n/)
@@ -1292,15 +1364,9 @@ test('runtime bundle makes reports probes honor internal service TLS', () => {
     );
 
   assert.ok(reportsDeployment, 'reports-service Deployment should render');
-  assert.match(reportsDeployment, /REPORTS_SERVICE_TLS_ENABLED/);
-  assert.match(reportsDeployment, /process\.env\.REPORTS_SERVICE_TLS_ENABLED/);
-  assert.match(reportsDeployment, /process\.env\.INTERNAL_SERVICE_TLS_ENABLED/);
-  assert.match(
-    reportsDeployment,
-    /options\.tlsOptions = \{ rejectUnauthorized: false, servername: 'reports-service' \}/,
-  );
-  assert.match(reportsDeployment, /health\.live/);
-  assert.match(reportsDeployment, /health\.ready/);
+  assert.match(reportsDeployment, /livenessProbe:[\s\S]*tcpSocket:[\s\S]*port: tcp/);
+  assert.match(reportsDeployment, /readinessProbe:[\s\S]*tcpSocket:[\s\S]*port: tcp/);
+  assert.doesNotMatch(reportsDeployment, /ClientProxyFactory/);
 });
 test('runtime bundle keeps public ingress Services on ingress-managed NEGs only', () => {
   const rendered = fs.readFileSync('deploy/helm/veyviz-hub/templates/runtime-bundle.yaml', 'utf8');
@@ -4365,4 +4431,288 @@ test('both services stay deployed when the flags are left alone', () => {
       `${name} must be deployed by default`,
     );
   }
+});
+
+test('clamav survives disabling the reports pack alone (watchlist still needs it)', () => {
+  const hasClamav = (documents) =>
+    ['Deployment', 'Service', 'NetworkPolicy'].some((kind) =>
+      documents.some((doc) => doc?.kind === kind && doc?.metadata?.name?.startsWith('clamav')),
+    );
+
+  assert.ok(hasClamav(renderHelmChart({ production: true })), 'clamav renders by default');
+  assert.ok(
+    hasClamav(renderHelmChart({ production: true, set: ['tenant.capabilities.reports=false'] })),
+    'clamav must stay while watchlist still needs it, even with reports disabled',
+  );
+});
+
+test('clamav disappears only when both reports and watchlist are disabled', () => {
+  const hasClamav = (documents) =>
+    ['Deployment', 'Service', 'NetworkPolicy'].some((kind) =>
+      documents.some((doc) => doc?.kind === kind && doc?.metadata?.name?.startsWith('clamav')),
+    );
+
+  // Production values declare `watchlist: true` per-tenant in tenantCatalog,
+  // which unions over the `tenant.capabilities.watchlist` default (see
+  // veyviz-hub.effectiveTenantCapabilities), so watchlist cannot be turned off
+  // via `--set` alone under production values. Use the base (non-production)
+  // values, whose single default tenant needs an explicit module override too.
+  const documents = renderHelmChart({
+    production: false,
+    set: [
+      'tenant.capabilities.reports=false',
+      'tenant.capabilities.watchlist=false',
+      'tenantCatalog.tenants[0].modules.watchlist=false',
+    ],
+  });
+  assert.ok(!hasClamav(documents), 'clamav must be gated off once neither pack needs it');
+});
+
+test('machine-ingress runs 2 replicas with a PDB and pod anti-affinity in production', () => {
+  const documents = renderHelmChart({ production: true });
+
+  const deployment = documents.find(
+    (doc) => doc?.kind === 'Deployment' && doc?.metadata?.name === 'machine-ingress-tcp-gateway',
+  );
+  assert.ok(deployment, 'machine-ingress-tcp-gateway Deployment must render');
+  assert.equal(deployment.spec.replicas, 2);
+  const antiAffinityTerms =
+    deployment.spec.template.spec.affinity?.podAntiAffinity
+      ?.preferredDuringSchedulingIgnoredDuringExecution;
+  assert.ok(Array.isArray(antiAffinityTerms) && antiAffinityTerms.length > 0);
+  assert.equal(
+    antiAffinityTerms[0].podAffinityTerm.labelSelector.matchLabels['app.kubernetes.io/name'],
+    'machine-ingress-tcp-gateway',
+  );
+  assert.equal(antiAffinityTerms[0].podAffinityTerm.topologyKey, 'kubernetes.io/hostname');
+
+  const pdb = documents.find(
+    (doc) =>
+      doc?.kind === 'PodDisruptionBudget' && doc?.metadata?.name === 'machine-ingress-tcp-gateway',
+  );
+  assert.ok(pdb, 'machine-ingress-tcp-gateway PodDisruptionBudget must render');
+  assert.equal(pdb.spec.minAvailable, 1);
+  assert.equal(
+    pdb.spec.selector.matchLabels['app.kubernetes.io/name'],
+    'machine-ingress-tcp-gateway',
+  );
+});
+
+// E1c. The dispatcher now gets its subscription config from device-identity and pulls the topology
+// outbox from topology-service, both over internal RPC. Every other gate stays green if this wiring
+// is dropped and delivery is silently dead again one layer up, so assert the whole path here.
+test('integration-dispatcher can reach device-identity and topology rpc in production', () => {
+  const documents = renderHelmChart({ production: true });
+
+  const named = (kind, name) =>
+    documents.find((doc) => doc?.kind === kind && doc?.metadata?.name === name);
+  const rpcTargets = (rules, key) =>
+    new Map(
+      (rules ?? []).flatMap((rule) =>
+        (rule[key] ?? [])
+          .map((peer) => peer?.podSelector?.matchLabels?.['app.kubernetes.io/name'])
+          .filter(Boolean)
+          .map((name) => [name, (rule.ports ?? []).map((port) => port.port)]),
+      ),
+    );
+
+  const egress = named('NetworkPolicy', 'integrations-dispatcher-egress-boundary');
+  assert.ok(egress, 'integrations-dispatcher-egress-boundary must render');
+  const allowedEgress = rpcTargets(egress.spec.egress, 'to');
+  assert.deepEqual(allowedEgress.get('device-identity-service'), [7012]);
+  assert.deepEqual(allowedEgress.get('topology-service'), [7001]);
+
+  const ingress = named('NetworkPolicy', 'platform-core-ingress-boundary');
+  assert.ok(ingress, 'platform-core-ingress-boundary must render');
+  assert.deepEqual(
+    rpcTargets(ingress.spec.ingress, 'from').get('integration-dispatcher'),
+    [7001, 7012],
+    'platform-core must admit the dispatcher on both rpc ports',
+  );
+
+  const config = named('ConfigMap', 'integration-dispatcher-config');
+  assert.ok(config, 'integration-dispatcher-config must render');
+  assert.equal(config.data.DEVICE_IDENTITY_SERVICE_HOST, 'device-identity-service');
+  assert.equal(config.data.DEVICE_IDENTITY_SERVICE_PORT, '7012');
+  assert.equal(config.data.DEVICE_IDENTITY_SERVICE_TLS_ENABLED, 'true');
+  assert.equal(config.data.TOPOLOGY_SERVICE_HOST, 'topology-service');
+  assert.equal(config.data.TOPOLOGY_SERVICE_PORT, '7001');
+  assert.equal(config.data.TOPOLOGY_SERVICE_TLS_ENABLED, 'true');
+  assert.equal(
+    config.data.INTERNAL_SERVICE_CA_CERT_FILE,
+    '/run/internal-http-pki/internal-http-ca.crt',
+    'the rpc client fails closed without a readable CA',
+  );
+
+  const deployment = named('Deployment', 'integration-dispatcher');
+  assert.ok(deployment, 'integration-dispatcher Deployment must render');
+  const container = deployment.spec.template.spec.containers.find(
+    (item) => item.name === 'integration-dispatcher',
+  );
+  for (const key of ['INTERNAL_SERVICE_TOKEN', 'DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN']) {
+    const entry = (container.env ?? []).find((item) => item.name === key);
+    assert.ok(entry, `${key} must be bound on the dispatcher container`);
+    assert.equal(entry.valueFrom.secretKeyRef.name, 'integration-dispatcher-runtime-secrets');
+    assert.equal(entry.valueFrom.secretKeyRef.key, key);
+  }
+  const caMount = (container.volumeMounts ?? []).find(
+    (mount) => mount.mountPath === '/run/internal-http-pki',
+  );
+  assert.ok(caMount?.readOnly, 'the internal CA must be mounted read-only');
+  const caVolume = (deployment.spec.template.spec.volumes ?? []).find(
+    (volume) => volume.name === caMount.name,
+  );
+  assert.ok(caVolume?.secret?.secretName, 'the internal CA volume must come from a secret');
+});
+
+function redisEgressTargets(documents) {
+  const targets = new Map();
+  for (const document of documents) {
+    if (document.kind !== 'NetworkPolicy') continue;
+    for (const rule of document.spec?.egress ?? []) {
+      if (!(rule.ports ?? []).some((port) => String(port.port) === '6379')) continue;
+      for (const to of rule.to ?? []) {
+        const key = document.metadata.name;
+        const entry = targets.get(key) ?? [];
+        if (to.ipBlock) entry.push(`ipBlock:${to.ipBlock.cidr}`);
+        if (to.podSelector)
+          entry.push(`pod:${to.podSelector.matchLabels['app.kubernetes.io/name']}`);
+        targets.set(key, entry);
+      }
+    }
+  }
+  return targets;
+}
+
+test('in-cluster Redis stays absent until redisCore is enabled', () => {
+  const documents = renderHelmChart();
+
+  assert.equal(
+    documents.filter((document) => String(document.metadata?.name ?? '').startsWith('redis-core'))
+      .length,
+    0,
+    'the chart default must not stand up redis-core',
+  );
+
+  const targets = redisEgressTargets(documents);
+  for (const name of [
+    'integrations-dispatcher-egress-boundary',
+    'live-video-egress-boundary',
+    'forensics-dependency-facade-boundary',
+  ]) {
+    const rules = targets.get(name) ?? [];
+    assert.equal(rules.length, 1, `${name} must keep exactly one Redis egress rule`);
+    assert.match(
+      rules[0],
+      /^ipBlock:/,
+      `with redisCore off, ${name} must still egress to the Memorystore address`,
+    );
+  }
+});
+
+test('production values stand up redis-core with a password-gated, namespace-scoped boundary', () => {
+  const documents = renderHelmChart({ production: true });
+  const named = (kind, name) =>
+    documents.find((document) => document.kind === kind && document.metadata?.name === name);
+
+  const statefulSet = named('StatefulSet', 'redis-core');
+  assert.ok(statefulSet, 'redis-core StatefulSet must render for the day-one production values');
+  const container = statefulSet.spec.template.spec.containers[0];
+  assert.match(
+    container.args.join('\n'),
+    /--requirepass "\$password"/,
+    'redis-core must refuse unauthenticated clients',
+  );
+  assert.match(
+    container.args.join('\n'),
+    /--maxmemory-policy volatile-lru/,
+    'eviction must match the Memorystore default the swap replaces',
+  );
+  assert.ok(
+    container.volumeMounts.some((mount) => mount.mountPath === '/run/secrets/veyviz'),
+    'the admin password must arrive by CSI file mount, never as a literal',
+  );
+  assert.ok(
+    (container.env ?? []).every((entry) => !/PASSWORD$/.test(entry.name)),
+    'no password value may be bound as a plain environment variable',
+  );
+
+  const service = named('Service', 'redis-core');
+  assert.equal(service.spec.type, 'ClusterIP', 'redis-core must never be externally exposed');
+
+  // Must match google_service_account.workload's account_id formula in
+  // deploy/terraform/modules/tenant-cell/main.tf; without the workloadIdentity
+  // derive-list entry this annotation renders empty and the CSI mount cannot
+  // authenticate, so redis-core never starts.
+  const serviceAccount = named('ServiceAccount', 'redis-core');
+  assert.equal(
+    serviceAccount.metadata.annotations['iam.gke.io/gcp-service-account'],
+    'veyviz-redis-core-d75233@veyviz-product.iam.gserviceaccount.com',
+  );
+
+  const provider = named('SecretProviderClass', 'redis-core-secret-manager-placeholder');
+  assert.match(provider.spec.parameters.secrets, /-redis-core-admin-password\/versions\//);
+
+  const boundary = named('NetworkPolicy', 'redis-core-boundary');
+  assert.deepEqual(boundary.spec.policyTypes, ['Ingress', 'Egress']);
+  assert.deepEqual(boundary.spec.egress, [], 'redis-core must originate no traffic');
+  assert.deepEqual(
+    boundary.spec.ingress[0].from,
+    [{ namespaceSelector: { matchLabels: { 'kubernetes.io/metadata.name': 'veyviz-product' } } }],
+    'ingress must be limited to the release namespace',
+  );
+});
+
+test('enabling redis-core repoints every Redis egress rule off the Memorystore CIDR', () => {
+  const targets = redisEgressTargets(renderHelmChart({ production: true }));
+
+  // Every policy that pinned a Memorystore address must now name the pod. An
+  // ipBlock rule surviving here would render an invalid cidr once
+  // redis_mode=in-cluster removes the Terraform output that fills it.
+  for (const [name, expected] of [
+    ['iam-service-boundary', ['pod:redis-core']],
+    ['forensics-dependency-facade-boundary', ['pod:redis-core']],
+    ['integrations-dispatcher-egress-boundary', ['pod:redis-core']],
+    ['live-video-egress-boundary', ['pod:redis-core']],
+    ['redis-publisher-bridge-boundary', ['pod:redis-publisher-gateway', 'pod:redis-core']],
+  ]) {
+    assert.deepEqual(targets.get(name), expected, `${name} must reach redis-core, not an ipBlock`);
+  }
+
+  assert.equal(
+    [...targets.values()].flat().filter((target) => target.startsWith('ipBlock:')).length,
+    0,
+    'no Redis egress rule may keep a Memorystore CIDR when redis-core is enabled',
+  );
+});
+
+test('redis_mode=in-cluster still emits a redis main host and port for the Helm overlay', () => {
+  // deploy/terraform/envs/prod/outputs.tf feeds these two module outputs into
+  // helm_runtime_values.redis.main, and generate-terraform-helm-runtime-values.mjs
+  // writes the eight *-redis-host/*-redis-ip and five *-redis-port placeholders
+  // only when they are non-null. Null here leaves the base values at
+  // TERRAFORM_OUTPUT_REQUIRED, and validate-veyviz-product-greenfield-config.mjs
+  // rejects the day-one deploy.
+  const outputs = fs.readFileSync('deploy/terraform/modules/tenant-cell/outputs.tf', 'utf8');
+  for (const name of ['redis_main_host', 'redis_main_port']) {
+    const body = outputs.match(new RegExp(`output "${name}" \\{\\s*\\n\\s*value = ([^\\n]+)`))?.[1];
+    assert.ok(body, `${name} output must exist`);
+    assert.match(
+      body,
+      /^local\.redis_in_cluster \? local\.redis_in_cluster_/,
+      `${name} must resolve to the redis-core endpoint before falling back to Memorystore`,
+    );
+  }
+
+  const main = fs.readFileSync('deploy/terraform/modules/tenant-cell/main.tf', 'utf8');
+  assert.match(
+    main,
+    /redis_in_cluster_host = "redis-core\.\$\{var\.kubernetes_namespace\}\.svc\.cluster\.local"/,
+  );
+  assert.match(main, /redis_in_cluster_port = 6379/);
+  // The URL secrets and the outputs must not drift into two different endpoints.
+  assert.match(
+    main,
+    /-redis-url" => "redis:\/\/.*@\$\{local\.redis_in_cluster_host\}:\$\{local\.redis_in_cluster_port\}\/\$\{db\}"/,
+  );
 });

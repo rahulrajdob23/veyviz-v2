@@ -5,6 +5,7 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
+import { startAdaptivePoller, type AdaptivePoller } from '@veyviz/shared';
 import { hostname } from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { RecordingExportJobsService } from './recording-export-jobs.service';
@@ -57,8 +58,8 @@ export class RecordingExportWorker implements OnModuleInit, OnModuleDestroy {
     60_000,
   );
   private readonly batchSize = this.boundedEnv('RECORDING_EXPORT_WORKER_BATCH_SIZE', 10, 1, 100);
-  private timer?: ReturnType<typeof setInterval>;
-  private drainPromise?: Promise<void>;
+  private poller?: AdaptivePoller;
+  private drainPromise?: Promise<number>;
   private stopping = true;
 
   constructor(
@@ -70,15 +71,20 @@ export class RecordingExportWorker implements OnModuleInit, OnModuleDestroy {
   onModuleInit() {
     if (!this.enabled) return;
     this.stopping = false;
-    this.timer = setInterval(() => this.requestDrain(), this.pollIntervalMs);
-    this.timer.unref?.();
-    this.requestDrain();
+    this.poller = startAdaptivePoller(
+      {
+        activeIntervalMs: this.pollIntervalMs,
+        maxIdleIntervalMs: Math.max(this.pollIntervalMs, 15_000),
+      },
+      async () => (await this.requestDrain()) > 0,
+    );
+    void this.requestDrain();
   }
 
   async onModuleDestroy() {
     this.stopping = true;
-    if (this.timer) clearInterval(this.timer);
-    this.timer = undefined;
+    this.poller?.stop();
+    this.poller = undefined;
     await this.drainPromise;
   }
 
@@ -104,19 +110,27 @@ export class RecordingExportWorker implements OnModuleInit, OnModuleDestroy {
     return true;
   }
 
-  private requestDrain() {
-    if (this.stopping || this.drainPromise) return;
-    const draining = this.drain().catch((error) => this.logSafe('drain_failed', undefined, error));
+  /** Resolves the number of jobs the pass handled; a drain already in flight is joined, not stacked. */
+  private requestDrain(): Promise<number> {
+    if (this.stopping) return Promise.resolve(0);
+    if (this.drainPromise) return this.drainPromise;
+    const draining = this.drain().catch((error) => {
+      this.logSafe('drain_failed', undefined, error);
+      return 0;
+    });
     const tracked = draining.finally(() => {
       if (this.drainPromise === tracked) this.drainPromise = undefined;
     });
     this.drainPromise = tracked;
+    return tracked;
   }
 
-  private async drain() {
-    for (let processed = 0; processed < this.batchSize && !this.stopping; processed += 1) {
+  private async drain(): Promise<number> {
+    let processed = 0;
+    for (; processed < this.batchSize && !this.stopping; processed += 1) {
       if (!(await this.processNext())) break;
     }
+    return processed;
   }
 
   private async processClaim(job: RecordingExportWorkerClaim) {

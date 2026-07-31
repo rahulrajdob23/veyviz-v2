@@ -110,8 +110,7 @@ export class DeliveryJobEntity {
 
 export type DeliveryJobDocument = HydratedDocument<DeliveryJobEntity>;
 
-export const DeliveryJobSchema =
-  SchemaFactory.createForClass(DeliveryJobEntity);
+export const DeliveryJobSchema = SchemaFactory.createForClass(DeliveryJobEntity);
 
 DeliveryJobSchema.index(
   { tenantId: 1, idempotencyKey: 1 },
@@ -126,10 +125,7 @@ DeliveryJobSchema.index(
   },
   { name: 'delivery_job_due_claim' },
 );
-DeliveryJobSchema.index(
-  { status: 1, claimExpiresAt: 1 },
-  { name: 'delivery_job_stale_claim' },
-);
+DeliveryJobSchema.index({ status: 1, claimExpiresAt: 1 }, { name: 'delivery_job_stale_claim' });
 DeliveryJobSchema.index(
   { tenantId: 1, sourceDomain: 1, sourceId: 1 },
   { name: 'delivery_job_tenant_source' },
@@ -147,4 +143,10 @@ DeliveryJobSchema.index(
 DeliveryJobSchema.index(
   { expiresAt: 1 },
   { name: 'delivery_job_expires_ttl', expireAfterSeconds: 0 },
+);
+// Serves the worker claim findOneAndUpdate, which filters channel + provider + status + retryAfter
+// and sorts {retryAfter, createdAt} with no tenantId, so delivery_job_due_claim cannot serve it.
+DeliveryJobSchema.index(
+  { channel: 1, provider: 1, status: 1, retryAfter: 1, createdAt: 1 },
+  { name: 'delivery_job_provider_due_claim' },
 );

@@ -86,6 +86,27 @@ spec:
         - protocol: TCP
           port: 6379
     - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: redis-core
+      ports:
+        - protocol: TCP
+          port: 6379
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: device-identity-service
+      ports:
+        - protocol: TCP
+          port: 7012
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: topology-service
+      ports:
+        - protocol: TCP
+          port: 7001
+    - to:
         - namespaceSelector:
             matchLabels:
               platform.veyviz.com/namespace-role: approved-egress

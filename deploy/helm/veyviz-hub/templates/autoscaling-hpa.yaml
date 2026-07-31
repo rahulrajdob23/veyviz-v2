@@ -60,6 +60,7 @@ spec:
           type: Utilization
           averageUtilization: {{ $workload.cpuAverageUtilization | default ($defaults.cpuAverageUtilization | default 70) }}
 {{- end }}
+{{- if ne (toString $workload.memoryMetricEnabled) "false" }}
     - type: Resource
       resource:
         name: memory
@@ -70,6 +71,7 @@ spec:
 {{- else }}
           type: Utilization
           averageUtilization: {{ $workload.memoryAverageUtilization | default ($defaults.memoryAverageUtilization | default 80) }}
+{{- end }}
 {{- end }}
   behavior:
     scaleUp:

@@ -1010,15 +1010,9 @@ const SERVICE_STANDALONE_NEG_PLACEHOLDERS = {
 function rewriteLiveCompatibleProbe(deploymentName, container) {
   if (!container || typeof container !== 'object') return;
 
-  if (['alerts-service', 'recordings-service'].includes(deploymentName)) {
+  if (['alerts-service', 'recordings-service', 'reports-service'].includes(deploymentName)) {
     container.livenessProbe = tcpProbe('tcp', 30, 20, 3, 1);
     container.readinessProbe = tcpProbe('tcp', 15, 10, 3, 1);
-    return;
-  }
-
-  if (deploymentName === 'reports-service') {
-    container.livenessProbe = reportsTcpMicroserviceProbe('health.live', 30, 20);
-    container.readinessProbe = reportsTcpMicroserviceProbe('health.ready', 15, 10);
     return;
   }
 
@@ -1068,42 +1062,6 @@ function secretEnv(name, secretName, key) {
         key,
       },
     },
-  };
-}
-
-function tcpMicroserviceProbe(command, initialDelaySeconds, periodSeconds) {
-  return {
-    exec: {
-      command: [
-        'node',
-        '-e',
-        "const { ClientProxyFactory, Transport } = require('@nestjs/microservices'); const command = process.argv[1]; const port = Number(process.env.TOPOLOGY_PORT || process.env.ALERTS_PORT || process.env.RECORDINGS_PORT || 7001); const client = ClientProxyFactory.create({ transport: Transport.TCP, options: { host: '127.0.0.1', port } }); let finished = false; function done(code) { if (finished) return; finished = true; try { client.close(); } catch {} process.exit(code); } const timer = setTimeout(() => done(2), 5000); client.send({ cmd: command }, {}).subscribe({ next(response) { clearTimeout(timer); if (!response || response.status !== 'pass') return done(1); return done(0); }, error() { clearTimeout(timer); return done(1); }, complete() { if (!finished) return done(1); } });",
-        command,
-      ],
-    },
-    failureThreshold: 3,
-    initialDelaySeconds,
-    periodSeconds,
-    successThreshold: 1,
-    timeoutSeconds: 6,
-  };
-}
-
-function reportsTcpMicroserviceProbe(command, initialDelaySeconds, periodSeconds) {
-  return {
-    exec: {
-      command: [
-        'node',
-        '-e',
-        "const { ClientProxyFactory, Transport } = require('@nestjs/microservices');\nconst command = process.argv[1];\nconst port = Number(process.env.REPORTS_PORT || 7001);\nconst tlsRaw = (process.env.REPORTS_SERVICE_TLS_ENABLED || process.env.REPORTS_TLS_ENABLED || process.env.INTERNAL_SERVICE_TLS_ENABLED || 'true').trim().toLowerCase();\nconst tlsEnabled = !['false', '0', 'off'].includes(tlsRaw);\nconst options = { host: '127.0.0.1', port };\nif (tlsEnabled) {\n  options.tlsOptions = { rejectUnauthorized: false, servername: 'reports-service' };\n}\nconst client = ClientProxyFactory.create({\n  transport: Transport.TCP,\n  options,\n});\nlet finished = false;\nfunction done(code) {\n  if (finished) return;\n  finished = true;\n  try {\n    client.close();\n  } catch {}\n  process.exit(code);\n}\nconst timer = setTimeout(() => done(2), 5000);\nclient.send({ cmd: command }, {}).subscribe({\n  next(response) {\n    clearTimeout(timer);\n    if (!response || response.status !== 'pass') return done(1);\n    return done(0);\n  },\n  error() {\n    clearTimeout(timer);\n    return done(1);\n  },\n  complete() {\n    if (!finished) return done(1);\n  },\n});\n",
-        command,
-      ],
-    },
-    failureThreshold: 3,
-    initialDelaySeconds,
-    periodSeconds,
-    successThreshold: 1,
-    timeoutSeconds: 6,
   };
 }
 
@@ -1496,6 +1454,68 @@ function wrapYamlListItem(lines, marker, condition, documentName) {
   lines.splice(start, 0, `${indentation}{{ if ${condition} }}`);
 }
 
+// Egress rules that reach Redis. The Memorystore ipBlock rule and its
+// redis-core podSelector replacement are mutually exclusive: with Terraform
+// redis_mode=in-cluster no google_redis_instance exists, so no Terraform output
+// can fill the CIDR placeholder and an unwrapped ipBlock rule would render an
+// invalid cidr. See deploy/helm/veyviz-hub/templates/redis-core.yaml.
+const REDIS_CORE_EGRESS_MEMORYSTORE_MARKERS = new Map([
+  ['NetworkPolicy/live-video-egress-boundary', 'cidr: <live-video-redis-ip>/32'],
+  [
+    'NetworkPolicy/integrations-dispatcher-egress-boundary',
+    'cidr: <integration-dispatcher-redis-ip>/32',
+  ],
+]);
+
+function wrapEgressRule(lines, marker, condition, documentName) {
+  const matches = lines
+    .map((line, index) => (line.includes(marker) ? index : -1))
+    .filter((index) => index >= 0);
+  if (matches.length !== 1) {
+    throw new Error(
+      `${documentName} redis egress marker ${marker} must occur exactly once; found ${matches.length}`,
+    );
+  }
+  // spec.egress items sit at indentation 4 in the js-yaml dump; kustomize sorts
+  // the keys so the item may start with either `ports:` or `to:`.
+  let start = matches[0];
+  while (start >= 0 && !/^ {4}- /.test(lines[start])) start -= 1;
+  if (start < 0) {
+    throw new Error(`${documentName} redis egress marker ${marker} has no enclosing egress item`);
+  }
+  const indentation = lines[start].match(/^(\s*)/)?.[1] ?? '';
+  let end = start + 1;
+  while (end < lines.length) {
+    const line = lines[end];
+    if (!line.trim()) {
+      end += 1;
+      continue;
+    }
+    if ((line.match(/^(\s*)/)?.[1].length ?? 0) <= indentation.length) break;
+    end += 1;
+  }
+  lines.splice(end, 0, `${indentation}{{ end }}`);
+  lines.splice(start, 0, `${indentation}{{ if ${condition} }}`);
+}
+
+function wrapRedisCoreEgress(dumped, document) {
+  const documentName = document?.metadata?.name ?? '';
+  const memorystoreMarker = REDIS_CORE_EGRESS_MEMORYSTORE_MARKERS.get(
+    `${document?.kind ?? ''}/${documentName}`,
+  );
+  if (!memorystoreMarker) return dumped;
+
+  const lines = dumped.split('\n');
+  wrapEgressRule(lines, memorystoreMarker, 'not .Values.redisCore.enabled', documentName);
+  wrapEgressRule(
+    lines,
+    'app.kubernetes.io/name: redis-core',
+    '.Values.redisCore.enabled',
+    documentName,
+  );
+  return lines.join('\n');
+}
+
 function wrapOptionalProviderBindings(dumped, document) {
   const documentName = document?.metadata?.name ?? '';
   const bindingKey = `${document?.kind ?? ''}/${documentName}`;
@@ -1548,6 +1568,7 @@ export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'de
       dumped = wrapMobileNotificationSubscriberToken(dumped, document);
       dumped = materializeProfileOwnedWorkloadPolicy(dumped, document);
       dumped = wrapOptionalProviderBindings(dumped, document);
+      dumped = wrapRedisCoreEgress(dumped, document);
       const condition = helmConditionForRuntimeDocument(document);
       if (!condition) {
         return dumped;
@@ -1583,6 +1604,16 @@ function helmConditionForRuntimeDocument(document) {
   // so it survived every forensics gate. Tie it to the same one its Deployment uses.
   if (document?.kind === 'ServiceAccount' && document?.metadata?.name === 'forensics-service') {
     return '{{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "forensics")) "true" }}';
+  }
+  // ClamAV is consumed by both reports and watchlist uploads (CLAMAV_REQUIRED=true
+  // in the watchlist-service configmap), but it ships labelled service-pack
+  // "reports" and would fail-close watchlist face enrolment if reports were ever
+  // disabled alone. Gate it on either pack being on.
+  if (
+    ['Deployment', 'Service', 'NetworkPolicy'].includes(document?.kind) &&
+    document?.metadata?.labels?.['app.kubernetes.io/name'] === 'clamav'
+  ) {
+    return '{{- if or (eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "reports")) "true") (eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "watchlist")) "true") }}';
   }
   const labels = document?.metadata?.labels;
   if (!labels || typeof labels !== 'object') {

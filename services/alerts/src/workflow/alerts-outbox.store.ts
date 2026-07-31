@@ -62,6 +62,13 @@ export const AlertsWorkflowOutboxSchema = SchemaFactory.createForClass(
 
 AlertsWorkflowOutboxSchema.index({ tenantId: 1, status: 1, nextAttemptAt: 1 });
 AlertsWorkflowOutboxSchema.index({ tenantId: 1, eventType: 1, aggregateId: 1 });
+// Serves claimDueByEventType (eventType + status:'pending' + nextAttemptAt, sorted by
+// {nextAttemptAt, createdAt}) and the eventType+status prefix of recoverStaleClaimsByEventType.
+// Neither query carries tenantId, so the tenant-prefixed indexes above cannot serve them.
+AlertsWorkflowOutboxSchema.index(
+  { eventType: 1, status: 1, nextAttemptAt: 1, createdAt: 1 },
+  { name: 'alerts_outbox_event_status_due' },
+);
 
 export type EnqueueAlertsWorkflowEventInput = {
   tenantId: string;
