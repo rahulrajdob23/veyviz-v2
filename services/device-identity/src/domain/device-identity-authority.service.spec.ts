@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { generateKeyPairSync } from 'node:crypto';
 import { test } from 'node:test';
+import { streamTicketJwk } from '@veyviz/contracts';
 import { DeviceIdentityAuthorityService } from './device-identity-authority.service';
 
 function setPublisherControl(
@@ -599,5 +601,121 @@ test('carries the tailnet address forward on unrelated edits and clears it only 
       'tailnetAddress',
     ),
     false,
+  );
+});
+
+function certificateAuthority(deviceId: string) {
+  const documents = new Map<string, Record<string, unknown>>([
+    [
+      deviceId,
+      {
+        tenantId: 'kgf-studio',
+        deviceId,
+        agents: ['kgf-studio-hq-floor1'],
+        cameras: [{ cameraId: 'cam-01', agentId: 'kgf-studio-hq-floor2' }],
+      },
+    ],
+  ]);
+  const store = {
+    requireDevice: async (_tenantId: string, id: string) => documents.get(id) ?? {},
+    getActiveCertificate: async () => null,
+    insertCertificate: async () => undefined,
+    upsertDevice: async () => undefined,
+  };
+  const ca = {
+    issue: async () => ({
+      serial: '01',
+      certificatePem: 'cert',
+      publicKeyFingerprint: 'fp',
+      validFrom: '2026-01-01T00:00:00.000Z',
+      validTo: '2026-04-01T00:00:00.000Z',
+    }),
+  };
+  return new DeviceIdentityAuthorityService(
+    store as never,
+    ca as never,
+    {} as never,
+    {} as never,
+    {} as never,
+  );
+}
+
+function streamTicketJwksOf(response: { data: object }) {
+  return (response.data as Record<string, unknown>).streamTicketJwks as
+    | { keys: Array<Record<string, unknown>>; audience: string[]; notAfter: string }
+    | undefined;
+}
+
+// Any public key will do here; that this one is derived the same way the courier derives it is
+// asserted in `stream-ticket-jwks.spec.ts` against the committed fixture.
+const verificationKeyPem = generateKeyPairSync('rsa', { modulusLength: 2048 })
+  .publicKey.export({ format: 'pem', type: 'spki' })
+  .toString();
+
+async function withVerificationKey<T>(pem: string | undefined, run: () => Promise<T>) {
+  const previous = process.env.RTSP_PUBLISH_JWT_PUBLIC_KEY_PEM;
+  const set = (value: string | undefined) => {
+    if (value === undefined) delete process.env.RTSP_PUBLISH_JWT_PUBLIC_KEY_PEM;
+    else process.env.RTSP_PUBLISH_JWT_PUBLIC_KEY_PEM = value;
+  };
+  set(pem);
+  try {
+    return await run();
+  } finally {
+    set(previous);
+  }
+}
+
+test('a device certificate carries the ticket verification key, its audiences and its expiry', async () => {
+  const jwks = await withVerificationKey(verificationKeyPem, async () =>
+    streamTicketJwksOf(
+      await certificateAuthority('device-a').deviceCsr(
+        'kgf-studio',
+        { deviceId: 'device-a', csr: 'csr' },
+        'device-a',
+      ),
+    ),
+  );
+  assert.ok(jwks, 'expected the certificate response to carry streamTicketJwks');
+  assert.deepEqual(jwks.keys, [streamTicketJwk(verificationKeyPem)]);
+  // Both the agent mappings and the agents behind camera mappings, because a ticket is minted
+  // per agent and a camera's agent is as real an audience as a directly mapped one.
+  assert.deepEqual(jwks.audience, [
+    'mediamtx-read-direct:kgf-studio:kgf-studio-hq-floor1',
+    'mediamtx-read-direct:kgf-studio:kgf-studio-hq-floor2',
+  ]);
+  assert.equal(jwks.notAfter, '2026-04-01T00:00:00.000Z');
+});
+
+test('certificate rotation reships the key, so the connector refreshes it on the call it already makes', async () => {
+  // The connector re-enrols nowhere and polls no key endpoint; `identity.py::_rotate` is the one
+  // authenticated call it repeats. If rotation dropped the block, a connector would keep a key it
+  // could never refresh.
+  const jwks = await withVerificationKey(verificationKeyPem, async () =>
+    streamTicketJwksOf(
+      await certificateAuthority('device-a').rotateDeviceCertificate(
+        'kgf-studio',
+        { deviceId: 'device-a', csr: 'csr' },
+        'device-a',
+      ),
+    ),
+  );
+  assert.ok(jwks, 'expected the rotation response to carry streamTicketJwks');
+  assert.deepEqual(jwks.keys, [streamTicketJwk(verificationKeyPem)]);
+  assert.equal(jwks.notAfter, '2026-04-01T00:00:00.000Z');
+});
+
+test('no configured key omits the block entirely rather than shipping an empty one', async () => {
+  const issued = await withVerificationKey(undefined, () =>
+    certificateAuthority('device-a').deviceCsr(
+      'kgf-studio',
+      { deviceId: 'device-a', csr: 'csr' },
+      'device-a',
+    ),
+  );
+  assert.equal(
+    Object.prototype.hasOwnProperty.call(issued.data, 'streamTicketJwks'),
+    false,
+    'an unset key must omit the field, leaving the connector unable to verify anything',
   );
 });

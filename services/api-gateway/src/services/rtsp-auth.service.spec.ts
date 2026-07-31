@@ -1,8 +1,9 @@
-import { generateKeyPairSync } from 'crypto';
+import { createPublicKey, generateKeyPairSync } from 'crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { importPKCS8, SignJWT } from 'jose';
+import { streamTicketJwk } from '@veyviz/contracts';
 
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const PRIVATE_KEY_PEM = privateKey.export({
@@ -762,5 +763,35 @@ describe('RtspAuthService', () => {
         sourcePath: 'tenants/demo/agents/agent-1/camera-1/hd_source',
       },
     ]);
+  });
+
+  it('publishes the same key id device-identity ships to connectors, and names it in every ticket header', async () => {
+    // The direct-feed chain joins on one string: api-gateway stamps `kid` into the ticket header,
+    // device-identity ships the JWK carrying that `kid` to the connector, and the connector
+    // selects its verification key by it. A previous attempt re-derived `kid` in device-identity
+    // with the stamping order reversed and published a key id no ticket could name. Both sides now
+    // call `streamTicketJwk`; this asserts the gateway's real, running derivation is that call and
+    // that a real issued ticket names the published key.
+    const service = await createService();
+    const jwks = await service.getJwks();
+    const publicKeyPem = createPublicKey(toPem(PRIVATE_KEY_PEM))
+      .export({ format: 'pem', type: 'spki' })
+      .toString();
+
+    expect(jwks.keys).toEqual([streamTicketJwk(publicKeyPem)]);
+
+    const issued = await service.issueReadTicket({
+      tenantId: 'demo',
+      agentId: 'agent-1',
+      cameraId: 'camera-1',
+      variant: 'hd_ai',
+      path: 'tenants/demo/agents/agent-1/camera-1/hd_ai',
+      principalType: 'client',
+      subject: 'ai-reader',
+    });
+    const header = JSON.parse(
+      Buffer.from(issued.token.split('.')[0], 'base64url').toString('utf8'),
+    );
+    expect(header.kid).toBe(jwks.keys[0].kid);
   });
 });

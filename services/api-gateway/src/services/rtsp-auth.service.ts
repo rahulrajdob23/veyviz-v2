@@ -16,14 +16,13 @@ import {
 import { readFileSync } from 'node:fs';
 import { BlockList } from 'node:net';
 import {
-  exportJWK,
   importPKCS8,
   importSPKI,
   jwtVerify,
   SignJWT,
-  type JWK,
   type JWTPayload,
 } from 'jose';
+import { streamTicketJwk } from '@veyviz/contracts';
 import { fetchWithTimeoutAndRetry } from '../common/internal-fetch';
 import { PermissionsResolverService } from '../auth/permissions-resolver.service';
 import { LiveControlClient } from '../api/live/live-control.client';
@@ -226,7 +225,8 @@ export class RtspAuthService {
       'true';
     if (
       validTranscoderGrant &&
-      (hasAnyClaim !== hasCompleteClaim || (ownershipRequired && !hasCompleteClaim))
+      (hasAnyClaim !== hasCompleteClaim ||
+        (ownershipRequired && !hasCompleteClaim))
     ) {
       throw new ForbiddenException('current transcoder ownership is required');
     }
@@ -699,7 +699,9 @@ export class RtspAuthService {
       Number.isSafeInteger(claims.transcoderFence) &&
       Number(claims.transcoderFence) > 0;
     if (ownershipRequired && !hasClaim) {
-      throw new UnauthorizedException('current transcoder ownership is required');
+      throw new UnauthorizedException(
+        'current transcoder ownership is required',
+      );
     }
     if (hasClaim) {
       await this.liveControl!.assertTranscoderTargetClaim({
@@ -962,16 +964,13 @@ export class RtspAuthService {
   }
 
   private async buildJwks() {
-    const publicKey = createPublicKey(this.publicKeyPem);
-    const publicJwk = (await exportJWK(publicKey)) as JWK;
-    publicJwk.use = 'sig';
-    publicJwk.alg = 'RS256';
-    publicJwk.kid = createHash('sha256')
-      .update(JSON.stringify(publicJwk))
-      .digest('hex')
-      .slice(0, 16);
+    // Shared with device-identity, which ships this same JWK to connectors so they can verify a
+    // ticket this service signed. Two copies of the derivation is what shipped a `kid` no ticket
+    // named; `streamTicketJwk` is the one copy. Measured: jose's `exportJWK` and node's
+    // `KeyObject.export({format:'jwk'})` serialise an RSA public key byte-identically, so moving
+    // off jose here does not move the published `kid`.
     return {
-      keys: [publicJwk],
+      keys: [streamTicketJwk(this.publicKeyPem)],
     };
   }
 
