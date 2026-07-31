@@ -74,9 +74,15 @@ import {
 import { Switch } from '@/components/ui/switch';
 import SdPlaybackSurface from '@/components/live/sd-playback-surface';
 import {
+  DIRECT_FEED_MAX_PEERS,
   resolveCameraInventoryPresentationState,
+  resolveDirectFeedAuthorization,
+  resolveDirectFeedStatus,
   updateCameraAiHdPolicy,
+  type CameraAiHdDelivery,
+  type DirectFeedAuthorization,
 } from '@/lib/camera-stream-policy';
+import { normalizeServiceClientCollection, type ServiceClientSummary } from '@/lib/service-clients';
 
 const agentSchema = z.object({
   name: z.string().min(2),
@@ -507,8 +513,13 @@ function AuthorizedInventoryPage({
     }
   };
 
-  const handleToggleAiHd = async (camera: InventoryCamera, enabled: boolean) => {
-    // Optimistic update
+  const handleToggleAiHd = async (
+    camera: InventoryCamera,
+    enabled: boolean,
+    directFeed?: Extract<DirectFeedAuthorization, { ok: true }>,
+  ) => {
+    // Optimistic update. Delivery mode is never claimed optimistically: it is applied only
+    // from the authoritative readback, because a direct feed has no fallback.
     setCameras((prev) =>
       prev.map((c) =>
         c.id === camera.id
@@ -521,6 +532,7 @@ function AuthorizedInventoryPage({
         cameraResourceId: camera.id,
         enabled,
         fetcher: fetch,
+        directFeed,
       });
       setCameras((prev) =>
         prev.map((item) =>
@@ -530,6 +542,9 @@ function AuthorizedInventoryPage({
                 streamPolicy: {
                   ...item.streamPolicy,
                   aiHdEnabled: readback.aiHdEnabled,
+                  aiHdDelivery: readback.aiHdDelivery,
+                  aiHdAllowedPeers: readback.aiHdAllowedPeers,
+                  aiHdDirectAddress: readback.aiHdDirectAddress,
                   version: readback.version,
                   publication: readback.publication,
                 },
@@ -539,7 +554,7 @@ function AuthorizedInventoryPage({
       );
       await refetchCameras();
       toast({
-        title: copy.cameras.aiHdUpdated,
+        title: directFeed ? copy.cameras.directFeedUpdated : copy.cameras.aiHdUpdated,
         description:
           readback.publication?.status === 'published'
             ? copy.cameras.aiHdPublished
@@ -566,7 +581,7 @@ function AuthorizedInventoryPage({
       );
       console.error('Failed to update AI HD', error);
       toast({
-        title: copy.analytics.aiHdToggleFailed,
+        title: directFeed ? copy.cameras.directFeedUpdateFailed : copy.analytics.aiHdToggleFailed,
         description: (error as Error).message,
         variant: 'destructive',
       });
@@ -606,12 +621,8 @@ function AuthorizedInventoryPage({
       {enabledInventoryTabs.length === 0 ? (
         <div className="grid min-h-[50vh] place-items-center px-4">
           <div className="border-border bg-card w-full max-w-xl rounded-2xl border p-8 text-center shadow-sm">
-            <h2 className="mb-2 text-xl font-semibold tracking-tight">
-              No Site Topology views enabled
-            </h2>
-            <p className="text-muted-foreground text-sm">
-              This tenant does not currently expose any Site Topology tabs for your account.
-            </p>
+            <h2 className="mb-2 text-xl font-semibold tracking-tight">{copy.page.noTabsTitle}</h2>
+            <p className="text-muted-foreground text-sm">{copy.page.noTabsDescription}</p>
           </div>
         </div>
       ) : (
@@ -876,6 +887,9 @@ function AuthorizedInventoryPage({
                                     onEdit={() => setEditingCamera(camera)}
                                     onDelete={() => handleDeleteCamera(camera.id)}
                                     onToggleAiHd={(enabled) => handleToggleAiHd(camera, enabled)}
+                                    onSaveAiHdDelivery={(authorization) =>
+                                      handleToggleAiHd(camera, true, authorization)
+                                    }
                                   />
                                 ))}
                               </div>
@@ -900,6 +914,9 @@ function AuthorizedInventoryPage({
                                     onEdit={() => setEditingCamera(camera)}
                                     onDelete={() => handleDeleteCamera(camera.id)}
                                     onToggleAiHd={(enabled) => handleToggleAiHd(camera, enabled)}
+                                    onSaveAiHdDelivery={(authorization) =>
+                                      handleToggleAiHd(camera, true, authorization)
+                                    }
                                   />
                                 ))}
                               </div>
@@ -2203,6 +2220,7 @@ function CameraRow({
   onEdit,
   onDelete,
   onToggleAiHd,
+  onSaveAiHdDelivery,
 }: {
   camera: InventoryCamera;
   agentNameMap: Map<string, string>;
@@ -2211,6 +2229,9 @@ function CameraRow({
   onEdit: () => void;
   onDelete: () => void;
   onToggleAiHd?: (enabled: boolean) => void;
+  onSaveAiHdDelivery?: (
+    authorization: Extract<DirectFeedAuthorization, { ok: true }>,
+  ) => Promise<unknown>;
 }) {
   const copy = useInventoryCopy();
 
@@ -2219,6 +2240,7 @@ function CameraRow({
   const [previewExpanded, setPreviewExpanded] = useState(false);
   const [aiHdPending, setAiHdPending] = useState(false);
   const [aiHdError, setAiHdError] = useState(false);
+  const [deliveryOpen, setDeliveryOpen] = useState(false);
 
   const aiHdEnabled = camera.streamPolicy?.aiHdEnabled === true;
   const aiHdPublication = camera.streamPolicy?.publication;
@@ -2238,9 +2260,37 @@ function CameraRow({
         : aiHdPublication?.status === 'pending'
           ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
           : 'bg-muted text-muted-foreground border-border/50';
+  const aiHdDelivery: CameraAiHdDelivery = camera.streamPolicy?.aiHdDelivery ?? 'cloud';
+  // Stable identity: the dialog re-reads the service-client registry when this changes.
+  const storedAllowedPeers = camera.streamPolicy?.aiHdAllowedPeers;
+  const aiHdAllowedPeers = useMemo(() => storedAllowedPeers ?? [], [storedAllowedPeers]);
+  const aiHdDirectAddress = camera.streamPolicy?.aiHdDirectAddress ?? '';
+  const directFeedStatus = resolveDirectFeedStatus({
+    aiHdEnabled,
+    delivery: aiHdDelivery,
+    policyVersion: camera.streamPolicy?.version,
+    runtime: camera.streamRuntime,
+  });
+  const directFeedStatusLabel =
+    directFeedStatus === 'running'
+      ? copy.cameras.directFeedStatusRunningBadge
+      : directFeedStatus === 'pending'
+        ? copy.cameras.directFeedStatusPendingBadge
+        : directFeedStatus === 'failed'
+          ? copy.cameras.directFeedStatusFailedBadge
+          : copy.cameras.directFeedStatusUnknownBadge;
+  const directFeedStatusClass =
+    directFeedStatus === 'running'
+      ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+      : directFeedStatus === 'pending'
+        ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+        : directFeedStatus === 'failed'
+          ? 'bg-red-500/15 text-red-400 border-red-500/30'
+          : 'bg-muted text-muted-foreground border-border/50';
   // This is desired configuration, not a live transport action. Persist it
   // while a connector is offline so the runtime can apply it on reconnect.
   const canToggleAiHd = Boolean(onToggleAiHd);
+  const canManageDelivery = Boolean(onSaveAiHdDelivery) && aiHdEnabled;
   const lnprEnabled = camera.lnprEnabled === true;
   const gateControlEnabled = camera.gateControlEnabled === true;
   const aiRuleIntentCount = normalizeAiRuleIntents(camera.enabledAiRuleIntents).length;
@@ -2387,6 +2437,55 @@ function CameraRow({
               </Badge>
             </div>
 
+            {aiHdEnabled && (
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge
+                  variant="outline"
+                  className={cn(
+                    'h-5 px-1.5 text-[10px]',
+                    aiHdDelivery === 'direct'
+                      ? 'border-sky-500/30 bg-sky-500/10 text-sky-300'
+                      : 'border-border/50 bg-background/60 text-muted-foreground',
+                  )}
+                  title={aiHdDelivery === 'direct' ? aiHdDirectAddress : undefined}
+                >
+                  {aiHdDelivery === 'direct'
+                    ? copy.cameras.directFeedDirectBadge
+                    : copy.cameras.directFeedCloudBadge}
+                </Badge>
+                {aiHdDelivery === 'direct' && (
+                  <>
+                    <Badge
+                      variant="outline"
+                      className="border-border/50 bg-background/60 text-muted-foreground h-5 px-1.5 text-[10px]"
+                    >
+                      {formatInventoryText(copy.cameras.directFeedAuthorizedCount, {
+                        count: aiHdAllowedPeers.length,
+                      })}
+                    </Badge>
+                    <Badge
+                      variant="outline"
+                      className={cn('h-5 px-1.5 text-[10px]', directFeedStatusClass)}
+                      title={camera.streamRuntime?.lastError || undefined}
+                    >
+                      {directFeedStatusLabel}
+                    </Badge>
+                  </>
+                )}
+                {canManageDelivery && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-6 px-2 text-[10px]"
+                    onClick={() => setDeliveryOpen(true)}
+                    disabled={aiHdPending}
+                  >
+                    {copy.cameras.directFeedManage}
+                  </Button>
+                )}
+              </div>
+            )}
+
             {camera.rtspUrl ? (
               <Badge
                 variant="outline"
@@ -2442,6 +2541,18 @@ function CameraRow({
           </div>
         </div>
       </div>
+
+      {onSaveAiHdDelivery && (
+        <AiHdDeliveryDialog
+          open={deliveryOpen}
+          onOpenChange={setDeliveryOpen}
+          cameraName={camera.name}
+          delivery={aiHdDelivery}
+          connectorAddress={aiHdDirectAddress}
+          allowedPeers={aiHdAllowedPeers}
+          onSave={onSaveAiHdDelivery}
+        />
+      )}
 
       {/* SD Preview Dialog */}
       <Dialog
@@ -2531,5 +2642,232 @@ function CameraRow({
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function AiHdDeliveryDialog({
+  open,
+  onOpenChange,
+  cameraName,
+  delivery,
+  connectorAddress,
+  allowedPeers,
+  onSave,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  cameraName: string;
+  delivery: CameraAiHdDelivery;
+  connectorAddress: string;
+  allowedPeers: string[];
+  onSave: (authorization: Extract<DirectFeedAuthorization, { ok: true }>) => Promise<unknown>;
+}) {
+  const copy = useInventoryCopy();
+  const [mode, setMode] = useState<CameraAiHdDelivery>(delivery);
+  const [address, setAddress] = useState(connectorAddress);
+  const [selectedClientIds, setSelectedClientIds] = useState<string[]>([]);
+  const [clients, setClients] = useState<ServiceClientSummary[]>([]);
+  const [clientsLoading, setClientsLoading] = useState(false);
+  const [clientsFailed, setClientsFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    setMode(delivery);
+    setAddress(connectorAddress);
+    setSaving(false);
+  }, [open, delivery, connectorAddress]);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    setClientsLoading(true);
+    setClientsFailed(false);
+    fetch('/web-api/service-clients', {
+      cache: 'no-store',
+      headers: { Accept: 'application/json' },
+    })
+      .then((response) => {
+        if (!response.ok) throw new Error(`Failed to load service clients (${response.status})`);
+        return response.json();
+      })
+      .then((payload) => {
+        if (cancelled) return;
+        const normalized = normalizeServiceClientCollection(payload).filter(
+          (client) => client.adminStatus !== 'revoked',
+        );
+        setClients(normalized);
+        // Reselect the registrations whose address is already authorized on this camera.
+        setSelectedClientIds(
+          normalized
+            .filter((client) => {
+              const registered = client.tailnetAddress?.trim();
+              return Boolean(registered) && allowedPeers.includes(String(registered));
+            })
+            .map((client) => client.clientId),
+        );
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setClients([]);
+        setClientsFailed(true);
+      })
+      .finally(() => {
+        if (!cancelled) setClientsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, allowedPeers]);
+
+  const authorization = resolveDirectFeedAuthorization({
+    delivery: mode,
+    connectorAddress: address,
+    selectedClientIds,
+    clients,
+  });
+
+  const clientNames = (clientIds: string[]) =>
+    clientIds
+      .map((id) => clients.find((client) => client.clientId === id)?.displayName ?? id)
+      .join(', ');
+
+  const blockedReason = authorization.ok
+    ? null
+    : authorization.reason === 'connector_address_missing'
+      ? copy.cameras.directFeedErrorConnectorAddressMissing
+      : authorization.reason === 'connector_address_invalid'
+        ? copy.cameras.directFeedErrorConnectorAddressInvalid
+        : authorization.reason === 'no_authorized_client'
+          ? copy.cameras.directFeedErrorNoAuthorizedClient
+          : authorization.reason === 'too_many_authorized_clients'
+            ? formatInventoryText(copy.cameras.directFeedErrorTooManyClients, {
+                max: DIRECT_FEED_MAX_PEERS,
+              })
+            : authorization.reason === 'client_tailnet_address_invalid'
+              ? formatInventoryText(copy.cameras.directFeedErrorClientAddressInvalid, {
+                  clients: clientNames(authorization.clientIds ?? []),
+                })
+              : formatInventoryText(copy.cameras.directFeedErrorClientAddressUnregistered, {
+                  clients: clientNames(authorization.clientIds ?? []),
+                });
+
+  const submit = async () => {
+    if (!authorization.ok) return;
+    setSaving(true);
+    try {
+      await onSave(authorization);
+      onOpenChange(false);
+    } catch {
+      // handleToggleAiHd already surfaced the failure and rolled the row back.
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] w-[calc(100vw-2rem)] max-w-lg overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{copy.cameras.directFeedTitle}</DialogTitle>
+          <DialogDescription className="text-xs">
+            {cameraName} · {copy.cameras.directFeedDescription}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="ai-hd-delivery-mode">{copy.cameras.directFeedModeLabel}</Label>
+            <Select value={mode} onValueChange={(value) => setMode(value as CameraAiHdDelivery)}>
+              <SelectTrigger id="ai-hd-delivery-mode">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="cloud">{copy.cameras.directFeedModeCloud}</SelectItem>
+                <SelectItem value="direct">{copy.cameras.directFeedModeDirect}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {mode === 'direct' && (
+            <>
+              <div className="space-y-1.5">
+                <Label htmlFor="ai-hd-connector-address">
+                  {copy.cameras.directFeedConnectorAddressLabel}
+                </Label>
+                <Input
+                  id="ai-hd-connector-address"
+                  value={address}
+                  onChange={(event) => setAddress(event.target.value)}
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+                <p className="text-muted-foreground text-xs">
+                  {copy.cameras.directFeedConnectorAddressHint}
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label>{copy.cameras.directFeedClientsLabel}</Label>
+                <p className="text-muted-foreground text-xs">
+                  {copy.cameras.directFeedClientsHint}
+                </p>
+                {clientsLoading ? (
+                  <p className="text-muted-foreground text-xs">
+                    {copy.cameras.directFeedClientsLoading}
+                  </p>
+                ) : clientsFailed ? (
+                  <p className="text-xs text-red-400">{copy.cameras.directFeedClientsFailed}</p>
+                ) : clients.length === 0 ? (
+                  <p className="text-muted-foreground text-xs">
+                    {copy.cameras.directFeedClientsEmpty}
+                  </p>
+                ) : (
+                  <div className="border-border/60 divide-border/40 max-h-56 divide-y overflow-y-auto rounded-md border">
+                    {clients.map((client) => {
+                      const registeredAddress = client.tailnetAddress?.trim() ?? '';
+                      return (
+                        <div
+                          key={client.clientId}
+                          className="flex items-center justify-between gap-3 px-3 py-2"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium">{client.displayName}</p>
+                            <p className="text-muted-foreground truncate font-mono text-[10px]">
+                              {registeredAddress ||
+                                copy.cameras.directFeedClientUnregisteredAddress}
+                            </p>
+                          </div>
+                          <Switch
+                            checked={selectedClientIds.includes(client.clientId)}
+                            onCheckedChange={(checked) =>
+                              setSelectedClientIds((prev) =>
+                                checked
+                                  ? [...new Set([...prev, client.clientId])]
+                                  : prev.filter((id) => id !== client.clientId),
+                              )
+                            }
+                            aria-label={client.displayName}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+
+          {blockedReason && <p className="text-xs text-red-400">{blockedReason}</p>}
+        </div>
+        <DialogFooter>
+          <Button variant="secondary" type="button" onClick={() => onOpenChange(false)}>
+            {copy.common.cancel}
+          </Button>
+          <Button type="button" onClick={submit} disabled={!authorization.ok || saving}>
+            {saving ? copy.cameras.applying : copy.common.save}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

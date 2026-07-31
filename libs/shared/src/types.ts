@@ -143,6 +143,12 @@ export type StreamPolicyPublication = {
 export type StreamPolicy = {
   sdEnabled?: boolean;
   aiHdEnabled?: boolean;
+  /** Absent means cloud delivery. No default is materialized into storage. */
+  aiHdDelivery?: 'cloud' | 'direct';
+  /** Tailnet CGNAT addresses allowed to pull the direct hd_ai feed. */
+  aiHdAllowedPeers?: string[];
+  /** Connector tailnet address serving the direct hd_ai feed, `<ip>[:port]`. */
+  aiHdDirectAddress?: string;
   version?: number;
   updatedAt?: number;
   publication?: StreamPolicyPublication;

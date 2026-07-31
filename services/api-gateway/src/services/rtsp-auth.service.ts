@@ -16,14 +16,18 @@ import {
 import { readFileSync } from 'node:fs';
 import { BlockList } from 'node:net';
 import {
-  exportJWK,
   importPKCS8,
   importSPKI,
   jwtVerify,
   SignJWT,
-  type JWK,
   type JWTPayload,
 } from 'jose';
+// Deep import on purpose: this module uses `node:crypto`, so the contracts barrel does not
+// re-export it (the barrel is bundled for the browser and React Native).
+import {
+  directReadAudience,
+  streamTicketJwk,
+} from '@veyviz/contracts/dist/direct-feed-ticket';
 import { fetchWithTimeoutAndRetry } from '../common/internal-fetch';
 import { PermissionsResolverService } from '../auth/permissions-resolver.service';
 import { LiveControlClient } from '../api/live/live-control.client';
@@ -153,7 +157,10 @@ const READ_TICKET_AUDIENCE = 'mediamtx-read';
 // Per-connector audience: a cloud ticket cannot be replayed at any connector, and a
 // connector ticket cannot be replayed at the cloud or at another site. The cloud hook
 // below only ever accepts READ_TICKET_AUDIENCE, so the second direction is free.
-const DIRECT_READ_TICKET_AUDIENCE_PREFIX = 'mediamtx-read-direct';
+// The direct-read audience is built by `directReadAudience` in @veyviz/contracts, the same
+// function the device-identity courier and the golden fixture call. It used to be a local
+// prefix constant here, which is the identical drift the shared `kid` derivation exists to
+// prevent: two spellings that happen to agree until one of them changes.
 const SHA256_HEX = /^[a-f0-9]{64}$/;
 const DIRECT_BIND_HOST =
   /^(?:\[[0-9a-f:]{2,45}\]|[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*)$/i;
@@ -437,7 +444,7 @@ export class RtspAuthService {
       );
     }
     return {
-      audience: `${DIRECT_READ_TICKET_AUDIENCE_PREFIX}:${grant.tenantId.trim()}:${grant.agentId.trim()}`,
+      audience: directReadAudience(grant.tenantId.trim(), grant.agentId.trim()),
       baseUrl: `rtsp://${bindHost}:${rtspPort}`,
       ttlSec: this.directReadTtlSec,
     };
@@ -1031,16 +1038,13 @@ export class RtspAuthService {
   }
 
   private async buildJwks() {
-    const publicKey = createPublicKey(this.publicKeyPem);
-    const publicJwk = (await exportJWK(publicKey)) as JWK;
-    publicJwk.use = 'sig';
-    publicJwk.alg = 'RS256';
-    publicJwk.kid = createHash('sha256')
-      .update(JSON.stringify(publicJwk))
-      .digest('hex')
-      .slice(0, 16);
+    // Shared with device-identity, which ships this same JWK to connectors so they can verify a
+    // ticket this service signed. Two copies of the derivation is what shipped a `kid` no ticket
+    // named; `streamTicketJwk` is the one copy. Measured: jose's `exportJWK` and node's
+    // `KeyObject.export({format:'jwk'})` serialise an RSA public key byte-identically, so moving
+    // off jose here does not move the published `kid`.
     return {
-      keys: [publicJwk],
+      keys: [streamTicketJwk(this.publicKeyPem)],
     };
   }
 

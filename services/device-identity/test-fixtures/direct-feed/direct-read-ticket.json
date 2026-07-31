@@ -1,0 +1,14 @@
+{
+  "note": "Test-only. The signing key is generated per run and never written to disk.",
+  "token": "eyJhbGciOiJSUzI1NiIsImtpZCI6ImI4MThhMGZlZTZlY2Y2MDMiLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJ2ZXl2aXotaHViIiwic3ViIjoia2dmLWFpLXJ1bnRpbWUtcHJvZCIsImF1ZCI6Im1lZGlhbXR4LXJlYWQtZGlyZWN0OmtnZi1zdHVkaW86a2dmLXN0dWRpby1ocS1mbG9vcjEiLCJqdGkiOiJiN2E2ZDFhMi0wZjBmLTRhMWEtOWYyZS0wYTFiMmMzZDRlNWYiLCJpYXQiOjE4MDAwMDAwMDAsImV4cCI6MTgwMDAwMDAzMCwidGVuYW50Ijoia2dmLXN0dWRpbyIsInByaW5jaXBhbFR5cGUiOiJjbGllbnQiLCJwcmluY2lwYWxJZHMiOlsia2dmLWFpLXJ1bnRpbWUtcHJvZCJdLCJ0aWNrZXRLaW5kIjoicmVhZCIsImdyYW50UHJvdG9jb2wiOiJydHNwIiwiY2xpZW50U3VyZmFjZSI6Im1hY2hpbmUiLCJhZ2VudElkIjoia2dmLXN0dWRpby1ocS1mbG9vcjEiLCJjYW1lcmFJZCI6ImNhbS0wMSIsInZhcmlhbnQiOiJoZF9haSIsIm1lZGlhbXR4X3Blcm1pc3Npb25zIjpbeyJhY3Rpb24iOiJyZWFkIiwicGF0aCI6InRlbmFudHMva2dmLXN0dWRpby9hZ2VudHMva2dmLXN0dWRpby1ocS1mbG9vcjEvY2FtLTAxL2hkX2FpIn1dfQ.SLKcXFRoqFod0MmMGDAXKtgogrRGw-wgPXXgp7S36VlPklJ51KGirwXXWculYQzSWAmowWY7GzViG5dip_0hmLM7K_lXfr3GgojZChZTGrJXjtBbg7VNDO_rYdVLf2aGJk5aoaOUeD4aJMG9n8tNNlh0uan9CmCd59YCrIuyQ9b-TEcQnXdJ6R20Dz5XuY5w1bXS4-ZNP-d0l0TwnGVY1Xgck8xonLQrt6hQVGSjNlnKHiyXpyLvBp0KkaSWtClFmgASFkV1Or3_CXU-PqkQ9reoJU_yRQ_hVtB_09-dYdIDKUXmRWjXT1d8pjJ5PRyme4B4yorVmP5jzfGe93cuJA",
+  "issuer": "veyviz-hub",
+  "grant": {
+    "tenantId": "kgf-studio",
+    "agentId": "kgf-studio-hq-floor1",
+    "cameraId": "cam-01",
+    "path": "tenants/kgf-studio/agents/kgf-studio-hq-floor1/cam-01/hd_ai",
+    "allowedClients": ["kgf-ai-runtime-prod"]
+  },
+  "issuedAt": 1800000000,
+  "expiresAt": 1800000030
+}

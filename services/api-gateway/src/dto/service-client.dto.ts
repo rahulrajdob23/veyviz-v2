@@ -113,6 +113,9 @@ export const ServiceClientRegistryCreateSchema = z.object({
   owner: z.string().trim().max(255).optional(),
   contactEmail: z.string().trim().email().optional(),
   environment: z.string().trim().max(64).optional(),
+  // Carried, not judged: device-identity owns the CGNAT check. Declared here only so Zod
+  // does not strip the registration's tailnet address before it reaches the owner.
+  tailnetAddress: z.string().trim().max(64).optional(),
   requestedPurposes: z.array(ServiceClientRequestedPurposeSchema).default([]),
   adminStatus: ServiceClientAdminStatusSchema.default('active'),
 });
@@ -128,6 +131,8 @@ export const ServiceClientRegistryUpdateSchema = z.object({
   owner: z.string().trim().max(255).optional(),
   contactEmail: z.string().trim().email().optional(),
   environment: z.string().trim().max(64).optional(),
+  /** An empty string clears the address, which un-authorizes the client for direct HD feeds. */
+  tailnetAddress: z.string().trim().max(64).optional(),
   requestedPurposes: z.array(ServiceClientRequestedPurposeSchema).optional(),
   adminStatus: ServiceClientAdminStatusSchema.optional(),
 });

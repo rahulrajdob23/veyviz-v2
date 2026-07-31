@@ -15,6 +15,7 @@ import { TopologyIdentityDependenciesClient } from './topology-identity-dependen
 import { SignalingPublisherControlClient } from './signaling-publisher-control.client';
 import { IntegrationSubscriptionsService } from './integration-subscriptions.service';
 import { IamDeviceRuntimeClient } from './iam-device-runtime.client';
+import { buildStreamTicketJwks } from './stream-ticket-jwks';
 
 type Mapping = { cameraId: string; agentId?: string; siteId?: string };
 type RtspVariant = 'sd' | 'hd_hevc' | 'hd_ai' | 'hd_source';
@@ -382,6 +383,7 @@ export class DeviceIdentityAuthorityService {
       clientId,
       displayName: this.required(body.displayName, 'displayName'),
       ...this.copyAllowed(body, ['description', 'vendor', 'owner', 'contactEmail', 'environment']),
+      ...this.tailnetAddressPatch(body),
       requestedPurposes: this.strings(body.requestedPurposes),
       permissionModel: 'scoped_runtime_bundle_v2',
       adminStatus: this.optional(body.adminStatus) || 'active',
@@ -405,6 +407,7 @@ export class DeviceIdentityAuthorityService {
         'environment',
         'adminStatus',
       ]),
+      ...this.tailnetAddressPatch(body),
       ...(Array.isArray(body.requestedPurposes)
         ? { requestedPurposes: this.strings(body.requestedPurposes) }
         : {}),
@@ -562,14 +565,53 @@ export class DeviceIdentityAuthorityService {
       serial: issued.serial,
       document: { ...issued, tenantId, [kind === 'device' ? 'deviceId' : 'clientId']: subjectId },
     });
-    if (kind === 'device') {
-      await this.store.upsertDevice(tenantId, subjectId, {
-        fingerprint: issued.publicKeyFingerprint,
-        lastSeen: new Date().toISOString(),
-        updatedBy: actorId,
-      });
+    if (kind !== 'device') {
+      return { data: { ...issued, clientId: subjectId } };
     }
-    return { data: { ...issued, [kind === 'device' ? 'deviceId' : 'clientId']: subjectId } };
+    await this.store.upsertDevice(tenantId, subjectId, {
+      fingerprint: issued.publicKeyFingerprint,
+      lastSeen: new Date().toISOString(),
+      updatedBy: actorId,
+    });
+    const streamTicketJwks = await this.streamTicketJwks(tenantId, subjectId, issued.validTo);
+    return {
+      data: {
+        ...issued,
+        deviceId: subjectId,
+        ...(streamTicketJwks ? { streamTicketJwks } : {}),
+      },
+    };
+  }
+
+  /**
+   * Public ticket-verification material, carried on the enrolment and rotation responses beside
+   * the CA chain the connector already persists. Both flows land here, so there is one place that
+   * ships the key and no second schedule to drift: the key expires with the certificate that
+   * carried it, and the rotation the connector already performs is what refreshes it.
+   *
+   * The audience is per-agent because a ticket minted for one site must not replay at another.
+   * A device with no mapped agents yields an empty list, which the connector reads as "accept
+   * nothing" — the fail-closed answer, not an unbounded one.
+   *
+   * `RTSP_PUBLISH_JWT_PUBLIC_KEY_PEM` is named after api-gateway's
+   * `RTSP_PUBLISH_JWT_PRIVATE_KEY_PEM` because it must be that key's public half and nothing else.
+   * It is public material, so it is a plain value rather than a mounted secret; unset omits the
+   * block and direct delivery stays off.
+   */
+  private async streamTicketJwks(tenantId: string, deviceId: string, notAfter: string) {
+    const mappings = (await this.mappingsGet(tenantId, deviceId)).data;
+    const agentIds = [
+      ...mappings.agents,
+      ...mappings.cameras
+        .map((camera) => camera.agentId)
+        .filter((value): value is string => Boolean(value)),
+    ];
+    return buildStreamTicketJwks({
+      tenantId,
+      agentIds,
+      notAfter,
+      publicKeyPem: process.env.RTSP_PUBLISH_JWT_PUBLIC_KEY_PEM,
+    });
   }
 
   private async listCertificates(
@@ -813,6 +855,44 @@ export class DeviceIdentityAuthorityService {
 
   private optional(value: unknown) {
     return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+  }
+
+  /**
+   * A registered tailnet address must be a real tailnet node: Tailscale assigns every node an
+   * address inside CGNAT `100.64.0.0/10`. Anything outside it (LAN, public, `0.0.0.0`, IPv6) is
+   * rejected rather than stored.
+   *
+   * NOT AN AUTHORIZATION INPUT. Under the hub-brokered ticket model the connector authorizes a
+   * direct read on the signed ticket alone — an address is routing telemetry the connector itself
+   * reports, and an allowlisted address with no ticket is refused. This field is retained only
+   * because the Product Owner has not yet decided whether it is removed (open question Q6). Nothing
+   * may start reading it as a grant.
+   */
+  private tailnetAddress(value: unknown) {
+    const normalized = this.optional(value);
+    if (!normalized) return undefined;
+    const octets = normalized
+      .split('.')
+      .map((octet) => (/^\d{1,3}$/.test(octet) ? Number(octet) : Number.NaN));
+    if (
+      octets.length !== 4 ||
+      octets.some((octet) => !Number.isInteger(octet) || octet < 0 || octet > 255) ||
+      octets[0] !== 100 ||
+      octets[1] < 64 ||
+      octets[1] > 127
+    ) {
+      throw new BadRequestException(
+        'tailnetAddress must be a tailnet CGNAT IPv4 address inside 100.64.0.0/10',
+      );
+    }
+    return normalized;
+  }
+
+  /** An absent key leaves the stored address alone; an empty one clears it (JSONB drops undefined). */
+  private tailnetAddressPatch(body: JsonRecord) {
+    return body.tailnetAddress === undefined
+      ? {}
+      : { tailnetAddress: this.tailnetAddress(body.tailnetAddress) };
   }
 
   private copyAllowed(body: JsonRecord, keys: string[]) {
