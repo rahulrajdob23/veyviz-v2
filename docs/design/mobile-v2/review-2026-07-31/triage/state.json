@@ -1,0 +1,141 @@
+{
+  "area": "state",
+  "confirmed": 14,
+  "killed": 2,
+  "merged": 8,
+  "minorsDeferred": 0,
+  "kills": [
+    {
+      "title": "'Keep the list on a failed refresh' is untested at the only place it lives — the hook itself",
+      "reason": "misread: apps/mobile/tests/render/v2/use-resource.render.test.tsx and apps/mobile/tests/render/v2/state-use-resource-stale.render.test.tsx both exist and drive useResource directly through a Probe component. use-resource.render.test.tsx:101-130 proves the loader-identity swap keeps the previous payload on screen while a new loader is in flight; state-use-resource-stale.render.test.tsx:47-83 proves a failed retry of the SAME loader is kept as stale, a session-ending failure still takes the screen, and a failure from a DIFFERENT loader shows the error rather than old rows. The exact mechanism named (previous.loader === loader) is exercised in both directions. Not a gap in the hook's own coverage — the real gap, that a page-number change also counts as 'a different question' and wipes the list, is a separate, confirmed finding (see the paging packet)."
+    },
+    {
+      "title": "Three new helpers ship with passing contract tests and zero call sites, so the green gate proves nothing about the app",
+      "reason": "no longer true for two of the three: age() is called from apps/mobile/src/redesign-v2/more/components/NotificationRow.tsx:140, whenExact() is called from apps/mobile/src/redesign-v2/more/recordingProjection.ts:72, and useModalAnimationType() is called from apps/mobile/src/redesign-v2/auth/WorkspaceSwitcherSheet.tsx:75 and apps/mobile/src/redesign-v2/design-system/components/ScopeSelector.tsx:33. The freshness helpers are fully wired. useModalAnimationType has real callers now, just not all seven named ones — the five still-hardcoded Modals are the surviving, separately confirmed defect."
+    }
+  ],
+  "packets": [
+    {
+      "title": "The shared 'keep the last good payload' pipeline hides three different failures instead of showing them",
+      "severity": "blocker",
+      "rootCause": "keepLastGood (apps/mobile/src/redesign-v2/state/useResource.ts:32-35) turns any retryable failure into `{ ...previous, stale: true }` whenever a previous ok payload exists for the same loader, with no check for offline. Three separate defects follow from that one function: (1) resolveResourceState (apps/mobile/src/redesign-v2/state/resourceState.ts:76) checks `isEmpty` before it checks `isStale`, so a list that was empty before the connection dropped renders the plain green 'all clear' EmptyState with no stale flag at all — the stale case never reaches the empty branch. (2) `resolveResourceState`'s offline branch only fires inside `if (!input.result.ok)` (resourceState.ts:63-66), but keepLastGood already converted the failed offline result into an `ok:true` stale result before it gets there, so `useResource` (useResource.ts:32-35) makes the offline screen unreachable for any resource that has loaded successfully once. (3) settle (useResource.ts:64-67) only offers the previous payload to keepLastGood when `previous?.loader === loader`; every v2 pager (apps/mobile/src/redesign-v2/alerts/useAlerts.ts:65-107, apps/mobile/src/redesign-v2/more/useRecordings.ts:34-59) rebuilds its loader with `page` as a dependency, so 'Show older' always creates a new loader identity and a failed next-page fetch is treated as a brand-new, unrelated question — keepLastGood gets `null` as `previous`, the failure passes straight through, and resolveResourceState returns `data: null`, replacing the fifty-plus rows already on screen with a bare 'Could not load'.",
+      "ownerImpact": "On the Alerts tab: if the tab was already quiet (zero alerts) when the connection drops, it keeps showing the green tick and 'No alerts right now' with no offline or error notice at all — a security app reporting all-clear at the exact moment it cannot see anything. If the tab already had rows loaded, going offline (a lift, a basement, a train) leaves the same alert counts on screen indefinitely with only a small caption, never the 'You're offline' screen the app's own copy promises. And on a weak connection, tapping 'Show older' on Alerts or Recordings after paging past the first fifty wipes every row already read and replaces the whole list with 'Could not load' — the exact behaviour this area's own commit says it fixed for a same-page retry, but not for advancing a page.",
+      "files": [
+        "apps/mobile/src/redesign-v2/state/useResource.ts",
+        "apps/mobile/src/redesign-v2/state/resourceState.ts",
+        "apps/mobile/src/redesign-v2/alerts/useAlerts.ts",
+        "apps/mobile/src/redesign-v2/more/useRecordings.ts"
+      ],
+      "fix": "In resolveResourceState, check isStale/isEmpty together so an empty result still carries the stale flag through (e.g. `if (input.isEmpty?.(data)) return { ...base, status: 'empty', data, stale: Boolean(input.isStale) }`) and have ResourceBoundary render a stale/offline notice above the empty panel rather than a bare all-clear. Thread connectivity into keepLastGood (useConnectivity() is already called in the same hook, useResource.ts:50) so an offline failure is never silently converted to stale — let it reach resolveResourceState's offline branch. Key the held payload on something coarser than function identity for pagination — a caller-supplied scope/key string (useAlerts already computes `scope` at useAlerts.ts:49) rather than `loader === loader` — so a failed page-2 fetch keeps the pages already loaded and flags them stale instead of discarding them.",
+      "tests": [
+        "apps/mobile/src/redesign-v2/state/resourceState.contract.test.mjs",
+        "apps/mobile/tests/render/v2/state-use-resource-stale.render.test.tsx"
+      ],
+      "mergedFrom": [
+        "A failed refresh on an empty list now shows a green 'all clear' instead of the failure — the error is swallowed",
+        "Going offline no longer shows the offline screen — the owner keeps reading last hour's alert counts as if they were live",
+        "Pressing 'Show older' on a bad connection wipes the fifty alerts already on screen"
+      ]
+    },
+    {
+      "title": "A failed refresh or retry gives the owner no visible sign anything went wrong",
+      "severity": "major",
+      "rootCause": "When keepLastGood keeps stale rows, ResourceBoundary (apps/mobile/src/redesign-v2/design-system/components/ResourceBoundary.tsx:131-142) renders the only warning — 'Showing saved information · may be out of date' — as the FIRST child inside the scrollable content, not as a sticky banner; useRefreshControl (apps/mobile/src/redesign-v2/state/useRefreshControl.tsx:27-49) has no failure path at all, so the pull-to-refresh spinner simply retracts on both success and failure. Separately, the 'Try again' button built by ErrorState (apps/mobile/src/redesign-v2/design-system/components/ErrorState.tsx:20-58) never receives a disabled/loading state — unlike the 'Show older' button three lines below it in the same file, which already takes `disabled={loadingMore === true} disabledHint=\"Still loading\"` (ResourceBoundary.tsx:161-167) — so nothing changes when it is pressed and a second tap while the first retry is in flight aborts it (useResource.ts:77-79's cleanup calls controller.abort() on every effect re-run).",
+      "ownerImpact": "On a train or in a basement, the owner pulls down on Alerts to check for anything new; the spinner spins and disappears, the rows look identical, and they read that as 'nothing happened' when the refresh actually failed and the counts are minutes old — the one caption that says so is scrolled off the top of a list they've already scrolled down. Separately, tapping 'Try again' on a failed load on a slow connection produces no visible or spoken change at all, and a second tap (a natural reaction to nothing happening) cancels the retry that was about to succeed.",
+      "files": [
+        "apps/mobile/src/redesign-v2/design-system/components/ResourceBoundary.tsx",
+        "apps/mobile/src/redesign-v2/design-system/components/ErrorState.tsx",
+        "apps/mobile/src/redesign-v2/state/useRefreshControl.tsx",
+        "apps/mobile/src/redesign-v2/state/useResource.ts"
+      ],
+      "fix": "Give ErrorState an optional `disabled`/`disabledHint` prop, the same shape SecondaryButton already takes for 'Show older', and have ResourceBoundary pass the boundary's own `refreshing`/`loadingMore` value into it so a retry in flight visibly disables the button instead of accepting a second tap that cancels the first. Move the stale/offline notice out of the scrollable content into a sticky header, or otherwise anchor it to the RefreshControl area, so it stays visible after the owner has scrolled.",
+      "tests": ["apps/mobile/tests/render/v2/ds-resource-boundary-scroll.render.test.tsx"],
+      "mergedFrom": [
+        "A failed pull-to-refresh now looks identical to a successful one — the owner is never told the numbers are old",
+        "Retrying a failed load gives no sign anything happened, and tapping twice cancels the request that was about to succeed"
+      ]
+    },
+    {
+      "title": "A request that never answers leaves the owner on a loading skeleton forever with nothing to press",
+      "severity": "major",
+      "rootCause": "useResource (apps/mobile/src/redesign-v2/state/useResource.ts:53-79) creates an AbortController but only ever aborts it on unmount or when the loader identity changes — no timer fires it. `git grep timeout` across src/redesign-v2 returns only a contract-test filename; there is no timeout logic anywhere in the hook, confirmed still true today.",
+      "ownerImpact": "On a patchy connection or a captive portal, an owner opening Alerts or Recordings for the first time gets a shimmering grey placeholder that never resolves and offers nothing to tap — the connection reads as connected (NetInfo says so), so the offline screen never appears either. The only way out is to kill the app, which on this build costs a full sign-in.",
+      "files": ["apps/mobile/src/redesign-v2/state/useResource.ts"],
+      "fix": "Abort the controller on a timer (e.g. 30s) inside the effect and let the existing requestFailed path turn a timeout into a retryable error, so the boundary shows 'Could not load' with a working Try again instead of hanging. Add the hanging-loader case to state-use-resource-stale.render.test.tsx with fake timers.",
+      "tests": ["apps/mobile/tests/render/v2/state-use-resource-stale.render.test.tsx"],
+      "mergedFrom": []
+    },
+    {
+      "title": "A site scope restored from the phone shows an out-of-date name and can silently filter every screen to a site the owner no longer has",
+      "severity": "major",
+      "rootCause": "storedScope (apps/mobile/src/redesign-v2/state/ScopeContext.tsx:20-35) only checks that the persisted JSON has the right shape (`typeof siteId/siteName === 'string'`); it never checks the restored siteId against `useOptionalServices()?.sites` — the live, server-sourced list the picker itself renders — even though that same context is already read two lines above the restore effect (ScopeContext.tsx:42). setScopeState (ScopeContext.tsx:60) installs the stored value unconditionally, and scopeLabel (ScopeContext.tsx:89-91) prints the persisted `siteName` verbatim forever, with nothing that ever reconciles it against the current server copy.",
+      "ownerImpact": "A site renamed last week in the web console still shows its old name at the top of Home, Live, Alerts and Plates on the phone indefinitely, because the name is remembered rather than looked up. If the site was deleted or the owner's access to it was withdrawn, the header still names it and every tab filters to it — for a tenant with live cameras and 78 alerts, the owner sees empty screens and a site name in the header that the picker no longer even offers, reading as 'the product is broken' with nothing on screen explaining why.",
+      "files": ["apps/mobile/src/redesign-v2/state/ScopeContext.tsx"],
+      "fix": "Accept a stored site scope only if `services.sites` contains that id at the point storedScope's result is applied, and take the display name from `services.sites` rather than from storage. Fall back to ALL_SITES when the id is not in the current list.",
+      "tests": [],
+      "mergedFrom": [
+        "The site filter is restored from device storage and its name is painted straight into the top bar, so a renamed or removed site shows an out-of-date name and silently filters every screen to nothing",
+        "A site that was renamed or removed comes back as the active filter on next launch and blanks every tab"
+      ]
+    },
+    {
+      "title": "Restoring the saved site scope on launch has no test, can be silently undone by a fast tap, and briefly shows every site before snapping to the saved one",
+      "severity": "minor",
+      "rootCause": "ScopeProvider (apps/mobile/src/redesign-v2/state/ScopeContext.tsx:37-66) starts state at `useState<Scope>(ALL_SITES)` and only replaces it once an async `getItemAsync` resolves, so every screen keyed on scope mounts and fetches against all-sites first. The only guard against a late-arriving read undoing an in-between choice is `cancelled` (line 50, 63-65), which covers unmount and a storageKey change but not 'the owner already chose since this read started': `setScopeState((current) => stored ?? (current === ALL_SITES ? current : ALL_SITES))` (line 60) forces the scope back to ALL_SITES if nothing was stored yet and the owner picked a site inside the read window, because `setScope` (lines 68-78) never records that a write has started. None of this restore/race logic has any test file (confirmed: no ScopeContext test exists in the repo).",
+      "ownerImpact": "On every cold launch the owner briefly sees counts and rows for every site — including ones deliberately filtered out — before the header flips to their saved site and the numbers change under them; on a slow connection this also costs two rounds of requests instead of one. Rare but reachable: on a fresh install, if the owner taps the scope selector and picks a site in the instant after launch, the header can snap back to 'All sites' a moment later as if the app ignored the choice.",
+      "files": ["apps/mobile/src/redesign-v2/state/ScopeContext.tsx"],
+      "fix": "Hold children behind the first storage read (render the existing loading skeleton until the stored scope resolves) instead of painting ALL_SITES first. Set a `hasChosen` ref inside setScope and have the storage-read reducer return `current` untouched once it is set, so a choice made during the read window survives. Add a unit test covering: default restore, malformed JSON, a workspace-key switch, and a choice made mid-read.",
+      "tests": [],
+      "mergedFrom": [
+        "New per-workspace scope persistence has no test at all",
+        "Picking a site in the first moment after launch can be silently undone",
+        "On every launch the owner sees all-sites data before it snaps back to the site they had chosen"
+      ]
+    },
+    {
+      "title": "The phone's 'Remove animations' setting is still ignored by five of the app's seven sheets",
+      "severity": "major",
+      "rootCause": "useModalAnimationType (apps/mobile/src/redesign-v2/state/ReduceMotionContext.tsx:41-43) is real and now has two callers — apps/mobile/src/redesign-v2/auth/WorkspaceSwitcherSheet.tsx:75,95 and apps/mobile/src/redesign-v2/design-system/components/ScopeSelector.tsx:33,124 — so the original 'zero call sites' finding is stale. But five Modals the hook's own comment (ReduceMotionContext.tsx:34-40) names as needing it are still hard-coded and unchanged: apps/mobile/src/redesign-v2/RedesignV2App.tsx:138 (`animationType=\"slide\"`), apps/mobile/src/redesign-v2/insights/InsightsOverlay.tsx:106 (`\"slide\"`), apps/mobile/src/redesign-v2/alerts/components/AlertFilterSheet.tsx:131 (`\"slide\"`), apps/mobile/src/redesign-v2/live/LiveNavigator.tsx:298 (`\"fade\"`), apps/mobile/src/redesign-v2/live/components/LiveFilterSheet.tsx:74 (`\"slide\"`).",
+      "ownerImpact": "An owner who turns on 'Remove animations' in Android accessibility settings still sees the alert filter sheet, the live camera filter sheet, the fullscreen live overlay, the insights overlay, and the workspace-switcher's own host modal (RedesignV2App.tsx) all slide or fade exactly as before — five of the seven places this setting should reach.",
+      "files": [
+        "apps/mobile/src/redesign-v2/RedesignV2App.tsx",
+        "apps/mobile/src/redesign-v2/insights/InsightsOverlay.tsx",
+        "apps/mobile/src/redesign-v2/alerts/components/AlertFilterSheet.tsx",
+        "apps/mobile/src/redesign-v2/live/LiveNavigator.tsx",
+        "apps/mobile/src/redesign-v2/live/components/LiveFilterSheet.tsx"
+      ],
+      "fix": "Wire the five remaining Modals to `animationType={useModalAnimationType()}` (`useModalAnimationType('fade')` for the fullscreen live overlay, matching its current base), the same pattern already used in WorkspaceSwitcherSheet.tsx and ScopeSelector.tsx. Extend reduceMotion.contract.test.mjs or add a render assertion per screen so a future edit that reverts one back to a hard-coded string is caught.",
+      "tests": ["apps/mobile/src/redesign-v2/design-system/reduceMotion.contract.test.mjs"],
+      "mergedFrom": [
+        "'Remove animations' is still ignored — every sheet slides, and the new hook that would stop it is called by nothing"
+      ]
+    },
+    {
+      "title": "Rapid filter/page taps fire a full request each, and a cancelled fetch can still write stale rows into the shared cache",
+      "severity": "minor",
+      "rootCause": "useResource (apps/mobile/src/redesign-v2/state/useResource.ts:70) calls `loader(controller.signal)` and aborts that controller on cleanup, but every v2 loader — apps/mobile/src/redesign-v2/alerts/useAlerts.ts:65 (`useCallback(async () => ...)`), apps/mobile/src/redesign-v2/more/useRecordings.ts:34 — is declared with no signal parameter and never forwards one into `services.api.*`, so `abort()` is a no-op there; only the `cancelled` flag stops the *result* reaching state. Meanwhile useAlerts' loader mutates the shared page cache directly (`cache.pages.set(page, ...)`, useAlerts.ts:85) before that guard applies, so a request that was supposed to be cancelled by a fast filter change or a refresh racing an in-flight 'Show older' can still write into `pagesRef` under the same scope, leaving stale rows for a later flatten to re-show.",
+      "ownerImpact": "Tapping through severity chips quickly on a slow connection fires and completes one full request per tap instead of cancelling the abandoned ones, showing as a longer spinner and real mobile data used. In the narrower race — a pull-to-refresh landing while an in-flight 'Show older' for the old scope is still resolving — an alert just acknowledged can briefly reappear because the old page's data is still allowed to land in the cache.",
+      "files": [
+        "apps/mobile/src/redesign-v2/state/useResource.ts",
+        "apps/mobile/src/redesign-v2/alerts/useAlerts.ts",
+        "apps/mobile/src/redesign-v2/more/useRecordings.ts"
+      ],
+      "fix": "Give the loaders the signal (`async (signal) => services.api.getAlerts(..., { signal })`) and thread it through the API client, or at minimum check the signal before `cache.pages.set` in useAlerts/useRecordings so a cancelled request cannot write into the shared page cache.",
+      "tests": [],
+      "mergedFrom": []
+    },
+    {
+      "title": "Recording timestamps lost the year, so a clip from last July reads identically to one from this July",
+      "severity": "minor",
+      "rootCause": "formatStartedAt (apps/mobile/src/redesign-v2/more/recordingProjection.ts:71-73) now calls whenExact, whose fallback branch (apps/mobile/src/redesign-v2/state/freshness.ts:72) returns `${day} ${month} · ${time}` with no year regardless of age. whenExact is the right, shared formatter for alerts and plates, which are hours old, but Recordings is the one list an owner scrolls back through across months.",
+      "ownerImpact": "Scrolling back through footage, two clips a year apart both read '26 Jul · 21:04' with nothing on the row — visual or spoken, since the same string is the row's accessibility label — to tell them apart.",
+      "files": [
+        "apps/mobile/src/redesign-v2/more/recordingProjection.ts",
+        "apps/mobile/src/redesign-v2/state/freshness.ts"
+      ],
+      "fix": "Add the year in whenExact once the parsed date falls outside the current calendar year, or give Recordings its own long-form formatter that always includes the year rather than reusing whenExact's short form.",
+      "tests": ["apps/mobile/src/redesign-v2/state/freshness.contract.test.mjs"],
+      "mergedFrom": []
+    }
+  ]
+}

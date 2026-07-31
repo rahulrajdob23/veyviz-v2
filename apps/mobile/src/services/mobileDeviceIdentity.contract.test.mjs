@@ -31,7 +31,7 @@ function loadTypeScriptModule(sourcePath, cache = new Map()) {
     if (!specifier.startsWith('.')) {
       if (specifier === 'expo-crypto') {
         return {
-          getRandomBytesAsync: async (size) => new Uint8Array(size).fill(0xaa),
+          getRandomBytesAsync: async (byteCount) => new Uint8Array(byteCount).fill(0xab),
         };
       }
       return nodeRequire(specifier);
@@ -118,6 +118,18 @@ test('replaces malformed stored device ids instead of reusing them', async () =>
 
   assert.equal(device.deviceId, `mob_${'c'.repeat(32)}`);
   assert.equal(device.platform, 'android');
+});
+
+// The stub above can only prove our code calls the function it thinks it calls. It
+// cannot prove that function exists. It once did not: the fallback called
+// expo-auth-session's generateHexStringAsync, which that package defines but never
+// re-exports, so every real sign-in threw before the request left the phone while
+// this suite stayed green. Assert the installed package's own entry point.
+test('the installed expo-crypto really exports the function the fallback calls', () => {
+  const entry = nodeRequire.resolve('expo-crypto');
+  const source = fs.readFileSync(entry, 'utf8');
+
+  assert.match(source, /export (async )?function getRandomBytesAsync\b/);
 });
 
 test('expo random fallback returns a valid stored device id shape', async () => {

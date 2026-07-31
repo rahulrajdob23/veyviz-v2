@@ -1,8 +1,37 @@
+// apps/mobile/src/native/media/NativeLiveVideoSurface.tsx
+//
+// THIS FILE NEEDS A REBUILT DEV CLIENT AND HAS NOT BEEN RUN ON A DEVICE.
+// The picture is react-native-webrtc's RTCView, which exists only if the WebRTC
+// library was compiled into the installed binary. app.json already lists
+// @config-plugins/react-native-webrtc, so a client built from this config has it -
+// but a dev client installed before that plugin was wired in does not, and nothing
+// here has been checked on the phone. Until that check happens, "Live video works"
+// is unproven, whatever the tiles say.
+//
+// A build missing the library fails in one of two ways and neither names itself.
+// react-native-webrtc's own entry point throws on import when
+// NativeModules.WebRTCModule is exactly null; resolveNativeRtcView() swallows that
+// and the tile falls through to the caller's ordinary failure copy. When the module
+// is simply absent it reads as undefined instead, that guard never fires, and
+// RTCView is handed to a UIManager that has never heard of it. Both outcomes look
+// to the owner exactly like a bad connection - so a Live tab stuck on "Connecting"
+// or "Unable to connect right now" must be ruled out against the installed binary
+// before anyone treats it as a network or server problem.
 import React, { useEffect, useRef } from 'react';
-import { BackHandler, Modal, Pressable, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  BackHandler,
+  Pressable,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 
-import { MaterialIcon, VeyvizText } from '../components';
+// Imported from the two modules directly rather than through '../components'. The v2
+// Live tab now imports RawLiveVideoView from this file, and the barrel would drag
+// sixteen unrelated v1 screens' components in behind it for the sake of two.
+import { MaterialIcon } from '../components/MaterialIcon';
+import { VeyvizText } from '../components/VeyvizText';
 import { borders, colors, dimensions, radii, spacing } from '../theme';
 
 declare const require: (specifier: string) => {
@@ -19,8 +48,40 @@ const NativeRtcView = resolveNativeRtcView();
 
 export type NativeLiveSessionState = 'connecting' | 'live' | 'recovering' | 'unavailable';
 
-export interface NativeLiveVideoSurfaceProps {
+/**
+ * The video primitive on its own, with none of the surface below it: no header,
+ * no back button, no control bar. A caller that draws its own chrome - the v2
+ * Live tab does - would otherwise stack two sets of buttons over one feed.
+ *
+ * Renders nothing at all when there is no stream yet, or when the WebRTC module
+ * failed to load. The caller's own status copy is what tells the owner why, so a
+ * missing picture is never an unexplained black rectangle - but see the file
+ * header: that second case is only caught some of the time, so a silent tile is
+ * not proof that the module is present.
+ */
+export function RawLiveVideoView({
+  streamUrl,
+  objectFit = 'cover',
+  style,
+}: {
   readonly streamUrl?: string;
+  readonly objectFit?: 'contain' | 'cover';
+  readonly style?: StyleProp<ViewStyle>;
+}) {
+  if (!NativeRtcView || !streamUrl) return null;
+  return (
+    <NativeRtcView
+      mirror={false}
+      objectFit={objectFit}
+      streamURL={streamUrl}
+      style={style ?? styles.video}
+      zOrder={1}
+    />
+  );
+}
+
+export interface NativeLiveVideoSurfaceProps {
+  readonly streamUrl: string;
   readonly onClose: () => void;
   readonly cameraLabel?: string;
   readonly locationLabel?: string;
@@ -71,139 +132,146 @@ export function NativeLiveVideoSurface(props: NativeLiveVideoSurfaceProps) {
   const videoAvailable = Boolean(NativeRtcView) && Boolean(props.streamUrl);
 
   return (
-    <Modal
-      animationType="fade"
-      onRequestClose={props.onClose}
-      presentationStyle="fullScreen"
-      statusBarTranslucent
-      visible
-    >
-      <SafeAreaView
-        accessibilityLabel={`${props.cameraLabel ?? 'Camera'} live view`}
-        edges={['top', 'right', 'bottom', 'left']}
-        style={styles.surface}
-      >
-        <View style={styles.header}>
-          <Pressable
-            accessibilityLabel="Back from live view"
-            accessibilityRole="button"
-            onPress={props.onClose}
-            style={({ pressed }) => [styles.back, pressed && styles.pressed]}
-          >
-            <MaterialIcon name="arrow-back" size={24} tone="textPrimary" />
-          </Pressable>
-          <View style={styles.identity}>
-            <VeyvizText color="textPrimary" numberOfLines={2} variant="headlineMd" weight="700">
-              {props.cameraLabel ?? 'Camera live view'}
+    <View accessibilityLabel={`${props.cameraLabel ?? 'Camera'} live view`} style={styles.surface}>
+      <View style={styles.header}>
+        <Pressable
+          accessibilityLabel="Back from live view"
+          accessibilityRole="button"
+          onPress={props.onClose}
+          style={({ pressed }) => [styles.back, pressed && styles.pressed]}
+        >
+          <MaterialIcon name="arrow-back" size={24} tone="textPrimary" />
+        </Pressable>
+        <View style={styles.identity}>
+          <VeyvizText color="textPrimary" numberOfLines={2} variant="headlineMd" weight="700">
+            {props.cameraLabel ?? 'Camera live view'}
+          </VeyvizText>
+          {props.locationLabel ? (
+            <VeyvizText color="textSecondary" numberOfLines={2} variant="bodyMd">
+              {props.locationLabel}
             </VeyvizText>
-            {props.locationLabel ? (
-              <VeyvizText color="textSecondary" numberOfLines={2} variant="bodyMd">
-                {props.locationLabel}
-              </VeyvizText>
-            ) : null}
+          ) : null}
+        </View>
+        <View style={styles.headerStatus}>
+          <View style={[styles.statusDot, { backgroundColor: stateTone }]} />
+          <VeyvizText
+            color={
+              sessionState === 'live'
+                ? 'success'
+                : sessionState === 'unavailable'
+                  ? 'critical'
+                  : 'warning'
+            }
+            uppercase
+            variant="micro"
+            weight="700"
+          >
+            {statusLabel}
+          </VeyvizText>
+        </View>
+      </View>
+
+      <View style={styles.videoFrame}>
+        {videoAvailable && NativeRtcView ? (
+          <NativeRtcView
+            mirror={false}
+            objectFit="contain"
+            streamURL={props.streamUrl}
+            style={styles.video}
+            zOrder={2}
+          />
+        ) : (
+          <View accessibilityLiveRegion="polite" style={styles.unavailable}>
+            <MaterialIcon name="videocam-off" size={44} tone="critical" />
+            <VeyvizText color="textPrimary" style={styles.centerText} variant="headlineMd">
+              Live video unavailable
+            </VeyvizText>
+            <VeyvizText color="textSecondary" style={styles.centerText} variant="bodyMd">
+              {props.sessionMessage ??
+                (NativeRtcView
+                  ? 'The authorized stream is not ready.'
+                  : 'Secure live video is not supported by this build.')}
+            </VeyvizText>
           </View>
+        )}
+        <View style={styles.liveStatus}>
+          <View style={[styles.statusDot, { backgroundColor: stateTone }]} />
+          <VeyvizText color="textPrimary" uppercase variant="micro" weight="700">
+            {statusLabel}
+          </VeyvizText>
+          {props.qualityLabel ? (
+            <VeyvizText color="textSecondary" uppercase variant="micro">
+              {props.qualityLabel}
+            </VeyvizText>
+          ) : null}
         </View>
-
-        <View style={styles.videoFrame}>
-          {videoAvailable && NativeRtcView ? (
-            <NativeRtcView
-              mirror={false}
-              objectFit="contain"
-              streamURL={props.streamUrl ?? ''}
-              style={styles.video}
-              zOrder={2}
-            />
-          ) : (
-            <View accessibilityLiveRegion="polite" style={styles.unavailable}>
-              <MaterialIcon
-                name="videocam-off"
-                size={44}
-                tone={sessionState === 'unavailable' ? 'critical' : 'warning'}
-              />
-              <VeyvizText color="textPrimary" style={styles.centerText} variant="headlineMd">
-                {sessionState === 'recovering'
-                  ? 'Reconnecting live video'
-                  : sessionState === 'connecting'
-                    ? 'Connecting live video'
-                    : 'Live video unavailable'}
-              </VeyvizText>
-              <VeyvizText color="textSecondary" style={styles.centerText} variant="bodyMd">
-                {props.sessionMessage ??
-                  (NativeRtcView
-                    ? 'Waiting for the authorized camera stream.'
-                    : 'Secure live video is not supported by this build.')}
-              </VeyvizText>
-            </View>
-          )}
-        </View>
-
-        <View accessibilityLabel="Live stream status" style={styles.streamMeta}>
-          <View style={styles.liveStatus}>
-            <View style={[styles.statusDot, { backgroundColor: stateTone }]} />
+        {props.attentionLabel ? (
+          <View accessibilityLiveRegion="polite" style={styles.attention}>
+            <MaterialIcon name="directions-run" size={18} tone="warning" />
             <VeyvizText
-              color={
-                sessionState === 'live'
-                  ? 'success'
-                  : sessionState === 'unavailable'
-                    ? 'critical'
-                    : 'warning'
-              }
-              uppercase
-              variant="micro"
+              color="warning"
+              numberOfLines={2}
+              style={styles.flexText}
+              variant="monoLabelSm"
               weight="700"
             >
-              {statusLabel}
+              {props.attentionLabel}
             </VeyvizText>
-            {props.qualityLabel ? (
-              <VeyvizText color="textSecondary" uppercase variant="micro">
-                {props.qualityLabel}
-              </VeyvizText>
-            ) : null}
           </View>
-          {props.attentionLabel ? (
-            <View accessibilityLiveRegion="polite" style={styles.attention}>
-              <MaterialIcon name="directions-run" size={18} tone="warning" />
-              <VeyvizText
-                color="warning"
-                numberOfLines={2}
-                style={styles.flexText}
-                variant="monoLabelSm"
-                weight="700"
-              >
-                {props.attentionLabel}
-              </VeyvizText>
-            </View>
-          ) : null}
-        </View>
+        ) : null}
+      </View>
 
-        <View accessibilityLabel="Live view controls" style={styles.controls}>
-          {props.onQualityPress ? (
-            <FullscreenControl
-              emphasized
-              icon="hd"
-              label={props.qualityLabel ?? 'Quality'}
-              onPress={props.onQualityPress}
-            />
-          ) : null}
-          {props.onSnapshot ? (
-            <FullscreenControl icon="photo-camera" label="Snapshot" onPress={props.onSnapshot} />
-          ) : null}
-          {props.onOpenHistory ? (
-            <FullscreenControl icon="history" label="Recordings" onPress={props.onOpenHistory} />
-          ) : null}
-          {props.onToggleAudio ? (
-            <FullscreenControl
-              icon={props.audioMuted === false ? 'volume-up' : 'volume-off'}
-              label={props.audioMuted === false ? 'Mute' : 'Unmute'}
-              onPress={props.onToggleAudio}
-            />
-          ) : null}
-          {props.onMore ? (
-            <FullscreenControl icon="more-vert" label="More" onPress={props.onMore} />
-          ) : null}
+      <View accessibilityLabel="Live playback position" style={styles.scrubRow}>
+        <VeyvizText color="textSecondary" variant="micro">
+          -0:00
+        </VeyvizText>
+        <View style={styles.scrubTrack}>
+          <View style={styles.scrubLive} />
         </View>
-      </SafeAreaView>
-    </Modal>
+        <VeyvizText color="success" uppercase variant="micro" weight="700">
+          LIVE
+        </VeyvizText>
+      </View>
+      <View accessibilityLabel="Live view controls" style={styles.controls}>
+        <FullscreenControl
+          emphasized
+          disabled={!props.onQualityPress}
+          icon="hd"
+          label={props.qualityLabel ?? 'HD'}
+          onPress={props.onQualityPress}
+        />
+        <FullscreenControl
+          disabled={!props.onSnapshot}
+          icon="photo-camera"
+          label={props.onSnapshot ? 'Snapshot' : 'Snapshot unavailable'}
+          onPress={props.onSnapshot}
+        />
+        <FullscreenControl
+          disabled={!props.onOpenHistory}
+          icon="history"
+          label={props.onOpenHistory ? 'History' : 'History unavailable'}
+          onPress={props.onOpenHistory}
+        />
+        <FullscreenControl
+          disabled={!props.onToggleAudio}
+          icon={props.audioMuted === false ? 'volume-up' : 'volume-off'}
+          label={
+            !props.onToggleAudio
+              ? 'Audio unavailable'
+              : props.audioMuted === false
+                ? 'Mute'
+                : 'Unmute'
+          }
+          onPress={props.onToggleAudio}
+        />
+        <FullscreenControl
+          disabled={!props.onMore}
+          icon="more-vert"
+          label={props.onMore ? 'More' : 'More unavailable'}
+          onPress={props.onMore}
+        />
+      </View>
+    </View>
   );
 }
 
@@ -233,6 +301,10 @@ function FullscreenControl(props: {
   );
 }
 
+// Not a reliable "is WebRTC in this build" test - see the file header. Metro resolves
+// the JavaScript package whether or not the native library was ever compiled in, so
+// this catch only fires on the one failure shape the library reports as a thrown
+// import. Anything it misses surfaces later as an ordinary-looking failed connection.
 function resolveNativeRtcView() {
   try {
     return require('react-native-webrtc').RTCView;
@@ -242,7 +314,11 @@ function resolveNativeRtcView() {
 }
 
 const styles = StyleSheet.create({
-  surface: { backgroundColor: colors.surfaceContainerLowest, flex: 1 },
+  surface: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: colors.surfaceContainerLowest,
+    zIndex: 100,
+  },
   header: {
     alignItems: 'center',
     backgroundColor: colors.surfaceContainer,
@@ -261,18 +337,28 @@ const styles = StyleSheet.create({
     width: dimensions.minimumTouchTarget,
   },
   identity: { flex: 1, minWidth: 0 },
+  headerStatus: {
+    alignItems: 'center',
+    borderRadius: radii.lg,
+    flexDirection: 'row',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.stackSm,
+    paddingVertical: spacing.xs,
+  },
   attention: {
     alignItems: 'center',
-    backgroundColor: colors.surfaceContainer,
+    backgroundColor: colors.scrim,
     borderColor: colors.warning,
     borderRadius: radii.lg,
     borderWidth: borders.hairline,
-    flex: 1,
     flexDirection: 'row',
     gap: spacing.stackSm,
     minHeight: dimensions.minimumTouchTarget,
     paddingHorizontal: spacing.stackMd,
     paddingVertical: spacing.stackSm,
+    position: 'absolute',
+    right: spacing.stackMd,
+    top: spacing.stackMd,
   },
   flexText: { flex: 1, minWidth: 0 },
   videoFrame: { backgroundColor: colors.black, flex: 1, overflow: 'hidden' },
@@ -287,22 +373,34 @@ const styles = StyleSheet.create({
   centerText: { textAlign: 'center' },
   liveStatus: {
     alignItems: 'center',
+    backgroundColor: colors.scrim,
+    borderRadius: radii.lg,
     flexDirection: 'row',
     gap: spacing.stackSm,
+    left: spacing.stackMd,
+    maxWidth: '80%',
     paddingHorizontal: spacing.stackSm,
     paddingVertical: spacing.xs,
-  },
-  streamMeta: {
-    alignItems: 'center',
-    backgroundColor: colors.surfaceContainerLowest,
-    borderTopColor: colors.borderMuted,
-    borderTopWidth: borders.hairline,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    minHeight: dimensions.minimumTouchTarget,
-    paddingHorizontal: spacing.stackMd,
+    position: 'absolute',
+    top: spacing.stackMd,
   },
   statusDot: { borderRadius: radii.circle, height: 8, width: 8 },
+  scrubRow: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceContainerLowest,
+    flexDirection: 'row',
+    gap: spacing.stackSm,
+    minHeight: 34,
+    paddingHorizontal: spacing.stackMd,
+  },
+  scrubTrack: {
+    backgroundColor: colors.borderMuted,
+    borderRadius: radii.circle,
+    flex: 1,
+    height: 3,
+    overflow: 'hidden',
+  },
+  scrubLive: { backgroundColor: colors.critical, height: 3, width: '100%' },
   controls: {
     backgroundColor: colors.surfaceContainer,
     borderTopColor: colors.borderMuted,

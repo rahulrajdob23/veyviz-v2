@@ -24,9 +24,19 @@ export function loadServiceModule(fileName, cache = new Map()) {
     return loadServiceModule(path.relative(currentDir, source), cache);
   };
   const context = vm.createContext({
-    module, exports: module.exports, require: localRequire, console, Date, URL,
-    AbortController, AbortSignal,
-    process: { env: {} }, setTimeout, clearTimeout,
+    module,
+    exports: module.exports,
+    require: localRequire,
+    console,
+    Date,
+    URL,
+    AbortController,
+    AbortSignal,
+    process: { env: {} },
+    // Looked up on each call rather than captured, so a test that installs fake timers
+    // reaches the module under test instead of only the test file.
+    setTimeout: (...args) => globalThis.setTimeout(...args),
+    clearTimeout: (...args) => globalThis.clearTimeout(...args),
   });
   vm.runInContext(compiled, context, { filename: resolvedPath });
   return module.exports;

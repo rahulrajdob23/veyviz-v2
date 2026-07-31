@@ -1,4 +1,28 @@
+// Revision R8 Step 3. index.js imports react-native-gesture-handler for the
+// navigator gestures; without its jest setup, any suite mounting a navigator
+// fails on the missing native module.
+import 'react-native-gesture-handler/jestSetup';
+
 jest.setTimeout(10_000);
+
+// Wiring the Home tab to its navigator was the first time a suite rendered a
+// screen that asks whether the device is online, and netinfo's native module is
+// undefined under jest: "Cannot read properties of undefined (reading
+// 'isInternetReachable')". Report a connected device by default. A test that
+// cares about the offline state overrides this with its own jest.mock - the
+// point of the offline resource state is that it is reachable in a test, not
+// that it is the default everywhere.
+jest.mock('@react-native-community/netinfo', () => ({
+  __esModule: true,
+  default: {
+    addEventListener: () => () => undefined,
+    fetch: async () => ({ isConnected: true, isInternetReachable: true, type: 'wifi' }),
+    configure: () => undefined,
+  },
+  addEventListener: () => () => undefined,
+  fetch: async () => ({ isConnected: true, isInternetReachable: true, type: 'wifi' }),
+  useNetInfo: () => ({ isConnected: true, isInternetReachable: true, type: 'wifi' }),
+}));
 
 jest.mock('@expo/vector-icons/MaterialIcons', () => {
   const React = require('react');

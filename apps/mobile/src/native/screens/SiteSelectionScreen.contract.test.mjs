@@ -51,7 +51,11 @@ test('site selection keeps the dashboard action inside the dynamic viewport', as
   const app = await readFile(appUrl, 'utf8');
 
   assert.match(app, /SafeAreaProvider, SafeAreaView/);
-  assert.match(app, /<SafeAreaView edges=\{\['top', 'right', 'bottom', 'left'\]\}/);
+  // The bottom edge is deliberately absent: @react-navigation/bottom-tabs already
+  // adds insets.bottom itself (BottomTabBar.js:236,252), so consuming it here too
+  // counted it twice - the tab bar floated a full inset above the true bottom of
+  // the screen, with a strip of frame colour showing underneath it.
+  assert.match(app, /<SafeAreaView\s+edges=\{\['top', 'right', 'left'\]\}/);
   assert.match(source, /<ScrollView[\s\S]*?style=\{styles\.scroll\}/);
   assert.match(source, /scroll:\s*\{\s*flex:\s*1,\s*flexShrink:\s*1\s*\}/);
   assert.match(source, /footer:\s*\{\s*flexShrink:\s*0,/);

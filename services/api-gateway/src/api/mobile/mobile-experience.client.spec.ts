@@ -247,6 +247,47 @@ describe('MobileExperienceClient', () => {
     );
   });
 
+  describe('/me display name', () => {
+    const meFor = async (raw: RequestUser['raw']) => {
+      send.mockReturnValue(of({ id: 'user-a', email: 'user@example.com' }));
+      const client = new MobileExperienceClient(permissionsResolver as never);
+      return (await client.me(
+        { ...user, raw },
+        '127.0.0.1',
+        'request-me',
+      )) as Record<string, unknown>;
+    };
+
+    it('joins the verified given_name and family_name claims', async () => {
+      expect(
+        await meFor({ given_name: 'Rajan', family_name: 'Mehta' }),
+      ).toEqual({
+        id: 'user-a',
+        email: 'user@example.com',
+        displayName: 'Rajan Mehta',
+      });
+    });
+
+    it('falls back to the full name claim', async () => {
+      expect(await meFor({ name: 'Rajan Mehta' })).toEqual(
+        expect.objectContaining({ displayName: 'Rajan Mehta' }),
+      );
+    });
+
+    it('never renders preferred_username or email as a name', async () => {
+      expect(
+        await meFor({
+          preferred_username: 'rajan@mehtagroup.com',
+          email: 'rajan@mehtagroup.com',
+        }),
+      ).not.toHaveProperty('displayName');
+    });
+
+    it('omits the field entirely when the token carries no name claim', async () => {
+      expect(await meFor({})).not.toHaveProperty('displayName');
+    });
+  });
+
   it('dashboard carries independent owner camera scopes instead of reusing dashboard scope', async () => {
     permissionsResolver.resolvePermissions.mockResolvedValue([
       'dashboard.snapshots.read',

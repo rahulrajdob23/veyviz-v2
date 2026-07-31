@@ -494,10 +494,19 @@ export class MobileAuthService {
     );
     return this.allowedTenants()
       .filter((realm) => mobileTenants.has(realm.toLowerCase()))
-      .map((realm) => ({
-        realm,
-        displayName: labels.get(realm) ?? realm,
-      }));
+      .map((realm) => {
+        const displayName = labels.get(realm);
+        if (!displayName) {
+          // The realm id then reaches the phone as a business name. The fallback
+          // stays - a multi-tenant picker needs distinct rows and inventing a
+          // literal would make every row read the same - but the silent
+          // degradation becomes a pod-log signal. Do not log the realm or email.
+          this.logger.warn(
+            'tenant discovery has no configured display name; falling back to the realm id (TENANT_DISCOVERY_CONFIG_JSON not delivered to this pod)',
+          );
+        }
+        return { realm, displayName: displayName ?? realm };
+      });
   }
 
   private discoveryResultFacts(result: TenantDiscoveryOwnerResult) {

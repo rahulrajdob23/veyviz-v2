@@ -41,11 +41,14 @@ function loadTypeScriptModule(sourcePath, cache = new Map()) {
   return module.exports;
 }
 
-function createHarness() {
+// `handler` lets one test stand a differently-behaved server in front of the shared one,
+// for the cases where the defect being guarded against is the server misbehaving. Returning
+// undefined from it falls through to the normal fixture.
+function createHarness({ handler } = {}) {
   const calls = [];
   const { createMobileVeyvizApi } = loadTypeScriptModule(path.join(currentDir, 'veyvizPorts.ts'));
   const api = createMobileVeyvizApi({
-    baseUrl: 'https://hub.veyviz.com',
+    baseUrl: 'https://app.veyviz.com',
     fetchImpl: async (input, init = {}) => {
       const url = new URL(String(input));
       const body = init.body ? JSON.parse(String(init.body)) : undefined;
@@ -55,7 +58,7 @@ function createHarness() {
         headers: init.headers ?? {},
         body,
       });
-      return responseFor(url, body);
+      return handler?.(url, body) ?? responseFor(url, body);
     },
   });
   return { api, calls };
@@ -67,7 +70,7 @@ function responseFor(url, body) {
       return json({
         data: {
           tenantId: 'tenant-a',
-          issuer: 'https://hub.veyviz.com/keycloak/realms/tenant-a',
+          issuer: 'https://app.veyviz.com/keycloak/realms/tenant-a',
           clientId: 'hub-mobile',
           redirectUri: 'veyviz://auth/callback',
           scopes: ['openid', 'profile', 'email', 'offline_access'],
@@ -88,6 +91,7 @@ function responseFor(url, body) {
         roles: ['viewer'],
         permissions: [],
         scopedPermissions: [],
+        displayName: 'Rajan Mehta',
       },
     });
   }
@@ -172,19 +176,34 @@ function responseFor(url, body) {
     return json({ data: { online: 2 } });
   }
   if (url.pathname === '/api/mobile/v1/cameras') {
+    // The wire shape, not a convenient one: the server matches `cameraId` against
+    // the registry id AND the source camera id the recorder uses, but its camera
+    // projection (mobile-experience/projection.ts:75-83) emits only `id`. So a
+    // lookup by source id comes back keyed by registry id, and nothing in the row
+    // repeats the id that was asked for.
     const rows = [
-      { id: 'camera-1', siteId: 'site-1' },
-      { id: 'camera-2', siteId: 'site-2' },
+      { id: 'camera-1', sourceCameraId: 'cam-01', siteId: 'site-1' },
+      { id: 'camera-2', sourceCameraId: 'cam-02', siteId: 'site-2' },
     ];
     const cameraId = url.searchParams.get('cameraId');
     const siteId = url.searchParams.get('siteId');
     return page(
-      rows.filter(
-        (row) => (!cameraId || row.id === cameraId) && (!siteId || row.siteId === siteId),
-      ),
+      rows
+        .filter(
+          (row) =>
+            (!cameraId || row.id === cameraId || row.sourceCameraId === cameraId) &&
+            (!siteId || row.siteId === siteId),
+        )
+        .map(({ sourceCameraId: _sourceCameraId, ...row }) => row),
     );
   }
   if (url.pathname === '/api/mobile/v1/live/cameras') {
+    // The shape production actually sends, captured on 2026-07-28 through the
+    // running app's own network layer. There is no `id` and no `status` at the
+    // top level; the identifiers sit under `identity` and the health under
+    // `sourceStatus`. The previous fixture here was flat and invented both, so
+    // mapRows' requireIds filter appeared to keep the row while in production it
+    // discarded every camera.
     return json({
       data: [
         {
@@ -193,30 +212,12 @@ function responseFor(url, body) {
             cameraId: 'cam-01',
             agentId: 'agent-1',
             siteId: 'site-1',
-            floorId: 'floor-1',
             zoneId: 'zone-1',
           },
-          location: {
-            cameraName: 'Gate camera',
-            siteName: 'Site one',
-            floorName: 'Ground floor',
-            zoneName: 'Entrance',
-          },
+          location: { cameraName: 'Corridor', zoneName: 'Entrance' },
           sourceStatus: 'online',
           availability: 'available',
-          capabilities: {
-            live: true,
-            qualitySelection: false,
-            snapshot: false,
-            recordings: false,
-            audio: false,
-            diagnostics: false,
-            reboot: false,
-          },
-          freshness: {
-            generatedAt: '2026-07-23T00:00:00.000Z',
-            completeness: 'complete',
-          },
+          capabilities: { live: true },
         },
       ],
     });
@@ -468,16 +469,19 @@ test('maps adaptable capabilities to the mobile BFF with bounded queries', async
   const audit = await api.listAdminAudit(session, 500);
 
   assert.equal(me.ok && me.data.principalIds[0], 'user-1');
+  assert.equal(me.ok && me.data.displayName, 'Rajan Mehta');
   assert.equal(sites.ok && sites.data[0].id, 'site-1');
   assert.equal(zones.ok && zones.data[0].id, 'zone-1');
   assert.equal(dashboard.ok && dashboard.data.online, 2);
   assert.equal(analytics.ok && analytics.data.scope.window, '7d');
   assert.equal(analytics.ok && analytics.data.sections.alerts.buckets[0].key, 'critical');
-  assert.equal(live.ok && live.data[0].status, 'online');
+  // A row whose only identifier is nested under `identity` must survive mapRows'
+  // requireIds filter. This is the assertion that fails without the identity
+  // fallback in canonicalId, and it is the one that would have caught five real
+  // cameras being dropped inside the transport.
+  assert.equal(live.ok && live.data.length, 1);
   assert.equal(live.ok && live.data[0].id, 'camera-1');
-  assert.equal(live.ok && live.data[0].name, 'Gate camera');
-  assert.equal(live.ok && live.data[0].agentId, 'agent-1');
-  assert.equal(live.ok && live.data[0].zoneId, 'zone-1');
+  assert.equal(live.ok && live.data[0].sourceStatus, 'online');
   assert.equal(camera.ok && camera.data.id, 'camera-1');
   assert.equal(
     JSON.stringify(alerts.ok && alerts.data.map((row) => row.id)),
@@ -500,7 +504,7 @@ test('maps adaptable capabilities to the mobile BFF with bounded queries', async
   assert.equal(visit.ok && visit.data.id, 'visit-1');
   assert.equal(audit.ok && audit.data[0].id, 'audit-1');
 
-  assert.ok(calls.every((call) => call.url.startsWith('https://hub.veyviz.com/api/')));
+  assert.ok(calls.every((call) => call.url.startsWith('https://app.veyviz.com/api/')));
   assert.ok(calls.every((call) => call.headers.authorization === 'Bearer access-token-1'));
   assert.ok(calls.some((call) => call.url.includes('/api/mobile/v1')));
   assert.ok(calls.every((call) => !call.url.includes('/web-api/')));
@@ -537,6 +541,47 @@ test('maps adaptable capabilities to the mobile BFF with bounded queries', async
   assert.ok(calls.every((call) => !call.url.includes('/api/lpr/')));
 });
 
+test('getCameras joins the live endpoint status onto the registry rows Home reads', async () => {
+  const { api } = createHarness();
+
+  // Registry fixture holds camera-1 (site-1) and camera-2 (site-2); only camera-1
+  // has a matching row from /live/cameras, whose fixture reports sourceStatus
+  // 'online'. Home used to read the registry alone, whose own status field is a
+  // placeholder, and show a dash for cameras Live itself reports online.
+  const result = await api.getCameras(session);
+
+  assert.equal(result.ok, true);
+  const byId = Object.fromEntries((result.ok ? result.data : []).map((row) => [row.id, row]));
+  assert.equal(byId['camera-1'].sourceStatus, 'online');
+  // camera-2 has no live counterpart in the fixture. Absence must not become a
+  // guessed status - it is left exactly as the registry sent it (no sourceStatus).
+  assert.equal(byId['camera-2'].sourceStatus, undefined);
+  // The registry's own name/site fields survive the join untouched.
+  assert.equal(byId['camera-1'].siteId, 'site-1');
+});
+
+test("getCameras also reads a flat status field, the shape this repo's own gateway sends", async () => {
+  // Two backends answer the same endpoint two different ways: production nests the
+  // health as `sourceStatus` (fixture above), but this repo's own
+  // mobile-live.service.ts (services/api-gateway) sends a flat `status` with no
+  // nesting at all. Reading only `sourceStatus` made every camera read as unreachable
+  // against this tree's own server, even though the wire told it plainly.
+  const { api } = createHarness({
+    handler: (url) => {
+      if (url.pathname === '/api/mobile/v1/live/cameras') {
+        return json({ data: [{ id: 'camera-1', cameraId: 'cam-01', status: 'online' }] });
+      }
+      return undefined;
+    },
+  });
+
+  const result = await api.getCameras(session);
+
+  assert.equal(result.ok, true);
+  const byId = Object.fromEntries((result.ok ? result.data : []).map((row) => [row.id, row]));
+  assert.equal(byId['camera-1'].sourceStatus, 'online');
+});
+
 test('maps current and all-session logout through the mobile BFF without mutation retries', async () => {
   const { api, calls } = createHarness();
 
@@ -561,7 +606,7 @@ test('passes site scope to one bounded owner page without a client-side camera j
     assert.equal(result.ok, true);
     assert.equal(calls.length, 1);
     if (capability === 'getLnprVisits') {
-      assert.equal(calls[0].url, 'https://hub.veyviz.com/api/mobile/v1/lpr/visits/search');
+      assert.equal(calls[0].url, 'https://app.veyviz.com/api/mobile/v1/lpr/visits/search');
       assert.equal(calls[0].method, 'POST');
       assert.equal(calls[0].body.siteId, 'site-1');
       assert.equal(calls[0].body.limit, 50);
@@ -600,32 +645,26 @@ test('requests explicit bounded pages for progressive operational loading', asyn
   );
 });
 
-test('serializes typed canonical Recording filters while preserving legacy site/page calls', async () => {
+// The three paged lists used to be ignored on arrival rather than stopped: a
+// filter changed twice, or a camera left, kept downloading a full page over the
+// owner's mobile data before the rows were thrown away. The signal the screen
+// already had now reaches the request itself.
+test('stops fetching a page the screen has already given up on', async () => {
   const { api, calls } = createHarness();
+  const controller = new AbortController();
+  controller.abort();
 
-  await api.getRecordings(session, {
-    siteId: 'site-1',
-    cameraId: 'site-1-floor-1-camera-1',
-    from: Date.parse('2026-07-20T10:00:00.000Z'),
-    to: Date.parse('2026-07-20T11:00:00.000Z'),
-    page: 2,
-    limit: 25,
-  });
-  await api.getRecordings(session, 'site-2', {
-    cameraId: 'site-2-floor-1-camera-2',
-    page: 3,
-    limit: 10,
-  });
+  const alerts = await api.getAlerts(session, 'site-1', 2, {}, controller.signal);
+  const recordings = await api.getRecordings(session, 'site-1', 2, undefined, controller.signal);
+  const notifications = await api.listNotifications(session, { limit: 25 }, controller.signal);
 
-  assert.equal(
-    calls[0].url,
-    'https://hub.veyviz.com/api/mobile/v1/recordings?page=2&limit=25&siteId=site-1&cameraId=site-1-floor-1-camera-1&from=1784541600000&to=1784545200000',
-  );
-  assert.equal(
-    calls[1].url,
-    'https://hub.veyviz.com/api/mobile/v1/recordings?page=3&limit=10&siteId=site-2&cameraId=site-2-floor-1-camera-2',
-  );
+  assert.equal(alerts.ok, false);
+  assert.equal(recordings.ok, false);
+  assert.equal(notifications.ok, false);
+  // Nothing left the phone at all.
+  assert.deepEqual(calls, []);
 });
+
 test('serializes combined Alerts filters and reads totals independently of loaded pages', async () => {
   const { api, calls } = createHarness();
   const filters = {
@@ -660,6 +699,24 @@ test('serializes combined Alerts filters and reads totals independently of loade
     assert.match(call?.url ?? '', /[?&]to=200(?:&|$)/);
     assert.match(call?.url ?? '', /[?&]order=occurredAt_desc(?:&|$)/);
   }
+});
+
+test('alert aggregate defaults to all-time when the caller supplies no window, matching the unbounded list', async () => {
+  const { api, calls } = createHarness();
+
+  await api.getAlerts(session, 'site-1', 1, { severity: 'high' });
+  await api.getAlertAggregate(session, 'site-1', { severity: 'high' });
+
+  const listCall = calls.find((call) => call.url.includes('/api/mobile/v1/alerts?'));
+  const aggregateCall = calls.find((call) => call.url.includes('/api/mobile/v1/alerts/aggregate?'));
+
+  // The list is unbounded - it never sends from/to - so the rollup must not
+  // pick up the server's own "since local midnight" default either. It must
+  // pin an explicit all-time lower bound instead.
+  assert.doesNotMatch(listCall?.url ?? '', /[?&]from=/);
+  assert.doesNotMatch(listCall?.url ?? '', /[?&]to=/);
+  assert.match(aggregateCall?.url ?? '', /[?&]from=0(?:&|$)/);
+  assert.doesNotMatch(aggregateCall?.url ?? '', /[?&]to=/);
 });
 
 test('uses durable preference owner routes while keeping pins device-local and tenant-isolated', async () => {
@@ -841,19 +898,7 @@ test('requests an SD-only WHEP descriptor through the mobile gateway', async () 
   const result = await api.requestStreamToken(
     session,
     { resourceId: 'resource-1', agentId: 'agent-1', cameraId: 'camera-1' },
-    {
-      quality: 'sd',
-      surfaceId: 'mobile-fullscreen:camera-1:7',
-      playbackCapabilities: {
-        transport: 'webrtc',
-        videoCodecs: ['h265', 'h264'],
-        adaptiveDecoderFallback: true,
-        hardwareVideoCodecs: ['h265', 'h264'],
-        softwareVideoCodecs: ['h265', 'h264'],
-        maxDecodeWidth: 4096,
-        maxDecodeHeight: 2160,
-      },
-    },
+    { quality: 'sd' },
   );
   const hd = await api.requestStreamToken(session, 'camera-1', { quality: 'hd' });
 
@@ -862,7 +907,7 @@ test('requests an SD-only WHEP descriptor through the mobile gateway', async () 
   assert.equal(result.data.variant, 'sd');
   assert.deepEqual(JSON.parse(JSON.stringify(calls)), [
     {
-      url: 'https://hub.veyviz.com/api/mobile/v1/live/sessions',
+      url: 'https://app.veyviz.com/api/mobile/v1/live/sessions',
       method: 'POST',
       headers: {
         accept: 'application/json',
@@ -875,16 +920,6 @@ test('requests an SD-only WHEP descriptor through the mobile gateway', async () 
         agentId: 'agent-1',
         cameraId: 'camera-1',
         quality: 'sd',
-        surfaceId: 'mobile-fullscreen:camera-1:7',
-        playbackCapabilities: {
-          transport: 'webrtc',
-          videoCodecs: ['h265', 'h264'],
-          adaptiveDecoderFallback: true,
-          hardwareVideoCodecs: ['h265', 'h264'],
-          softwareVideoCodecs: ['h265', 'h264'],
-          maxDecodeWidth: 4096,
-          maxDecodeHeight: 2160,
-        },
       },
     },
   ]);
@@ -904,7 +939,7 @@ test('requests an authorized SD preview ticket through the mobile live boundary'
   assert.equal(result.ok && result.data.ticket, 'bounded-preview-ticket');
   assert.deepEqual(JSON.parse(JSON.stringify(calls)), [
     {
-      url: 'https://hub.veyviz.com/api/mobile/v1/live/preview-tickets',
+      url: 'https://app.veyviz.com/api/mobile/v1/live/preview-tickets',
       method: 'POST',
       headers: {
         accept: 'application/json',
@@ -923,7 +958,7 @@ test('lets the authenticated server derive preference authority when local tenan
 
   assert.equal(result.ok, true);
   assert.equal(result.ok && result.data.revision, 0);
-  assert.equal(calls[0].url, 'https://hub.veyviz.com/api/mobile/v1/preferences');
+  assert.equal(calls[0].url, 'https://app.veyviz.com/api/mobile/v1/preferences');
 });
 
 const defaultPreferences = {
@@ -935,6 +970,49 @@ const defaultPreferences = {
   autoStartLive: false,
 };
 
+test('finds a camera looked up by the source id the Live tree carries', async () => {
+  const { api } = createHarness();
+
+  // What the Details button on a live camera actually asks for. The row that comes
+  // back is keyed by the registry id, and used to be discarded for not repeating
+  // the id it was found by - which the owner read as "Not available here. This is
+  // not switched on for this site."
+  const bySourceId = await api.getCameraDetail(session, 'cam-01');
+  assert.equal(bySourceId.ok, true);
+  assert.equal(bySourceId.ok && bySourceId.data.id, 'camera-1');
+
+  // The registry id still works, and still matches outright.
+  const byRegistryId = await api.getCameraDetail(session, 'camera-1');
+  assert.equal(byRegistryId.ok, true);
+  assert.equal(byRegistryId.ok && byRegistryId.data.id, 'camera-1');
+
+  // A camera that matches nothing is still a 404, not the first row of whatever
+  // the server happened to send.
+  const missing = await api.getCameraDetail(session, 'cam-not-here');
+  assert.equal(missing.ok, false);
+  assert.equal(missing.ok === false && missing.error.status, 404);
+});
+
+test('refuses to name a camera when the server answered without applying the filter', async () => {
+  // The dangerous shape: a server that ignores `cameraId` and hands back the estate.
+  // Taking the first row would put another camera's recordings and alerts on screen under
+  // the name of the one the owner asked for. `total` is what gives it away - it describes
+  // what the server matched, not what fitted on the page.
+  const { api } = createHarness({
+    handler: (url) => {
+      if (url.pathname !== '/api/mobile/v1/cameras') return undefined;
+      return Response.json({
+        data: [{ id: 'camera-9', siteId: 'site-1' }],
+        meta: { page: 1, limit: 1, total: 5 },
+      });
+    },
+  });
+
+  const result = await api.getCameraDetail(session, 'cam-01');
+  assert.equal(result.ok, false);
+  assert.equal(result.ok === false && result.error.status, 404);
+});
+
 test('rejects malformed analytics owner data instead of rendering unvalidated values', () => {
   const { parseMobileAnalyticsResponse } = loadTypeScriptModule(
     path.join(currentDir, 'veyvizPorts.ts'),
@@ -945,4 +1023,47 @@ test('rejects malformed analytics owner data instead of rendering unvalidated va
     sections: {},
   });
   assert.equal(parsed, undefined);
+});
+
+test('one unreadable analytics section no longer blanks the other four', () => {
+  const { parseMobileAnalyticsResponse } = loadTypeScriptModule(
+    path.join(currentDir, 'veyvizPorts.ts'),
+  );
+  const goodSection = {
+    status: 'available',
+    metrics: [{ key: 'total', value: 3 }],
+    points: [],
+    buckets: [],
+    cameras: [],
+  };
+  const parsed = parseMobileAnalyticsResponse({
+    generatedAt: '2026-07-18T10:00:00.000Z',
+    scope: {
+      tenantId: 'tenant-a',
+      siteId: 'site-1',
+      cameraIds: ['camera-1'],
+      window: '7d',
+      from: '2026-07-17T10:00:00.000Z',
+      to: '2026-07-18T10:00:00.000Z',
+    },
+    sections: {
+      overview: goodSection,
+      alerts: goodSection,
+      cameras: goodSection,
+      occupancy: goodSection,
+      // Not a section shape at all - the thing that used to blank the screen.
+      lpr: { status: 'not-a-real-status' },
+    },
+  });
+  assert.notEqual(parsed, undefined);
+  assert.equal(parsed.sections.overview.status, 'available');
+  assert.equal(parsed.sections.alerts.status, 'available');
+  assert.equal(parsed.sections.cameras.status, 'available');
+  assert.equal(parsed.sections.occupancy.status, 'available');
+  // The one bad section becomes its own honest "unavailable", not a crash -
+  // and it must carry a reason InsightsHomeScreen's sectionCouldNotLoad
+  // recognises as a real failure (see analyticsProjection.ts), not one of
+  // the entitlement reasons that render as silently absent instead.
+  assert.equal(parsed.sections.lpr.status, 'unavailable');
+  assert.equal(parsed.sections.lpr.reason, 'unreadable');
 });

@@ -35,8 +35,10 @@ function loadTypeScriptModule(
   const localRequire = (specifier) => {
     if (!specifier.startsWith('.')) {
       if (specifier in requireOverrides) return requireOverrides[specifier];
-      if (specifier === 'expo-auth-session') {
-        return { generateHexStringAsync: async () => 'a'.repeat(64) };
+      if (specifier === 'expo-crypto') {
+        return {
+          getRandomBytesAsync: async (byteCount) => new Uint8Array(byteCount).fill(0xab),
+        };
       }
       if (specifier === 'expo-crypto') {
         return {

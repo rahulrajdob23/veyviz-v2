@@ -34,6 +34,48 @@ const pushPermissions = [
   'me.everything.badger.permission.BADGE_COUNT_WRITE',
 ];
 
+// Expo's generated MainActivity does not spell this call the same way every
+// time: the current Kotlin template passes `null` (it restores no saved state,
+// so expo-splash-screen behaves), older and Java templates pass
+// savedInstanceState. The plugin used to match one exact spelling, found
+// nothing, and inserted nothing - silently - which left every build of a
+// surveillance app with live camera feeds and number plates on screen with no
+// screenshot protection at all. Match the call, not one spelling of it.
+const SUPER_ON_CREATE = /super\.onCreate\([^)]*\);?/;
+
+// Exported so a test can run it against the real MainActivity.kt on disk. The
+// previous test only grepped this file's own source for the string FLAG_SECURE,
+// which passed happily while the insertion never fired.
+function applyScreenCaptureProtection(contents, language) {
+  const java = language === 'java';
+  const importLine = java
+    ? 'import android.view.WindowManager;'
+    : 'import android.view.WindowManager';
+  if (!contents.includes(importLine)) {
+    contents = contents.replace(
+      java ? /(package [^;]+;\s*)/ : /(package [^\n]+\n)/,
+      `$1\n${importLine}\n`,
+    );
+  }
+
+  // Already applied by an earlier prebuild. Inserting again would call
+  // setFlags twice.
+  if (contents.includes('WindowManager.LayoutParams.FLAG_SECURE')) {
+    return contents;
+  }
+
+  if (!SUPER_ON_CREATE.test(contents)) {
+    throw new Error(
+      'withAndroidSecurity could not find the super.onCreate call in MainActivity, so screen-capture protection was not applied. Fix the anchor in apps/mobile/plugins/withAndroidSecurity.js before building - failing the build is the point, because the alternative is shipping camera feeds and number plates that any screenshot can capture.',
+    );
+  }
+
+  const setFlags = java
+    ? 'getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);'
+    : 'window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)';
+  return contents.replace(SUPER_ON_CREATE, (call) => `${call}\n    ${setFlags}`);
+}
+
 module.exports = function withAndroidSecurity(config, options = {}) {
   const pushEnabled =
     options.enablePushNotifications === true ||
@@ -80,83 +122,12 @@ module.exports = function withAndroidSecurity(config, options = {}) {
   });
 
   return withMainActivity(config, (androidConfig) => {
-    let contents = androidConfig.modResults.contents;
-    if (androidConfig.modResults.language === 'java') {
-      if (!contents.includes('import android.view.WindowManager;')) {
-        contents = contents.replace(
-          /(package [^;]+;\s*)/,
-          '$1\nimport android.view.WindowManager;\n',
-        );
-      }
-      const signature = 'super.onCreate(savedInstanceState);';
-      if (
-        contents.includes(signature) &&
-        !contents.includes('WindowManager.LayoutParams.FLAG_SECURE')
-      ) {
-        contents = contents.replace(
-          signature,
-          `${signature}\n    getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);`,
-        );
-      }
-    } else {
-      if (!contents.includes('import android.view.WindowManager')) {
-        contents = contents.replace(
-          /(package [^\n]+\n)/,
-          '$1\nimport android.view.WindowManager\n',
-        );
-      }
-      const signature = 'super.onCreate(savedInstanceState)';
-      if (
-        contents.includes(signature) &&
-        !contents.includes('WindowManager.LayoutParams.FLAG_SECURE')
-      ) {
-        contents = contents.replace(
-          signature,
-          `${signature}\n    window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)`,
-        );
-      }
-    }
-    contents = instrumentLifecycleTrace(contents, androidConfig.modResults.language);
-    androidConfig.modResults.contents = contents;
+    androidConfig.modResults.contents = applyScreenCaptureProtection(
+      androidConfig.modResults.contents,
+      androidConfig.modResults.language,
+    );
     return androidConfig;
   });
 };
-function instrumentLifecycleTrace(contents, language) {
-  if (contents.includes('VeyvizLiveTrace')) return contents;
-  const isJava = language === 'java';
-  contents = isJava
-    ? contents.replace(
-        /(package [^;]+;\s*)/,
-        '$1\nimport android.os.SystemClock;\nimport android.util.Log;\n',
-      )
-    : contents.replace(
-        /(package [^\n]+\n)/,
-        '$1\nimport android.os.SystemClock\nimport android.util.Log\n',
-      );
-  contents = contents.replace(
-    isJava ? 'super.onCreate(savedInstanceState);' : 'super.onCreate(savedInstanceState)',
-    isJava
-      ? 'super.onCreate(savedInstanceState);\n    traceLifecycle("on_create");'
-      : 'super.onCreate(savedInstanceState)\n    traceLifecycle("on_create")',
-  );
-  const block = isJava
-    ? `
-  private void traceLifecycle(String event) { Log.i("VeyvizLiveTrace", "event=" + event + " monotonicTimestampMs=" + SystemClock.elapsedRealtime()); }
-  @Override protected void onStart() { super.onStart(); traceLifecycle("on_start"); }
-  @Override protected void onResume() { super.onResume(); traceLifecycle("on_resume"); }
-  @Override protected void onPause() { traceLifecycle("on_pause"); super.onPause(); }
-  @Override protected void onStop() { traceLifecycle("on_stop"); super.onStop(); }
-  @Override protected void onDestroy() { traceLifecycle("on_destroy"); super.onDestroy(); }
-  @Override public void onWindowFocusChanged(boolean value) { super.onWindowFocusChanged(value); traceLifecycle(value ? "window_focus_gained" : "window_focus_lost"); }
-`
-    : `
-  private fun traceLifecycle(event: String) { Log.i("VeyvizLiveTrace", "event=$event monotonicTimestampMs=${'$'}{SystemClock.elapsedRealtime()}") }
-  override fun onStart() { super.onStart(); traceLifecycle("on_start") }
-  override fun onResume() { super.onResume(); traceLifecycle("on_resume") }
-  override fun onPause() { traceLifecycle("on_pause"); super.onPause() }
-  override fun onStop() { traceLifecycle("on_stop"); super.onStop() }
-  override fun onDestroy() { traceLifecycle("on_destroy"); super.onDestroy() }
-  override fun onWindowFocusChanged(value: Boolean) { super.onWindowFocusChanged(value); traceLifecycle(if (value) "window_focus_gained" else "window_focus_lost") }
-`;
-  return contents.replace(/\n}\s*$/, `${block}\n}`);
-}
+
+module.exports.applyScreenCaptureProtection = applyScreenCaptureProtection;

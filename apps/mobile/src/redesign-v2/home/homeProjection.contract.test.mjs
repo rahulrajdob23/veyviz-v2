@@ -1,0 +1,606 @@
+// apps/mobile/src/redesign-v2/home/homeProjection.contract.test.mjs
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
+
+// ponytail: loadServiceModule runs each module in its own vm.createContext, so a plain
+// array/object it returns has a different realm's Array/Object prototype than one built
+// in this file. assert.deepEqual (strict) treats that as not reference-equal even when
+// every value matches. A JSON round trip rebuilds the value with this realm's own
+// prototypes, which is all deepEqual needs.
+const plain = (value) => JSON.parse(JSON.stringify(value));
+
+const { projectHome } = loadServiceModule('../redesign-v2/home/homeProjection.ts');
+// ponytail: buildNameMaps lives in the local home/records.ts substitute for the missing
+// state/nameResolution.ts - see attentionRanking.ts's own header comment.
+const { buildNameMaps } = loadServiceModule('../redesign-v2/home/records.ts');
+
+// Every fixture below is the shape the API really returns:
+//   sites    { id: 'site-1', name: 'HQ' }                            (sites route)
+//   cameras  { id, cameraId, agentId, siteId, status: 'online' }     (:187-198)
+//   alerts   projectedAlertSchema, .strict()                         (contracts.ts:307-323)
+// Cameras carry a STRING status enum ('online' | 'offline' | 'degraded') and no name;
+// there is no boolean `online` field. Alerts carry no category, type or alertTypeKey.
+const names = buildNameMaps({
+  cameras: [
+    { id: 'camera-1', name: 'Main Gate' },
+    { id: 'camera-2', name: 'Rear Door' },
+  ],
+  sites: [{ id: 'site-1', name: 'Warehouse' }],
+  zones: [],
+});
+
+const empty = {
+  names,
+  sites: [],
+  cameras: [],
+  alerts: [],
+  alertAggregate: null,
+  failed: [],
+  capped: { sites: false, cameras: false, alerts: false },
+};
+
+// The rollup production really returns for kgf-studio: 78 unresolved alerts, of which
+// 77 are high severity. The alerts LIST alongside it can only carry fifty.
+const ROLLUP_78 = {
+  byStatus: [
+    { status: 'new', count: 77 },
+    { status: 'ack', count: 1 },
+  ],
+  bySeverity: [
+    { severity: 'high', count: 77 },
+    { severity: 'medium', count: 1 },
+  ],
+};
+
+const alertPage = (count, siteId) =>
+  Array.from({ length: count }, (_unused, index) => ({
+    id: `alert-${index}`,
+    title: 'Crowd threshold exceeded',
+    severity: 'high',
+    status: 'new',
+    siteId,
+  }));
+
+test('an empty portfolio reports unknown counts, never zeros', () => {
+  const model = projectHome(empty);
+  assert.equal(model.camerasTotal, null);
+  assert.equal(model.camerasOnline, null);
+  assert.equal(model.openAlerts, null);
+});
+
+test('camera health is read from the status string, and unknown is not zero', () => {
+  const model = projectHome({
+    ...empty,
+    cameras: [
+      { id: 'camera-1', status: 'online' },
+      { id: 'camera-2', status: 'offline' },
+      { id: 'camera-3', status: 'degraded' },
+    ],
+  });
+  assert.equal(model.camerasTotal, 3);
+  assert.equal(model.camerasOnline, 1);
+});
+
+test('cameras of wholly unknown health report unknown online, never zero online', () => {
+  // The defect: readBoolean(camera, 'online') read a field the API never sends, so
+  // 21 healthy cameras rendered as "0 of 21 cameras online".
+  const model = projectHome({
+    ...empty,
+    cameras: [{ id: 'camera-1' }, { id: 'camera-2', online: true }],
+  });
+  assert.equal(model.camerasTotal, 2);
+  assert.equal(model.camerasOnline, null);
+});
+
+// The status vocabulary is 'new' | 'ack' | 'closed' (libs/shared/src/domain/alert.ts:48).
+// Production's all-time rollup for kgf-studio, captured 2026-07-28, is exactly
+// `new: 77, ack: 1` with no 'open' bucket - which is why looking one up returned
+// undefined and Home reported no open alerts against 78 real ones.
+test('open alerts come from the server rollup, not from the capped first page', () => {
+  const model = projectHome({
+    ...empty,
+    alerts: [{ id: 'alert-1', status: 'new' }],
+    alertAggregate: {
+      byStatus: [
+        { status: 'new', count: 77 },
+        { status: 'ack', count: 1 },
+      ],
+    },
+  });
+  assert.equal(model.openAlerts, 78);
+});
+
+test('a closed alert is not counted as needing attention', () => {
+  const model = projectHome({
+    ...empty,
+    alerts: [{ id: 'alert-1', status: 'closed' }],
+    alertAggregate: {
+      byStatus: [
+        { status: 'new', count: 3 },
+        { status: 'closed', count: 40 },
+      ],
+    },
+  });
+  assert.equal(model.openAlerts, 3);
+});
+
+test('an empty rollup is unknown, not a rollup that counted zero', () => {
+  const model = projectHome({ ...empty, alertAggregate: { byStatus: [] } });
+  assert.equal(model.openAlerts, null);
+});
+
+// The three defects below were all read off the device on 2026-07-28, on the real
+// kgf-studio portfolio, after the alert-status fix let alerts reach Home's attention feed
+// for the first time. Home rendered:
+//
+//   50 things need your attention.        <- the alerts page limit, not the portfolio
+//   Needs your attention      50 urgent   <- likewise
+//   URGENT / 2 days ago
+//   crowd_threshold_exceeded              <- a machine key, as the card's headline
+//   cam-03 - KGF Studio Vennala - Reception   <- a camera identifier, as a camera name
+//
+// The Alerts tab, reading the very same rows, showed "Crowd threshold exceeded" and no
+// identifier - because it routes through humanizeAlertTitle and resolveDisplayCameraName
+// and Home did not.
+test('a machine key in the title is turned back into words, never printed raw', () => {
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }],
+    alerts: [
+      {
+        id: 'alert-1',
+        title: 'crowd_threshold_exceeded',
+        severity: 'high',
+        status: 'new',
+        siteId: 'site-1',
+      },
+    ],
+  });
+  assert.equal(model.attention.length, 1);
+  assert.equal(model.attention[0].title, 'Crowd threshold exceeded');
+  assert.equal(model.attention[0].title.includes('_'), false);
+});
+
+test('a camera identifier sitting in the name field never reaches an attention card', () => {
+  // The server emits `name || cameraId`, so an unnamed camera arrives with its own id in
+  // the name field. cam-03 is not in the registry above, so nothing can name it - and a
+  // row that cannot be named is shown without a camera, never with an identifier.
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }],
+    alerts: [
+      {
+        id: 'alert-1',
+        title: 'Crowd threshold exceeded',
+        severity: 'high',
+        status: 'new',
+        siteId: 'site-1',
+        cameraId: 'cam-03',
+        cameraName: 'cam-03',
+      },
+    ],
+  });
+  assert.equal(model.attention.length, 1);
+  assert.equal(model.attention[0].detail.includes('cam-03'), false);
+});
+
+test('the summary counts the portfolio from the rollup, not the page it was handed', () => {
+  // Fifty rows in hand, seventy-eight in the rollup. Announcing fifty would restate the
+  // page limit as a fact about the business.
+  const page = Array.from({ length: 50 }, (_unused, index) => ({
+    id: `alert-${index}`,
+    title: 'Crowd threshold exceeded',
+    severity: 'high',
+    status: 'new',
+    siteId: 'site-1',
+  }));
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }],
+    alerts: page,
+    alertAggregate: {
+      byStatus: [
+        { status: 'new', count: 77 },
+        { status: 'ack', count: 1 },
+      ],
+      bySeverity: [
+        { severity: 'high', count: 77 },
+        { severity: 'medium', count: 1 },
+      ],
+    },
+  });
+  assert.equal(model.attention.length, 50);
+  assert.equal(model.summary, '78 things need your attention.');
+  assert.equal(model.summary.includes('50'), false);
+  // 77 high, and high is urgent. Not 50, which is how many happened to be fetched.
+  assert.equal(model.urgentCount, 77);
+});
+
+test('the urgent badge is withheld when the rollup cannot establish it', () => {
+  // bySeverity has no status dimension, so once anything is closed it counts alerts that
+  // no longer need attention. Withheld beats guessed high: an inflated urgent badge is the
+  // section header crying wolf, and an owner learns to ignore it.
+  const withClosed = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }],
+    alertAggregate: {
+      byStatus: [
+        { status: 'new', count: 3 },
+        { status: 'closed', count: 40 },
+      ],
+      bySeverity: [{ severity: 'high', count: 43 }],
+    },
+  });
+  assert.equal(withClosed.urgentCount, null);
+
+  // And with no rollup at all there is nothing to count from.
+  assert.equal(projectHome({ ...empty }).urgentCount, null);
+
+  // A rollup that omits bySeverity entirely is also unknown, not zero.
+  const noSeverity = projectHome({
+    ...empty,
+    alertAggregate: { byStatus: [{ status: 'new', count: 5 }] },
+  });
+  assert.equal(noSeverity.urgentCount, null);
+});
+
+test('without the rollup the open-alert count is unknown rather than a page count', () => {
+  const model = projectHome({
+    ...empty,
+    alerts: [{ id: 'alert-1', status: 'new' }],
+    failed: ['alert totals'],
+  });
+  assert.equal(model.openAlerts, null);
+});
+
+test('sites are listed by human name and never by identifier', () => {
+  const model = projectHome({ ...empty, sites: [{ id: 'site-1', name: 'Warehouse' }] });
+  assert.equal(model.sites.length, 1);
+  assert.equal(model.sites[0].name, 'Warehouse');
+  assert.notEqual(model.sites[0].name, 'site-1');
+});
+
+test('a site with no readable name is dropped, and the portfolio admits it is short', () => {
+  // A 6-site tenant with 2 unnamed sites must not report "All 4 sites look normal."
+  const model = projectHome({
+    ...empty,
+    sites: [
+      { id: 'site-1', name: 'Warehouse' },
+      { id: 'site-2', name: 'Showroom' },
+      { id: 'site-3', name: 'Depot' },
+      { id: 'site-4', name: 'Yard' },
+      { id: 'site-5' },
+      { id: 'site-6' },
+    ],
+  });
+  assert.equal(model.sites.length, 4);
+  assert.ok(model.unavailable.includes('sites'));
+  assert.ok(!model.summary.includes('All 4 sites'));
+});
+
+test('a site tone is unknown when nothing about it could be read', () => {
+  const model = projectHome({ ...empty, sites: [{ id: 'site-1', name: 'Warehouse' }] });
+  assert.equal(model.sites[0].tone, 'unknown');
+});
+
+test('a degraded camera raises the site tone and is never folded into all clear', () => {
+  // contracts.ts:303 admits exactly online | offline | degraded, and projection.ts:65-74
+  // funnels everything else into 'degraded'. It is a known fault, so it can be neither
+  // "Status unknown" nor "All clear".
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }],
+    cameras: [
+      { id: 'camera-1', siteId: 'site-1', status: 'online' },
+      { id: 'camera-2', siteId: 'site-1', status: 'degraded' },
+    ],
+  });
+  assert.equal(model.sites[0].tone, 'warning');
+  assert.equal(model.sites[0].camerasOnline, 1);
+  assert.equal(model.sites[0].camerasTotal, 2);
+  assert.equal(model.sitesNeedingAttention, 1);
+  assert.equal(model.attention.length, 1);
+  assert.equal(model.attention[0].kind, 'camera-fault');
+});
+
+test('a status the client does not recognise is unknown, never a fault', () => {
+  // The opposite of what this test used to assert. It was written on the belief that the
+  // server had already mapped anything unclassifiable to 'degraded', so any unfamiliar
+  // value must be a fault. Production disproves it: `GET /api/mobile/v1/cameras` sends
+  // `status: "unknown"` for every camera in kgf-studio while the live endpoint reports
+  // the same five as online. Treating that as a fault put "Camera not working properly"
+  // on five healthy cameras.
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }],
+    cameras: [{ id: 'camera-1', siteId: 'site-1', status: 'provisioning' }],
+  });
+  assert.equal(model.sites[0].tone, 'unknown');
+  assert.notEqual(model.sites[0].tone, 'warning');
+});
+
+test('the literal status production sends for an unmonitored camera is not a fault', () => {
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'KGF Studio Vennala' }],
+    cameras: [
+      { id: 'camera-1', siteId: 'site-1', status: 'unknown' },
+      { id: 'camera-2', siteId: 'site-1', status: 'unknown' },
+    ],
+  });
+  assert.equal(model.sites[0].tone, 'unknown');
+  // No invented fault reaches the attention feed, which is what listed five healthy
+  // cameras as "Camera not working properly" under "5 things need your attention".
+  assert.equal(model.attention.length, 0);
+  // And no online count is claimed either: nothing readable said online.
+  assert.equal(model.camerasOnline, null);
+});
+
+test('a site with every camera offline is never reported as all clear', () => {
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }],
+    cameras: [
+      { id: 'camera-1', siteId: 'site-1', status: 'offline' },
+      { id: 'camera-2', siteId: 'site-1', status: 'offline' },
+    ],
+  });
+  assert.equal(model.sites[0].tone, 'warning');
+  assert.equal(model.sites[0].camerasOnline, 0);
+});
+
+test('a site with an open critical alert reads as danger', () => {
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }],
+    alerts: [{ id: 'alert-1', siteId: 'site-1', status: 'open', severity: 'critical' }],
+  });
+  assert.equal(model.sites[0].tone, 'danger');
+  assert.equal(model.sites[0].openAlerts, 1);
+});
+
+test('a site with every camera online and no alerts reads as healthy', () => {
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }],
+    cameras: [{ id: 'camera-1', siteId: 'site-1', status: 'online' }],
+  });
+  assert.equal(model.sites[0].tone, 'healthy');
+});
+
+test('no site claims health while a source is missing', () => {
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }],
+    cameras: [{ id: 'camera-1', siteId: 'site-1', status: 'online' }],
+    failed: ['alerts'],
+  });
+  assert.equal(model.sites[0].tone, 'unknown');
+});
+
+test('sites needing attention is unknown, not zero, when no site health is known', () => {
+  // Every source failing makes every tone 'unknown', which used to count zero sites
+  // needing attention and render a confident "0" over a portfolio nobody could see.
+  const model = projectHome({
+    ...empty,
+    sites: [
+      { id: 'site-1', name: 'Warehouse' },
+      { id: 'site-2', name: 'Showroom' },
+    ],
+    failed: ['cameras', 'alerts'],
+  });
+  assert.equal(model.sites[0].tone, 'unknown');
+  assert.equal(model.sitesNeedingAttention, null);
+  assert.notEqual(model.sitesNeedingAttention, 0);
+});
+
+test('a capped camera page reports a floor, never a confident total', () => {
+  const cameras = Array.from({ length: 50 }, (_, index) => ({
+    id: `camera-${index}`,
+    siteId: 'site-1',
+    status: 'online',
+  }));
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }],
+    cameras,
+    capped: { sites: false, cameras: true, alerts: false },
+  });
+  assert.equal(model.camerasPartial, true);
+  assert.equal(model.camerasTotal, 50);
+  // Per-site counts are withheld: 50 rows spread across a portfolio understate every
+  // site, and "12 of 14" would be a total the payload does not support.
+  assert.equal(model.sites[0].camerasTotal, null);
+  assert.equal(model.sites[0].camerasOnline, null);
+  assert.equal(model.sites[0].tone, 'unknown');
+});
+
+test('a capped site page never claims how many sites the tenant has', () => {
+  const sites = Array.from({ length: 50 }, (_, index) => ({
+    id: `site-${index}`,
+    name: `Site ${index}`,
+  }));
+  const model = projectHome({
+    ...empty,
+    sites,
+    capped: { sites: true, cameras: false, alerts: false },
+  });
+  assert.ok(!model.summary.includes('50'));
+  assert.ok(!model.summary.includes('look normal'));
+  // And the business page's own "Sites" tile has nothing to state either.
+  assert.equal(model.siteCount, null);
+});
+
+test('the site count includes the sites that could not be named', () => {
+  // The list below it can only show the four it can name, but the business does have
+  // six, and a tile reading "Sites 4" is a fact about the app, not about the business.
+  const model = projectHome({
+    ...empty,
+    sites: [
+      { id: 'site-1', name: 'Warehouse' },
+      { id: 'site-2', name: 'Showroom' },
+      { id: 'site-3', name: 'Depot' },
+      { id: 'site-4', name: 'Yard' },
+      { id: 'site-5' },
+      { id: 'site-6' },
+    ],
+  });
+  assert.equal(model.sites.length, 4);
+  assert.equal(model.siteCount, 6);
+});
+
+// The blocker: the alerts list is one page of fifty against a tenant total of 78, and
+// nothing marked the page as capped. Every site card printed whatever share of those
+// fifty rows carried its id and called it that site's total - "12 need attention" over
+// a site with thirty. There is no per-site rollup to read, so the honest answer is to
+// withhold the number, not to restate a page count.
+test('a capped alerts page never states a site’s alert count as its total', () => {
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }],
+    alerts: alertPage(50, 'site-1'),
+    alertAggregate: ROLLUP_78,
+    capped: { sites: false, cameras: false, alerts: true },
+  });
+  assert.equal(model.sites[0].openAlerts, null);
+  assert.notEqual(model.sites[0].openAlerts, 50);
+  // The site is still plainly in trouble; only the size of the trouble is unknown.
+  assert.equal(model.sites[0].tone, 'danger');
+  // And the portfolio figure, which does have a rollup behind it, is still the truth.
+  assert.equal(model.openAlerts, 78);
+});
+
+test('an uncapped alerts page still counts a site’s open alerts', () => {
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }],
+    alerts: alertPage(3, 'site-1'),
+    alertAggregate: { byStatus: [{ status: 'new', count: 3 }] },
+  });
+  assert.equal(model.sites[0].openAlerts, 3);
+});
+
+// The major finding fixed here: "Open alerts" read a dash for every site, always, even
+// though this tenant has 78 live alerts, because the field required `> 0` to say
+// anything - a genuinely clean site and a site whose count could not be established
+// rendered the same dash. Once the whole open set has been read, zero is a real answer.
+test('a genuinely clean site reports zero open alerts, not the same dash as unknown', () => {
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }],
+    alerts: alertPage(3, 'site-2'),
+    alertAggregate: { byStatus: [{ status: 'new', count: 3 }] },
+  });
+  assert.equal(model.sites[0].openAlerts, 0);
+  assert.notEqual(model.sites[0].openAlerts, null);
+});
+
+test('a failed alerts fetch withholds the per-site count even when the page was not capped', () => {
+  // An empty array from a failed fetch is not the same as an empty array because the
+  // site truly has nothing open - `capped.alerts` alone could not tell those apart.
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }],
+    failed: ['alerts'],
+    capped: { sites: false, cameras: false, alerts: false },
+  });
+  assert.equal(model.sites[0].openAlerts, null);
+});
+
+test('a capped alerts page cannot call a quiet site all clear', () => {
+  // Fifty rows arrived and every one of them belongs to another site. That does not
+  // make this site clear - it makes it a site whose alerts never fitted on the page.
+  const model = projectHome({
+    ...empty,
+    sites: [
+      { id: 'site-1', name: 'Warehouse' },
+      { id: 'site-2', name: 'Showroom' },
+    ],
+    cameras: [{ id: 'camera-1', siteId: 'site-1', status: 'online' }],
+    alerts: alertPage(50, 'site-2'),
+    alertAggregate: ROLLUP_78,
+    capped: { sites: false, cameras: false, alerts: true },
+  });
+  assert.equal(model.sites[0].tone, 'unknown');
+  assert.notEqual(model.sites[0].tone, 'healthy');
+});
+
+test('a site carries its own cameras, by name, and never one it cannot name', () => {
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'Warehouse' }],
+    cameras: [
+      { id: 'camera-1', siteId: 'site-1', name: 'Main Gate', status: 'online' },
+      // No name anywhere on the row, so there is nothing to show but an identifier.
+      { id: 'camera-9', siteId: 'site-1', status: 'offline' },
+      // Another site's camera must not appear under this one.
+      { id: 'camera-2', siteId: 'site-2', name: 'Rear Door', status: 'online' },
+    ],
+  });
+  assert.deepEqual(plain(model.sites[0].cameras), [
+    { id: 'camera-1', name: 'Main Gate', health: 'online' },
+  ]);
+});
+
+test('a camera the server calls unknown is listed with an unknown status, not a fault', () => {
+  const model = projectHome({
+    ...empty,
+    sites: [{ id: 'site-1', name: 'KGF Studio Vennala' }],
+    cameras: [{ id: 'camera-1', siteId: 'site-1', name: 'Reception', status: 'unknown' }],
+  });
+  assert.deepEqual(plain(model.sites[0].cameras), [
+    { id: 'camera-1', name: 'Reception', health: null },
+  ]);
+});
+
+test('attention merges alerts and camera faults, most severe first', () => {
+  const model = projectHome({
+    ...empty,
+    alerts: [
+      {
+        id: 'alert-1',
+        status: 'open',
+        severity: 'critical',
+        title: 'Perimeter breach',
+        typeKey: 'perimeter_breach',
+        hasPreview: false,
+        hasClip: false,
+      },
+    ],
+    cameras: [{ id: 'camera-2', status: 'offline' }],
+  });
+  assert.equal(model.attention.length, 2);
+  assert.equal(model.attention[0].kind, 'urgent-alert');
+  assert.equal(model.attention[1].kind, 'camera-fault');
+  assert.equal(model.attention[1].detail, 'Rear Door');
+});
+
+test('a failed alerts fetch never produces a reassuring summary', () => {
+  // The defect four reviews found: useHomeModel did `alerts.ok ? alerts.data : []`,
+  // so an errored alerts request rendered "All 4 sites look normal." with a tick.
+  const model = projectHome({
+    ...empty,
+    sites: [
+      { id: 'site-1', name: 'Warehouse' },
+      { id: 'site-2', name: 'Showroom' },
+      { id: 'site-3', name: 'Depot' },
+      { id: 'site-4', name: 'Yard' },
+    ],
+    failed: ['alerts'],
+  });
+  assert.deepEqual(plain(model.unavailable), ['alerts']);
+  assert.ok(!model.summary.includes('normal'));
+  assert.equal(
+    model.summary,
+    'Some information could not be loaded, so this is not the full picture.',
+  );
+});
+
+test('the summary reflects what was actually found when every source answered', () => {
+  assert.equal(
+    projectHome({ ...empty, sites: [{ id: 'site-1', name: 'Warehouse' }] }).summary,
+    'Your site looks normal.',
+  );
+});

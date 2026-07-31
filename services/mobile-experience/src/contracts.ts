@@ -426,6 +426,12 @@ export const projectedAlertSchema = z
     category: optionalBoundedString,
     description: optionalOwnerDescription,
     recordingId: optionalBoundedString,
+    // Machine-readable type. `title` is prose for display and collapses type into it,
+    // so a client cannot classify an alert without this.
+    typeKey: optionalBoundedString,
+    // Display name of the matched person on a watchlist alert. Deliberately no
+    // person identifier and no biometric confidence score — see the plan header.
+    watchlistPersonName: optionalBoundedString,
     severity: boundedString,
     status: boundedString,
     cameraId: optionalBoundedString,

@@ -7,6 +7,8 @@ export type CanonicalAccess = {
   permissions: string[];
   scopedPermissions: string[];
   accessRevision?: string;
+  /** Human name from the caller's own token. Absent on older gateways. Never an email. */
+  displayName?: string;
 };
 
 export type CanonicalSite = CanonicalRecord & {
@@ -126,17 +128,45 @@ export type CanonicalPin = {
   displayOrder?: number;
 };
 
+// Some mobile endpoints wrap their identifiers in an `identity` object instead of
+// putting one at the top level. `GET /api/mobile/v1/live/cameras` is the proven
+// case: captured from production on 2026-07-28 it sends
+// `{ identity: { resourceId, cameraId, agentId, siteId, zoneId }, location: {...},
+// sourceStatus, availability, capabilities, freshness }` and no `id` of any kind.
+//
+// mapRows drops every row this returns undefined for, so without this fallback
+// five online cameras were discarded inside the transport - before any projection
+// or screen could see them - and the Live tab reported "No cameras yet". The
+// fixtures never caught it because they were written flat, with a top-level id
+// the server has never sent.
+const IDENTITY_KEYS = ['resourceId', 'cameraId', 'id'];
+
 export function canonicalId(row: unknown) {
   if (!isRecord(row)) return undefined;
   for (const key of ['id', '_id', 'alertId', 'recordingId', 'visitId']) {
     const value = row[key];
     if (typeof value === 'string' && value.trim()) return value.trim();
   }
+  // Checked only after the top-level keys, so a row that already carries an id
+  // keeps it and no existing endpoint changes behaviour.
+  const identity = row.identity;
+  if (isRecord(identity)) {
+    for (const key of IDENTITY_KEYS) {
+      const value = identity[key];
+      if (typeof value === 'string' && value.trim()) return value.trim();
+    }
+  }
   return undefined;
 }
 
 export function canonicalCameraId(row: unknown) {
   if (!isRecord(row)) return undefined;
+  // Same nesting as canonicalId: the camera identifier can live under `identity`.
+  const identity = row.identity;
+  if (isRecord(identity)) {
+    const nested = identity.cameraId;
+    if (typeof nested === 'string' && nested.trim()) return nested.trim();
+  }
   for (const key of ['cameraId', 'camera_id', 'camera']) {
     const value = row[key];
     if (typeof value === 'string' && value.trim()) return value.trim();

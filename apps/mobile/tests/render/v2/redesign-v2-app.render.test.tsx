@@ -1,0 +1,230 @@
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
+import React from 'react';
+import { AccessibilityInfo, Alert, StyleSheet } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+
+import { RedesignV2App } from '../../../src/redesign-v2/RedesignV2App';
+import { HOME_HEADER_NAME, createEnvironment } from './authControllerHarness';
+
+// The account circle in the Home header opens the sheet, but only once the app knows there
+// is more than one business to switch between - which arrives from discovery a moment after
+// Home does.
+//
+// Fingerprint unlock is switched on after the app has launched rather than before it,
+// because this harness has no sensor: a launch that believes it is enrolled cannot reach
+// Home at all. Switching it on afterwards is also the truer test - it is what a trip to
+// Settings does, and reading the store at the moment of the tap is the behaviour under test.
+async function openAccountSheet({ fingerprintEnrolled = false, bottomInset = 0 } = {}) {
+  const environment = await createEnvironment({ storedSession: true });
+  environment.api.discoverTenants.mockResolvedValue({
+    ok: true as const,
+    data: {
+      tenants: [
+        { tenantId: 'tenant-a', displayLabel: 'KGF Studio' },
+        { tenantId: 'tenant-b', displayLabel: 'Mehta Group' },
+      ],
+    },
+    meta: {},
+  });
+  // A Modal draws in its own native window and gets none of the app's safe-area
+  // padding, so the sheet has to take the gesture-bar inset itself. Supplied
+  // here the way a phone with a gesture bar supplies it.
+  const view = render(
+    <SafeAreaInsetsContext.Provider value={{ top: 0, bottom: bottomInset, left: 0, right: 0 }}>
+      <RedesignV2App auth={environment.dependencies} scheme={'dark'} />
+    </SafeAreaInsetsContext.Provider>,
+  );
+  expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+  if (fingerprintEnrolled) {
+    // The sign-out warning asks `isEnabledOrAssumed`, not `isEnabled` - a storage read
+    // that cannot be answered assumes the fingerprint IS enrolled, because staying quiet
+    // about a real one is the dangerous direction to fail in when warning about removal.
+    jest.spyOn(environment.biometric, 'isEnabledOrAssumed').mockResolvedValue(true);
+  }
+  fireEvent.press(await view.findByLabelText('KGF Studio. Business · switch'));
+  return { environment, view };
+}
+
+describe('RedesignV2App', () => {
+  it('lets a fully entitled authenticated account reach the Live tab', async () => {
+    const environment = await createEnvironment({ storedSession: true });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+    fireEvent.press(view.getByText('Live'));
+
+    // Live is the real LiveGrid screen now, not the placeholder this test was
+    // written against - the search field is the one piece of its chrome every
+    // account sees regardless of how many sites/cameras it has.
+    expect(await view.findByText('Search cameras or sites')).toBeTruthy();
+    expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull();
+  });
+
+  it('does not present an account with no entitlements as a working app', async () => {
+    const environment = await createEnvironment({ storedSession: true });
+    environment.api.me.mockResolvedValue({
+      ok: true,
+      data: {
+        principalType: 'user',
+        principalIds: ['user-a'],
+        roles: ['viewer'],
+        permissions: [],
+        scopedPermissions: [],
+      },
+      meta: {},
+    });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    expect(await view.findByText('No mobile access')).toBeTruthy();
+    expect(view.queryByText('Live')).toBeNull();
+  });
+
+  it('sends a signed-out launch to account discovery', async () => {
+    const environment = await createEnvironment({ selectedAccount: false });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    expect(await view.findByText('Welcome back')).toBeTruthy();
+    expect(view.queryByText('No mobile access')).toBeNull();
+  });
+});
+
+describe('RedesignV2App account sheet', () => {
+  // Signing out from here removes the fingerprint enrolment too. The sheet asked before
+  // doing it, but never said that part - so the owner agreed to "you will need your
+  // password" and discovered the rest at the sensor that no longer worked.
+  it('says the fingerprint goes with it before signing out', async () => {
+    const { view } = await openAccountSheet({ fingerprintEnrolled: true });
+
+    fireEvent.press(view.getByText('Sign out'));
+
+    expect(await view.findByText(/fingerprint unlock will be turned off/)).toBeTruthy();
+  });
+
+  it('promises nothing about a fingerprint the owner never set up', async () => {
+    const { view } = await openAccountSheet();
+
+    fireEvent.press(view.getByText('Sign out'));
+
+    expect(await view.findByText(/Signing out removes this account from the phone/)).toBeTruthy();
+    expect(view.queryByText(/fingerprint/)).toBeNull();
+  });
+
+  // Changing business costs a password, so a stray thumb on the business list must not spend
+  // one. It does NOT cost the fingerprint any more, so the question must not say it does -
+  // the enrolment is carried through the switch and re-sealed onto the new business.
+  it('asks before changing business, promises nothing about the fingerprint, and switches only once confirmed', async () => {
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const { view } = await openAccountSheet({ fingerprintEnrolled: true });
+
+    fireEvent.press(view.getByLabelText('Mehta Group'));
+
+    await waitFor(() => expect(alertSpy).toHaveBeenCalledTimes(1));
+    const [title, message, buttons] = alertSpy.mock.calls[0];
+    expect(title).toBe('Switch to Mehta Group?');
+    expect(message).toContain('you will need your password for Mehta Group');
+    expect(message).not.toContain('ingerprint');
+    // The tap alone changed nothing - the owner is still where they were.
+    expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+
+    buttons?.find((button) => button.text === 'Switch')?.onPress?.();
+    await waitFor(() => expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull());
+
+    alertSpy.mockRestore();
+  });
+
+  // The dimmed area behind the sheet used to be the sheet's parent, and a labelled
+  // Pressable groups everything inside it into a single element - so a screen-reader
+  // owner heard the whole account sheet announced as one button called "Close account"
+  // and could reach neither the other business nor Sign out.
+  it('leaves the account sheet operable to a screen reader instead of one Close button', async () => {
+    const { view } = await openAccountSheet();
+    // The sheet is a sibling of the dimmed area, never inside it.
+    expect(within(view.getByLabelText('Close account')).queryByTestId('account-sheet')).toBeNull();
+    expect(view.getByTestId('account-sheet')).toBeTruthy();
+    expect(view.getByLabelText('Mehta Group')).toBeTruthy();
+    expect(view.getByText('Sign out')).toBeTruthy();
+  });
+
+  // The sign-out question and its two answers sit below the list of businesses,
+  // outside it, so they stay under the thumb. At the phone's largest text
+  // setting that block alone is taller than the sheet, and "Stay signed in" was
+  // pushed past the bottom edge with nothing to drag - leaving agreeing to sign
+  // out as the only reachable answer to a question about signing out.
+  it('keeps both answers to the sign-out question reachable however tall they get', async () => {
+    const { view } = await openAccountSheet({ fingerprintEnrolled: true });
+
+    fireEvent.press(view.getByText('Sign out'));
+    expect(await view.findByText(/fingerprint unlock will be turned off/)).toBeTruthy();
+
+    const actions = view.getByTestId('account-sheet-actions');
+    // A ScrollView, so a block taller than the space left can still be dragged.
+    // contentContainerStyle exists on nothing else.
+    expect(actions.props.contentContainerStyle).toBeDefined();
+    expect(StyleSheet.flatten(actions.props.style).flexShrink).toBe(1);
+    expect(within(actions).getByText('Yes, sign out')).toBeTruthy();
+    expect(within(actions).getByText('Stay signed in')).toBeTruthy();
+  });
+
+  // The sheet is a Modal: it draws in its own native window and inherits none of
+  // the app's safe-area padding, so "Sign out" sat inside the Android gesture
+  // strip where a press either misses or triggers a system swipe.
+  it('keeps the sheet clear of the phone gesture bar', async () => {
+    const { view } = await openAccountSheet({ bottomInset: 34 });
+    const sheet = StyleSheet.flatten(view.getByTestId('account-sheet').props.style);
+    expect(sheet.paddingBottom).toBeGreaterThanOrEqual(34);
+  });
+
+  // accessibilityLiveRegion is an Android-only property and iOS gives the
+  // "alert" role no VoiceOver trait, so on an iPhone one button silently became
+  // two and nothing was said about what signing out costs.
+  it('speaks what signing out costs where a live region alone says nothing', async () => {
+    const announce = jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibility')
+      .mockImplementation(() => undefined);
+    const { view } = await openAccountSheet({ fingerprintEnrolled: true });
+
+    fireEvent.press(view.getByText('Sign out'));
+    await view.findByText(/fingerprint unlock will be turned off/);
+
+    expect(announce).toHaveBeenCalledWith(
+      expect.stringContaining('fingerprint unlock will be turned off'),
+    );
+    announce.mockRestore();
+  });
+
+  // The sheet opens from three places - the top bar, the scrolling shell, and Home's own
+  // business selector - and it is the same sheet each time. Shutting it between the tap and
+  // the phone's answer used to leave the question armed, so the next visit from any of the
+  // three opened straight on "Yes, sign out" for something nobody had asked on that visit.
+  it('does not reopen on a sign-out question the owner never asked this time', async () => {
+    const environment = await createEnvironment({ storedSession: true });
+    environment.api.discoverTenants.mockResolvedValue({
+      ok: true as const,
+      data: {
+        tenants: [
+          { tenantId: 'tenant-a', displayLabel: 'KGF Studio' },
+          { tenantId: 'tenant-b', displayLabel: 'Mehta Group' },
+        ],
+      },
+      meta: {},
+    });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+
+    // The phone is slow to say whether a fingerprint is enrolled - held here until after the
+    // owner has walked away from the question.
+    let answer: (enrolled: boolean) => void = () => undefined;
+    jest
+      .spyOn(environment.biometric, 'isEnabledOrAssumed')
+      .mockReturnValue(new Promise<boolean>((resolve) => (answer = resolve)));
+
+    fireEvent.press(await view.findByLabelText('KGF Studio. Business · switch'));
+    fireEvent.press(view.getByText('Sign out'));
+    fireEvent.press(view.getByLabelText('Close account'));
+    await act(async () => answer(true));
+
+    fireEvent.press(await view.findByLabelText('KGF Studio. Business · switch'));
+    expect(view.getByText('Sign out')).toBeTruthy();
+    expect(view.queryByText('Yes, sign out')).toBeNull();
+  });
+});

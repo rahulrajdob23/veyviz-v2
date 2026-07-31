@@ -20,15 +20,12 @@ import {
   CanonicalRecordingDetail,
   CanonicalSite,
   CanonicalZone,
+  canonicalCameraId,
   canonicalId,
   canonicalRows,
   withCanonicalId,
 } from './canonicalModels';
 import { CanonicalDeviceLocalState, CanonicalLocalStore } from './canonicalLocalState';
-import {
-  detectNegotiatedNativeVideoPlaybackCapabilities,
-  type NativeVideoPlaybackCapabilities,
-} from './mobileReactNativeWebRtcAdapter';
 
 export type AuthSession = {
   accessToken: string;
@@ -38,6 +35,15 @@ export type AuthSession = {
   deviceId?: string;
   tenantId?: string;
   principalId?: string;
+  authMode?: 'pkce' | 'native-credential';
+};
+
+export type AuthSessionRefreshContext = {
+  refreshToken: string;
+  sessionId: string;
+  deviceId: string;
+  tenantId: string;
+  principalId: string;
   authMode?: 'pkce' | 'native-credential';
 };
 
@@ -151,15 +157,6 @@ export type MobileAlertFilters = {
   order?: 'occurredAt_desc' | 'occurredAt_asc';
 };
 
-export type MobileRecordingFilters = {
-  siteId?: string;
-  cameraId?: string;
-  from?: number;
-  to?: number;
-  page?: number;
-  limit?: number;
-};
-
 export type MobileAcknowledgeInput = {
   idempotencyKey: string;
   note?: string;
@@ -174,8 +171,6 @@ export type MobileLiveCameraTarget = {
 export type MobileStreamTokenInput = {
   quality?: 'auto' | 'sd' | 'hd';
   ttlSeconds?: number;
-  surfaceId?: string;
-  playbackCapabilities?: NativeVideoPlaybackCapabilities;
 };
 
 export type MobileWhepSessionDescriptor = {
@@ -188,9 +183,6 @@ export type MobileWhepSessionDescriptor = {
   streamToken: string;
   expiresAt?: string;
   expiresInSec?: number;
-  codec?: 'h265' | 'h264' | 'unknown';
-  selectionReason?: 'direct_source_codec' | 'h264_compatibility';
-  decoderFallback?: 'hardware_then_software' | 'none';
   compatibilityLease?: {
     leaseId: string;
     expiresAt: string;
@@ -329,6 +321,7 @@ export type VeyvizApiPorts = {
     siteId?: string,
     page?: number,
     filters?: MobileAlertFilters,
+    signal?: AbortSignal,
   ): Promise<MobileApiResult<CanonicalAlert[]>>;
   getAlertAggregate(
     session: AuthSession,
@@ -389,8 +382,10 @@ export type VeyvizApiPorts = {
   ): Promise<MobileApiResult<MobileLnprTriageReceipt>>;
   getRecordings(
     session: AuthSession,
-    siteIdOrFilters?: string | MobileRecordingFilters,
-    pageOrFilters?: number | MobileRecordingFilters,
+    siteId?: string,
+    page?: number,
+    cameraId?: string,
+    signal?: AbortSignal,
   ): Promise<MobileApiResult<CanonicalRecording[]>>;
   getRecordingDetail(
     session: AuthSession,
@@ -420,6 +415,7 @@ export type VeyvizApiPorts = {
   listNotifications(
     session: AuthSession,
     query?: MobileQuery,
+    signal?: AbortSignal,
   ): Promise<MobileApiResult<MobileNotification[]>>;
   markNotificationsRead(
     session: AuthSession,
@@ -451,6 +447,10 @@ export type MobileVeyvizApiOptions = {
 
 const DEFAULT_PAGE_LIMIT = 50;
 const MAX_PAGE_LIMIT = 50;
+// Sentinel lower bound meaning "no time filter" - the alerts list's own
+// unfiltered window - used to stop the aggregate endpoint from silently
+// defaulting to "since local midnight" when the caller wants all history.
+const ALL_TIME_FROM = 0;
 
 export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizApiPorts {
   const localState = new CanonicalDeviceLocalState(options.localStore);
@@ -476,8 +476,11 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
     }
   };
 
-  const cameras = (session: AuthSession, siteId?: string) =>
-    mapRows<CanonicalCamera>(
+  const cameras = async (
+    session: AuthSession,
+    siteId?: string,
+  ): Promise<MobileApiResult<CanonicalCamera[]>> => {
+    const registryResult = await mapRows<CanonicalCamera>(
       clientFor(session).request(
         withQuery('/api/mobile/v1/cameras', {
           page: 1,
@@ -486,12 +489,69 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
         }),
       ),
     );
+    if (!registryResult.ok) return registryResult;
+
+    // The registry answers what a camera is, never whether it is on right now - its
+    // own `status` field is a placeholder ("unknown") for this tenant's five real
+    // cameras, captured 2026-07-28. Only `/live/cameras` carries `sourceStatus`,
+    // which is what the Live tab reads to say "5 of 5 online" while Home, reading
+    // the registry alone, showed a dash for the same cameras at the same moment.
+    // A failed or empty live lookup must not turn "we did not check" into a guess:
+    // it leaves every registry row exactly as it was, still unknown.
+    const liveResult = await mapRows<CanonicalCamera>(
+      clientFor(session).request(
+        withQuery('/api/mobile/v1/live/cameras', { siteId: clean(siteId) }),
+      ),
+    );
+    // A failed live lookup used to return `registryResult` completely unmarked - a
+    // caller reading `.ok` sees the same success it would see if every camera's
+    // health had genuinely come back unknown for lack of any live cameras, and Home
+    // went on to call sites "healthy" on cameras whose health was never actually
+    // checked this time. The registry rows are still worth keeping (a name is better
+    // than nothing), so this stays a success - but callers that need to know the
+    // health join itself did not happen can read `meta.liveStatusUnavailable`.
+    if (!liveResult.ok) {
+      return { ...registryResult, meta: { ...registryResult.meta, liveStatusUnavailable: true } };
+    }
+
+    const liveStatusByCameraId = new Map<string, string>();
+    for (const row of liveResult.data) {
+      // Two backends answer this same endpoint with two different field names for the
+      // identical fact: production nests it as `sourceStatus` (captured 2026-07-28),
+      // this repo's own mobile-live.service.ts sends a flat `status`. Reading only the
+      // first name silently read every camera as unreachable against this tree's own
+      // gateway - records.ts's readCameraHealth already checks both, this join did not.
+      const status = row.sourceStatus ?? row.status;
+      if (typeof status !== 'string' || !status.trim()) continue;
+      const id = canonicalId(row);
+      const cameraId = canonicalCameraId(row);
+      if (id) liveStatusByCameraId.set(id, status.trim());
+      if (cameraId) liveStatusByCameraId.set(cameraId, status.trim());
+    }
+
+    return {
+      ...registryResult,
+      data: registryResult.data.map((row) => {
+        const status =
+          liveStatusByCameraId.get(canonicalId(row) ?? '') ??
+          liveStatusByCameraId.get(canonicalCameraId(row) ?? '');
+        // Only the live status is copied on. Name, location and every other
+        // registry field are left untouched - this is a health join, not a merge.
+        return status ? { ...row, sourceStatus: status } : row;
+      }),
+    };
+  };
 
   const alerts = (
     session: AuthSession,
     siteId?: string,
     page = 1,
     filters: MobileAlertFilters = {},
+    // Given up on halfway through - a new filter, a different site, the screen
+    // left. Without it the phone kept paying for a page nobody would ever read;
+    // the caller only stopped looking at the answer. Same wiring getAnalytics
+    // already uses.
+    signal?: AbortSignal,
   ) =>
     mapRows<CanonicalAlert>(
       clientFor(session).request(
@@ -501,6 +561,7 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
           siteId: clean(siteId),
           ...mobileAlertQuery(filters),
         }),
+        { signal },
       ),
     );
 
@@ -608,13 +669,20 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
         ),
       ),
     getAlerts: alerts,
+    // The list below this rollup sends no from/to, so it is unbounded - all
+    // history. The server's own aggregate default (`from` = start of today)
+    // would then count a different, narrower window than the rows shown,
+    // which is exactly how "0 critical now" and 50 real rows disagreed. Pin
+    // `from` to epoch (all time) whenever the caller has not chosen an
+    // explicit window, so the rollup always describes the same alerts the
+    // list can show - never a same-day slice of them.
     getAlertAggregate: (session, siteId, filters = {}) =>
       clientFor(session).request<CanonicalAlertAggregate>(
         withQuery('/api/mobile/v1/alerts/aggregate', {
           page: 1,
           limit: 1,
           siteId: clean(siteId),
-          ...mobileAlertQuery(filters),
+          ...mobileAlertQuery({ ...filters, from: filters.from ?? ALL_TIME_FROM }),
         }),
       ),
     getAlertDetail: (session, alertId) =>
@@ -632,7 +700,7 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
       ),
     getCameras: cameras,
     getLiveGroups: (session, query) =>
-      mapMobileLiveTargets(
+      mapRows<CanonicalCamera>(
         clientFor(session).request(
           withQuery('/api/mobile/v1/live/cameras', {
             siteId: clean(query?.siteId),
@@ -647,12 +715,31 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
         ),
       );
       if (!result.ok) return result;
-      const camera = result.data.find((row) => canonicalId(row) === id);
+      // A camera answers to two identifiers: the registry id and the source camera
+      // id the recorder knows it by. The server matches the query against both but
+      // projects only the registry one onto the row it sends back, and the Live
+      // tree hands screens the source id - so re-checking the returned row against
+      // the id we asked for rejected the very camera that had just been found and
+      // reported it as a 404. On screen that read "Not available here - this is
+      // not switched on for this site", which is neither what the server said nor
+      // true, and it is what the owner saw behind the Details button.
+      //
+      // The fallback is accepted only when the server's own total says one camera
+      // matched, so a server that ignored the filter and answered with the whole
+      // estate is refused rather than guessed at. The one case this does not
+      // cover: a server that both ignores the filter AND has exactly one camera
+      // this account may see would return that camera for any id at all. Today's
+      // server does apply the filter (mobile-experience matches the query against
+      // both identities), so that is a hypothetical regression rather than a live
+      // hole - but it is the reason this stays a fallback. The real fix is for the
+      // camera projection to carry the source id it was matched on, which is held
+      // server work.
+      const camera =
+        result.data.find((row) => canonicalId(row) === id || canonicalCameraId(row) === id) ??
+        (result.meta?.total === 1 ? result.data[0] : undefined);
       return camera ? { ok: true, data: camera, meta: result.meta } : notFound('camera', id);
     },
-    requestStreamToken: async (session, target, input = {}) => {
-      const playbackCapabilities =
-        input.playbackCapabilities ?? (await detectNegotiatedNativeVideoPlaybackCapabilities());
+    requestStreamToken: (session, target, input = {}) => {
       const identity =
         typeof target === 'string'
           ? { cameraId: requireIdentifier(target) }
@@ -673,8 +760,6 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
           body: {
             ...identity,
             ...(input.quality ? { quality: input.quality } : {}),
-            ...(input.surfaceId ? { surfaceId: requireIdentifier(input.surfaceId) } : {}),
-            ...(playbackCapabilities ? { playbackCapabilities } : {}),
           },
           retry: false,
         },
@@ -758,21 +843,18 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
           retry: false,
         },
       ),
-    getRecordings: (session, siteIdOrFilters, pageOrFilters) => {
-      const filters = recordingFilters(siteIdOrFilters, pageOrFilters);
-      return mapRows<CanonicalRecording>(
+    getRecordings: (session, siteId, page = 1, cameraId, signal) =>
+      mapRows<CanonicalRecording>(
         clientFor(session).request(
           withQuery('/api/mobile/v1/recordings', {
-            page: boundedInteger(filters.page, 1, 1, 10_000),
-            limit: boundedInteger(filters.limit, DEFAULT_PAGE_LIMIT, 1, MAX_PAGE_LIMIT),
-            siteId: clean(filters.siteId),
-            cameraId: clean(filters.cameraId),
-            from: optionalNonnegativeInteger(filters.from),
-            to: optionalNonnegativeInteger(filters.to),
+            page: boundedInteger(page, 1, 1, 10_000),
+            limit: DEFAULT_PAGE_LIMIT,
+            siteId: clean(siteId),
+            cameraId: clean(cameraId),
           }),
+          { signal },
         ),
-      );
-    },
+      ),
     getRecordingDetail: async (session, recordingId) => {
       const id = requireIdentifier(recordingId);
       const result = await mapSingle<CanonicalRecording>(
@@ -790,7 +872,6 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
             clipPath: `/api/mobile/v1/recordings/${encoded}/clip`,
             thumbnailPath: `/api/mobile/v1/recordings/${encoded}/thumbnail`,
           },
-          ...(result.data.p0 ? { p0: result.data.p0 } : {}),
         },
         meta: result.meta,
       };
@@ -814,13 +895,14 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
         `/api/mobile/v1/recording-exports/${encodeURIComponent(requireIdentifier(exportId))}`,
       ),
     requestRecordingExportDownloadToken: async () => unsupportedExport(),
-    listNotifications: (session, query = {}) =>
+    listNotifications: (session, query = {}, signal) =>
       mapNotificationRows(
         clientFor(session).request(
           withQuery('/api/mobile/v1/notifications', {
             cursor: clean(query.cursor),
             limit: boundedInteger(query.limit, 25, 1, 50),
           }),
+          { signal },
         ),
       ),
     markNotificationsRead: (session, notificationIds) => {
@@ -948,12 +1030,16 @@ export function parseMobileAnalyticsResponse(value: unknown): MobileAnalyticsRes
     !validIsoDate(scope.to)
   )
     return undefined;
-  const overview = parseAnalyticsSection(sections.overview);
-  const alerts = parseAnalyticsSection(sections.alerts);
-  const cameras = parseAnalyticsSection(sections.cameras);
-  const occupancy = parseAnalyticsSection(sections.occupancy);
-  const lpr = parseAnalyticsSection(sections.lpr);
-  if (!overview || !alerts || !cameras || !occupancy || !lpr) return undefined;
+  // A section the server sent but this build could not parse must not sink
+  // the other four - the owner asked for five cards and four still answer.
+  // It becomes the same "unavailable" shape the server itself uses for a
+  // section it could not build, just with a reason no server ever sends, so
+  // the screen's own "could not load" wording (never this key) can find it.
+  const overview = parseAnalyticsSection(sections.overview) ?? unreadableAnalyticsSection();
+  const alerts = parseAnalyticsSection(sections.alerts) ?? unreadableAnalyticsSection();
+  const cameras = parseAnalyticsSection(sections.cameras) ?? unreadableAnalyticsSection();
+  const occupancy = parseAnalyticsSection(sections.occupancy) ?? unreadableAnalyticsSection();
+  const lpr = parseAnalyticsSection(sections.lpr) ?? unreadableAnalyticsSection();
   return {
     generatedAt: root.generatedAt as string,
     scope: {
@@ -965,6 +1051,17 @@ export function parseMobileAnalyticsResponse(value: unknown): MobileAnalyticsRes
       to: scope.to as string,
     },
     sections: { overview, alerts, cameras, occupancy, lpr },
+  };
+}
+
+function unreadableAnalyticsSection(): MobileAnalyticsSection {
+  return {
+    status: 'unavailable',
+    reason: 'unreadable',
+    metrics: [],
+    points: [],
+    buckets: [],
+    cameras: [],
   };
 }
 
@@ -1104,107 +1201,7 @@ async function mapRows<T extends CanonicalRecord>(
   const data = requireIds
     ? rows.map(withCanonicalId).filter((row): row is T & { id: string } => Boolean(row))
     : rows;
-  const p0Rows = Array.isArray(result.meta?.p0) ? result.meta.p0 : [];
-  const p0ById = new Map<string, unknown>();
-  for (const value of p0Rows) {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) continue;
-    const p0Row = value as Record<string, unknown>;
-    const id =
-      clean(String(p0Row.alertId ?? '')) ||
-      clean(String(p0Row.recordingId ?? '')) ||
-      clean(String(p0Row.cameraId ?? ''));
-    if (id) p0ById.set(id, value);
-  }
-  const enriched = data.map((row) => {
-    const p0 = p0ById.get(String(row.id ?? ''));
-    return p0 ? ({ ...row, mobileP0: p0 } as T) : row;
-  });
-  return { ok: true, data: enriched, meta: result.meta };
-}
-
-async function mapMobileLiveTargets(
-  pending: Promise<MobileApiResult<unknown>>,
-): Promise<MobileApiResult<CanonicalCamera[]>> {
-  const result = await pending;
-  if (!result.ok) return result;
-  const rows = canonicalRows<CanonicalRecord>(result.data);
-  const data = rows.map(parseMobileLiveTarget);
-  if (data.some((row) => !row)) {
-    return {
-      ok: false,
-      error: {
-        code: 'MOBILE_LIVE_CONTRACT_INVALID',
-        message: 'The live camera response did not match the approved mobile contract.',
-        retryable: true,
-        status: 502,
-      },
-      meta: result.meta,
-    };
-  }
-  return {
-    ok: true,
-    data: data as CanonicalCamera[],
-    meta: result.meta,
-  };
-}
-
-function parseMobileLiveTarget(value: unknown): CanonicalCamera | undefined {
-  const row = objectRecord(value);
-  const identity = objectRecord(row?.identity);
-  const location = objectRecord(row?.location);
-  const capabilities = objectRecord(row?.capabilities);
-  const freshness = objectRecord(row?.freshness);
-  if (!row || !identity || !location || !capabilities || !freshness) return undefined;
-  const resourceId = boundedString(identity?.resourceId, 256);
-  const cameraId = boundedString(identity?.cameraId, 256);
-  const agentId = boundedString(identity?.agentId, 256);
-  const cameraName = boundedString(location?.cameraName, 256);
-  const sourceStatus = row?.sourceStatus;
-  const availability = row?.availability;
-  const completeness = freshness?.completeness;
-  if (
-    !resourceId ||
-    !cameraId ||
-    !agentId ||
-    !cameraName ||
-    (sourceStatus !== 'online' && sourceStatus !== 'offline' && sourceStatus !== 'unknown') ||
-    !['available', 'empty', 'partial', 'unavailable', 'unsupported', 'denied', 'stale'].includes(
-      String(availability),
-    ) ||
-    !capabilities ||
-    !['live', 'qualitySelection', 'snapshot', 'recordings', 'audio', 'diagnostics', 'reboot'].every(
-      (key) => typeof capabilities[key] === 'boolean',
-    ) ||
-    !freshness ||
-    !validIsoDate(freshness.generatedAt) ||
-    !['complete', 'partial', 'unavailable'].includes(String(completeness))
-  )
-    return undefined;
-  const displayOrder =
-    typeof row.displayOrder === 'number' &&
-    Number.isInteger(row.displayOrder) &&
-    row.displayOrder >= 0
-      ? row.displayOrder
-      : undefined;
-  return {
-    id: resourceId,
-    resourceId,
-    cameraId,
-    agentId,
-    siteId: boundedString(identity.siteId, 256),
-    floorId: boundedString(identity.floorId, 256),
-    zoneId: boundedString(identity.zoneId, 256),
-    name: cameraName,
-    siteName: boundedString(location.siteName, 256),
-    floorName: boundedString(location.floorName, 256),
-    zoneName: boundedString(location.zoneName, 256),
-    status: sourceStatus,
-    availability,
-    capabilities,
-    freshness,
-    displayOrder,
-    reasonCode: boundedString(row.reasonCode, 80),
-  };
+  return { ok: true, data, meta: result.meta };
 }
 
 async function mapNotificationRows(
@@ -1280,17 +1277,6 @@ function requireIdempotencyKey(value: string | undefined) {
     throw new Error('A durable LNPR triage idempotency key is required.');
   }
   return normalized;
-}
-
-function recordingFilters(
-  siteIdOrFilters?: string | MobileRecordingFilters,
-  pageOrFilters?: number | MobileRecordingFilters,
-): MobileRecordingFilters {
-  const siteFilters =
-    typeof siteIdOrFilters === 'string' ? { siteId: siteIdOrFilters } : (siteIdOrFilters ?? {});
-  const pageFilters =
-    typeof pageOrFilters === 'number' ? { page: pageOrFilters } : (pageOrFilters ?? {});
-  return { ...siteFilters, ...pageFilters };
 }
 
 function optionalNonnegativeInteger(value?: number) {

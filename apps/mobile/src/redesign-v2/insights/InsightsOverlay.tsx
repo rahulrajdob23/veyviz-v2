@@ -1,0 +1,123 @@
+// apps/mobile/src/redesign-v2/insights/InsightsOverlay.tsx
+//
+// Insights is not a tab. In the design it is a 42x42 top-bar button carrying
+// aria-label="Insights" that calls `openAnalytics` and slides an overlay over
+// whichever tab you were on - Home (Veyviz Mobile v2.dc.html line 217), Alerts
+// (322), Live (383) and Plates (437) all show it.
+//
+// One Modal is mounted once, above the tab navigator (navigation/AppTabs.tsx),
+// and the four screens each drop an <InsightsButton /> into their top bar. That
+// keeps the screens themselves pure - the button reads context, it never
+// fetches - while the analytics request lives in exactly one place instead of
+// being repeated per tab.
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { Modal } from 'react-native';
+
+import type { MobileAnalyticsResponse } from '../../services/veyvizPorts';
+import { IconButton } from '../design-system/components';
+import { useScope } from '../state/ScopeContext';
+import { useServices } from '../state/ServicesContext';
+import { useResource, type LoaderResult } from '../state/useResource';
+import {
+  DEFAULT_ANALYTICS_WINDOW,
+  resolveAnalyticsSite,
+  type AnalyticsWindow,
+} from './analyticsProjection';
+import { InsightsHomeScreen } from './InsightsHomeScreen';
+
+const InsightsOverlayContext = createContext<{ open: () => void }>({ open: () => undefined });
+
+export function useInsightsOverlay() {
+  return useContext(InsightsOverlayContext);
+}
+
+// The design's bar-chart glyph is `M4 20V10M10 20V4M16 20v-7M22 20H2`. Material's
+// bar-chart is the nearest stand-in until the icon pass (CONFORMANCE-GAPS.md
+// item 5) replaces every icon with the prototype's own paths.
+export function InsightsButton() {
+  const { open } = useInsightsOverlay();
+  return <IconButton accessibilityLabel="Insights" icon="bar-chart" onPress={open} />;
+}
+
+function useAnalytics(siteId: string | null, window: AnalyticsWindow) {
+  const services = useServices();
+
+  const loader = useCallback(
+    async (signal: AbortSignal): Promise<LoaderResult<MobileAnalyticsResponse>> => {
+      if (!siteId) {
+        return { ok: false, error: { code: 'no_site_scope', message: '', retryable: false } };
+      }
+      const result = await services.api.getAnalytics(services.session, siteId, window, signal);
+      return result.ok ? { ok: true, data: result.data } : { ok: false, error: result.error };
+    },
+    [services, siteId, window],
+  );
+
+  return useResource<MobileAnalyticsResponse>(loader);
+}
+
+function InsightsOverlayBody({ onClose }: { onClose: () => void }) {
+  const { scope, scopeNotice } = useScope();
+  const services = useServices();
+  const [window, setWindow] = useState<AnalyticsWindow>(DEFAULT_ANALYTICS_WINDOW);
+
+  // The sites are already on the services context from sign-in, so resolving
+  // the analytics site needs no extra fetch.
+  const site = useMemo(
+    () => resolveAnalyticsSite(scope, services.sites ?? []),
+    [scope, services.sites],
+  );
+
+  // Never a silent narrowing: when the app picked the site rather than the
+  // owner, the header says so in the same breath as the name.
+  //
+  // The notice comes first and applies to both branches. It is how the owner learns the
+  // app changed their scope for them - their saved site could not be found, or could not
+  // be checked - and Insights is reachable without ever opening the scope selector that
+  // otherwise carries it. Without this, Insights answered for a site the owner never
+  // chose and said only that insights cover one site at a time, which explains the
+  // narrowing and not the substitution.
+  const scopeLabel = site
+    ? [
+        scopeNotice,
+        site.chosenByOwner
+          ? site.siteName
+          : `Showing ${site.siteName} — insights cover one site at a time`,
+      ]
+        .filter(Boolean)
+        .join(' ')
+    : null;
+
+  const state = useAnalytics(site?.siteId ?? null, window);
+
+  return (
+    <InsightsHomeScreen
+      onClose={onClose}
+      onRetry={state.reload}
+      onSelectWindow={setWindow}
+      scopeLabel={scopeLabel}
+      siteId={site?.siteId ?? null}
+      siteNames={services.names?.site}
+      state={state}
+      window={window}
+    />
+  );
+}
+
+export function InsightsOverlayProvider({ children }: { children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const value = useMemo(() => ({ open: () => setOpen(true) }), []);
+  const close = useCallback(() => setOpen(false), []);
+
+  return (
+    <InsightsOverlayContext.Provider value={value}>
+      {children}
+      {/* onRequestClose is what makes Android's hardware Back dismiss the
+          overlay rather than leave the app. The body is only mounted while the
+          overlay is open, so nothing fetches analytics until it is asked for. */}
+      <Modal animationType="slide" onRequestClose={close} visible={open}>
+        {open ? <InsightsOverlayBody onClose={close} /> : null}
+      </Modal>
+    </InsightsOverlayContext.Provider>
+  );
+}

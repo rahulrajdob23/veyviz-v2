@@ -1,0 +1,233 @@
+{
+  "area": "shell",
+  "confirmed": 41,
+  "killed": 9,
+  "merged": 28,
+  "minorsDeferred": 3,
+  "kills": [
+    {
+      "title": "This commit checks in a test that fails against the code it ships with — the light-appearance assertion has nothing behind it for five more commits",
+      "reason": "already fixed in working tree: apps/mobile/app.json:9 is \"light\", matching apps/mobile/src/native/NativeApp.contract.test.mjs:333; historical commit sequencing is not a current defect"
+    },
+    {
+      "title": "The headline fix — a working sign-in button on every dead-end screen — ships with zero tests",
+      "reason": "already fixed in working tree: apps/mobile/tests/render/v2/ds-resource-boundary-reauth.render.test.tsx:48-74 covers the context fallback, explicit-handler override, and no-provider degradation"
+    },
+    {
+      "title": "The screen title got 30% bigger but is still capped at two lines, so at large font sizes an alert's name is cut off — and it appears nowhere else",
+      "reason": "already fixed in working tree: apps/mobile/src/redesign-v2/alerts/AlertDetailScreen.tsx:325 uses the generic header \"Alert detail\" and line 426 renders the full alert title inside the scrollable body"
+    },
+    {
+      "title": "One missing environment variable still silently gives the owner the entire old v1 app, with nothing on screen saying so",
+      "reason": "misread the code: v1 fallback is intentional and contract-pinned at apps/mobile/src/redesign-v2/designVersion.contract.test.mjs:8-20; every approved EAS profile explicitly selects v2 at apps/mobile/eas.json:17,36,55"
+    },
+    {
+      "title": "A detail screen's trailing header control is now silently discarded",
+      "reason": "no reachable code path: no redesign-v2 caller passes trailing; apps/mobile/src/redesign-v2/design-system/components/AppShell.tsx:104 is only a dormant forwarding seam"
+    },
+    {
+      "title": "Seventeen screens still drew in the phone's own font at this commit — the rule that catches it landed before the fixes did",
+      "reason": "already fixed in working tree: node tools/checkV2Tokens.mjs passes the current tree; the finding explicitly describes an earlier commit"
+    },
+    {
+      "title": "A mistyped proof-screen name in a dev build shows the crash screen instead of the app",
+      "reason": "true but no user-visible consequence: proof loading is gated by __DEV__ at apps/mobile/App.tsx:99 and has no shipped-owner path"
+    },
+    {
+      "title": "The commit claims 200KB of the old v1 app is no longer shipped; it still is, in every store build",
+      "reason": "true but no user-visible consequence: the comment overstates bundle exclusion, but the lazy require still prevents v1 startup evaluation and does not break runtime behavior"
+    },
+    {
+      "title": "The interface-selection branch this commit rewrote is not covered by any test",
+      "reason": "true but no user-visible consequence: missing coverage is risk, not evidence that the reachable v2, v1, or proof branches at apps/mobile/App.tsx:143-149 malfunction"
+    }
+  ],
+  "packets": [
+    {
+      "title": "Token renewal preserves the owner's screen and the account shell remains operable",
+      "severity": "blocker",
+      "rootCause": "AuthenticatedApp unconditionally calls setLoaded({ status: 'loading' }) at apps/mobile/src/redesign-v2/RedesignV2App.tsx:305 whenever the refreshed session dependency at line 359 changes; the same monolithic shell ignores the useFonts error at lines 516-528 and renders AccountSheet as an un-inset, non-scrolling nested Pressable at lines 136-263",
+      "ownerImpact": "About every fifteen minutes a refreshed token replaces the current alert, camera, or plate screen with a skeleton and Home. Large-text and screen-reader owners cannot reliably use the account sheet, and a font-load error leaves every owner on the startup screen forever.",
+      "files": [
+        "apps/mobile/src/redesign-v2/RedesignV2App.tsx",
+        "apps/mobile/src/redesign-v2/state/ServicesContext.tsx",
+        "apps/mobile/src/redesign-v2/more/MoreHubScreen.tsx",
+        "apps/mobile/src/redesign-v2/auth/WorkspaceSwitcherSheet.tsx"
+      ],
+      "fix": "Keep the ready ServicesProvider and navigator mounted while refreshed account metadata loads; replace data only after the refresh settles. Handle the useFonts error by opening the app with platform-font fallback. Rebuild AccountSheet with a sibling backdrop, non-accessible touch-swallowing panel, capped ScrollView, useScreenInsets bottom padding, and announced/focused sign-out confirmation. Separate the top-bar account action from a clearly labelled \"Use a different login\" action instead of routing \"Add another account\" back into the current account sheet.",
+      "tests": [
+        "apps/mobile/tests/render/v2/auth-controller.render.test.tsx",
+        "apps/mobile/tests/render/v2/workspace-switcher-sheet.render.test.tsx"
+      ],
+      "mergedFrom": [
+        "Every token renewal throws the owner out of whatever screen they were on and blanks the app to a loading skeleton",
+        "The whole account sheet collapses into one \"Close account\" button for a screen-reader user — Sign out and Switch business cannot be reached",
+        "\"Sign out\" sits inside the Android gesture-bar strip at the very bottom of the screen",
+        "At a large system font the top of the account sheet scrolls off the screen with no way to reach it",
+        "\"Add another account\" now opens a panel about the account you are already in, so there is no way to add a second login",
+        "If a font asset fails to load the app sits on \"Starting Veyviz\" forever, with no error and no way out",
+        "The account sheet's Sign out button still lands under the gesture bar — the exact case the new safe-area helper was written for",
+        "Pressing Sign out changes the sheet silently — a screen-reader user is never told a confirmation appeared"
+      ]
+    },
+    {
+      "title": "Every sign-in action stays above the phone's navigation controls",
+      "severity": "blocker",
+      "rootCause": "apps/mobile/App.tsx:134-136 deliberately omits the bottom safe-area edge, while apps/mobile/src/redesign-v2/auth/AuthNavigator.tsx:19-119 supplies no replacement bottom inset around its stack",
+      "ownerImpact": "Sign-in, fingerprint, switch-account, and \"Not now\" controls can sit inside the Android gesture or three-button navigation area, making the only route into the app hard or impossible to press.",
+      "files": ["apps/mobile/src/redesign-v2/auth/AuthNavigator.tsx"],
+      "fix": "Wrap the authentication stack in a flex container whose bottom padding comes from design-system/safeArea.ts useScreenInsets().bottom. Do not import raw EdgeInsets or the raw safe-area context.",
+      "tests": ["apps/mobile/tests/render/v2/auth-navigator.render.test.tsx"],
+      "mergedFrom": [
+        "Dropping the app's bottom safe-area edge put every sign-in screen's bottom controls into the phone's gesture/nav bar",
+        "The sign-in and fingerprint screens now run their content under the gesture bar - the comment justifying the change claims otherwise"
+      ]
+    },
+    {
+      "title": "The supported v1 shell keeps its tabs and dashboard entry button tappable",
+      "severity": "blocker",
+      "rootCause": "The outer bottom inset is absent at apps/mobile/App.tsx:134-136, while apps/mobile/src/native/components/BottomNavigation.tsx:60-70 and apps/mobile/src/native/screens/SiteSelectionScreen.tsx:593-600 use fixed padding only",
+      "ownerImpact": "On an explicitly v1-configured Android build, the bottom tabs and the only \"Enter dashboard\" button can be covered by the system navigation bar.",
+      "files": [
+        "apps/mobile/src/native/components/BottomNavigation.tsx",
+        "apps/mobile/src/native/screens/SiteSelectionScreen.tsx"
+      ],
+      "fix": "Apply useScreenInsets().bottom to the v1 navigation container and site-selection footer, adding it to existing spacing without changing the v2 tab bar.",
+      "tests": [
+        "apps/mobile/tests/render/operational-stitch-families.render.test.tsx",
+        "apps/mobile/src/native/screens/SiteSelectionScreen.contract.test.mjs"
+      ],
+      "mergedFrom": [
+        "The v1 app's own bottom tab bar and the \"Enter dashboard\" button now sit behind the Android system navigation bar"
+      ]
+    },
+    {
+      "title": "Cold launch shows a legible Veyviz mark instead of a blank pale screen",
+      "severity": "major",
+      "rootCause": "apps/mobile/app.json:12-14 pairs the white-ink splash-dark.png with the near-white #F3F5F9 background",
+      "ownerImpact": "Every cold launch looks blank or hung because nearly the entire Veyviz mark disappears into the background.",
+      "files": ["apps/mobile/app.json"],
+      "fix": "Point the splash image at the existing dark-ink apps/mobile/assets/branding/source/veyviz-icon-light-512.png, retain the light background, and set userInterfaceStyle to automatic so native chrome can follow the chosen scheme. Add a contract that checks the configured asset exists and its dominant opaque colour clears the launch-background contrast floor.",
+      "tests": ["apps/mobile/tools/buildProfiles.contract.test.mjs"],
+      "mergedFrom": [
+        "The launch screen is now blank: the Veyviz logo is white on a near-white background",
+        "Every cold launch now opens on a blank light screen — the splash logo is white artwork on a white background",
+        "The app now launches to a blank grey screen — the splash mark is white on a near-white background"
+      ]
+    },
+    {
+      "title": "Owners can reach every plate visit and recording beyond the first page",
+      "severity": "major",
+      "rootCause": "Plates always requests page 1 at apps/mobile/src/redesign-v2/insights/PlatesNavigator.tsx:38, while useRecordings already exposes loadMore at apps/mobile/src/redesign-v2/more/useRecordings.ts:53-90 but RecordingsScreen.tsx:26-47 never renders it",
+      "ownerImpact": "Plate visits and recordings stop at fifty. The phone admits more records were not loaded but offers no control to reach them.",
+      "files": [
+        "apps/mobile/src/redesign-v2/insights/PlatesNavigator.tsx",
+        "apps/mobile/src/redesign-v2/insights/LnprListScreen.tsx",
+        "apps/mobile/src/redesign-v2/more/RecordingsScreen.tsx",
+        "apps/mobile/src/redesign-v2/design-system/components/SecondaryButton.tsx"
+      ],
+      "fix": "Add page accumulation and retry-in-place to Plates, place \"Show older\" after the loaded plate rows, and add the same control as the Recordings FlatList footer using useRecordings.loadMore/hasMore. Preserve the partial-page wording and never derive a total. Give disabled SecondaryButton solid border/text colours instead of whole-control opacity.",
+      "tests": [
+        "apps/mobile/tests/render/v2/plates-navigator.render.test.tsx",
+        "apps/mobile/tests/render/v2/use-recordings-paging.render.test.tsx"
+      ],
+      "mergedFrom": [
+        "Plates and Recordings still say \"more not loaded\" with nothing to press — the new load-more control is wired to no screen",
+        "The \"Show older\" button this commit added to the shared boundary is wired to nothing, and would render above the list if it were",
+        "The \"Show older\" button renders above the rows, so a paging control sits where nobody looks for it",
+        "Disabled \"Show older\" and every other secondary button fade to unreadable — the same defect the primary button was fixed for"
+      ]
+    },
+    {
+      "title": "Dark-mode changes repaint the whole phone frame and crash recovery remains usable",
+      "severity": "major",
+      "rootCause": "useFrameScheme reads storage only once at apps/mobile/App.tsx:72-83 and cannot observe SettingsScreen.tsx:142-148; the recovery UI at App.tsx:38-51 and 182-204 is fixed-light and non-scrolling, while the privacy shield remains inside the inset SafeAreaView at lines 151-169",
+      "ownerImpact": "Switching to Dark leaves a bright strip behind the status bar. If the app then fails, large-text users can lose the only action off-screen, dark-mode users get a white flash, and screen-reader users hear no recovery state.",
+      "files": [
+        "apps/mobile/App.tsx",
+        "apps/mobile/src/redesign-v2/more/SettingsScreen.tsx",
+        "apps/mobile/src/redesign-v2/more/settingsModel.ts"
+      ],
+      "fix": "Publish theme changes through one subscribable preference source used by both Settings and App, and update native Appearance with the same value. Feed that live scheme into the frame and error boundary. Make recovery scrollable with scalable line layout, announce it on both platforms, count repeated failures and replace ineffective retry advice with honest build/support guidance. Move the privacy shield outside the inset SafeAreaView so it covers the complete window.",
+      "tests": [
+        "apps/mobile/tests/render/v2/app-frame-scheme.render.test.tsx",
+        "apps/mobile/tests/render/v2/app-error-boundary.render.test.tsx"
+      ],
+      "mergedFrom": [
+        "With Dark theme selected, the strips behind the notch and home indicator stay bright white on every screen",
+        "At large font sizes the error screen's only escape button is clipped off-screen",
+        "If the owner turns on dark mode, the frame around the app and the crash screen stay white",
+        "An owner who picks Dark in Settings gets a dark app framed by two bright grey bars",
+        "The crash-recovery screen's own text overlaps and its Try again button falls off the bottom at large text sizes",
+        "Switching to dark mode leaves a light strip behind the notch until the app is fully closed and reopened",
+        "Switching to dark mode leaves a light strip across the top of the screen until the app is force-closed",
+        "A screen reader announces nothing when the app collapses into the error screen",
+        "\"Try again\" can be a dead button that changes nothing no matter how many times it is tapped",
+        "The crash screen is hardcoded light, so a dark-theme owner gets a full-screen white flash",
+        "The privacy cover shown when the app is inactive no longer reaches the edges of the screen",
+        "'Try again' on the crash screen does nothing for the exact crash the boundary was written to catch",
+        "The new crash screen's \"Try again\" — and its written advice — cannot work for the crash the boundary was built to catch",
+        "If the interface fails to load, 'Try again' can never work, but the screen tells the owner to try again"
+      ]
+    },
+    {
+      "title": "Terms-required responses explain the real problem and provide a recovery action",
+      "severity": "major",
+      "rootCause": "statusForError at apps/mobile/src/redesign-v2/state/resourceState.ts:40-55 collapses HTTP 428 LEGAL_ACCEPTANCE_REQUIRED into generic error, which ResourceBoundary.tsx:107-113 mislabels and renders without retry; useResource.ts:32-35 can consequently retain stale data instead",
+      "ownerImpact": "When updated terms are required, the phone either keeps old information or says Veyviz failed internally, with no button to continue after the terms are accepted.",
+      "files": [
+        "apps/mobile/src/redesign-v2/state/resourceState.ts",
+        "apps/mobile/src/redesign-v2/design-system/components/ResourceBoundary.tsx"
+      ],
+      "fix": "Add a dedicated legal-acceptance resource status so keepLastGood cannot swallow it. Render honest terms-required copy and retain an enabled retry action for use after acceptance, while continuing to suppress pointless retry controls for genuinely non-retryable validation failures.",
+      "tests": [
+        "apps/mobile/src/redesign-v2/state/resourceState.contract.test.mjs",
+        "apps/mobile/tests/render/v2/interaction-components.render.test.tsx"
+      ],
+      "mergedFrom": [
+        "\"Could not load — something went wrong on our side\" with no button on it, for every non-retryable failure (including \"you must accept the terms\")"
+      ]
+    },
+    {
+      "title": "Large-text owners can always read and tap every bottom tab",
+      "severity": "major",
+      "rootCause": "apps/mobile/src/redesign-v2/navigation/AppTabs.tsx:50-54 combines scaling label text with a fixed caption lineHeight inside a tightly bounded tab bar",
+      "ownerImpact": "At larger phone text settings, Home, Live, Alerts, Plates, and More labels can be clipped or collide with their icons on every screen.",
+      "files": ["apps/mobile/src/redesign-v2/navigation/AppTabs.tsx"],
+      "fix": "Remove the fixed tab-label lineHeight and let the platform lay out scaled text; make the tab bar minimum height respond to fontScale while retaining the navigation-bar inset supplied by React Navigation.",
+      "tests": ["apps/mobile/tests/render/v2/app-tabs.render.test.tsx"],
+      "mergedFrom": [
+        "Bottom tab labels are pinned to a 16dp line box while their glyphs grow with the phone's text setting"
+      ]
+    },
+    {
+      "title": "Camera metrics keep the \"of total\" scope visible inside their tile",
+      "severity": "major",
+      "rootCause": "apps/mobile/src/redesign-v2/design-system/components/MetricCard.tsx:79-101 places a large value and caption in a non-wrapping row whose children both default to flexShrink 0",
+      "ownerImpact": "A value such as 198 can lose \"of 210\" at the tile edge and look like a complete camera total, reversing the count's meaning.",
+      "files": ["apps/mobile/src/redesign-v2/design-system/components/MetricCard.tsx"],
+      "fix": "Allow the value/caption group to wrap or responsively stack before overflow, keep the complete caption visible, and preserve the combined accessibility label. Do not truncate the denominator.",
+      "tests": ["apps/mobile/tests/render/v2/display-components.render.test.tsx"],
+      "mergedFrom": [
+        "The camera total is pushed outside its tile, so the number reads as a standalone count again"
+      ]
+    },
+    {
+      "title": "Clean builds always verify screenshot blocking for live feeds and plate data",
+      "severity": "major",
+      "rootCause": "apps/mobile/plugins/withAndroidSecurity.contract.test.mjs:12-15 performs a top-level read of gitignored android/app/src/main/java/ai/veyviz/mobile/v1/MainActivity.kt, so the contract cannot start on a clean checkout",
+      "ownerImpact": "There is no immediate screen change, but clean CI cannot prove screenshot blocking. A later regression could ship live camera or personal plate data that the phone allows users to capture.",
+      "files": [
+        "apps/mobile/plugins/withAndroidSecurity.contract.test.mjs",
+        "apps/mobile/plugins/fixtures/MainActivity.kt"
+      ],
+      "fix": "Test the plugin against a tracked Kotlin fixture matching the pinned Expo/RN template and the existing synthetic Java form. Keep an optional assertion against generated Android output when present, but never require gitignored prebuild output for pnpm test.",
+      "tests": ["apps/mobile/plugins/withAndroidSecurity.contract.test.mjs"],
+      "mergedFrom": [
+        "Screenshot-guard tests read a gitignored, un-generated MainActivity.kt - they crash on a fresh checkout/CI instead of proving the fix",
+        "The screenshot-protection check the commit exists to add cannot run on any machine that has not already prebuilt — including CI",
+        "The screenshot-protection proof reads a file that is not in the repo, so pnpm test fails on any clean checkout and CI never proves the guard"
+      ]
+    }
+  ]
+}

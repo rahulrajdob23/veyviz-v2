@@ -1,0 +1,931 @@
+// apps/mobile/src/redesign-v2/insights/InsightsHomeScreen.tsx
+//
+// F1 Insights. Built from the design source - the overlay markup at
+// docs/design/mobile-v2/Veyviz Mobile v2.dc.html lines 566-685 - which draws
+// five cards, each a different shape because each answers a different question.
+// An earlier version of this screen rendered one generic panel five times.
+//
+// What the design draws and this screen deliberately does NOT, because no field
+// on MobileAnalyticsResponse carries it (see ../../services/veyvizPorts.ts):
+//   - Every previous-period figure ("total · prev 12", "visits · prev 294") and
+//     every delta ("↓ 18%", "↑ 6% vs last week"). There is no previous-window
+//     aggregate on the wire, and a computed-looking percentage nobody can
+//     source is worse than a blank.
+//   - The per-category alert *type* rows and the "Top contributor: Central
+//     Warehouse · Loading Bay" line. `alerts.stats` has no byType and no
+//     by-location facet.
+//   - Occupancy's "peak 218 · avg 96". Only `currentOccupancy` exists.
+//   - A per-visit plate search/list (that is the Plates tab, F5) and the
+//     "Mehta Group" tenant name (the scope carries ids, never a display name).
+import React from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+
+import {
+  AppShell,
+  EmptyState,
+  PrimaryButton,
+  ResourceBoundary,
+  SecondaryButton,
+  SectionHeader,
+  StaleNotice,
+  StatusPill,
+} from '../design-system/components';
+import { useTheme, type Theme } from '../design-system/theme';
+import type { ResourceState } from '../state/resourceState';
+import { useRefreshControl } from '../state/useRefreshControl';
+import type { MobileAnalyticsResponse, MobileAnalyticsSection } from '../../services/veyvizPorts';
+import {
+  analyticsEmptyReason,
+  analyticsScopeNotice,
+  ANALYTICS_WINDOWS,
+  projectAlertAnalytics,
+  projectCameraAvailability,
+  projectCameraSites,
+  projectCompleteness,
+  projectOccupancy,
+  projectOverview,
+  projectTrend,
+  projectVehicleActivity,
+  sectionCouldNotLoad,
+  updatedLabel,
+  windowLabel,
+  type AnalyticsSectionName,
+  type AnalyticsWindow,
+  type ProjectedMetric,
+  type ProjectedShareGroup,
+  type ProjectedTrendPoint,
+} from './analyticsProjection';
+
+// The design's own card headings, with one substitution: it writes "Vehicle
+// activity (LNPR)" and the design system's language rule keeps that acronym off
+// screen, so the Plates tab's own heading is used instead.
+const SECTION_TITLE: Record<AnalyticsSectionName, string> = {
+  // Was "What changed" - there is no previous-window figure on the wire (see
+  // the file banner above), so the card under that heading is four current
+  // totals, never a delta. The heading must not promise a comparison the
+  // numbers cannot back up.
+  overview: 'Right now',
+  alerts: 'Alert analytics',
+  cameras: 'Camera availability',
+  occupancy: 'Occupancy',
+  lpr: 'Number plates',
+};
+
+// The design's own two "Planned" panels (markup 674-681) are written in
+// developer language - an internal service name, "contract", "aggregates".
+// That is a bug in the design source, not something worth copying: this is
+// the owner-facing rewrite of the same two facts, with the same meaning.
+const PLANNED_PANELS = [
+  {
+    title: 'People watchlist analytics',
+    body: 'Watchlist analytics are not available on the phone yet. Watchlist matches still appear in your Alerts.',
+  },
+  {
+    title: 'Business & region comparison',
+    body: 'Comparing one site against another is not available on the phone yet.',
+  },
+];
+
+// A stable empty map, so a screen rendered without one does not allocate a new
+// map on every render and re-run the camera grouping for nothing.
+const NO_SITE_NAMES: ReadonlyMap<string, string> = new Map();
+
+function cardStyle(theme: Theme) {
+  return {
+    backgroundColor: theme.color.surface,
+    borderColor: theme.color.border,
+    borderRadius: theme.radius.lg,
+    borderWidth: 1,
+    gap: theme.spacing.xs,
+    padding: theme.spacing.md,
+  } as const;
+}
+
+function Card({
+  title,
+  partial,
+  children,
+}: {
+  title: string;
+  partial: boolean;
+  children: React.ReactNode;
+}) {
+  const theme = useTheme();
+  return (
+    <View style={cardStyle(theme)}>
+      <View style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text
+          style={{
+            color: theme.color.text,
+            fontFamily: theme.fontFamily.bold,
+            fontSize: theme.fontSize.section,
+            fontWeight: theme.fontWeight.bold,
+          }}
+        >
+          {title}
+        </Text>
+        {partial ? <StatusPill icon="info" label="Partial" tone="warning" /> : null}
+      </View>
+      {partial ? (
+        <Text
+          style={{
+            color: theme.color.text3,
+            fontFamily: theme.fontFamily.regular,
+            fontSize: theme.fontSize.caption,
+          }}
+        >
+          Some of this could not be loaded.
+        </Text>
+      ) : null}
+      {children}
+    </View>
+  );
+}
+
+// One big number with its own word under it. `emphasis` is the design's coloured
+// treatment for the two figures that imply a decision - a watchlist match and a
+// restricted match - and never for a plain count.
+function Figure({ metric }: { metric: ProjectedMetric }) {
+  const theme = useTheme();
+  return (
+    <View style={{ minWidth: 92 }}>
+      <Text
+        accessibilityLabel={`${metric.label}: ${metric.value}`}
+        style={{
+          color: metric.emphasis ? theme.color.intel : theme.color.text,
+          fontFamily: theme.fontFamily.heavy,
+          fontSize: theme.fontSize.display,
+          fontVariant: ['tabular-nums'],
+          fontWeight: theme.fontWeight.heavy,
+          lineHeight: theme.lineHeight.display,
+        }}
+      >
+        {metric.value}
+      </Text>
+      <Text
+        style={{
+          color: theme.color.text2,
+          fontFamily: theme.fontFamily.medium,
+          fontSize: theme.fontSize.label,
+        }}
+      >
+        {metric.label}
+      </Text>
+    </View>
+  );
+}
+
+// The design's 7-bar trend row. Bar heights are a share of the tallest bar in
+// the series, never of a total the response did not send, and every bar carries
+// its own value in its accessibility label because a bar has no text.
+// The bar track is its own fixed-height box, separate from the day labels below
+// it. It used to be one box holding both: a bar's height was a percentage of
+// the whole row, so the tallest bar (100%) plus its label underneath always
+// summed to more than the row's own height and pushed out of the chart area -
+// worse at a larger accessibility font, where the label alone could no longer
+// fit in what height the bar had left it.
+const TREND_BAR_TRACK_HEIGHT = 56;
+
+function TrendBars({ points, color }: { points: ProjectedTrendPoint[]; color: string }) {
+  const theme = useTheme();
+  const largest = points.reduce((max, point) => Math.max(max, point.total), 0);
+  return (
+    <View style={{ gap: theme.spacing.xxs }}>
+      <View
+        style={{
+          alignItems: 'flex-end',
+          flexDirection: 'row',
+          gap: theme.spacing.xxs,
+          height: TREND_BAR_TRACK_HEIGHT,
+        }}
+      >
+        {points.map((point, index) => (
+          <View
+            accessibilityLabel={`${point.label}: ${point.total}`}
+            accessibilityRole="text"
+            accessible
+            key={`${point.label}-${index}`}
+            style={{
+              backgroundColor: color,
+              borderRadius: theme.radius.sm,
+              flex: 1,
+              height: `${largest > 0 ? Math.round((point.total / largest) * 100) : 0}%`,
+              minHeight: 2,
+            }}
+          />
+        ))}
+      </View>
+      <View style={{ flexDirection: 'row', gap: theme.spacing.xxs }}>
+        {points.map((point, index) => (
+          <Text
+            key={`${point.label}-label-${index}`}
+            numberOfLines={1}
+            style={{
+              color: theme.color.text3,
+              flex: 1,
+              fontFamily: theme.fontFamily.regular,
+              fontSize: theme.fontSize.caption,
+              textAlign: 'center',
+            }}
+          >
+            {point.label}
+          </Text>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+// The design's grouped breakdown: a heading, then one row per key with a bar
+// showing its share of the largest row in that group. Category and severity are
+// two facets of the same alerts, so they are two labelled groups - pouring them
+// into one list counts every alert twice.
+function ShareGroups({ groups }: { groups: ProjectedShareGroup[] }) {
+  const theme = useTheme();
+  return (
+    <View style={{ gap: theme.spacing.sm }}>
+      {groups.map((group) => (
+        <View key={group.key} style={{ gap: theme.spacing.xxs }}>
+          <Text
+            style={{
+              color: theme.color.text3,
+              fontFamily: theme.fontFamily.semibold,
+              fontSize: theme.fontSize.caption,
+              fontWeight: theme.fontWeight.semibold,
+            }}
+          >
+            {group.label}
+          </Text>
+          {group.rows.map((row) => (
+            <View
+              key={row.key}
+              style={{ alignItems: 'center', flexDirection: 'row', gap: theme.spacing.xs }}
+            >
+              <Text
+                numberOfLines={1}
+                style={{
+                  color: theme.color.text,
+                  flex: 1,
+                  fontFamily: theme.fontFamily.medium,
+                  fontSize: theme.fontSize.label,
+                }}
+              >
+                {row.label}
+              </Text>
+              <View
+                style={{
+                  backgroundColor: theme.color.surface2,
+                  borderRadius: theme.radius.sm,
+                  height: 6,
+                  overflow: 'hidden',
+                  width: 54,
+                }}
+              >
+                <View
+                  style={{
+                    backgroundColor: theme.color.primary,
+                    height: '100%',
+                    width: `${Math.round(row.share * 100)}%`,
+                  }}
+                />
+              </View>
+              <Text
+                accessibilityLabel={`${row.label}: ${row.count}`}
+                style={{
+                  color: theme.color.text,
+                  fontFamily: theme.fontFamily.bold,
+                  fontSize: theme.fontSize.label,
+                  fontVariant: ['tabular-nums'],
+                  fontWeight: theme.fontWeight.bold,
+                }}
+              >
+                {row.count}
+              </Text>
+            </View>
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function PlannedPanel({ title, body }: { title: string; body: string }) {
+  const theme = useTheme();
+  return (
+    <View
+      style={{
+        backgroundColor: theme.color.surface2,
+        borderColor: theme.color.border,
+        borderRadius: theme.radius.lg,
+        borderWidth: 1,
+        gap: theme.spacing.xs,
+        padding: theme.spacing.md,
+      }}
+    >
+      <View style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text
+          style={{
+            color: theme.color.text,
+            fontFamily: theme.fontFamily.bold,
+            fontSize: theme.fontSize.section,
+            fontWeight: theme.fontWeight.bold,
+          }}
+        >
+          {title}
+        </Text>
+        <StatusPill icon="schedule" label="Planned" tone="neutral" />
+      </View>
+      <Text
+        style={{
+          color: theme.color.text2,
+          fontFamily: theme.fontFamily.medium,
+          fontSize: theme.fontSize.body,
+        }}
+      >
+        {body}
+      </Text>
+    </View>
+  );
+}
+
+// The design's segmented window control (`anWinOpts`). It is above the resource
+// boundary so it stays usable while the next window is still loading.
+function WindowControl({
+  window,
+  onSelect,
+}: {
+  window: AnalyticsWindow;
+  onSelect: (next: AnalyticsWindow) => void;
+}) {
+  const theme = useTheme();
+  return (
+    <View
+      style={{
+        backgroundColor: theme.color.surface2,
+        borderRadius: theme.radius.md,
+        flexDirection: 'row',
+        gap: theme.spacing.xxs,
+        padding: theme.spacing.xxs,
+      }}
+    >
+      {ANALYTICS_WINDOWS.map((option) => {
+        const active = option.key === window;
+        return (
+          <Pressable
+            accessibilityLabel={option.label}
+            accessibilityRole="button"
+            accessibilityState={{ selected: active }}
+            key={option.key}
+            onPress={() => onSelect(option.key)}
+            style={({ pressed }) => ({
+              alignItems: 'center',
+              backgroundColor: active ? theme.color.primary : 'transparent',
+              borderRadius: theme.radius.sm,
+              flex: 1,
+              justifyContent: 'center',
+              minHeight: theme.touch.minimum,
+              opacity: pressed ? 0.9 : 1,
+            })}
+          >
+            <Text
+              style={{
+                color: active ? theme.color.surface : theme.color.text2,
+                fontFamily: theme.fontFamily.semibold,
+                fontSize: theme.fontSize.label,
+                fontWeight: theme.fontWeight.semibold,
+              }}
+            >
+              {option.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+// The design's dot + "Updated 4 min ago · Complete". Both halves already existed
+// in analyticsProjection and were never called by anything.
+function FreshnessLine({ response }: { response: MobileAnalyticsResponse }) {
+  const theme = useTheme();
+  const completeness = projectCompleteness(response);
+  return (
+    <View style={{ alignItems: 'center', flexDirection: 'row', gap: theme.spacing.xxs }}>
+      <View
+        style={{
+          backgroundColor: completeness.complete ? theme.color.healthy : theme.color.warning,
+          borderRadius: theme.radius.pill,
+          height: 6,
+          width: 6,
+        }}
+      />
+      <Text
+        style={{
+          color: theme.color.text3,
+          fontFamily: theme.fontFamily.regular,
+          fontSize: theme.fontSize.caption,
+        }}
+      >
+        {`${updatedLabel(response.generatedAt)} · ${completeness.label}`}
+      </Text>
+    </View>
+  );
+}
+
+function partialOf(section: MobileAnalyticsSection | undefined): boolean {
+  return section?.status === 'partial';
+}
+
+// One card's worth of "this part didn't come through" - the same card frame
+// as every other card, so it reads as a fifth citizen of the list rather than
+// an error banner, but with no figures to draw. Never the section's own
+// reason string or key: that is a diagnostic value, not owner language.
+function UnavailableCard({ title }: { title: string }) {
+  const theme = useTheme();
+  return (
+    <View style={cardStyle(theme)}>
+      <Text
+        style={{
+          color: theme.color.text,
+          fontFamily: theme.fontFamily.bold,
+          fontSize: theme.fontSize.section,
+          fontWeight: theme.fontWeight.bold,
+        }}
+      >
+        {title}
+      </Text>
+      <Text
+        style={{
+          color: theme.color.text3,
+          fontFamily: theme.fontFamily.regular,
+          fontSize: theme.fontSize.caption,
+        }}
+      >
+        This part could not be loaded right now.
+      </Text>
+    </View>
+  );
+}
+
+// The ring is the biggest coloured shape on the card, so it is the first
+// thing read - it must agree with the digits inside it, never contradict
+// them. Green at any availability below 100% tells the owner "all fine" while
+// the offline count says otherwise; this is the difference the ring must
+// carry instead.
+function cameraRingColor(
+  theme: Theme,
+  cameras: { percentage: number; offline: number; notWorking: number },
+): string {
+  if (cameras.percentage < 60) return theme.color.danger;
+  if (cameras.offline > 0 || cameras.notWorking > 0) return theme.color.warning;
+  return theme.color.healthy;
+}
+
+function InsightsCards({
+  data,
+  siteNames,
+  onReviewAlerts,
+  onViewPlates,
+}: {
+  data: MobileAnalyticsResponse;
+  siteNames: ReadonlyMap<string, string>;
+  onReviewAlerts?: () => void;
+  onViewPlates?: () => void;
+}) {
+  const theme = useTheme();
+  const sections = data.sections;
+
+  const overview = projectOverview(sections.overview);
+  const overviewTrend = projectTrend(sections.overview);
+  const alerts = projectAlertAnalytics(sections.alerts);
+  const alertTrend = projectTrend(sections.alerts);
+  const cameras = projectCameraAvailability(sections.cameras);
+  const cameraSites = projectCameraSites(sections.cameras, siteNames);
+  const vehicles = projectVehicleActivity(sections.lpr);
+  const occupancy = projectOccupancy(sections.occupancy);
+  // The window the server actually answered for, not the one the control has
+  // selected - if a request is still in flight the two disagree, and the figures
+  // on screen belong to the answered one.
+  const answered = windowLabel(data.scope.window);
+
+  // A section that failed to load still has something to show - its own
+  // "could not load" card - so it must not be counted as "nothing at all".
+  // Only sections that are silently, expectedly absent (disabled, forbidden)
+  // fall through to the whole-screen empty state below.
+  const anyCouldNotLoad =
+    sectionCouldNotLoad(sections.overview) ||
+    sectionCouldNotLoad(sections.alerts) ||
+    sectionCouldNotLoad(sections.cameras) ||
+    sectionCouldNotLoad(sections.occupancy) ||
+    sectionCouldNotLoad(sections.lpr);
+  const nothing = !overview && !alerts && !cameras && !vehicles && !occupancy && !anyCouldNotLoad;
+  if (nothing) {
+    const reason = analyticsEmptyReason(data);
+    return <EmptyState body={reason.body} icon="check-circle" title={reason.title} />;
+  }
+
+  // Every big figure on this screen is set in Inter (fontFamily.heavy/bold).
+  // These two supporting styles had no fontFamily at all, so the caption
+  // under a number fell back to the phone's system font - Roboto next to
+  // Inter reads as two apps stitched together, and the mismatched line is the
+  // one carrying the meaning.
+  const caption = {
+    color: theme.color.text2,
+    fontFamily: theme.fontFamily.medium,
+    fontSize: theme.fontSize.label,
+  } as const;
+  const note = {
+    color: theme.color.text3,
+    fontFamily: theme.fontFamily.regular,
+    fontSize: theme.fontSize.caption,
+  } as const;
+
+  return (
+    <View style={{ gap: theme.spacing.md }}>
+      {overview ? (
+        <Card partial={partialOf(sections.overview)} title={SECTION_TITLE.overview}>
+          <Text style={note}>{`Covering the last ${answered.toLowerCase()}`}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.md }}>
+            {overview.map((metric) => (
+              <Figure key={metric.key} metric={metric} />
+            ))}
+          </View>
+          {overviewTrend.length > 0 ? (
+            <TrendBars color={theme.color.primary} points={overviewTrend} />
+          ) : null}
+          {/* The design's whole point of this card: it hands the owner
+              straight to the thing that changed instead of leaving them to
+              close the overlay and find the tab themselves. */}
+          {onReviewAlerts || onViewPlates ? (
+            <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
+              {onReviewAlerts ? (
+                <View style={{ flex: 1 }}>
+                  <PrimaryButton label="Review alerts" onPress={onReviewAlerts} />
+                </View>
+              ) : null}
+              {onViewPlates ? (
+                <View style={{ flex: 1 }}>
+                  <SecondaryButton label="View plates" onPress={onViewPlates} />
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+        </Card>
+      ) : sectionCouldNotLoad(sections.overview) ? (
+        <UnavailableCard title={SECTION_TITLE.overview} />
+      ) : null}
+
+      {alerts ? (
+        <Card partial={partialOf(sections.alerts)} title={SECTION_TITLE.alerts}>
+          {/* Both figures below are window-scoped: `total` counts the alerts in
+              the answered window, and "still open" counts the unfinished ones
+              among those - not the account's whole backlog. Without this line the
+              total reads as a lifetime sum, which is the exact defect the design
+              brief names. */}
+          <Text style={note}>{`Covering the last ${answered.toLowerCase()}`}</Text>
+          <View style={{ flexDirection: 'row', gap: theme.spacing.lg }}>
+            {alerts.total ? (
+              <Figure
+                metric={{ key: 'total', label: 'total', value: alerts.total, emphasis: false }}
+              />
+            ) : null}
+            {alerts.activeNow === null ? null : (
+              <View style={{ minWidth: 92 }}>
+                <Text
+                  accessibilityLabel={`Still open: ${alerts.activeNow}`}
+                  style={{
+                    color: theme.color.danger,
+                    fontFamily: theme.fontFamily.heavy,
+                    fontSize: theme.fontSize.display,
+                    fontVariant: ['tabular-nums'],
+                    fontWeight: theme.fontWeight.heavy,
+                    lineHeight: theme.lineHeight.display,
+                  }}
+                >
+                  {alerts.activeNow}
+                </Text>
+                <Text style={caption}>still open</Text>
+              </View>
+            )}
+          </View>
+          {alertTrend.length > 0 ? (
+            <TrendBars color={theme.color.danger} points={alertTrend} />
+          ) : null}
+          {alerts.groups.length > 0 ? <ShareGroups groups={alerts.groups} /> : null}
+          {onReviewAlerts ? (
+            <SecondaryButton label="Open filtered alerts" onPress={onReviewAlerts} />
+          ) : null}
+        </Card>
+      ) : sectionCouldNotLoad(sections.alerts) ? (
+        <UnavailableCard title={SECTION_TITLE.alerts} />
+      ) : null}
+
+      {cameras ? (
+        <Card partial={partialOf(sections.cameras)} title={SECTION_TITLE.cameras}>
+          {cameras.capped ? (
+            // Every figure below the ring - the percentage, the offline count, the
+            // fault count, the per-site breakdown - is counted from this same
+            // page of cameras. Above 100 that page is known to be incomplete, so
+            // showing any of them would be a guess dressed up as a fact; only
+            // the one honest thing survives.
+            <Text style={note}>
+              {`At least ${cameras.total} cameras — this account has too many to show an exact available count on the phone.`}
+            </Text>
+          ) : (
+            <>
+              <View style={{ alignItems: 'center', flexDirection: 'row', gap: theme.spacing.md }}>
+                <View
+                  accessible
+                  accessibilityLabel={`${cameras.percentage} percent available`}
+                  style={{
+                    alignItems: 'center',
+                    aspectRatio: 1,
+                    borderColor: cameraRingColor(theme, cameras),
+                    borderRadius: theme.radius.pill,
+                    borderWidth: 3,
+                    justifyContent: 'center',
+                    minHeight: 58,
+                    minWidth: 58,
+                    padding: theme.spacing.xxs,
+                  }}
+                >
+                  <Text
+                    adjustsFontSizeToFit
+                    numberOfLines={1}
+                    style={{
+                      color: theme.color.text,
+                      fontFamily: theme.fontFamily.heavy,
+                      fontSize: theme.fontSize.label,
+                      fontWeight: theme.fontWeight.heavy,
+                    }}
+                  >
+                    {`${cameras.percentage}%`}
+                  </Text>
+                </View>
+                <View style={{ flex: 1, gap: theme.spacing.xxs }}>
+                  <Text
+                    style={{
+                      color: theme.color.text,
+                      fontFamily: theme.fontFamily.semibold,
+                      fontSize: theme.fontSize.body,
+                      fontWeight: theme.fontWeight.semibold,
+                    }}
+                  >
+                    {`${cameras.available} of ${cameras.total} cameras available`}
+                  </Text>
+                  {cameras.offline > 0 ? (
+                    <Text
+                      style={{
+                        color: theme.color.warning,
+                        fontFamily: theme.fontFamily.medium,
+                        fontSize: theme.fontSize.label,
+                      }}
+                    >
+                      {`${cameras.offline} offline`}
+                    </Text>
+                  ) : null}
+                  {cameras.notWorking > 0 ? (
+                    // Home calls this same wire status "Camera not working properly"
+                    // (SiteOverviewScreen.tsx). "Paused, not down" claimed a
+                    // deliberate, harmless choice for what is actually a fault - the
+                    // two screens must describe the same camera the same way.
+                    <Text style={note}>{`${cameras.notWorking} more not working properly`}</Text>
+                  ) : null}
+                </View>
+              </View>
+              {cameraSites.length > 0 ? (
+                <View style={{ gap: theme.spacing.xxs }}>
+                  <Text
+                    style={{
+                      color: theme.color.text3,
+                      fontFamily: theme.fontFamily.semibold,
+                      fontSize: theme.fontSize.caption,
+                      fontWeight: theme.fontWeight.semibold,
+                    }}
+                  >
+                    By site
+                  </Text>
+                  {cameraSites.map((site, index) => (
+                    <View
+                      key={`${site.name}-${index}`}
+                      style={{ alignItems: 'center', flexDirection: 'row', gap: theme.spacing.xs }}
+                    >
+                      <Text
+                        numberOfLines={1}
+                        style={{
+                          color: theme.color.text,
+                          flex: 1,
+                          fontFamily: theme.fontFamily.medium,
+                          fontSize: theme.fontSize.label,
+                        }}
+                      >
+                        {site.name}
+                      </Text>
+                      <Text
+                        style={{
+                          color: theme.color.text2,
+                          fontFamily: theme.fontFamily.medium,
+                          fontSize: theme.fontSize.label,
+                          fontVariant: ['tabular-nums'],
+                        }}
+                      >
+                        {`${site.online} of ${site.total}`}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+            </>
+          )}
+        </Card>
+      ) : sectionCouldNotLoad(sections.cameras) ? (
+        <UnavailableCard title={SECTION_TITLE.cameras} />
+      ) : null}
+
+      {vehicles ? (
+        <Card partial={partialOf(sections.lpr)} title={SECTION_TITLE.lpr}>
+          <Text style={note}>{`Covering the last ${answered.toLowerCase()}`}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.md }}>
+            {vehicles.map((metric) => (
+              <Figure key={metric.key} metric={metric} />
+            ))}
+          </View>
+          {onViewPlates ? (
+            <SecondaryButton label="Open plate activity" onPress={onViewPlates} />
+          ) : null}
+        </Card>
+      ) : sectionCouldNotLoad(sections.lpr) ? (
+        <UnavailableCard title={SECTION_TITLE.lpr} />
+      ) : null}
+
+      {occupancy ? (
+        <Card partial={partialOf(sections.occupancy)} title={SECTION_TITLE.occupancy}>
+          {/* Verbatim design copy - it is the answer to "why is my other site
+              missing from this card?", which is otherwise read as a zero. */}
+          <Text style={caption}>
+            Shown only for sites with an occupancy sensor. Others are hidden, not zero.
+          </Text>
+          <View style={{ alignItems: 'baseline', flexDirection: 'row', gap: theme.spacing.xs }}>
+            <Text
+              style={{
+                color: theme.color.text,
+                fontFamily: theme.fontFamily.heavy,
+                fontSize: theme.fontSize.display,
+                fontVariant: ['tabular-nums'],
+                fontWeight: theme.fontWeight.heavy,
+                lineHeight: theme.lineHeight.display,
+              }}
+            >
+              {occupancy.peopleNow}
+            </Text>
+            <Text style={caption}>people here now</Text>
+          </View>
+        </Card>
+      ) : sectionCouldNotLoad(sections.occupancy) ? (
+        <UnavailableCard title={SECTION_TITLE.occupancy} />
+      ) : null}
+    </View>
+  );
+}
+
+export function InsightsHomeScreen({
+  siteId,
+  scopeLabel,
+  siteNames = NO_SITE_NAMES,
+  window,
+  onSelectWindow,
+  state,
+  onRetry,
+  onClose,
+  onReauthenticate,
+  onReviewAlerts,
+  onViewPlates,
+}: {
+  siteId: string | null | undefined;
+  // A human site name. The overlay resolves it; an id never reaches this screen.
+  scopeLabel?: string | null;
+  siteNames?: ReadonlyMap<string, string>;
+  window: AnalyticsWindow;
+  onSelectWindow: (next: AnalyticsWindow) => void;
+  // `refreshing` is optional the same way LnprListScreen.tsx:121 widens it:
+  // `useResource` has always returned it (state/useResource.ts:78), but this
+  // screen never read it, so pulling down on "Updated 4 min ago" did nothing.
+  state: ResourceState<MobileAnalyticsResponse> & { refreshing?: boolean };
+  onRetry: () => void;
+  // This screen is an overlay, not a tab (InsightsOverlay.tsx). The design's
+  // overlay header carries a back chevron, which is exactly AppShell's onBack.
+  onClose?: () => void;
+  onReauthenticate?: () => void;
+  // Insights answers "is anything wrong?" - these two hand the owner straight
+  // to the tab that changed instead of leaving them to close the overlay and
+  // find it themselves. InsightsOverlay.tsx supplies both: close the modal,
+  // then switch tabs.
+  onReviewAlerts?: () => void;
+  onViewPlates?: () => void;
+}) {
+  const theme = useTheme();
+  const scopeNotice = analyticsScopeNotice(siteId);
+  const emptyReason = analyticsEmptyReason(state.data);
+  // Pulling down on "Updated 4 min ago" used to do nothing - the design draws
+  // it right at the top of a scroller, which is the one gesture an owner
+  // reaching for a newer figure will try unprompted.
+  const refreshControl = useRefreshControl(state.refreshing, onRetry);
+  const isStale = state.status === 'stale' || state.stale === true;
+
+  return (
+    <AppShell onBack={onClose} title="Insights">
+      {/* The window switch and the freshness line used to live inside the
+          ScrollView, so an owner who scrolled down to Occupancy and wanted
+          the same numbers over 30 days had to scroll all the way back to the
+          top - losing their place - to find the switch, and could not see how
+          fresh the numbers were while reading them. The design's own header
+          (Veyviz Mobile v2.dc.html:568) is sticky above the scroller for the
+          same reason; this is that header, sitting between AppShell's TopBar
+          and the scroller instead. */}
+      {/* Nothing to pin when there is no site to scope to (analyticsScopeNotice
+          below fires and scopeLabel is never set alongside it) - an empty
+          bordered strip above the "no sites" message would be its own defect. */}
+      {scopeLabel || !scopeNotice || isStale ? (
+        <View
+          style={{
+            borderBottomColor: theme.color.border,
+            borderBottomWidth: 1,
+            gap: theme.spacing.sm,
+            padding: theme.spacing.md,
+          }}
+        >
+          {/* Pinned here rather than left inside ResourceBoundary further
+              down (hideStaleNotice below): that copy lived in the scrolling
+              body, so it scrolled out of sight the moment the owner read past
+              Occupancy or LPR, at the exact point the freshness line beside
+              it (below) is meant to be trusted. */}
+          {isStale ? <StaleNotice state={state} /> : null}
+          {scopeLabel ? (
+            <Text
+              style={{
+                color: theme.color.text2,
+                fontFamily: theme.fontFamily.medium,
+                fontSize: theme.fontSize.label,
+              }}
+            >
+              {scopeLabel}
+            </Text>
+          ) : null}
+          {scopeNotice ? null : (
+            <>
+              <WindowControl onSelect={onSelectWindow} window={window} />
+              {/* Codex review, 2026-07-30: "Complete" describes the old payload's
+                  own section coverage - true when it was fetched, but printed
+                  beside "may be out of date" it reads as a contradictory
+                  current-success message. StaleNotice above already says the
+                  honest thing, so this line steps aside while it is stale
+                  rather than arguing with it. */}
+              {state.data && !isStale ? <FreshnessLine response={state.data} /> : null}
+            </>
+          )}
+        </View>
+      ) : null}
+
+      <ScrollView
+        contentContainerStyle={{ gap: theme.spacing.md, padding: theme.spacing.md }}
+        refreshControl={refreshControl}
+      >
+        {scopeNotice ? (
+          <EmptyState body={scopeNotice.body} icon="location-searching" title={scopeNotice.title} />
+        ) : (
+          <ResourceBoundary
+            emptyBody={emptyReason.body}
+            emptyTitle={emptyReason.title}
+            onReauthenticate={onReauthenticate}
+            onRetry={onRetry}
+            state={state}
+            // Said once already, pinned above the scroller - see the sticky
+            // header block just above.
+            hideStaleNotice
+          >
+            {(data) => (
+              <>
+                <InsightsCards
+                  data={data}
+                  onReviewAlerts={onReviewAlerts}
+                  onViewPlates={onViewPlates}
+                  siteNames={siteNames}
+                />
+                {/* Inside the success branch on purpose: the design's own
+                    copy for these two (markup 674-681, rewritten above to
+                    drop the developer language) is a confident claim about
+                    a working feature, and it must never sit under a loading
+                    skeleton or a "could not load" error - the failure is
+                    the thing the owner needs to see first. */}
+                <SectionHeader title="Planned" />
+                {PLANNED_PANELS.map((panel) => (
+                  <PlannedPanel body={panel.body} key={panel.title} title={panel.title} />
+                ))}
+              </>
+            )}
+          </ResourceBoundary>
+        )}
+      </ScrollView>
+    </AppShell>
+  );
+}

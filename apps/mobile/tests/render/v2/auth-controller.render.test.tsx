@@ -1,0 +1,1000 @@
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import React from 'react';
+import { Alert, Text } from 'react-native';
+import * as LocalAuthentication from 'expo-local-authentication';
+
+import { ACCOUNT_CONTEXT_KEY } from '../../../src/redesign-v2/auth/authAccount';
+import {
+  BIOMETRIC_ENABLED_KEY,
+  BIOMETRIC_SESSION_KEY,
+} from '../../../src/redesign-v2/auth/biometricStore';
+import {
+  useAuthController,
+  type AuthController,
+  type AuthControllerDependencies,
+} from '../../../src/redesign-v2/auth/useAuthController';
+import { RedesignV2App } from '../../../src/redesign-v2/RedesignV2App';
+import {
+  ACCESS,
+  EXPIRED_SESSION,
+  GRACE_PERIOD_MS,
+  HOME_HEADER_NAME,
+  NOW,
+  RENEWED_SESSION,
+  SESSION,
+  createEnvironment,
+} from './authControllerHarness';
+
+const REFUSED = {
+  ok: false as const,
+  error: { code: 'HTTP_401', message: 'expired', retryable: false, status: 401 },
+  meta: {},
+};
+
+jest.mock('expo-local-authentication', () => ({
+  __esModule: true,
+  hasHardwareAsync: jest.fn(),
+  isEnrolledAsync: jest.fn(),
+  authenticateAsync: jest.fn(),
+}));
+
+const mockHasHardware = jest.mocked(LocalAuthentication.hasHardwareAsync);
+const mockIsEnrolled = jest.mocked(LocalAuthentication.isEnrolledAsync);
+const mockAuthenticate = jest.mocked(LocalAuthentication.authenticateAsync);
+
+function ControllerProbe({
+  dependencies,
+  onController,
+}: {
+  dependencies: AuthControllerDependencies;
+  onController: (controller: AuthController) => void;
+}) {
+  const controller = useAuthController(dependencies);
+  onController(controller);
+  return <Text>{controller.destination?.route ?? 'Splash'}</Text>;
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockHasHardware.mockResolvedValue(true);
+  mockIsEnrolled.mockResolvedValue(true);
+});
+
+describe('v2 auth controller bootstrap and unlock', () => {
+  it('a cold start with no stored session lands on account discovery', async () => {
+    const environment = await createEnvironment({ selectedAccount: false });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    expect(await view.findByText('Welcome back')).toBeTruthy();
+    expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull();
+  });
+
+  it('a failed biometric capability probe fails closed to discovery', async () => {
+    const environment = await createEnvironment({ selectedAccount: false });
+    mockHasHardware.mockRejectedValueOnce(new Error('capability unavailable'));
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    expect(await view.findByText('Welcome back')).toBeTruthy();
+    expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull();
+  });
+
+  it('a stored session without account context is cleared before discovery', async () => {
+    const environment = await createEnvironment({
+      storedSession: true,
+      selectedAccount: false,
+    });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    expect(await view.findByText('Welcome back')).toBeTruthy();
+    await waitFor(async () => expect(await environment.sessions.loadSession()).toBeNull());
+  });
+
+  it('a stored session within the grace period goes straight into the app', async () => {
+    const environment = await createEnvironment({
+      storedSession: true,
+      biometricEnabled: true,
+      backgroundedAt: NOW - 60_000,
+    });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+    expect(view.queryByRole('button', { name: 'Touch to unlock' })).toBeNull();
+  });
+
+  // The defect this guards: /me carries a human name but the app rendered the
+  // sign-in email address to the user instead. More > Account is where that
+  // label is shown whole, so it is the honest place to read it back.
+  async function accountBlock(displayName: string | undefined) {
+    const environment = await createEnvironment({
+      storedSession: true,
+      biometricEnabled: true,
+      backgroundedAt: NOW - 60_000,
+    });
+    environment.api.me.mockResolvedValue({
+      ok: true as const,
+      data: { ...ACCESS, displayName },
+      meta: {},
+    });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+    fireEvent.press(await view.findByText('More'));
+    // MoreHubScreen has no literal "Account" heading - Sign out is the stable,
+    // always-present element that proves the hub actually mounted.
+    expect(await view.findByLabelText('Sign out')).toBeTruthy();
+    return view;
+  }
+
+  it('shows the signed-in owner by name instead of their email address', async () => {
+    const view = await accountBlock('Rajan Mehta');
+
+    expect(view.getByText('Rajan Mehta')).toBeTruthy();
+    expect(view.queryByText('owner@example.com')).toBeNull();
+  });
+
+  it('falls back to the business name, never the raw email, when the server sends no display name', async () => {
+    // MoreHubScreen.tsx's own guard: accountLabel resolves to the login email
+    // when the server sends no displayName, but the card refuses to show an
+    // email as a person's name - the business name (this account's
+    // "KGF Studio") takes the primary line instead, and the email never
+    // reaches the screen at all.
+    const view = await accountBlock(undefined);
+
+    expect(view.getByText('KGF Studio')).toBeTruthy();
+    expect(view.queryByText('owner@example.com')).toBeNull();
+  });
+
+  it('a stored session past the grace period reaches Unlock', async () => {
+    const environment = await createEnvironment({
+      storedSession: true,
+      biometricEnabled: true,
+      backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
+    });
+    // Past the grace period the app may not walk in on the strength of a stored session: it
+    // has to pass the biometric gate. The gate is the protected read - the key requires a
+    // per-use gesture - and the screen now opens that dialog on arrival rather than waiting
+    // to be pressed, so this reaches the app through the gate without a tap.
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    await waitFor(() =>
+      expect(environment.secureStore.module.getItemAsync).toHaveBeenCalledWith(
+        BIOMETRIC_SESSION_KEY,
+        expect.objectContaining({ requireAuthentication: true }),
+      ),
+    );
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+    // One gesture, not two. The call that used to precede the protected read - and cost the
+    // owner a second sensor dialog for the same unlock - must never come back.
+    expect(mockAuthenticate).not.toHaveBeenCalled();
+  });
+
+  it('password fallback signs in only with the tenant selected during discovery', async () => {
+    const environment = await createEnvironment({
+      storedSession: true,
+      biometricEnabled: true,
+      backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
+    });
+    // The owner dismisses the sensor dialog. That dialog belongs to the protected read now,
+    // so this is where a cancellation enters the controller.
+    environment.secureStore.failNextProtectedRead.message =
+      'Could not Authenticate the user: User canceled the authentication';
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    fireEvent.changeText(await view.findByLabelText('Password'), 'transient-password');
+    fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+
+    await waitFor(() => expect(environment.api.signIn).toHaveBeenCalledTimes(1));
+    expect(environment.api.signIn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        email: 'owner@example.com',
+        password: 'transient-password',
+      }),
+    );
+  });
+
+  it('a native prompt failure reaches password fallback instead of freezing', async () => {
+    const environment = await createEnvironment({
+      storedSession: true,
+      biometricEnabled: true,
+      backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
+    });
+    // A failure the sensor cannot explain. The owner must still get in by password, and must
+    // NOT be silently un-enrolled on the way - an unrecognised error is not evidence that
+    // their fingerprints changed.
+    environment.secureStore.failNextProtectedRead.message = 'native prompt unavailable';
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    expect(await view.findByLabelText('Password')).toBeTruthy();
+    expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull();
+    expect(
+      view.queryByText('Your device fingerprints changed. Sign in with your password to continue.'),
+    ).toBeNull();
+    await waitFor(async () => expect(await environment.biometric.isEnabled()).toBe(true));
+  });
+
+  it('the controller refuses an empty tenant before any sign-in call', async () => {
+    const environment = await createEnvironment({ selectedAccount: false });
+    let controller: AuthController | undefined;
+    const view = render(
+      <ControllerProbe
+        dependencies={environment.dependencies}
+        onController={(value) => {
+          controller = value;
+        }}
+      />,
+    );
+    await view.findByText('Discovery');
+
+    let selected;
+    await act(async () => {
+      selected = await controller?.selectAccount({
+        tenantId: '',
+        tenantLabel: 'Ghost workspace',
+        email: 'owner@example.com',
+      });
+    });
+    expect(selected).toBeNull();
+
+    await act(async () => {
+      expect(await controller?.signIn('transient-password')).toEqual({
+        ok: false,
+        message: 'Select a workspace before signing in.',
+      });
+    });
+    expect(environment.api.signIn).not.toHaveBeenCalled();
+  });
+
+  it('sign-in surfaces distinct messages for wrong password, forbidden account, and a malformed request', async () => {
+    const environment = await createEnvironment({ selectedAccount: true });
+    let controller: AuthController | undefined;
+    const view = render(
+      <ControllerProbe
+        dependencies={environment.dependencies}
+        onController={(value) => {
+          controller = value;
+        }}
+      />,
+    );
+    await view.findByText('Splash');
+
+    environment.api.signIn.mockResolvedValueOnce({
+      ok: false,
+      error: { code: 'HTTP_401', message: 'invalid credentials', retryable: false, status: 401 },
+      meta: {},
+    });
+    let wrongPassword;
+    await act(async () => {
+      wrongPassword = await controller?.signIn('bad-password');
+    });
+    expect(wrongPassword).toEqual({ ok: false, message: 'That password did not match.' });
+
+    environment.api.signIn.mockResolvedValueOnce({
+      ok: false,
+      error: { code: 'HTTP_403', message: 'not allowed', retryable: false, status: 403 },
+      meta: {},
+    });
+    let notAllowed;
+    await act(async () => {
+      notAllowed = await controller?.signIn('some-password');
+    });
+    expect(notAllowed).toEqual({
+      ok: false,
+      message: 'Your account is not allowed to sign in here.',
+    });
+
+    environment.api.signIn.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        code: 'HTTP_400',
+        message: 'One or more validations failed.',
+        retryable: false,
+        status: 400,
+      },
+      meta: {},
+    });
+    let malformed;
+    await act(async () => {
+      malformed = await controller?.signIn('some-password');
+    });
+    expect(malformed).toEqual({
+      ok: false,
+      message:
+        'The app sent a sign-in request the server could not read. Please update the app and try again.',
+    });
+
+    // The three messages must all read differently from one another - a 400
+    // must never look like a 401, and neither may collapse onto the generic
+    // network-failure string.
+    const messages = [wrongPassword, notAllowed, malformed].map((result) => result?.message);
+    expect(new Set(messages).size).toBe(3);
+  });
+
+  it('enrollment change clears local authority and forces reauthentication', async () => {
+    const environment = await createEnvironment({
+      storedSession: true,
+      biometricEnabled: true,
+      backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
+    });
+    // The wording expo-secure-store itself produces (SecureStoreExceptions.kt). The
+    // KeyPermanentlyInvalidatedException this used to fake never crosses the bridge on the
+    // read path - the module catches it and returns null, which the storage-failure test
+    // below covers instead.
+    environment.secureStore.failNextProtectedRead.message = `Could not decrypt the value for key 'veyviz.mobile.v2.biometric-session' under keychain 'veyviz.mobile.v2.biometric'. Caused by: unknown`;
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    // The unlock screen starts the protected read on mount. With the protected
+    // session missing, the real path moves directly to reauthentication; the
+    // resting unlock button is only a transient render and is not user input.
+    expect(
+      await view.findByText(
+        'Your device fingerprints changed. Sign in with your password to continue.',
+      ),
+    ).toBeTruthy();
+    await waitFor(async () => {
+      expect(await environment.sessions.loadSession()).toBeNull();
+      expect(await environment.biometric.isEnabled()).toBe(false);
+    });
+    expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull();
+  });
+
+  it('a missing legacy protected entry reports storage failure and reaches clean re-enrollment', async () => {
+    const environment = await createEnvironment({
+      storedSession: true,
+      backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
+    });
+    environment.secureStore.values.set(BIOMETRIC_ENABLED_KEY, 'true');
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    expect(
+      await view.findByText(
+        'Fingerprint unlock is no longer saved on this phone. This usually happens after the fingerprints on the phone change. Sign in with your password to set it up again.',
+      ),
+    ).toBeTruthy();
+    expect(
+      view.queryByText('Your device fingerprints changed. Sign in with your password to continue.'),
+    ).toBeNull();
+    await waitFor(async () => {
+      expect(await environment.sessions.loadSession()).toBeNull();
+      expect(await environment.biometric.isEnabled()).toBe(false);
+    });
+
+    fireEvent.changeText(view.getByLabelText('Password'), 'transient-password');
+    fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+    expect(await view.findByText('Use fingerprint next time?')).toBeTruthy();
+  });
+
+  // The session used to be left to die where it stood: nothing ever renewed it, so about a
+  // quarter of an hour after signing in every screen started failing at once and the only way
+  // back was to sign in again. These cover what happens instead.
+  it('renews the session behind the scenes when the server stops accepting it', async () => {
+    const environment = await createEnvironment({ storedSession: true });
+    // The gateway refuses the token the app is holding. What ran out is the token, not the
+    // permission - the account is perfectly fine.
+    environment.api.getCameras.mockResolvedValueOnce(REFUSED);
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    // Home, not a password box: the owner never finds out any of this happened.
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+    expect(view.queryByText('Welcome back')).toBeNull();
+  });
+
+  it('keeps the current screen mounted while the renewal timer revalidates the account', async () => {
+    jest.useFakeTimers();
+    const environment = await createEnvironment({ storedSession: true });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    try {
+      expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+      fireEvent.press(view.getByText('Alerts'));
+      expect(await view.findByRole('header', { name: 'Alerts' })).toBeTruthy();
+
+      const meCallsBeforeRenewal = environment.api.me.mock.calls.length;
+      let finishRevalidation: (() => void) | undefined;
+      const pendingRevalidation = new Promise<Awaited<ReturnType<typeof environment.api.me>>>(
+        (resolve) => {
+          finishRevalidation = () => resolve({ ok: true as const, data: ACCESS, meta: {} });
+        },
+      );
+      environment.api.me.mockImplementationOnce(() => pendingRevalidation);
+
+      // SESSION expires at 13:00 and the controller renews one minute early.
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(59 * 60_000);
+      });
+      await waitFor(() => expect(environment.api.refreshSession).toHaveBeenCalledTimes(1));
+      await waitFor(() =>
+        expect(environment.api.me).toHaveBeenCalledTimes(meCallsBeforeRenewal + 1),
+      );
+
+      // Revalidation is deliberately still pending. Replacing the ready payload with
+      // loading here unmounts the navigator, so this assertion catches the original defect.
+      expect(view.getByRole('header', { name: 'Alerts' })).toBeTruthy();
+
+      await act(async () => {
+        finishRevalidation?.();
+        await pendingRevalidation;
+      });
+      await waitFor(() => expect(view.getByRole('header', { name: 'Alerts' })).toBeTruthy());
+    } finally {
+      view.unmount();
+      jest.useRealTimers();
+    }
+  });
+
+  it('tries the renewal again after one is lost, instead of letting the login die', async () => {
+    jest.useFakeTimers();
+    const environment = await createEnvironment({ storedSession: true });
+    // A lift, a tunnel, one dropped packet. Nothing is wrong with the login; the request
+    // simply never got there. Then the connection comes back.
+    environment.api.refreshSession
+      .mockResolvedValueOnce({
+        ok: false as const,
+        error: {
+          code: 'NETWORK_UNAVAILABLE',
+          message: 'Network request failed.',
+          retryable: true,
+        },
+        meta: {},
+      })
+      .mockResolvedValue({ ok: true as const, data: RENEWED_SESSION, meta: {} });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    try {
+      expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+      // SESSION expires at 13:00 and the controller renews one minute early.
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(59 * 60_000);
+      });
+      await waitFor(() => expect(environment.api.refreshSession).toHaveBeenCalledTimes(1));
+
+      // This is the whole defect: before, that was the last attempt the app ever made.
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(5_000);
+      });
+      await waitFor(() => expect(environment.api.refreshSession).toHaveBeenCalledTimes(2));
+
+      // The owner was never taken off the screen they were on and never asked for anything.
+      expect(view.getByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+      expect(view.queryByLabelText('Password')).toBeNull();
+    } finally {
+      view.unmount();
+      jest.useRealTimers();
+    }
+  });
+
+  // The one thing the owner actually asked for: the fingerprint has to be a way IN.
+  // It was not, by exactly one route. An owner who had turned fingerprint unlock on was sent
+  // all the way back to "enter your email" whenever the phone's own sensor check happened to
+  // answer no - and that check says no for a sensor that is merely busy just as readily as
+  // for a phone whose fingerprints are gone. One unlucky moment at launch, and the sensor
+  // they had set up was nowhere on screen and they typed an address and a password instead.
+  it('an enrolled owner reaches the sensor even when the phone says it is unavailable', async () => {
+    const environment = await createEnvironment({
+      storedSession: true,
+      biometricEnabled: true,
+      backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
+    });
+    environment.secureStore.module.canUseBiometricAuthentication.mockReturnValue(false);
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    // Not the email screen.
+    expect(
+      await view.findByText('We could not read your fingerprint. Use your password to continue.'),
+    ).toBeTruthy();
+    expect(view.queryByText('Welcome back')).toBeNull();
+    // And the sensor is still on offer, on this same screen, for the moment it frees up.
+    expect(view.getByRole('button', { name: 'Use fingerprint instead' })).toBeTruthy();
+    // Above all, the enrolment survives. Destroying it here cost a sign-in from scratch.
+    expect(await environment.biometric.isEnabled()).toBe(true);
+  });
+
+  // A renewal the server REFUSES is not a renewal that got lost. The retry loop above must
+  // not be pointed at it: the same answer comes back in five seconds and in a minute, so the
+  // owner would carry on working inside an app that had quietly stopped being signed in.
+  it('stops retrying a renewal the server refused, and does not offer a dead fingerprint', async () => {
+    jest.useFakeTimers();
+    const environment = await createEnvironment({
+      storedSession: true,
+      biometricEnabled: true,
+      backgroundedAt: NOW - 60_000,
+    });
+    environment.api.refreshSession.mockResolvedValue(REFUSED);
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    try {
+      expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(59 * 60_000);
+      });
+      await waitFor(() => expect(environment.api.refreshSession).toHaveBeenCalledTimes(1));
+
+      // Two minutes of backoff would have been four more attempts.
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(120_000);
+      });
+      expect(environment.api.refreshSession).toHaveBeenCalledTimes(1);
+
+      // The owner is told, once, instead of being left inside a signed-out app.
+      expect(await view.findByLabelText('Password')).toBeTruthy();
+      // And the sensor is NOT offered: the token it is holding is the one just refused, so
+      // a gesture would hand over the same dead credential and land back on this screen.
+      expect(view.queryByRole('button', { name: 'Use fingerprint instead' })).toBeNull();
+    } finally {
+      view.unmount();
+      jest.useRealTimers();
+    }
+  });
+
+  // The gesture worked. Saying "we could not read your fingerprint" here sends the owner
+  // back to the sensor, harder, for a problem the sensor was never part of.
+  it('does not blame the fingerprint when the fingerprint worked and the sign-in had ended', async () => {
+    const environment = await createEnvironment({
+      storedSession: true,
+      biometricEnabled: true,
+      backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
+    });
+    environment.api.refreshSession.mockResolvedValue(REFUSED);
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    expect(
+      await view.findByText(
+        'Your fingerprint worked, but the sign-in it was holding has ended. Use your password to continue.',
+      ),
+    ).toBeTruthy();
+    expect(
+      view.queryByText('We could not read your fingerprint. Use your password to continue.'),
+    ).toBeNull();
+    expect(view.queryByRole('button', { name: 'Use fingerprint instead' })).toBeNull();
+  });
+
+  it('a proactive biometric renewal never triggers a protected write', async () => {
+    jest.useFakeTimers();
+    const environment = await createEnvironment({
+      storedSession: true,
+      biometricEnabled: true,
+      backgroundedAt: NOW - 60_000,
+    });
+    environment.api.refreshSession.mockResolvedValue({
+      ok: true,
+      data: { ...RENEWED_SESSION, refreshToken: 'rotated-refresh-secret' },
+      meta: {},
+    });
+    const protectedWrites = () =>
+      environment.secureStore.module.setItemAsync.mock.calls.filter(
+        (call) => call[0] === BIOMETRIC_SESSION_KEY,
+      ).length;
+    const writesBeforeRenewal = protectedWrites();
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    try {
+      expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(59 * 60_000);
+      });
+      await waitFor(() => expect(environment.api.refreshSession).toHaveBeenCalledTimes(1));
+
+      expect(protectedWrites()).toBe(writesBeforeRenewal);
+    } finally {
+      view.unmount();
+      jest.useRealTimers();
+    }
+  });
+
+  it('a failed reseal tells the owner fingerprint unlock was turned off and requires re-enrollment', async () => {
+    jest.useFakeTimers();
+    let currentNow = NOW;
+    const environment = await createEnvironment({
+      storedSession: true,
+      biometricEnabled: true,
+      backgroundedAt: NOW - 60_000,
+    });
+    environment.dependencies.now = () => currentNow;
+    environment.api.refreshSession.mockResolvedValue({
+      ok: true,
+      data: { ...RENEWED_SESSION, refreshToken: 'rotated-refresh-secret' },
+      meta: {},
+    });
+    environment.secureStore.failNextProtectedWrite.message = 'injected protected write failure';
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    try {
+      expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(59 * 60_000);
+      });
+      await waitFor(() => expect(environment.api.refreshSession).toHaveBeenCalledTimes(1));
+
+      await act(async () => {
+        environment.appState.emit('background');
+        currentNow += GRACE_PERIOD_MS + 1;
+        environment.appState.emit('active');
+      });
+
+      expect(
+        await view.findByText(
+          'Fingerprint unlock could not be set up on this phone, so it is off for now. Sign in with your password and you can try turning it on again.',
+        ),
+      ).toBeTruthy();
+      await waitFor(async () => expect(await environment.biometric.isEnabled()).toBe(false));
+      expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull();
+
+      fireEvent.changeText(view.getByLabelText('Password'), 'transient-password');
+      fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+
+      expect(
+        await view.findByText(
+          'Fingerprint unlock could not be set up on this phone, so it stays off for now. Try turning it on again below.',
+        ),
+      ).toBeTruthy();
+      expect(view.queryByRole('button', { name: 'Not now' })).toBeNull();
+      fireEvent.press(view.getByRole('button', { name: 'Enable fingerprint' }));
+
+      expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+      await waitFor(async () => expect(await environment.biometric.isEnabled()).toBe(true));
+    } finally {
+      view.unmount();
+      jest.useRealTimers();
+    }
+  });
+
+  it('checks the session is still good when the app is picked up again', async () => {
+    const environment = await createEnvironment({ storedSession: true });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+
+    // Put down, and while it was down the session was ended on the server.
+    environment.api.me.mockResolvedValue(REFUSED);
+    environment.api.refreshSession.mockResolvedValue(REFUSED);
+    await act(async () => {
+      environment.appState.emit('background');
+      environment.appState.emit('active');
+    });
+
+    // Picked up to a password prompt, rather than into an app where nothing loads. Coming
+    // back used to be taken as proof the session was still alive.
+    expect(await view.findByLabelText('Password')).toBeTruthy();
+  });
+
+  it('a second in another app and back does not throw away the screen the owner was on', async () => {
+    const environment = await createEnvironment({ storedSession: true });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+
+    // Nothing here answers from now on. If coming back restarts the load, the app is left on
+    // a loading skeleton with the owner's screen gone - which is exactly what a slow moment
+    // on a real network looked like every single time they switched apps.
+    environment.api.listSites.mockImplementation(() => new Promise<never>(() => undefined));
+    await act(async () => {
+      environment.appState.emit('background');
+      environment.appState.emit('active');
+    });
+
+    // Still where they left it. The session came back from storage as a new copy of the same
+    // thing, and a new copy of the same thing is not a change.
+    expect(view.getByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+  });
+
+  it('offers the owner their other business after the app has been closed and reopened', async () => {
+    const environment = await createEnvironment({
+      storedSession: true,
+      biometricEnabled: true,
+      backgroundedAt: NOW - 60_000,
+    });
+    // A login that reaches two businesses. Only the one signed into is remembered on the
+    // phone, so before this the list was rebuilt from that single entry on every cold launch
+    // and "Switch business" could never appear again after the app was closed.
+    environment.api.discoverTenants.mockResolvedValue({
+      ok: true as const,
+      data: {
+        tenants: [
+          { tenantId: 'tenant-a', displayLabel: 'KGF Studio' },
+          { tenantId: 'tenant-b', displayLabel: 'Pukalakkatt Builders' },
+        ],
+      },
+      meta: {},
+    });
+    environment.api.signIn.mockResolvedValue({
+      ok: true as const,
+      data: { ...SESSION, tenantId: 'tenant-b' },
+      meta: {},
+    });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+
+    fireEvent.press(view.getByText('Alerts'));
+    fireEvent.press(await view.findByRole('button', { name: 'Account and workspace' }));
+    // Picking a business is asked about before it happens: it costs a password, which is
+    // not something a stray thumb on a list of names should spend.
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    fireEvent.press(await view.findByRole('button', { name: 'Pukalakkatt Builders' }));
+
+    await waitFor(() => expect(alertSpy).toHaveBeenCalledTimes(1));
+    expect(alertSpy.mock.calls[0][1]).toContain('you will need your password');
+    alertSpy.mock.calls[0][2]?.find((button) => button.text === 'Switch')?.onPress?.();
+    alertSpy.mockRestore();
+
+    // The business being opened, and a password for it - not the email again, and not a
+    // sign-in from scratch.
+    expect(await view.findByLabelText('Password')).toBeTruthy();
+    expect(view.getByText('Pukalakkatt Builders')).toBeTruthy();
+    expect(view.queryByText('Welcome back')).toBeNull();
+
+    fireEvent.changeText(view.getByLabelText('Password'), 'transient-password');
+    fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+
+    // Straight into the app. No "turn on fingerprint unlock" screen, because it was never
+    // turned off: the password re-sealed the protected entry onto the business they picked.
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+    expect(view.queryByRole('button', { name: 'Not now' })).toBeNull();
+    // Signed into the business they picked, never the one they were already in.
+    expect(environment.api.signIn).toHaveBeenCalledWith(
+      expect.objectContaining({ tenantId: 'tenant-b', email: 'owner@example.com' }),
+    );
+    // The thing the owner actually cares about, read out of the store rather than inferred
+    // from a screen: fingerprint unlock is still on, and what it now opens is this business.
+    expect(environment.secureStore.values.get(BIOMETRIC_ENABLED_KEY)).toBe('true');
+    expect(
+      JSON.parse(environment.secureStore.values.get(BIOMETRIC_SESSION_KEY) ?? '{}').tenantId,
+    ).toBe('tenant-b');
+  });
+
+  it('never offers a business named after the key it is filed under', async () => {
+    // Nothing remembered on this phone, so the first screen is the email box.
+    const environment = await createEnvironment({ selectedAccount: false });
+    // What the live server actually sends: a business whose only "name" is its own
+    // identifier. That string was the first thing this app ever offered the owner, and the
+    // password screen then repeated it as the largest text on the page.
+    environment.api.discoverTenants.mockResolvedValue({
+      ok: true as const,
+      data: { tenants: [{ tenantId: 'kgf-studio', displayLabel: 'kgf-studio' }] },
+      meta: {},
+    });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    fireEvent.changeText(await view.findByLabelText('Email or username'), 'owner@example.com');
+    fireEvent.press(view.getByRole('button', { name: 'Continue' }));
+
+    expect(await view.findByText('Your business')).toBeTruthy();
+    expect(view.queryByText('kgf-studio')).toBeNull();
+
+    fireEvent.press(view.getByRole('button', { name: 'Your business' }));
+
+    // The heading above the password box says the same honest thing the picker did.
+    expect(await view.findByLabelText('Password')).toBeTruthy();
+    expect(view.getAllByText('Your business').length).toBeGreaterThan(0);
+    expect(view.queryByText('kgf-studio')).toBeNull();
+  });
+
+  it('tells two unnamed businesses apart instead of stacking two identical rows', async () => {
+    const environment = await createEnvironment({ selectedAccount: false });
+    // Two businesses, neither of which the server has been given a name for. Both used to be
+    // rewritten to the same honest stand-in and listed one under the other, so the owner had
+    // two rows reading exactly the same thing, no way to choose between them, and no way to
+    // tell which one they had already tried after guessing wrong.
+    environment.api.discoverTenants.mockResolvedValue({
+      ok: true as const,
+      data: {
+        tenants: [
+          { tenantId: 'kgf-studio', displayLabel: 'kgf-studio' },
+          { tenantId: 'pukalakkatt', displayLabel: 'pukalakkatt' },
+        ],
+      },
+      meta: {},
+    });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    fireEvent.changeText(await view.findByLabelText('Email or username'), 'owner@example.com');
+    fireEvent.press(view.getByRole('button', { name: 'Continue' }));
+
+    expect(await view.findByRole('button', { name: 'Your business 1' })).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Your business 2' })).toBeTruthy();
+    // A number says nothing about either business, which is the honest position. What must
+    // never appear is the key they are filed under.
+    expect(view.queryByText('kgf-studio')).toBeNull();
+    expect(view.queryByText('pukalakkatt')).toBeNull();
+  });
+
+  it('asks only for the password when the session cannot be renewed, and keeps the fingerprint', async () => {
+    const environment = await createEnvironment({
+      storedSession: true,
+      biometricEnabled: true,
+      backgroundedAt: NOW - 60_000,
+    });
+    environment.api.getCameras.mockResolvedValue(REFUSED);
+    environment.api.refreshSession.mockResolvedValue(REFUSED);
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    expect(await view.findByLabelText('Password')).toBeTruthy();
+    // Not back at the beginning. The app still knows the email and the business, so it does
+    // not ask for either of them again.
+    expect(view.queryByText('Welcome back')).toBeNull();
+    await waitFor(async () => expect(await environment.biometric.isEnabled()).toBe(true));
+  });
+
+  it('a hard kill before reseal asks for one password and restores fingerprint protection', async () => {
+    const environment = await createEnvironment({
+      biometricEnabled: true,
+      biometricSession: EXPIRED_SESSION,
+      backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
+    });
+    environment.api.refreshSession.mockResolvedValue(REFUSED);
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    // The fingerprint opened the phone; what came out of it was already expired. Being let
+    // into an app where nothing loads is worse than being asked for a password.
+    expect(await view.findByLabelText('Password')).toBeTruthy();
+    expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull();
+    // The sensor did its job. Nothing about a dead token is the fingerprint's fault, and
+    // un-enrolling here would cost the owner the whole feature.
+    await waitFor(async () => expect(await environment.biometric.isEnabled()).toBe(true));
+
+    fireEvent.changeText(view.getByLabelText('Password'), 'transient-password');
+    fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+    await waitFor(async () => expect(await environment.biometric.isEnabled()).toBe(true));
+    expect(
+      environment.secureStore.module.setItemAsync.mock.calls.filter(
+        (call) => call[0] === BIOMETRIC_SESSION_KEY,
+      ),
+    ).toHaveLength(2);
+  });
+
+  it('renews a stale session on the way in rather than restoring it as it stood', async () => {
+    const environment = await createEnvironment({
+      biometricEnabled: true,
+      biometricSession: EXPIRED_SESSION,
+      backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
+    });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+    // Home receives the renewed live token, but the refresh token has no second persistent
+    // copy outside authentication-required storage.
+    await waitFor(() =>
+      expect(environment.api.listSites).toHaveBeenCalledWith(
+        expect.objectContaining({ accessToken: 'renewed-access-secret' }),
+      ),
+    );
+    expect(await environment.sessions.loadSession()).toBeNull();
+  });
+
+  it('mints a live access token from the refresh-only protected session without a second prompt', async () => {
+    const environment = await createEnvironment({
+      storedSession: true,
+      backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
+    });
+    const { accessToken: _discarded, ...protectedSession } = EXPIRED_SESSION;
+    environment.secureStore.values.set(BIOMETRIC_ENABLED_KEY, 'true');
+    environment.secureStore.values.set(BIOMETRIC_SESSION_KEY, JSON.stringify(protectedSession));
+    environment.api.refreshSession.mockResolvedValue({
+      ok: true,
+      data: { ...RENEWED_SESSION, refreshToken: 'rotated-refresh-secret' },
+      meta: {},
+    });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+    expect(environment.api.refreshSession).toHaveBeenCalledWith(
+      expect.objectContaining({
+        refreshToken: protectedSession.refreshToken,
+        sessionId: protectedSession.sessionId,
+        deviceId: protectedSession.deviceId,
+        tenantId: protectedSession.tenantId,
+      }),
+    );
+    await waitFor(() =>
+      expect(environment.api.listSites).toHaveBeenCalledWith(
+        expect.objectContaining({ accessToken: 'renewed-access-secret' }),
+      ),
+    );
+    expect(await environment.sessions.loadSession()).toBeNull();
+    expect(
+      environment.secureStore.module.setItemAsync.mock.calls.filter(
+        (call) => call[0] === BIOMETRIC_SESSION_KEY,
+      ),
+    ).toHaveLength(0);
+    const stillSealed = JSON.parse(
+      environment.secureStore.values.get(BIOMETRIC_SESSION_KEY) ?? '{}',
+    ) as Record<string, unknown>;
+    // The revoked copy remains sealed only until the next owner-initiated unlock; its rotated
+    // replacement is memory-only, so this first unlock costs the protected read and nothing else.
+    expect(stillSealed.refreshToken).toBe(protectedSession.refreshToken);
+    expect(stillSealed.accessToken).toBeUndefined();
+  });
+
+  it('does not ask for a third fingerprint after the owner has already given a password', async () => {
+    const environment = await createEnvironment({
+      storedSession: true,
+      biometricEnabled: true,
+      backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
+    });
+    // Enabling fingerprint unlock during setup wrote the protected key once. That write is
+    // what raises a sensor dialog, so counting writes counts prompts.
+    const protectedWrites = () =>
+      environment.secureStore.module.setItemAsync.mock.calls.filter(
+        (call) => call[0] === BIOMETRIC_SESSION_KEY,
+      ).length;
+    expect(protectedWrites()).toBe(1);
+
+    environment.secureStore.failNextProtectedRead.message =
+      'Could not Authenticate the user: User canceled the authentication';
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    fireEvent.changeText(await view.findByLabelText('Password'), 'transient-password');
+    fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+    // Dismissing the prompt says nothing about the session sealed behind it, so there is
+    // nothing to re-seal - and re-sealing it opened a sensor dialog the owner never asked for.
+    expect(protectedWrites()).toBe(1);
+  });
+
+  it('the account control opens a sheet instead of signing the owner out on one tap', async () => {
+    const environment = await createEnvironment({
+      storedSession: true,
+      biometricEnabled: true,
+      backgroundedAt: NOW - 60_000,
+    });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+
+    // The account circle lives in the top bar every pushed screen carries.
+    fireEvent.press(view.getByText('Alerts'));
+    fireEvent.press(await view.findByRole('button', { name: 'Account and workspace' }));
+
+    // It says who is signed in, by name.
+    expect(await view.findByText('Rajan Mehta')).toBeTruthy();
+
+    fireEvent.press(view.getByRole('button', { name: 'Sign out' }));
+    // One tap is not an answer: still signed in, still enrolled.
+    expect(view.queryByText('Welcome back')).toBeNull();
+    await waitFor(async () => expect(await environment.biometric.isEnabled()).toBe(true));
+
+    fireEvent.press(view.getByRole('button', { name: 'Yes, sign out' }));
+    expect(await view.findByText('Welcome back')).toBeTruthy();
+    await waitFor(async () => expect(await environment.biometric.isEnabled()).toBe(false));
+  });
+
+  it('sign-out clears protected state and returns to discovery', async () => {
+    const environment = await createEnvironment({
+      storedSession: true,
+      biometricEnabled: true,
+      backgroundedAt: NOW - GRACE_PERIOD_MS - 1,
+    });
+    // Switch account lives on the lock screen, so the owner has to still be on it. The
+    // screen now opens the sensor dialog on arrival, and a successful read would take them
+    // straight into the app - so this dismisses that dialog, which is exactly how someone
+    // reaches "Switch account" in practice.
+    environment.secureStore.failNextProtectedRead.message =
+      'Could not Authenticate the user: User canceled the authentication';
+    // Switch account takes the account off the phone, so it asks the handset to confirm
+    // first. That question is drawn by the phone rather than by the app, so it leaves
+    // nothing in the screen to press - answering it here is how the test follows the owner
+    // through the same door they walk through.
+    const confirmation = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
+
+    fireEvent.press(await view.findByRole('button', { name: 'Switch account' }));
+
+    // One tap is not an answer. Until the question is answered the owner is still signed
+    // in and still enrolled, exactly as the account sheet behaves.
+    expect(view.queryByText('Welcome back')).toBeNull();
+    await waitFor(async () => expect(await environment.biometric.isEnabled()).toBe(true));
+
+    const options = confirmation.mock.calls.at(-1)?.[2] ?? [];
+    const confirm = options.find((option) => option.text === 'Sign out');
+    expect(confirm).toBeTruthy();
+    await act(async () => {
+      confirm?.onPress?.();
+    });
+
+    expect(await view.findByText('Welcome back')).toBeTruthy();
+    await waitFor(async () => {
+      expect(await environment.sessions.loadSession()).toBeNull();
+      expect(await environment.biometric.isEnabled()).toBe(false);
+    });
+    expect(environment.secureStore.values.has(BIOMETRIC_SESSION_KEY)).toBe(false);
+    expect(environment.secureStore.values.has(BIOMETRIC_ENABLED_KEY)).toBe(false);
+    expect(environment.secureStore.values.has(ACCOUNT_CONTEXT_KEY)).toBe(false);
+  });
+});

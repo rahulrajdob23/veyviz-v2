@@ -648,7 +648,14 @@ test('Expo branding uses approved source assets with theme-correct contain seman
 
 test('mobile entrypoint mounts the native coordinator without a WebView host', () => {
   const appSource = fs.readFileSync(path.resolve(currentDir, '..', '..', 'App.tsx'), 'utf8');
-  assert.match(appSource, /import \{ NativeApp \} from '\.\/src\/native\/NativeApp'/);
+  // Required, not statically imported. NativeApp reaches expo-video through its
+  // recording surface, and that module throws on import wherever no native module
+  // exists - which is every render test that mounts this file. The eager import is
+  // also what dragged 200KB of the v1 interface into builds that only ever show v2.
+  // What matters here is that the entrypoint resolves the native coordinator from
+  // that module, not which syntax reaches it.
+  assert.match(appSource, /require\('\.\/src\/native\/NativeApp'\)/);
+  assert.doesNotMatch(appSource, /^import \{ NativeApp \} from '\.\/src\/native\/NativeApp'/m);
   assert.match(appSource, /<SafeAreaProvider>[\s\S]*<SafeAreaView[\s\S]*<NativeApp \/>/);
   assert.doesNotMatch(appSource, /WebView|react-native-webview|originWhitelist|injectedJavaScript/);
 });

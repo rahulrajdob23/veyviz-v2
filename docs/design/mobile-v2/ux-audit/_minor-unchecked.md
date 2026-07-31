@@ -1,0 +1,113 @@
+# Minor findings, not adversarially checked
+
+- [home/scroll-layout] Home's header is pinned above the scroll; in the design it scrolls away with the content — apps/mobile/src/redesign-v2/home/PortfolioHomeScreen.tsx:105-113
+- [home/scroll-layout] The refresh spinner turns on the very first load, on top of the loading skeleton — apps/mobile/src/redesign-v2/home/PortfolioHomeScreen.tsx:91,112 (with state/useResource.ts:60)
+- [home/scroll-layout] The account sheet Home's header opens cannot scroll, has no maximum height, and no bottom inset — apps/mobile/src/redesign-v2/RedesignV2App.tsx:138,146-154 (entered from home/components/HomeHeader.tsx:76)
+- [home/scroll-layout] Reduce-motion is wired up and read by nobody — the overlays Home opens always slide — apps/mobile/src/redesign-v2/state/ReduceMotionContext.tsx:30
+- [home/scroll-layout] Site overview lists every camera as a mapped child of a ScrollView — apps/mobile/src/redesign-v2/home/SiteOverviewScreen.tsx:140-142
+- [home/scroll-layout] The sites list stays one column on tablet where the design goes to two — apps/mobile/src/redesign-v2/home/PortfolioHomeScreen.tsx:283-287
+- [home/legibility] Two icon vocabularies are used for the same status inside one screen area — apps/mobile/src/redesign-v2/home/components/SiteCard.tsx:10-18
+- [home/legibility] AttentionCard and HomeHeader import MaterialIcons directly and never reach the Icon component at all — apps/mobile/src/redesign-v2/home/components/AttentionCard.tsx:9, 83, 130
+- [home/legibility] The attention card's timestamp is the smallest and lightest type on Home, a step below what the design specifies — apps/mobile/src/redesign-v2/home/components/AttentionCard.tsx:99-107
+- [home/legibility] Counts are printed with String(), so a four-digit figure gets no grouping and no room — apps/mobile/src/redesign-v2/state/resourceState.ts:91-93
+- [home/legibility] The metric tile's denominator is separated from its numerator by the label, so "5" and "of 5" read as unrelated lines — apps/mobile/src/redesign-v2/design-system/components/MetricCard.tsx:31-62
+- [home/hierarchy] The summary sentence and the "Open alerts" tile print the same number in two different sets of words, one screen apart — apps/mobile/src/redesign-v2/home/homeProjection.ts:235 and :260, rendered at PortfolioHomeScreen.tsx:140 and :267
+- [home/hierarchy] Screen-reader users never hear the denominator on any metric tile, nor the per-site alert count — apps/mobile/src/redesign-v2/home/PortfolioHomeScreen.tsx:54 (with MetricCard.tsx:19 and SiteCard.tsx:35)
+- [home/hierarchy] "1 need attention" and "1 of 1 cameras online" — the site card is ungrammatical at one — apps/mobile/src/redesign-v2/home/components/SiteCard.tsx:62 and :30
+- [home/hierarchy] "Sites needing attention" wraps to three lines inside a 115px tile, making the three-tile row ragged and hard to compare — apps/mobile/src/redesign-v2/home/PortfolioHomeScreen.tsx:278
+- [live/scroll-layout] The site caret jumps between two glyphs instead of rotating, so opening a site has no motion at all — apps/mobile/src/redesign-v2/live/LiveGridScreen.tsx:254
+- [live/scroll-layout] Reduce-motion is never honoured: the context exists and has no consumers anywhere in the app — apps/mobile/src/redesign-v2/state/ReduceMotionContext.tsx:30
+- [live/scroll-layout] The filter sheet cannot be dragged down to close — only the backdrop tap and the hardware back button work — apps/mobile/src/redesign-v2/live/components/LiveFilterSheet.tsx:68-74
+- [live/scroll-layout] The subtitle and search row are pinned above the list, where the design scrolls them with the content — apps/mobile/src/redesign-v2/live/LiveGridScreen.tsx:409-443
+- [live/legibility] The tile caption's 34% ceiling clips the second line of a two-line location mid-line — apps/mobile/src/redesign-v2/live/components/CameraPreviewCard.tsx:161, 182-194
+- [live/legibility] Floor and zone headings in the tree render at the same size and weight, so the two levels are not distinguishable by type — apps/mobile/src/redesign-v2/live/LiveGridScreen.tsx:270-280
+- [live/legibility] The theme ships a line-height scale that no text in the Live tab uses — apps/mobile/src/redesign-v2/live/ (all five .tsx files); design-system/tokens.ts:25-32
+- [live/legibility] The Live subtitle is drawn at regular weight where the design specifies medium — apps/mobile/src/redesign-v2/live/LiveGridScreen.tsx:410-416
+- [live/legibility] The tree mixes a full word and an abbreviation for the same thing in the same column — apps/mobile/src/redesign-v2/live/LiveGridScreen.tsx:503, 55-57
+- [live/legibility] Camera counts in the header are not grouped, so a large estate reads as a run of digits — apps/mobile/src/redesign-v2/live/LiveGridScreen.tsx:417-423
+- [live/legibility] The tile placeholder's longest status label truncates at raised font sizes — apps/mobile/src/redesign-v2/live/components/CameraPreviewCard.tsx:105-115
+- [live/hierarchy] Each tile reprints the two headings it already sits under, and takes a third of the picture to do it — apps/mobile/src/redesign-v2/live/components/CameraPreviewCard.tsx:139, :161, :188
+- [live/hierarchy] Tree headings give no press feedback at all — apps/mobile/src/redesign-v2/live/LiveGridScreen.tsx:235-252
+- [live/hierarchy] The search row is a labelled form field, not the design's search pill, and its two buttons sit off the input's centreline — apps/mobile/src/redesign-v2/live/LiveGridScreen.tsx:426-442; design-system/components/TextField.tsx:29-37
+- [live/hierarchy] The no-results state is a bare sentence with no way out — apps/mobile/src/redesign-v2/live/LiveGridScreen.tsx:540-554
+- [live/hierarchy] Camera detail offers the same action twice, and the comment explaining why is stale — apps/mobile/src/redesign-v2/live/CameraDetailScreen.tsx:111-126 and :295
+- [live/hierarchy] The Status pill says 'Live · healthy' on the one screen that deliberately refuses to say Live — apps/mobile/src/redesign-v2/live/cameraDetailProjection.ts:126, rendered at CameraDetailScreen.tsx:200
+- [live/hierarchy] The header can say cameras are not online when their status was never read, and the card below it refuses to — apps/mobile/src/redesign-v2/live/LiveGridScreen.tsx:45-50 against :68-78
+- [live/hierarchy] The count column mixes two registers between 1 and 2 — apps/mobile/src/redesign-v2/live/LiveGridScreen.tsx:503
+- [alerts/scroll-layout] 'Show older' gives no feedback at the point of the tap — apps/mobile/src/redesign-v2/alerts/AlertsListScreen.tsx:187-196
+- [alerts/scroll-layout] The category rail pops in after the list has drawn and pushes every row down — apps/mobile/src/redesign-v2/alerts/components/AlertChipRail.tsx:30 with alertFilters.ts:139 and useAlerts.ts:158
+- [alerts/scroll-layout] The filter sheet escapes the app's safe area and pins Apply to the raw bottom edge — apps/mobile/src/redesign-v2/alerts/components/AlertFilterSheet.tsx:131, 138-146
+- [alerts/scroll-layout] The filter sheet ignores reduce-motion, which this app already knows how to honour — apps/mobile/src/redesign-v2/alerts/components/AlertFilterSheet.tsx:131
+- [alerts/scroll-layout] The sheet draws a drag handle that cannot be dragged — apps/mobile/src/redesign-v2/alerts/components/AlertFilterSheet.tsx:148-157
+- [alerts/scroll-layout] The evidence media is top-weighted and the wrong shape against the design — apps/mobile/src/redesign-v2/alerts/EvidenceViewerScreen.tsx:164, 280
+- [alerts/scroll-layout] Alert detail and the evidence viewer keep the tab bar the design covers — apps/mobile/src/redesign-v2/alerts/AlertsNavigator.tsx:184-190
+- [alerts/scroll-layout] Pinch-zoom on the still re-renders React on every finger move and cannot pan — apps/mobile/src/redesign-v2/alerts/EvidenceViewerScreen.tsx:522-548
+- [alerts/legibility] Counts are printed ungrouped, so a busy estate reads as a run of digits — apps/mobile/src/redesign-v2/state/resourceState.ts:92 (consumed by AlertChipRail.tsx:96 and alertFilters.ts:162)
+- [alerts/legibility] The still/video tab selection is signalled by hue and 2% of luminance, nothing else — apps/mobile/src/redesign-v2/alerts/EvidenceViewerScreen.tsx:232, :237, :243
+- [alerts/legibility] The severity pill label is the same size as the two lines beneath it — apps/mobile/src/redesign-v2/design-system/components/StatusPill.tsx:44-49 as used by AlertCard.tsx:127
+- [alerts/legibility] The card's badge row dropped the design's wrap, so it can collide at a large text size — apps/mobile/src/redesign-v2/alerts/components/AlertCard.tsx:118-126
+- [alerts/legibility] The camera name is the only line on the card clipped to one line, and it is what separates the rows — apps/mobile/src/redesign-v2/alerts/components/AlertCard.tsx:163-175
+- [alerts/hierarchy] The list spaces its controls further apart than it spaces its alerts — apps/mobile/src/redesign-v2/alerts/AlertsListScreen.tsx:106 vs 162
+- [alerts/hierarchy] The screen's subtitle is cut off from the title it describes by the top bar's border — apps/mobile/src/redesign-v2/alerts/AlertsListScreen.tsx:112-120 with design-system/components/TopBar.tsx:27-28,55-67
+- [alerts/hierarchy] The filter sheet offers every zone in the estate regardless of which site is chosen — apps/mobile/src/redesign-v2/alerts/AlertsNavigator.tsx:101-105 with components/AlertFilterSheet.tsx:218-224
+- [alerts/hierarchy] On the alert detail, acknowledging swaps a 48px button for a 28px pill in the middle of the button row — apps/mobile/src/redesign-v2/alerts/AlertDetailScreen.tsx:409-418
+- [plates-insights/scroll-layout] The refresh spinner fires on first load and runs alongside the loading skeleton — apps/mobile/src/redesign-v2/LnprListScreen.tsx:108 (with state/useResource.ts:60)
+- [plates-insights/scroll-layout] Filter chips wrap onto a second row; the design draws one horizontally scrolling row — apps/mobile/src/redesign-v2/LnprListScreen.tsx:165
+- [plates-insights/scroll-layout] Vehicle visit history renders every row inside a ScrollView and its "more not loaded" note has no control — apps/mobile/src/redesign-v2/VehicleVisitDetailScreen.tsx:90, 217, 253-261
+- [plates-insights/scroll-layout] Vehicle visit detail has no pull-to-refresh even though its reload is already wired — apps/mobile/src/redesign-v2/VehicleVisitDetailScreen.tsx:90-96
+- [plates-insights/scroll-layout] The Insights overlay slides in and ignores reduce-motion; ReduceMotionContext has no consumers anywhere in the app — apps/mobile/src/redesign-v2/InsightsOverlay.tsx:106
+- [plates-insights/scroll-layout] The Insights overlay stacks the app-wide top bar inside a Modal, and its account button opens a second Modal mounted outside that Modal — apps/mobile/src/redesign-v2/InsightsHomeScreen.tsx:637 (via TopBar.tsx:39-46 and RedesignV2App.tsx:419)
+- [plates-insights/scroll-layout] Insights overlay bottom padding is 16px where the design uses 24px, and a full-screen Modal has no safe-area inset anywhere in redesign-v2 — apps/mobile/src/redesign-v2/InsightsHomeScreen.tsx:638
+- [plates-insights/legibility] The Insights overlay title renders at 17px where the design draws 22px, and its dismiss control is a back arrow on the left rather than the design's close cross on the right — apps/mobile/src/redesign-v2/insights/InsightsHomeScreen.tsx:637
+- [plates-insights/legibility] The Insights top-bar button renders a Material bar-chart although the design's own glyph is already in icons.ts — apps/mobile/src/redesign-v2/insights/InsightsOverlay.tsx:34-40
+- [plates-insights/legibility] Plate-row status icons and the Insights empty state use Material glyphs where the design's own shapes exist for the same meaning — apps/mobile/src/redesign-v2/insights/LnprListScreen.tsx:46-50 and InsightsHomeScreen.tsx:413
+- [plates-insights/legibility] The trend chart's container is pinned at 72dp and has to hold both the bars and their day labels — apps/mobile/src/redesign-v2/insights/InsightsHomeScreen.tsx:159-203
+- [plates-insights/legibility] The availability percentage is locked inside a 58dp circle that does not grow with the text — apps/mobile/src/redesign-v2/insights/InsightsHomeScreen.tsx:478-501
+- [plates-insights/legibility] The window a plate count covers is the least legible text on the card that shows the count — apps/mobile/src/redesign-v2/insights/LnprListScreen.tsx:307-317
+- [plates-insights/legibility] Breakdown group headings are indistinguishable from the grey note lines around them — apps/mobile/src/redesign-v2/insights/InsightsHomeScreen.tsx:216-225 and 532-541
+- [plates-insights/legibility] Plate numbers are spaced three times wider than the design and lose their monospace shape entirely on iOS — apps/mobile/src/redesign-v2/insights/LnprListScreen.tsx:353-364 and VehicleVisitDetailScreen.tsx:159-171
+- [plates-insights/hierarchy] "Covering the last 7 days" is printed three times on one screen — apps/mobile/src/redesign-v2/insights/InsightsHomeScreen.tsx:423
+- [plates-insights/hierarchy] Plate rows sit closer to each other than their own content sits to their edges, and carry nothing but text — apps/mobile/src/redesign-v2/insights/LnprListScreen.tsx:209
+- [plates-insights/hierarchy] A visit whose disposition could not be read shows a "—" pill and is invisible to three of the four filter tabs — apps/mobile/src/redesign-v2/insights/LnprListScreen.tsx:63
+- [more/scroll-layout] "Read all" holds a permanent 44dp band above every state, including the error and empty screens where there is nothing to read — apps/mobile/src/redesign-v2/more/NotificationsScreen.tsx:51-70
+- [more/scroll-layout] The recording player stacks two headers over the video — apps/mobile/src/redesign-v2/more/MoreNavigator.tsx:57-63
+- [more/scroll-layout] The "more not loaded" and "may be out of date" banners sit flush against the left screen edge while the rows below are inset 16px — apps/mobile/src/redesign-v2/design-system/components/ResourceBoundary.tsx:100-125 (as used by NotificationsScreen.tsx:71 and RecordingsScreen.tsx:26)
+- [more/scroll-layout] Reports' "Look further back" can finish with nothing on screen having changed — apps/mobile/src/redesign-v2/more/ReportsScreen.tsx:108-119
+- [more/legibility] No line-height token is used anywhere in the More tab, so every wrapping paragraph sits on Android's default leading — E:/Quadbridge/Veyviz/Veyviz_mobile_app/worktrees/mobile-brainstorm-v1/apps/mobile/src/redesign-v2/more/components/NotificationRow.tsx:73
+- [more/legibility] Material glyphs stand in for design icons on every More-tab row, at a different stroke weight from the design shapes beside them — E:/Quadbridge/Veyviz/Veyviz_mobile_app/worktrees/mobile-brainstorm-v1/apps/mobile/src/redesign-v2/more/components/RecordingCard.tsx:40
+- [more/legibility] A notification's severity is carried by the dot's colour alone — no word, no shape, no size difference — E:/Quadbridge/Veyviz/Veyviz_mobile_app/worktrees/mobile-brainstorm-v1/apps/mobile/src/redesign-v2/more/components/NotificationRow.tsx:20
+- [more/legibility] Help prints a raw support-trace identifier to the screen — E:/Quadbridge/Veyviz/Veyviz_mobile_app/worktrees/mobile-brainstorm-v1/apps/mobile/src/redesign-v2/more/HelpScreen.tsx:28
+- [more/legibility] A real failure to load the notification preferences is styled identically to a hint — E:/Quadbridge/Veyviz/Veyviz_mobile_app/worktrees/mobile-brainstorm-v1/apps/mobile/src/redesign-v2/more/SettingsScreen.tsx:209
+- [more/legibility] A recording longer than an hour reads as a raw minute count, and a missing duration is a bare em dash — E:/Quadbridge/Veyviz/Veyviz_mobile_app/worktrees/mobile-brainstorm-v1/apps/mobile/src/redesign-v2/more/recordingProjection.ts:58
+- [more/hierarchy] On the Theme row, the only thing that says what tapping does is 11px grey and ambiguous — apps/mobile/src/redesign-v2/more/SettingsScreen.tsx:111-116 with more/components/SettingRow.tsx:66-70
+- [more/hierarchy] More hub rows lost the design's icon tile, so the six destinations have no left rail — apps/mobile/src/redesign-v2/more/MoreHubScreen.tsx:151-155
+- [more/hierarchy] Two different chevrons stack on top of each other on the More hub — apps/mobile/src/redesign-v2/more/MoreHubScreen.tsx:130 vs more/components/SettingRow.tsx:82
+- [more/hierarchy] Every list in this tab sets the row gap twice — apps/mobile/src/redesign-v2/more/NotificationsScreen.tsx:83,99; more/RecordingsScreen.tsx:35,37; more/ReportsScreen.tsx:83,120
+- [auth/scroll-layout] Neither sheet has a grab handle or a swipe-down dismiss — apps/mobile/src/redesign-v2/auth/WorkspaceSwitcherSheet.tsx:82-100; apps/mobile/src/redesign-v2/RedesignV2App.tsx:145-160
+- [auth/scroll-layout] The lock screen's fingerprint target is a static icon plus a rectangular button, not the design's live circular sensor affordance — apps/mobile/src/redesign-v2/auth/screens/FingerprintUnlockScreen.tsx:104-109, 186-193
+- [auth/scroll-layout] The sign-in logo is centred at 180pt wide where the design places a small left-aligned mark — apps/mobile/src/redesign-v2/auth/AccountDiscoveryScreen.tsx:21, 73-82
+- [auth/legibility] Material glyphs stand in for design icons that already exist in icons.ts, so two icon families sit on one screen — apps/mobile/src/redesign-v2/auth/screens/FingerprintUnlockScreen.tsx:104-109, screens/BiometricEnrollmentScreen.tsx:71, WorkspaceSwitcherSheet.tsx:132-137 and :154-158
+- [auth/legibility] The account sheet truncates the only line that says which account you are about to sign out of — apps/mobile/src/redesign-v2/RedesignV2App.tsx:162-172 (title from :129)
+- [auth/legibility] The same destructive action is brand blue in one sheet and red in the other — apps/mobile/src/redesign-v2/RedesignV2App.tsx:230-236 vs auth/WorkspaceSwitcherSheet.tsx:182-191
+- [auth/legibility] The type scale has no step for the design's 26px display heading and never sets the design's negative tracking — apps/mobile/src/redesign-v2/design-system/tokens.ts:16-23 (consumed at AccountDiscoveryScreen.tsx:84-93)
+- [auth/hierarchy] Four text lines in the two account sheets have no fontFamily, so they render in the system font beside Inter — apps/mobile/src/redesign-v2/auth/WorkspaceSwitcherSheet.tsx:101, apps/mobile/src/redesign-v2/RedesignV2App.tsx:178, 188, 226
+- [auth/hierarchy] No tappable row in any of the three account lists gives press feedback — apps/mobile/src/redesign-v2/auth/AccountDiscoveryScreen.tsx:148-158, apps/mobile/src/redesign-v2/auth/WorkspaceSwitcherSheet.tsx:112-118, apps/mobile/src/redesign-v2/RedesignV2App.tsx:200-205
+- [auth/hierarchy] The splash screen says the same thing three times to a screen reader — apps/mobile/src/redesign-v2/auth/SplashScreen.tsx:19-34
+- [auth/hierarchy] The lock route falls back to a splash with no controls, which is a permanent dead end — apps/mobile/src/redesign-v2/auth/AuthNavigator.tsx:74-77
+- [auth/hierarchy] On discovery the results appear below the button that produced them, and that button stays the loudest thing on screen — apps/mobile/src/redesign-v2/auth/AccountDiscoveryScreen.tsx:114-136
+- [design-system/scroll-layout] Modals do not extend under the status bar, so the dim scrim stops short and leaves a bright strip — apps/mobile/src/redesign-v2/design-system/components/ScopeSelector.tsx:51
+- [design-system/scroll-layout] Sheets cannot be dismissed by dragging and show no handle saying they could be — apps/mobile/src/redesign-v2/design-system/components/ScopeSelector.tsx:57-65
+- [design-system/scroll-layout] The loading skeleton looks nothing like what replaces it, so every screen jumps when data lands — apps/mobile/src/redesign-v2/design-system/components/LoadingSkeleton.tsx:6-25
+- [design-system/scroll-layout] The stale and truncation banners are inserted above the data, pushing the list down after the owner has started reading it — apps/mobile/src/redesign-v2/design-system/components/ResourceBoundary.tsx:100-125
+- [design-system/scroll-layout] The shared text field offers no way to put the keyboard away, and the list under it eats the first tap — apps/mobile/src/redesign-v2/design-system/components/TextField.tsx:52-71
+- [design-system/legibility] Large figures print ungrouped, at 34px, in the component that exists to show numbers — apps/mobile/src/redesign-v2/state/resourceState.ts:91-93, rendered at design-system/components/MetricCard.tsx:41
+- [design-system/legibility] The design-token gate checks colours only, so nothing stops the next Text from shipping in Roboto — apps/mobile/tools/checkV2Tokens.mjs:8-16 and tools/checkV2Contrast.mjs:25-27
+- [design-system/legibility] A disabled button's label drops to roughly 2.2:1 and cannot be read — apps/mobile/src/redesign-v2/design-system/components/PrimaryButton.tsx:38 (and SecondaryButton.tsx:36)
+- [design-system/legibility] TabPlaceholder is the one Text in the shell with no fontFamily at all — apps/mobile/src/redesign-v2/navigation/tabs/TabPlaceholder.tsx:15
+- [design-system/legibility] StatusPill's icon stays 14px while its label scales, so the shape that carries meaning without colour shrinks away — apps/mobile/src/redesign-v2/design-system/components/StatusPill.tsx:42,46,58-64
+- [design-system/legibility] Headings carry no letter-spacing where the design tightens every one of them — apps/mobile/src/redesign-v2/design-system/tokens.ts:16-32 (no letterSpacing token); applied nowhere in TopBar.tsx:58-64 or MetricCard.tsx:33-38
+- [design-system/hierarchy] The only warning that a list is incomplete is set in the smallest, faintest type on the screen — apps/mobile/src/redesign-v2/design-system/components/ResourceBoundary.tsx:113-125
+- [design-system/hierarchy] The loading skeleton is three thin bars where cards will appear, so a loading tab looks like a nearly-empty one — apps/mobile/src/redesign-v2/design-system/components/LoadingSkeleton.tsx:15-24
+- [design-system/hierarchy] Empty and error panels sit pinned under the header with most of the phone left blank — apps/mobile/src/redesign-v2/design-system/components/EmptyState.tsx:19
+- [design-system/hierarchy] The design separates a card's outer edge from an in-card row separator with two different colours; only one of them exists in the tokens — apps/mobile/src/redesign-v2/design-system/tokens.ts:97
+- [design-system/hierarchy] A near-black status bar sits above a light app on every screen — apps/mobile/android/app/src/main/res/values/styles.xml:6

@@ -1,0 +1,569 @@
+[
+  {
+    "file": "src/redesign-v2/live/LiveGridScreen.tsx",
+    "slug": "src_redesign-v2_live_LiveGridScreen_tsx",
+    "count": 10,
+    "blocker": 0,
+    "major": 9,
+    "minor": 1,
+    "areas": ["design-diff", "live"]
+  },
+  {
+    "file": "src/redesign-v2/alerts/AlertDetailScreen.tsx",
+    "slug": "src_redesign-v2_alerts_AlertDetailScreen_tsx",
+    "count": 8,
+    "blocker": 0,
+    "major": 3,
+    "minor": 5,
+    "areas": ["alerts", "cross-screen", "design-diff"]
+  },
+  {
+    "file": "src/redesign-v2/auth/screens/FingerprintUnlockScreen.tsx",
+    "slug": "src_redesign-v2_auth_screens_FingerprintUnlockScreen_tsx",
+    "count": 8,
+    "blocker": 2,
+    "major": 5,
+    "minor": 1,
+    "areas": ["auth", "design-diff"]
+  },
+  {
+    "file": "src/redesign-v2/insights/InsightsHomeScreen.tsx",
+    "slug": "src_redesign-v2_insights_InsightsHomeScreen_tsx",
+    "count": 8,
+    "blocker": 0,
+    "major": 7,
+    "minor": 1,
+    "areas": ["design-diff", "plates-insights"]
+  },
+  {
+    "file": "src/redesign-v2/alerts/AlertsListScreen.tsx",
+    "slug": "src_redesign-v2_alerts_AlertsListScreen_tsx",
+    "count": 6,
+    "blocker": 1,
+    "major": 4,
+    "minor": 1,
+    "areas": ["design-diff", "alerts"]
+  },
+  {
+    "file": "src/redesign-v2/design-system/components/TopBar.tsx",
+    "slug": "src_redesign-v2_design-system_components_TopBar_tsx",
+    "count": 5,
+    "blocker": 0,
+    "major": 4,
+    "minor": 1,
+    "areas": ["design-diff", "design-system", "alerts"]
+  },
+  {
+    "file": "src/redesign-v2/auth/AccountDiscoveryScreen.tsx",
+    "slug": "src_redesign-v2_auth_AccountDiscoveryScreen_tsx",
+    "count": 5,
+    "blocker": 0,
+    "major": 3,
+    "minor": 2,
+    "areas": ["auth", "design-diff"]
+  },
+  {
+    "file": "src/redesign-v2/auth/WorkspaceSwitcherSheet.tsx",
+    "slug": "src_redesign-v2_auth_WorkspaceSwitcherSheet_tsx",
+    "count": 5,
+    "blocker": 0,
+    "major": 3,
+    "minor": 2,
+    "areas": ["auth", "more"]
+  },
+  {
+    "file": "src/redesign-v2/design-system/components/ResourceBoundary.tsx",
+    "slug": "src_redesign-v2_design-system_components_ResourceBoundary_tsx",
+    "count": 5,
+    "blocker": 2,
+    "major": 3,
+    "minor": 0,
+    "areas": ["more", "cross-screen", "design-system"]
+  },
+  {
+    "file": "src/redesign-v2/design-system/components/ScopeSelector.tsx",
+    "slug": "src_redesign-v2_design-system_components_ScopeSelector_tsx",
+    "count": 5,
+    "blocker": 0,
+    "major": 4,
+    "minor": 1,
+    "areas": ["design-system"]
+  },
+  {
+    "file": "src/redesign-v2/more/SettingsScreen.tsx",
+    "slug": "src_redesign-v2_more_SettingsScreen_tsx",
+    "count": 5,
+    "blocker": 0,
+    "major": 4,
+    "minor": 1,
+    "areas": ["more"]
+  },
+  {
+    "file": "src/redesign-v2/auth/screens/BiometricEnrollmentScreen.tsx",
+    "slug": "src_redesign-v2_auth_screens_BiometricEnrollmentScreen_tsx",
+    "count": 4,
+    "blocker": 0,
+    "major": 3,
+    "minor": 1,
+    "areas": ["auth"]
+  },
+  {
+    "file": "src/redesign-v2/insights/LnprListScreen.tsx",
+    "slug": "src_redesign-v2_insights_LnprListScreen_tsx",
+    "count": 4,
+    "blocker": 0,
+    "major": 3,
+    "minor": 1,
+    "areas": ["cross-screen", "plates-insights", "design-diff"]
+  },
+  {
+    "file": "src/redesign-v2/more/components/SettingRow.tsx",
+    "slug": "src_redesign-v2_more_components_SettingRow_tsx",
+    "count": 4,
+    "blocker": 0,
+    "major": 2,
+    "minor": 2,
+    "areas": ["design-diff", "more"]
+  },
+  {
+    "file": "src/redesign-v2/home/components/SiteCard.tsx",
+    "slug": "src_redesign-v2_home_components_SiteCard_tsx",
+    "count": 4,
+    "blocker": 0,
+    "major": 3,
+    "minor": 1,
+    "areas": ["design-diff", "home"]
+  },
+  {
+    "file": "src/redesign-v2/home/PortfolioHomeScreen.tsx",
+    "slug": "src_redesign-v2_home_PortfolioHomeScreen_tsx",
+    "count": 4,
+    "blocker": 0,
+    "major": 4,
+    "minor": 0,
+    "areas": ["design-diff", "home"]
+  },
+  {
+    "file": "src/redesign-v2/live/components/CameraPreviewCard.tsx",
+    "slug": "src_redesign-v2_live_components_CameraPreviewCard_tsx",
+    "count": 4,
+    "blocker": 0,
+    "major": 3,
+    "minor": 1,
+    "areas": ["live"]
+  },
+  {
+    "file": "src/redesign-v2/alerts/EvidenceViewerScreen.tsx",
+    "slug": "src_redesign-v2_alerts_EvidenceViewerScreen_tsx",
+    "count": 3,
+    "blocker": 0,
+    "major": 3,
+    "minor": 0,
+    "areas": ["alerts"]
+  },
+  {
+    "file": "src/redesign-v2/more/MoreNavigator.tsx",
+    "slug": "src_redesign-v2_more_MoreNavigator_tsx",
+    "count": 3,
+    "blocker": 0,
+    "major": 3,
+    "minor": 0,
+    "areas": ["cross-screen", "design-diff", "more"]
+  },
+  {
+    "file": "src/redesign-v2/home/HomeNavigator.tsx",
+    "slug": "src_redesign-v2_home_HomeNavigator_tsx",
+    "count": 3,
+    "blocker": 0,
+    "major": 3,
+    "minor": 0,
+    "areas": ["cross-screen", "home"]
+  },
+  {
+    "file": "src/redesign-v2/design-system/components/MetricCard.tsx",
+    "slug": "src_redesign-v2_design-system_components_MetricCard_tsx",
+    "count": 3,
+    "blocker": 0,
+    "major": 3,
+    "minor": 0,
+    "areas": ["design-diff", "design-system", "home"]
+  },
+  {
+    "file": "src/redesign-v2/navigation/AppTabs.tsx",
+    "slug": "src_redesign-v2_navigation_AppTabs_tsx",
+    "count": 3,
+    "blocker": 0,
+    "major": 0,
+    "minor": 3,
+    "areas": ["design-system"]
+  },
+  {
+    "file": "src/redesign-v2/home/AttentionCentreScreen.tsx",
+    "slug": "src_redesign-v2_home_AttentionCentreScreen_tsx",
+    "count": 3,
+    "blocker": 0,
+    "major": 3,
+    "minor": 0,
+    "areas": ["home"]
+  },
+  {
+    "file": "src/redesign-v2/live/FullscreenLiveScreen.tsx",
+    "slug": "src_redesign-v2_live_FullscreenLiveScreen_tsx",
+    "count": 3,
+    "blocker": 0,
+    "major": 3,
+    "minor": 0,
+    "areas": ["live"]
+  },
+  {
+    "file": "src/redesign-v2/more/components/NotificationRow.tsx",
+    "slug": "src_redesign-v2_more_components_NotificationRow_tsx",
+    "count": 3,
+    "blocker": 0,
+    "major": 3,
+    "minor": 0,
+    "areas": ["more"]
+  },
+  {
+    "file": "src/redesign-v2/PlatesNavigator.tsx",
+    "slug": "src_redesign-v2_PlatesNavigator_tsx",
+    "count": 3,
+    "blocker": 1,
+    "major": 1,
+    "minor": 1,
+    "areas": ["plates-insights"]
+  },
+  {
+    "file": "src/redesign-v2/alerts/AlertsNavigator.tsx",
+    "slug": "src_redesign-v2_alerts_AlertsNavigator_tsx",
+    "count": 2,
+    "blocker": 1,
+    "major": 1,
+    "minor": 0,
+    "areas": ["design-diff", "alerts"]
+  },
+  {
+    "file": "src/redesign-v2/alerts/alertFilters.ts",
+    "slug": "src_redesign-v2_alerts_alertFilters_ts",
+    "count": 2,
+    "blocker": 0,
+    "major": 2,
+    "minor": 0,
+    "areas": ["alerts"]
+  },
+  {
+    "file": "src/redesign-v2/design-system/components/PrimaryButton.tsx",
+    "slug": "src_redesign-v2_design-system_components_PrimaryButton_tsx",
+    "count": 2,
+    "blocker": 0,
+    "major": 2,
+    "minor": 0,
+    "areas": ["auth", "design-system"]
+  },
+  {
+    "file": "src/redesign-v2/auth/PasswordLoginScreen.tsx",
+    "slug": "src_redesign-v2_auth_PasswordLoginScreen_tsx",
+    "count": 2,
+    "blocker": 0,
+    "major": 1,
+    "minor": 1,
+    "areas": ["auth"]
+  },
+  {
+    "file": "src/redesign-v2/state/ReduceMotionContext.tsx",
+    "slug": "src_redesign-v2_state_ReduceMotionContext_tsx",
+    "count": 2,
+    "blocker": 0,
+    "major": 0,
+    "minor": 2,
+    "areas": ["auth", "design-system"]
+  },
+  {
+    "file": "src/redesign-v2/design-system/components/TextField.tsx",
+    "slug": "src_redesign-v2_design-system_components_TextField_tsx",
+    "count": 2,
+    "blocker": 0,
+    "major": 1,
+    "minor": 1,
+    "areas": ["cross-screen", "design-system"]
+  },
+  {
+    "file": "src/redesign-v2/design-system/components/IconButton.tsx",
+    "slug": "src_redesign-v2_design-system_components_IconButton_tsx",
+    "count": 2,
+    "blocker": 0,
+    "major": 0,
+    "minor": 2,
+    "areas": ["cross-screen", "design-system"]
+  },
+  {
+    "file": "src/redesign-v2/more/MoreHubScreen.tsx",
+    "slug": "src_redesign-v2_more_MoreHubScreen_tsx",
+    "count": 2,
+    "blocker": 0,
+    "major": 0,
+    "minor": 2,
+    "areas": ["design-diff", "more"]
+  },
+  {
+    "file": "_unlocated/design-system",
+    "slug": "_unlocated_design-system",
+    "count": 2,
+    "blocker": 0,
+    "major": 1,
+    "minor": 1,
+    "areas": ["design-system"]
+  },
+  {
+    "file": "src/redesign-v2/live/CameraDetailScreen.tsx",
+    "slug": "src_redesign-v2_live_CameraDetailScreen_tsx",
+    "count": 2,
+    "blocker": 0,
+    "major": 2,
+    "minor": 0,
+    "areas": ["live"]
+  },
+  {
+    "file": "src/redesign-v2/more/useRecordings.ts",
+    "slug": "src_redesign-v2_more_useRecordings_ts",
+    "count": 2,
+    "blocker": 0,
+    "major": 2,
+    "minor": 0,
+    "areas": ["more"]
+  },
+  {
+    "file": "src/redesign-v2/InsightsHomeScreen.tsx",
+    "slug": "src_redesign-v2_InsightsHomeScreen_tsx",
+    "count": 2,
+    "blocker": 0,
+    "major": 2,
+    "minor": 0,
+    "areas": ["plates-insights"]
+  },
+  {
+    "file": "src/redesign-v2/insights/lnprProjection.ts",
+    "slug": "src_redesign-v2_insights_lnprProjection_ts",
+    "count": 2,
+    "blocker": 0,
+    "major": 2,
+    "minor": 0,
+    "areas": ["plates-insights"]
+  },
+  {
+    "file": "src/redesign-v2/insights/analyticsProjection.ts",
+    "slug": "src_redesign-v2_insights_analyticsProjection_ts",
+    "count": 2,
+    "blocker": 0,
+    "major": 2,
+    "minor": 0,
+    "areas": ["plates-insights"]
+  },
+  {
+    "file": "src/redesign-v2/alerts/useAlerts.ts",
+    "slug": "src_redesign-v2_alerts_useAlerts_ts",
+    "count": 1,
+    "blocker": 0,
+    "major": 1,
+    "minor": 0,
+    "areas": ["alerts"]
+  },
+  {
+    "file": "src/redesign-v2/alerts/components/AlertCard.tsx",
+    "slug": "src_redesign-v2_alerts_components_AlertCard_tsx",
+    "count": 1,
+    "blocker": 0,
+    "major": 1,
+    "minor": 0,
+    "areas": ["alerts"]
+  },
+  {
+    "file": "src/redesign-v2/auth/useAuthController.ts",
+    "slug": "src_redesign-v2_auth_useAuthController_ts",
+    "count": 1,
+    "blocker": 1,
+    "major": 0,
+    "minor": 0,
+    "areas": ["auth"]
+  },
+  {
+    "file": "src/redesign-v2/auth/AuthNavigator.tsx",
+    "slug": "src_redesign-v2_auth_AuthNavigator_tsx",
+    "count": 1,
+    "blocker": 0,
+    "major": 1,
+    "minor": 0,
+    "areas": ["auth"]
+  },
+  {
+    "file": "src/redesign-v2/RedesignV2App.tsx",
+    "slug": "src_redesign-v2_RedesignV2App_tsx",
+    "count": 1,
+    "blocker": 0,
+    "major": 0,
+    "minor": 1,
+    "areas": ["auth"]
+  },
+  {
+    "file": "src/redesign-v2/state/freshness.ts",
+    "slug": "src_redesign-v2_state_freshness_ts",
+    "count": 1,
+    "blocker": 0,
+    "major": 1,
+    "minor": 0,
+    "areas": ["cross-screen"]
+  },
+  {
+    "file": "src/redesign-v2/home/SiteOverviewScreen.tsx",
+    "slug": "src_redesign-v2_home_SiteOverviewScreen_tsx",
+    "count": 1,
+    "blocker": 0,
+    "major": 1,
+    "minor": 0,
+    "areas": ["cross-screen"]
+  },
+  {
+    "file": "src/redesign-v2/home/attentionRanking.ts",
+    "slug": "src_redesign-v2_home_attentionRanking_ts",
+    "count": 1,
+    "blocker": 0,
+    "major": 1,
+    "minor": 0,
+    "areas": ["cross-screen"]
+  },
+  {
+    "file": "tools/checkV2Tokens.mjs",
+    "slug": "tools_checkV2Tokens_mjs",
+    "count": 1,
+    "blocker": 0,
+    "major": 1,
+    "minor": 0,
+    "areas": ["cross-screen"]
+  },
+  {
+    "file": "src/redesign-v2/design-system/components/Icon.tsx",
+    "slug": "src_redesign-v2_design-system_components_Icon_tsx",
+    "count": 1,
+    "blocker": 0,
+    "major": 1,
+    "minor": 0,
+    "areas": ["cross-screen"]
+  },
+  {
+    "file": "src/native/media/NativeRecordingVideoSurface.tsx",
+    "slug": "src_native_media_NativeRecordingVideoSurface_tsx",
+    "count": 1,
+    "blocker": 0,
+    "major": 1,
+    "minor": 0,
+    "areas": ["cross-screen"]
+  },
+  {
+    "file": "src/redesign-v2/design-system/components/SectionHeader.tsx",
+    "slug": "src_redesign-v2_design-system_components_SectionHeader_tsx",
+    "count": 1,
+    "blocker": 0,
+    "major": 1,
+    "minor": 0,
+    "areas": ["design-diff"]
+  },
+  {
+    "file": "src/redesign-v2/design-system/components/AppShell.tsx",
+    "slug": "src_redesign-v2_design-system_components_AppShell_tsx",
+    "count": 1,
+    "blocker": 0,
+    "major": 1,
+    "minor": 0,
+    "areas": ["design-system"]
+  },
+  {
+    "file": "src/redesign-v2/home/components/AttentionCard.tsx",
+    "slug": "src_redesign-v2_home_components_AttentionCard_tsx",
+    "count": 1,
+    "blocker": 0,
+    "major": 1,
+    "minor": 0,
+    "areas": ["home"]
+  },
+  {
+    "file": "src/redesign-v2/home/BusinessOverviewScreen.tsx",
+    "slug": "src_redesign-v2_home_BusinessOverviewScreen_tsx",
+    "count": 1,
+    "blocker": 0,
+    "major": 1,
+    "minor": 0,
+    "areas": ["home"]
+  },
+  {
+    "file": "src/redesign-v2/home/homeProjection.ts",
+    "slug": "src_redesign-v2_home_homeProjection_ts",
+    "count": 1,
+    "blocker": 0,
+    "major": 1,
+    "minor": 0,
+    "areas": ["home"]
+  },
+  {
+    "file": "src/redesign-v2/home/records.ts",
+    "slug": "src_redesign-v2_home_records_ts",
+    "count": 1,
+    "blocker": 0,
+    "major": 1,
+    "minor": 0,
+    "areas": ["home"]
+  },
+  {
+    "file": "src/redesign-v2/live/components/LiveFilterSheet.tsx",
+    "slug": "src_redesign-v2_live_components_LiveFilterSheet_tsx",
+    "count": 1,
+    "blocker": 0,
+    "major": 1,
+    "minor": 0,
+    "areas": ["live"]
+  },
+  {
+    "file": "src/redesign-v2/live/cameraDetailProjection.ts",
+    "slug": "src_redesign-v2_live_cameraDetailProjection_ts",
+    "count": 1,
+    "blocker": 0,
+    "major": 1,
+    "minor": 0,
+    "areas": ["live"]
+  },
+  {
+    "file": "src/redesign-v2/more/recordingProjection.ts",
+    "slug": "src_redesign-v2_more_recordingProjection_ts",
+    "count": 1,
+    "blocker": 0,
+    "major": 1,
+    "minor": 0,
+    "areas": ["more"]
+  },
+  {
+    "file": "src/redesign-v2/more/components/RecordingCard.tsx",
+    "slug": "src_redesign-v2_more_components_RecordingCard_tsx",
+    "count": 1,
+    "blocker": 0,
+    "major": 1,
+    "minor": 0,
+    "areas": ["more"]
+  },
+  {
+    "file": "src/redesign-v2/more/NotificationsScreen.tsx",
+    "slug": "src_redesign-v2_more_NotificationsScreen_tsx",
+    "count": 1,
+    "blocker": 0,
+    "major": 0,
+    "minor": 1,
+    "areas": ["more"]
+  },
+  {
+    "file": "src/redesign-v2/LnprListScreen.tsx",
+    "slug": "src_redesign-v2_LnprListScreen_tsx",
+    "count": 1,
+    "blocker": 0,
+    "major": 1,
+    "minor": 0,
+    "areas": ["plates-insights"]
+  }
+]

@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#c9ced8}
+.vzscroll::-webkit-scrollbar{width:0;height:0}
+.vzscroll{scrollbar-width:none}
+@keyframes vzspin{to{transform:rotate(360deg)}}
+@keyframes vzpulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.94)}}
+@keyframes vzring{0%{transform:scale(.8);opacity:.7}100%{transform:scale(1.6);opacity:0}}
+@keyframes vzpop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+@keyframes vzsheet{from{transform:translateY(102%)}to{transform:translateY(0)}}
+@keyframes vzfade{from{opacity:0}to{opacity:1}}
+@keyframes vzslide{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:translateX(0)}}
+</style>
+</helmet>
+<div style="{{ rootStyle }}">
+  <div style="display:flex;flex-direction:column;align-items:center;gap:18px;padding:22px 12px 48px;min-height:100vh">
+
+    <div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap;justify-content:center;max-width:960px">
+      <div style="display:flex;flex-direction:column;gap:4px;margin-right:8px">
+        <div style="font:800 18px/1 Inter,sans-serif;color:#141a24;letter-spacing:-.02em">Veyviz Mobile <span style="color:#2E5BFF">v2</span></div>
+        <div style="font:500 12px/1.4 Inter,sans-serif;color:#5a6472">Android-first · batch 1 prototype</div>
+      </div>
+      <div style="display:flex;gap:6px;background:#fff;padding:6px;border-radius:12px;box-shadow:0 2px 8px rgba(20,30,50,.08)">
+        <button onClick="{{ toggleTheme }}" style="border:0;cursor:pointer;background:#eef1f7;color:#141a24;font:600 12px Inter;padding:8px 12px;border-radius:8px">{{ themeLabel }}</button>
+        <button onClick="{{ setCompact }}" style="{{ dev360 }}">360</button>
+        <button onClick="{{ setPhone }}" style="{{ dev393 }}">393</button>
+        <button onClick="{{ setTablet }}" style="{{ dev800 }}">Tablet</button>
+      </div>
+      <div style="display:flex;gap:6px;background:#fff;padding:6px;border-radius:12px;box-shadow:0 2px 8px rgba(20,30,50,.08)">
+        <button onClick="{{ jumpDiscovery }}" style="border:0;cursor:pointer;background:#eef1f7;color:#141a24;font:600 12px Inter;padding:8px 12px;border-radius:8px">Sign-in flow</button>
+        <button onClick="{{ jumpLock }}" style="border:0;cursor:pointer;background:#eef1f7;color:#141a24;font:600 12px Inter;padding:8px 12px;border-radius:8px">Lock</button>
+        <button onClick="{{ jumpHome }}" style="border:0;cursor:pointer;background:#2E5BFF;color:#fff;font:600 12px Inter;padding:8px 12px;border-radius:8px">Home</button>
+      </div>
+    </div>
+
+    <div style="{{ frameStyle }}">
+      <div style="position:relative;width:100%;height:100%;background:var(--bg);border-radius:var(--screenr);overflow:hidden;display:flex;flex-direction:column">
+
+        <div style="height:44px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 22px 0 26px;color:var(--text);font:600 14px Inter;background:transparent;position:relative;z-index:5">
+          <span style="font-variant-numeric:tabular-nums">9:41</span>
+          <div style="position:absolute;left:50%;top:9px;transform:translateX(-50%);width:118px;height:26px;background:#000;border-radius:0 0 16px 16px"></div>
+          <span style="display:flex;gap:6px;align-items:center;opacity:.9">
+            <svg width="18" height="12" viewBox="0 0 18 12" fill="none"><rect x="0" y="7" width="3" height="5" rx="1" fill="currentColor"/><rect x="5" y="4" width="3" height="8" rx="1" fill="currentColor"/><rect x="10" y="1" width="3" height="11" rx="1" fill="currentColor"/><rect x="15" y="1" width="3" height="11" rx="1" fill="currentColor" opacity=".35"/></svg>
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M8 3c2.2 0 4.2.86 5.7 2.26l1.2-1.3C13.1 2.2 10.66 1.2 8 1.2S2.9 2.2 1.1 3.96l1.2 1.3C3.8 3.86 5.8 3 8 3Z" fill="currentColor"/><path d="M8 6.4c1.2 0 2.3.47 3.1 1.24l1.2-1.3A6 6 0 0 0 8 4.6a6 6 0 0 0-4.3 1.74l1.2 1.3A4.4 4.4 0 0 1 8 6.4Z" fill="currentColor"/><circle cx="8" cy="9.8" r="1.5" fill="currentColor"/></svg>
+            <svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="20" height="10" rx="3" stroke="currentColor" stroke-width="1.2" opacity=".5"/><rect x="3" y="3" width="14" height="6" rx="1.5" fill="currentColor"/><rect x="22" y="4" width="1.6" height="4" rx="0.8" fill="currentColor" opacity=".5"/></svg>
+          </span>
+        </div>
+
+        <div class="vzscroll" style="flex:1;overflow-y:auto;position:relative">
+
+          <sc-if value="{{ isSplash }}" hint-placeholder-val="{{ true }}">
+            <div style="height:100%;min-height:520px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:40px;text-align:center">
+              <div style="position:relative;width:78px;height:78px;display:flex;align-items:center;justify-content:center">
+                <div style="position:absolute;inset:0;border-radius:22px;background:var(--primary);animation:vzpulse 1.6s ease-in-out infinite"></div>
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" style="position:relative"><path d="M12 2 4 5.5v5.8c0 4.6 3.2 8.4 8 10.7 4.8-2.3 8-6.1 8-10.7V5.5L12 2Z" fill="#fff"/><path d="M9 12.2 11.2 14.4 15.4 9.6" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div>
+                <div style="font:800 26px Inter;color:var(--text);letter-spacing:-.02em">Veyviz</div>
+                <div style="font:500 14px Inter;color:var(--text2);margin-top:6px">Securing your session…</div>
+              </div>
+              <div style="width:22px;height:22px;border-radius:50%;border:2.5px solid var(--border);border-top-color:var(--primary);animation:vzspin .9s linear infinite"></div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ isDiscovery }}" hint-placeholder-val="{{ true }}">
+            <div style="padding:44px 24px 32px;min-height:520px;display:flex;flex-direction:column">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:40px">
+                <div style="width:38px;height:38px;border-radius:11px;background:var(--primary);display:flex;align-items:center;justify-content:center">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 2 4 5.5v5.8c0 4.6 3.2 8.4 8 10.7 4.8-2.3 8-6.1 8-10.7V5.5L12 2Z" fill="#fff"/></svg>
+                </div>
+                <span style="font:800 20px Inter;color:var(--text);letter-spacing:-.02em">Veyviz</span>
+              </div>
+              <h1 style="font:700 26px/1.2 Inter;color:var(--text);margin:0 0 8px;letter-spacing:-.02em">Welcome back</h1>
+              <p style="font:400 15px/1.5 Inter;color:var(--text2);margin:0 0 32px">Enter your email to find the businesses you can access.</p>
+              <label style="font:600 13px Inter;color:var(--text2);margin-bottom:8px">Email or username</label>
+              <div style="display:flex;align-items:center;gap:10px;background:var(--surface);border:1.5px solid var(--primary);border-radius:14px;padding:0 14px;height:54px;box-shadow:0 0 0 4px var(--primarySoft)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="color:var(--text3)"><rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="m4 7 8 6 8-6" stroke="currentColor" stroke-width="1.6"/></svg>
+                <span style="font:500 15px Inter;color:var(--text)">rajan@mehtagroup.com</span>
+              </div>
+              <div style="margin-top:14px;background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;animation:vzfade .3s">
+                <div style="padding:12px 16px;font:600 12px Inter;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--divider)">3 tenants found for this login</div>
+                <sc-for list="{{ workspaces }}" as="w" hint-placeholder-count="3">
+                  <div style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--divider)">
+                    <div style="width:36px;height:36px;border-radius:10px;background:var(--primarySoft);color:var(--primary);display:flex;align-items:center;justify-content:center;font:700 14px Inter">{{ w.initials }}</div>
+                    <div style="flex:1;min-width:0"><div style="font:600 15px Inter;color:var(--text)">{{ w.name }}</div><div style="font:400 13px Inter;color:var(--text2)">{{ w.role }}</div></div>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="color:var(--text3)"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  </div>
+                </sc-for>
+              </div>
+              <div style="flex:1"></div>
+              <button onClick="{{ toLogin }}" style="margin-top:24px;border:0;cursor:pointer;background:var(--primary);color:var(--onPrimary);font:700 16px Inter;height:54px;border-radius:14px;width:100%">Continue</button>
+              <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:20px;color:var(--text3);font:500 12px Inter">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect x="4" y="10" width="16" height="11" rx="2.5" stroke="currentColor" stroke-width="1.6"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.6"/></svg>
+                Protected by end-to-end encryption
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ isLogin }}" hint-placeholder-val="{{ true }}">
+            <div style="padding:24px 24px 32px;min-height:520px;display:flex;flex-direction:column">
+              <button onClick="{{ jumpDiscovery }}" style="border:0;background:none;cursor:pointer;color:var(--text2);display:flex;align-items:center;gap:6px;font:600 14px Inter;padding:8px 0;margin-bottom:20px;align-self:flex-start">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="m15 6-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> Back
+              </button>
+              <div style="display:flex;align-items:center;gap:12px;margin-bottom:28px">
+                <div style="width:44px;height:44px;border-radius:12px;background:var(--primarySoft);color:var(--primary);display:flex;align-items:center;justify-content:center;font:700 16px Inter">MG</div>
+                <div><div style="font:700 17px Inter;color:var(--text)">Mehta Group</div><div style="font:400 13px Inter;color:var(--text2)">rajan@mehtagroup.com</div></div>
+              </div>
+              <h1 style="font:700 24px/1.2 Inter;color:var(--text);margin:0 0 24px;letter-spacing:-.02em">Enter your password</h1>
+              <label style="font:600 13px Inter;color:var(--text2);margin-bottom:8px">Password</label>
+              <div style="display:flex;align-items:center;gap:10px;background:var(--surface);border:1.5px solid var(--border);border-radius:14px;padding:0 14px;height:54px">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="color:var(--text3)"><rect x="4" y="10" width="16" height="11" rx="2.5" stroke="currentColor" stroke-width="1.6"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.6"/></svg>
+                <span style="flex:1;font:600 18px Inter;color:var(--text);letter-spacing:3px">{{ pwMask }}</span>
+                <button onClick="{{ togglePw }}" style="border:0;background:none;cursor:pointer;color:var(--text3);padding:4px;display:flex">{{ eyeIcon }}</button>
+              </div>
+              <a onClick="{{ noop }}" style="align-self:flex-end;margin-top:14px;font:600 13px Inter;cursor:pointer">Forgot password?</a>
+              <div style="flex:1"></div>
+              <button onClick="{{ doLogin }}" style="margin-top:24px;border:0;cursor:pointer;background:var(--primary);color:var(--onPrimary);font:700 16px Inter;height:54px;border-radius:14px;width:100%">Sign in</button>
+              <button onClick="{{ jumpDiscovery }}" style="margin-top:12px;border:0;cursor:pointer;background:none;color:var(--text2);font:600 14px Inter;height:44px">Switch account</button>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ isEnroll }}" hint-placeholder-val="{{ true }}">
+            <div style="padding:32px 24px;min-height:520px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px">
+              <div style="position:relative;width:104px;height:104px;display:flex;align-items:center;justify-content:center;margin-bottom:8px">
+                <div style="position:absolute;inset:14px;border-radius:50%;background:var(--primarySoft)"></div>
+                <svg width="56" height="56" viewBox="0 0 24 24" fill="none" style="position:relative;color:var(--primary)"><path d="M12 4.5c-2.5 0-4.8 1.2-6.2 3.1M12 4.5c2.5 0 4.8 1.2 6.2 3.1M8.5 11a3.7 3.7 0 0 1 7 0v2.5M7 12v2.5c0 1.4.3 2.7.9 4M12 11v4a7 7 0 0 0 1.3 4.2M15.5 14c0 3 .6 4.6 1.6 6M4.8 16c.4 1.4 1 2.4 1.6 3.4M19.6 10.5c.3 1 .4 2 .4 3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              </div>
+              <h1 style="font:700 24px/1.3 Inter;color:var(--text);margin:0;letter-spacing:-.02em">Use fingerprint next time?</h1>
+              <p style="font:400 15px/1.6 Inter;color:var(--text2);margin:8px 0 0;max-width:280px">Unlock Veyviz faster on this device. Your password is never stored, and your fingerprint never leaves your phone.</p>
+              <div style="display:flex;flex-direction:column;gap:8px;margin-top:24px;width:100%;max-width:300px">
+                <div style="display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;text-align:left">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="color:var(--healthy);flex:none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="m8.5 12 2.4 2.4 4.6-4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span style="font:500 13px Inter;color:var(--text2)">Faster access to your portfolio</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;text-align:left">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="color:var(--healthy);flex:none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="m8.5 12 2.4 2.4 4.6-4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span style="font:500 13px Inter;color:var(--text2)">Password remains your backup, always</span>
+                </div>
+              </div>
+              <div style="flex:1"></div>
+              <button onClick="{{ enableFinger }}" style="margin-top:24px;border:0;cursor:pointer;background:var(--primary);color:var(--onPrimary);font:700 16px Inter;height:54px;border-radius:14px;width:100%;max-width:340px">Enable fingerprint</button>
+              <button onClick="{{ skipFinger }}" style="margin-top:10px;border:0;cursor:pointer;background:none;color:var(--text2);font:600 15px Inter;height:44px;width:100%;max-width:340px">Not now</button>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ isLock }}" hint-placeholder-val="{{ true }}">
+            <div style="min-height:560px;display:flex;flex-direction:column;padding:40px 24px 28px;text-align:center;align-items:center">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:40px">
+                <div style="width:32px;height:32px;border-radius:9px;background:var(--primary);display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 2 4 5.5v5.8c0 4.6 3.2 8.4 8 10.7 4.8-2.3 8-6.1 8-10.7V5.5L12 2Z" fill="#fff"/></svg></div>
+                <span style="font:800 18px Inter;color:var(--text)">Veyviz</span>
+              </div>
+              <div style="width:60px;height:60px;border-radius:16px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font:700 20px Inter;color:var(--primary)">RM</div>
+              <div style="font:700 19px Inter;color:var(--text);margin-top:14px">Rajan Mehta</div>
+              <div style="font:500 14px Inter;color:var(--text2);margin-top:2px">Mehta Group · 5 businesses</div>
+
+              <sc-if value="{{ lockFallback }}" hint-placeholder-val="{{ false }}">
+                <div style="width:100%;max-width:320px;margin-top:36px;text-align:left;animation:vzslide .25s">
+                  <label style="font:600 13px Inter;color:var(--text2);margin-bottom:8px;display:block">Password</label>
+                  <div style="display:flex;align-items:center;gap:10px;background:var(--surface);border:1.5px solid var(--border);border-radius:14px;padding:0 14px;height:54px">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="color:var(--text3)"><rect x="4" y="10" width="16" height="11" rx="2.5" stroke="currentColor" stroke-width="1.6"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.6"/></svg>
+                    <span style="flex:1;font:600 18px Inter;color:var(--text);letter-spacing:3px">••••••••</span>
+                  </div>
+                  <button onClick="{{ jumpHome }}" style="margin-top:20px;border:0;cursor:pointer;background:var(--primary);color:var(--onPrimary);font:700 16px Inter;height:54px;border-radius:14px;width:100%">Sign in</button>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{ lockBiometric }}" hint-placeholder-val="{{ true }}">
+                <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;margin-top:20px">
+                  <button onClick="{{ doUnlock }}" style="position:relative;width:104px;height:104px;border-radius:50%;border:0;cursor:pointer;background:var(--primarySoft);display:flex;align-items:center;justify-content:center">
+                    <span style="position:absolute;inset:0;border-radius:50%;border:2px solid var(--primary);animation:vzring 1.8s ease-out infinite"></span>
+                    <sc-if value="{{ unlockOk }}" hint-placeholder-val="{{ false }}">
+                      <svg width="52" height="52" viewBox="0 0 24 24" fill="none" style="color:var(--healthy);animation:vzpop .4s"><circle cx="12" cy="12" r="10" fill="var(--healthySoft)"/><path d="m7.5 12.4 3 3 6-6.4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </sc-if>
+                    <sc-if value="{{ unlockPending }}" hint-placeholder-val="{{ true }}">
+                      <svg width="52" height="52" viewBox="0 0 24 24" fill="none" style="color:var(--primary)"><path d="M12 4.5c-2.5 0-4.8 1.2-6.2 3.1M12 4.5c2.5 0 4.8 1.2 6.2 3.1M8.5 11a3.7 3.7 0 0 1 7 0v2.5M7 12v2.5c0 1.4.3 2.7.9 4M12 11v4a7 7 0 0 0 1.3 4.2M15.5 14c0 3 .6 4.6 1.6 6M4.8 16c.4 1.4 1 2.4 1.6 3.4M19.6 10.5c.3 1 .4 2 .4 3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                    </sc-if>
+                  </button>
+                  <div style="font:600 15px Inter;color:var(--text)">{{ unlockLabel }}</div>
+                </div>
+              </sc-if>
+
+              <div style="flex:1"></div>
+              <sc-if value="{{ lockBiometric }}" hint-placeholder-val="{{ true }}">
+                <button onClick="{{ useFallback }}" style="margin-top:12px;border:0;cursor:pointer;background:none;color:var(--primary);font:700 15px Inter;height:44px;width:100%">Use password instead</button>
+              </sc-if>
+              <button onClick="{{ openSwitcher }}" style="border:0;cursor:pointer;background:none;color:var(--text2);font:600 14px Inter;height:44px;width:100%">Switch account</button>
+              <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px;color:var(--text3);font:500 12px Inter">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect x="4" y="10" width="16" height="11" rx="2.5" stroke="currentColor" stroke-width="1.6"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.6"/></svg>
+                Your fingerprint stays on this device
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ isApp }}" hint-placeholder-val="{{ false }}">
+
+            <sc-if value="{{ tabHome }}" hint-placeholder-val="{{ true }}">
+              <div style="animation:vzfade .25s">
+                <div style="padding:8px 16px 4px;display:flex;align-items:center;justify-content:space-between">
+                  <button onClick="{{ openSwitcher }}" style="display:flex;align-items:center;gap:8px;border:0;background:none;cursor:pointer;padding:6px 0">
+                    <div style="width:34px;height:34px;border-radius:10px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font:700 13px Inter">MG</div>
+                    <span style="text-align:left"><span style="display:block;font:700 15px Inter;color:var(--text)">Mehta Group</span><span style="display:flex;align-items:center;gap:3px;font:500 12px Inter;color:var(--text2)">Business · switch <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span></span>
+                  </button>
+                  <div style="display:flex;gap:8px;align-items:center">
+                    <button onClick="{{ openAnalytics }}" aria-label="Insights" style="width:42px;height:42px;border-radius:12px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                    <button onClick="{{ openNotifications }}" style="position:relative;width:42px;height:42px;border-radius:12px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text)">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 20a2 2 0 0 0 4 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                    <span style="position:absolute;top:8px;right:9px;width:8px;height:8px;border-radius:50%;background:var(--danger);border:2px solid var(--surface)"></span>
+                  </button>
+                  </div>
+                </div>
+
+                <button onClick="{{ openSitePick }}" style="width:calc(100% - 32px);margin:8px 16px 0;display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 14px;cursor:pointer;font-family:inherit;text-align:left">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="color:var(--primary);flex:none"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="10" r="2.4" stroke="currentColor" stroke-width="1.7"/></svg>
+                  <div style="flex:1;min-width:0"><div style="font:600 11px Inter;color:var(--text3);text-transform:uppercase;letter-spacing:.04em">Viewing site</div><div style="font:700 15px Inter;color:var(--text)">{{ currentSite }}</div></div>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="color:var(--text3)"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                </button>
+
+                <div style="padding:12px 16px 4px">
+                  <div style="font:700 24px/1.25 Inter;color:var(--text);letter-spacing:-.02em">Good evening, Rajan</div>
+                  <div style="font:500 15px Inter;color:var(--text2);margin-top:4px">3 sites need your attention · everything else is running normally.</div>
+                </div>
+
+                <div style="padding:20px 16px 6px;display:flex;align-items:center;justify-content:space-between">
+                  <span style="font:700 17px Inter;color:var(--text)">Needs your attention</span>
+                  <span style="font:600 13px Inter;color:var(--danger)">2 urgent</span>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:10px;padding:0 16px">
+                  <sc-for list="{{ attention }}" as="a" hint-placeholder-count="3">
+                    <button onClick="{{ a.onOpen }}" style="text-align:left;cursor:pointer;display:flex;gap:12px;background:var(--surface);border:1px solid var(--border);border-left:4px solid {{ a.accent }};border-radius:16px;padding:14px;box-shadow:var(--shadow);width:100%">
+                      <div style="width:44px;height:44px;border-radius:12px;background:{{ a.soft }};color:{{ a.accent }};display:flex;align-items:center;justify-content:center;flex:none">{{ a.icon }}</div>
+                      <div style="flex:1;min-width:0">
+                        <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px"><span style="font:700 11px Inter;text-transform:uppercase;letter-spacing:.05em;color:{{ a.accent }}">{{ a.tone }}</span><span style="font:500 12px Inter;color:var(--text3)">{{ a.time }}</span></div>
+                        <div style="font:700 15px Inter;color:var(--text);margin-bottom:2px">{{ a.title }}</div>
+                        <div style="font:500 13px Inter;color:var(--text2)">{{ a.where }}</div>
+                        <div style="display:flex;align-items:center;gap:6px;margin-top:8px;font:600 12px Inter;color:var(--text2)">{{ a.evIcon }}<span>{{ a.evidence }}</span></div>
+                      </div>
+                    </button>
+                  </sc-for>
+                </div>
+
+                <div style="padding:22px 16px 6px"><span style="font:700 17px Inter;color:var(--text)">Portfolio status</span></div>
+                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 16px">
+                  <sc-for list="{{ metrics }}" as="m" hint-placeholder-count="3">
+                    <button onClick="{{ m.onTap }}" style="text-align:left;cursor:pointer;font-family:inherit;width:100%;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px">
+                      <div style="width:30px;height:30px;border-radius:9px;background:{{ m.soft }};color:{{ m.accent }};display:flex;align-items:center;justify-content:center;margin-bottom:10px">{{ m.icon }}</div>
+                      <div style="display:flex;align-items:baseline;gap:3px"><span style="font:800 26px Inter;color:var(--text);font-variant-numeric:tabular-nums;letter-spacing:-.02em">{{ m.value }}</span><span style="font:600 13px Inter;color:var(--text3)">{{ m.sub }}</span></div>
+                      <div style="font:500 12px Inter;color:var(--text2);margin-top:2px">{{ m.label }}</div>
+                    </button>
+                  </sc-for>
+                </div>
+
+                <div style="padding:22px 16px 6px;display:flex;align-items:center;justify-content:space-between">
+                  <span style="font:700 17px Inter;color:var(--text)">Live favorites</span>
+                  <button onClick="{{ tabLive }}" style="border:0;background:none;cursor:pointer;font:600 13px Inter;color:var(--primary)">See all</button>
+                </div>
+                <div class="vzscroll" style="display:flex;gap:12px;padding:0 16px 4px;overflow-x:auto">
+                  <sc-for list="{{ favCams }}" as="c" hint-placeholder-count="3">
+                    <button onClick="{{ c.onOpen }}" style="flex:none;width:220px;text-align:left;cursor:pointer;border:0;padding:0;background:none">
+                      <div style="position:relative;width:220px;height:132px;border-radius:16px;overflow:hidden;background:{{ c.bg }};border:1px solid var(--border)">
+                        <div style="position:absolute;inset:0;background:{{ c.scrim }}"></div>
+                        <div style="position:absolute;top:10px;left:10px;display:flex;align-items:center;gap:5px;background:{{ c.pill }};backdrop-filter:blur(6px);padding:4px 9px;border-radius:20px">{{ c.dot }}<span style="font:700 11px Inter;color:#fff">{{ c.state }}</span></div>
+                        <div style="position:absolute;bottom:0;left:0;right:0;padding:20px 12px 10px;background:linear-gradient(transparent,rgba(0,0,0,.7))">
+                          <div style="font:700 14px Inter;color:#fff">{{ c.name }}</div>
+                          <div style="font:500 12px Inter;color:rgba(255,255,255,.8)">{{ c.loc }}</div>
+                        </div>
+                        {{ c.overlay }}
+                      </div>
+                    </button>
+                  </sc-for>
+                </div>
+
+                <div style="padding:22px 16px 6px"><span style="font:700 17px Inter;color:var(--text)">Recent activity</span></div>
+                <div style="margin:0 16px;background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden">
+                  <sc-for list="{{ recent }}" as="r" hint-placeholder-count="3">
+                    <button onClick="{{ r.onOpen }}" style="width:100%;text-align:left;font-family:inherit;cursor:pointer;background:none;border:0;border-bottom:1px solid var(--divider);display:flex;align-items:center;gap:12px;padding:13px 14px">
+                      <div style="width:9px;height:9px;border-radius:50%;background:{{ r.accent }};flex:none"></div>
+                      <div style="flex:1;min-width:0"><div style="font:600 14px Inter;color:var(--text)">{{ r.title }}</div><div style="font:500 12px Inter;color:var(--text2)">{{ r.loc }}</div></div>
+                      <span style="font:600 12px Inter;color:var(--text3);font-variant-numeric:tabular-nums">{{ r.time }}</span>
+                    </button>
+                  </sc-for>
+                </div>
+
+                <div style="padding:22px 16px 6px"><span style="font:700 17px Inter;color:var(--text)">Sites in Mehta Group</span></div>
+                <div style="display:grid;grid-template-columns:repeat(var(--bcols),1fr);gap:12px;padding:0 16px 8px">
+                  <sc-for list="{{ businesses }}" as="b" hint-placeholder-count="4">
+                    <button onClick="{{ b.onOpen }}" style="text-align:left;cursor:pointer;font-family:inherit;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;width:100%">
+                      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+                        <div style="width:40px;height:40px;border-radius:12px;background:{{ b.soft }};color:{{ b.accent }};display:flex;align-items:center;justify-content:center">{{ b.icon }}</div>
+                        <span style="display:flex;align-items:center;gap:5px;background:{{ b.soft }};padding:5px 9px;border-radius:20px;font:700 11px Inter;color:{{ b.accent }}">{{ b.dot }}{{ b.status }}</span>
+                      </div>
+                      <div style="font:700 16px Inter;color:var(--text)">{{ b.name }}</div>
+                      <div style="font:500 13px Inter;color:var(--text2);margin-top:2px">{{ b.kind }}</div>
+                      <div style="display:flex;align-items:center;gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid var(--divider);font:600 13px Inter;color:var(--text2)">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" style="color:var(--healthy)"><path d="M2 12a10 10 0 0 1 20 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M6 12a6 6 0 0 1 12 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>
+                        {{ b.online }}
+                      </div>
+                    </button>
+                  </sc-for>
+                </div>
+                <div style="height:16px"></div>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ tabLiveB }}" hint-placeholder-val="{{ false }}">
+              <div style="animation:vzfade .25s;padding-bottom:16px">
+                <div style="padding:12px 16px 8px"><div style="font:700 22px Inter;color:var(--text);letter-spacing:-.02em">Live</div><div style="font:500 13px Inter;color:var(--text2);margin-top:2px">Mehta Group · All businesses · 198 of 210 online</div></div>
+                <div style="display:flex;align-items:center;gap:8px;padding:6px 16px 12px">
+                  <div style="flex:1;display:flex;align-items:center;gap:8px;background:var(--surface2);border-radius:12px;padding:0 12px;height:42px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" style="color:var(--text3)"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span style="font:500 14px Inter;color:var(--text3)">Search cameras or sites</span></div>
+                  <button onClick="{{ openAnalytics }}" aria-label="Insights" style="width:42px;height:42px;border-radius:12px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text);flex:none"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button onClick="{{ openFilter }}" style="position:relative;width:42px;height:42px;border-radius:12px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 5h18M6 12h12M10 19h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><sc-if value="{{ filterActive }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;top:7px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--primary);border:2px solid var(--surface)"></span></sc-if></button>
+                </div>
+                <div style="padding:0 12px 12px;display:flex;flex-direction:column;gap:10px">
+                  <sc-for list="{{ liveTree }}" as="site" hint-placeholder-count="3">
+                    <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden">
+                      <button onClick="{{ onToggle }}" data-key="{{ site.key }}" style="width:100%;font-family:inherit;cursor:pointer;background:none;border:0;display:flex;align-items:center;gap:12px;padding:14px 16px;text-align:left">
+                        <svg style="transform:{{ site.caret }};transition:transform .18s;color:var(--text3);flex:none" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                        <div style="width:34px;height:34px;border-radius:10px;background:var(--primarySoft);color:var(--primary);display:flex;align-items:center;justify-content:center;flex:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 20V9l9-5 9 5v11" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+                        <div style="flex:1;min-width:0"><div style="font:700 15px Inter;color:var(--text)">{{ site.name }}</div><div style="font:500 12px Inter;color:{{ site.offTone }}">{{ site.count }}</div></div>
+                      </button>
+                      <sc-if value="{{ site.open }}" hint-placeholder-val="{{ true }}">
+                        <div style="padding:0 8px 8px">
+                          <sc-for list="{{ site.floors }}" as="floor" hint-placeholder-count="2">
+                            <div style="margin-top:4px">
+                              <button onClick="{{ onToggle }}" data-key="{{ floor.key }}" style="width:100%;font-family:inherit;cursor:pointer;background:var(--surface2);border:0;border-radius:10px;display:flex;align-items:center;gap:10px;padding:11px 12px;text-align:left">
+                                <svg style="transform:{{ floor.caret }};transition:transform .18s;color:var(--text3);flex:none" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                                <span style="flex:1;font:700 13px Inter;color:var(--text)">{{ floor.name }}</span>
+                                <span style="font:500 11px Inter;color:var(--text3)">{{ floor.count }}</span>
+                              </button>
+                              <sc-if value="{{ floor.open }}" hint-placeholder-val="{{ true }}">
+                                <div style="padding:2px 0 0 8px">
+                                  <sc-for list="{{ floor.zones }}" as="zone" hint-placeholder-count="2">
+                                    <div style="margin-top:6px">
+                                      <button onClick="{{ onToggle }}" data-key="{{ zone.key }}" style="width:100%;font-family:inherit;cursor:pointer;background:none;border:0;display:flex;align-items:center;gap:8px;padding:6px;text-align:left">
+                                        <svg style="transform:{{ zone.caret }};transition:transform .18s;color:var(--text3);flex:none" width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                                        <span style="width:6px;height:6px;border-radius:50%;background:var(--primary);flex:none"></span>
+                                        <span style="flex:1;font:700 11px Inter;color:var(--text2);text-transform:uppercase;letter-spacing:.04em">{{ zone.name }}</span>
+                                        <span style="font:500 11px Inter;color:var(--text3)">{{ zone.count }}</span>
+                                      </button>
+                                      <sc-if value="{{ zone.open }}" hint-placeholder-val="{{ true }}">
+                                        <div style="display:grid;grid-template-columns:repeat(var(--lcols),1fr);gap:10px;padding:4px 4px 8px">
+                                          <sc-for list="{{ zone.cams }}" as="c" hint-placeholder-count="2">
+                                            <button onClick="{{ c.onOpen }}" style="text-align:left;cursor:pointer;border:0;padding:0;background:none">
+                                              <div style="position:relative;width:100%;aspect-ratio:1/1;border-radius:12px;overflow:hidden;background:{{ c.bg }};border:1px solid var(--border)">
+                                                <div style="position:absolute;inset:0;background:{{ c.scrim }}"></div>
+                                                <div style="position:absolute;top:8px;left:8px;display:flex;align-items:center;gap:5px;background:{{ c.pill }};padding:3px 8px;border-radius:16px">{{ c.dot }}<span style="font:700 10px Inter;color:#fff">{{ c.state }}</span></div>
+                                                <div style="position:absolute;bottom:0;left:0;right:0;padding:16px 10px 8px;background:linear-gradient(transparent,rgba(0,0,0,.72))"><div style="font:700 12px Inter;color:#fff">{{ c.name }}</div></div>
+                                                {{ c.overlay }}
+                                              </div>
+                                            </button>
+                                          </sc-for>
+                                        </div>
+                                      </sc-if>
+                                    </div>
+                                  </sc-for>
+                                </div>
+                              </sc-if>
+                            </div>
+                          </sc-for>
+                        </div>
+                      </sc-if>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ tabAlertsB }}" hint-placeholder-val="{{ false }}">
+              <div style="animation:vzfade .25s;padding-bottom:16px">
+                <div style="padding:12px 16px 8px;display:flex;align-items:center;justify-content:space-between">
+                  <div><div style="font:700 22px Inter;color:var(--text);letter-spacing:-.02em">Alerts</div><div style="font:500 13px Inter;color:var(--text2);margin-top:2px">Operational &amp; Suspicious · 2 critical now</div></div>
+                  <div style="display:flex;align-items:center;gap:8px"><button onClick="{{ openAnalytics }}" aria-label="Insights" style="width:38px;height:38px;border-radius:12px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text);flex:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button onClick="{{ openFilter }}" style="display:flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:12px;background:var(--surface);border:1px solid var(--border);cursor:pointer;color:var(--text);font:600 13px Inter"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M3 5h18M6 12h12M10 19h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Filter<sc-if value="{{ filterActive }}" hint-placeholder-val="{{ false }}"><span style="width:7px;height:7px;border-radius:50%;background:var(--primary)"></span></sc-if></button></div>
+                </div>
+                <div class="vzscroll" style="display:flex;gap:8px;padding:2px 16px 10px;overflow-x:auto">
+                  <sc-for list="{{ catOpts }}" as="o" hint-placeholder-count="3">
+                    <button onClick="{{ setAlertCat }}" data-k="{{ o.k }}" style="flex:none;border:1px solid {{ o.border }};background:{{ o.bg }};color:{{ o.color }};font:600 13px Inter;padding:8px 14px;border-radius:20px;cursor:pointer;min-height:40px">{{ o.label }}</button>
+                  </sc-for>
+                </div>
+                <div class="vzscroll" style="display:flex;gap:8px;padding:0 16px 12px;overflow-x:auto">
+                  <sc-for list="{{ sevOpts }}" as="o" hint-placeholder-count="5">
+                    <button onClick="{{ setAlertSev }}" data-k="{{ o.k }}" style="flex:none;display:flex;align-items:center;gap:6px;border:1px solid {{ o.border }};background:{{ o.bg }};color:{{ o.color }};font:600 12px Inter;padding:8px 12px;border-radius:20px;cursor:pointer;min-height:40px">{{ o.label }}<span style="font:700 11px Inter;opacity:.85">{{ o.count }}</span></button>
+                  </sc-for>
+                </div>
+                <sc-if value="{{ showTypes }}" hint-placeholder-val="{{ false }}">
+                  <div class="vzscroll" style="display:flex;gap:8px;padding:0 16px 12px;overflow-x:auto">
+                    <sc-for list="{{ typeOpts }}" as="o" hint-placeholder-count="4">
+                      <button onClick="{{ setAlertType }}" data-t="{{ o.t }}" style="flex:none;border:1px solid {{ o.border }};background:{{ o.bg }};color:{{ o.color }};font:600 12px Inter;padding:8px 12px;border-radius:20px;cursor:pointer;min-height:40px">{{ o.label }}</button>
+                    </sc-for>
+                  </div>
+                </sc-if>
+                <div style="display:flex;flex-direction:column;gap:10px;padding:0 16px">
+                  <sc-for list="{{ alertList }}" as="a" hint-placeholder-count="5">
+                    <button onClick="{{ a.onOpen }}" style="text-align:left;cursor:pointer;display:flex;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:10px;width:100%">
+                      <div style="position:relative;width:76px;height:76px;border-radius:12px;overflow:hidden;background:{{ a.bg }};flex:none"><div style="position:absolute;inset:0;background:{{ a.scrim }}"></div>{{ a.thumbIcon }}</div>
+                      <div style="flex:1;min-width:0;padding:2px 4px 2px 0">
+                        <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;flex-wrap:wrap"><span style="padding:3px 8px;border-radius:14px;background:{{ a.soft }};font:700 10px Inter;text-transform:uppercase;letter-spacing:.04em;color:{{ a.accent }}">{{ a.sevLabel }}</span><span style="padding:3px 8px;border-radius:14px;background:{{ a.catSoft }};font:700 10px Inter;color:{{ a.catTone }}">{{ a.cat }}</span><span style="font:500 11px Inter;color:var(--text3);font-variant-numeric:tabular-nums;margin-left:auto">{{ a.time }}</span></div>
+                        <div style="font:700 14px Inter;color:var(--text)">{{ a.type }}</div>
+                        <div style="font:500 12px Inter;color:var(--text2);margin-top:1px">{{ a.where }}</div>
+                        <div style="font:500 11px Inter;color:var(--text3);margin-top:5px">{{ a.status }}</div>
+                      </div>
+                    </button>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ tabPlates }}" hint-placeholder-val="{{ false }}">
+              <div style="animation:vzfade .25s;padding-bottom:16px">
+                <div style="padding:12px 16px 8px;display:flex;align-items:center;justify-content:space-between">
+                  <div><div style="font:700 22px Inter;color:var(--text);letter-spacing:-.02em">Number plates</div><div style="font:500 13px Inter;color:var(--text2);margin-top:2px">LNPR · Mehta Group · {{ currentSite }}</div></div>
+                  <button onClick="{{ noop }}" style="height:36px;padding:0 12px;border-radius:20px;background:var(--surface);border:1px solid var(--border);cursor:pointer;color:var(--text);font:600 12px Inter">7 days</button>
+                </div>
+                <div style="margin:4px 16px 12px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px">
+                  <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:14px"><div><div style="font:800 26px Inter;color:var(--text);font-variant-numeric:tabular-nums;letter-spacing:-.02em">312</div><div style="font:500 12px Inter;color:var(--text2)">plate reads · 4 watchlist hits</div></div><span style="font:600 12px Inter;color:var(--healthy)">↑ 6% vs last week</span></div>
+                  <div style="display:flex;align-items:flex-end;gap:8px;height:80px">
+                    <sc-for list="{{ trend }}" as="d" hint-placeholder-count="7">
+                      <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;justify-content:flex-end;height:100%">
+                        <div style="width:100%;border-radius:6px 6px 3px 3px;background:var(--primary);height:{{ d.h }}"></div>
+                        <span style="font:600 10px Inter;color:var(--text3)">{{ d.day }}</span>
+                      </div>
+                    </sc-for>
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;padding:0 16px 10px">
+                  <div style="flex:1;display:flex;align-items:center;gap:8px;background:var(--surface2);border-radius:12px;padding:0 12px;height:42px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" style="color:var(--text3)"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span style="font:500 14px Inter;color:var(--text3)">Search a plate number</span></div>
+                  <button onClick="{{ openAnalytics }}" aria-label="Insights" style="width:42px;height:42px;border-radius:12px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text);flex:none"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button onClick="{{ openFilter }}" style="width:42px;height:42px;border-radius:12px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 5h18M6 12h12M10 19h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+                </div>
+                <div class="vzscroll" style="display:flex;gap:8px;overflow-x:auto;padding:0 16px 12px">
+                  <span style="flex:none;background:var(--primary);color:#fff;font:600 13px Inter;padding:8px 14px;border-radius:20px">All</span>
+                  <span style="flex:none;background:var(--surface);border:1px solid var(--border);color:var(--intel);font:600 13px Inter;padding:8px 14px;border-radius:20px">Watchlist</span>
+                  <span style="flex:none;background:var(--surface);border:1px solid var(--border);color:var(--warning);font:600 13px Inter;padding:8px 14px;border-radius:20px">Unknown</span>
+                  <span style="flex:none;background:var(--surface);border:1px solid var(--border);color:var(--healthy);font:600 13px Inter;padding:8px 14px;border-radius:20px">Known</span>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:10px;padding:0 16px">
+                  <sc-for list="{{ lnprVisits }}" as="v" hint-placeholder-count="5">
+                    <button onClick="{{ v.onOpen }}" style="text-align:left;cursor:pointer;font-family:inherit;display:flex;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:10px;width:100%">
+                      <div style="position:relative;width:84px;height:60px;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,#2b3540,#141a22);flex:none;display:flex;align-items:center;justify-content:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" style="color:rgba(255,255,255,.5)"><path d="M5 16 6.5 10.5A2 2 0 0 1 8.4 9h7.2a2 2 0 0 1 1.9 1.5L19 16" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><rect x="3" y="16" width="18" height="4" rx="1.5" stroke="currentColor" stroke-width="1.6"/></svg></div>
+                      <div style="flex:1;min-width:0"><div style="font:700 15px 'JetBrains Mono',ui-monospace,monospace;color:var(--text);letter-spacing:.02em">{{ v.plate }}</div><div style="font:500 12px Inter;color:var(--text2);margin-top:2px">{{ v.where }}</div><div style="font:600 11px Inter;color:var(--text3);margin-top:5px">{{ v.dir }} · {{ v.time }}</div></div>
+                      <span style="align-self:flex-start;background:{{ v.dispS }};color:{{ v.dispC }};font:700 10px Inter;text-transform:uppercase;letter-spacing:.04em;padding:4px 8px;border-radius:14px">{{ v.disp }}</span>
+                    </button>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ tabMore }}" hint-placeholder-val="{{ false }}">
+              <div style="animation:vzfade .25s;padding-bottom:16px">
+                <div style="padding:12px 16px 8px"><div style="font:700 22px Inter;color:var(--text);letter-spacing:-.02em">More</div></div>
+                <button onClick="{{ openSwitcher }}" style="width:calc(100% - 32px);margin:6px 16px 14px;display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px;cursor:pointer;text-align:left">
+                  <div style="width:46px;height:46px;border-radius:13px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font:700 16px Inter">RM</div>
+                  <div style="flex:1"><div style="font:700 16px Inter;color:var(--text)">Rajan Mehta</div><div style="font:500 13px Inter;color:var(--text2)">Mehta Group · Owner</div></div>
+                  <span style="display:flex;align-items:center;gap:4px;font:600 12px Inter;color:var(--primary)">Switch<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+                </button>
+                <div style="margin:0 16px;background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden">
+                  <sc-for list="{{ moreItems }}" as="m" hint-placeholder-count="7">
+                    <button onClick="{{ onMoreTap }}" data-label="{{ m.label }}" style="width:100%;text-align:left;font-family:inherit;cursor:pointer;background:none;border:0;border-bottom:1px solid var(--divider);display:flex;align-items:center;gap:14px;padding:14px 16px">
+                      <div style="width:36px;height:36px;border-radius:10px;background:var(--surface2);color:var(--text2);display:flex;align-items:center;justify-content:center">{{ m.icon }}</div>
+                      <span style="flex:1;font:600 15px Inter;color:var(--text)">{{ m.label }}</span>
+                      {{ m.badge }}
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="color:var(--text3)"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                    </button>
+                  </sc-for>
+                </div>
+                <button onClick="{{ signOut }}" style="width:calc(100% - 32px);margin:16px;height:50px;border-radius:14px;background:var(--dangerSoft);color:var(--danger);border:0;cursor:pointer;font:700 15px Inter">Sign out</button>
+                <div style="text-align:center;font:500 12px Inter;color:var(--text3)">Veyviz Mobile v2 · 2.0.0 (preview)</div>
+              </div>
+            </sc-if>
+
+            <div style="height:74px"></div>
+          </sc-if>
+        </div>
+
+        <sc-if value="{{ isApp }}" hint-placeholder-val="{{ false }}">
+          <div style="flex:none;display:flex;background:var(--surface);border-top:1px solid var(--border);padding:8px 6px calc(8px + var(--safeb));position:relative;z-index:6">
+            <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5">
+              <button onClick="{{ t.onTap }}" style="flex:1;background:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;min-height:44px;color:{{ t.color }}">
+                {{ t.icon }}
+                <span style="font:600 11px Inter;color:{{ t.color }}">{{ t.label }}</span>
+              </button>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ overlaySwitcher }}" hint-placeholder-val="{{ false }}">
+          <div onClick="{{ closeOverlay }}" style="position:absolute;inset:0;z-index:20;background:rgba(6,10,18,.5);animation:vzfade .2s"></div>
+          <div style="position:absolute;left:0;right:0;bottom:0;z-index:21;background:var(--surface);border-radius:24px 24px 0 0;padding:12px 16px calc(20px + var(--safeb));animation:vzsheet .3s cubic-bezier(.2,.8,.2,1);box-shadow:0 -10px 40px rgba(0,0,0,.25)">
+            <div style="width:40px;height:4px;border-radius:2px;background:var(--border);margin:0 auto 16px"></div>
+            <div style="font:700 18px Inter;color:var(--text);margin-bottom:4px">Switch tenant</div>
+            <div style="font:500 13px Inter;color:var(--text2);margin-bottom:16px">Each business is a separate tenant with its own login.</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <sc-for list="{{ accounts }}" as="ac" hint-placeholder-count="3">
+                <button onClick="{{ ac.onPick }}" style="display:flex;align-items:center;gap:12px;background:{{ ac.bg }};border:1.5px solid {{ ac.border }};border-radius:14px;padding:14px;cursor:pointer;text-align:left;width:100%">
+                  <div style="width:42px;height:42px;border-radius:12px;background:{{ ac.avBg }};color:{{ ac.avColor }};display:flex;align-items:center;justify-content:center;font:700 15px Inter">{{ ac.initials }}</div>
+                  <div style="flex:1"><div style="font:700 15px Inter;color:var(--text)">{{ ac.name }}</div><div style="font:500 12px Inter;color:var(--text2)">{{ ac.role }}</div></div>
+                  {{ ac.check }}
+                </button>
+              </sc-for>
+            </div>
+            <button onClick="{{ closeOverlay }}" style="width:100%;margin-top:12px;height:48px;border-radius:14px;background:var(--surface2);border:0;cursor:pointer;font:700 14px Inter;color:var(--text)">+ Add another account</button>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ overlayFilter }}" hint-placeholder-val="{{ false }}">
+          <div onClick="{{ closeOverlay }}" style="position:absolute;inset:0;z-index:22;background:rgba(6,10,18,.5);animation:vzfade .2s"></div>
+          <div class="vzscroll" style="position:absolute;left:0;right:0;bottom:0;z-index:23;background:var(--surface);border-radius:24px 24px 0 0;padding:12px 16px calc(20px + var(--safeb));animation:vzsheet .3s cubic-bezier(.2,.8,.2,1);box-shadow:0 -10px 40px rgba(0,0,0,.25);max-height:88%;overflow-y:auto">
+            <div style="width:40px;height:4px;border-radius:2px;background:var(--border);margin:0 auto 16px"></div>
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <div style="font:700 18px Inter;color:var(--text)">Filter</div>
+              <button onClick="{{ clearFilter }}" style="border:0;background:none;cursor:pointer;font:600 13px Inter;color:var(--primary);min-height:44px">Clear all</button>
+            </div>
+            <div style="font:500 13px Inter;color:var(--text2);margin-bottom:18px">Narrow the view to a site, floor, or zone.</div>
+            <div style="font:600 12px Inter;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:10px">Site</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px">
+              <sc-for list="{{ filterSites }}" as="c" hint-placeholder-count="4">
+                <button onClick="{{ onFilterChip }}" data-group="{{ c.group }}" data-val="{{ c.label }}" style="border:1px solid {{ c.border }};background:{{ c.bg }};color:{{ c.color }};font:600 13px Inter;padding:9px 14px;border-radius:20px;cursor:pointer;min-height:40px">{{ c.label }}</button>
+              </sc-for>
+            </div>
+            <div style="font:600 12px Inter;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:10px">Floor</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px">
+              <sc-for list="{{ filterFloors }}" as="c" hint-placeholder-count="4">
+                <button onClick="{{ onFilterChip }}" data-group="{{ c.group }}" data-val="{{ c.label }}" style="border:1px solid {{ c.border }};background:{{ c.bg }};color:{{ c.color }};font:600 13px Inter;padding:9px 14px;border-radius:20px;cursor:pointer;min-height:40px">{{ c.label }}</button>
+              </sc-for>
+            </div>
+            <div style="font:600 12px Inter;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:10px">Zone</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px">
+              <sc-for list="{{ filterZones }}" as="c" hint-placeholder-count="5">
+                <button onClick="{{ onFilterChip }}" data-group="{{ c.group }}" data-val="{{ c.label }}" style="border:1px solid {{ c.border }};background:{{ c.bg }};color:{{ c.color }};font:600 13px Inter;padding:9px 14px;border-radius:20px;cursor:pointer;min-height:40px">{{ c.label }}</button>
+              </sc-for>
+            </div>
+            <div style="display:flex;gap:10px">
+              <button onClick="{{ clearFilter }}" style="flex:1;height:52px;border-radius:14px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:700 15px Inter;cursor:pointer">Clear</button>
+              <button onClick="{{ closeOverlay }}" style="flex:2;height:52px;border-radius:14px;border:0;background:var(--primary);color:var(--onPrimary);font:700 15px Inter;cursor:pointer">Apply filters</button>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ overlaySitePick }}" hint-placeholder-val="{{ false }}">
+          <div onClick="{{ closeOverlay }}" style="position:absolute;inset:0;z-index:22;background:rgba(6,10,18,.5);animation:vzfade .2s"></div>
+          <div class="vzscroll" style="position:absolute;left:0;right:0;bottom:0;z-index:23;background:var(--surface);border-radius:24px 24px 0 0;padding:12px 16px calc(20px + var(--safeb));animation:vzsheet .3s cubic-bezier(.2,.8,.2,1);box-shadow:0 -10px 40px rgba(0,0,0,.25);max-height:80%;overflow-y:auto">
+            <div style="width:40px;height:4px;border-radius:2px;background:var(--border);margin:0 auto 16px"></div>
+            <div style="font:700 18px Inter;color:var(--text);margin-bottom:4px">Switch site</div>
+            <div style="font:500 13px Inter;color:var(--text2);margin-bottom:16px">Sites registered in Mehta Group.</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <sc-for list="{{ sites }}" as="st" hint-placeholder-count="4">
+                <button onClick="{{ pickSite }}" data-s="{{ st.name }}" style="display:flex;align-items:center;gap:12px;background:{{ st.rowBg }};border:1.5px solid {{ st.rowBorder }};border-radius:14px;padding:14px;cursor:pointer;text-align:left;width:100%;font-family:inherit">
+                  <div style="width:38px;height:38px;border-radius:11px;background:var(--surface2);color:var(--text2);display:flex;align-items:center;justify-content:center;flex:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="10" r="2.4" stroke="currentColor" stroke-width="1.6"/></svg></div>
+                  <span style="flex:1;font:600 15px Inter;color:var(--text)">{{ st.name }}</span>
+                  {{ st.check }}
+                </button>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ overlayAnalytics }}" hint-placeholder-val="{{ false }}">
+          <div class="vzscroll" style="position:absolute;inset:0;z-index:30;background:var(--bg);overflow-y:auto;animation:vzfade .28s cubic-bezier(.2,.8,.2,1)">
+            <div style="position:sticky;top:0;z-index:2;background:var(--bg);padding:14px 16px 10px;border-bottom:1px solid var(--border)">
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <div><div style="font:700 22px Inter;color:var(--text);letter-spacing:-.02em">Insights</div><div style="font:500 12px Inter;color:var(--text2);margin-top:2px">{{ anScope }}</div></div>
+                <button onClick="{{ closeOverlay }}" style="width:38px;height:38px;border-radius:11px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px">
+                <div style="display:flex;gap:4px;background:var(--surface2);border-radius:11px;padding:3px">
+                  <sc-for list="{{ anWinOpts }}" as="w" hint-placeholder-count="3">
+                    <button onClick="{{ setAnWin }}" data-k="{{ w.k }}" style="border:0;background:{{ w.bg }};color:{{ w.color }};font:600 12px Inter;padding:7px 12px;border-radius:9px;cursor:pointer;min-height:36px">{{ w.label }}</button>
+                  </sc-for>
+                </div>
+                <span style="display:flex;align-items:center;gap:5px;font:500 11px Inter;color:var(--text3)"><span style="width:6px;height:6px;border-radius:50%;background:var(--healthy)"></span>Updated 4 min ago · Complete</span>
+              </div>
+            </div>
+
+            <div style="padding:14px 16px 24px;display:flex;flex-direction:column;gap:12px">
+              <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px">
+                <div style="font:600 11px Inter;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">What changed this week</div>
+                <div style="font:600 16px/1.4 Inter;color:var(--text)">Alerts are <span style="color:var(--healthy)">down 18%</span> vs the previous 7 days. <span style="color:var(--text)">Central Warehouse</span> drove most of the activity; everywhere else is steady.</div>
+                <div style="display:flex;gap:8px;margin-top:12px">
+                  <button onClick="{{ goAlertsFiltered }}" style="flex:1;height:42px;border-radius:11px;border:0;background:var(--primary);color:var(--onPrimary);font:700 13px Inter;cursor:pointer">Review alerts</button>
+                  <button onClick="{{ goPlates }}" style="flex:1;height:42px;border-radius:11px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:700 13px Inter;cursor:pointer">View plates</button>
+                </div>
+              </div>
+
+              <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><span style="font:700 15px Inter;color:var(--text)">Alert analytics</span><span style="font:600 12px Inter;color:var(--healthy)">↓ 18%</span></div>
+                <div style="display:flex;gap:16px;margin-bottom:14px">
+                  <div><div style="font:800 26px Inter;color:var(--text);font-variant-numeric:tabular-nums">8</div><div style="font:500 11px Inter;color:var(--text2)">total · prev 12</div></div>
+                  <div><div style="font:800 26px Inter;color:var(--danger);font-variant-numeric:tabular-nums">2</div><div style="font:500 11px Inter;color:var(--text2)">active now</div></div>
+                </div>
+                <div style="display:flex;align-items:flex-end;gap:6px;height:64px;margin-bottom:12px">
+                  <sc-for list="{{ trend }}" as="d" hint-placeholder-count="7">
+                    <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;justify-content:flex-end;height:100%"><div style="width:100%;border-radius:5px 5px 2px 2px;background:{{ d.color }};height:{{ d.h }}"></div><span style="font:600 9px Inter;color:var(--text3)">{{ d.day }}</span></div>
+                  </sc-for>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;padding:10px;background:var(--surface2);border-radius:11px;font:500 12px Inter;color:var(--text2)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" style="color:var(--danger);flex:none"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z" stroke="currentColor" stroke-width="1.6"/></svg>Top contributor: <span style="color:var(--text);font-weight:600">Central Warehouse · Loading Bay</span></div>
+                <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--divider);display:flex;flex-direction:column;gap:14px">
+                  <sc-for list="{{ alertGroups }}" as="g" hint-placeholder-count="2">
+                    <div>
+                      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+                        <span style="font:700 12px Inter;color:var(--text);text-transform:uppercase;letter-spacing:.04em">{{ g.cat }}</span>
+                        <span style="font:600 11px Inter;color:var(--text2)">{{ g.total }} · prev {{ g.prev }} <span style="color:{{ g.trendColor }}">{{ g.trend }}</span></span>
+                      </div>
+                      <div style="display:flex;flex-direction:column;gap:7px">
+                        <sc-for list="{{ g.types }}" as="t" hint-placeholder-count="3">
+                          <div style="display:flex;align-items:center;gap:8px">
+                            <span style="width:7px;height:7px;border-radius:50%;background:{{ t.sc }};flex:none"></span>
+                            <span style="font:500 12px Inter;color:var(--text);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ t.name }}</span>
+                            <div style="width:54px;height:5px;border-radius:3px;background:var(--surface2);overflow:hidden;flex:none"><div style="height:100%;width:{{ t.w }};background:{{ t.sc }};border-radius:3px"></div></div>
+                            <span style="font:700 12px Inter;color:var(--text);font-variant-numeric:tabular-nums;width:16px;text-align:right">{{ t.count }}</span>
+                          </div>
+                        </sc-for>
+                      </div>
+                    </div>
+                  </sc-for>
+                </div>
+                <button onClick="{{ goAlertsFiltered }}" style="width:100%;margin-top:10px;height:40px;border-radius:11px;border:1px solid var(--border);background:transparent;color:var(--primary);font:700 13px Inter;cursor:pointer">Open filtered alerts →</button>
+              </div>
+
+              <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px">
+                <div style="font:700 15px Inter;color:var(--text);margin-bottom:12px">Camera availability</div>
+                <div style="display:flex;align-items:center;gap:14px">
+                  <div style="width:58px;height:58px;border-radius:50%;background:conic-gradient(var(--healthy) 0 94%,var(--warningSoft) 94% 100%);display:flex;align-items:center;justify-content:center;flex:none"><div style="width:40px;height:40px;border-radius:50%;background:var(--surface);display:flex;align-items:center;justify-content:center;font:800 13px Inter;color:var(--text)">94%</div></div>
+                  <div style="flex:1"><div style="font:700 15px Inter;color:var(--text)">198 of 210 cameras available</div><div style="font:500 13px Inter;color:var(--warning);margin-top:2px">1 site needs attention · 12 offline</div><div style="font:500 11px Inter;color:var(--text3);margin-top:4px">Offline ≠ degraded — 3 are paused off-screen, not down.</div></div>
+                </div>
+                <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--divider);display:flex;flex-direction:column;gap:11px">
+                  <div style="font:600 11px Inter;color:var(--text3);text-transform:uppercase;letter-spacing:.04em">By site › floor › zone</div>
+                  <sc-for list="{{ camSites }}" as="c" hint-placeholder-count="4">
+                    <div style="display:flex;align-items:center;gap:10px">
+                      <span style="width:8px;height:8px;border-radius:50%;background:{{ c.dot }};flex:none"></span>
+                      <div style="flex:1;min-width:0"><div style="font:600 13px Inter;color:var(--text)">{{ c.name }}</div><div style="font:500 11px Inter;color:{{ c.noteColor }}">{{ c.note }}</div></div>
+                      <span style="font:700 13px Inter;color:var(--text);font-variant-numeric:tabular-nums">{{ c.online }}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+
+              <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><span style="font:700 15px Inter;color:var(--text)">Vehicle activity (LNPR)</span><span style="font:600 12px Inter;color:var(--text3)">7 days</span></div>
+                <div style="display:flex;gap:18px">
+                  <div><div style="font:800 24px Inter;color:var(--text);font-variant-numeric:tabular-nums">312</div><div style="font:500 11px Inter;color:var(--text2)">visits · prev 294</div></div>
+                  <div><div style="font:800 24px Inter;color:var(--text);font-variant-numeric:tabular-nums">186</div><div style="font:500 11px Inter;color:var(--text2)">unique plates</div></div>
+                  <div><div style="font:800 24px Inter;color:var(--intel);font-variant-numeric:tabular-nums">4</div><div style="font:500 11px Inter;color:var(--text2)">watchlist hits</div></div>
+                </div>
+                <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--divider);display:flex;flex-direction:column;gap:8px">
+                  <div style="font:600 11px Inter;color:var(--text3);text-transform:uppercase;letter-spacing:.04em">By disposition</div>
+                  <sc-for list="{{ lnprDisp }}" as="d" hint-placeholder-count="3">
+                    <div style="display:flex;align-items:center;gap:8px">
+                      <span style="font:500 12px Inter;color:var(--text);width:104px;flex:none">{{ d.name }}</span>
+                      <div style="flex:1;height:6px;border-radius:3px;background:var(--surface2);overflow:hidden"><div style="height:100%;width:{{ d.w }};background:{{ d.c }};border-radius:3px"></div></div>
+                      <span style="font:700 12px Inter;color:var(--text);font-variant-numeric:tabular-nums;width:30px;text-align:right">{{ d.count }}</span>
+                    </div>
+                  </sc-for>
+                  <div style="font:500 12px Inter;color:var(--text2);margin-top:4px">Entry 168 · Exit 144 · busiest gate: <span style="color:var(--text);font-weight:600">Skyline Towers</span></div>
+                </div>
+                <button onClick="{{ goPlates }}" style="width:100%;margin-top:12px;height:40px;border-radius:11px;border:1px solid var(--border);background:transparent;color:var(--primary);font:700 13px Inter;cursor:pointer">Open plate activity →</button>
+              </div>
+
+              <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px">
+                <div style="font:700 15px Inter;color:var(--text);margin-bottom:4px">Occupancy</div>
+                <div style="font:500 12px Inter;color:var(--text2);margin-bottom:12px">Shown only for sites with an occupancy sensor. Others are hidden, not zero.</div>
+                <div style="display:flex;align-items:baseline;gap:8px"><span style="font:800 26px Inter;color:var(--text);font-variant-numeric:tabular-nums">142</span><span style="font:500 12px Inter;color:var(--text2)">now · peak 218 · avg 96</span></div>
+                <div style="font:500 12px Inter;color:var(--healthy);margin-top:4px">MG Road Store · within safe limit</div>
+              </div>
+
+              <div style="border:1.5px dashed var(--border);border-radius:16px;padding:16px;background:transparent">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="font:700 15px Inter;color:var(--text2)">People watchlist analytics</span><span style="font:700 9px Inter;color:var(--intel);background:var(--intelSoft);padding:3px 7px;border-radius:10px;text-transform:uppercase;letter-spacing:.04em">Planned</span></div>
+                <div style="font:500 12px/1.5 Inter;color:var(--text3)">Face-match profiles, confirmed matches, score and event-time decision. Needs a dedicated Watchlist mobile contract before it can be wired — matches currently surface inside Alerts.</div>
+              </div>
+              <div style="border:1.5px dashed var(--border);border-radius:16px;padding:16px;background:transparent">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="font:700 15px Inter;color:var(--text2)">Business & region comparison</span><span style="font:700 9px Inter;color:var(--intel);background:var(--intelSoft);padding:3px 7px;border-radius:10px;text-transform:uppercase;letter-spacing:.04em">Planned</span></div>
+                <div style="font:500 12px/1.5 Inter;color:var(--text3)">Site-to-site and portfolio roll-ups need authoritative aggregates from Mobile Experience — the phone must not compute portfolio truth locally.</div>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ overlayAlert }}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute;inset:0;z-index:25;background:var(--bg);animation:vzslide .25s;display:flex;flex-direction:column">
+            <div style="flex:none;display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--border)">
+              <button onClick="{{ closeOverlay }}" style="width:40px;height:40px;border-radius:12px;background:var(--surface2);border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="m15 6-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+              <div style="flex:1"><div style="font:700 16px Inter;color:var(--text)">Alert detail</div></div>
+            </div>
+            <div class="vzscroll" style="flex:1;overflow-y:auto">
+              <div style="position:relative;height:230px;background:{{ selBg }}">
+                <div style="position:absolute;inset:0;background:linear-gradient(160deg,rgba(0,0,0,.15),rgba(0,0,0,.55))"></div>
+                <div style="position:absolute;top:12px;left:12px;display:flex;align-items:center;gap:5px;background:{{ selSoft }};padding:5px 10px;border-radius:20px"><span style="width:7px;height:7px;border-radius:50%;background:{{ selAccent }}"></span><span style="font:700 11px Inter;text-transform:uppercase;letter-spacing:.04em;color:{{ selAccent }}">{{ selTone }}</span></div>
+                <div style="position:absolute;bottom:12px;right:12px;display:flex;align-items:center;gap:5px;background:rgba(0,0,0,.5);backdrop-filter:blur(6px);padding:5px 10px;border-radius:20px"><span style="width:7px;height:7px;border-radius:50%;background:#fff;animation:vzpulse 1.4s infinite"></span><span style="font:700 11px Inter;color:#fff">Still evidence</span></div>
+              </div>
+              <div style="padding:18px 16px">
+                <div style="font:500 12px Inter;color:var(--text3);font-variant-numeric:tabular-nums">{{ selTime }}</div>
+                <div style="font:700 22px/1.25 Inter;color:var(--text);margin-top:4px;letter-spacing:-.02em">{{ selTitle }}</div>
+                <div style="display:flex;align-items:center;gap:8px;margin-top:12px;color:var(--text2);font:500 14px Inter"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" style="color:var(--text3)"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="10" r="2.4" stroke="currentColor" stroke-width="1.6"/></svg>{{ selWhere }}</div>
+                <div style="display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--text2);font:500 14px Inter"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" style="color:var(--text3)"><rect x="3" y="6" width="14" height="12" rx="2.5" stroke="currentColor" stroke-width="1.6"/><path d="m17 10 4-2.5v9L17 14" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>{{ selCam }}</div>
+                <div style="margin-top:16px;padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:14px;font:400 14px/1.6 Inter;color:var(--text2)">{{ selDesc }}</div>
+                <div style="display:flex;gap:10px;margin-top:16px">
+                  <button onClick="{{ openAlertLive }}" style="flex:1;height:52px;border-radius:14px;border:0;cursor:pointer;background:var(--primary);color:var(--onPrimary);font:700 15px Inter;display:flex;align-items:center;justify-content:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3" y="6" width="14" height="12" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="m17 10 4-2.5v9L17 14" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>Open live</button>
+                  <button onClick="{{ openEvidence }}" style="flex:1;height:52px;border-radius:14px;border:1px solid var(--border);cursor:pointer;background:var(--surface);color:var(--text);font:700 15px Inter">{{ selSecondary }}</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ overlayFull }}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute;inset:0;z-index:30;background:#05070a;animation:vzfade .2s;display:flex;flex-direction:column">
+            <div style="position:relative;flex:1;background:{{ selBg }}">
+              <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.5),transparent 30%,transparent 70%,rgba(0,0,0,.6))"></div>
+              <div style="position:absolute;top:14px;left:14px;right:14px;display:flex;align-items:flex-start;justify-content:space-between">
+                <button onClick="{{ closeOverlay }}" style="width:42px;height:42px;border-radius:12px;background:rgba(0,0,0,.4);backdrop-filter:blur(6px);border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="m15 6-6 6 6 6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
+                <div style="text-align:right"><div style="font:700 16px Inter;color:#fff">{{ selCamName }}</div><div style="font:500 12px Inter;color:rgba(255,255,255,.75)">{{ selCamLoc }}</div></div>
+              </div>
+              <div style="position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);padding:6px 12px;border-radius:20px"><span style="width:8px;height:8px;border-radius:50%;background:#ff4d4d;animation:vzpulse 1.2s infinite"></span><span style="font:700 12px Inter;color:#fff">LIVE</span></div>
+              <div style="position:absolute;bottom:16px;left:14px;font:600 12px Inter;color:rgba(255,255,255,.85);font-variant-numeric:tabular-nums;font-family:'JetBrains Mono',monospace">2026-07-26 · 21:04:37</div>
+            </div>
+            <div style="flex:none;display:flex;gap:10px;padding:16px 16px calc(16px + var(--safeb));background:#0a0d12">
+              <button onClick="{{ noop }}" style="flex:1;height:48px;border-radius:12px;border:0;cursor:pointer;background:rgba(255,255,255,.1);color:#fff;font:700 14px Inter;display:flex;align-items:center;justify-content:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M8 5v14l11-7L8 5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>Recordings</button>
+              <button onClick="{{ tabAlerts }}" style="flex:1;height:48px;border-radius:12px;border:0;cursor:pointer;background:rgba(255,255,255,.1);color:#fff;font:700 14px Inter;display:flex;align-items:center;justify-content:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Alerts</button>
+              <button onClick="{{ openCamera }}" style="flex:1;height:48px;border-radius:12px;border:0;cursor:pointer;background:rgba(255,255,255,.1);color:#fff;font:700 14px Inter">Details</button>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ overlayBusiness }}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute;inset:0;z-index:25;background:var(--bg);animation:vzslide .25s;display:flex;flex-direction:column">
+            <div style="flex:none;display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--border)">
+              <button onClick="{{ backBusiness }}" style="width:40px;height:40px;border-radius:12px;background:var(--surface2);border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="m15 6-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+              <div style="flex:1"><div style="font:600 12px Inter;color:var(--text3)">Business</div><div style="font:700 16px Inter;color:var(--text)">{{ bizName }}</div></div>
+            </div>
+            <div class="vzscroll" style="flex:1;overflow-y:auto;padding-bottom:16px">
+              <div style="padding:18px 16px 6px">
+                <span style="display:inline-flex;align-items:center;gap:5px;background:{{ bizSoft }};color:{{ bizAccent }};padding:5px 10px;border-radius:20px;font:700 11px Inter;text-transform:uppercase;letter-spacing:.04em">{{ bizStatus }}</span>
+                <div style="font:700 24px Inter;color:var(--text);margin-top:12px;letter-spacing:-.02em">{{ bizName }}</div>
+                <div style="font:500 14px Inter;color:var(--text2);margin-top:2px">{{ bizKind }}</div>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 16px">
+                <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px"><div style="font:800 24px Inter;color:var(--text);font-variant-numeric:tabular-nums">2</div><div style="font:500 12px Inter;color:var(--text2)">Sites</div></div>
+                <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px"><div style="font:800 24px Inter;color:var(--danger);font-variant-numeric:tabular-nums">1</div><div style="font:500 12px Inter;color:var(--text2)">Open urgent</div></div>
+                <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px"><div style="font:800 24px Inter;color:var(--healthy);font-variant-numeric:tabular-nums">40</div><div style="font:500 12px Inter;color:var(--text2)">/ 42 online</div></div>
+              </div>
+              <div style="padding:12px 16px 6px"><span style="font:700 16px Inter;color:var(--text)">Sites</span></div>
+              <div style="display:flex;flex-direction:column;gap:10px;padding:0 16px">
+                <sc-for list="{{ bizSites }}" as="st" hint-placeholder-count="2">
+                  <button onClick="{{ st.onOpen }}" style="text-align:left;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px;width:100%">
+                    <div style="width:44px;height:44px;border-radius:12px;background:{{ st.soft }};color:{{ st.tone }};display:flex;align-items:center;justify-content:center;flex:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 20V9l9-5 9 5v11" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><rect x="8" y="12" width="8" height="8" stroke="currentColor" stroke-width="1.6"/></svg></div>
+                    <div style="flex:1;min-width:0"><div style="font:700 15px Inter;color:var(--text)">{{ st.name }}</div><div style="font:500 12px Inter;color:var(--text2)">{{ st.loc }}</div><div style="font:600 12px Inter;color:{{ st.tone }};margin-top:4px">{{ st.state }} · {{ st.cams }}</div></div>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="color:var(--text3)"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  </button>
+                </sc-for>
+              </div>
+              <div style="padding:20px 16px 6px"><span style="font:700 16px Inter;color:var(--text)">Responsible contact</span></div>
+              <div style="margin:0 16px;display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px">
+                <div style="width:44px;height:44px;border-radius:50%;background:var(--primarySoft);color:var(--primary);display:flex;align-items:center;justify-content:center;font:700 15px Inter">PK</div>
+                <div style="flex:1"><div style="font:700 15px Inter;color:var(--text)">Priya Kulkarni</div><div style="font:500 12px Inter;color:var(--text2)">Regional Manager · Logistics</div></div>
+                <button onClick="{{ noop }}" style="width:42px;height:42px;border-radius:12px;background:var(--primary);border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 5c0 8 7 15 15 15l0-3.5-4-1.5-2 2c-2.5-1.3-4.7-3.5-6-6l2-2L11.5 5 8 5c-2 0-4 0-4 0Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ overlaySite }}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute;inset:0;z-index:26;background:var(--bg);animation:vzslide .25s;display:flex;flex-direction:column">
+            <div style="flex:none;display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--border)">
+              <button onClick="{{ backSite }}" style="width:40px;height:40px;border-radius:12px;background:var(--surface2);border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="m15 6-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+              <div style="flex:1"><div style="font:600 12px Inter;color:var(--text3)">Site</div><div style="font:700 16px Inter;color:var(--text)">{{ siteName }}</div></div>
+            </div>
+            <div class="vzscroll" style="flex:1;overflow-y:auto;padding-bottom:16px">
+              <div style="position:relative;height:180px;background:{{ siteHeroBg }}">
+                <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.1),rgba(0,0,0,.55))"></div>
+                <div style="position:absolute;top:12px;left:12px;display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);padding:5px 10px;border-radius:20px"><span style="width:7px;height:7px;border-radius:50%;background:#3ad07f;box-shadow:0 0 6px #3ad07f"></span><span style="font:700 11px Inter;color:#fff">4 cameras live</span></div>
+                <div style="position:absolute;bottom:12px;left:14px"><div style="font:700 18px Inter;color:#fff">{{ siteName }}</div><div style="font:500 12px Inter;color:rgba(255,255,255,.8)">{{ siteLoc }}</div></div>
+              </div>
+              <div style="display:flex;gap:10px;padding:14px 16px">
+                <button onClick="{{ openCameraLive }}" style="flex:1;height:48px;border-radius:12px;border:0;cursor:pointer;background:var(--primary);color:var(--onPrimary);font:700 14px Inter">Open live</button>
+                <button onClick="{{ openRecordings }}" style="flex:1;height:48px;border-radius:12px;border:1px solid var(--border);cursor:pointer;background:var(--surface);color:var(--text);font:700 14px Inter">Recordings</button>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 16px">
+                <div style="background:var(--dangerSoft);border-radius:14px;padding:12px"><div style="font:800 22px Inter;color:var(--danger);font-variant-numeric:tabular-nums">1</div><div style="font:600 11px Inter;color:var(--danger)">Open incident</div></div>
+                <div style="background:var(--healthySoft);border-radius:14px;padding:12px"><div style="font:800 22px Inter;color:var(--healthy);font-variant-numeric:tabular-nums">26</div><div style="font:600 11px Inter;color:var(--healthy)">of 27 online</div></div>
+                <div style="background:var(--surface2);border-radius:14px;padding:12px"><div style="font:800 22px Inter;color:var(--text);font-variant-numeric:tabular-nums">3</div><div style="font:600 11px Inter;color:var(--text2)">Zones</div></div>
+              </div>
+              <div style="padding:18px 16px 6px"><span style="font:700 16px Inter;color:var(--text)">Cameras</span></div>
+              <div style="display:grid;grid-template-columns:repeat(var(--lcols),1fr);gap:12px;padding:0 16px">
+                <sc-for list="{{ siteCams }}" as="c" hint-placeholder-count="4">
+                  <button onClick="{{ c.onOpen }}" style="text-align:left;cursor:pointer;border:0;padding:0;background:none">
+                    <div style="position:relative;width:100%;aspect-ratio:1/1;border-radius:14px;overflow:hidden;background:{{ c.bg }};border:1px solid var(--border)">
+                      <div style="position:absolute;inset:0;background:{{ c.scrim }}"></div>
+                      <div style="position:absolute;top:8px;left:8px;display:flex;align-items:center;gap:5px;background:{{ c.pill }};padding:3px 8px;border-radius:16px">{{ c.dot }}<span style="font:700 10px Inter;color:#fff">{{ c.state }}</span></div>
+                      <div style="position:absolute;bottom:0;left:0;right:0;padding:16px 10px 8px;background:linear-gradient(transparent,rgba(0,0,0,.72))"><div style="font:700 12px Inter;color:#fff">{{ c.name }}</div><div style="font:500 11px Inter;color:rgba(255,255,255,.78)">{{ c.loc }}</div></div>
+                      {{ c.overlay }}
+                    </div>
+                  </button>
+                </sc-for>
+              </div>
+              <div style="padding:18px 16px 6px"><span style="font:700 16px Inter;color:var(--text)">Recent events</span></div>
+              <div style="margin:0 16px;background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden">
+                <sc-for list="{{ siteEvents }}" as="r" hint-placeholder-count="3">
+                  <div style="display:flex;align-items:center;gap:12px;padding:13px 14px;border-bottom:1px solid var(--divider)">
+                    <div style="width:9px;height:9px;border-radius:50%;background:{{ r.accent }};flex:none"></div>
+                    <div style="flex:1;min-width:0"><div style="font:600 14px Inter;color:var(--text)">{{ r.title }}</div><div style="font:500 12px Inter;color:var(--text2)">{{ r.loc }}</div></div>
+                    <span style="font:600 12px Inter;color:var(--text3);font-variant-numeric:tabular-nums">{{ r.time }}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ overlayCamera }}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute;inset:0;z-index:27;background:var(--bg);animation:vzslide .25s;display:flex;flex-direction:column">
+            <div style="flex:none;display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--border)">
+              <button onClick="{{ backCamera }}" style="width:40px;height:40px;border-radius:12px;background:var(--surface2);border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="m15 6-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+              <div style="flex:1"><div style="font:600 12px Inter;color:var(--text3)">Camera</div><div style="font:700 16px Inter;color:var(--text)">Loading Dock C</div></div>
+            </div>
+            <div class="vzscroll" style="flex:1;overflow-y:auto;padding-bottom:16px">
+              <div style="position:relative;height:200px;background:linear-gradient(135deg,#31424f,#141d26)">
+                <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.15),rgba(0,0,0,.5))"></div>
+                <div style="position:absolute;top:12px;left:12px;display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);padding:5px 10px;border-radius:20px"><span style="width:7px;height:7px;border-radius:50%;background:#3ad07f;box-shadow:0 0 6px #3ad07f"></span><span style="font:700 11px Inter;color:#fff">Live</span></div>
+                <button onClick="{{ openCameraLive }}" style="position:absolute;inset:0;margin:auto;width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.9);border:0;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="#141a24"><path d="M8 5v14l11-7L8 5Z"/></svg></button>
+              </div>
+              <div style="padding:16px">
+                <div style="font:700 20px Inter;color:var(--text);letter-spacing:-.02em">Loading Dock C</div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px">
+                  <span style="background:var(--surface2);color:var(--text2);font:600 12px Inter;padding:6px 10px;border-radius:8px">Apex Warehouse</span>
+                  <span style="background:var(--surface2);color:var(--text2);font:600 12px Inter;padding:6px 10px;border-radius:8px">Central Distribution</span>
+                  <span style="background:var(--surface2);color:var(--text2);font:600 12px Inter;padding:6px 10px;border-radius:8px">Ground floor</span>
+                  <span style="background:var(--surface2);color:var(--text2);font:600 12px Inter;padding:6px 10px;border-radius:8px">Loading bay</span>
+                </div>
+                <div style="display:flex;gap:10px;margin-top:14px">
+                  <div style="flex:1;background:var(--healthySoft);border-radius:14px;padding:14px"><div style="font:600 12px Inter;color:var(--healthy)">Status</div><div style="font:700 16px Inter;color:var(--healthy);margin-top:2px">Live · healthy</div></div>
+                  <div style="flex:1;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px"><div style="font:600 12px Inter;color:var(--text2)">Last frame</div><div style="font:700 16px Inter;color:var(--text);margin-top:2px">Just now</div></div>
+                </div>
+                <div style="padding:18px 0 8px"><span style="font:700 16px Inter;color:var(--text)">Recent alerts</span></div>
+                <div style="display:flex;flex-direction:column;gap:8px">
+                  <sc-for list="{{ camAlerts }}" as="a" hint-placeholder-count="2">
+                    <div style="display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-left:3px solid {{ a.accent }};border-radius:12px;padding:12px 14px">
+                      <div style="flex:1"><div style="font:700 14px Inter;color:var(--text)">{{ a.title }}</div><div style="font:600 11px Inter;color:{{ a.accent }};text-transform:uppercase;letter-spacing:.04em;margin-top:2px">{{ a.tone }}</div></div>
+                      <span style="font:600 12px Inter;color:var(--text3)">{{ a.time }}</span>
+                    </div>
+                  </sc-for>
+                </div>
+                <div style="padding:18px 0 8px"><span style="font:700 16px Inter;color:var(--text)">Recordings from this camera</span></div>
+                <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden">
+                  <sc-for list="{{ camRecordings }}" as="r" hint-placeholder-count="3">
+                    <button onClick="{{ openRecordings }}" style="width:100%;text-align:left;font-family:inherit;cursor:pointer;background:none;border:0;border-bottom:1px solid var(--divider);display:flex;align-items:center;gap:12px;padding:13px 14px">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="color:var(--primary)"><path d="M8 5v14l11-7L8 5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                      <span style="flex:1;font:600 14px Inter;color:var(--text)">{{ r.label }}</span>
+                      <span style="font:600 12px Inter;color:var(--text3);font-variant-numeric:tabular-nums">{{ r.dur }}</span>
+                    </button>
+                  </sc-for>
+                </div>
+                <button onClick="{{ openCameraLive }}" style="width:100%;margin-top:16px;height:52px;border-radius:14px;border:0;cursor:pointer;background:var(--primary);color:var(--onPrimary);font:700 15px Inter">Open live view</button>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ overlayEvidence }}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute;inset:0;z-index:31;background:#05070a;animation:vzfade .2s;display:flex;flex-direction:column">
+            <div style="flex:none;display:flex;align-items:center;justify-content:space-between;padding:14px 16px">
+              <button onClick="{{ backEvidence }}" style="width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.1);border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
+              <span style="font:700 14px Inter;color:#fff">Evidence</span>
+              <div style="width:42px"></div>
+            </div>
+            <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:0 12px">
+              <div style="position:relative;width:100%;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:{{ selBg }}">
+                <div style="position:absolute;inset:0;background:linear-gradient(160deg,rgba(0,0,0,.1),rgba(0,0,0,.5))"></div>
+                <button onClick="{{ noop }}" style="position:absolute;inset:0;margin:auto;width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.92);border:0;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg width="28" height="28" viewBox="0 0 24 24" fill="#141a24"><path d="M8 5v14l11-7L8 5Z"/></svg></button>
+                <div style="position:absolute;bottom:12px;left:12px;font:600 12px 'JetBrains Mono',monospace;color:rgba(255,255,255,.9)">2026-07-26 · 21:04:37</div>
+              </div>
+            </div>
+            <div style="flex:none;padding:16px 16px calc(16px + var(--safeb));display:flex;gap:10px">
+              <button onClick="{{ noop }}" style="flex:1;height:48px;border-radius:12px;border:0;cursor:pointer;background:rgba(255,255,255,.1);color:#fff;font:700 14px Inter">Still image</button>
+              <button onClick="{{ noop }}" style="flex:1;height:48px;border-radius:12px;border:0;cursor:pointer;background:var(--primary);color:#fff;font:700 14px Inter">Play video</button>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ overlayRecordings }}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute;inset:0;z-index:28;background:var(--bg);animation:vzslide .25s;display:flex;flex-direction:column">
+            <div style="flex:none;display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--border)">
+              <button onClick="{{ closeOverlay }}" style="width:40px;height:40px;border-radius:12px;background:var(--surface2);border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="m15 6-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+              <div style="flex:1"><div style="font:700 16px Inter;color:var(--text)">Recordings</div></div>
+              <button onClick="{{ noop }}" style="width:40px;height:40px;border-radius:12px;background:var(--surface2);border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 5h18M6 12h12M10 19h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+            </div>
+            <div class="vzscroll" style="flex:1;overflow-y:auto;padding:12px 16px 16px">
+              <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:12px">
+                <span style="flex:none;background:var(--primary);color:#fff;font:600 13px Inter;padding:8px 14px;border-radius:20px">Today</span>
+                <span style="flex:none;background:var(--surface);border:1px solid var(--border);color:var(--text2);font:600 13px Inter;padding:8px 14px;border-radius:20px">7 days</span>
+                <span style="flex:none;background:var(--surface);border:1px solid var(--border);color:var(--text2);font:600 13px Inter;padding:8px 14px;border-radius:20px">30 days</span>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:10px">
+                <sc-for list="{{ recordings }}" as="r" hint-placeholder-count="4">
+                  <button onClick="{{ openCameraLive }}" style="text-align:left;cursor:pointer;font-family:inherit;display:flex;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:10px;width:100%">
+                    <div style="position:relative;width:96px;height:64px;border-radius:10px;overflow:hidden;background:{{ r.bg }};flex:none"><div style="position:absolute;inset:0;background:{{ r.scrim }};display:flex;align-items:center;justify-content:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="rgba(255,255,255,.85)"><path d="M8 5v14l11-7L8 5Z"/></svg></div><span style="position:absolute;bottom:4px;right:4px;background:rgba(0,0,0,.6);color:#fff;font:600 10px 'JetBrains Mono',monospace;padding:2px 5px;border-radius:5px">{{ r.dur }}</span></div>
+                    <div style="flex:1;min-width:0;padding:2px 0"><div style="font:700 14px Inter;color:var(--text)">{{ r.cam }}</div><div style="font:500 12px Inter;color:var(--text2);margin-top:1px">{{ r.loc }}</div><div style="font:500 12px Inter;color:var(--text3);margin-top:4px;font-variant-numeric:tabular-nums">{{ r.time }}</div></div>
+                    <span style="align-self:flex-start;background:{{ r.availSoft }};color:{{ r.availTone }};font:700 10px Inter;text-transform:uppercase;letter-spacing:.04em;padding:4px 8px;border-radius:14px">{{ r.avail }}</span>
+                  </button>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ overlayNotifications }}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute;inset:0;z-index:28;background:var(--bg);animation:vzslide .25s;display:flex;flex-direction:column">
+            <div style="flex:none;display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--border)">
+              <button onClick="{{ closeOverlay }}" style="width:40px;height:40px;border-radius:12px;background:var(--surface2);border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="m15 6-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+              <div style="flex:1"><div style="font:700 16px Inter;color:var(--text)">Notifications</div></div>
+              <button onClick="{{ noop }}" style="border:0;background:none;cursor:pointer;font:600 13px Inter;color:var(--primary)">Read all</button>
+            </div>
+            <div class="vzscroll" style="flex:1;overflow-y:auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:8px">
+              <sc-for list="{{ notifs }}" as="n" hint-placeholder-count="5">
+                <button onClick="{{ n.onOpen }}" style="text-align:left;cursor:pointer;font-family:inherit;display:flex;gap:12px;align-items:flex-start;background:{{ n.rowBg }};border:1px solid var(--border);border-radius:14px;padding:14px;width:100%">
+                  <span style="width:10px;height:10px;border-radius:50%;background:{{ n.dotBg }};border:1.5px solid {{ n.dotBorder }};margin-top:4px;flex:none"></span>
+                  <div style="flex:1;min-width:0"><div style="font:700 14px Inter;color:var(--text)">{{ n.title }}</div><div style="font:500 12px Inter;color:var(--text2);margin-top:2px">{{ n.where }}</div></div>
+                  <span style="font:600 12px Inter;color:var(--text3);font-variant-numeric:tabular-nums">{{ n.time }}</span>
+                </button>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ overlayReports }}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute;inset:0;z-index:28;background:var(--bg);animation:vzslide .25s;display:flex;flex-direction:column">
+            <div style="flex:none;display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--border)">
+              <button onClick="{{ closeOverlay }}" style="width:40px;height:40px;border-radius:12px;background:var(--surface2);border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="m15 6-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+              <div style="flex:1"><div style="font:700 16px Inter;color:var(--text)">Reports</div></div>
+            </div>
+            <div class="vzscroll" style="flex:1;overflow-y:auto;padding:12px 16px 16px">
+              <button onClick="{{ noop }}" style="width:100%;height:52px;border-radius:14px;border:0;cursor:pointer;background:var(--primary);color:var(--onPrimary);font:700 15px Inter;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:16px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Send a report</button>
+              <div style="font:600 12px Inter;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:10px">Recent reports</div>
+              <div style="display:flex;flex-direction:column;gap:10px">
+                <sc-for list="{{ reports }}" as="r" hint-placeholder-count="4">
+                  <div style="display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px">
+                    <div style="width:42px;height:42px;border-radius:12px;background:var(--surface2);color:var(--text2);display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M6 3h9l3 3v15H6V3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+                    <div style="flex:1;min-width:0"><div style="font:700 14px Inter;color:var(--text)">{{ r.title }}</div><div style="font:500 12px Inter;color:var(--text2);margin-top:1px">{{ r.scope }}</div></div>
+                    <span style="background:{{ r.soft }};color:{{ r.tone }};font:700 10px Inter;text-transform:uppercase;letter-spacing:.04em;padding:4px 8px;border-radius:14px">{{ r.status }}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ overlaySettings }}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute;inset:0;z-index:28;background:var(--bg);animation:vzslide .25s;display:flex;flex-direction:column">
+            <div style="flex:none;display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--border)">
+              <button onClick="{{ closeOverlay }}" style="width:40px;height:40px;border-radius:12px;background:var(--surface2);border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="m15 6-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+              <div style="flex:1"><div style="font:700 16px Inter;color:var(--text)">Settings</div></div>
+            </div>
+            <div class="vzscroll" style="flex:1;overflow-y:auto;padding:16px 16px 20px">
+              <div style="font:600 12px Inter;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px">Appearance</div>
+              <button onClick="{{ toggleTheme }}" style="width:100%;text-align:left;font-family:inherit;cursor:pointer;display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:20px">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="color:var(--text2)"><path d="M21 12.8A8 8 0 0 1 11 3a7 7 0 1 0 10 9.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                <span style="flex:1;font:600 15px Inter;color:var(--text)">Theme</span>
+                <span style="font:600 13px Inter;color:var(--primary)">{{ themeLabel }} mode</span>
+              </button>
+              <div style="font:600 12px Inter;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px">Security</div>
+              <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:20px">
+                <div style="display:flex;align-items:center;gap:12px;padding:14px;border-bottom:1px solid var(--divider)">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="color:var(--primary)"><path d="M12 4.5c-2.5 0-4.8 1.2-6.2 3.1M12 4.5c2.5 0 4.8 1.2 6.2 3.1M8.5 11a3.7 3.7 0 0 1 7 0v2.5M12 11v4a7 7 0 0 0 1.3 4.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                  <div style="flex:1"><div style="font:600 15px Inter;color:var(--text)">Fingerprint unlock</div><div style="font:500 12px Inter;color:var(--text2)">Password stays your backup</div></div>
+                  <button onClick="{{ toggleFp }}" style="width:52px;height:30px;border-radius:20px;border:0;cursor:pointer;padding:3px;display:flex;background:{{ fpTrack }}">
+                    <span style="width:24px;height:24px;border-radius:50%;background:#fff;transition:margin .18s;margin-left:{{ fpKnob }}"></span>
+                  </button>
+                </div>
+                <div style="padding:14px">
+                  <div style="font:600 14px Inter;color:var(--text);margin-bottom:10px">Require unlock after</div>
+                  <div style="display:flex;gap:6px">
+                    <sc-for list="{{ requireOpts }}" as="o" hint-placeholder-count="4">
+                      <button onClick="{{ o.onTap }}" style="flex:1;height:38px;border-radius:10px;border:1px solid {{ o.border }};cursor:pointer;background:{{ o.bg }};color:{{ o.color }};font:600 12px Inter">{{ o.label }}</button>
+                    </sc-for>
+                  </div>
+                </div>
+              </div>
+              <div style="font:600 12px Inter;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px">General</div>
+              <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden">
+                <div style="display:flex;align-items:center;gap:12px;padding:14px;border-bottom:1px solid var(--divider)"><span style="flex:1;font:600 15px Inter;color:var(--text)">Notification preferences</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="color:var(--text3)"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+                <div style="display:flex;align-items:center;gap:12px;padding:14px;border-bottom:1px solid var(--divider)"><span style="flex:1;font:600 15px Inter;color:var(--text)">Clear private cache</span><span style="font:500 12px Inter;color:var(--text3)">48 MB</span></div>
+                <div style="display:flex;align-items:center;gap:12px;padding:14px;border-bottom:1px solid var(--divider)"><span style="flex:1;font:600 15px Inter;color:var(--text)">Privacy &amp; data</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="color:var(--text3)"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+                <div style="display:flex;align-items:center;gap:12px;padding:14px"><span style="flex:1;font:600 15px Inter;color:var(--text)">Help &amp; support</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="color:var(--text3)"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+              </div>
+              <div style="text-align:center;font:500 12px Inter;color:var(--text3);margin-top:20px">Veyviz Mobile v2 · 2.0.0 (preview build)</div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ overlayLnpr }}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute;inset:0;z-index:28;background:var(--bg);animation:vzslide .25s;display:flex;flex-direction:column">
+            <div style="flex:none;display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--border)">
+              <button onClick="{{ closeOverlay }}" style="width:40px;height:40px;border-radius:12px;background:var(--surface2);border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="m15 6-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+              <div style="flex:1"><div style="font:600 12px Inter;color:var(--text3)">Vehicles · LNPR</div><div style="font:700 16px Inter;color:var(--text)">Plate activity</div></div>
+            </div>
+            <div class="vzscroll" style="flex:1;overflow-y:auto;padding:12px 16px 16px">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+                <div style="flex:1;display:flex;align-items:center;gap:8px;background:var(--surface2);border-radius:12px;padding:0 12px;height:42px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" style="color:var(--text3)"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span style="font:500 14px Inter;color:var(--text3)">Search a plate number</span></div>
+                <button onClick="{{ openAnalytics }}" aria-label="Insights" style="width:42px;height:42px;border-radius:12px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text);flex:none"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button onClick="{{ openFilter }}" style="width:42px;height:42px;border-radius:12px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 5h18M6 12h12M10 19h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+              </div>
+              <div class="vzscroll" style="display:flex;gap:8px;overflow-x:auto;padding-bottom:12px">
+                <span style="flex:none;background:var(--primary);color:#fff;font:600 13px Inter;padding:8px 14px;border-radius:20px">All</span>
+                <span style="flex:none;background:var(--surface);border:1px solid var(--border);color:var(--intel);font:600 13px Inter;padding:8px 14px;border-radius:20px">Watchlist</span>
+                <span style="flex:none;background:var(--surface);border:1px solid var(--border);color:var(--warning);font:600 13px Inter;padding:8px 14px;border-radius:20px">Unknown</span>
+                <span style="flex:none;background:var(--surface);border:1px solid var(--border);color:var(--healthy);font:600 13px Inter;padding:8px 14px;border-radius:20px">Known</span>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:10px">
+                <sc-for list="{{ lnprVisits }}" as="v" hint-placeholder-count="5">
+                  <button onClick="{{ v.onOpen }}" style="text-align:left;cursor:pointer;font-family:inherit;display:flex;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:10px;width:100%">
+                    <div style="position:relative;width:84px;height:60px;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,#2b3540,#141a22);flex:none;display:flex;align-items:center;justify-content:center">
+                      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" style="color:rgba(255,255,255,.5)"><path d="M5 16 6.5 10.5A2 2 0 0 1 8.4 9h7.2a2 2 0 0 1 1.9 1.5L19 16" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><rect x="3" y="16" width="18" height="4" rx="1.5" stroke="currentColor" stroke-width="1.6"/></svg>
+                    </div>
+                    <div style="flex:1;min-width:0">
+                      <div style="font:700 15px 'JetBrains Mono',ui-monospace,monospace;color:var(--text);letter-spacing:.02em">{{ v.plate }}</div>
+                      <div style="font:500 12px Inter;color:var(--text2);margin-top:2px">{{ v.where }}</div>
+                      <div style="display:flex;align-items:center;gap:6px;margin-top:5px;font:600 11px Inter;color:var(--text3)">{{ v.dir }} · {{ v.time }}</div>
+                    </div>
+                    <span style="align-self:flex-start;background:{{ v.dispS }};color:{{ v.dispC }};font:700 10px Inter;text-transform:uppercase;letter-spacing:.04em;padding:4px 8px;border-radius:14px">{{ v.disp }}</span>
+                  </button>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ overlayLnprDetail }}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute;inset:0;z-index:29;background:var(--bg);animation:vzslide .25s;display:flex;flex-direction:column">
+            <div style="flex:none;display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--border)">
+              <button onClick="{{ backLnpr }}" style="width:40px;height:40px;border-radius:12px;background:var(--surface2);border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="m15 6-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+              <div style="flex:1"><div style="font:600 12px Inter;color:var(--text3)">Vehicle visit</div><div style="font:700 16px 'JetBrains Mono',ui-monospace,monospace;color:var(--text)">{{ selPlate.plate }}</div></div>
+            </div>
+            <div class="vzscroll" style="flex:1;overflow-y:auto;padding-bottom:16px">
+              <div style="position:relative;height:200px;background:linear-gradient(135deg,#2b3540,#141a22);display:flex;align-items:center;justify-content:center">
+                <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.1),rgba(0,0,0,.5))"></div>
+                <svg width="70" height="70" viewBox="0 0 24 24" fill="none" style="color:rgba(255,255,255,.35);position:relative"><path d="M5 16 6.5 10.5A2 2 0 0 1 8.4 9h7.2a2 2 0 0 1 1.9 1.5L19 16" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><rect x="3" y="16" width="18" height="4" rx="1.5" stroke="currentColor" stroke-width="1.4"/></svg>
+                <div style="position:absolute;bottom:12px;left:12px;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);padding:6px 12px;border-radius:10px;font:700 18px 'JetBrains Mono',ui-monospace,monospace;color:#fff;letter-spacing:.04em">{{ selPlate.plate }}</div>
+              </div>
+              <div style="padding:16px">
+                <div style="display:flex;align-items:center;gap:8px"><span style="background:{{ selPlate.dispS }};color:{{ selPlate.dispC }};font:700 11px Inter;text-transform:uppercase;letter-spacing:.04em;padding:5px 10px;border-radius:20px">{{ selPlate.disp }}</span><span style="font:600 13px Inter;color:var(--text2)">{{ selPlate.dir }} · {{ selPlate.time }}</span></div>
+                <div style="margin-top:14px;background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden">
+                  <div style="display:flex;align-items:center;gap:10px;padding:13px 14px;border-bottom:1px solid var(--divider)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" style="color:var(--text3)"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="10" r="2.4" stroke="currentColor" stroke-width="1.6"/></svg><span style="flex:1;font:500 14px Inter;color:var(--text2)">{{ selPlate.where }}</span></div>
+                  <div style="display:flex;align-items:center;gap:10px;padding:13px 14px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" style="color:var(--text3)"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span style="flex:1;font:500 14px Inter;color:var(--text2)">Detected today · matched in 0.4s</span></div>
+                </div>
+                <div style="padding:18px 0 8px"><span style="font:700 16px Inter;color:var(--text)">Visit history</span></div>
+                <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden">
+                  <div style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--divider)"><span style="width:8px;height:8px;border-radius:50%;background:var(--primary)"></span><span style="flex:1;font:600 13px Inter;color:var(--text)">Entry · Main Gate</span><span style="font:600 12px Inter;color:var(--text3);font-variant-numeric:tabular-nums">Today 21:04</span></div>
+                  <div style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--divider)"><span style="width:8px;height:8px;border-radius:50%;background:var(--text3)"></span><span style="flex:1;font:600 13px Inter;color:var(--text)">Exit · Main Gate</span><span style="font:600 12px Inter;color:var(--text3);font-variant-numeric:tabular-nums">Yesterday 18:22</span></div>
+                  <div style="display:flex;align-items:center;gap:10px;padding:12px 14px"><span style="width:8px;height:8px;border-radius:50%;background:var(--text3)"></span><span style="flex:1;font:600 13px Inter;color:var(--text)">Entry · Main Gate</span><span style="font:600 12px Inter;color:var(--text3);font-variant-numeric:tabular-nums">Yesterday 09:10</span></div>
+                </div>
+                <div style="display:flex;gap:10px;margin-top:16px">
+                  <button onClick="{{ openEvidence }}" style="flex:1;height:52px;border-radius:14px;border:0;cursor:pointer;background:var(--primary);color:var(--onPrimary);font:700 15px Inter">View evidence</button>
+                  <button onClick="{{ closeOverlay }}" style="flex:1;height:52px;border-radius:14px;border:1px solid var(--border);cursor:pointer;background:var(--surface);color:var(--text);font:700 15px Inter">Related alert</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:960,&quot;height&quot;:1000},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#2E5BFF&quot;,&quot;options&quot;:[&quot;#2E5BFF&quot;,&quot;#0FA968&quot;,&quot;#7A5AF8&quot;,&quot;#E36414&quot;,&quot;#0E7C86&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Brand&quot;,&quot;label&quot;:&quot;Primary accent&quot;},&quot;defaultTheme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;light&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Brand&quot;,&quot;label&quot;:&quot;Default theme&quot;},&quot;defaultTab&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;home&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;live&quot;,&quot;alerts&quot;,&quot;insights&quot;,&quot;more&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Navigation&quot;,&quot;label&quot;:&quot;Landing tab&quot;}}">
+const LIGHT = {
+  '--wall':'#c9ced8','--bg':'#F3F5F9','--surface':'#FFFFFF','--surface2':'#EDF1F7',
+  '--border':'#E4E8F0','--divider':'#EFF2F7','--text':'#151A23','--text2':'#5A6472','--text3':'#8B94A3',
+  '--primary':'#2E5BFF','--primarySoft':'#E9EEFF','--onPrimary':'#FFFFFF',
+  '--healthy':'#0FA968','--healthySoft':'#E2F6ED','--warning':'#D98A05','--warningSoft':'#FBF0D8',
+  '--danger':'#E23D42','--dangerSoft':'#FCE7E7','--intel':'#7A5AF8','--intelSoft':'#EFEAFE',
+  '--shadow':'0 1px 2px rgba(20,30,50,.05), 0 8px 22px rgba(20,30,50,.05)'
+};
+const DARK = {
+  '--wall':'#04060a','--bg':'#0E1218','--surface':'#161B23','--surface2':'#1E242E',
+  '--border':'#28303B','--divider':'#232A34','--text':'#EEF2F8','--text2':'#A4AEBE','--text3':'#6C7688',
+  '--primary':'#5B82FF','--primarySoft':'#182347','--onPrimary':'#FFFFFF',
+  '--healthy':'#2BC47E','--healthySoft':'#10281E','--warning':'#F0B23C','--warningSoft':'#2A2110',
+  '--danger':'#FF5A61','--dangerSoft':'#2C1315','--intel':'#9E86FF','--intelSoft':'#1E1836',
+  '--shadow':'0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.35)'
+};
+const e = React.createElement;
+function Ico(path, o){ o = o || {}; return e('svg',{width:o.w||20,height:o.w||20,viewBox:'0 0 24 24',fill:o.fill||'none',style:{color:o.c||'currentColor',flex:'none'}}, path); }
+const P = (d,w,cap)=>e('path',{d,stroke:'currentColor','strokeWidth':w||1.7,'strokeLinecap':cap||'round','strokeLinejoin':'round'});
+
+class Component extends DCLogic {
+  state = { theme:'light', device:'phone', stage:'splash', tab:'home', overlay:null,
+            pwShow:false, lockFallback:false, unlockOk:false, sel:null,
+            selBiz:null, selSiteName:null, selSiteLoc:null, fpEnabled:true, requireAfter:'Immediately',
+            filterSite:'All sites', filterFloor:'All floors', filterZone:'All zones',
+            alertType:'all', currentSite:'All sites',
+            expanded:{'Central Warehouse':true,'Central Warehouse/Ground floor':true,'Central Warehouse/Ground floor/Loading bay':true} };
+
+  componentDidMount(){
+    const p = this.props || {};
+    if(p.defaultTheme || p.defaultTab) this.setState({theme:p.defaultTheme||this.state.theme, tab:p.defaultTab||this.state.tab});
+    this._t = setTimeout(()=>{ if(this.state.stage==='splash') this.setState({stage:'lock'}); }, 1500);
+  }
+  componentWillUnmount(){ clearTimeout(this._t); if(this._u) clearTimeout(this._u); }
+
+  go(patch){ this.setState(patch); }
+
+  doUnlock(){
+    if(this.state.unlockOk) return;
+    this.setState({unlockOk:true});
+    this._u = setTimeout(()=>this.setState({stage:'app', tab:'home', unlockOk:false}), 900);
+  }
+
+  dims(){
+    return {compact:[360,780], phone:[393,820], tablet:[812,1040]}[this.state.device];
+  }
+
+  camVisual(kind){
+    // returns bg gradient, scrim, pill, dot, state label, overlay element
+    const M = {
+      live:   { bg:'linear-gradient(135deg,#31424f,#141d26)', scrim:'linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.35))', state:'Live', dotC:'#3ad07f' },
+      recover:{ bg:'linear-gradient(135deg,#3a3320,#1c1810)', scrim:'linear-gradient(180deg,rgba(0,0,0,.1),rgba(0,0,0,.45))', state:'Recovering', dotC:'#f0b23c' },
+      paused: { bg:'linear-gradient(135deg,#2a2f38,#171b22)', scrim:'linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.55))', state:'Paused', dotC:'#9aa4b2' },
+      down:   { bg:'linear-gradient(135deg,#2d2226,#181113)', scrim:'linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.6))', state:'Camera unavailable', dotC:'#ff5a61' },
+    }[kind];
+    const dot = e('span',{style:{width:6,height:6,borderRadius:'50%',background:M.dotC, boxShadow: kind==='live'?'0 0 6px '+M.dotC:'none'}});
+    let overlay = null;
+    if(kind==='paused') overlay = e('div',{style:{position:'absolute',inset:0,display:'flex',alignItems:'center',justifyContent:'center'}}, Ico([P('M8 5v14l11-7L8 5Z',1.6)],{w:30,c:'rgba(255,255,255,.85)'}));
+    if(kind==='down') overlay = e('div',{style:{position:'absolute',inset:0,display:'flex',alignItems:'center',justifyContent:'center'}}, Ico([P('M2 2l20 20',1.7),P('M16.7 11.3 21 8.5v9l-2-1.3',1.6),e('path',{d:'M3 6.5A2.5 2.5 0 0 1 5.5 4H14M17 6v2',stroke:'currentColor',strokeWidth:1.6,strokeLinecap:'round'})],{w:28,c:'rgba(255,255,255,.7)'}));
+    if(kind==='recover') overlay = e('div',{style:{position:'absolute',inset:0,display:'flex',alignItems:'center',justifyContent:'center'}}, e('div',{style:{width:22,height:22,borderRadius:'50%',border:'2.5px solid rgba(255,255,255,.3)',borderTopColor:'#fff',animation:'vzspin .9s linear infinite'}}));
+    return { bg:M.bg, scrim:M.scrim, state:M.state, dot,
+             pill: kind==='down'||kind==='paused' ? 'rgba(0,0,0,.55)' : (kind==='recover'?'rgba(240,178,60,.35)':'rgba(0,0,0,.4)'),
+             overlay };
+  }
+
+  renderVals(){
+    const s = this.state;
+    const vars = Object.assign({}, s.theme==='dark' ? DARK : LIGHT);
+    const accent = (this.props && this.props.accent) || vars['--primary'];
+    vars['--primary'] = accent;
+    vars['--primary2'] = accent;
+    const [w,h] = this.dims();
+    const tablet = s.device==='tablet';
+    const rootStyle = Object.assign({}, vars, {
+      '--mcols': 2,
+      '--bcols': tablet ? 2 : 1,
+      '--lcols': tablet ? 4 : 2,
+      '--screenr': tablet ? '20px' : '38px',
+      '--safeb': '6px',
+      fontFamily:'Inter, system-ui, sans-serif', background:'var(--wall)', minHeight:'100vh', width:'100%'
+    });
+    const frameStyle = { width:w+'px', height:h+'px', maxWidth:'94vw', background:'#0a0a0c',
+      borderRadius: tablet?'28px':'46px', padding: tablet?'10px':'11px',
+      boxShadow:'0 30px 80px rgba(15,22,40,.35), 0 4px 14px rgba(15,22,40,.2)', flex:'none' };
+
+    const noop = ()=>{};
+    const btn = (active)=>({border:0,cursor:'pointer',font:'600 12px Inter',padding:'8px 12px',borderRadius:'8px',
+      background: active?'#2E5BFF':'#eef1f7', color: active?'#fff':'#141a24'});
+
+    // attention cards
+    const evVid = e('span',{style:{display:'flex',alignItems:'center',gap:6}}, Ico([e('rect',{x:3,y:6,width:14,height:12,rx:2.5,stroke:'currentColor',strokeWidth:1.6}),P('m17 10 4-2.5v9L17 14',1.6)],{w:15}));
+    const evStill = e('span',{style:{display:'flex',alignItems:'center',gap:6}}, Ico([e('rect',{x:3,y:4,width:18,height:16,rx:3,stroke:'currentColor',strokeWidth:1.6}),e('circle',{cx:8.5,cy:9,r:1.8,stroke:'currentColor',strokeWidth:1.4}),P('m5 18 5-5 4 3 3-2 4 4',1.6)],{w:15}));
+    const evNone = e('span',{style:{display:'flex',alignItems:'center',gap:6}}, Ico([e('path',{d:'M2 2l20 20',stroke:'currentColor',strokeWidth:1.6,strokeLinecap:'round'}),e('path',{d:'M3 6.5A2.5 2.5 0 0 1 5.5 4H14',stroke:'currentColor',strokeWidth:1.6})],{w:15}));
+
+    const icoPerson = Ico([e('circle',{cx:12,cy:8,r:3.4,stroke:'currentColor',strokeWidth:1.7}),P('M5 20c0-3.5 3-6 7-6s7 2.5 7 6',1.7)],{w:22});
+    const icoWifi = Ico([P('M2 2l20 20',1.6),e('path',{d:'M5 12.5A11 11 0 0 1 9 10M2 8.8a15 15 0 0 1 4-2.6M22 8.8a15 15 0 0 0-8-3.2',stroke:'currentColor',strokeWidth:1.6,strokeLinecap:'round'}),e('path',{d:'M8.5 16a5 5 0 0 1 4.5-1.3',stroke:'currentColor',strokeWidth:1.6,strokeLinecap:'round'}),e('circle',{cx:12,cy:19,r:1.2,fill:'currentColor'})],{w:22});
+    const icoCar = Ico([P('M5 16 6.5 10.5A2 2 0 0 1 8.4 9h7.2a2 2 0 0 1 1.9 1.5L19 16',1.6),e('rect',{x:3,y:16,width:18,height:4,rx:1.5,stroke:'currentColor',strokeWidth:1.6}),e('circle',{cx:7.5,cy:20,r:1.2,fill:'currentColor'}),e('circle',{cx:16.5,cy:20,r:1.2,fill:'currentColor'})],{w:22});
+
+    const attention = [
+      {tone:'Urgent',accent:'var(--danger)',soft:'var(--dangerSoft)',icon:icoPerson,title:'Person detected after hours',where:'Apex Warehouse · Loading Dock',time:'4 min ago',evidence:'Video + still evidence',evIcon:evVid,kind:'urgent',
+       desc:'Motion classified as a person was detected in a restricted loading area outside operating hours. A short video clip and a still image are available.',secondary:'View video',bg:'linear-gradient(135deg,#3a2a2c,#181113)',camName:'Dock C',camLoc:'Apex Warehouse · Loading Dock'},
+      {tone:'Attention',accent:'var(--warning)',soft:'var(--warningSoft)',icon:icoWifi,title:'3 cameras went offline',where:'Sunrise Retail · MG Road',time:'22 min ago',evidence:'No live feed available',evIcon:evNone,kind:'warn',
+       desc:'Three cameras at this site stopped reporting. This usually indicates a local network or power issue at the store. No live feed is available until they reconnect.',secondary:'View recording',bg:'linear-gradient(135deg,#33321f,#181810)',camName:'MG Road',camLoc:'Sunrise Retail · MG Road'},
+      {tone:'Watchlist',accent:'var(--intel)',soft:'var(--intelSoft)',icon:icoCar,title:'Watchlist vehicle at gate',where:'Skyline Towers · Main Gate',time:'12 min ago',evidence:'Still image available',evIcon:evStill,kind:'intel',
+       desc:'A vehicle matching a watchlist entry (KA05 MH 2231) was seen at the main gate. Confidence is high. A still image is attached; live view is available.',secondary:'Vehicle history',bg:'linear-gradient(135deg,#2f2a44,#161326)',camName:'Main Gate',camLoc:'Skyline Towers'},
+    ].map((a,i)=>Object.assign(a,{onOpen:()=>this.setState({overlay:'alert',sel:i})}));
+
+    const metrics = [
+      {value:'198',sub:'/210',label:'Cameras online',accent:'var(--healthy)',soft:'var(--healthySoft)',icon:Ico([P('M2 12a10 10 0 0 1 20 0',1.6),P('M6 12a6 6 0 0 1 12 0',1.6),e('circle',{cx:12,cy:12,r:1.6,fill:'currentColor'})],{w:17}),onTap:()=>this.setState({tab:'live',overlay:null})},
+      {value:'6',sub:'open',label:'Active alerts',accent:'var(--danger)',soft:'var(--dangerSoft)',icon:Ico([P('M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6Z',1.6),P('M10 20a2 2 0 0 0 4 0',1.6)],{w:17}),onTap:()=>this.setState({tab:'alerts',overlay:null,alertCat:'all',alertSev:'all'})},
+      {value:'3',sub:'/23',label:'Sites need attention',accent:'var(--warning)',soft:'var(--warningSoft)',icon:Ico([P('M12 3 2 20h20L12 3Z',1.6),e('path',{d:'M12 10v4',stroke:'currentColor',strokeWidth:1.8,strokeLinecap:'round'}),e('circle',{cx:12,cy:17,r:1,fill:'currentColor'})],{w:17}),onTap:()=>this.setState({tab:'alerts',overlay:null})},
+    ];
+
+    const favData = [['live','Front Entrance','Mehta HQ · Lobby'],['live','Loading Dock C','Apex Warehouse'],['paused','Till Counter','Sunrise · MG Road'],['recover','Main Gate','Skyline Towers']];
+    const favCams = favData.map(([k,name,loc],i)=>{ const v=this.camVisual(k); return {name,loc,bg:v.bg,scrim:v.scrim,pill:v.pill,dot:v.dot,state:v.state,overlay:v.overlay,onOpen:()=>this.setState({overlay:'full',sel:{camName:name,camLoc:loc,bg:v.bg}})}; });
+
+    const gridData = [['live','Loading Dock C','Bay 1'],['live','Aisle 4','Storage'],['down','Cold Storage','Freezer'],['live','Office','Admin'],['recover','Yard Gate','Perimeter'],['paused','Break Room','Staff']];
+    const liveGrid = gridData.map(([k,name,loc])=>{ const v=this.camVisual(k); return {name,loc,bg:v.bg,scrim:v.scrim,pill:v.pill,dot:v.dot,state:v.state,overlay:v.overlay,onOpen:()=>this.setState({overlay:'full',sel:{camName:name,camLoc:'Apex Warehouse · '+loc,bg:v.bg}})}; });
+    const treeRaw = [
+      ['Apex Warehouse',[
+        ['Ground floor',[['Loading bay',[['live','Loading Dock C'],['live','Aisle 4']]],['Cold storage',[['down','Cold Storage']]]]],
+        ['Level 1',[['Admin office',[['live','Reception'],['paused','Server room']]]]],
+      ]],
+      ['Sunrise Retail — MG Road',[
+        ['Ground floor',[['Shop floor',[['paused','Till Counter'],['live','Entrance']]],['Stockroom',[['live','Back store']]]]],
+      ]],
+      ['Skyline Towers',[
+        ['Perimeter',[['Main gate',[['recover','Main Gate'],['live','Boom barrier']]],['North yard',[['live','Yard cam']]]]],
+      ]],
+    ];
+    const exp = s.expanded || {};
+    const caret = k => exp[k] ? 'rotate(90deg)' : 'rotate(0deg)';
+    const liveTree = treeRaw.map(([sName,floors])=>{
+      const sKey=sName; let sCams=0, sOff=0;
+      const fl = floors.map(([fName,zones])=>{
+        const fKey=sKey+'/'+fName;
+        const zl = zones.map(([zName,cams])=>{
+          const zKey=fKey+'/'+zName;
+          const cl = cams.map(([k,n])=>{const v=this.camVisual(k); sCams++; if(k==='down')sOff++; return {name:n,bg:v.bg,scrim:v.scrim,pill:v.pill,dot:v.dot,state:v.state,overlay:v.overlay,onOpen:()=>this.setState({overlay:'full',sel:{camName:n,camLoc:sName+' · '+zName,bg:v.bg}})};});
+          return {name:zName,key:zKey,open:!!exp[zKey],caret:caret(zKey),count:cams.length+' cams',cams:cl};
+        });
+        return {name:fName,key:fKey,open:!!exp[fKey],caret:caret(fKey),count:zl.length+' zones',zones:zl};
+      });
+      return {name:sName,key:sKey,open:!!exp[sKey],caret:caret(sKey),count:sCams+' cameras'+(sOff?' · '+sOff+' offline':' · all online'),offTone:sOff?'var(--danger)':'var(--text2)',floors:fl};
+    });
+
+    const recent = [
+      {title:'Delivery van entered',loc:'Apex Warehouse · Gate',time:'08:14',accent:'var(--primary)',sel:2},
+      {title:'Motion in restricted zone',loc:'Skyline Towers · Level 3',time:'07:52',accent:'var(--warning)',sel:1},
+      {title:'Shutter opened on schedule',loc:'Sunrise · Koramangala',time:'07:30',accent:'var(--healthy)',sel:0},
+    ].map(r=>Object.assign(r,{onOpen:()=>this.setState({overlay:'alert',sel:r.sel})}));
+
+    const bIco = {
+      retail:Ico([P('M4 9h16l-1-4H5L4 9Z',1.6),P('M5 9v10h14V9',1.6),e('path',{d:'M9 19v-5h6v5',stroke:'currentColor',strokeWidth:1.6})],{w:20}),
+      ware:Ico([P('M3 20V9l9-5 9 5v11',1.6),e('rect',{x:8,y:12,width:8,height:8,stroke:'currentColor',strokeWidth:1.6})],{w:20}),
+      food:Ico([e('path',{d:'M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10',stroke:'currentColor',strokeWidth:1.6,strokeLinecap:'round'}),e('path',{d:'M17 3c-1.5 0-2.5 2-2.5 5s1 4 2.5 4M17 3v18',stroke:'currentColor',strokeWidth:1.6,strokeLinecap:'round'})],{w:20}),
+      build:Ico([P('M3 21h18M6 21V8l6-4 6 4v13',1.6),e('path',{d:'M10 21v-5h4v5',stroke:'currentColor',strokeWidth:1.6})],{w:20}),
+      home:Ico([P('M4 11 12 4l8 7',1.6),P('M6 10v10h12V10',1.6)],{w:20}),
+    };
+    // sites registered within the current business (tenant)
+    const businesses = [
+      {name:'Central Warehouse',kind:'Bhiwandi · Logistics',online:'40 / 42 cameras online',status:'Urgent',accent:'var(--danger)',soft:'var(--dangerSoft)',icon:bIco.ware},
+      {name:'MG Road Store',kind:'Bengaluru · Retail',online:'22 / 24 cameras online',status:'Attention',accent:'var(--warning)',soft:'var(--warningSoft)',icon:bIco.retail},
+      {name:'Koramangala Store',kind:'Bengaluru · Retail',online:'18 / 18 cameras online',status:'All clear',accent:'var(--healthy)',soft:'var(--healthySoft)',icon:bIco.retail},
+      {name:'Indiranagar Kitchen',kind:'Bengaluru · Food',online:'11 / 11 cameras online',status:'All clear',accent:'var(--healthy)',soft:'var(--healthySoft)',icon:bIco.food},
+      {name:'Whitefield Residence',kind:'Bengaluru · Home · 4 zones',online:'12 / 12 cameras online',status:'All clear',accent:'var(--healthy)',soft:'var(--healthySoft)',icon:bIco.home},
+    ].map(b=>Object.assign(b,{dot:e('span',{style:{width:6,height:6,borderRadius:'50%',background:b.accent,marginRight:2}}), onOpen:()=>this.setState({overlay:'site',selSiteName:b.name,selSiteLoc:b.kind})}));
+    const siteCheck = e('span',{style:{width:22,height:22,borderRadius:'50%',background:'var(--primary)',display:'flex',alignItems:'center',justifyContent:'center'}}, Ico([P('m5 12 4 4 10-10',2.2)],{w:13,c:'#fff'}));
+    const sites = ['All sites'].concat(businesses.map(b=>b.name)).map(n=>{const active=n===(s.currentSite||'All sites');return {name:n,active,rowBg:active?'var(--primarySoft)':'var(--surface)',rowBorder:active?'var(--primary)':'var(--border)',check:active?siteCheck:e('span',{style:{width:22,height:22}})};});
+
+    // alerts: category (Operational / Suspicious) + severity (low/mid/high/critical). Urgent == critical.
+    const sevMap = {
+      critical:{label:'Critical',accent:'var(--danger)',soft:'var(--dangerSoft)'},
+      high:{label:'High',accent:'#E4632B',soft:'rgba(228,99,43,.16)'},
+      mid:{label:'Medium',accent:'var(--warning)',soft:'var(--warningSoft)'},
+      low:{label:'Low',accent:'var(--primary)',soft:'var(--primarySoft)'},
+    };
+    const alertsAll = [
+      {cat:'Suspicious',type:'Person detected after hours',sev:'critical',where:'Apex Warehouse · Loading Dock',time:'4m',status:'New · video + still',bg:'linear-gradient(135deg,#3a2a2c,#181113)',sel:0,ic:icoPerson,tag:null},
+      {cat:'Suspicious',type:'Perimeter fence breach',sev:'critical',where:'Skyline Towers · North yard',time:'26m',status:'New · still evidence',bg:'linear-gradient(135deg,#3a2a2c,#181113)',sel:2,ic:icoPerson,tag:null},
+      {cat:'Suspicious',type:'Watchlist vehicle match',sev:'high',where:'Skyline Towers · Main Gate',time:'12m',status:'Needs review',bg:'linear-gradient(135deg,#2f2a44,#161326)',sel:2,ic:icoCar,tag:'Watchlist'},
+      {cat:'Suspicious',type:'Loitering near entrance',sev:'mid',where:'Olive & Vine · Indiranagar',time:'1h',status:'Auto-resolved',bg:'linear-gradient(135deg,#2f2a44,#161326)',sel:0,ic:icoPerson,tag:null},
+      {cat:'Operational',type:'Cold storage door held open',sev:'high',where:'Apex Warehouse · Cold storage',time:'8m',status:'New',bg:'linear-gradient(135deg,#23303a,#141d26)',sel:1,ic:icoWifi,tag:null},
+      {cat:'Operational',type:'Occupancy over safe limit',sev:'mid',where:'Sunrise Retail · MG Road',time:'34m',status:'Acknowledged',bg:'linear-gradient(135deg,#23303a,#141d26)',sel:1,ic:icoPerson,tag:null},
+      {cat:'Operational',type:'Checkout queue buildup',sev:'low',where:'Sunrise Retail · Koramangala',time:'52m',status:'Monitoring',bg:'linear-gradient(135deg,#23303a,#141d26)',sel:1,ic:icoPerson,tag:null},
+      {cat:'Operational',type:'Loading bay blocked',sev:'mid',where:'Apex Warehouse · Bay 2',time:'1h',status:'New',bg:'linear-gradient(135deg,#23303a,#141d26)',sel:0,ic:icoCar,tag:null},
+    ].map(a=>{const sv=sevMap[a.sev];return Object.assign(a,{sevLabel:sv.label,accent:sv.accent,soft:sv.soft,scrim:'linear-gradient(180deg,rgba(0,0,0,.15),rgba(0,0,0,.55))',catTone:a.cat==='Suspicious'?'var(--intel)':'var(--text2)',catSoft:a.cat==='Suspicious'?'var(--intelSoft)':'var(--surface2)',thumbIcon:e('div',{style:{position:'absolute',inset:0,display:'flex',alignItems:'center',justifyContent:'center',color:'rgba(255,255,255,.5)'}},a.ic),onOpen:()=>this.setState({overlay:'alert',sel:a.sel})});});
+    const alertCat = s.alertCat||'all', alertSev = s.alertSev||'all', alertType = s.alertType||'all';
+    // dynamic alert-type taxonomy per category (configured in web app; shown dynamically here)
+    const typeTax = {Operational:['Cold storage door held open','Occupancy over safe limit','Checkout queue buildup','Loading bay blocked'],Suspicious:['Person detected after hours','Perimeter fence breach','Watchlist vehicle match','Loitering near entrance']};
+    const catFiltered = alertsAll.filter(a=>alertCat==='all'||a.cat===alertCat);
+    const typeValid = alertType!=='all' && alertCat!=='all' && typeTax[alertCat] && typeTax[alertCat].indexOf(alertType)>=0;
+    const alertsFiltered = catFiltered.filter(a=>(alertSev==='all'||a.sev===alertSev) && (!typeValid || a.type===alertType));
+    const catOpts = [['all','All'],['Operational','Operational'],['Suspicious','Suspicious']].map(([k,l])=>({k,label:l,active:alertCat===k,bg:alertCat===k?'var(--primary)':'var(--surface)',color:alertCat===k?'#fff':'var(--text2)',border:alertCat===k?'var(--primary)':'var(--border)'}));
+    const sevCount = k=>catFiltered.filter(a=>a.sev===k).length;
+    const sevOpts = [['all','All',catFiltered.length,'var(--text2)'],['critical','Critical',sevCount('critical'),'var(--danger)'],['high','High',sevCount('high'),'#E4632B'],['mid','Medium',sevCount('mid'),'var(--warning)'],['low','Low',sevCount('low'),'var(--primary)']].map(([k,l,n,c])=>({k,label:l,count:''+n,active:alertSev===k,color:alertSev===k?'#fff':c,bg:alertSev===k?c:'var(--surface)',border:alertSev===k?c:'var(--border)'}));
+    const typeList = alertCat==='all' ? [] : (typeTax[alertCat]||[]);
+    const typeOpts = [{t:'all',label:'All '+(alertCat==='Suspicious'?'suspicious':'operational')+' types'}].concat(typeList.map(t=>({t,label:t}))).map(o=>({t:o.t,label:o.label,active:(alertType===o.t)||(o.t==='all'&&!typeValid),bg:((alertType===o.t)||(o.t==='all'&&!typeValid))?'var(--primary)':'var(--surface)',color:((alertType===o.t)||(o.t==='all'&&!typeValid))?'#fff':'var(--text2)',border:((alertType===o.t)||(o.t==='all'&&!typeValid))?'var(--primary)':'var(--border)'}));
+    const showTypes = alertCat!=='all';
+    // LNPR (licence-plate recognition) vehicle visits
+    const lnprDisp = {Watchlist:{c:'var(--intel)',s:'var(--intelSoft)'},Unknown:{c:'var(--warning)',s:'var(--warningSoft)'},Known:{c:'var(--healthy)',s:'var(--healthySoft)'}};
+    const lnprVisits = [
+      {plate:'KA05 MH 2231',disp:'Watchlist',where:'Skyline Towers · Main Gate',time:'12m',dir:'Entry'},
+      {plate:'MH12 AB 4409',disp:'Known',where:'Apex Warehouse · Gate',time:'21m',dir:'Entry'},
+      {plate:'KA01 CJ 7788',disp:'Unknown',where:'Apex Warehouse · Gate',time:'44m',dir:'Exit'},
+      {plate:'TN09 XZ 1020',disp:'Known',where:'Sunrise · MG Road',time:'1h',dir:'Entry'},
+      {plate:'KA03 MR 5521',disp:'Unknown',where:'Skyline Towers · Main Gate',time:'2h',dir:'Exit'},
+    ].map(v=>{const d=lnprDisp[v.disp];return Object.assign(v,{dispC:d.c,dispS:d.s,dirIn:v.dir==='Entry',onOpen:()=>this.setState({overlay:'lnprDetail',selPlate:v})});});
+    const selPlate = s.selPlate || lnprVisits[0];
+
+    const trendVals = [58,42,70,35,50,28,22];
+    const trend = ['M','T','W','T','F','S','S'].map((day,i)=>({day,h:trendVals[i]+'px',color: i===2?'var(--danger)':'var(--primary)'}));
+
+    const badge = (n)=> n? e('span',{style:{background:'var(--danger)',color:'#fff',font:'700 11px Inter',borderRadius:'20px',padding:'2px 8px',marginRight:4}}, n) : null;
+    const mIco = {
+      rec:Ico([e('circle',{cx:12,cy:12,r:9,stroke:'currentColor',strokeWidth:1.6}),e('circle',{cx:12,cy:12,r:3.2,fill:'currentColor'})],{w:19}),
+      rep:Ico([P('M6 3h9l3 3v15H6V3Z',1.6),e('path',{d:'M9 12h6M9 16h6M9 8h3',stroke:'currentColor',strokeWidth:1.6,strokeLinecap:'round'})],{w:19}),
+      not:Ico([P('M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6Z',1.6),P('M10 20a2 2 0 0 0 4 0',1.6)],{w:19}),
+      wl:Ico([e('circle',{cx:12,cy:8,r:3.2,stroke:'currentColor',strokeWidth:1.6}),P('M5 20c0-3.3 3-5.5 7-5.5s7 2.2 7 5.5',1.6)],{w:19}),
+      set:Ico([e('circle',{cx:12,cy:12,r:3,stroke:'currentColor',strokeWidth:1.6}),P('M12 2v3M12 19v3M4.5 4.5l2 2M17.5 17.5l2 2M2 12h3M19 12h3M4.5 19.5l2-2M17.5 6.5l2-2',1.5)],{w:19}),
+      help:Ico([e('circle',{cx:12,cy:12,r:9,stroke:'currentColor',strokeWidth:1.6}),e('path',{d:'M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1.4.8-1.4 1.7',stroke:'currentColor',strokeWidth:1.6,strokeLinecap:'round'}),e('circle',{cx:12,cy:17,r:1,fill:'currentColor'})],{w:19}),
+    };
+    const moreItems = [
+      {label:'Recordings',icon:mIco.rec,badge:null},
+      {label:'Reports',icon:mIco.rep,badge:null},
+      {label:'Notifications',icon:mIco.not,badge:badge('3')},
+      {label:'Watchlist',icon:mIco.wl,badge:null},
+      {label:'Settings',icon:mIco.set,badge:null},
+      {label:'Help & support',icon:mIco.help,badge:null},
+    ];
+
+    const check = e('span',{style:{width:24,height:24,borderRadius:'50%',background:'var(--primary)',display:'flex',alignItems:'center',justifyContent:'center'}}, Ico([P('m5 12 4 4 10-10',2.2)],{w:15,c:'#fff'}));
+    const accounts = [
+      {name:'Mehta Group',role:'Owner · 5 businesses',initials:'MG',active:true},
+      {name:'Sunrise Retail Ops',role:'Manager · 12 sites',initials:'SR',active:false},
+      {name:'Whitefield Residence',role:'Home · Owner',initials:'WR',active:false},
+    ].map(a=>Object.assign(a,{
+      bg: a.active?'var(--primarySoft)':'var(--surface)', border: a.active?'var(--primary)':'var(--border)',
+      avBg: a.active?'var(--primary)':'var(--surface2)', avColor: a.active?'#fff':'var(--text2)',
+      check: a.active?check:e('span',{style:{width:24,height:24,borderRadius:'50%',border:'1.5px solid var(--border)'}}),
+      onPick:()=>this.setState({overlay:null, stage:'app', tab:'home'})
+    }));
+
+    // tabs
+    const tabDef = [
+      ['home','Home',[P('M4 11 12 4l8 7',1.7),P('M6 10v10h12V10',1.7)]],
+      ['live','Live',[e('rect',{x:3,y:6,width:14,height:12,rx:2.5,stroke:'currentColor',strokeWidth:1.7}),P('m17 10 4-2.5v9L17 14',1.7)]],
+      ['alerts','Alerts',[P('M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6Z',1.7),P('M10 20a2 2 0 0 0 4 0',1.7)]],
+      ['plates','Plates',[e('rect',{x:3,y:6,width:18,height:12,rx:2.5,stroke:'currentColor',strokeWidth:1.7}),e('path',{d:'M7 10v4M11 10v4M15 10v4',stroke:'currentColor',strokeWidth:1.7,strokeLinecap:'round'})]],
+      ['more','More',[e('circle',{cx:5,cy:12,r:1.6,fill:'currentColor'}),e('circle',{cx:12,cy:12,r:1.6,fill:'currentColor'}),e('circle',{cx:19,cy:12,r:1.6,fill:'currentColor'})]],
+    ];
+    const tabs = tabDef.map(([key,label,path])=>{ const active=s.tab===key; const color=active?'var(--primary)':'var(--text3)';
+      return {label,color,icon:Ico(path,{w:24,c:color}),onTap:()=>this.setState({tab:key,overlay:null})}; });
+
+    const sel = (typeof s.sel==='number') ? attention[s.sel] : null;
+    const selBiz = s.selBiz || {name:'Apex Warehouse',kind:'2 sites · Logistics',online:'40 / 42 cameras online',status:'Urgent',accent:'var(--danger)',soft:'var(--dangerSoft)'};
+    const bizSites = [
+      {name:'Central Distribution',loc:'Bhiwandi · Maharashtra',state:'1 urgent alert',tone:'var(--danger)',soft:'var(--dangerSoft)',cams:'26 / 27 cameras online'},
+      {name:'North Depot',loc:'Manesar · Haryana',state:'All clear',tone:'var(--healthy)',soft:'var(--healthySoft)',cams:'14 / 15 cameras online'},
+    ].map(x=>Object.assign(x,{onOpen:()=>this.setState({overlay:'site',selSiteName:x.name,selSiteLoc:x.loc})}));
+    const siteName = s.selSiteName || 'Central Distribution';
+    const siteLoc = s.selSiteLoc || 'Bhiwandi · Maharashtra';
+    const siteHero = this.camVisual('live');
+    const siteEvents = [
+      {title:'Person detected after hours',loc:'Loading Dock · Cam Dock C',time:'4m',accent:'var(--danger)'},
+      {title:'Delivery van entered',loc:'Main Gate',time:'21:04',accent:'var(--primary)'},
+      {title:'Shift change logged',loc:'Staff Entrance',time:'20:00',accent:'var(--healthy)'},
+    ];
+    const siteCams = [['live','Loading Dock C','Bay 1'],['down','Cold Storage','Freezer'],['live','Main Gate','Perimeter'],['recover','Yard','East']].map(([k,n,z])=>{const v=this.camVisual(k);return {name:n,loc:z,bg:v.bg,scrim:v.scrim,pill:v.pill,dot:v.dot,state:v.state,overlay:v.overlay,onOpen:()=>this.setState({overlay:'camera'})};});
+    const camAlerts = [
+      {tone:'Urgent',accent:'var(--danger)',soft:'var(--dangerSoft)',title:'Person detected after hours',time:'4m'},
+      {tone:'Attention',accent:'var(--warning)',soft:'var(--warningSoft)',title:'Motion outside operating hours',time:'2h'},
+    ];
+    const camRecordings = [{label:'Continuous · 21:00–22:00',dur:'60 min'},{label:'Motion clip · 21:04',dur:'0:38'},{label:'Continuous · 20:00–21:00',dur:'60 min'}];
+    const recordings = [
+      {cam:'Loading Dock C',loc:'Apex · Central Distribution',time:'Today · 21:04',dur:'0:38',avail:'Ready',k:'live'},
+      {cam:'Main Gate',loc:'Skyline Towers',time:'Today · 20:12',dur:'2:10',avail:'Ready',k:'live'},
+      {cam:'Till Counter',loc:'Sunrise · MG Road',time:'Today · 18:44',dur:'1:05',avail:'Preparing',k:'paused'},
+      {cam:'Cold Storage',loc:'Apex · Central Distribution',time:'Yesterday',dur:'—',avail:'Expired',k:'down'},
+    ].map(r=>{const v=this.camVisual(r.k);return Object.assign(r,{bg:v.bg,scrim:v.scrim,availTone:r.avail==='Ready'?'var(--healthy)':(r.avail==='Preparing'?'var(--warning)':'var(--text3)'),availSoft:r.avail==='Ready'?'var(--healthySoft)':(r.avail==='Preparing'?'var(--warningSoft)':'var(--surface2)')});});
+    const notifs = [
+      {title:'Critical · Person detected after hours',where:'Apex Warehouse · Loading Dock',time:'4m',unread:true,accent:'var(--danger)',dest:'alert',sel:0,kind:'Alert'},
+      {title:'3 cameras went offline',where:'Sunrise Retail · MG Road',time:'22m',unread:true,accent:'var(--warning)',dest:'live',kind:'Camera health'},
+      {title:'Watchlist vehicle match at gate',where:'Skyline Towers · Main Gate',time:'12m',unread:true,accent:'var(--intel)',dest:'lnpr',kind:'Vehicle'},
+      {title:'Weekly report is ready',where:'Mehta Group · All businesses',time:'2h',unread:false,accent:'var(--primary)',dest:'reports',kind:'Report'},
+      {title:'Cameras reconnected',where:'Olive & Vine · Indiranagar',time:'5h',unread:false,accent:'var(--healthy)',dest:'live',kind:'Camera health'},
+    ].map(n=>Object.assign(n,{dotBg:n.unread?n.accent:'transparent',dotBorder:n.unread?n.accent:'var(--border)',rowBg:n.unread?'var(--surface)':'transparent',onOpen:()=>{if(n.dest==='alert')this.setState({overlay:'alert',sel:n.sel});else if(n.dest==='live')this.setState({overlay:null,tab:'live'});else this.setState({overlay:n.dest});}}));
+    const reports = [
+      {title:'Weekly security summary',scope:'All businesses · Jul 19–25',status:'Delivered',tone:'var(--healthy)',soft:'var(--healthySoft)'},
+      {title:'Apex Warehouse incident report',scope:'Central Distribution',status:'Generating',tone:'var(--warning)',soft:'var(--warningSoft)'},
+      {title:'Vehicle activity · Skyline',scope:'Main Gate · last 30 days',status:'Submitted',tone:'var(--primary)',soft:'var(--primarySoft)'},
+      {title:'Monthly camera health',scope:'All businesses · June',status:'Delivered',tone:'var(--healthy)',soft:'var(--healthySoft)'},
+    ];
+    const requireOpts = ['Immediately','1 min','5 min','15 min'].map(o=>{const active=o===(s.requireAfter||'Immediately');return {label:o,active,bg:active?'var(--primary)':'var(--surface2)',color:active?'#fff':'var(--text2)',border:active?'var(--primary)':'var(--border)',onTap:()=>this.setState({requireAfter:o})};});
+    const mkChips=(group,vals,cur)=>vals.map(v=>{const active=v===cur;return {label:v,group,active,bg:active?'var(--primary)':'var(--surface)',color:active?'#fff':'var(--text)',border:active?'var(--primary)':'var(--border)'};});
+    const filterSites = mkChips('site',['All sites','Central Distribution','North Depot','MG Road','Main Gate'],s.filterSite);
+    const filterFloors = mkChips('floor',['All floors','Ground floor','Level 1','Level 2','Rooftop'],s.filterFloor);
+    const filterZones = mkChips('zone',['All zones','Loading bay','Cold storage','Yard','Entrance','Perimeter'],s.filterZone);
+    const filterActive = (s.filterSite!=='All sites') || (s.filterFloor!=='All floors') || (s.filterZone!=='All zones');
+
+    return {
+      rootStyle, frameStyle, noop,
+      themeLabel: s.theme==='dark'?'Light':'Dark',
+      toggleTheme:()=>this.setState({theme:s.theme==='dark'?'light':'dark'}),
+      setCompact:()=>this.setState({device:'compact'}), setPhone:()=>this.setState({device:'phone'}), setTablet:()=>this.setState({device:'tablet'}),
+      dev360: btn(s.device==='compact'), dev393: btn(s.device==='phone'), dev800: btn(s.device==='tablet'),
+      jumpDiscovery:()=>this.setState({stage:'discovery',overlay:null}), jumpLock:()=>this.setState({stage:'lock',overlay:null,lockFallback:false,unlockOk:false}), jumpHome:()=>this.setState({stage:'app',tab:'home',overlay:null}),
+      toLogin:()=>this.setState({stage:'login'}), doLogin:()=>this.setState({stage:'enroll'}),
+      enableFinger:()=>this.setState({stage:'app',tab:'home'}), skipFinger:()=>this.setState({stage:'app',tab:'home'}),
+      togglePw:()=>this.setState({pwShow:!s.pwShow}), pwMask: s.pwShow?'portfolio·2026':'••••••••••',
+      eyeIcon: s.pwShow? Ico([e('path',{d:'M2 2l20 20',stroke:'currentColor',strokeWidth:1.6,strokeLinecap:'round'}),P('M6.7 6.8C4.3 8.2 2.5 12 2.5 12s3.5 6.5 9.5 6.5c1.8 0 3.4-.6 4.7-1.4M9.9 4.7A9.7 9.7 0 0 1 12 4.5c6 0 9.5 6.5 9.5 6.5s-.8 1.5-2.2 3',1.6)],{w:18}) : Ico([P('M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z',1.6),e('circle',{cx:12,cy:12,r:3,stroke:'currentColor',strokeWidth:1.6})],{w:18}),
+      doUnlock:()=>this.doUnlock(), useFallback:()=>this.setState({lockFallback:true}),
+      openSwitcher:()=>this.setState({overlay:'switcher'}), closeOverlay:()=>this.setState({overlay:null,sel:null}),
+      signOut:()=>this.setState({stage:'lock',overlay:null,lockFallback:false,unlockOk:false,tab:'home'}),
+      tabAlerts:()=>this.setState({tab:'alerts',overlay:null}), tabLive:()=>this.setState({tab:'live',overlay:null}),
+      // stage booleans
+      isSplash:s.stage==='splash', isDiscovery:s.stage==='discovery', isLogin:s.stage==='login',
+      isEnroll:s.stage==='enroll', isLock:s.stage==='lock', isApp:s.stage==='app',
+      lockFallback:s.lockFallback, lockBiometric:!s.lockFallback,
+      unlockOk:s.unlockOk, unlockPending:!s.unlockOk,
+      unlockLabel: s.unlockOk?'Unlocked':'Touch to unlock',
+      // tab booleans
+      tabHome:s.tab==='home', tabLiveB:s.tab==='live', tabAlertsB:s.tab==='alerts', tabInsights:s.tab==='insights', tabMore:s.tab==='more',
+      // overlays
+      overlaySwitcher:s.overlay==='switcher', overlayAlert:s.overlay==='alert', overlayFull:s.overlay==='full',
+      // data
+      workspaces:[{initials:'MG',name:'Mehta Group',role:'Owner · 5 businesses'},{initials:'SR',name:'Sunrise Retail Ops',role:'Manager · 12 sites'},{initials:'WR',name:'Whitefield Residence',role:'Home · Owner'}],
+      attention, metrics, favCams, liveGrid, recent, businesses, trend, moreItems, accounts, tabs,
+      alertList:alertsFiltered, catOpts, sevOpts, lnprVisits, selPlate,
+      overlayLnpr:s.overlay==='lnpr', overlayLnprDetail:s.overlay==='lnprDetail',
+      openNotifications:()=>this.setState({overlay:'notifications'}),
+      openLnpr:()=>this.setState({overlay:'lnpr'}), backLnpr:()=>this.setState({overlay:'lnpr'}),
+      setAlertCat:(ev)=>this.setState({alertCat:ev.currentTarget.getAttribute('data-k'),alertType:'all'}),
+      setAlertSev:(ev)=>this.setState({alertSev:ev.currentTarget.getAttribute('data-k')}),
+      setAlertType:(ev)=>this.setState({alertType:ev.currentTarget.getAttribute('data-t')}),
+      typeOpts, showTypes,
+      sites, currentSite:s.currentSite||'All sites', openSitePick:()=>this.setState({overlay:'sitepick'}), overlaySitePick:s.overlay==='sitepick',
+      pickSite:(ev)=>this.setState({currentSite:ev.currentTarget.getAttribute('data-s'),overlay:null}),
+      tabPlates:s.tab==='plates',
+      // alert detail
+      selTone: sel?sel.tone:'', selAccent: sel?sel.accent:'', selSoft: sel?sel.soft:'', selBg: (s.overlay==='full'&&s.sel&&s.sel.bg)?s.sel.bg:(sel?sel.bg:'#1a1a1a'),
+      selTitle: sel?sel.title:'', selWhere: sel?sel.where:'', selCam: sel?('Camera: '+sel.camName):'', selTime: sel?('Today · '+sel.time):'', selDesc: sel?sel.desc:'', selSecondary: sel?sel.secondary:'View evidence',
+      selCamName: (s.sel&&s.sel.camName)?s.sel.camName:'', selCamLoc:(s.sel&&s.sel.camLoc)?s.sel.camLoc:'',
+      overlayBusiness:s.overlay==='business', overlaySite:s.overlay==='site', overlayCamera:s.overlay==='camera', overlayEvidence:s.overlay==='evidence', overlayRecordings:s.overlay==='recordings', overlayNotifications:s.overlay==='notifications', overlayReports:s.overlay==='reports', overlaySettings:s.overlay==='settings',
+      bizName:selBiz.name, bizKind:selBiz.kind, bizOnline:selBiz.online, bizStatus:selBiz.status||'All clear', bizAccent:selBiz.accent||'var(--healthy)', bizSoft:selBiz.soft||'var(--healthySoft)',
+      bizSites, siteName, siteLoc, siteHeroBg:siteHero.bg, siteEvents, siteCams, camAlerts, camRecordings, recordings, notifs, reports, requireOpts, requireAfter:s.requireAfter||'Immediately',
+      backBusiness:()=>this.setState({overlay:null}), backSite:()=>this.setState({overlay:'business'}), backCamera:()=>this.setState({overlay:null}), backEvidence:()=>this.setState({overlay:'alert'}),
+      openCamera:()=>this.setState({overlay:'camera'}), openEvidence:()=>this.setState({overlay:'evidence'}),
+      openAlertLive:()=>{const a=(typeof s.sel==='number')?attention[s.sel]:null;this.setState({overlay:'full',sel:a?{camName:a.camName,camLoc:a.camLoc,bg:a.bg}:{camName:'Camera',camLoc:'',bg:'#1a1a1a'}});},
+      openCameraLive:()=>this.setState({overlay:'full',sel:{camName:'Loading Dock C',camLoc:'Apex · Central Distribution',bg:'linear-gradient(135deg,#31424f,#141d26)'}}),
+      fpEnabled:s.fpEnabled!==false, fpEnabledOff:!(s.fpEnabled!==false), toggleFp:()=>this.setState({fpEnabled:!(s.fpEnabled!==false)}),
+      fpTrack:(s.fpEnabled!==false)?'var(--primary)':'var(--border)', fpKnob:(s.fpEnabled!==false)?'22px':'0px',
+      openRecordings:()=>this.setState({overlay:'recordings'}),
+      onMoreTap:(ev)=>{const label=ev.currentTarget.getAttribute('data-label');const nav={'Recordings':'recordings','Reports':'reports','Notifications':'notifications','Settings':'settings','Help & support':'settings'}[label];if(nav)this.setState({overlay:nav});else this.setState({tab:'insights',overlay:null});},
+      openFilter:()=>this.setState({overlay:'filter'}), overlayFilter:s.overlay==='filter',
+      openAnalytics:()=>this.setState({overlay:'analytics'}), overlayAnalytics:s.overlay==='analytics',
+      anWinOpts:[['24h','24h'],['7d','7 days'],['30d','30 days']].map(([k,l])=>({k,label:l,active:(s.anWin||'7d')===k,bg:(s.anWin||'7d')===k?'var(--text)':'transparent',color:(s.anWin||'7d')===k?'var(--bg)':'var(--text2)'})),
+      setAnWin:(ev)=>this.setState({anWin:ev.currentTarget.getAttribute('data-k')}),
+      anScope:'Mehta Group · '+(s.currentSite||'All sites'),
+      goPlates:()=>this.setState({tab:'plates',overlay:null}),
+      goAlertsFiltered:()=>this.setState({tab:'alerts',overlay:null,alertCat:'all',alertSev:'all',alertType:'all'}),
+      alertGroups:[
+        {cat:'Operational', total:4, prev:7, trend:'↓ 43%', trendColor:'var(--healthy)', types:[
+          {name:'Cold storage door held open', count:2, sc:'var(--warning)', w:'100%'},
+          {name:'Occupancy over safe limit', count:1, sc:'var(--text2)', w:'50%'},
+          {name:'Camera tamper detected', count:1, sc:'var(--text2)', w:'50%'}]},
+        {cat:'Suspicious', total:4, prev:5, trend:'↓ 20%', trendColor:'var(--healthy)', types:[
+          {name:'Person detected after hours', count:2, sc:'var(--danger)', w:'100%'},
+          {name:'Perimeter fence breach', count:1, sc:'var(--danger)', w:'50%'},
+          {name:'Watchlist face match', count:1, sc:'var(--warning)', w:'50%'}]},
+      ],
+      lnprDisp:[
+        {name:'Unknown', count:186, w:'100%', c:'var(--text2)'},
+        {name:'Known / trusted', count:122, w:'66%', c:'var(--healthy)'},
+        {name:'Watchlist', count:4, w:'6%', c:'var(--intel)'}],
+      camSites:[
+        {name:'Central Warehouse', online:'40 / 42', dot:'var(--warning)', noteColor:'var(--warning)', note:'Ground › Loading Bay · 2 offline'},
+        {name:'Skyline Towers', online:'28 / 30', dot:'var(--warning)', noteColor:'var(--warning)', note:'Level 3 › North Yard · 2 offline'},
+        {name:'MG Road Store', online:'12 / 12', dot:'var(--healthy)', noteColor:'var(--text3)', note:'All zones online'},
+        {name:'Koramangala Store', online:'18 / 18', dot:'var(--healthy)', noteColor:'var(--text3)', note:'All zones online'}],
+      liveTree, onToggle:(ev)=>{const k=ev.currentTarget.getAttribute('data-key');this.setState(st=>{const e=Object.assign({},st.expanded);e[k]=!e[k];return {expanded:e};});},
+      filterSites, filterFloors, filterZones, filterActive,
+      onFilterChip:(ev)=>{const g=ev.currentTarget.getAttribute('data-group'),v=ev.currentTarget.getAttribute('data-val');const key={site:'filterSite',floor:'filterFloor',zone:'filterZone'}[g];this.setState({[key]:v});},
+      clearFilter:()=>this.setState({filterSite:'All sites',filterFloor:'All floors',filterZone:'All zones'}),
+    };
+  }
+}
+</script>
+</body>
+</html>

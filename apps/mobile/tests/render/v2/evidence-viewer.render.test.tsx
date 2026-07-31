@@ -1,0 +1,304 @@
+// apps/mobile/tests/render/v2/evidence-viewer.render.test.tsx
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import React from 'react';
+import { StyleSheet } from 'react-native';
+
+jest.mock('../../../src/native/media/NativeAlertEvidenceVideoSurface', () => {
+  const ReactLib = require('react');
+  const { View } = require('react-native');
+  return {
+    NativeAlertEvidenceVideoSurface: (props: { label: string }) =>
+      ReactLib.createElement(View, {
+        accessibilityLabel: `${props.label} protected video evidence`,
+        testID: 'evidence-viewer.video',
+      }),
+  };
+});
+
+import {
+  EvidenceViewerScreen,
+  type EvidenceViewerAlert,
+} from '../../../src/redesign-v2/alerts/EvidenceViewerScreen';
+import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
+import { palette } from '../../../src/redesign-v2/design-system/tokens';
+import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
+
+function evidence(overrides: Partial<EvidenceViewerAlert> = {}): EvidenceViewerAlert {
+  return {
+    alertId: 'alert-1',
+    cameraName: 'Main Entrance',
+    location: 'Apex Warehouse · Loading bay',
+    occurredAt: '2026-07-26T21:04:37.000Z',
+    hasPreview: true,
+    hasClip: true,
+    ...overrides,
+  };
+}
+
+function harness(
+  overrides: {
+    loadPreview?: () => ReturnType<typeof deferred<unknown>>['promise'];
+    prepareClipPlayback?: () => ReturnType<typeof deferred<unknown>>['promise'];
+  } = {},
+) {
+  const previewDeferred = deferred<unknown>();
+  const clipDeferred = deferred<unknown>();
+  const services = {
+    session: { accessToken: 'token', tenantId: 'tenant-a', principalId: 'principal-a' },
+    evidenceRuntime: {
+      loadPreview: jest.fn(overrides.loadPreview ?? (() => previewDeferred.promise)),
+      prepareClipPlayback: jest.fn(overrides.prepareClipPlayback ?? (() => clipDeferred.promise)),
+      handleNavigationAway: jest.fn(async () => undefined),
+    },
+  };
+  return { services, previewDeferred, clipDeferred };
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
+}
+
+function wrap(node: React.ReactElement, services: unknown) {
+  return render(
+    <ThemeProvider scheme="dark">
+      <ServicesProvider value={services as never}>{node}</ServicesProvider>
+    </ThemeProvider>,
+  );
+}
+
+describe('EvidenceViewerScreen', () => {
+  it('shows the title and the real timestamp', () => {
+    const { services } = harness();
+    const view = wrap(<EvidenceViewerScreen evidence={evidence()} onClose={jest.fn()} />, services);
+    expect(view.getByText('Evidence')).toBeTruthy();
+    // Computed the same way the screen does (local-time getters), rather than a
+    // hardcoded literal, so the test does not depend on the runner's timezone.
+    const occurred = new Date('2026-07-26T21:04:37.000Z');
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const expected =
+      `${occurred.getFullYear()}-${pad(occurred.getMonth() + 1)}-${pad(occurred.getDate())}` +
+      ` · ${pad(occurred.getHours())}:${pad(occurred.getMinutes())}:${pad(occurred.getSeconds())}`;
+    expect(view.getByText(expected)).toBeTruthy();
+  });
+
+  it('shows an em dash, never a fabricated time, when occurredAt is missing', () => {
+    const { services } = harness();
+    const view = wrap(
+      <EvidenceViewerScreen evidence={evidence({ occurredAt: null })} onClose={jest.fn()} />,
+      services,
+    );
+    expect(view.getByText('—')).toBeTruthy();
+  });
+
+  it('shows "Evidence is being prepared" while the still is loading, not a bare spinner', async () => {
+    const { services, previewDeferred } = harness();
+    const view = wrap(<EvidenceViewerScreen evidence={evidence()} onClose={jest.fn()} />, services);
+    expect(view.getByText('Evidence is being prepared')).toBeTruthy();
+
+    await act(async () => {
+      previewDeferred.resolve({
+        ok: true,
+        data: { alertId: 'alert-1', kind: 'preview', uri: 'file:///still.jpg', expiresAt: '' },
+        meta: {},
+      });
+      await Promise.resolve();
+    });
+
+    await waitFor(() => expect(view.getByTestId('evidence-viewer.still')).toBeTruthy());
+  });
+
+  it('shows the camera name and human location over the media, in a scrim', async () => {
+    const { services, previewDeferred } = harness();
+    const view = wrap(<EvidenceViewerScreen evidence={evidence()} onClose={jest.fn()} />, services);
+    await act(async () => {
+      previewDeferred.resolve({
+        ok: true,
+        data: { alertId: 'alert-1', kind: 'preview', uri: 'file:///still.jpg', expiresAt: '' },
+        meta: {},
+      });
+      await Promise.resolve();
+    });
+    expect(view.getByText('Main Entrance')).toBeTruthy();
+    expect(view.getByText('Apex Warehouse · Loading bay')).toBeTruthy();
+  });
+
+  it('offers Sign in again on a 401, not a generic error', async () => {
+    const { services, previewDeferred } = harness();
+    const view = wrap(
+      <EvidenceViewerScreen
+        evidence={evidence()}
+        onClose={jest.fn()}
+        onReauthenticate={jest.fn()}
+      />,
+      services,
+    );
+    await act(async () => {
+      previewDeferred.resolve({
+        ok: false,
+        error: {
+          code: 'MOBILE_SESSION_EXPIRED',
+          message: 'expired',
+          retryable: false,
+          status: 401,
+        },
+        meta: {},
+      });
+      await Promise.resolve();
+    });
+    expect(view.getByText('Sign in again')).toBeTruthy();
+  });
+
+  it('switches to video and plays the clip when "Play video" is pressed', async () => {
+    const { services, previewDeferred, clipDeferred } = harness();
+    const view = wrap(<EvidenceViewerScreen evidence={evidence()} onClose={jest.fn()} />, services);
+    await act(async () => {
+      previewDeferred.resolve({
+        ok: true,
+        data: { alertId: 'alert-1', kind: 'preview', uri: 'file:///still.jpg', expiresAt: '' },
+        meta: {},
+      });
+      await Promise.resolve();
+    });
+
+    fireEvent.press(view.getByLabelText('Play video'));
+    expect(view.getByText('Evidence is being prepared')).toBeTruthy();
+
+    await act(async () => {
+      clipDeferred.resolve({
+        ok: true,
+        data: {
+          alertId: 'alert-1',
+          kind: 'clip',
+          uri: 'file:///clip.mp4',
+          source: { uri: 'file:///clip.mp4' },
+          expiresAt: '',
+        },
+        meta: {},
+      });
+      await Promise.resolve();
+    });
+
+    await waitFor(() => expect(view.getByTestId('evidence-viewer.video')).toBeTruthy());
+  });
+
+  it('names the missing evidence rather than showing a blank card when there is no clip', () => {
+    const { services } = harness();
+    const view = wrap(
+      <EvidenceViewerScreen
+        evidence={evidence({ hasPreview: false, hasClip: false })}
+        onClose={jest.fn()}
+      />,
+      services,
+    );
+    expect(view.getByText('No video was captured for this alert.')).toBeTruthy();
+  });
+
+  // Sideways is the natural way to look at a photo. The frame used to take its
+  // height from the screen's width alone, so in landscape it was taller than the
+  // screen and the two media buttons sat off the bottom edge with no scroll to
+  // reach them. Capping it to the height actually available is what keeps them on
+  // screen; `contain` on the image means the cap never crops the evidence.
+  // The fixed 16:9 frame is deliberately not drawn until there is a picture to put
+  // in it: while the still is still being fetched the screen scrolls freely so the
+  // waiting copy can use the height it needs. So resolve the preview first - the cap
+  // this test exists to prove only applies once the media is there.
+  it('never lets the picture grow taller than the space it was given', async () => {
+    const { services, previewDeferred } = harness();
+    const view = wrap(<EvidenceViewerScreen evidence={evidence()} onClose={jest.fn()} />, services);
+    await act(async () => {
+      previewDeferred.resolve({
+        ok: true,
+        data: { alertId: 'alert-1', kind: 'preview', uri: 'file:///still.jpg', expiresAt: '' },
+        meta: {},
+      });
+      await Promise.resolve();
+    });
+    const frame = StyleSheet.flatten(
+      (await view.findByTestId('evidence-viewer.frame')).props.style,
+    );
+    expect(frame.maxHeight).toBe('100%');
+    expect(frame.aspectRatio).toBeCloseTo(16 / 9);
+    // Both media buttons are still there to press, whatever the frame does. By role,
+    // because once the still has loaded the picture itself also answers to "Still
+    // image" - the button is the one that has to stay reachable.
+    expect(view.getByRole('button', { name: 'Still image' })).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Play video' })).toBeTruthy();
+  });
+
+  // A daylight camera - a loading bay, a forecourt, a gate - is nearly white
+  // behind the caption, and the scrim only darkens white to mid-grey. The softer
+  // secondary text colour measured 3.1:1 there and greyed out in exactly the
+  // sunlight this app gets used in; the full text colour measures 6.2:1.
+  it('writes both caption lines in the full text colour so they survive a bright still', async () => {
+    const { services, previewDeferred } = harness();
+    const view = wrap(<EvidenceViewerScreen evidence={evidence()} onClose={jest.fn()} />, services);
+    await act(async () => {
+      previewDeferred.resolve({
+        ok: true,
+        data: { alertId: 'alert-1', kind: 'preview', uri: 'file:///still.jpg', expiresAt: '' },
+        meta: {},
+      });
+      await Promise.resolve();
+    });
+
+    const name = StyleSheet.flatten(view.getByText('Main Entrance').props.style);
+    const place = StyleSheet.flatten(view.getByText('Apex Warehouse · Loading bay').props.style);
+    expect(name.color).toBe(palette.dark.text);
+    expect(place.color).toBe(palette.dark.text);
+    // Same colour, so size and weight are what keep the two lines apart - the
+    // place line must never end up reading as part of the camera's name.
+    expect(place.fontSize).toBeLessThan(name.fontSize as number);
+    expect(place.fontFamily).not.toBe(name.fontFamily);
+  });
+
+  it('stops the caption growing with the phone text setting, so it cannot swallow the picture', async () => {
+    const { services, previewDeferred } = harness();
+    const view = wrap(<EvidenceViewerScreen evidence={evidence()} onClose={jest.fn()} />, services);
+    await act(async () => {
+      previewDeferred.resolve({
+        ok: true,
+        data: { alertId: 'alert-1', kind: 'preview', uri: 'file:///still.jpg', expiresAt: '' },
+        meta: {},
+      });
+      await Promise.resolve();
+    });
+
+    expect(view.getByText('Main Entrance').props.maxFontSizeMultiplier).toBeLessThanOrEqual(1.5);
+    expect(
+      view.getByText('Apex Warehouse · Loading bay').props.maxFontSizeMultiplier,
+    ).toBeLessThanOrEqual(1.5);
+    expect(view.getByText('Still image').props.maxFontSizeMultiplier).toBeLessThanOrEqual(1.5);
+  });
+
+  it('shows the whole "no evidence" sentence at the owner\'s own text size', () => {
+    const { services } = harness();
+    const view = wrap(
+      <EvidenceViewerScreen
+        evidence={evidence({ hasPreview: false, hasClip: false })}
+        onClose={jest.fn()}
+      />,
+      services,
+    );
+    const message = view.getByText('No video was captured for this alert.');
+    // This copy used to sit inside the fixed 16:9 crop, so it had to be capped or it
+    // pushed the media buttons off the bottom. It now stands alone on a plain
+    // scrolling background, and capping it there would shrink the text of exactly the
+    // owner who asked their phone for larger text. No cap is the correct answer now.
+    expect(message.props.maxFontSizeMultiplier).toBeUndefined();
+    // Unchanged guarantee: never truncated. The sentence names what is missing, and
+    // half of it names nothing.
+    expect(message.props.numberOfLines).toBeUndefined();
+  });
+
+  it('calls onClose when the close button is pressed', () => {
+    const { services } = harness();
+    const onClose = jest.fn();
+    const view = wrap(<EvidenceViewerScreen evidence={evidence()} onClose={onClose} />, services);
+    fireEvent.press(view.getByLabelText('Close evidence viewer'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});

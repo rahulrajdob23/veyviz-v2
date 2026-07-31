@@ -110,11 +110,18 @@ export function projectAlert(value: unknown) {
   const id = row.id ?? row._id ?? row.alertId;
   const hasPreview = Boolean(row.snapshotUrl || row.previewObjectRef);
   const hasClip = Boolean(row.alertRecordingUrl || row.clipObjectRef);
+  const payload = asRecord(row.payload);
   return projectedAlertSchema.parse({
     tenantId: row.tenantId,
     id,
     title: row.title ?? row.name ?? row.type ?? row.typeKey,
     category: row.category ?? row.type ?? row.typeKey,
+    typeKey: row.typeKey ?? row.type,
+    // Read only from the explicit payload record. Falling back to the row would let
+    // an unrelated top-level field be rendered as a person's name.
+    watchlistPersonName: payload
+      ? stringField(payload, 'watchlistPersonName', 'personName')
+      : undefined,
     description: row.description ?? row.message,
     recordingId: row.recordingId,
     severity: (row.severity ?? row.level ?? 'unknown').toLowerCase(),

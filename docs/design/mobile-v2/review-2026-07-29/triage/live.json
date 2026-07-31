@@ -1,0 +1,143 @@
+{
+  "area": "live",
+  "confirmed": 5,
+  "killed": 10,
+  "merged": 8,
+  "minorsDeferred": 1,
+  "kills": [
+    {
+      "title": "Fullscreen live view puts the only Exit button under the notch and the action bar under the gesture bar",
+      "reason": "already guarded at apps/mobile/src/redesign-v2/live/FullscreenLiveScreen.tsx:148-159 and :268-275 using design-system/safeArea.ts; both top and bottom chrome include screen insets"
+    },
+    {
+      "title": "A live filter can now be switched on with nothing on the grid saying the list is narrowed",
+      "reason": "already guarded at apps/mobile/src/redesign-v2/live/LiveGridScreen.tsx:640-671 by a visible active-filter dot with pointerEvents disabled"
+    },
+    {
+      "title": "A filter can hide most of the owner's cameras with nothing on screen saying a filter is on",
+      "reason": "duplicate of A live filter can now be switched on with nothing on the grid saying the list is narrowed; that premise is already guarded at apps/mobile/src/redesign-v2/live/LiveGridScreen.tsx:640-671"
+    },
+    {
+      "title": "Opening a site on the Live tab leaves the card with a chopped-off, unclosed bottom edge",
+      "reason": "already guarded at apps/mobile/src/redesign-v2/live/LiveGridScreen.tsx:542-605; floor, zone, and tile rows all apply childBoxStyle and the last row closes the border"
+    },
+    {
+      "title": "\"Last frame\" is really the record's last-edited time, and this commit promotes it to the biggest number on the screen",
+      "reason": "no reachable code path: getCameraDetail reads topology registry rows, and services/topology/src/services/cameras.service.ts:346-396 emits no top-level updatedAt; CameraEntity also has no such field, so apps/mobile/src/redesign-v2/live/cameraDetailProjection.ts:125 receives null rather than a record-edit timestamp"
+    },
+    {
+      "title": "The filter sheet's Apply button sits on the gesture bar",
+      "reason": "already guarded at apps/mobile/src/redesign-v2/live/components/LiveFilterSheet.tsx:62 and :81-90 using useScreenInsets().bottom"
+    },
+    {
+      "title": "A site with both offline and degraded cameras reports only the offline ones, so the rest read as fine",
+      "reason": "misread the code: apps/mobile/src/redesign-v2/live/LiveGridScreen.tsx:92-104 states the truthful total and strongest fault class; it never says remaining cameras are online, and expanded tiles expose each degraded state"
+    },
+    {
+      "title": "An expanded site card loses its bottom edge and the tree loses its indentation",
+      "reason": "duplicate of Opening a site on the Live tab leaves the card with a chopped-off, unclosed bottom edge; already guarded at apps/mobile/src/redesign-v2/live/LiveGridScreen.tsx:542-605"
+    },
+    {
+      "title": "Under a search or filter, a zone heading claims more cameras than it is showing",
+      "reason": "misread the code: apps/mobile/src/redesign-v2/live/LiveGridScreen.tsx:478-490 deliberately keeps the complete tree for truthful zone membership totals; the visible search text or active-filter dot identifies the narrowed result set, and the count is neither paginated nor guessed"
+    },
+    {
+      "title": "The Live filter chips are smaller than the app's own minimum touch target",
+      "reason": "duplicate of Filter chips are 40dp tall — below the 44dp minimum this app's own tokens define"
+    }
+  ],
+  "packets": [
+    {
+      "title": "Fullscreen live controls remain readable and tappable on notched phones and at large text sizes",
+      "severity": "major",
+      "rootCause": "apps/mobile/src/redesign-v2/live/FullscreenLiveScreen.tsx:159-202 renders independently positioned topRow and badgeRow siblings in the same band, while :350-383 hard-codes 42px, approximately 34px, and 48px control geometry",
+      "ownerImpact": "Camera name and LIVE badge overlap, the badge can swallow Exit taps, large text overruns the bottom actions, and recovery controls are too small to hit reliably.",
+      "files": [
+        "apps/mobile/src/redesign-v2/live/FullscreenLiveScreen.tsx",
+        "apps/mobile/tests/render/v2/fullscreen-live.render.test.tsx"
+      ],
+      "fix": "Put identity and LIVE status into non-overlapping responsive chrome, ensure the status layer cannot intercept Exit touches, raise Exit and retry targets to theme.touch.minimum, and replace fixed-height horizontal actions with a layout that grows without clipping scaled labels. Preserve the existing useScreenInsets handling.",
+      "tests": ["apps/mobile/tests/render/v2/fullscreen-live.render.test.tsx"],
+      "mergedFrom": [
+        "The camera name in the fullscreen live view is drawn underneath the centred LIVE badge",
+        "At large system text the fullscreen Recordings / Alerts / Details labels are cut off",
+        "The LIVE badge covers most of the Exit-fullscreen button, so tapping back out of a camera often does nothing",
+        "\"Try again\" over a failed live feed is a ~34dp target",
+        "The two controls over live video are below the minimum touch size the design system sets"
+      ]
+    },
+    {
+      "title": "Live search and filters reveal matching cameras immediately",
+      "severity": "major",
+      "rootCause": "apps/mobile/src/redesign-v2/live/LiveGridScreen.tsx:156-205 uses shown only to prune branches; checks at :185, :193, and :197 still stop traversal at collapsed ancestors while narrowing is active",
+      "ownerImpact": "Typing a camera name or applying a place filter leaves only collapsed site headings, so the matching camera appears absent until the owner manually opens every ancestor.",
+      "files": [
+        "apps/mobile/src/redesign-v2/live/LiveGridScreen.tsx",
+        "apps/mobile/tests/render/v2/live-grid.render.test.tsx"
+      ],
+      "fix": "Treat shown !== null as an expand-matching-path mode: emit every surviving site, floor, zone, and tile regardless of stored expansion state, while retaining normal collapsed behavior when no search or filter is active.",
+      "tests": ["apps/mobile/tests/render/v2/live-grid.render.test.tsx"],
+      "mergedFrom": [
+        "Searching or filtering the Live tab shows site headings and no cameras at all"
+      ]
+    },
+    {
+      "title": "Opening live view from camera detail always shows progress or an actionable failure",
+      "severity": "major",
+      "rootCause": "apps/mobile/src/redesign-v2/live/LiveNavigator.tsx:202-228 awaits up to two lookups but only changes UI state after successful projection; failed results, empty projections, and thrown requests disappear",
+      "ownerImpact": "After entering from a notification or deep link, pressing Play can leave the phone completely unchanged, with no indication whether the request is running or failed.",
+      "files": [
+        "apps/mobile/src/redesign-v2/live/LiveNavigator.tsx",
+        "apps/mobile/tests/render/v2/live-navigator.render.test.tsx"
+      ],
+      "fix": "Track the camera lookup as loading, failed, or resolved; show an immediate modal progress state, catch request failures, reject empty projections explicitly, and provide Retry and Close actions before replacing progress with the fullscreen feed.",
+      "tests": ["apps/mobile/tests/render/v2/live-navigator.render.test.tsx"],
+      "mergedFrom": [
+        "Pressing play on a camera the live list does not know does nothing at all — no spinner, no message",
+        "Press play on a camera's detail screen and nothing happens at all, with no message"
+      ]
+    },
+    {
+      "title": "Preview-capacity limits never accuse healthy cameras of connection failure",
+      "severity": "major",
+      "rootCause": "apps/mobile/src/native/media/nativeLiveGridPlaybackPool.ts:45-47 returns session-capacity exhaustion as a generic failure; apps/mobile/src/redesign-v2/live/useLiveVideoSession.ts:78 converts every failed start to unavailable, and :91 has no capacity-change retry trigger",
+      "ownerImpact": "When more than six tiles qualify as visible, extra healthy cameras say \"Unable to connect right now\" and remain stuck after a slot becomes free.",
+      "files": [
+        "apps/mobile/src/native/media/nativeLiveGridPlaybackPool.ts",
+        "apps/mobile/src/native/media/nativeLiveGridPlaybackPool.spec.ts",
+        "apps/mobile/src/redesign-v2/live/useLiveVideoSession.ts",
+        "apps/mobile/src/redesign-v2/live/previewPolicy.ts",
+        "apps/mobile/src/redesign-v2/live/previewPolicy.contract.test.mjs",
+        "apps/mobile/tests/render/v2/use-live-video-session.render.test.tsx"
+      ],
+      "fix": "Return a distinguishable retryable capacity result, represent that state as an app-chosen paused preview rather than unavailable, retry on bounded backoff while the tile remains active, and reserve unavailable for actual transport failures. Cancel retries when the tile leaves the viewport.",
+      "tests": [
+        "apps/mobile/src/native/media/nativeLiveGridPlaybackPool.spec.ts",
+        "apps/mobile/src/redesign-v2/live/previewPolicy.contract.test.mjs",
+        "apps/mobile/tests/render/v2/use-live-video-session.render.test.tsx"
+      ],
+      "mergedFrom": [
+        "Healthy cameras beyond the sixth visible tile are labelled as a failed connection, and the label never clears",
+        "More than six live tiles on screen makes healthy cameras read \"Unable to connect right now\", and they never recover"
+      ]
+    },
+    {
+      "title": "Camera detail preserves the health already shown in Live",
+      "severity": "major",
+      "rootCause": "apps/mobile/src/redesign-v2/live/CameraDetailScreen.tsx:46 calls useCameraDetail with only cameraId despite receiving liveCamera, and apps/mobile/src/redesign-v2/live/useCameraDetail.ts:52-65 never passes liveHealth into projectCameraDetail",
+      "ownerImpact": "A camera shown as online in Live changes to \"Status not reported\" immediately after the owner opens its detail screen.",
+      "files": [
+        "apps/mobile/src/redesign-v2/live/CameraDetailScreen.tsx",
+        "apps/mobile/src/redesign-v2/live/useCameraDetail.ts",
+        "apps/mobile/tests/render/v2/camera-detail.render.test.tsx"
+      ],
+      "fix": "Pass liveCamera.health into useCameraDetail and then into projectCameraDetail as liveHealth. Preserve precedence for an explicit readable detail status, and rerun the resource when previously absent live health arrives.",
+      "tests": ["apps/mobile/tests/render/v2/camera-detail.render.test.tsx"],
+      "mergedFrom": [
+        "Camera-detail health fallback test proves a code path the running app never executes",
+        "The camera detail screen still says \"Status not reported\" while the Live tree says the camera is online — the fix added here is never fed any data",
+        "Camera detail still contradicts the Live tree: the health fallback this commit added is never passed in"
+      ]
+    }
+  ]
+}

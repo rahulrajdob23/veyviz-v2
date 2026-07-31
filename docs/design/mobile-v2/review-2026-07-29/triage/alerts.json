@@ -1,0 +1,157 @@
+{
+  "area": "alerts",
+  "confirmed": 25,
+  "killed": 7,
+  "merged": 20,
+  "minorsDeferred": 0,
+  "kills": [
+    {
+      "title": "The evidence viewer's Close button sits under the status bar / notch",
+      "reason": "already guarded at apps/mobile/App.tsx:125-137; the entire navigator is inside a SafeAreaView consuming the top edge"
+    },
+    {
+      "title": "Picking \"All sites\" in the alert Filter sheet no longer widens the queue when the header is set to one site",
+      "reason": "misread the code: null means no additional sheet narrowing; the header's global site scope correctly remains active rather than being escaped by a child filter"
+    },
+    {
+      "title": "The server does still send 'open', so the status word that was just deleted can reach the card — and Home's new filter drops those alerts entirely",
+      "reason": "no reachable production code path shown: AlertEntity.status is required with default 'new' at services/alerts/src/models/alert.model.ts:100-101, and the captured wire uses only new|ack|closed; services/mobile-experience/src/projection.ts:99 is a defensive malformed-row fallback, not evidence that the server sends open"
+    },
+    {
+      "title": "An alert row the server could not read a status for now prints \"Open\" — a workflow state this product says does not exist",
+      "reason": "duplicate of The server does still send 'open', so the status word that was just deleted can reach the card — and Home's new filter drops those alerts entirely"
+    },
+    {
+      "title": "The commit message describes about a fifth of what the commit changes",
+      "reason": "true but no user-visible consequence"
+    },
+    {
+      "title": "`useAlerts` now hands back a `total` nobody reads, and it goes stale the moment the filter changes",
+      "reason": "true but no user-visible consequence; no current caller reads total"
+    },
+    {
+      "title": "The new High-versus-Critical distinction is a name only — both still paint the identical red",
+      "reason": "already fixed in working tree: AlertCard now gives High a distinct dangerHigh tone and priority-high glyph, while AlertChipRail resolves dangerHigh to theme.color.dangerHigh"
+    }
+  ],
+  "packets": [
+    {
+      "title": "Alert queue keeps every loaded alert, filter, and reading position through paging failures and refreshes",
+      "severity": "major",
+      "rootCause": "apps/mobile/src/redesign-v2/alerts/useAlerts.ts:49-133 implements page, request scope, retry, refresh, and mutable cache writes as one incomplete state machine: the loader ignores AbortSignal at line 65, late responses mutate pagesRef at lines 73-84, completeness uses requested-page arithmetic at line 97, and reload resets paging at lines 118-123. apps/mobile/src/redesign-v2/alerts/alertFilters.ts:193-211 also omits the required new,ack status scope.",
+      "ownerImpact": "On a phone, a failed or late Show older request can erase the queue, replace it with the wrong filter's alerts, or restart at the newest fifty. A moving queue can stop at 77 of 78 while appearing complete, and closed historical alerts inflate the current queue and critical headline.",
+      "files": [
+        "apps/mobile/src/redesign-v2/alerts/useAlerts.ts",
+        "apps/mobile/src/redesign-v2/alerts/AlertsNavigator.tsx",
+        "apps/mobile/src/redesign-v2/alerts/AlertsListScreen.tsx",
+        "apps/mobile/src/redesign-v2/alerts/alertFilters.ts",
+        "apps/mobile/tests/render/v2/alerts-list-paging.render.test.tsx",
+        "apps/mobile/tests/render/v2/alerts-scope-filter.render.test.tsx"
+      ],
+      "fix": "Give each request a generation and honor the AbortSignal before any cache mutation. Preserve cached rows on later-page failure and expose separate retry-current-page, refresh-loaded-pages, and reset-to-newest actions. Reconcile de-duplicated rows against the server total without claiming completion or printing a count while incomplete. Send status=new,ack for list and facet requests. Make the global header site authoritative and clear any conflicting sheet site when scope changes. Show Loading older alerts during the request, expose a count-free incomplete/error footer, and announce loading and search-miss changes through polite live regions.",
+      "tests": [
+        "apps/mobile/tests/render/v2/alerts-list-paging.render.test.tsx",
+        "apps/mobile/tests/render/v2/alerts-scope-filter.render.test.tsx"
+      ],
+      "mergedFrom": [
+        "One failed 'Show older' tap empties the alert queue the owner was reading",
+        "After paging, the alert list can settle at 77 rows out of 78 and present itself as complete",
+        "A slow response from the previous filter makes \"Show older\" swap the whole list to the wrong filter's alerts and hide that more exist",
+        "Opening an alert and coming back throws away the pages the owner just loaded — the queue jumps back to the first fifty every time",
+        "If loading the next page fails, every alert already on screen vanishes and is replaced by a full-screen error",
+        "Coming back from an alert throws the owner back to the first fifty, undoing \"Show older\" every single time",
+        "The alerts queue quietly stops one alert short of the 78 the app itself advertises, and says nothing",
+        "The \"try again keeps your place\" fix added here is never wired up, so a failed \"Show older\" still throws the owner back to the newest fifty",
+        "A failed \"Show older\" wipes the alert queue and \"Try again\" restarts at the newest fifty — the retry/refresh split this commit introduces is never wired up",
+        "The Alerts tab's \"N critical now\" and its chip counts include alerts that were closed months ago",
+        "'Show older' gives no sign anything is happening on a slow connection",
+        "\"Show older\" disappears while the queue is holding fewer alerts than the server said exist, and the new test blesses that",
+        "Typing a search that matches nothing is never announced — a screen-reader user gets silence and an empty list",
+        "The new pull-to-refresh behaviour is documented but never wired, so after \"Show older\" a pull or a retry still throws the owner back to the newest fifty",
+        "The Alerts header can name one site while the list shows another's alerts"
+      ]
+    },
+    {
+      "title": "Evidence remains reachable at every zoom level and during media errors or large text",
+      "severity": "major",
+      "rootCause": "apps/mobile/src/redesign-v2/alerts/EvidenceViewerScreen.tsx:315-323 forces ready media, variable-height errors, and placeholders into one clipped 16:9 frame, while PinchZoomStill at lines 580-624 scales around the centre without bounded translation. The placeholder text at line 510 is capped to accommodate that fixed frame.",
+      "ownerImpact": "A zoomed photo's edges cannot be inspected, and an expired-session or retry panel can clip its only action on a small phone. Enlarged placeholder text is also smaller than the owner's device setting.",
+      "files": [
+        "apps/mobile/src/redesign-v2/alerts/EvidenceViewerScreen.tsx",
+        "apps/mobile/tests/render/v2/alerts-evidence-viewer.render.test.tsx"
+      ],
+      "fix": "Reserve the clipped 16:9 surface for ready media. Render error and placeholder states in an adaptive, scroll-safe container outside that crop. Track image viewport dimensions, add one-finger translation while zoomed, clamp translation to scaled image bounds, and reset translation when scale returns to one. Remove the font-scale cap from the standalone placeholder while retaining it on media overlays and side-by-side controls.",
+      "tests": ["apps/mobile/tests/render/v2/alerts-evidence-viewer.render.test.tsx"],
+      "mergedFrom": [
+        "Pinch to zoom the evidence photo, and the edges of the picture can never be reached",
+        "Evidence viewer's \"Sign in again\" / \"Try again\" panel is drawn inside a fixed 16:9 box that clips it, so the button can be cut off the screen",
+        "Every word in the evidence viewer stops growing at 1.5x, so the owner who enlarged their phone's text gets smaller captions here than anywhere else in the app"
+      ]
+    },
+    {
+      "title": "Alert detail identifies the alert and announces the exact acknowledgement outcome",
+      "severity": "major",
+      "rootCause": "apps/mobile/src/redesign-v2/alerts/AlertDetailScreen.tsx:418-427,527-563 represents record identity and acknowledgement results through visual styling and node replacement without equivalent accessibility semantics. apps/mobile/src/redesign-v2/alerts/alertDetailProjection.ts:147-153 also collapses ack and closed into one boolean, and AlertDetailScreen.tsx:294-299 states that nothing was sent for a secure-storage error that can occur after server success.",
+      "ownerImpact": "A screen-reader owner hears only the generic Alert detail heading, loses focus when Acknowledge disappears, and receives no automatic success or failure announcement. Closed alerts say Acknowledged, and a successful server acknowledgement can be described as never sent.",
+      "files": [
+        "apps/mobile/src/redesign-v2/alerts/AlertDetailScreen.tsx",
+        "apps/mobile/src/redesign-v2/alerts/alertDetailProjection.ts",
+        "apps/mobile/src/redesign-v2/alerts/alertDetailProjection.contract.test.mjs",
+        "apps/mobile/tests/render/v2/alert-detail.render.test.tsx",
+        "apps/mobile/tests/render/v2/alerts-acknowledge.render.test.tsx"
+      ],
+      "fix": "Mark the record title as a header. Keep a stable accessible action/status node through acknowledgement, announce notices politely and errors assertively, and preserve focus. Project the terminal workflow label so ack renders Acknowledged and closed renders Closed. For secure-storage failure, stop claiming no request was sent; report uncertainty, reload server detail, and show the confirmed state when available.",
+      "tests": [
+        "apps/mobile/src/redesign-v2/alerts/alertDetailProjection.contract.test.mjs",
+        "apps/mobile/tests/render/v2/alert-detail.render.test.tsx",
+        "apps/mobile/tests/render/v2/alerts-acknowledge.render.test.tsx"
+      ],
+      "mergedFrom": [
+        "Acknowledging an alert says nothing out loud, and the button vanishes from under the user's finger",
+        "Alert detail's only heading now reads \"Alert detail\" for every alert; the alert's own name is no longer marked as a heading anywhere",
+        "A closed alert is labelled \"Acknowledged\" on the detail screen",
+        "An alert the server has already recorded as acknowledged can be reported to the owner as \"No alert change was sent\""
+      ]
+    },
+    {
+      "title": "Sign out and Apply filters stay above the phone gesture bar",
+      "severity": "major",
+      "rootCause": "apps/mobile/src/redesign-v2/RedesignV2App.tsx:137-264 and apps/mobile/src/redesign-v2/alerts/components/AlertFilterSheet.tsx:130-242 render bottom-sheet actions in Modal windows with fixed bottom padding and no useScreenInsets call.",
+      "ownerImpact": "The bottom Sign out and Apply filters controls overlap Android's swipe-up area, so taps can dismiss the app instead of completing the action.",
+      "files": [
+        "apps/mobile/src/redesign-v2/RedesignV2App.tsx",
+        "apps/mobile/src/redesign-v2/alerts/components/AlertFilterSheet.tsx",
+        "apps/mobile/tests/render/v2/auth-controller.render.test.tsx",
+        "apps/mobile/tests/render/v2/alert-filter-sheet.render.test.tsx"
+      ],
+      "fix": "Read bottom inset through apps/mobile/src/redesign-v2/design-system/safeArea.ts useScreenInsets in both sheet components and add it to the existing bottom spacing. Do not import EdgeInsets or use the raw safe-area context.",
+      "tests": [
+        "apps/mobile/tests/render/v2/auth-controller.render.test.tsx",
+        "apps/mobile/tests/render/v2/alert-filter-sheet.render.test.tsx"
+      ],
+      "mergedFrom": [
+        "\"Sign out\" and \"Apply filters\" sit in the phone's swipe-up strip — the two sheets that were not converted to the shared inset hook"
+      ]
+    },
+    {
+      "title": "Empty Critical buckets no longer look like active emergencies",
+      "severity": "major",
+      "rootCause": "apps/mobile/src/redesign-v2/alerts/components/AlertChipRail.tsx:64-102 derives the warning triangle and dangerSoft backdrop solely from the danger tone, without checking chip.count.",
+      "ownerImpact": "On a tenant with no critical alerts, the loudest chip still shows a red warning triangle beside Critical 0, making an empty bucket look urgent.",
+      "files": [
+        "apps/mobile/src/redesign-v2/alerts/components/AlertChipRail.tsx",
+        "apps/mobile/src/redesign-v2/alerts/alertFilters.contract.test.mjs",
+        "apps/mobile/tests/render/v2/alert-severity-chips.render.test.tsx"
+      ],
+      "fix": "Mark Critical only when its count is a known number greater than zero; leave zero and unknown counts unmarked. Correct the kgf-studio fixtures to 77 High plus 1 Critical, then add a separate zero-Critical case proving no triangle or dangerSoft alarm treatment appears.",
+      "tests": [
+        "apps/mobile/src/redesign-v2/alerts/alertFilters.contract.test.mjs",
+        "apps/mobile/tests/render/v2/alert-severity-chips.render.test.tsx"
+      ],
+      "mergedFrom": [
+        "The Critical filter chip is the only one with a red tint and a warning triangle even when it counts zero, so the loudest thing on the Alerts tab is the empty bucket",
+        "The Critical chip carries a warning triangle and a red fill even when the count inside it is zero"
+      ]
+    }
+  ]
+}

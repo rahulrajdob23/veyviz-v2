@@ -25,9 +25,6 @@ export type MobileWhepSessionDescriptor = {
   streamToken: string;
   expiresAt?: string;
   expiresInSec?: number;
-  codec?: 'h265' | 'h264' | 'unknown';
-  selectionReason?: 'direct_source_codec' | 'h264_compatibility';
-  decoderFallback?: 'hardware_then_software' | 'none';
   compatibilityLease?: {
     leaseId: string;
     expiresAt: string;
@@ -42,30 +39,6 @@ export type WhepSessionState = {
   transport: 'whep';
 };
 
-export type MobileWhepStage =
-  | 'requesting_ice'
-  | 'creating_peer'
-  | 'creating_offer'
-  | 'negotiating'
-  | 'attaching_track'
-  | 'waiting_first_frame'
-  | 'playing'
-  | 'stopped';
-export type MobileWhepStopReason =
-  | 'peer_disconnected'
-  | 'peer_failed'
-  | 'lease_renewal_failed'
-  | 'stream_token_expired'
-  | 'first_frame_timeout'
-  | 'network_unavailable'
-  | 'camera_source_unavailable'
-  | 'permission_denied';
-export type MobileCompatibilityLeaseRenewalEvent = Readonly<{
-  outcome: 'renewed' | 'retrying' | 'failed';
-  attempt: number;
-  reason?: 'network_error' | 'invalid_state' | `http_${number}`;
-}>;
-
 export type NativeMobileWhepSessionRuntimeOptions = {
   baseUrl: string;
   fetchImpl?: typeof fetch;
@@ -73,13 +46,10 @@ export type NativeMobileWhepSessionRuntimeOptions = {
   createPeerConnection?: (iceServers?: MobileIceServer[]) => NativeWhepPeerAdapter | null;
   videoPlayback?: NativeVideoPlaybackAdapter;
   startupTimeoutMs?: number;
-  firstFrameTimeoutMs?: number;
   cleanupTimeoutMs?: number;
-  compatibilityRenewMaxRetries?: number;
-  compatibilityRenewRetryBaseMs?: number;
-  onStage?: (stage: MobileWhepStage) => void;
-  onStopReason?: (reason: MobileWhepStopReason) => void;
-  onCompatibilityLeaseRenewal?: (event: MobileCompatibilityLeaseRenewalEvent) => void;
+  // The access token as it stands now, not as it stood when the session was negotiated.
+  // A live stream routinely outlives the token that opened it.
+  resolveAccessToken?: () => string | undefined;
 };
 
 export type StartLiveWhepSessionInput = {
@@ -119,14 +89,8 @@ type ActiveSession = {
   compatibilityLeaseId?: string;
   compatibilityRenewAfterMs?: number;
   compatibilityRenewTimer?: ReturnType<typeof setTimeout>;
-  compatibilityRenewFailures: number;
+  compatibilityRenewFailures?: number;
 };
-
-const DEFAULT_STARTUP_TIMEOUT_MS = 30_000;
-const MAX_STARTUP_TIMEOUT_MS = 45_000;
-const DEFAULT_FIRST_FRAME_TIMEOUT_MS = 15_000;
-const COMPATIBILITY_STARTUP_TIMEOUT_MS = 45_000;
-const COMPATIBILITY_FIRST_FRAME_TIMEOUT_MS = 30_000;
 
 export class NativeMobileWhepSessionRuntime {
   private readonly fetchImpl: typeof fetch;
@@ -158,17 +122,8 @@ export class NativeMobileWhepSessionRuntime {
     const controller = new AbortController();
     const pending: PendingSession = { generation, controller };
     this.pending = pending;
-    const compatibilitySession = descriptor.data.variant === 'sd_h264';
-    const requestedStartupTimeoutMs =
-      this.options.startupTimeoutMs ??
-      (compatibilitySession ? COMPATIBILITY_STARTUP_TIMEOUT_MS : DEFAULT_STARTUP_TIMEOUT_MS);
-    const timeoutMs = Math.max(1_000, Math.min(requestedStartupTimeoutMs, MAX_STARTUP_TIMEOUT_MS));
-    const requestedFirstFrameTimeoutMs =
-      this.options.firstFrameTimeoutMs ??
-      (compatibilitySession
-        ? COMPATIBILITY_FIRST_FRAME_TIMEOUT_MS
-        : DEFAULT_FIRST_FRAME_TIMEOUT_MS);
-    const firstFrameTimeoutMs = Math.max(1_000, Math.min(requestedFirstFrameTimeoutMs, timeoutMs));
+    const timeoutMs = Math.max(1_000, Math.min(this.options.startupTimeoutMs ?? 15_000, 15_000));
+    const startupDeadline = Date.now() + timeoutMs;
     let rejectStartup: ((error: Error) => void) | undefined;
     const startupFailed = new Promise<never>((_resolve, reject) => {
       rejectStartup = reject;
@@ -177,15 +132,10 @@ export class NativeMobileWhepSessionRuntime {
     pending.cancel = (reason = 'mobile WHEP startup was cancelled') => {
       rejectStartup?.(new Error(reason));
     };
-    let timeout: ReturnType<typeof setTimeout> | undefined;
-    const armTimeout = (delayMs: number, reason: string) => {
-      if (timeout) clearTimeout(timeout);
-      timeout = setTimeout(() => {
-        controller.abort();
-        pending.cancel?.(reason);
-      }, delayMs);
-    };
-    armTimeout(timeoutMs, 'mobile WHEP negotiation timed out');
+    const timeout = setTimeout(() => {
+      controller.abort();
+      pending.cancel?.('mobile WHEP startup timed out');
+    }, timeoutMs);
     const ensureCurrent = () => {
       if (
         controller.signal.aborted ||
@@ -199,7 +149,7 @@ export class NativeMobileWhepSessionRuntime {
     const endpoint = this.resolveEndpoint(descriptor.data.whepEndpoint);
     if (!endpoint) {
       if (this.pending === pending) this.pending = undefined;
-      if (timeout) clearTimeout(timeout);
+      clearTimeout(timeout);
       await this.releaseCompatibilityLease(
         input.session.accessToken,
         descriptor.data.compatibilityLease?.leaseId,
@@ -212,18 +162,15 @@ export class NativeMobileWhepSessionRuntime {
     let unsubscribe: (() => void) | undefined;
     let connectionFailureUnsubscribe: (() => void) | undefined;
     let stage = 'network credentials';
-    this.options.onStage?.('requesting_ice');
     try {
       const iceServers = await this.fetchIceServers(input.session.accessToken, controller.signal);
       ensureCurrent();
       if (!iceServers.ok) throw new Error('network credentials unavailable');
 
-      this.options.onStage?.('creating_peer');
       peer = this.createPeerConnection(iceServers.data) ?? undefined;
       if (!peer) throw new Error('native WebRTC unavailable');
       pending.peer = peer;
       connectionFailureUnsubscribe = peer.subscribeToConnectionFailure?.((state) => {
-        this.options.onStopReason?.(state === 'failed' ? 'peer_failed' : 'peer_disconnected');
         if (this.pending === pending) {
           pending.cancel?.(`native WebRTC peer ${state}`);
         } else if (this.active?.peer === peer) {
@@ -249,7 +196,6 @@ export class NativeMobileWhepSessionRuntime {
       if (!unsubscribe) throw new Error('remote video track subscription unavailable');
 
       stage = 'peer offer';
-      this.options.onStage?.('creating_offer');
       const offer = normalizeDescription(await peer.createOffer(), 'offer');
       ensureCurrent();
       if (!offer) throw new Error('offer unavailable');
@@ -261,7 +207,6 @@ export class NativeMobileWhepSessionRuntime {
       const gatheredOffer = peer.getLocalDescription?.() ?? offer;
 
       stage = 'gateway negotiation';
-      this.options.onStage?.('negotiating');
       const response = await this.fetchImpl(endpoint, {
         method: 'POST',
         headers: this.headers(input.session.accessToken, descriptor.data.streamToken, {
@@ -291,16 +236,16 @@ export class NativeMobileWhepSessionRuntime {
       await peer.setRemoteDescription({ type: 'answer', sdp: answer });
       ensureCurrent();
       stage = 'remote video track';
-      this.options.onStage?.('attaching_track');
       await Promise.race([remoteTrackAttached, startupFailed]);
       ensureCurrent();
       stage = 'renderable video';
-      this.options.onStage?.('waiting_first_frame');
-      armTimeout(firstFrameTimeoutMs, 'mobile WHEP first frame timed out');
       if (!peer.waitForRenderableMedia) {
         throw new Error('native WebRTC renderability evidence unavailable');
       }
-      await Promise.race([peer.waitForRenderableMedia(firstFrameTimeoutMs), startupFailed]);
+      await Promise.race([
+        peer.waitForRenderableMedia(Math.max(1, startupDeadline - Date.now())),
+        startupFailed,
+      ]);
       ensureCurrent();
 
       const sessionId = sessionEndpoint.split('/').filter(Boolean).at(-1) || 'whep';
@@ -316,10 +261,8 @@ export class NativeMobileWhepSessionRuntime {
         connectionFailureUnsubscribe,
         compatibilityLeaseId: descriptor.data.compatibilityLease?.leaseId,
         compatibilityRenewAfterMs: descriptor.data.compatibilityLease?.renewAfterMs,
-        compatibilityRenewFailures: 0,
       };
       this.scheduleCompatibilityRenewal(this.active);
-      this.options.onStage?.('playing');
       return {
         ok: true,
         data: {
@@ -332,24 +275,20 @@ export class NativeMobileWhepSessionRuntime {
       };
     } catch (caught) {
       const cancelled = controller.signal.aborted || this.operationGeneration !== generation;
-      const caughtMessage = diagnosticMessage(caught);
       if (typeof __DEV__ !== 'undefined' && __DEV__) {
-        console.warn(`Veyviz WHEP negotiation failed: ${caughtMessage.slice(0, 160)}`);
+        const message = caught instanceof Error ? caught.message.slice(0, 160) : 'unknown error';
+        console.warn(`Veyviz WHEP negotiation failed: ${message}`);
       }
-      const preserveCompatibilityLease =
-        compatibilitySession && caughtMessage.toLowerCase().includes('first frame');
       if (this.pending === pending) this.pending = undefined;
       unsubscribe?.();
       connectionFailureUnsubscribe?.();
       if (peer) await closePeer(peer);
       if (!cancelled) await this.videoPlayback.detachRemoteStream();
-      if (!preserveCompatibilityLease) {
-        await this.releaseCompatibilityLease(
-          input.session.accessToken,
-          descriptor.data.compatibilityLease?.leaseId,
-          'playback_failed',
-        );
-      }
+      await this.releaseCompatibilityLease(
+        input.session.accessToken,
+        descriptor.data.compatibilityLease?.leaseId,
+        'playback_failed',
+      );
       return cancelled
         ? unavailable('Mobile live video startup was cancelled or timed out.')
         : unavailable(
@@ -358,7 +297,7 @@ export class NativeMobileWhepSessionRuntime {
               : 'Mobile live video could not be started.',
           );
     } finally {
-      if (timeout) clearTimeout(timeout);
+      clearTimeout(timeout);
     }
   }
   async patchLiveSession(
@@ -486,85 +425,74 @@ export class NativeMobileWhepSessionRuntime {
     }
   }
 
+  // Every authenticated call goes through here or through the lease helpers below, so this is
+  // the one place that decides which token is presented. The token handed in is only the
+  // starting point: it is whatever was current when the session was negotiated, and the app
+  // renews behind it while the stream keeps running.
+  private currentAccessToken(fallback: string) {
+    return this.options.resolveAccessToken?.()?.trim() || fallback;
+  }
+
   private headers(accessToken: string, streamToken: string, extra: Record<string, string> = {}) {
     return {
-      authorization: `Bearer ${accessToken}`,
+      authorization: `Bearer ${this.currentAccessToken(accessToken)}`,
       'x-veyviz-stream-token': streamToken,
       'cache-control': 'no-store',
       ...extra,
     };
   }
 
-  private scheduleCompatibilityRenewal(active: ActiveSession, retryAfterMs?: number) {
+  private scheduleCompatibilityRenewal(active: ActiveSession, retryDelayMs?: number) {
     if (!active.compatibilityLeaseId || !active.compatibilityRenewAfterMs) return;
-    if (active.compatibilityRenewTimer) clearTimeout(active.compatibilityRenewTimer);
     const delayMs =
-      retryAfterMs ?? Math.max(5_000, Math.min(active.compatibilityRenewAfterMs, 60_000));
+      retryDelayMs ?? Math.max(5_000, Math.min(active.compatibilityRenewAfterMs, 60_000));
     active.compatibilityRenewTimer = setTimeout(() => {
-      active.compatibilityRenewTimer = undefined;
       void this.renewCompatibilityLease(active);
     }, delayMs);
   }
 
   private async renewCompatibilityLease(active: ActiveSession) {
     if (this.active !== active || !active.compatibilityLeaseId) return;
+    let terminal = false;
     try {
       const response = await this.fetchImpl(
         this.compatibilityLeaseEndpoint(active.compatibilityLeaseId),
         {
           method: 'PATCH',
           headers: {
-            authorization: `Bearer ${active.accessToken}`,
+            authorization: `Bearer ${this.currentAccessToken(active.accessToken)}`,
             'cache-control': 'no-store',
           },
         },
       );
-      if (!response.ok) {
-        await this.handleCompatibilityRenewalFailure(
-          active,
-          `http_${response.status}`,
-          isRetryableRenewalStatus(response.status),
-        );
+      // The session can be replaced while this request is in flight - the owner scrolls, or
+      // opens another camera. Everything below acts on `this.active`, so without re-checking
+      // here an old camera's late answer could tear down the one now on screen.
+      if (this.active !== active) return;
+      if (response.ok) {
+        active.compatibilityRenewFailures = 0;
+        this.scheduleCompatibilityRenewal(active);
         return;
       }
-      const payload = compatibilityLeaseRenewalData(await response.json().catch(() => undefined));
-      if (
-        !payload ||
-        payload.state !== 'active' ||
-        payload.leaseId !== active.compatibilityLeaseId
-      ) {
-        await this.handleCompatibilityRenewalFailure(active, 'invalid_state', false);
-        return;
-      }
-      const attempt = active.compatibilityRenewFailures + 1;
-      active.compatibilityRenewFailures = 0;
-      this.options.onCompatibilityLeaseRenewal?.({ outcome: 'renewed', attempt });
-      this.scheduleCompatibilityRenewal(active);
+      // A refusal is not a dropped request. Sign-in gone, access withdrawn, or a lease the
+      // server has already released will answer the same way in two seconds and in four;
+      // retrying those only delays telling the owner, and keeps a picture up that the
+      // server has stopped standing behind.
+      terminal = [401, 403, 404, 410].includes(response.status);
     } catch {
-      await this.handleCompatibilityRenewalFailure(active, 'network_error', true);
+      // A thrown request never reached the server, so it says nothing about the lease.
+      // Handled below on the same footing as a refusal that might be transient.
+      if (this.active !== active) return;
     }
-  }
-
-  private async handleCompatibilityRenewalFailure(
-    active: ActiveSession,
-    reason: 'network_error' | 'invalid_state' | `http_${number}`,
-    retryable: boolean,
-  ) {
-    if (this.active !== active) return;
-    const attempt = ++active.compatibilityRenewFailures;
-    const maximumRetries = Math.max(0, Math.min(3, this.options.compatibilityRenewMaxRetries ?? 2));
-    if (retryable && attempt <= maximumRetries) {
-      this.options.onCompatibilityLeaseRenewal?.({ outcome: 'retrying', attempt, reason });
-      const baseMs = Math.max(
-        250,
-        Math.min(2_000, this.options.compatibilityRenewRetryBaseMs ?? 750),
-      );
-      this.scheduleCompatibilityRenewal(active, Math.min(5_000, baseMs * attempt));
+    // A phone loses a request now and then. Tearing the picture down on the first one is why
+    // a stream that was working ended in "Reconnecting" and stayed there, with nothing on
+    // screen to press. Three consecutive failures, roughly five seconds apart, still ends it.
+    active.compatibilityRenewFailures = (active.compatibilityRenewFailures ?? 0) + 1;
+    if (terminal || active.compatibilityRenewFailures >= 3) {
+      await this.stopLiveSession();
       return;
     }
-    this.options.onCompatibilityLeaseRenewal?.({ outcome: 'failed', attempt, reason });
-    this.options.onStopReason?.('lease_renewal_failed');
-    await this.stopLiveSession();
+    this.scheduleCompatibilityRenewal(active, 2_000 * active.compatibilityRenewFailures);
   }
 
   private async releaseCompatibilityLease(
@@ -577,7 +505,7 @@ export class NativeMobileWhepSessionRuntime {
       this.fetchImpl(this.compatibilityLeaseEndpoint(leaseId), {
         method: 'DELETE',
         headers: {
-          authorization: `Bearer ${accessToken}`,
+          authorization: `Bearer ${this.currentAccessToken(accessToken)}`,
           'cache-control': 'no-store',
           'content-type': 'application/json',
         },
@@ -694,39 +622,12 @@ function summarizeIceCandidates(sdp: string) {
   return candidates.length ? Array.from(new Set(candidates)).join(',') : 'none';
 }
 
-function diagnosticMessage(value: unknown) {
-  if (
-    value &&
-    typeof value === 'object' &&
-    'message' in value &&
-    typeof value.message === 'string'
-  ) {
-    return value.message;
-  }
-  return 'unknown error';
-}
-
 function safeDiagnosticMessage(value: unknown) {
-  const message = diagnosticMessage(value);
+  const message = value instanceof Error ? value.message : 'unknown error';
   return message
     .replace(/https?:\/\/\S+/gi, '[url]')
     .replace(/[A-Za-z0-9_-]{24,}/g, '[redacted]')
     .slice(0, 160);
-}
-
-function isRetryableRenewalStatus(status: number) {
-  return status === 408 || status === 425 || status === 429 || status >= 500;
-}
-
-function compatibilityLeaseRenewalData(value: unknown) {
-  const envelope = objectRecord(value);
-  return objectRecord(envelope?.data) ?? envelope;
-}
-
-function objectRecord(value: unknown): Record<string, unknown> | undefined {
-  return value && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : undefined;
 }
 
 export function createNativeWhepSessionRuntimeFromEnv(

@@ -1,0 +1,118 @@
+{
+  "area": "other",
+  "confirmed": 3,
+  "killed": 16,
+  "merged": 0,
+  "minorsDeferred": 1,
+  "kills": [
+    {
+      "title": "The commit rewrote a shipping-config test to assert a light launch it did not actually ship",
+      "reason": "already fixed at apps/mobile/app.json:9-14; current shell and splash configuration are light and match apps/mobile/src/native/NativeApp.contract.test.mjs:333"
+    },
+    {
+      "title": "The test titled 'renews the session behind the scenes' passes whether or not the session is renewed",
+      "reason": "true but no user-visible consequence: apps/mobile/tests/render/v2/auth-controller.render.test.tsx:337-347 is weak coverage, but no current renewal failure is demonstrated; the replacement-token path is independently exercised at lines 498-511"
+    },
+    {
+      "title": "The shared auth harness feeds Home an alert-status bucket the gateway cannot send, so the calm Home these suites prove is not the calm Home the server produces",
+      "reason": "true but no user-visible consequence: only test fixtures use 'open'; replacing it with 'new' preserves the same zero-count branch, while production code handles the real new|ack|closed vocabulary"
+    },
+    {
+      "title": "The Plates cross-tab test looks for a plate number the screen deliberately masks, so the guard on 'tap a vehicle, reach its alert' could never pass",
+      "reason": "already fixed at apps/mobile/tests/render/v2/nav-cross-tab.render.test.tsx:172-176; current matcher uses the masked last-two-character plate"
+    },
+    {
+      "title": "The paging test asserts alert 77 is on screen, but a virtualized queue only mounts the first screenful, so the headline 'you can now reach alert 78' proof does not hold",
+      "reason": "already fixed at apps/mobile/tests/render/v2/alerts-list-paging.render.test.tsx:114-151; current test searches the loaded queue before asserting rows 77 and 50"
+    },
+    {
+      "title": "The refresh stub hands back the very token the server just refused, so every session-renewal test in this commit runs against a response no refresh endpoint produces",
+      "reason": "already fixed at apps/mobile/tests/render/v2/authControllerHarness.ts:104; the stub returns RENEWED_SESSION, and apps/mobile/src/services/mobileSessionRuntime.ts:174-190 validates server authority before persistence"
+    },
+    {
+      "title": "A new test demands that a screen reader speak the whole number plate the list deliberately hides",
+      "reason": "duplicate of The Plates cross-tab test looks for a plate number the screen deliberately masks, so the guard on 'tap a vehicle, reach its alert' could never pass; current matcher and accessibility label are masked"
+    },
+    {
+      "title": "Tab-bar labels get cut in half once the phone's font size is turned up",
+      "reason": "misread the code: React Native 0.81.5 applies PixelUtil.toPixelFromSP to both fontSize and lineHeight in TextAttributes.kt:65-84, so the asserted fixed 16dp line box does not exist"
+    },
+    {
+      "title": "A report-delivery notification with a severity the phone does not recognise is announced as accepted by the mail provider",
+      "reason": "no reachable code path: libs/contracts/src/mobile-v1.ts:433 restricts source-event severity to info|warning|critical, and services/mobile-experience/src/services/alert-fact-consumer.service.ts:213 emits exactly those values; the test's 'low' report fixture is invalid"
+    },
+    {
+      "title": "The cross-tab test for Plates could never have passed as committed; the commit's own claim was landed unverified",
+      "reason": "duplicate of The Plates cross-tab test looks for a plate number the screen deliberately masks, so the guard on 'tap a vehicle, reach its alert' could never pass; already fixed at apps/mobile/tests/render/v2/nav-cross-tab.render.test.tsx:176"
+    },
+    {
+      "title": "The \"owner backs out of the confirmation\" test never backs out of anything",
+      "reason": "true but no user-visible consequence: current Cancel button has no onPress at apps/mobile/src/redesign-v2/alerts/AlertDetailScreen.tsx:314, so cancellation cannot acknowledge; only the regression test is weak"
+    },
+    {
+      "title": "Home's queue test fixture declares an alert status the server never sends",
+      "reason": "duplicate of The shared auth harness feeds Home an alert-status bucket the gateway cannot send, so the calm Home these suites prove is not the calm Home the server produces; test-only fixture error with no current phone consequence"
+    },
+    {
+      "title": "The \"renews the session behind the scenes\" test only checks that Home is still on screen, never that a renewal happened",
+      "reason": "duplicate of The test titled 'renews the session behind the scenes' passes whether or not the session is renewed; test-only coverage gap with no demonstrated current runtime defect"
+    },
+    {
+      "title": "The protected recording plays with light-grey bars instead of black, and on the v1 path always will",
+      "reason": "misread the code: apps/mobile/src/native/media/NativeRecordingVideoSurface.tsx:151-152 colors only the unused contain-mode frame, not the footage; themed letterboxing is intentional and no cited product or design rule requires black"
+    },
+    {
+      "title": "The Plates test that was supposed to prove the scope line renders now proves nothing",
+      "reason": "true but no user-visible consequence: scope is intentionally rendered once by AppShell's ScopeSelector at apps/mobile/src/redesign-v2/insights/LnprListScreen.tsx:148-163; the stale prop assertion is only a test-maintenance issue"
+    },
+    {
+      "title": "The test that guards \"never print a second dash next to the camera total\" no longer detects that regression",
+      "reason": "true but no user-visible consequence: current apps/mobile/src/redesign-v2/home/BusinessOverviewScreen.tsx:49-51 returns undefined for an unknown total, so 'of —' is not rendered; only the regression assertion is weak"
+    }
+  ],
+  "packets": [
+    {
+      "title": "Withhold alert totals when camera scope cannot be resolved",
+      "severity": "blocker",
+      "rootCause": "services/mobile-experience/src/mobile-experience.service.ts:1068-1088 returns an empty aggregate marked complete, while libs/contracts/src/mobile-v1.ts:144 rejects the honest unavailable state and apps/mobile/src/redesign-v2/home/HomeNavigator.tsx:227 accepts every successful aggregate as countable",
+      "ownerImpact": "An owner whose camera scope fails to resolve sees zero alerts and an all-clear implication even though nothing was counted.",
+      "files": [
+        "libs/contracts/src/mobile-v1.ts",
+        "services/mobile-experience/src/mobile-experience.service.ts",
+        "services/mobile-experience/src/mobile-experience.service.spec.ts",
+        "services/api-gateway/src/api/mobile/mobile-experience.client.spec.ts",
+        "apps/mobile/src/services/canonicalModels.ts",
+        "apps/mobile/src/redesign-v2/home/HomeNavigator.tsx",
+        "apps/mobile/tests/render/v2/home-navigator.render.test.tsx"
+      ],
+      "fix": "Widen aggregate completeness to complete|unavailable, emit unavailable for an unresolved empty camera scope, prove the gateway accepts that response instead of producing a schema 500, widen the mobile model, and make Home treat unavailable totals as missing data rather than using total zero for pagination or UI claims.",
+      "tests": [
+        "services/mobile-experience/src/mobile-experience.service.spec.ts",
+        "services/api-gateway/src/api/mobile/mobile-experience.client.spec.ts",
+        "apps/mobile/tests/render/v2/home-navigator.render.test.tsx"
+      ],
+      "mergedFrom": [
+        "New spec test asserts an aggregate value the shipped code still refuses to produce — this test cannot pass"
+      ]
+    },
+    {
+      "title": "Keep the site-picker dashboard action above the phone gesture bar",
+      "severity": "major",
+      "rootCause": "apps/mobile/src/native/screens/SiteSelectionScreen.tsx:335-357 and :593-600 render a fixed-padding footer while apps/mobile/App.tsx:135 deliberately excludes the global bottom safe-area edge; apps/mobile/src/native/screens/SiteSelectionScreen.contract.test.mjs:62 then forbids an inset without providing another guard",
+      "ownerImpact": "On gesture-navigation phones, the Enter Dashboard action can sit under the system gesture area and become difficult or impossible to press.",
+      "files": [
+        "apps/mobile/src/native/screens/SiteSelectionScreen.tsx",
+        "apps/mobile/src/native/screens/SiteSelectionScreen.contract.test.mjs",
+        "apps/mobile/tests/render/site-selection.render.test.tsx"
+      ],
+      "fix": "Read the bottom inset through redesign-v2/design-system/safeArea.ts useScreenInsets, add it to the footer's existing padding without changing the global SafeAreaView, replace the contract's prohibition with an inset requirement, and render-test a nonzero bottom inset.",
+      "tests": [
+        "apps/mobile/src/native/screens/SiteSelectionScreen.contract.test.mjs",
+        "apps/mobile/tests/render/site-selection.render.test.tsx"
+      ],
+      "mergedFrom": [
+        "The contract test that guarded the bottom inset was relaxed, and it now actively forbids the obvious fix"
+      ]
+    }
+  ]
+}

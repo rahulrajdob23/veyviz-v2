@@ -6,12 +6,12 @@
     "orientation": "default",
     "scheme": "veyviz",
     "newArchEnabled": false,
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "light",
     "icon": "./assets/branding/app-icon.png",
     "splash": {
       "image": "./assets/branding/splash-dark.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0B0E11"
+      "backgroundColor": "#F3F5F9"
     },
     "plugins": [
       [
@@ -22,7 +22,6 @@
         }
       ],
       "@config-plugins/react-native-webrtc",
-      "./plugins/withAndroidAdaptiveVideoDecoder.js",
       "./plugins/withIosPrivacyManifest",
       "./plugins/withAndroidSecurity.js"
     ],
@@ -31,12 +30,11 @@
       "supportsTablet": true,
       "bundleIdentifier": "ai.veyviz.mobile.v1",
       "icon": "./assets/branding/app-icon.png",
-      "associatedDomains": ["applinks:hub.veyviz.com"]
+      "associatedDomains": ["applinks:app.veyviz.com"]
     },
     "android": {
       "package": "ai.veyviz.mobile.v1",
       "icon": "./assets/branding/app-icon.png",
-      "versionCode": 70,
       "adaptiveIcon": {
         "foregroundImage": "./assets/branding/adaptive-icon-light.png",
         "backgroundColor": "#F5F7FA"
@@ -48,7 +46,7 @@
           "data": [
             {
               "scheme": "https",
-              "host": "hub.veyviz.com",
+              "host": "app.veyviz.com",
               "pathPrefix": "/mobile/notifications"
             }
           ],

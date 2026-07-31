@@ -9,6 +9,7 @@ import {
   parseRequest,
 } from './contracts';
 import { requireInternalServiceToken } from './internal-auth';
+import { projectAlert } from './projection';
 
 describe('mobile-experience boundary validation', () => {
   const originalToken = process.env.INTERNAL_SERVICE_TOKEN;
@@ -197,7 +198,8 @@ describe('mobile-experience boundary validation', () => {
   });
 
   it('rejects sensitive notification event fields instead of persisting provider or media data', () => {
-    const { mobileNotificationIngestRequestSchema } = require('./contracts') as typeof import('./contracts');
+    const { mobileNotificationIngestRequestSchema } =
+      require('./contracts') as typeof import('./contracts');
     expect(() =>
       parseRequest(mobileNotificationIngestRequestSchema, {
         internalToken: 'token',
@@ -280,5 +282,64 @@ describe('mobile-experience boundary validation', () => {
       'invalid internal token for mobile-experience service',
     );
     expect(() => requireInternalServiceToken('expected-token')).not.toThrow();
+  });
+});
+
+describe('projectedAlertSchema — watchlist fields', () => {
+  it('carries the machine-readable type so an alert can be classified', () => {
+    const projected = projectAlert({
+      id: 'alert-1',
+      type: 'watchlist_match',
+      severity: 'high',
+      status: 'open',
+      payload: { watchlistPersonName: 'Ravi Menon' },
+    });
+    expect(projected.typeKey).toBe('watchlist_match');
+    expect(projected.watchlistPersonName).toBe('Ravi Menon');
+  });
+
+  it('leaves both fields undefined on an ordinary alert', () => {
+    const projected = projectAlert({
+      id: 'alert-2',
+      type: 'perimeter_breach',
+      severity: 'critical',
+      status: 'open',
+    });
+    expect(projected.typeKey).toBe('perimeter_breach');
+    expect(projected.watchlistPersonName).toBeUndefined();
+  });
+
+  it('never emits the person identifier or a biometric score', () => {
+    const projected = projectAlert({
+      id: 'alert-3',
+      type: 'watchlist_match',
+      severity: 'high',
+      status: 'open',
+      watchlistPersonId: 'person-9',
+      payload: {
+        watchlistPersonId: 'person-9',
+        watchlistPersonName: 'Ravi Menon',
+        similarity: 0.91,
+        similarityThreshold: 0.8,
+      },
+    });
+    // The schema is strict, so these cannot appear — this test pins the intent
+    // against a future widening.
+    expect(projected).not.toHaveProperty('watchlistPersonId');
+    expect(projected).not.toHaveProperty('similarity');
+    expect(projected).not.toHaveProperty('similarityThreshold');
+    expect(projected).not.toHaveProperty('payload');
+    expect(projected.watchlistPersonName).toBe('Ravi Menon');
+  });
+
+  it('does not fabricate a name from an unrelated payload shape', () => {
+    const projected = projectAlert({
+      id: 'alert-4',
+      type: 'motion',
+      severity: 'low',
+      status: 'open',
+      payload: { operator: 'someone else' },
+    });
+    expect(projected.watchlistPersonName).toBeUndefined();
   });
 });

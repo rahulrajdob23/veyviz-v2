@@ -312,6 +312,32 @@ describe('MobileAuthService', () => {
       'mobile-auth:/api/mobile/v1/auth/config:account',
     ]);
     expect(consume.mock.calls[0][0].limit).toBe(10);
+  it('warns and falls back to the realm id when no display name is configured', async () => {
+    // Pins the production defect: the suite above passes only because it sets
+    // TENANT_DISCOVERY_CONFIG_JSON, which the api-gateway pod is not given.
+    delete process.env.TENANT_DISCOVERY_CONFIG_JSON;
+    iam.discoverTenantsByUserEmail.mockResolvedValue({
+      status: 'single',
+      tenant: { realm: 'pukalakkatt' },
+    });
+    const service = new MobileAuthService(iam as never, jwtVerifier as never);
+    const warn = jest
+      .spyOn(service['logger'], 'warn')
+      .mockImplementation(() => undefined);
+
+    const response = await service.discoverTenants({
+      email: 'shared@example.com',
+    });
+
+    expect(response).toEqual({
+      tenants: [{ tenantId: 'pukalakkatt', displayLabel: 'pukalakkatt' }],
+    });
+    expect(response.tenants[0].displayLabel).toBe(response.tenants[0].tenantId);
+    expect(warn).toHaveBeenCalled();
+    expect(warn.mock.calls.flat().join(' ')).not.toContain(
+      'shared@example.com',
+    );
+    warn.mockRestore();
   });
 
   it('reports IAM discovery outage as retryable service unavailability', async () => {

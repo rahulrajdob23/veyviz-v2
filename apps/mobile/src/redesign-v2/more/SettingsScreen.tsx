@@ -1,0 +1,363 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+
+import { createBiometricFlagStorage } from '../auth/protectedStorage';
+import { Icon } from '../design-system/components/Icon';
+import { ResourceBoundary } from '../design-system/components/ResourceBoundary';
+import { SectionHeader } from '../design-system/components/SectionHeader';
+import { useTheme, useThemeControl } from '../design-system/theme';
+import { useServices } from '../state/ServicesContext';
+import { SettingRow } from './components';
+import {
+  APP_BUILD_LABEL,
+  biometricToggleRequiresConfirmation,
+  nextTheme,
+  NOTIFICATION_DELIVERY_NOTE,
+  NOTIFICATION_PREF_ROWS,
+  THEME_KEY,
+  themeToggleLabel,
+  UNLOCK_DELAY_KEY,
+  UNLOCK_DELAY_OPTIONS,
+  unlockDelayLabel,
+  type UnlockDelayOption,
+} from './settingsModel';
+import { useNotificationPreferences } from './usePreferences';
+
+// One minute, not 'Immediately'. Immediately means a glance at another app - checking a
+// message, reading a number off an email - costs a fingerprint on the way back, which is
+// the friction the owner objected to. A minute is long enough to cover that and short
+// enough that a phone left on a counter still locks.
+const DEFAULT_UNLOCK_DELAY: UnlockDelayOption = 'oneMinute';
+
+// The design puts every row in a section inside one bordered card, with a
+// divider between rows and none after the last (prototype 968, 986).
+// MoreHubScreen.tsx:133-158 already builds this exact card for its own rows;
+// it is copied here rather than imported because this agent owns only
+// SettingsScreen.tsx (see crossFileRequests for lifting both into one shared
+// SettingGroup component instead of two copies of the same wrapper).
+//
+// Without this card, every row read as loose text floating on the bare page -
+// nothing told the owner where "Security" stopped and "Notifications" started
+// except a bold word, and four notification switches looked like unrelated
+// controls rather than one group.
+function SettingCard({ children }: { children: React.ReactNode }) {
+  const theme = useTheme();
+  // `ReactNode[]` here would force every caller to pass two or more rows, and the
+  // Appearance card has exactly one. Children.toArray also drops the nulls a
+  // conditionally-rendered row leaves behind, which a bare .map would have turned
+  // into an empty divider line under nothing.
+  const rows = React.Children.toArray(children);
+  return (
+    <View
+      style={{
+        backgroundColor: theme.color.surface,
+        borderColor: theme.color.border,
+        borderRadius: theme.radius.lg,
+        borderWidth: 1,
+        overflow: 'hidden',
+      }}
+    >
+      {rows.map((child, index) => (
+        <View
+          // Children.toArray assigns each row its own stable key, so this is the
+          // element's identity rather than its position in the list.
+          key={(child as { key?: string }).key ?? index}
+          style={
+            index === rows.length - 1
+              ? undefined
+              : { borderBottomWidth: 1, borderBottomColor: theme.color.border }
+          }
+        >
+          {child}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export function SettingsScreen() {
+  const theme = useTheme();
+  const { scheme, setScheme } = useThemeControl();
+  const services = useServices();
+  const flagStorage = useMemo(() => createBiometricFlagStorage(), []);
+  const [biometricEnabled, setBiometricEnabled] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [unlockDelay, setUnlockDelay] = useState<UnlockDelayOption>(DEFAULT_UNLOCK_DELAY);
+  const prefs = useNotificationPreferences();
+
+  useEffect(() => {
+    void services.biometric.isEnabled().then(setBiometricEnabled);
+    // ponytail: a stored preference that cannot be read falls back to the
+    // safest default (immediately) rather than a guess.
+    void flagStorage
+      .getItemAsync(UNLOCK_DELAY_KEY)
+      .then((value) => {
+        if (UNLOCK_DELAY_OPTIONS.includes(value as UnlockDelayOption)) {
+          setUnlockDelay(value as UnlockDelayOption);
+        }
+      })
+      .catch(() => undefined);
+  }, [services.biometric, flagStorage]);
+
+  const handleToggle = async (next: boolean) => {
+    if (biometricToggleRequiresConfirmation(next)) {
+      Alert.alert('Turn off fingerprint unlock?', 'You will need your password to sign in again.', [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Turn off',
+          style: 'destructive',
+          onPress: () => {
+            void (async () => {
+              setBusy(true);
+              try {
+                const confirmed = await services.onRequestReauth();
+                if (confirmed) {
+                  await services.biometric.disable();
+                  setBiometricEnabled(false);
+                }
+              } finally {
+                setBusy(false);
+              }
+            })();
+          },
+        },
+      ]);
+      return;
+    }
+
+    setBusy(true);
+    try {
+      await services.biometric.enable(services.session);
+      setBiometricEnabled(true);
+    } catch (error) {
+      Alert.alert(
+        'Could not enable fingerprint unlock',
+        error instanceof Error ? error.message : 'This device may not support it.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggleTheme = () => {
+    const next = nextTheme(scheme);
+    setScheme(next);
+    // A theme that forgets itself on every launch is not a setting. Storage
+    // failure is silent for the same reason as the unlock delay above: the
+    // choice still applies to this session either way.
+    void flagStorage.setItemAsync(THEME_KEY, next).catch(() => undefined);
+  };
+
+  const selectUnlockDelay = (option: UnlockDelayOption) => {
+    setUnlockDelay(option);
+    void flagStorage.setItemAsync(UNLOCK_DELAY_KEY, option).catch(() => undefined);
+  };
+
+  return (
+    <ScrollView
+      contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}
+      style={{ backgroundColor: theme.color.bg }}
+    >
+      <View>
+        <SectionHeader title="Appearance" />
+        <SettingCard>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Theme, ${themeToggleLabel(scheme)}`}
+            onPress={toggleTheme}
+            style={{
+              minHeight: theme.touch.minimum + 8,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: theme.spacing.sm,
+              paddingHorizontal: theme.spacing.md,
+              paddingVertical: theme.spacing.sm,
+            }}
+          >
+            <Icon color={theme.color.text2} name="dark-mode" size={22} />
+            <Text
+              style={{
+                flex: 1,
+                color: theme.color.text,
+                fontSize: theme.fontSize.body,
+                fontFamily: theme.fontFamily.regular,
+              }}
+            >
+              Theme
+            </Text>
+            {/* A grey subtitle under "Theme" used to read as a claim about the
+                current mode ("you are in dark mode"), which is backwards - this
+                row offers to switch TO the named mode, it does not describe the
+                one you are in. Blue-on-the-right is what every other
+                tap-to-change control on this screen uses; grey-underneath is
+                reserved for a row that describes its own current state
+                (prototype 970). */}
+            <Text
+              style={{
+                color: theme.color.primary,
+                fontSize: theme.fontSize.label,
+                fontWeight: theme.fontWeight.semibold,
+                fontFamily: theme.fontFamily.semibold,
+              }}
+            >
+              {themeToggleLabel(scheme)}
+            </Text>
+            <Icon color={theme.color.text3} name="forward" size={20} />
+          </Pressable>
+        </SettingCard>
+      </View>
+
+      <View>
+        <SectionHeader title="Security" />
+        <SettingCard>
+          <SettingRow
+            detail="Password stays your backup"
+            disabled={busy}
+            icon="fingerprint"
+            label="Fingerprint unlock"
+            onValueChange={(next) => void handleToggle(next)}
+            value={biometricEnabled}
+          />
+          {/* The delay chips stay visible whether or not fingerprint unlock is on
+              (prototype 977-982). The choice is stored either way and takes effect
+              the moment the toggle above is turned on, so hiding it only makes the
+              owner turn the feature on to discover the setting exists. */}
+          <View style={{ gap: theme.spacing.xs, padding: theme.spacing.md }}>
+            <Text
+              style={{
+                color: theme.color.text2,
+                fontSize: theme.fontSize.label,
+                fontFamily: theme.fontFamily.medium,
+              }}
+            >
+              Require unlock after
+            </Text>
+            {/* Four equal-width chips forced onto one line truncated the
+                longest label ("Immediately") on a narrow phone, and shrinking
+                the font to fit fought the owner's own text-size setting. Wrapping
+                into two columns instead gives each chip room to keep its own
+                font size and its full word, at any width and any font scale. */}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.xs }}>
+              {UNLOCK_DELAY_OPTIONS.map((option) => {
+                const selected = option === unlockDelay;
+                return (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={unlockDelayLabel(option)}
+                    accessibilityState={{ selected }}
+                    key={option}
+                    onPress={() => selectUnlockDelay(option)}
+                    style={{
+                      flexBasis: '47%',
+                      flexGrow: 1,
+                      minHeight: theme.touch.minimum,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: theme.spacing.xxs,
+                      borderRadius: theme.radius.sm,
+                      borderWidth: 1,
+                      paddingHorizontal: theme.spacing.xs,
+                      // Solid fill for the selected chip, not a pale tint - a tint
+                      // plus a blue outline read as identical to every other chip
+                      // in sunlight, or to a colour-blind owner, on a security
+                      // control used outdoors (prototype 980).
+                      borderColor: selected ? theme.color.primary : theme.color.border,
+                      backgroundColor: selected ? theme.color.primary : theme.color.surface2,
+                    }}
+                  >
+                    {/* A shape, not just a hue, says which one is on - the same
+                        check mark the design uses for "this is the one you picked"
+                        elsewhere (site picker, workspace switcher). */}
+                    {selected ? <Icon color={theme.color.surface} name="check" size={14} /> : null}
+                    <Text
+                      style={{
+                        flexShrink: 1,
+                        textAlign: 'center',
+                        color: selected ? theme.color.surface : theme.color.text2,
+                        fontSize: theme.fontSize.label,
+                        fontWeight: theme.fontWeight.semibold,
+                        fontFamily: theme.fontFamily.semibold,
+                      }}
+                    >
+                      {unlockDelayLabel(option)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        </SettingCard>
+      </View>
+
+      <View>
+        <SectionHeader title="Notifications" />
+        {/* Every switch here is a real stored preference, but nothing is being
+            delivered to this handset yet, so the note is not decoration - without
+            it a switch left on reads as a promise that alerts will arrive. It
+            sits above the card because it is true regardless of whether the
+            choices below have loaded, failed, or are still loading. */}
+        <Text
+          style={{
+            color: theme.color.text3,
+            fontSize: theme.fontSize.caption,
+            fontFamily: theme.fontFamily.regular,
+            paddingHorizontal: theme.spacing.xxs,
+            paddingBottom: theme.spacing.xs,
+          }}
+        >
+          {NOTIFICATION_DELIVERY_NOTE}
+        </Text>
+        {/* A bare "could not be loaded" sentence with no button used to be the
+            whole failure state - including when the real cause was an expired
+            session, which left the owner with no way back to sign-in short of
+            force-quitting the app. ResourceBoundary gives every cause its own
+            correct copy and a working action for free. */}
+        <ResourceBoundary
+          emptyBody="Your notification choices have not been set up yet."
+          emptyTitle="No notification choices yet"
+          onRetry={prefs.reload}
+          state={prefs}
+        >
+          {() => {
+            const rows = NOTIFICATION_PREF_ROWS.filter(
+              // A switch is only drawn for a choice the server actually sent. One
+              // drawn for a missing key would show an on/off position nobody chose.
+              (row) => typeof prefs.values[row.key] === 'boolean',
+            );
+            if (rows.length === 0) return null;
+            return (
+              <SettingCard>
+                {rows.map((row) => (
+                  <SettingRow
+                    detail={row.detail}
+                    disabled={prefs.saving}
+                    icon={row.icon}
+                    key={row.key}
+                    label={row.label}
+                    onValueChange={(next) => void prefs.setPreference(row.key, next)}
+                    value={prefs.values[row.key] as boolean}
+                  />
+                ))}
+              </SettingCard>
+            );
+          }}
+        </ResourceBoundary>
+      </View>
+
+      {/* No Sign out here. The design puts it in exactly one place, the More hub
+          (prototype 475); a second copy buried in Settings is a second way to
+          lose your session by accident. */}
+      <Text
+        style={{
+          color: theme.color.text3,
+          fontSize: theme.fontSize.caption,
+          fontFamily: theme.fontFamily.regular,
+          textAlign: 'center',
+        }}
+      >
+        {APP_BUILD_LABEL}
+      </Text>
+    </ScrollView>
+  );
+}
