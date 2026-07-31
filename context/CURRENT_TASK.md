@@ -4,6 +4,36 @@ Updated 2026-07-31. Full deployment history in
 `context/CURRENT_TASK.archive.md` (356 entries, not auto-loaded — see the memory map in
 `CLAUDE.md`).
 
+## OWNER REQUIREMENT, ACCEPTED AND DEFERRED — fingerprint as a credential, not a session resume
+
+**Decided 2026-07-31 by the product owner. Do it later, but do not lose it, and do not let
+intervening work make it harder.**
+
+Today the fingerprint unlocks a session the app is already holding. That is why signing out
+removes the enrolment: `useAuthController.ts:945-950` calls `runtime.biometric.disable()`
+alongside `logoutCurrentSession()`, and it has to — the sealed refresh token is revoked by that
+logout, so an enrolment left behind would point at dead authority and reproduce the loop that
+`a73e70ed` fixed.
+
+**What the owner actually wants:** the fingerprint replaces typing a username and password at the
+sign-in screen, the way banking apps behave. Enable it once; from then on arriving at sign-in
+offers the fingerprint and that alone gets them in. Signing out must therefore **keep** the
+enrolment.
+
+That is a different mechanism, not a tweak:
+
+- a durable, device-bound credential that is safe to survive an explicit sign-out — not a copy of
+  a session that logout revokes;
+- server-side device registration, so the phone can present that credential and be issued a fresh
+  session without a password;
+- an explicit "forget this phone" control, both on the device and server-side, because a
+  credential that outlives sign-out must be revocable;
+- a decision on what sign-out then means — end this session but keep this phone trusted.
+
+Needs server work, so it is blocked behind the same hold as the rest. **Design the auth work in
+the meantime so it can carry this** — treat "the owner had to type a password again" as a product
+failure, not merely a safe fallback.
+
 ## SESSION 2026-07-31 (second half) — six more commits, `1991ea3d..8e9ae9cd`, gate green
 
 Gate run by hand on the committed tree: typecheck 0 errors · contract **694/694** ·
