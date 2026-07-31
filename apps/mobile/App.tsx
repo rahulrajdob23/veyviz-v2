@@ -12,12 +12,10 @@ import {
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
-import type { NativeApp as NativeAppComponent } from './src/native/NativeApp';
 import { createBiometricFlagStorage } from './src/redesign-v2/auth/protectedStorage';
 import { launchInsets } from './src/redesign-v2/design-system/safeArea';
 import { subscribeToScheme } from './src/redesign-v2/design-system/theme';
 import { palette } from './src/redesign-v2/design-system/tokens';
-import { isRedesignV2Enabled } from './src/redesign-v2/designVersion';
 import { isThemeScheme, THEME_KEY } from './src/redesign-v2/more/settingsModel';
 
 // Without this, a single throw anywhere in the tree unmounts everything and the
@@ -209,31 +207,12 @@ function VeyvizApp() {
   const frameScheme = useFrameScheme();
   const frameColor = palette[frameScheme].bg;
 
-  const proofScreen = process.env.EXPO_PUBLIC_STITCH_PROOF_START_SCREEN_ID;
-  const proofRequested = __DEV__ && Boolean(proofScreen);
-  const ProofHarness = proofRequested
-    ? (require('./src/native/proof/NativeStitchProofHarness') as typeof import('./src/native/proof/NativeStitchProofHarness'))
-    : undefined;
-  const RedesignV2App = isRedesignV2Enabled()
-    ? (
-        require('./src/redesign-v2/RedesignV2App') as typeof import('./src/redesign-v2/RedesignV2App')
-      ).RedesignV2App
-    : undefined;
-  // Resolved before NativeApp is loaded, because the harness can be present and
-  // still decline to render - it is `isNativeStitchProofRequested` that decides,
-  // not the module existing. Keying off the module alone would leave nothing to
-  // fall back to on the branch where the harness loads but stands down.
-  const proofShowing = Boolean(ProofHarness?.isNativeStitchProofRequested(proofScreen, __DEV__));
-  // Required lazily for the same reason as the two above, and it is the one that
-  // was still eager. NativeApp reaches expo-video through its recording surface,
-  // and that module throws on import wherever no native module is present - which
-  // is every render test that mounts this file. It also keeps 200KB of the v1
-  // interface out of the graph entirely whenever v2 is the interface being shown,
-  // which is now every build profile.
-  const NativeApp: typeof NativeAppComponent | undefined =
-    proofShowing || RedesignV2App
-      ? undefined
-      : (require('./src/native/NativeApp') as typeof import('./src/native/NativeApp')).NativeApp;
+  // Required lazily rather than imported at the top of the file. The interface
+  // reaches expo-video and react-native-webrtc through its media surfaces, and
+  // both throw on import wherever no native module is present - which is every
+  // render test that mounts this file for AppErrorBoundary or FrameStatusBar.
+  const { RedesignV2App } =
+    require('./src/redesign-v2/RedesignV2App') as typeof import('./src/redesign-v2/RedesignV2App');
 
   return (
     <SafeAreaProvider>
@@ -255,13 +234,7 @@ function VeyvizApp() {
           importantForAccessibility={active ? 'auto' : 'no-hide-descendants'}
           style={styles.application}
         >
-          {proofShowing && ProofHarness ? (
-            <ProofHarness.NativeStitchProofHarness />
-          ) : RedesignV2App ? (
-            <RedesignV2App />
-          ) : NativeApp ? (
-            <NativeApp />
-          ) : null}
+          <RedesignV2App />
         </View>
       </SafeAreaView>
       {/* Outside the SafeAreaView on purpose. Inside it the cover was inset by

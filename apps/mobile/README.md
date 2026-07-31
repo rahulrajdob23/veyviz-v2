@@ -1,6 +1,6 @@
 # Veyviz Mobile (`apps/mobile`)
 
-Recovered Expo/React Native client for the exact Veyviz Phase 1 Stitch screens.
+The Veyviz Expo/React Native client. The interface is the v2 redesign under `src/redesign-v2/`; it is native throughout and is the only interface (DECISIONS.md MOBILE-003). This started life as a recovered client that hosted the Phase 1 Stitch screens in a WebView — that shell, and the Stitch source it hosted, were retired on 2026-07-31.
 
 ## Release Status
 
@@ -10,18 +10,17 @@ The branch contains additive mobile API, owner-command, one-hop mobile-experienc
 
 ## Boundaries
 
-- Host exact recovered Stitch screens; do not redesign them in native components.
+- Build screens natively, against the v2 design system in `src/redesign-v2/design-system/`. The old rule here said the opposite — host the Stitch screens exactly, do not redesign them in native components — and it described a shell that no longer exists.
 - Use only public HTTPS mobile API routes. Never access databases, storage, internal services, camera transports, MediaMTX, RTSP, object refs, or signed URLs directly.
-- Keep tokens in device SecureStore/in-memory handoff state only; never expose them to Stitch/WebView state.
+- Keep tokens in device SecureStore/in-memory handoff state only.
 - Fail closed when a capability or tenant is disabled.
 - Preserve Product owner authority, permission/resource checks, audit, legal acceptance, media privacy, and tenant isolation.
 
 ## Local Development
 
-Required origins:
+Required origin:
 
 ```text
-EXPO_PUBLIC_STITCH_ASSET_BASE_URL
 EXPO_PUBLIC_API_BASE_URL
 ```
 
@@ -29,12 +28,11 @@ Example:
 
 ```powershell
 pnpm install
-$env:EXPO_PUBLIC_STITCH_ASSET_BASE_URL = 'http://<reachable-host>:3000/mobile-preview/stitch'
 $env:EXPO_PUBLIC_API_BASE_URL = 'https://<approved-api-host>'
 pnpm --filter @veyviz/mobile dev
 ```
 
-Use HTTPS for API/auth/media workflows. A local screen host does not establish backend or release evidence.
+Use HTTPS for API/auth/media workflows. Running the app locally does not establish backend or release evidence.
 
 ## Verification
 

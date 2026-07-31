@@ -217,7 +217,6 @@
     "format": "prettier --check \"**/*.{cjs,mjs,js,ts,tsx,jsx,json,md,yml,yaml,css,scss}\"",
     "format:fix": "prettier --write \"**/*.{cjs,mjs,js,ts,tsx,jsx,json,md,yml,yaml,css,scss}\"",
     "prepare": "husky install",
-    "mobile:test:ledger": "node tools/mobile/check-mobile-control-ledger.mjs",
     "mobile:test:maestro:version": "node tools/mobile/check-maestro-version.mjs"
   },
   "lint-staged": {

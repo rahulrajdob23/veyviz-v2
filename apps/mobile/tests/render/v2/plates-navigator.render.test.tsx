@@ -152,10 +152,10 @@ describe('PlatesNavigator', () => {
     expect(api.getAnalytics.mock.calls.length).toBeGreaterThan(summaryCallsBefore);
   });
 
-  // Codex review, 2026-07-30: the rows and the header count are two independent
-  // resources sharing one spinner and one "may be out of date" banner. Before
-  // this fix, a summary that failed to refresh left the old headline on screen
-  // with the spinner already retracted and no warning at all, because only the
+  // The rows and the header count are two independent resources sharing one
+  // spinner and one "may be out of date" banner. Without this, a summary that
+  // failed to refresh left the old headline on screen with the spinner already
+  // retracted and no warning at all, because only the
   // rows resource - which had refreshed fine - was asked whether anything was
   // stale.
   it('a header count that fails to refresh still shows the "may be out of date" warning', async () => {

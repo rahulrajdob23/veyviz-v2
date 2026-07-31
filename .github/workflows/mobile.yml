@@ -1,0 +1,83 @@
+name: mobile
+
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/**'
+      - 'libs/mobile-runtime/**'
+      - 'libs/contracts/**'
+      - 'services/mobile-experience/**'
+      - 'services/api-gateway/**'
+      - 'services/alerts/**'
+      - 'services/watchlist/**'
+      - 'services/recordings/**'
+      - 'services/reports/**'
+      - 'apps/web/**'
+      - 'tools/contracts/**'
+      - 'tools/regression/**'
+      - 'tools/security/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/mobile.yml'
+  push:
+    branches: ['codex/product-readiness-integration']
+    paths:
+      - 'apps/mobile/**'
+      - 'libs/mobile-runtime/**'
+      - 'libs/contracts/**'
+      - 'services/mobile-experience/**'
+      - 'services/api-gateway/**'
+      - 'services/alerts/**'
+      - 'services/watchlist/**'
+      - 'services/recordings/**'
+      - 'services/reports/**'
+      - 'apps/web/**'
+      - 'tools/contracts/**'
+      - 'tools/regression/**'
+      - 'tools/security/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/mobile.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @veyviz/mobile-runtime run test
+      - run: pnpm --filter @veyviz/mobile-runtime run typecheck
+      # `test` is the contract suite plus tsc --noEmit; `test:render` is jest.
+      - run: pnpm --filter @veyviz/mobile run test
+      - run: pnpm --filter @veyviz/mobile run test:render
+      # Design-system gates: no raw hex outside the palette, and every status
+      # colour clears the contrast floor against the surface it sits on.
+      - run: node tools/checkV2Tokens.mjs
+        working-directory: apps/mobile
+      - run: node tools/checkV2Contrast.mjs
+        working-directory: apps/mobile
+      # No Android compile step. The retired mobile-next shell had one; apps/mobile
+      # has no equivalent candidate builder, so the app is not compile-proven here.
+      - run: pnpm --filter @veyviz/mobile-experience run test
+      - run: pnpm --filter @veyviz/mobile-experience run build
+      - run: pnpm --filter @veyviz/api-gateway run test
+      - run: pnpm --filter @veyviz/api-gateway run build
+      - run: pnpm --filter @veyviz/alerts run test
+      - run: pnpm --filter @veyviz/alerts run build
+      - run: pnpm --filter @veyviz/watchlist run test
+      - run: pnpm --filter @veyviz/watchlist run build
+      - run: pnpm --filter @veyviz/recordings run test
+      - run: pnpm --filter @veyviz/recordings run build
+      - run: pnpm --filter @veyviz/reports run test
+      - run: pnpm --filter @veyviz/reports run build
+      - run: pnpm --filter @veyviz/web run build
+      - run: pnpm run check:domain-boundaries
+      - run: pnpm run contracts:check
+      - run: pnpm run check:tenant-isolation:static-gate
+      - run: git diff --check

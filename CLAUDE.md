@@ -53,9 +53,12 @@ Pre-commit (husky + lint-staged) runs `check-hardcoded-ui-strings`, `eslint --ma
 
 ### Mobile (`apps/mobile`, Expo / React Native — the mobile-v2 redesign is the product app)
 
-The product mobile app is the v2 redesign at `apps/mobile/src/redesign-v2/` (see
-DECISIONS.md MOBILE-002). The v1 shell coexists at `apps/mobile/src/native/` but no
-shipping build profile reaches it.
+The product mobile app is the v2 redesign at `apps/mobile/src/redesign-v2/`, and since
+2026-07-31 it is the only mobile interface — the v1 shell and `apps/mobile-next` were
+deleted (DECISIONS.md MOBILE-003). `apps/mobile/src/native/` survives as a small shared
+layer, not as a shell: it holds the four native video surfaces (live picture, playback
+pool, alert evidence, recording) that every v2 stream plays through. Deleting that folder
+removes all video from the product.
 
 ```bash
 pnpm --filter @veyviz/mobile test           # node:test contract suites + tsc --noEmit
@@ -63,9 +66,9 @@ pnpm --filter @veyviz/mobile test:render    # jest render tests (jest.config.cjs
 pnpm --filter @veyviz/mobile test:all       # both
 ```
 
-`apps/mobile-next` is the earlier candidate shell, pending a retirement decision; its
-`test:all` chain (no-mocks, rc-config, provenance) still exists but it is no longer the
-active shell.
+Two more gates guard the v2 design system, run from `apps/mobile`:
+`node tools/checkV2Tokens.mjs` (no raw hex outside the palette) and
+`node tools/checkV2Contrast.mjs` (status colours clear the contrast floor).
 
 ## Architecture
 
@@ -74,7 +77,7 @@ Multi-tenant CCTV/analytics platform. Tenant identity is part of the application
 **Clients**
 
 - `apps/web` — Next.js 15 app that is also the **BFF**: `app/web-api/**` routes proxy the browser to backend services; the browser never talks to services directly. Auth is OIDC/Keycloak via next-auth.
-- `apps/mobile` — the product mobile app: the mobile-v2 redesign at `src/redesign-v2/` (in-app credential sign-in brokered by the API Gateway per AUTH-001, fingerprint session unlock; typed Mobile BFF contracts). `apps/mobile-next` is the earlier candidate shell, retirement pending (MOBILE-002).
+- `apps/mobile` — the product mobile app: the mobile-v2 redesign at `src/redesign-v2/` (in-app credential sign-in brokered by the API Gateway per AUTH-001, fingerprint session unlock; typed Mobile BFF contracts).
 
 **Backend (NestJS microservices under `services/*`)**
 
@@ -85,7 +88,7 @@ Multi-tenant CCTV/analytics platform. Tenant identity is part of the application
 
 - `libs/shared` — canonical alert types, enums, DTO schemas (Zod) used by every service. Changing a DTO is a cross-service contract change.
 - `libs/contracts` — generated internal command catalog + architecture inventory.
-- `libs/mobile-runtime` — shared mobile session/BFF client logic consumed by `mobile-next`.
+- `libs/mobile-runtime` — mobile session/BFF client logic. **No package depends on it any more**: `mobile-next` was its only consumer and was deleted (MOBILE-003), and `apps/mobile` carries its own copies under `src/services/`. Its own tests still pass, so nothing is broken — but it ships nothing. Retiring or re-adopting it is an open decision.
 - `libs/data-authority`, `libs/runtime-config` — DB authority catalog and runtime config schemas.
 
 **Data plane invariants**

@@ -28,7 +28,13 @@ const section = (overrides: Record<string, unknown> = {}) => ({
   metrics: [] as { key: string; value: number }[],
   points: [] as { key: string | number; values: Record<string, number> }[],
   buckets: [] as { key: string; value: number; category?: string }[],
-  cameras: [] as { id: string; status: 'online' | 'offline' | 'degraded'; siteId?: string }[],
+  cameras: [] as {
+    id: string;
+    // 'unknown' is what the captured production tenant sends for every camera it
+    // has, so it has to be renderable here or the fixture proves nothing.
+    status: 'online' | 'offline' | 'degraded' | 'unknown';
+    siteId?: string;
+  }[],
   ...overrides,
 });
 
@@ -364,6 +370,63 @@ describe('InsightsHomeScreen', () => {
     expect(view.queryByText(/paused/i)).toBeNull();
   });
 
+  it('names the whole estate when some cameras did not report, so the ratio cannot be read as the total', () => {
+    const view = renderScreen({
+      state: ready({
+        ...response,
+        sections: {
+          ...response.sections,
+          cameras: section({
+            cameras: [
+              { id: 'c1', status: 'online' as const, siteId: 'site-1' },
+              { id: 'c2', status: 'online' as const, siteId: 'site-1' },
+              { id: 'c3', status: 'unknown' as const, siteId: 'site-2' },
+              { id: 'c4', status: 'unknown' as const, siteId: 'site-2' },
+            ],
+          }),
+        },
+      }),
+    });
+    expect(view.getByText('2 of 2 cameras available')).toBeTruthy();
+    expect(view.getByText('2 of 4 cameras did not report their status')).toBeTruthy();
+    // Every camera that answered is up, so the ring reads 100% - and it is still
+    // a caution, because a camera nobody reported on is not one we can call fine.
+    expect(view.getByLabelText('100 percent available').props.style).toEqual(
+      expect.objectContaining({ borderColor: palette.dark.warning }),
+    );
+    // And the site that went entirely quiet still has a row of its own.
+    expect(view.getByText('Site not named')).toBeTruthy();
+    expect(view.getByText('2 not reported')).toBeTruthy();
+  });
+
+  it('shows no availability figure at all when not one camera reported its health', () => {
+    // The captured production tenant sends exactly this. "0% available" would be
+    // an outage the wire never claimed, and "null%" would be a bug on screen.
+    const view = renderScreen({
+      state: ready({
+        ...response,
+        sections: {
+          ...response.sections,
+          cameras: section({
+            cameras: [
+              { id: 'c1', status: 'unknown' as const, siteId: 'site-1' },
+              { id: 'c2', status: 'unknown' as const, siteId: 'site-1' },
+              { id: 'c3', status: 'unknown' as const, siteId: 'site-1' },
+            ],
+          }),
+        },
+      }),
+    });
+    expect(
+      view.getByText(
+        '3 cameras — none of them reported whether it is working, so there is no availability figure to show.',
+      ),
+    ).toBeTruthy();
+    expect(view.queryByText(/percent available/)).toBeNull();
+    expect(view.queryByText(/null/)).toBeNull();
+    expect(view.queryByText(/0%/)).toBeNull();
+  });
+
   it('withholds the percentage for a capped page of cameras instead of guessing one', () => {
     // Above 100 cameras the array itself is an incomplete page (mobile-v1.ts caps
     // it), so a percentage counted from it is a guess dressed up as a fact.
@@ -429,9 +492,9 @@ describe('InsightsHomeScreen', () => {
     expect(within(scrollView).queryByText(/^Updated .+ ·/)).toBeNull();
   });
 
-  // Codex review, 2026-07-30: the pinned "may be out of date" banner and the
-  // pinned "Updated ... · Complete"/"Some parts missing" line sit right next
-  // to each other in the same header. "Complete" describes the OLD payload's
+  // The pinned "may be out of date" banner and the pinned
+  // "Updated ... · Complete"/"Some parts missing" line sit right next to each
+  // other in the same header. "Complete" describes the OLD payload's
   // own section coverage, so printed beside a stale warning it reads as a
   // contradictory current-success message. The freshness line steps aside
   // while the data is stale rather than arguing with the warning above it.

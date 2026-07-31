@@ -18,7 +18,7 @@ The copied root and canonical anchor have the same Git tree. The unrelated legac
 
 The native app may consume only public HTTPS mobile API routes. Additive server work must remain narrow, default-off, tenant allowlisted, owner-authoritative, audited, and free of direct client access to internal services, databases, storage refs, signed URLs, RTSP, or MediaMTX internals.
 
-The exact Stitch source evidence is under `assets/stitch-source/`. Runtime derivatives may remove executable/remote behavior but must preserve approved visible copy, hierarchy, layout, styling, arrangement, and asset appearance.
+The Stitch source evidence that used to sit under `assets/stitch-source/` was removed on 2026-07-31 with the rest of the v1 shell (DECISIONS.md MOBILE-003). Nothing in the product was built from it any more — the v2 redesign has its own design source — and it is recoverable from Git history and from the external archive below. The preservation rule it carried (visible copy, hierarchy, layout, styling, arrangement, asset appearance) applied to the retired Stitch screens and has no subject left.
 
 Current release status is `NO_GO`. Galaxy F22 debug launch is accepted only as debug packaging/launch proof. One-hop owner and authenticated export streaming source now have local proof; immutable image publication, default-off rollout, two-tenant live evidence, credentialed KGF/Pukalakkatt UAT, iOS/store, and push evidence remain pending.
 

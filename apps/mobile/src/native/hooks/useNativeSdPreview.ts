@@ -1,3 +1,8 @@
+// Dead. Nothing in the app calls this any more - the v1 shell that did was
+// retired on 2026-07-31, and the v2 Live tab plays WebRTC instead of polling
+// still frames. It stays only because tests/render/v2/nav-cross-tab.render.test.tsx
+// still jest.mock()s this path, and a non-virtual mock of a missing module
+// throws before the suite runs. Delete this file and those three lines together.
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 

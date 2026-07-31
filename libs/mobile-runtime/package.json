@@ -15,7 +15,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "node ../../tools/mobile-next/run-node-tests.mjs src/index.contract.test.mjs src/mobileDeviceIdentity.test.mjs src/mobileSessionRuntime.test.mjs src/mobilePkceAuthRuntime.test.mjs src/live/liveTelemetry.contract.test.mjs src/live/liveInventory.contract.test.mjs src/live/liveLifecycleCoordinator.contract.test.mjs"
+    "test": "node --test src/index.contract.test.mjs src/mobileDeviceIdentity.test.mjs src/mobileSessionRuntime.test.mjs src/mobilePkceAuthRuntime.test.mjs src/live/liveTelemetry.contract.test.mjs src/live/liveInventory.contract.test.mjs src/live/liveLifecycleCoordinator.contract.test.mjs"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",

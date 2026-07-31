@@ -1,20 +1,16 @@
 # Veyviz Mobile v2
 
-A parallel UI tree. `src/native/` (v1) and `src/services/` are not modified by any of this.
-`App.tsx` picks between them on one flag, and the flag defaults to v1.
+The product mobile interface. It used to be a parallel tree that `App.tsx` chose between
+on the `EXPO_PUBLIC_MOBILE_DESIGN_VERSION` flag; the v1 shell was retired on 2026-07-31
+(DECISIONS.md MOBILE-003), so `App.tsx` mounts this and only this, and the flag is gone.
+What survives of `src/native/` is the four native video surfaces every v2 stream plays
+through, not a second interface.
 
 ## Running it
 
 ```bash
-# v1 - the current app. This is what an unset flag gives you.
 cd apps/mobile && pnpm run android
-
-# v2
-cd apps/mobile && EXPO_PUBLIC_MOBILE_DESIGN_VERSION=v2 pnpm run android
 ```
-
-Only the exact token `v2` (trimmed, case-insensitive) switches. `v1`, empty, unset and
-`v2-preview` all stay on v1, which is deliberate: a typo must never silently ship the redesign.
 
 ### Building on Windows
 

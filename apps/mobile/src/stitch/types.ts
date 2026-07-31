@@ -1,3 +1,9 @@
+// All that is left of the Stitch proof harness, retired 2026-07-31 with the v1
+// shell. Kept only because src/services/mobileScreenState.ts and
+// mobileNotificationTapRuntime.ts still type against ScreenId and
+// ScreenStatePayload. Both of those modules are themselves now unreachable from
+// the v2 app; this file goes when they do.
+
 export type BottomTab = 'Live' | 'Alerts' | 'Dashboard' | 'LNPR' | 'Recordings';
 
 export type ScreenId =

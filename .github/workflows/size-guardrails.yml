@@ -1,0 +1,86 @@
+name: size-guardrails
+
+# The committed size baseline only means anything if something runs it. Until this
+# workflow existed nothing did: `check:size-budgets` is called by the root
+# `check:lean` script, which tools/quality/ci-release-gates.mjs calls in turn — but
+# no workflow and no hook ran either of them, so a bundle could double and no gate
+# would notice.
+
+on:
+  pull_request:
+    paths:
+      - 'apps/web/**'
+      - 'libs/shared/**'
+      - 'libs/contracts/**'
+      - 'services/legal/**'
+      - 'services/policy-audit/**'
+      - 'tools/quality/size-budget-check.mjs'
+      - 'tools/quality/size-budget-check.test.mjs'
+      - 'tools/quality/size-budget-baseline.json'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/size-guardrails.yml'
+  push:
+    branches: ['codex/product-readiness-integration']
+    paths:
+      - 'apps/web/**'
+      - 'libs/shared/**'
+      - 'libs/contracts/**'
+      - 'services/legal/**'
+      - 'services/policy-audit/**'
+      - 'tools/quality/size-budget-check.mjs'
+      - 'tools/quality/size-budget-check.test.mjs'
+      - 'tools/quality/size-budget-baseline.json'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/size-guardrails.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  size-budgets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+
+      - name: Gate's own tests
+        run: pnpm run check:size-budgets:test
+
+      # Only the three bundles the baseline can actually measure. The 25 image
+      # entries need Docker builds and stay unrecorded rather than guessed at.
+      # @veyviz/shared is built first because apps/web imports it from dist/.
+      - name: Build the measured bundles
+        run: |
+          pnpm --filter @veyviz/shared run build
+          pnpm --filter @veyviz/web run build
+          pnpm --filter @veyviz/legal run build
+          pnpm --filter @veyviz/policy-audit run build
+
+      # --strict only proves that SOMETHING was measurable, so a bundle whose path
+      # moved or whose build produced nothing goes quietly SKIPPED while the other
+      # three keep this job green. Everything the baseline claims to have measured
+      # must exist and be non-empty before the comparison is worth anything.
+      - name: Every measured bundle actually built
+        run: |
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            import { directoryBytes } from "./tools/quality/size-budget-check.mjs";
+            const baseline = JSON.parse(readFileSync("tools/quality/size-budget-baseline.json", "utf8"));
+            const empty = baseline.artifacts.filter(
+              (a) => a.kind === "bundle" && a.measured === true && !directoryBytes(a.path),
+            );
+            if (empty.length > 0) {
+              console.error("no build output for: " + empty.map((a) => a.id + " (" + a.path + ")").join(", "));
+              process.exit(1);
+            }
+          '
+
+      # --strict is the point: without it the gate exits 0 having measured
+      # nothing, which is how it stayed green while measuring air.
+      - name: Compare against the committed baseline
+        run: pnpm run check:size-budgets -- --strict

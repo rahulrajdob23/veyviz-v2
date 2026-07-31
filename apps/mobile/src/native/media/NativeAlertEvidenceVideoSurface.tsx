@@ -4,7 +4,7 @@ import React, { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import type { LocalAlertEvidenceClip } from '../../services/mobileAlertEvidenceRuntime';
-import { VeyvizText } from '../components';
+import { VeyvizText } from '../components/VeyvizText';
 import { borders, colors, spacing } from '../theme';
 
 const TypedVideoView = VideoView as unknown as React.ComponentType<VideoViewProps>;

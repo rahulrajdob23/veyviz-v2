@@ -865,11 +865,6 @@ export function createVeyvizApiFromEnv(
   });
 }
 
-/** @deprecated Use createMobileVeyvizApi or createVeyvizApiFromEnv. */
-export function createUnwiredVeyvizApi(): VeyvizApiPorts {
-  return createVeyvizApiFromEnv();
-}
-
 function createClient(options: MobileVeyvizApiOptions & { accessToken?: string }) {
   return new MobileApiClient({
     baseUrl: options.baseUrl,

@@ -30,7 +30,7 @@
 
 ## Architecture
 
-- Mobile App: the mobile-v2 redesign at `apps/mobile/src/redesign-v2/` (merged from `codex/mobile-brainstorm-v1` on 2026-07-31) is the product mobile app; it signs in through the in-app credential form brokered by the BFF API Gateway, with fingerprint unlock resuming a held session. The older v1 shell coexists at `apps/mobile/src/native/` (unmaintained), and `apps/mobile-next/` remains from the earlier candidate plan — its retirement is an open Product Owner decision (see DECISIONS.md MOBILE-002).
+- Mobile App: the mobile-v2 redesign at `apps/mobile/src/redesign-v2/` is the only mobile interface; it signs in through the in-app credential form brokered by the BFF API Gateway, with fingerprint unlock resuming a held session. The v1 shell and `apps/mobile-next/` were deleted on 2026-07-31 (DECISIONS.md MOBILE-003). `apps/mobile/src/native/` still holds the four native video surfaces v2 plays every stream through — do not delete that folder.
 - Backend BFF: Validates scopes, limits payload visibility.
 - Services: Watchlist outbox projection, recording relationship owner.
 - Web: Select corrections restricted to WEB-001 through WEB-010.
@@ -48,7 +48,7 @@
 
 ## Interface Contracts
 
-### apps/mobile-next/ <-> API Gateway
+### apps/mobile/ <-> API Gateway
 
 - `mobile.v1.p0` schemas must be strictly additive.
 - No raw GCS/CDN/MediaMTX URLs leaked.

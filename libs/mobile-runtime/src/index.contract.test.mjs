@@ -29,12 +29,14 @@ test('does not define runtime fallback data or authentication defaults', () => {
   );
 });
 
-test('runtime package and mobile-next have no legacy app dependency', () => {
-  const mobileNextRoot = path.resolve(packageRoot, '..', '..', 'apps', 'mobile-next');
-  const sourceFiles = [
-    ...walk(path.join(packageRoot, 'src')).filter((file) => /\.(ts|tsx)$/.test(file)),
-    ...walk(mobileNextRoot).filter((file) => /\.(ts|tsx)$/.test(file)),
-  ];
+// This used to walk apps/mobile-next as well. That app was deleted (MOBILE-003)
+// and walk() returns nothing for a path that is not there, so half of what this
+// test claimed to check had quietly become no check at all. Scoped to what is
+// left rather than left reading as broader coverage than it has.
+test('runtime package has no legacy app dependency', () => {
+  const sourceFiles = walk(path.join(packageRoot, 'src')).filter((file) =>
+    /\.(ts|tsx)$/.test(file),
+  );
   for (const file of sourceFiles) {
     assert.doesNotMatch(
       fs.readFileSync(file, 'utf8'),
@@ -78,6 +80,9 @@ test('recording ports preserve direct typed BFF rows and detail bodies', () => {
   assert.doesNotMatch(recordingBlock, /mobileP0|\.p0|mapRows|mapSingle|CanonicalRecording/);
 });
 function walk(root) {
+  // A shell that no longer exists cannot carry a legacy dependency, so an absent
+  // tree is a pass rather than a crash.
+  if (!fs.existsSync(root)) return [];
   return fs.readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
     const next = path.join(root, entry.name);
     return entry.isDirectory() ? walk(next) : [next];

@@ -4,13 +4,10 @@ import React, { useEffect } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { PrivateRecordingVideoSource } from '../../services/mobileRecordingPlaybackRuntime';
-// This component is shared by two callers: the legacy native/NativeApp.tsx
-// screen (no wrapping header of its own around this overlay - the Close
-// button below is that caller's only way out) and redesign-v2's
-// RecordingPlayerScreen (mounted inside a React Navigation stack screen that
-// already draws a themed header with its own back button). It has to look
-// right in the v2 app, so it reads v2's own theme tokens rather than
-// hard-coded hex/fonts that matched neither caller's design.
+// Mounted by redesign-v2's RecordingPlayerScreen, inside a React Navigation
+// stack screen that already draws a themed header with its own back button -
+// so the Close button below is optional. It reads v2's own theme tokens rather
+// than hard-coded hex/fonts, or it would not match the app around it.
 import { useTheme } from '../../redesign-v2/design-system/theme';
 
 const TypedVideoView = VideoView as unknown as React.ComponentType<VideoViewProps>;
