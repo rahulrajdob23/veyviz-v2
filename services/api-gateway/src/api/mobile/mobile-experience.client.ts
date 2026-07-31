@@ -48,6 +48,7 @@ const MOBILE_PERMISSIONS = [
   'dashboard.snapshots.read',
   'analytics.kpis.read',
   'camera.registry.read',
+  'camera.streams.read',
   'alerts.alerts.read',
   'alerts.alerts.write',
   'recording.files.read',
@@ -59,23 +60,17 @@ const MOBILE_PERMISSIONS = [
   'watchlist.matches.read',
 ] as const;
 
-type MobilePermission =
-  | 'topology.sites.read'
-  | 'dashboard.snapshots.read'
-  | 'analytics.kpis.read'
-  | 'camera.registry.read'
-  | 'alerts.alerts.read'
-  | 'alerts.alerts.write'
-  | 'recording.files.read'
-  | 'recording.signed_urls.export'
-  | 'analytics.lnpr.read'
-  | 'analytics.lnpr.full_plate.read'
-  | 'lpr.plates.full_read'
-  | 'lpr.visits.annotate'
-  | 'watchlist.matches.read';
+type MobilePermission = (typeof MOBILE_PERMISSIONS)[number];
 
 type MobileProjectionState = {
-  availability: 'available' | 'empty' | 'partial' | 'unavailable';
+  availability:
+    | 'available'
+    | 'empty'
+    | 'partial'
+    | 'unavailable'
+    | 'unsupported'
+    | 'denied'
+    | 'stale';
   completeness: 'complete' | 'partial' | 'unavailable';
   sourceCount: number;
   projectedCount: number;

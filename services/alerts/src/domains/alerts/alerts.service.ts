@@ -667,19 +667,7 @@ export class AlertsDomainService {
   async outboxFailed(payload: InternalMessage & { limit?: number }) {
     requireInternalServiceToken(payload);
     const limit = Math.max(1, Math.min(Number(payload.limit ?? 50), 200));
-    // Re-use peekDue for failed, or do an explicit find for failed
-    // Oh wait, AlertsOutboxStore doesn't expose listFailed directly, but peekDue returns pending.
-    // Let's implement getting failed items.
-    const outbox: any = this.requireAlertsOutbox();
-    if (outbox.outboxModel) {
-      return outbox.outboxModel
-        .find({ status: 'failed' })
-        .sort({ updatedAt: -1 })
-        .limit(limit)
-        .lean()
-        .exec();
-    }
-    return [];
+    return this.requireAlertsOutbox().listFailed(limit);
   }
 
   private requireAlertsOutbox() {

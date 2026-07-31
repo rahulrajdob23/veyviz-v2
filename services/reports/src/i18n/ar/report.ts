@@ -45,6 +45,7 @@ export const reportAr = {
   table: {
     zoneName: 'اسم المنطقة',
     type: 'النوع',
+    alertCategory: 'فئة التنبيه',
     trafficFlow: 'تدفق الحركة',
     peakPeriod: 'فترة الذروة',
     insight: 'ملاحظة',
@@ -79,10 +80,9 @@ export const reportAr = {
     cold: 'بارد',
     highestCaptureRate: 'أعلى معدل جذب',
     from: 'من',
-    totalOperationalAlerts: 'إجمالي التنبيهات التشغيلية',
+    totalAlerts: 'إجمالي التنبيهات',
     noAlertsTriggered: 'لم يتم إطلاق أي تنبيهات.',
-    allCamerasHealthy:
-      'تعمل جميع الكاميرات بشكل طبيعي. لم تُرصد أي مشكلات اتصال.',
+    allCamerasHealthy: 'تعمل جميع الكاميرات بشكل طبيعي. لم تُرصد أي مشكلات اتصال.',
     offline: 'غير متصل',
     generatedFooter:
       'تم الإنشاء تلقائيًا بواسطة Veyviz Edge Analytics Engine v3.2. البيانات مجهولة الهوية ومتوافقة مع لوائح الخصوصية المحلية.',
@@ -101,13 +101,28 @@ export const reportAr = {
     attachmentIntro:
       'يرجى العثور على ملخص Veyviz الأسبوعي المؤتمت لتحليلات الفيديو والأمن مرفقًا بالنسبة إلى {siteName} عن فترة {reportDate}.',
     reviewPdf: 'يرجى مراجعة تقرير PDF المرفق.',
-    automatedMessage:
-      'هذه رسالة آلية تم إنشاؤها بواسطة محرك Veyviz Edge Analytics v3.2.',
-    privacy:
-      'البيانات مجهولة الهوية ومتوافقة مع لوائح الخصوصية المحلية.',
-    subject:
-      'Veyviz Analytics - تقرير أسبوعي لعمليات المركز التجاري والأمن: {date}',
+    automatedMessage: 'هذه رسالة آلية تم إنشاؤها بواسطة محرك Veyviz Edge Analytics v3.2.',
+    privacy: 'البيانات مجهولة الهوية ومتوافقة مع لوائح الخصوصية المحلية.',
+    subject: 'Veyviz Analytics - تقرير أسبوعي لعمليات المركز التجاري والأمن: {date}',
     attachmentHtml: 'تم إرفاق تقرير تحليلات Veyviz.',
     attachmentHtmlSite: 'الموقع: {site}.',
+    siteLabel: 'الموقع',
+    dateRangeLabel: 'النطاق الزمني',
+    reportIdLabel: 'معرّف التقرير',
+    topRisksHeading: 'أبرز المخاطر',
+    recommendedActionsHeading: 'الإجراءات الموصى بها',
+    secureLinkAvailableNote: 'يتوفر أدناه أيضًا رابط آمن للمتصفح.',
+    openSecureReport: 'فتح التقرير الآمن',
+    noImmediateRisks: 'لم تُرصد أي مخاطر فورية خلال فترة التقرير.',
+    riskAnomaly: '{section}: {severity} عند {time}: {message}',
+    riskAlerts: '{section}: {countLabel} خلال فترة التقرير هذه.',
+    riskOfflineCameras: '{section}: {countLabel} غير متصلة. أول أصل متأثر: {asset}.',
+    riskSystemUptime: '{section}: بلغ وقت تشغيل النظام لهذه الفترة {value}.',
+    actionInvestigateAnomalies: 'التحقيق في الحالات الشاذة الأعلى خطورة وتأكيد إغلاق الحوادث.',
+    actionReviewAlerts: 'مراجعة تنبيهات {category} والتحقق من قرارات التصعيد أو الكتم.',
+    actionRestoreOfflineCameras: 'استعادة نبض الاتصال للكاميرات غير المتصلة ثم تأكيد سلامة الحافة.',
+    actionReviewSystemUptime: 'مراجعة مؤشرات سلامة الحافة والتأكد من استقرار وقت التشغيل.',
+    actionContinueMonitoring:
+      'لا يلزم اتخاذ إجراء فوري. تابع المراقبة الروتينية وأرشف هذا التقرير.',
   },
 } as const;

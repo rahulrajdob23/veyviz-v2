@@ -1802,7 +1802,15 @@ function AlertSheet({ alert, onClose }: { alert: DisplayAlert | null; onClose: (
         return (await response.json()) as { data?: DeliveryProof[] };
       })
       .then((payload) => {
-        if (!cancelled) setDeliveries(Array.isArray(payload.data) ? payload.data : []);
+        if (cancelled) return;
+        // A 200 whose body is not the expected shape is still an unknown answer,
+        // not an empty one.
+        if (Array.isArray(payload.data)) {
+          setDeliveries(payload.data);
+        } else {
+          setDeliveries(null);
+          setDeliveriesFailed(true);
+        }
       })
       .catch(() => {
         if (!cancelled) {

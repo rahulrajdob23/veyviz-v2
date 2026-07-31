@@ -4,7 +4,7 @@ import {
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { Storage, StorageOptions } from '@google-cloud/storage';
+import { Storage, StorageOptions, type File } from '@google-cloud/storage';
 import { randomUUID } from 'node:crypto';
 import type { Readable } from 'node:stream';
 import { sanitizeObjectKey } from '../utils/storage';
@@ -287,7 +287,11 @@ export class StorageService {
     return undefined;
   }
 
-  private async buildUrl(bucket: string, key: string, file: any) {
+  private async buildUrl(
+    bucket: string,
+    key: string,
+    file: Pick<File, 'getSignedUrl'>,
+  ) {
     const cleanedKey = key.replace(/^\/+/, '');
     const publicUrl = this.buildPublicUrl(bucket, cleanedKey);
     if (publicUrl) {

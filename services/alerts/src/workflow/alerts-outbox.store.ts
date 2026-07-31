@@ -725,4 +725,13 @@ export class AlertsOutboxStore {
       .limit(Math.max(1, Math.min(limit, 200)))
       .lean();
   }
+
+  async listFailed(limit: number) {
+    return this.outboxModel
+      .find({ status: 'failed' })
+      .sort({ updatedAt: -1 })
+      .limit(Math.max(1, Math.min(limit, 200)))
+      .lean()
+      .exec();
+  }
 }

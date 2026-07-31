@@ -121,7 +121,11 @@ export class AlertFactConsumerService implements OnModuleInit, OnModuleDestroy {
               attemptCount: fact.attemptCount,
               maxAttempts: fact.maxAttempts,
             })
-            .catch(() => undefined);
+            .catch(() =>
+              this.logger.warn(
+                `alert notification fail-report dropped tenant=${fact.tenantId} claim=${fact.claimId}`,
+              ),
+            );
         }
       }
       const reports = await this.consumeReportFacts(now);
@@ -174,7 +178,11 @@ export class AlertFactConsumerService implements OnModuleInit, OnModuleDestroy {
             claimToken: fact.claimToken,
             reason: 'mobile report delivery inbox projection failed',
           })
-          .catch(() => undefined);
+          .catch(() =>
+            this.logger.warn(
+              `report delivery fail-report dropped tenant=${fact.tenantId} claim=${fact.claimId}`,
+            ),
+          );
       }
     }
     return { claimed: Array.isArray(facts) ? facts.length : 0, acknowledged, failed };

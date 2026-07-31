@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Injectable,
+  Logger,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -74,6 +75,7 @@ const LEGACY_TEST_FACADE = {
 
 @Injectable()
 export class ForensicsDomainService {
+  private readonly logger = new Logger(ForensicsDomainService.name);
   constructor(
     private readonly store: ForensicsStore,
     private readonly processor: ForensicsProcessorAdapterService,
@@ -146,7 +148,11 @@ export class ForensicsDomainService {
       requestId: payload.requestId,
       context: { searchId: persisted.id, sourceType: body.source.type },
     });
-    await this.facade.publishSearch(persisted, publicStatus).catch(() => undefined);
+    await this.facade
+      .publishSearch(persisted, publicStatus)
+      .catch(() =>
+        this.logger.debug(`forensics realtime publish dropped searchId=${persisted.id}`),
+      );
 
     return { data: publicStatus as unknown as SearchRecord };
   }
@@ -358,7 +364,11 @@ export class ForensicsDomainService {
       requestId: payload.requestId,
       context: { searchId: body.searchId, taskId, status: body.status },
     });
-    await this.facade.publishSearch(projected, publicStatus).catch(() => undefined);
+    await this.facade
+      .publishSearch(projected, publicStatus)
+      .catch(() =>
+        this.logger.debug(`forensics realtime publish dropped searchId=${projected.id}`),
+      );
     return { data: publicStatus as unknown as SearchRecord };
   }
 

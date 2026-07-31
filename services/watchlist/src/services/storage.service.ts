@@ -1,8 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Storage, StorageOptions } from '@google-cloud/storage';
+import { Storage, StorageOptions, type File } from '@google-cloud/storage';
 import { randomUUID } from 'node:crypto';
 import { sanitizeObjectKey } from '../utils/storage';
-import { clamAvConfigFromEnv, scanBufferWithClamAv, validateUploadDataUrl } from './upload-security';
+import {
+  clamAvConfigFromEnv,
+  scanBufferWithClamAv,
+  validateUploadDataUrl,
+} from './upload-security';
 
 type UploadResult = { url: string; key: string };
 
@@ -32,16 +36,12 @@ export class StorageService {
     if (projectId) {
       opts.projectId = projectId;
     } else {
-      this.logger.warn(
-        'GCS_PROJECT_ID not set; falling back to default credentials',
-      );
+      this.logger.warn('GCS_PROJECT_ID not set; falling back to default credentials');
     }
 
     if (!hasADC && !projectId) {
       this.storage = null;
-      this.logger.warn(
-        'Google Cloud Storage credentials/ADC not configured; storage disabled.',
-      );
+      this.logger.warn('Google Cloud Storage credentials/ADC not configured; storage disabled.');
     } else {
       this.storage = new Storage(opts);
       this.logger.log('Google Cloud Storage client initialized');
@@ -50,9 +50,7 @@ export class StorageService {
     this.publicBaseUrl = process.env.GCS_PUBLIC_BASE_URL;
     this.publicRead = /^true$/i.test(process.env.GCS_PUBLIC_READ ?? '');
     const ttlSource =
-      process.env.GCS_SIGNED_URL_TTL_SEC ??
-      process.env.SIGNED_URL_TTL_SECONDS ??
-      '3600';
+      process.env.GCS_SIGNED_URL_TTL_SEC ?? process.env.SIGNED_URL_TTL_SECONDS ?? '3600';
     this.defaultSignedTtlSeconds = Number(ttlSource);
   }
 
@@ -102,8 +100,7 @@ export class StorageService {
     }
     const bucket = this.storage.bucket(bucketName);
     const file = bucket.file(key);
-    const expires =
-      Date.now() + 1000 * (ttlSeconds ?? this.defaultSignedTtlSeconds);
+    const expires = Date.now() + 1000 * (ttlSeconds ?? this.defaultSignedTtlSeconds);
     const [signedUrl] = await file.getSignedUrl({
       action: 'read',
       expires,
@@ -141,11 +138,7 @@ export class StorageService {
     return undefined;
   }
 
-  private async buildUrl(
-    bucket: string,
-    key: string,
-    file: { getSignedUrl: Function },
-  ) {
+  private async buildUrl(bucket: string, key: string, file: Pick<File, 'getSignedUrl'>) {
     const cleanedKey = key.replace(/^\/+/, '');
     const publicUrl = this.buildPublicUrl(bucket, cleanedKey);
     if (publicUrl) {
@@ -165,10 +158,7 @@ export class StorageService {
       return;
     }
     try {
-      await this.storage
-        .bucket(bucketName)
-        .file(objectKey)
-        .delete({ ignoreNotFound: true });
+      await this.storage.bucket(bucketName).file(objectKey).delete({ ignoreNotFound: true });
     } catch (error) {
       this.logger.warn(
         `Failed to delete gs://${bucketName}/${objectKey}: ${(error as Error).message}`,
@@ -202,9 +192,7 @@ export class StorageService {
       const [exists] = await this.storage.bucket(bucketName).file(key).exists();
       return exists;
     } catch (error) {
-      this.logger.warn(
-        `Failed to verify gs://${bucketName}/${key}: ${(error as Error).message}`,
-      );
+      this.logger.warn(`Failed to verify gs://${bucketName}/${key}: ${(error as Error).message}`);
       return false;
     }
   }

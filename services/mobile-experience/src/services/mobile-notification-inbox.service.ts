@@ -296,8 +296,14 @@ function projectNotification(row: NotificationRecord & { readAt?: Date }) {
 
 function humanAlertLabel(alertType: unknown) {
   if (typeof alertType !== 'string') return '';
-  const cleaned = alertType.trim().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').slice(0, 60);
-  if (!cleaned) return '';
+  // A stored event type is rendered into a user-visible title, so anything that
+  // is not a plain taxonomy key (letters, digits, _ - space) falls back to the
+  // generic sentence rather than being cleaned up - cleanup is not sanitization.
+  const trimmed = alertType.trim();
+  if (!trimmed || trimmed.length > 60 || !/^[A-Za-z0-9][A-Za-z0-9_\- ]*$/.test(trimmed)) {
+    return '';
+  }
+  const cleaned = trimmed.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
   return cleaned.charAt(0).toUpperCase() + cleaned.slice(1).toLowerCase();
 }
 

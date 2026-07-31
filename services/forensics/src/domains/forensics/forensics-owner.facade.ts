@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -57,6 +58,7 @@ export type ForensicsPublicProjection = Record<string, unknown> & {
 
 @Injectable()
 export class ForensicsOwnerFacade {
+  private readonly logger = new Logger(ForensicsOwnerFacade.name);
   constructor(private readonly dependencies: ForensicsDependencyClient) {}
 
   async hydrateStart(tenantId: string, input: StartOwnerInput): Promise<ForensicsSearchStart> {
@@ -309,7 +311,13 @@ export class ForensicsOwnerFacade {
         decision: 'allow',
         context: input.context,
       },
-    }).catch(() => undefined);
+    }).catch(() =>
+      this.logger.warn(
+        `iam audit record dropped action=${input.action} searchId=${String(
+          input.context?.searchId ?? 'unknown',
+        )}`,
+      ),
+    );
   }
 
   async publishSearch(record: ForensicsSearchRecord, payload: Record<string, unknown>) {

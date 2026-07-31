@@ -63,7 +63,12 @@ export function createHealthServer(state: HealthServerState): http.Server {
           // The versioned authority write and MQTT publication are already
           // durable. Do not hold the operator request open for workload
           // reconciliation, which can exceed the Gateway timeout.
-          void state.reconcileNow().catch(() => undefined);
+          void state.reconcileNow().catch((error) =>
+            logReconcileFailed(error, {
+              action: typeof body.action === 'string' ? body.action : 'unknown',
+              requestId: typeof body.requestId === 'string' ? body.requestId : undefined,
+            }),
+          );
           writeJson(res, 202, {
             ok: true,
             request,
@@ -176,7 +181,12 @@ export function createHealthServer(state: HealthServerState): http.Server {
           // Policy persistence and MQTT publication complete inside
           // setCameraStreamPolicy. Reconciliation is follow-up work and must
           // not hold the operator request open past the Gateway timeout.
-          void state.reconcileNow().catch(() => undefined);
+          void state.reconcileNow().catch((error) =>
+            logReconcileFailed(error, {
+              tenantId: typeof body.tenantId === 'string' ? body.tenantId : undefined,
+              cameraId: result.cameraId,
+            }),
+          );
           writeJson(res, 200, {
             ok: true,
             result: {
@@ -212,6 +222,16 @@ export function createHealthServer(state: HealthServerState): http.Server {
     });
     writeJson(res, health.ok ? 200 : 503, health);
   });
+}
+
+function logReconcileFailed(error: unknown, context: Record<string, unknown>): void {
+  console.warn(
+    JSON.stringify({
+      event: 'runtime_config_reconcile_failed',
+      ...context,
+      error: error instanceof Error ? error.message : String(error),
+    }),
+  );
 }
 
 function authorized(req: http.IncomingMessage, expected?: string) {

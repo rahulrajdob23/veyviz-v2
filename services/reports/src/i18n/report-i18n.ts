@@ -188,7 +188,14 @@ export function createReportI18n(input?: ReportLocaleContext | string | unknown)
   };
 }
 
-function mergeReportStrings(fallback: any, localized: any) {
+// Same keys as the English catalogue, any string values: en/ar key drift is a
+// compile error while translated text stays free.
+type DeepStrings<T> = {
+  [K in keyof T]: T[K] extends string ? string : DeepStrings<T[K]>;
+};
+type ReportStrings = DeepStrings<typeof reportEn>;
+
+function mergeReportStrings(fallback: ReportStrings, localized: ReportStrings): ReportStrings {
   return {
     ...fallback,
     ...localized,
@@ -224,5 +231,5 @@ function mergeReportStrings(fallback: any, localized: any) {
       ...fallback.email,
       ...localized.email,
     },
-  } as typeof reportEn;
+  };
 }

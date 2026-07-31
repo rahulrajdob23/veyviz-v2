@@ -132,11 +132,11 @@ export class TopologyDomainService {
     private readonly features: FeaturesService,
     private readonly iam: IamAuthorizationClient,
     private readonly referenceValidation: TopologyReferenceValidationService,
-    private readonly topologySync: TopologySyncService = undefined as unknown as TopologySyncService,
-    private readonly cameraCalibrationFrames: CameraCalibrationFramesService = undefined as unknown as CameraCalibrationFramesService,
-    private readonly cameraCalibrationReadiness: CameraCalibrationReadinessService = undefined as unknown as CameraCalibrationReadinessService,
-    private readonly aiRuleCriteria: AiRuleCriteriaService = undefined as unknown as AiRuleCriteriaService,
-    private readonly runtimeConfigRefresh: RuntimeConfigRefreshService = undefined as unknown as RuntimeConfigRefreshService,
+    private readonly topologySync: TopologySyncService,
+    private readonly cameraCalibrationFrames: CameraCalibrationFramesService,
+    private readonly cameraCalibrationReadiness: CameraCalibrationReadinessService,
+    private readonly aiRuleCriteria: AiRuleCriteriaService,
+    private readonly runtimeConfigRefresh: RuntimeConfigRefreshService,
   ) {}
 
   async agentsList(payload: AgentsListMessage) {

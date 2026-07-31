@@ -63,10 +63,7 @@ export class CamerasService {
     @InjectModel(CameraEntity.name)
     private readonly cameraModel: Model<CameraEntity>,
     private readonly aiRegistry: AiCameraRegistryService,
-    private readonly runtimeConfigRefresh: RuntimeConfigRefreshService = {
-      requestProcessorRefresh: async () => undefined,
-      requestTranscoderRefresh: async () => undefined,
-    } as unknown as RuntimeConfigRefreshService,
+    private readonly runtimeConfigRefresh: RuntimeConfigRefreshService,
     private readonly policyAudit: PolicyAuditService,
     private readonly topologySyncOutbox: TopologySyncOutboxService,
   ) {}

@@ -197,7 +197,7 @@ export class LprAuthorityService {
   async recordVisitDecision(payload: LprAuthorityPayload) {
     const { tenantId, sessionId, input, session } = await this.loadSession(payload);
     const decision = this.nonEmpty(input.decision)?.toLowerCase();
-    if (!decision || !LPR_VISIT_DECISIONS.includes(decision as never)) {
+    if (!decision || !(LPR_VISIT_DECISIONS as readonly string[]).includes(decision)) {
       throw new BadRequestException('valid visit decision is required');
     }
     // This identity is derived by the authenticated gateway or native mobile
@@ -806,7 +806,7 @@ export class LprAuthorityService {
         (entry) =>
           entry.action === 'visit_decision' &&
           typeof entry.decision === 'string' &&
-          LPR_VISIT_DECISIONS.includes(entry.decision as never),
+          (LPR_VISIT_DECISIONS as readonly string[]).includes(entry.decision),
       )
       .map((entry) => ({
         tenantId,

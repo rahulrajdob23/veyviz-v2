@@ -49,7 +49,7 @@ export type CanonicalAlertAggregate = {
   from: number;
   to: number;
   generatedAt: string;
-  completeness: 'complete';
+  completeness: 'complete' | 'unavailable';
 };
 
 export type CanonicalAlertDetail = {

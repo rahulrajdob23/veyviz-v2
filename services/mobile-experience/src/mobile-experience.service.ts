@@ -1,4 +1,4 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import {
   MobileV1AnalyticsResponseSchema,
@@ -75,6 +75,7 @@ const MAX_AUTHORIZED_CAMERAS = 2_000;
 
 @Injectable()
 export class MobileExperienceService {
+  private readonly logger = new Logger(MobileExperienceService.name);
   constructor(
     private readonly clients: MobileOwnerClients,
     private readonly policy: MobileExperiencePolicy,
@@ -283,13 +284,10 @@ export class MobileExperienceService {
     const page = boundedOwnerPage(listResponse, request, projectAlert);
     let presentationCameraRows = cameraRows;
     if (page.rows.length > 0 && presentationCameraRows.length === 0) {
-      try {
-        presentationCameraRows = (
-          await this.resolveCameraScope(request, 'alerts.alerts.read', true)
-        ).rows;
-      } catch {
-        presentationCameraRows = [];
-      }
+      presentationCameraRows = await this.resolvePresentationCameraRows(
+        request,
+        'alerts.alerts.read',
+      );
     }
     const p0 = projectP0Rows(page.rows, (row) =>
       p0AlertListItem(withAlertCamera(row, presentationCameraRows), request.tenantId),
@@ -320,16 +318,10 @@ export class MobileExperienceService {
     const row = asRecord(responseData(response)) ?? asRecord(response);
     if (!row) return null;
     assertOwnerTenant([row], request.tenantId);
-    let presentationCameraRows: Record<string, unknown>[] = [];
-    try {
-      presentationCameraRows = (
-        await this.resolveCameraScope(
-          { ...request, query: { page: 1, limit: 100 } },
-          'alerts.alerts.read',
-          true,
-        )
-      ).rows;
-    } catch {}
+    const presentationCameraRows = await this.resolvePresentationCameraRows(
+      { ...request, query: { page: 1, limit: 100 } },
+      'alerts.alerts.read',
+    );
     const alert = withAlertCamera(projectAlert(row), presentationCameraRows);
     const legacy = {
       id: alert.id ?? request.id,
@@ -1174,6 +1166,20 @@ export class MobileExperienceService {
     const cameraIds = unique(rows.flatMap(cameraIdentities));
     if (cameraIds.length > MAX_AUTHORIZED_CAMERAS) throw cameraScopeTooLarge();
     return { cameraIds, rows };
+  }
+
+  // Camera rows here enrich alert presentation only; a scope-resolution
+  // failure degrades to id-only display instead of failing the read.
+  private async resolvePresentationCameraRows(
+    request: MobileListRequest | MobileLprListRequest | MobileAlertsRequest,
+    permissionId: string,
+  ): Promise<Record<string, unknown>[]> {
+    try {
+      return (await this.resolveCameraScope(request, permissionId, true)).rows;
+    } catch {
+      this.logger.warn(`alert camera presentation context degraded tenant=${request.tenantId}`);
+      return [];
+    }
   }
 }
 

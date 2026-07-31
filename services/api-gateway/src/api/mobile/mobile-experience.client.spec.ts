@@ -243,8 +243,33 @@ describe('MobileExperienceClient', () => {
     );
     expect(payload.principal.accessRevision).toMatch(/^[a-f0-9]{64}$/);
     expect(permissionsResolver.resolveAllowedCameraIds).toHaveBeenCalledTimes(
-      13,
+      14,
     );
+  });
+
+  it('resolves site-scoped camera.streams.read through scopedPermissions in me()', async () => {
+    permissionsResolver.resolvePermissions.mockResolvedValue([]);
+    permissionsResolver.resolveScopedPermissionsInAnyScope.mockResolvedValue([
+      'camera.streams.read',
+    ]);
+    const client = new MobileExperienceClient(permissionsResolver as never);
+    await client.me(user, '127.0.0.1', 'request-me-streams');
+
+    expect(
+      permissionsResolver.resolveScopedPermissionsInAnyScope,
+    ).toHaveBeenCalledWith(
+      'tenant-a',
+      'user',
+      'user-a',
+      expect.arrayContaining(['camera.streams.read']),
+      '127.0.0.1',
+      'request-me-streams',
+    );
+    const payload = send.mock.calls[0][1];
+    expect(payload.principal.permissions).toEqual([]);
+    expect(payload.principal.scopedPermissions).toEqual([
+      'camera.streams.read',
+    ]);
   });
 
   describe('/me display name', () => {

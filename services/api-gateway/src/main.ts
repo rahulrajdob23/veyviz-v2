@@ -20,6 +20,7 @@ import * as bodyParser from 'body-parser';
 import {
   WS_TICKET_SCOPES,
   consumeWsTicketForScopes,
+  type WsTicketScope,
 } from './ws/ws-ticket-store';
 import {
   createMobileAuthRateLimitMiddleware,
@@ -30,6 +31,15 @@ import { PROVIDER_CALLBACK_MAX_BYTES } from './common/provider-callback-transpor
 
 extendZodWithOpenApi(z);
 patchNestJsSwagger();
+
+type AuthenticatedUpgradeRequest = IncomingMessage & {
+  __tenantId?: string;
+  __sessionSid?: string;
+  __sessionJti?: string;
+  __ticketScope?: WsTicketScope;
+  __principalSub?: string;
+  __ticketExpiresAt?: number;
+};
 
 async function bootstrap() {
   hydrateFileBackedEnv([
@@ -252,24 +262,13 @@ async function bootstrap() {
                 callback(false, 401, 'Unauthorized: tenant required');
                 return;
               }
-              (
-                info.req as IncomingMessage & { __tenantId?: string }
-              ).__tenantId = consumedTenantId;
-              (
-                info.req as IncomingMessage & { __sessionSid?: string }
-              ).__sessionSid = consumed.sid;
-              (
-                info.req as IncomingMessage & { __sessionJti?: string }
-              ).__sessionJti = consumed.jti;
-              (
-                info.req as IncomingMessage & { __ticketExpiresAt?: number }
-              ).__ticketExpiresAt = consumed.expiresAt;
-              (
-                info.req as IncomingMessage & { __ticketScope?: string }
-              ).__ticketScope = consumed.scope;
-              (
-                info.req as IncomingMessage & { __principalSub?: string }
-              ).__principalSub = consumed.sub;
+              const upgradeReq = info.req as AuthenticatedUpgradeRequest;
+              upgradeReq.__tenantId = consumedTenantId;
+              upgradeReq.__sessionSid = consumed.sid;
+              upgradeReq.__sessionJti = consumed.jti;
+              upgradeReq.__ticketExpiresAt = consumed.expiresAt;
+              upgradeReq.__ticketScope = consumed.scope;
+              upgradeReq.__principalSub = consumed.sub;
               Logger.log(
                 `[WS] Authenticated connection via ${consumed.scope} ticket for tenant: ${consumedTenantId}`,
                 'RealtimeWs',
@@ -295,10 +294,8 @@ async function bootstrap() {
     });
 
     wss.on('connection', (ws: TenantWebSocket, req: IncomingMessage) => {
-      const websocketTenantId =
-        typeof (req as any).__tenantId === 'string'
-          ? (req as any).__tenantId.trim()
-          : '';
+      const upgradeReq = req as AuthenticatedUpgradeRequest;
+      const websocketTenantId = upgradeReq.__tenantId?.trim() ?? '';
       if (!websocketTenantId) {
         Logger.warn(
           '[WS] Closing authenticated socket without tenant context',
@@ -308,14 +305,12 @@ async function bootstrap() {
         return;
       }
       ws.tenantId = websocketTenantId;
-      ws.sessionSid = (req as any).__sessionSid ?? undefined;
-      ws.sessionJti = (req as any).__sessionJti ?? undefined;
-      ws.ticketScope = (req as any).__ticketScope ?? undefined;
-      ws.principalSub = (req as any).__principalSub ?? undefined;
+      ws.sessionSid = upgradeReq.__sessionSid;
+      ws.sessionJti = upgradeReq.__sessionJti;
+      ws.ticketScope = upgradeReq.__ticketScope;
+      ws.principalSub = upgradeReq.__principalSub;
       ws.isAuthenticated = true;
-      const ticketExpiresAt = (req as any).__ticketExpiresAt as
-        | number
-        | undefined;
+      const ticketExpiresAt = upgradeReq.__ticketExpiresAt;
 
       const keepalive = setInterval(() => {
         if (ws.readyState === ws.OPEN) {
