@@ -1,0 +1,290 @@
+{
+  "$comment": [
+    "Committed size baseline for the cost-fit programme (track D item 9).",
+    "baselineBytes null means no measurement has ever been recorded for that artifact; the gate reports it as unrecorded and does not fail.",
+    "measured:false marks an entry whose baselineBytes was never produced by an actual build. Never hand-edit a number in here: run",
+    "node tools/quality/size-budget-check.mjs --update-baseline against a real build and commit the diff, so an increase is reviewed.",
+    "Image refs are resolved as ${SIZE_BUDGET_IMAGE_REPO:-local/veyviz}/<imageName>:${SIZE_BUDGET_IMAGE_TAG:-ci} so no GCP project is assumed."
+  ],
+  "unit": "bytes",
+  "tolerancePercent": 5,
+  "artifacts": [
+    {
+      "id": "image:alerts-service",
+      "kind": "image",
+      "label": "alerts-service",
+      "imageName": "alerts-service",
+      "dockerfile": "services/alerts/Dockerfile",
+      "baselineBytes": null,
+      "measured": false,
+      "note": "placeholder — no image of this service has been built and measured in this repo yet"
+    },
+    {
+      "id": "image:analytics-service",
+      "kind": "image",
+      "label": "analytics-service",
+      "imageName": "analytics-service",
+      "dockerfile": "services/analytics/Dockerfile",
+      "baselineBytes": null,
+      "measured": false,
+      "note": "placeholder — no image of this service has been built and measured in this repo yet"
+    },
+    {
+      "id": "image:api-gateway",
+      "kind": "image",
+      "label": "api-gateway",
+      "imageName": "api-gateway",
+      "dockerfile": "services/api-gateway/Dockerfile",
+      "baselineBytes": null,
+      "measured": false,
+      "note": "placeholder — no image of this service has been built and measured in this repo yet"
+    },
+    {
+      "id": "image:cloud-processor",
+      "kind": "image",
+      "label": "cloud-processor",
+      "imageName": "cloud-processor",
+      "dockerfile": "services/cloud-processor/Dockerfile",
+      "baselineBytes": null,
+      "measured": false,
+      "note": "placeholder — no image of this service has been built and measured in this repo yet"
+    },
+    {
+      "id": "image:device-identity-service",
+      "kind": "image",
+      "label": "device-identity-service",
+      "imageName": "device-identity-service",
+      "dockerfile": "services/device-identity/Dockerfile",
+      "baselineBytes": null,
+      "measured": false,
+      "note": "placeholder — no image of this service has been built and measured in this repo yet"
+    },
+    {
+      "id": "image:forensics-service",
+      "kind": "image",
+      "label": "forensics-service",
+      "imageName": "forensics-service",
+      "dockerfile": "services/forensics/Dockerfile",
+      "baselineBytes": null,
+      "measured": false,
+      "note": "placeholder — no image of this service has been built and measured in this repo yet"
+    },
+    {
+      "id": "image:iam-service",
+      "kind": "image",
+      "label": "iam-service",
+      "imageName": "iam-service",
+      "dockerfile": "services/iam/Dockerfile",
+      "baselineBytes": null,
+      "measured": false,
+      "note": "placeholder — no image of this service has been built and measured in this repo yet"
+    },
+    {
+      "id": "image:integration-dispatcher",
+      "kind": "image",
+      "label": "integration-dispatcher",
+      "imageName": "integration-dispatcher",
+      "dockerfile": "services/integration-dispatcher/Dockerfile",
+      "baselineBytes": null,
+      "measured": false,
+      "note": "placeholder — no image of this service has been built and measured in this repo yet"
+    },
+    {
+      "id": "image:keycloak",
+      "kind": "image",
+      "label": "keycloak",
+      "imageName": "keycloak",
+      "dockerfile": "docker/keycloak/Dockerfile",
+      "baselineBytes": null,
+      "measured": false,
+      "note": "placeholder — no image of this service has been built and measured in this repo yet"
+    },
+    {
+      "id": "image:legal-service",
+      "kind": "image",
+      "label": "legal-service",
+      "imageName": "legal-service",
+      "dockerfile": "services/legal/Dockerfile",
+      "baselineBytes": null,
+      "measured": false,
+      "note": "placeholder — no image of this service has been built and measured in this repo yet"
+    },
+    {
+      "id": "image:live-transcoder",
+      "kind": "image",
+      "label": "live-transcoder",
+      "imageName": "live-transcoder",
+      "dockerfile": "services/live-transcoder/Dockerfile",
+      "baselineBytes": null,
+      "measured": false,
+      "note": "placeholder — no image of this service has been built and measured in this repo yet"
+    },
+    {
+      "id": "image:lpr-service",
+      "kind": "image",
+      "label": "lpr-service",
+      "imageName": "lpr-service",
+      "dockerfile": "services/lpr/Dockerfile",
+      "baselineBytes": null,
+      "measured": false,
+      "note": "placeholder — no image of this service has been built and measured in this repo yet"
+    },
+    {
+      "id": "image:mobile-experience-service",
+      "kind": "image",
+      "label": "mobile-experience-service",
+      "imageName": "mobile-experience-service",
+      "dockerfile": "services/mobile-experience/Dockerfile",
+      "baselineBytes": null,
+      "measured": false,
+      "note": "placeholder — no image of this service has been built and measured in this repo yet"
+    },
+    {
+      "id": "image:mqtt-bridge",
+      "kind": "image",
+      "label": "mqtt-bridge",
+      "imageName": "mqtt-bridge",
+      "dockerfile": "services/mqtt-bridge/Dockerfile",
+      "baselineBytes": null,
+      "measured": false,
+      "note": "placeholder — no image of this service has been built and measured in this repo yet"
+    },
+    {
+      "id": "image:operations-ledger-service",
+      "kind": "image",
+      "label": "operations-ledger-service",
+      "imageName": "operations-ledger-service",
+      "dockerfile": "services/operations-ledger/Dockerfile",
+      "baselineBytes": null,
+      "measured": false,
+      "note": "placeholder — no image of this service has been built and measured in this repo yet"
+    },
+    {
+      "id": "image:policy-audit-service",
+      "kind": "image",
+      "label": "policy-audit-service",
+      "imageName": "policy-audit-service",
+      "dockerfile": "services/policy-audit/Dockerfile",
+      "baselineBytes": null,
+      "measured": false,
+      "note": "placeholder — no image of this service has been built and measured in this repo yet"
+    },
+    {
+      "id": "image:recordings-service",
+      "kind": "image",
+      "label": "recordings-service",
+      "imageName": "recordings-service",
+      "dockerfile": "services/recordings/Dockerfile",
+      "baselineBytes": null,
+      "measured": false,
+      "note": "placeholder — no image of this service has been built and measured in this repo yet"
+    },
+    {
+      "id": "image:redis-publisher-bridge",
+      "kind": "image",
+      "label": "redis-publisher-bridge",
+      "imageName": "redis-publisher-bridge",
+      "dockerfile": "services/redis-publisher-bridge/Dockerfile",
+      "baselineBytes": null,
+      "measured": false,
+      "note": "placeholder — no image of this service has been built and measured in this repo yet"
+    },
+    {
+      "id": "image:redis-publisher-lifecycle-service",
+      "kind": "image",
+      "label": "redis-publisher-lifecycle-service",
+      "imageName": "redis-publisher-lifecycle-service",
+      "dockerfile": "services/redis-publisher-lifecycle/Dockerfile",
+      "baselineBytes": null,
+      "measured": false,
+      "note": "placeholder — no image of this service has been built and measured in this repo yet"
+    },
+    {
+      "id": "image:reports-service",
+      "kind": "image",
+      "label": "reports-service",
+      "imageName": "reports-service",
+      "dockerfile": "services/reports/Dockerfile",
+      "baselineBytes": null,
+      "measured": false,
+      "note": "placeholder — no image of this service has been built and measured in this repo yet"
+    },
+    {
+      "id": "image:runtime-config-controller",
+      "kind": "image",
+      "label": "runtime-config-controller",
+      "imageName": "runtime-config-controller",
+      "dockerfile": "services/runtime-config-controller/Dockerfile",
+      "baselineBytes": null,
+      "measured": false,
+      "note": "placeholder — no image of this service has been built and measured in this repo yet"
+    },
+    {
+      "id": "image:signaling",
+      "kind": "image",
+      "label": "signaling",
+      "imageName": "signaling",
+      "dockerfile": "services/signaling/Dockerfile",
+      "baselineBytes": null,
+      "measured": false,
+      "note": "placeholder — no image of this service has been built and measured in this repo yet"
+    },
+    {
+      "id": "image:topology-service",
+      "kind": "image",
+      "label": "topology-service",
+      "imageName": "topology-service",
+      "dockerfile": "services/topology/Dockerfile",
+      "baselineBytes": null,
+      "measured": false,
+      "note": "placeholder — no image of this service has been built and measured in this repo yet"
+    },
+    {
+      "id": "image:watchlist-service",
+      "kind": "image",
+      "label": "watchlist-service",
+      "imageName": "watchlist-service",
+      "dockerfile": "services/watchlist/Dockerfile",
+      "baselineBytes": null,
+      "measured": false,
+      "note": "placeholder — no image of this service has been built and measured in this repo yet"
+    },
+    {
+      "id": "image:web",
+      "kind": "image",
+      "label": "web",
+      "imageName": "web",
+      "dockerfile": "apps/web/Dockerfile",
+      "baselineBytes": null,
+      "measured": false,
+      "note": "placeholder — no image of this service has been built and measured in this repo yet"
+    },
+    {
+      "id": "bundle:web",
+      "kind": "bundle",
+      "label": "web",
+      "path": "apps/web/.next",
+      "baselineBytes": null,
+      "measured": false,
+      "note": "placeholder — Next.js build output for the BFF/web app, not built in this checkout"
+    },
+    {
+      "id": "bundle:legal-service",
+      "kind": "bundle",
+      "label": "legal-service",
+      "path": "services/legal/dist",
+      "baselineBytes": null,
+      "measured": false,
+      "note": "placeholder — build output; also covers the track D7 single-file bundling pilot once it lands, not built in this checkout"
+    },
+    {
+      "id": "bundle:policy-audit-service",
+      "kind": "bundle",
+      "label": "policy-audit-service",
+      "path": "services/policy-audit/dist",
+      "baselineBytes": null,
+      "measured": false,
+      "note": "placeholder — build output; also covers the track D7 single-file bundling pilot once it lands, not built in this checkout"
+    }
+  ]
+}
