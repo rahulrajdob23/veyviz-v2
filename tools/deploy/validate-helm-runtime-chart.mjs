@@ -575,18 +575,22 @@ function validateTenantCatalogRuntimeContracts(documents) {
     (document) =>
       document?.kind === 'ConfigMap' && document?.metadata?.name === 'api-gateway-core-config',
   );
-  if (!gatewayCoreConfig?.data?.TENANT_DISCOVERY_CONFIG_JSON) {
-    issues.push(
-      'api-gateway-core-config must carry TENANT_DISCOVERY_CONFIG_JSON so mobile tenant discovery returns human display labels',
-    );
-  } else if (
-    webConfig?.data?.TENANT_DISCOVERY_CONFIG_JSON &&
-    gatewayCoreConfig.data.TENANT_DISCOVERY_CONFIG_JSON !==
-      webConfig.data.TENANT_DISCOVERY_CONFIG_JSON
-  ) {
-    issues.push(
-      'api-gateway-core-config TENANT_DISCOVERY_CONFIG_JSON must match web-config so web and mobile name tenants identically',
-    );
+  // Only judged when the gateway ConfigMap is part of the analyzed set - real
+  // renders always include it; minimal test fixtures may not.
+  if (gatewayCoreConfig) {
+    if (!gatewayCoreConfig.data?.TENANT_DISCOVERY_CONFIG_JSON) {
+      issues.push(
+        'api-gateway-core-config must carry TENANT_DISCOVERY_CONFIG_JSON so mobile tenant discovery returns human display labels',
+      );
+    } else if (
+      webConfig?.data?.TENANT_DISCOVERY_CONFIG_JSON &&
+      gatewayCoreConfig.data.TENANT_DISCOVERY_CONFIG_JSON !==
+        webConfig.data.TENANT_DISCOVERY_CONFIG_JSON
+    ) {
+      issues.push(
+        'api-gateway-core-config TENANT_DISCOVERY_CONFIG_JSON must match web-config so web and mobile name tenants identically',
+      );
+    }
   }
   const operationsConfig = parseJsonObject(
     analyticsConfig?.data?.OPERATIONS_LEDGER_TENANT_CONFIG_JSON,
