@@ -8,15 +8,15 @@ Do not include raw secrets, bearer tokens, private keys, certificate PEM blocks,
 
 Tenant ID: kgf-studio
 
-Browser/bootstrap host: https://app.veyviz.com
+Browser/bootstrap host: https://hub.veyviz.com
 
-Ingest/callback host: https://ingest.veyviz.com
+Ingest/callback host: https://hubingest.veyviz.com
 
 AI service base URL: https://kgfaiservices.veyviz.com
 
 Watchlist webhook URL: https://kgfaiservices.veyviz.com/api/watchlist/webhook
 
-Forensics callback URL: https://ingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results
+Forensics callback URL: https://hubingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results
 
 Tenant header: X-Veyviz-Tenant-Id: kgf-studio
 

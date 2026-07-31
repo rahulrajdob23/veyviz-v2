@@ -5,19 +5,19 @@ import { evaluateVendorReturnChecklist } from './vendor-return-checklist.mjs';
 
 const DEFAULT_EXPECTED = {
   tenantId: 'kgf-studio',
-  appBaseUrl: 'https://app.veyviz.com',
-  ingestBaseUrl: 'https://ingest.veyviz.com',
+  appBaseUrl: 'https://hub.veyviz.com',
+  ingestBaseUrl: 'https://hubingest.veyviz.com',
   aiBaseUrl: 'https://kgfaiservices.veyviz.com',
   watchlistWebhookUrl: 'https://kgfaiservices.veyviz.com/api/watchlist/webhook',
   forensicsCallbackUrl:
-    'https://ingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results',
+    'https://hubingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results',
 };
 
 const CORRECTION_TEXT = {
   'tenant id uses current value':
     'Use tenant id `kgf-studio` everywhere. Do not use the old standalone alias `kgf`.',
-  'browser host uses current app host': 'Use browser/bootstrap host `https://app.veyviz.com`.',
-  'ingest host uses current edge': 'Use ingest/callback host `https://ingest.veyviz.com`.',
+  'browser host uses current app host': 'Use browser/bootstrap host `https://hub.veyviz.com`.',
+  'ingest host uses current edge': 'Use ingest/callback host `https://hubingest.veyviz.com`.',
   'stale KGF host is absent':
     'Remove `https://kgf.veyviz.com`; it is not the active host for this deployment.',
   'AI service base URL supplied': 'Confirm AI service base URL `https://kgfaiservices.veyviz.com`.',
@@ -26,13 +26,13 @@ const CORRECTION_TEXT = {
   'topology endpoint decision supplied':
     'Return either `Topology webhook URL: https://kgfaiservices.veyviz.com/api/topology/webhook` or a written no-push decision that snapshot/delta pull will be used.',
   'forensics callback uses ingest host':
-    'Use forensics callback URL `https://ingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results`.',
+    'Use forensics callback URL `https://hubingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results`.',
   'tenant header or body value is current':
     'Show `X-Veyviz-Tenant-Id: kgf-studio` or body `"tenantId": "kgf-studio"` in evidence.',
   'service-client SAN is tenant scoped':
     'Show tenant-scoped certificate SAN `urn:veyviz:service-client:kgf-studio:<clientId>`.',
   'contract confirmation reference supplied':
-    'Add `Contract confirmation reference: <ticket/log URL>` proving the vendor accepted `kgf-studio`, `https://app.veyviz.com`, and `https://ingest.veyviz.com` as the active contract.',
+    'Add `Contract confirmation reference: <ticket/log URL>` proving the vendor accepted `kgf-studio`, `https://hub.veyviz.com`, and `https://hubingest.veyviz.com` as the active contract.',
   'service-client bootstrap reference supplied':
     'Add `Service-client bootstrap success reference: <ticket/log URL>` proving bootstrap completed for the tenant-scoped service-client.',
   'service-client SAN reference supplied':

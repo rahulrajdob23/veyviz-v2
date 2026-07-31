@@ -119,9 +119,9 @@ data:
   IAM_ADMIN_PERMISSION_BYPASS: 'false'
   IAM_ALLOW_ADMIN_IAM_BOOTSTRAP: 'false'
   IAM_ALLOW_LEGACY_PERMISSION_KEYS: 'false'
-  INGEST_API_BASE: https://ingest.veyviz.com/ingest-api
-  CONNECTOR_API_BASE: https://ingest.veyviz.com/connector-api
-  CONNECTOR_BOOTSTRAP_BASE: https://ingest.veyviz.com/connector-bootstrap
+  INGEST_API_BASE: https://hubingest.veyviz.com/ingest-api
+  CONNECTOR_API_BASE: https://hubingest.veyviz.com/connector-api
+  CONNECTOR_BOOTSTRAP_BASE: https://hubingest.veyviz.com/connector-bootstrap
   CONNECTOR_MQTT_PUBLIC_URL: <connector-mqtt-public-url>
   DEVICE_BOOTSTRAP_CERT_ENDPOINT: https://<hub-domain-overlay>/api/device/bootstrap-cert
   DEVICE_MTLS_ENFORCE: 'true'

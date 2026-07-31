@@ -302,8 +302,8 @@ export async function renderGreenfieldTargetProfile({ config: rawConfig, outputD
     ['user:cloud.admin@veyviz.com', config.operatorIamMember],
     ['veyviz-product', config.projectId],
     ['asia-south1', config.region],
-    ['app.veyviz.com', `app.${config.baseDomain}`],
-    ['ingest.veyviz.com', `ingest.${config.baseDomain}`],
+    ['hub.veyviz.com', `app.${config.baseDomain}`],
+    ['hubingest.veyviz.com', `ingest.${config.baseDomain}`],
     ['tail4507f4.ts.net', config.tailnetDomain],
   ];
   const tfvars = substitute(JSON.parse(tfvarsText), replacements);

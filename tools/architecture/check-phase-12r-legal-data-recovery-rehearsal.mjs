@@ -21,7 +21,7 @@ const REQUIRED_VALUES = {
   liveMutationType: 'diagnostic-convergence-step',
   phase: '12R-Legal-Recovery',
   objective: 'legal-data-recovery-rehearsal',
-  domain: 'app.veyviz.com',
+  domain: 'hub.veyviz.com',
   liveMutationPerformed: true,
   dbMutationPerformed: true,
   legalDataRecoveryRehearsed: true,

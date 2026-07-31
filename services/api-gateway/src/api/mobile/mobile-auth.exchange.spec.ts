@@ -30,7 +30,7 @@ describe('MobileAuthService OIDC exchange validation', () => {
       ...originalEnv,
       NODE_ENV: 'test',
       KEYCLOAK_ALLOWED_TENANTS: 'kgf',
-      KEYCLOAK_PUBLIC_BASE_URL: 'https://app.veyviz.com/keycloak',
+      KEYCLOAK_PUBLIC_BASE_URL: 'https://hub.veyviz.com/keycloak',
       MOBILE_OIDC_TOKEN_BASE_URL: 'https://id.veyviz.com/keycloak',
       MOBILE_OIDC_CLIENT_ID: 'hub-mobile',
       MOBILE_OIDC_REDIRECT_URIS: 'veyviz://auth/callback',
@@ -72,7 +72,7 @@ describe('MobileAuthService OIDC exchange validation', () => {
       ok: true,
       protectedHeaderAlg: 'RS256',
       payload: {
-        iss: 'https://app.veyviz.com/keycloak/realms/kgf',
+        iss: 'https://hub.veyviz.com/keycloak/realms/kgf',
         sub: 'user-1',
         aud: 'hub-mobile',
         azp: 'hub-mobile',
@@ -87,7 +87,7 @@ describe('MobileAuthService OIDC exchange validation', () => {
     expect(jwtVerifier.verifyAssertion).toHaveBeenCalledWith(
       expect.objectContaining({
         token: 'signed.identity.token',
-        issuer: 'https://app.veyviz.com/keycloak/realms/kgf',
+        issuer: 'https://hub.veyviz.com/keycloak/realms/kgf',
         audience: 'hub-mobile',
         expectedTokenUse: 'id',
       }),

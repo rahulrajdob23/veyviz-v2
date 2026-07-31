@@ -22,7 +22,7 @@ describe('GatewayHealthController', () => {
     process.env = {
       ...originalEnv,
       API_GATEWAY_ROUTE_GROUPS: 'core,reports',
-      CORS_ALLOWED_ORIGINS: 'https://app.veyviz.com',
+      CORS_ALLOWED_ORIGINS: 'https://hub.veyviz.com',
       INTERNAL_SERVICE_TOKEN: 'test-internal-token',
       IAM_INTERNAL_SERVICE_TOKEN: 'test-iam-internal-token',
       REPORTS_SERVICE_HOST: 'reports-service',

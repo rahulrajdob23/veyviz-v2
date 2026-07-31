@@ -17,8 +17,8 @@ Helm. It covers two tenant simulations:
 
 Production uses these public product hostnames:
 
-- `app.veyviz.com`
-- `ingest.veyviz.com`
+- `hub.veyviz.com`
+- `hubingest.veyviz.com`
 
 ## Static Gates
 
@@ -53,7 +53,7 @@ readiness, use the reusable runner instead of launching ad hoc commands:
 
 ```powershell
 $env:E2E_WEB_NO_SERVER = "1"
-$env:E2E_WEB_BASE_URL = "https://app.veyviz.com"
+$env:E2E_WEB_BASE_URL = "https://hub.veyviz.com"
 $env:E2E_DEFAULT_TENANT = "<premium-cell-tenant-a>"
 $env:E2E_IGNORE_HTTPS_ERRORS = "1"
 $env:E2E_PROD_ADMIN_USERNAME = "<tenant-a-admin-user>"

@@ -158,7 +158,7 @@ Region:    asia-south1
 Cluster:   veyviz-product-gke-asia-south1
 Namespace: veyviz-product
 Release:   veyviz-product
-App:       https://app.veyviz.com
+App:       https://hub.veyviz.com
 ```
 
 These values are an example of the current cell, not permission to reuse them
@@ -748,7 +748,7 @@ identity so sessions cannot mix.
 ### 23.1 Admin first login
 
 1. Open `<APP_URL>/login`, for example
-   <https://app.veyviz.com/login>.
+   <https://hub.veyviz.com/login>.
 2. In **Work email**, enter the new tenant admin email.
 3. Leave **Remember this email on this device** unchecked on a shared operator
    device.

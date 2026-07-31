@@ -6,7 +6,7 @@ import { promisify } from 'node:util';
 import { request as playwrightRequest } from '@playwright/test';
 
 const execFileAsync = promisify(execFile);
-const DEFAULT_WEB_BASE = 'https://app.veyviz.com';
+const DEFAULT_WEB_BASE = 'https://hub.veyviz.com';
 const DEFAULT_OUTPUT =
   'artifacts/external-ai-live-proof/alert-media-upload-url-dashboard-api-visibility-proof.json';
 const PROD_AUTH_BOOTSTRAP = resolve(

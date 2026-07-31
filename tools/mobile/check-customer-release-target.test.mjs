@@ -36,7 +36,7 @@ test('rejects mobile-next when it claims customer identity or release surfaces',
         },
         ios: {
           bundleIdentifier: 'ai.veyviz.mobile.v1',
-          associatedDomains: ['applinks:app.veyviz.com'],
+          associatedDomains: ['applinks:hub.veyviz.com'],
         },
       },
     },

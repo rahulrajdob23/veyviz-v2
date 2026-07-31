@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { request as playwrightRequest } from '@playwright/test';
 import { bootstrapCookies } from './product-visual-live-proof.mjs';
 
-const DEFAULT_BASE_URL = 'https://app.veyviz.com';
+const DEFAULT_BASE_URL = 'https://hub.veyviz.com';
 const DEFAULT_OUTPUT =
   'artifacts/live-war-room/all-camera-redis-post-publish-readback.json';
 

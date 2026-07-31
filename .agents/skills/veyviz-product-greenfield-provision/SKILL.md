@@ -147,7 +147,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File $runner `
   -Phase Dns -RunId $runId -Execute
 ```
 
-Give the generated `dns-handoff.json` to the DNS operator. The expected records are `A` records for `app.veyviz.com` and `ingest.veyviz.com`, TTL 300, using Terraform outputs. Do not infer or reuse old IPs.
+Give the generated `dns-handoff.json` to the DNS operator. The expected records are `A` records for `hub.veyviz.com` and `hubingest.veyviz.com`, TTL 300, using Terraform outputs. Do not infer or reuse old IPs.
 
 After the operator confirms DNS:
 

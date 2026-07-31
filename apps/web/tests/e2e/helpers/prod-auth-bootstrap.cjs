@@ -92,7 +92,7 @@ async function resolveCredentials(argv) {
   }
 
   process.stderr.write(
-    'Production Forensics login requires secure credentials for app.veyviz.com.\n',
+    'Production Forensics login requires secure credentials for hub.veyviz.com.\n',
   );
 
   if (!username) {
@@ -188,7 +188,7 @@ async function isSessionReady(page) {
 async function main() {
   const { username, password } = await resolveCredentials(process.argv);
 
-  const baseURL = process.env.E2E_WEB_BASE_URL || 'https://app.veyviz.com';
+  const baseURL = process.env.E2E_WEB_BASE_URL || 'https://hub.veyviz.com';
   const ignoreHTTPSErrors = process.env.E2E_IGNORE_HTTPS_ERRORS === '1';
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({

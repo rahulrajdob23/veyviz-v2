@@ -11,7 +11,7 @@ import {
   redactArtifact,
 } from './product-visual-live-proof.mjs';
 
-const DEFAULT_BASE_URL = 'https://app.veyviz.com';
+const DEFAULT_BASE_URL = 'https://hub.veyviz.com';
 const DEFAULT_OUTPUT_ROOT = 'artifacts/live-war-room';
 const TINY_FACE_DATA_URL =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=';

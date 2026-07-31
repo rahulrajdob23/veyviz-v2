@@ -97,7 +97,7 @@ async function startKeycloakSignin(page, baseURL, tenant) {
 }
 
 async function main() {
-  const baseURL = process.env.E2E_WEB_BASE_URL || 'https://app.veyviz.com';
+  const baseURL = process.env.E2E_WEB_BASE_URL || 'https://hub.veyviz.com';
   const tenant = process.env.E2E_DEFAULT_TENANT || 'qa-tenant-a';
   const username = requiredEnv('E2E_PROD_ADMIN_USERNAME');
   const password = requiredEnv('E2E_PROD_ADMIN_PASSWORD');

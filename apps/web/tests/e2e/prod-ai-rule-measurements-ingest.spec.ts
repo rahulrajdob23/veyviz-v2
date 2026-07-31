@@ -12,7 +12,7 @@ const ADMIN_USERNAME = process.env.E2E_PROD_ADMIN_USERNAME;
 const ADMIN_PASSWORD = process.env.E2E_PROD_ADMIN_PASSWORD;
 const DEFAULT_TENANT = process.env.E2E_DEFAULT_TENANT ?? 'veyviz-prod';
 const BASE_URL = (process.env.E2E_WEB_BASE_URL ?? 'https://hub.veyviz.com').replace(/\/$/, '');
-const INGEST_BASE = (process.env.E2E_INGEST_BASE_URL ?? 'https://ingest.veyviz.com').replace(
+const INGEST_BASE = (process.env.E2E_INGEST_BASE_URL ?? 'https://hubingest.veyviz.com').replace(
   /\/$/,
   '',
 );

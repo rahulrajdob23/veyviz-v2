@@ -152,7 +152,7 @@ describe('package-owned owner contract fixtures', () => {
           error: { code: 'MOBILE_PERMISSION_DENIED', message: 'Not available for this account.' },
         }),
     })) as unknown as typeof fetch;
-    const api = createMobileVeyvizApi({ baseUrl: 'https://app.veyviz.com', fetchImpl });
+    const api = createMobileVeyvizApi({ baseUrl: 'https://hub.veyviz.com', fetchImpl });
     const result = await api.getDashboard(
       {
         accessToken: 'test-access-token',
@@ -179,7 +179,7 @@ describe('package-owned owner contract fixtures', () => {
         text: async () => JSON.stringify({ data: { p0: dashboardFixture } }),
       } as Response;
     }) as typeof fetch;
-    const api = createMobileVeyvizApi({ baseUrl: 'https://app.veyviz.com', fetchImpl });
+    const api = createMobileVeyvizApi({ baseUrl: 'https://hub.veyviz.com', fetchImpl });
     const result = await api.getDashboard(
       {
         accessToken: 'test-access-token',
@@ -196,7 +196,7 @@ describe('package-owned owner contract fixtures', () => {
       Intl.DateTimeFormat().resolvedOptions().timeZone as string,
     );
     expect(calls[0]?.input).toBe(
-      `https://app.veyviz.com/api/mobile/v1/dashboard?siteId=site-a&timezone=${deviceTimezone}`,
+      `https://hub.veyviz.com/api/mobile/v1/dashboard?siteId=site-a&timezone=${deviceTimezone}`,
     );
     expect(calls[0]?.authorization).toBe('Bearer test-access-token');
   });

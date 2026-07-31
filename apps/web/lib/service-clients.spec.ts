@@ -98,9 +98,9 @@ describe('service-client helpers', () => {
       },
     ]);
 
-    expect(resolveServiceClientRequestedCapabilities(['ai_rule_measurements_ingest'])).not.toContain(
-      'camera.streams.read',
-    );
+    expect(
+      resolveServiceClientRequestedCapabilities(['ai_rule_measurements_ingest']),
+    ).not.toContain('camera.streams.read');
     expect(options).toEqual([
       {
         value: 'kgf-ai-vendor',
@@ -263,7 +263,7 @@ describe('service-client helpers', () => {
         topologyAllowedWebhookBaseUrls: ['https://kgfaiservices.veyviz.com/topology'],
         forensicsAllowedProcessorBaseUrls: ['https://kgfaiservices.veyviz.com/forensics'],
         forensicsProcessorBaseUrl: 'https://kgfaiservices.veyviz.com/forensics/process',
-        forensicsProcessorCallbackBaseUrl: 'https://ingest.veyviz.com',
+        forensicsProcessorCallbackBaseUrl: 'https://hubingest.veyviz.com',
         forensicsCallbackRouteRef: '/ingest-api/api/forensics/callbacks/search-results',
       },
     });
@@ -282,7 +282,7 @@ describe('service-client helpers', () => {
       topologyAllowedWebhookBaseUrls: ['https://kgfaiservices.veyviz.com/topology'],
       forensicsAllowedProcessorBaseUrls: ['https://kgfaiservices.veyviz.com/forensics'],
       forensicsProcessorBaseUrl: 'https://kgfaiservices.veyviz.com/forensics/process',
-      forensicsProcessorCallbackBaseUrl: 'https://ingest.veyviz.com',
+      forensicsProcessorCallbackBaseUrl: 'https://hubingest.veyviz.com',
       forensicsCallbackRouteRef: '/ingest-api/api/forensics/callbacks/search-results',
     });
   });

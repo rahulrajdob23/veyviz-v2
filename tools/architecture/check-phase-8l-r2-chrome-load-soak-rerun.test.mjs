@@ -71,7 +71,7 @@ test('checker passes current Phase 8L-R2 evidence', () => {
 test('artifact records passing bounded load/soak rerun', () => {
   const artifact = JSON.parse(readFileSync(artifactPath, 'utf8'));
   assert.equal(artifact.phase, '8L-R2');
-  assert.equal(artifact.domain, 'app.veyviz.com');
+  assert.equal(artifact.domain, 'hub.veyviz.com');
   assert.equal(artifact.loadSoakRerunExecuted, true);
   assert.equal(artifact.durationSeconds, 300);
   assert.equal(artifact.maxConcurrency, 5);

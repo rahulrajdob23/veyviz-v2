@@ -4,7 +4,7 @@ import { basename, resolve } from 'node:path';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import https from 'node:https';
 
-const DEFAULT_INGEST_BASE = 'https://ingest.veyviz.com/ingest-api';
+const DEFAULT_INGEST_BASE = 'https://hubingest.veyviz.com/ingest-api';
 
 function env(name, fallback = undefined) {
   const value = process.env[name]?.trim();

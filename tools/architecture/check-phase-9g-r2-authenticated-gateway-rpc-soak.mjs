@@ -43,7 +43,7 @@ if (artifact) {
   requireValue(artifact.gatewayPath, 'alert-types', 'gatewayPath');
   requireValue(
     artifact.publicProductPath,
-    'https://app.veyviz.com/web-api/alert-types',
+    'https://hub.veyviz.com/web-api/alert-types',
     'publicProductPath',
   );
   requireValue(artifact.apiGatewayTargetPath, '/api/alert-types', 'apiGatewayTargetPath');

@@ -46,7 +46,7 @@ async function get(baseUrl, cookie, route) {
 
 const sourcePath = path.resolve(repoRoot, arg('source'));
 const outPath = path.resolve(repoRoot, arg('out'));
-const baseUrl = arg('base-url', 'https://app.veyviz.com');
+const baseUrl = arg('base-url', 'https://hub.veyviz.com');
 const source = JSON.parse(await readFile(sourcePath, 'utf8'));
 const credentials = {
   'kgf-studio': {

@@ -15,7 +15,7 @@ const PROD_AUTH_BOOTSTRAP = path.join(
   'prod-auth-bootstrap.cjs',
 );
 
-const BASE_URL = process.env.E2E_WEB_BASE_URL ?? 'https://app.veyviz.com';
+const BASE_URL = process.env.E2E_WEB_BASE_URL ?? 'https://hub.veyviz.com';
 const TENANT_A = process.env.E2E_TENANT_A ?? process.env.E2E_DEFAULT_TENANT ?? 'kgf-studio';
 const TENANT_B = process.env.E2E_TENANT_B ?? 'pukalakkatt-builders';
 const SHARED_VIEWER_USERNAME = process.env.E2E_SHARED_VIEWER_USERNAME;

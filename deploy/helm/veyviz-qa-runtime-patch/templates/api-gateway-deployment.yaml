@@ -68,7 +68,7 @@ spec:
                   name: qa-runtime-internal-token
                   key: WS_TICKET_SECRET
             - name: KEYCLOAK_ISSUER
-              value: https://app.veyviz.com/keycloak/realms/qa-tenant-a
+              value: https://hub.veyviz.com/keycloak/realms/qa-tenant-a
             - name: KEYCLOAK_CLIENT_ID_API
               value: veyviz-api
             - name: KEYCLOAK_JWKS_URL
@@ -136,11 +136,11 @@ spec:
             - name: IAM_CATALOG_GOVERNANCE_TENANT
               value: platform
             - name: INGEST_API_BASE
-              value: https://ingest.veyviz.com/ingest-api
+              value: https://hubingest.veyviz.com/ingest-api
             - name: INGEST_BOOTSTRAP_BASE
-              value: https://ingest.veyviz.com/ingest-bootstrap
+              value: https://hubingest.veyviz.com/ingest-bootstrap
             - name: SERVICE_CLIENT_BOOTSTRAP_CERT_ENDPOINT
-              value: https://app.veyviz.com/api/service-clients/bootstrap-cert
+              value: https://hub.veyviz.com/api/service-clients/bootstrap-cert
           livenessProbe:
             httpGet:
               path: /health/live

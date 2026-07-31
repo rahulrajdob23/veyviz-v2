@@ -14,7 +14,7 @@ tenant:
   createNamespace: true
   namespace: veyviz-product
   domains:
-    hub: app.veyviz.com
+    hub: hub.veyviz.com
   resourceIsolation:
     namespaceMode: tenant-dedicated
     redisMode: tenant-dedicated
@@ -101,7 +101,7 @@ publicAppIngress:
   # NEG services, so a GKE Ingress must not compete for the same static IP.
   enabled: false
   name: app-veyviz-product
-  domain: app.veyviz.com
+  domain: hub.veyviz.com
   staticIpName: veyviz-product-browser-admin-ip
   managedCertificateName: app-veyviz-product-v2
   frontendConfigName: app-veyviz-product
@@ -680,9 +680,9 @@ runtimePlaceholders:
   cell-or-tier: premium-cell
   version: latest
   namespace: veyviz-product
-  browser-origin-list: https://app.veyviz.com
-  public-https-browser-origins-overlay: https://app.veyviz.com
-  hub-domain-overlay: app.veyviz.com
+  browser-origin-list: https://hub.veyviz.com
+  public-https-browser-origins-overlay: https://hub.veyviz.com
+  hub-domain-overlay: hub.veyviz.com
   tenant-realm-overlay: kgf-studio
   turn-static-ip-name-overlay-only: veyviz-veyviz-product-turn-ip
   turn-external-ip-overlay-only: TERRAFORM_OUTPUT_REQUIRED
@@ -706,10 +706,10 @@ runtimePlaceholders:
   forensics-processor-enabled: 'false'
   forensics-processor-base-url: https://kgfaiservices.veyviz.com/api
   forensics-approved-processor-base-urls: https://kgfaiservices.veyviz.com/api
-  forensics-processor-callback-base-url: https://ingest.veyviz.com
+  forensics-processor-callback-base-url: https://hubingest.veyviz.com
   forensics-callback-client-id: ''
   forensics-callback-client-ids-by-tenant-json: '{}'
-  forensics-approved-source-hosts: app.veyviz.com,ingest.veyviz.com
+  forensics-approved-source-hosts: hub.veyviz.com,hubingest.veyviz.com
   keycloak-allowed-tenants-overlay: kgf-studio,sparemate,bhive-workspace,pukalakkatt-builders
   neg-api-alerts-name: veyviz-product-ingest-api-gateway-alerts
   neg-api-core-name: veyviz-product-ingest-api-gateway-core

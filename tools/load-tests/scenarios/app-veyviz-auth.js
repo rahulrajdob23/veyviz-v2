@@ -14,7 +14,7 @@ if (!scenarioProfile) {
   );
 }
 
-const baseUrl = normalizeBaseUrl(__ENV.BASE_URL || 'https://app.veyviz.com');
+const baseUrl = normalizeBaseUrl(__ENV.BASE_URL || 'https://hub.veyviz.com');
 const tenant = normalizeString(__ENV.LOADTEST_TENANT || 'demo');
 const username = normalizeString(__ENV.LOADTEST_USERNAME);
 const password = normalizeString(__ENV.LOADTEST_PASSWORD);

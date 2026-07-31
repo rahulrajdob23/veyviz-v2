@@ -32,7 +32,7 @@ Do not use this path for:
 The canonical external LPR write path is:
 
 ```text
-POST https://app.veyviz.com/ingest-api/api/lpr/recognitions
+POST https://hub.veyviz.com/ingest-api/api/lpr/recognitions
 ```
 
 ## 2. Exact live environment values
@@ -48,14 +48,14 @@ Everything in this section is fixed for the current live environment except:
 
 | Item                                       | Exact value                                                                  |
 | ------------------------------------------ | ---------------------------------------------------------------------------- |
-| Public product host                        | `https://app.veyviz.com`                                                     |
-| Keycloak public base                       | `https://app.veyviz.com/keycloak`                                            |
+| Public product host                        | `https://hub.veyviz.com`                                                     |
+| Keycloak public base                       | `https://hub.veyviz.com/keycloak`                                            |
 | Keycloak realm                             | `demo`                                                                       |
 | Tenant id                                  | `demo`                                                                       |
-| Bootstrap token issue route                | `https://app.veyviz.com/web-api/service-clients/bootstrap-token`             |
-| First certificate bootstrap route          | `https://app.veyviz.com/ingest-bootstrap/api/service-clients/bootstrap-cert` |
-| LPR recognition ingest route               | `https://app.veyviz.com/ingest-api/api/lpr/recognitions`                     |
-| Certificate rotation route                 | `https://app.veyviz.com/ingest-api/api/service-clients/rotate-cert`          |
+| Bootstrap token issue route                | `https://hub.veyviz.com/web-api/service-clients/bootstrap-token`             |
+| First certificate bootstrap route          | `https://hub.veyviz.com/ingest-bootstrap/api/service-clients/bootstrap-cert` |
+| LPR recognition ingest route               | `https://hub.veyviz.com/ingest-api/api/lpr/recognitions`                     |
+| Certificate rotation route                 | `https://hub.veyviz.com/ingest-api/api/service-clients/rotate-cert`          |
 | Site id used in live validation            | `full_screen_cinemas`                                                        |
 | Agent id used in live validation           | `full_screen_cinemas_ground`                                                 |
 | Agent name used in live validation         | `Ground Floor`                                                               |
@@ -65,7 +65,7 @@ Everything in this section is fixed for the current live environment except:
 | Camera name used in live validation        | `Gate Cam 01`                                                                |
 | Canonical camera id returned by Hub        | `full_screen_cinemas_ground-Gate-cam-01`                                     |
 | Plate text used in live validation         | `ZZLPR192150`                                                                |
-| Stable public smoke snapshot URL           | `https://app.veyviz.com/pwa-512x512.png`                                     |
+| Stable public smoke snapshot URL           | `https://hub.veyviz.com/pwa-512x512.png`                                     |
 | Alerts bucket name                         | `vevyiz-tenants-alerts`                                                      |
 | Recordings bucket name                     | `vevyiz-tenants-recordings`                                                  |
 
@@ -73,7 +73,7 @@ Everything in this section is fixed for the current live environment except:
 
 As of April 15, 2026, the correct vendor rule is:
 
-1. use mTLS `POST https://app.veyviz.com/ingest-api/api/lpr/recognitions` as the canonical new write path
+1. use mTLS `POST https://hub.veyviz.com/ingest-api/api/lpr/recognitions` as the canonical new write path
 2. if the external service is replacing an already-live Redis LNPR producer, keep the legacy Redis `analytics:lnpr` publish path running in parallel during rollout
 3. do not rename, remove, or simplify the legacy Redis payload shape until Veyviz explicitly signs off the cutover
 
@@ -132,7 +132,7 @@ The first step is:
 The route is:
 
 ```text
-POST https://app.veyviz.com/web-api/service-clients/bootstrap-token
+POST https://hub.veyviz.com/web-api/service-clients/bootstrap-token
 ```
 
 The request body is:
@@ -164,7 +164,7 @@ The response contains:
 For the current live environment, the LPR endpoint value should be:
 
 ```text
-https://app.veyviz.com/ingest-api/api/lpr/recognitions
+https://hub.veyviz.com/ingest-api/api/lpr/recognitions
 ```
 
 ## 6. Fastest working path
@@ -198,7 +198,7 @@ python -m pip install -r E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyv
 The admin uses:
 
 ```text
-POST https://app.veyviz.com/web-api/service-clients/bootstrap-token
+POST https://hub.veyviz.com/web-api/service-clients/bootstrap-token
 ```
 
 The admin must send the resulting JSON file to the external operator.
@@ -245,7 +245,7 @@ python E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\tools\exter
 
 That command already uses the exact live defaults:
 
-- ingest route: `https://app.veyviz.com/ingest-api/api/lpr/recognitions`
+- ingest route: `https://hub.veyviz.com/ingest-api/api/lpr/recognitions`
 - camera id: `Gate-cam-01`
 - camera name: `Gate Cam 01`
 - agent id: `full_screen_cinemas_ground`
@@ -254,7 +254,7 @@ That command already uses the exact live defaults:
 - zone name: `Entrance`
 - plate text: `ZZLPR192150`
 - plate confidence: `0.982`
-- snapshot URL: `https://app.veyviz.com/pwa-512x512.png`
+- snapshot URL: `https://hub.veyviz.com/pwa-512x512.png`
 - bbox: `[0.35, 0.4, 0.18, 0.12]`
 
 The script automatically generates the current millisecond `timestamp`.
@@ -314,7 +314,7 @@ This is the payload shape the product accepts today:
     "confidence": 0.982
   },
   "snapshot": {
-    "publicUrl": "https://app.veyviz.com/pwa-512x512.png"
+    "publicUrl": "https://hub.veyviz.com/pwa-512x512.png"
   },
   "bbox": [0.35, 0.4, 0.18, 0.12]
 }
@@ -460,8 +460,8 @@ Current rollout safety rule:
 
 ## 15. How to verify the result in the product
 
-1. Sign in to [app.veyviz.com](https://app.veyviz.com)
-2. Open `https://app.veyviz.com/en/lnpr`
+1. Sign in to [hub.veyviz.com](https://hub.veyviz.com)
+2. Open `https://hub.veyviz.com/en/lnpr`
 3. Search for `ZZLPR192150`
 4. Confirm the row appears under:
    - camera `Gate Cam 01`
@@ -493,7 +493,7 @@ python E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\tools\exter
 The exact live rotate route is:
 
 ```text
-https://app.veyviz.com/ingest-api/api/service-clients/rotate-cert
+https://hub.veyviz.com/ingest-api/api/service-clients/rotate-cert
 ```
 
 ## 17. Troubleshooting

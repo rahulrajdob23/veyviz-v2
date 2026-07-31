@@ -14,9 +14,9 @@ const DEFAULTS = {
   namespace: 'vevyiz-tenants',
   release: 'vevyiz-tenants',
   project: 'vevyiz-tenants',
-  baseUrl: 'https://app.veyviz.com',
+  baseUrl: 'https://hub.veyviz.com',
   allowlistBaseUrl: 'https://kgfaiservices.veyviz.com',
-  forensicsCallbackBaseUrl: 'https://ingest.veyviz.com',
+  forensicsCallbackBaseUrl: 'https://hubingest.veyviz.com',
   forensicsCallbackRouteRef: '/ingest-api/api/forensics/callbacks/search-results',
   twilioWhatsAppFrom: 'whatsapp:+14155238886',
   deployments: [

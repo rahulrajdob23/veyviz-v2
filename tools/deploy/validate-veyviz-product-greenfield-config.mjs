@@ -204,11 +204,11 @@ function validateTerraform(tfvars, issues) {
   );
   requireExactSet(
     tfvars?.edge_browser_admin_domains,
-    ['app.veyviz.com'],
+    ['hub.veyviz.com'],
     'tfvars.edge_browser_admin_domains',
     issues,
   );
-  requireExactSet(tfvars?.edge_hub_domains, ['app.veyviz.com'], 'tfvars.edge_hub_domains', issues);
+  requireExactSet(tfvars?.edge_hub_domains, ['hub.veyviz.com'], 'tfvars.edge_hub_domains', issues);
   for (const secretName of [
     'veyviz-product-premium-cell-tailscale-oauth-client-id',
     'veyviz-product-premium-cell-tailscale-oauth-client-secret',

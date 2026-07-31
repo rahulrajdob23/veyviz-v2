@@ -28,7 +28,7 @@ describe('MobileAuthService', () => {
       NODE_ENV: 'test',
       KEYCLOAK_ALLOWED_TENANTS: 'kgf,pukalakkatt',
       KEYCLOAK_BASE_URL: 'http://keycloak:8080/keycloak',
-      KEYCLOAK_PUBLIC_BASE_URL: 'https://app.veyviz.com/keycloak',
+      KEYCLOAK_PUBLIC_BASE_URL: 'https://hub.veyviz.com/keycloak',
       MOBILE_OIDC_TOKEN_BASE_URL: 'https://id.veyviz.com/keycloak',
       MOBILE_OIDC_ALLOW_INSECURE_HTTP_FOR_DEVELOPMENT: 'false',
       MOBILE_OIDC_CLIENT_ID: 'hub-mobile',
@@ -351,7 +351,7 @@ describe('MobileAuthService', () => {
       ok: true,
       protectedHeaderAlg: 'RS256',
       payload: {
-        iss: 'https://app.veyviz.com/keycloak/realms/kgf',
+        iss: 'https://hub.veyviz.com/keycloak/realms/kgf',
         tenant_id: 'kgf',
         sid: 'session-native',
         sub: 'user-native',
@@ -408,7 +408,7 @@ describe('MobileAuthService', () => {
       ok: true,
       protectedHeaderAlg: 'RS256',
       payload: {
-        iss: 'https://app.veyviz.com/keycloak/realms/kgf',
+        iss: 'https://hub.veyviz.com/keycloak/realms/kgf',
         tenant_id: 'kgf',
         sid: 'session-native',
         sub: 'user-native',
@@ -531,7 +531,7 @@ describe('MobileAuthService', () => {
       ok: true,
       protectedHeaderAlg: 'RS256',
       payload: {
-        iss: 'https://app.veyviz.com/keycloak/realms/kgf',
+        iss: 'https://hub.veyviz.com/keycloak/realms/kgf',
         tenant_id: 'kgf',
         sid: 'session-1',
         sub: 'user-1',
@@ -575,10 +575,10 @@ describe('MobileAuthService', () => {
     expect(String(request.body)).not.toContain('client_secret');
     expect(jwtVerifier.verifyAssertion).toHaveBeenCalledWith({
       token: accessToken,
-      issuer: 'https://app.veyviz.com/keycloak/realms/kgf',
+      issuer: 'https://hub.veyviz.com/keycloak/realms/kgf',
       audience: 'hub-api',
       jwksUrl:
-        'https://app.veyviz.com/keycloak/realms/kgf/protocol/openid-connect/certs',
+        'https://hub.veyviz.com/keycloak/realms/kgf/protocol/openid-connect/certs',
       allowedAlgorithms: ['RS256'],
       expectedTokenUse: 'access',
     });
@@ -640,7 +640,7 @@ describe('MobileAuthService', () => {
       ok: true,
       protectedHeaderAlg: 'RS256',
       payload: {
-        iss: 'https://app.veyviz.com/keycloak/realms/kgf',
+        iss: 'https://hub.veyviz.com/keycloak/realms/kgf',
         tenant_id: 'kgf',
         sid: 'session-1',
         sub: 'user-1',
@@ -710,7 +710,7 @@ describe('MobileAuthService', () => {
       ok: true,
       protectedHeaderAlg: 'RS256',
       payload: {
-        iss: 'https://app.veyviz.com/keycloak/realms/kgf',
+        iss: 'https://hub.veyviz.com/keycloak/realms/kgf',
         tenant_id: 'kgf',
         sid: 'session-1',
         sub: 'user-1',

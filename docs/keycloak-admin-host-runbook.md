@@ -6,21 +6,21 @@ not a production deployment path.
 
 This runbook implements the production split between:
 
-- `app.veyviz.com` for the public product and public OIDC paths
+- `hub.veyviz.com` for the public product and public OIDC paths
 - `idp-admin.veyviz.com` for the Keycloak admin console
 
 The historical VM model is:
 
-- public browser login stays on `https://app.veyviz.com/keycloak/...`
-- public `https://app.veyviz.com/keycloak/admin/...` is blocked
+- public browser login stays on `https://hub.veyviz.com/keycloak/...`
+- public `https://hub.veyviz.com/keycloak/admin/...` is blocked
 - Keycloak admin uses a separate public hostname with standard public TLS
 - Caddy enforces a dedicated basic-auth gate before forwarding to the Keycloak admin console
 - optional IP allowlisting stays disabled for now with `KEYCLOAK_ADMIN_ENFORCE_IP_ALLOWLIST=false`
 
 The GKE production model is stricter:
 
-- public browser login stays on `https://app.veyviz.com/keycloak/...`
-- public `https://app.veyviz.com/keycloak/admin/...` and `/keycloak/realms/master...` route to the deny/API backend
+- public browser login stays on `https://hub.veyviz.com/keycloak/...`
+- public `https://hub.veyviz.com/keycloak/admin/...` and `/keycloak/realms/master...` route to the deny/API backend
 - public `https://idp-admin.veyviz.com/...` routes to the deny/API backend while Cloud Armor is disabled
 - `edge_cloud_armor_enabled=true` is allowed only with a non-empty `edge_idp_admin_allowed_cidrs`
 - private admin access is Helm-owned:
@@ -32,7 +32,7 @@ The GKE production model is stricter:
 
 Example end-to-end:
 
-1. DNS points `idp-admin.veyviz.com` to the same public IP as `app.veyviz.com`.
+1. DNS points `idp-admin.veyviz.com` to the same public IP as `hub.veyviz.com`.
 2. The Veyviz stack sets:
    - `KEYCLOAK_ADMIN_PUBLIC_HOST=idp-admin.veyviz.com`
    - `KEYCLOAK_ADMIN_BASIC_AUTH_USER=<gate username>`
@@ -62,15 +62,15 @@ Important behavior:
 Set these in the production VM env file:
 
 ```env
-KEYCLOAK_PUBLIC_HOST=app.veyviz.com
+KEYCLOAK_PUBLIC_HOST=hub.veyviz.com
 KEYCLOAK_ADMIN_PUBLIC_HOST=idp-admin.veyviz.com
 KEYCLOAK_ADMIN_BASIC_AUTH_USER=idpadmin
 KEYCLOAK_ADMIN_BASIC_AUTH_HASH=<bcrypt hash>
 KEYCLOAK_ADMIN_ENFORCE_IP_ALLOWLIST=false
-NEXT_PUBLIC_KEYCLOAK_BASE_URL=https://app.veyviz.com/keycloak
-KEYCLOAK_PUBLIC_BASE_URL=https://app.veyviz.com/keycloak
-KEYCLOAK_ISSUER=https://app.veyviz.com/keycloak/realms/demo
-KEYCLOAK_JWKS_URL=https://app.veyviz.com/keycloak/realms/demo/protocol/openid-connect/certs
+NEXT_PUBLIC_KEYCLOAK_BASE_URL=https://hub.veyviz.com/keycloak
+KEYCLOAK_PUBLIC_BASE_URL=https://hub.veyviz.com/keycloak
+KEYCLOAK_ISSUER=https://hub.veyviz.com/keycloak/realms/demo
+KEYCLOAK_JWKS_URL=https://hub.veyviz.com/keycloak/realms/demo/protocol/openid-connect/certs
 ```
 
 If you later want network-level restriction as an additional layer:
@@ -340,9 +340,9 @@ Existing repo-supported password rotation path:
 Public product host:
 
 ```bash
-curl -sSI https://app.veyviz.com/login | head -n 8
-curl -sSI https://app.veyviz.com/keycloak/realms/demo/.well-known/openid-configuration | head -n 8
-curl -sSI https://app.veyviz.com/keycloak/admin/master/console/ | head -n 8
+curl -sSI https://hub.veyviz.com/login | head -n 8
+curl -sSI https://hub.veyviz.com/keycloak/realms/demo/.well-known/openid-configuration | head -n 8
+curl -sSI https://hub.veyviz.com/keycloak/admin/master/console/ | head -n 8
 ```
 
 Expected:
@@ -369,8 +369,8 @@ Expected:
 GKE no-quota public edge:
 
 ```bash
-curl -sSI "https://app.veyviz.com/keycloak/admin/master/console/" | head -n 8
-curl -sSI "https://app.veyviz.com/keycloak/realms/master/.well-known/openid-configuration" | head -n 8
+curl -sSI "https://hub.veyviz.com/keycloak/admin/master/console/" | head -n 8
+curl -sSI "https://hub.veyviz.com/keycloak/realms/master/.well-known/openid-configuration" | head -n 8
 curl -sSI "https://idp-admin.veyviz.com/keycloak/admin/master/console/" | head -n 8
 ```
 
@@ -382,7 +382,7 @@ Expected:
 
 ## Notes
 
-- Public app traffic stays unchanged on `app.veyviz.com`.
+- Public app traffic stays unchanged on `hub.veyviz.com`.
 - `KEYCLOAK_ADMIN_ALLOWED_IPS` is optional in the current rollout because `KEYCLOAK_ADMIN_ENFORCE_IP_ALLOWLIST=false`.
 - If you later enable IP allowlisting, use explicit office or VPN egress CIDRs rather than broad public ranges.
 - For closer ASVS Level 2 alignment, keep MFA enabled for Keycloak admin users in addition to this outer gate.

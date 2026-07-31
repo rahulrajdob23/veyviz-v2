@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-07-29T22:12:42.543Z",
+  "generatedAt": "2026-07-31T10:56:34.497Z",
   "services": [
     {
       "id": "alerts",
@@ -590,6 +590,14 @@
     {
       "file": "services/device-identity/src/domain/device-identity.controller.ts",
       "command": "integration.subscription.active"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "integration.subscriptions.list-enabled"
+    },
+    {
+      "file": "services/device-identity/src/domain/device-identity.controller.ts",
+      "command": "integration.subscriptions.report-delivery-state"
     },
     {
       "file": "services/legal/src/legal-command.controller.ts",
@@ -1183,6 +1191,10 @@
     },
     {
       "file": "services/watchlist/src/domains/watchlist/watchlist.controller.ts",
+      "command": "watchlist.projection.health"
+    },
+    {
+      "file": "services/watchlist/src/domains/watchlist/watchlist.controller.ts",
       "command": "watchlist.snapshot"
     },
     {
@@ -1408,6 +1420,10 @@
     {
       "file": "services/api-gateway/src/api/topology/topology-sync.service.ts",
       "command": "topology.sync.snapshot"
+    },
+    {
+      "file": "services/api-gateway/src/health/gateway-health.controller.ts",
+      "command": "watchlist.projection.health"
     },
     { "file": "services/api-gateway/src/api/zones/zones.service.ts", "command": "zones.delete" },
     { "file": "services/api-gateway/src/api/zones/zones.service.ts", "command": "zones.list" },

@@ -27,7 +27,7 @@ async function runProdAuthBootstrap() {
       cwd: WEB_APP_ROOT,
       env: {
         ...process.env,
-        E2E_WEB_BASE_URL: process.env.E2E_WEB_BASE_URL ?? 'https://app.veyviz.com',
+        E2E_WEB_BASE_URL: process.env.E2E_WEB_BASE_URL ?? 'https://hub.veyviz.com',
         E2E_IGNORE_HTTPS_ERRORS: process.env.E2E_IGNORE_HTTPS_ERRORS ?? '1',
         E2E_DEFAULT_TENANT: process.env.E2E_DEFAULT_TENANT ?? 'demo',
         E2E_PROD_USERNAME: process.env.E2E_PROD_ADMIN_USERNAME ?? '',

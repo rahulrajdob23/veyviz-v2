@@ -116,7 +116,7 @@ test('device bootstrap proof runs product bootstrap, external MQTT proof, and re
                   data: {
                     bootstrapToken: 'bootstrap-secret',
                     bootstrapEndpoint:
-                      'https://ingest.veyviz.com/connector-bootstrap/api/device/bootstrap-cert',
+                      'https://hubingest.veyviz.com/connector-bootstrap/api/device/bootstrap-cert',
                     mqttUri: 'mqtts://veyviz-tenants-machine-ingress.tail4507f4.ts.net:8883',
                     mqttServerCaCertificatePem:
                       '-----BEGIN CERTIFICATE-----\nMQTT-CA\n-----END CERTIFICATE-----\n',

@@ -27,7 +27,7 @@ test('forensics processor mock canary fails when processor URL is outside allowl
 
 test('forensics processor mock canary fails when callback URL is not on ingest edge', () => {
   const result = runForensicsProcessorMockCanary({
-    callbackBaseUrl: 'https://app.veyviz.com',
+    callbackBaseUrl: 'https://hub.veyviz.com',
   });
 
   assert.equal(result.ok, false);

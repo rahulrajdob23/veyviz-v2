@@ -1,7 +1,7 @@
 # External Service Forensics Handoff
 
 Date: 2026-04-15
-Target environment: `https://app.veyviz.com`
+Target environment: `https://hub.veyviz.com`
 Tenant used in current live examples: `demo`
 GCP project: `veyviz-phase-3`
 
@@ -22,14 +22,14 @@ For canonical schemas and broader machine-ingest rules, also read:
 
 | Purpose | Exact live URL | Method | Who calls it |
 | --- | --- | --- | --- |
-| User starts a search | `https://app.veyviz.com/api/forensics/searches` | `POST` | browser-authenticated Veyviz user |
+| User starts a search | `https://hub.veyviz.com/api/forensics/searches` | `POST` | browser-authenticated Veyviz user |
 | External processor receives Hub tasks | `<your_processor_base_url>/api/forensics/searches` | `POST` | Veyviz Hub |
-| Canonical callback into Hub | `https://app.veyviz.com/ingest-api/api/forensics/callbacks/search-results` | `POST` | external processor |
-| Legacy callback alias | `https://app.veyviz.com/ingest-api/api/forensics/webhook` | `POST` | external processor |
-| Admin bootstrap-token issue | `https://app.veyviz.com/web-api/service-clients/bootstrap-token` | `POST` | Veyviz admin |
-| First certificate bootstrap | `https://app.veyviz.com/ingest-bootstrap/api/service-clients/bootstrap-cert` | `POST` | external processor |
-| Certificate rotation | `https://app.veyviz.com/ingest-api/api/service-clients/rotate-cert` | `POST` | external processor |
-| Human verification page | `https://app.veyviz.com/en/forensics` | `GET` | Veyviz user |
+| Canonical callback into Hub | `https://hub.veyviz.com/ingest-api/api/forensics/callbacks/search-results` | `POST` | external processor |
+| Legacy callback alias | `https://hub.veyviz.com/ingest-api/api/forensics/webhook` | `POST` | external processor |
+| Admin bootstrap-token issue | `https://hub.veyviz.com/web-api/service-clients/bootstrap-token` | `POST` | Veyviz admin |
+| First certificate bootstrap | `https://hub.veyviz.com/ingest-bootstrap/api/service-clients/bootstrap-cert` | `POST` | external processor |
+| Certificate rotation | `https://hub.veyviz.com/ingest-api/api/service-clients/rotate-cert` | `POST` | external processor |
+| Human verification page | `https://hub.veyviz.com/en/forensics` | `GET` | Veyviz user |
 
 Important separation:
 
@@ -55,7 +55,7 @@ Before the processor team starts integration work, Veyviz must provide:
 6. if Hub uses bearer auth on submission, the exact outbound auth requirement
 7. if private GCP networking is used, the exact internal IP or internal hostname to target
 
-If the processor is inside Veyviz-trusted GCP private networking, also confirm whether Veyviz has enabled the internal HTTP exception. That is only for Hub-to-processor submission. Processor-to-Hub callbacks still use the public `https://app.veyviz.com/...` ingest path.
+If the processor is inside Veyviz-trusted GCP private networking, also confirm whether Veyviz has enabled the internal HTTP exception. That is only for Hub-to-processor submission. Processor-to-Hub callbacks still use the public `https://hub.veyviz.com/...` ingest path.
 
 Important auth note:
 
@@ -70,7 +70,7 @@ Veyviz operations must set these before the first live smoke test:
 
 - `FORENSICS_PROCESSOR_BASE_URL`
 - `FORENSICS_ALLOWED_PROCESSOR_BASE_URLS`
-- `FORENSICS_PROCESSOR_CALLBACK_BASE_URL=https://app.veyviz.com`
+- `FORENSICS_PROCESSOR_CALLBACK_BASE_URL=https://hub.veyviz.com`
 - `FORENSICS_CALLBACK_CLIENT_ID=<the dedicated processor callback client>`
 - optional `FORENSICS_PROCESSOR_BEARER_TOKEN`
 
@@ -114,7 +114,7 @@ Minimal example request body:
   "searchId": "search-uuid",
   "taskId": "search-uuid:person-uuid:task-uuid",
   "tenantId": "demo",
-  "callbackUrl": "https://app.veyviz.com/ingest-api/api/forensics/callbacks/search-results",
+  "callbackUrl": "https://hub.veyviz.com/ingest-api/api/forensics/callbacks/search-results",
   "source": {
     "type": "recording",
     "recordingId": "recording-123",
@@ -156,13 +156,13 @@ This is the exact auth model for the callback path:
 First, a Veyviz admin issues the one-time bootstrap token through:
 
 ```text
-POST https://app.veyviz.com/web-api/service-clients/bootstrap-token
+POST https://hub.veyviz.com/web-api/service-clients/bootstrap-token
 ```
 
 Then the external processor generates its private key locally, creates a CSR, and exchanges the bootstrap token at:
 
 ```text
-POST https://app.veyviz.com/ingest-bootstrap/api/service-clients/bootstrap-cert
+POST https://hub.veyviz.com/ingest-bootstrap/api/service-clients/bootstrap-cert
 ```
 
 You can use the repo-local helper:
@@ -173,7 +173,7 @@ Example:
 
 ```powershell
 python E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\tools\external-service\service_client_bootstrap.py `
-  --bootstrap-url https://app.veyviz.com/ingest-bootstrap/api/service-clients/bootstrap-cert `
+  --bootstrap-url https://hub.veyviz.com/ingest-bootstrap/api/service-clients/bootstrap-cert `
   --client-id your-callback-client-id `
   --bootstrap-token YOUR_ONE_TIME_BOOTSTRAP_TOKEN `
   --tenant-id demo `
@@ -197,11 +197,11 @@ When Hub submits the task:
 
 For new work, Hub should call you with:
 
-- `callbackUrl = https://app.veyviz.com/ingest-api/api/forensics/callbacks/search-results`
+- `callbackUrl = https://hub.veyviz.com/ingest-api/api/forensics/callbacks/search-results`
 
 The legacy callback alias also works:
 
-- `https://app.veyviz.com/ingest-api/api/forensics/webhook`
+- `https://hub.veyviz.com/ingest-api/api/forensics/webhook`
 
 ### 4.4 Send callbacks back into Hub
 
@@ -213,7 +213,7 @@ Canonical callback:
 curl --cert service-client.crt --key service-client.key --cacert service-client-ca.pem `
   -H "content-type: application/json" `
   -d "{\"searchId\":\"search-uuid\",\"taskId\":\"task-uuid\",\"status\":\"done\",\"results\":[{\"externalId\":\"vendor-result-1\",\"personId\":\"person-123\",\"personName\":\"Alice\",\"confidence\":0.91,\"capturedAt\":\"2026-04-15T10:30:00Z\",\"cameraId\":\"Gate-cam-01\",\"cameraName\":\"Gate Cam 01\",\"zoneId\":\"full_screen_cinemas_ground-entrance\",\"siteId\":\"full_screen_cinemas\",\"frameUrl\":\"https://processor.example.com/frame/1.jpg\",\"snippetUrl\":\"https://processor.example.com/snippet/1.mp4\",\"description\":\"Potential match near entrance\"}]}" `
-  https://app.veyviz.com/ingest-api/api/forensics/callbacks/search-results
+  https://hub.veyviz.com/ingest-api/api/forensics/callbacks/search-results
 ```
 
 Public result payloads should use `frameUrl` and `snippetUrl` for evidence media. Do not add `recordingUrl` to the public callback DTO.
@@ -237,8 +237,8 @@ Retry rules:
 
 ### 4.5 Verify the result in the live product
 
-1. sign in to `https://app.veyviz.com`
-2. open `https://app.veyviz.com/en/forensics`
+1. sign in to `https://hub.veyviz.com`
+2. open `https://hub.veyviz.com/en/forensics`
 3. start a search from the Veyviz UI
 4. confirm the processor receives `POST <your_processor_base_url>/api/forensics/searches`
 5. send a callback with the same `searchId` and `taskId`
@@ -258,7 +258,7 @@ Use this short proof path for first integration:
 3. The processor immediately responds `202` with a stable `job_id`.
 4. The processor sends one `running` callback.
 5. The processor sends one `done` callback with one synthetic result item.
-6. The Veyviz user confirms the search reaches `done` on `https://app.veyviz.com/en/forensics`.
+6. The Veyviz user confirms the search reaches `done` on `https://hub.veyviz.com/en/forensics`.
 
 If you need a safe first callback before wiring a real job:
 
@@ -287,16 +287,16 @@ For Hub-to-processor submission failures, Veyviz should first check:
 
 The following were validated against the live environment:
 
-1. `GET https://app.veyviz.com/api/healthz` returned `200`.
-2. Admin login succeeded and `https://app.veyviz.com/en/forensics` loaded with the `Forensics` page heading.
-3. `POST https://app.veyviz.com/web-api/service-clients/bootstrap-token` returned `201` and included:
+1. `GET https://hub.veyviz.com/api/healthz` returned `200`.
+2. Admin login succeeded and `https://hub.veyviz.com/en/forensics` loaded with the `Forensics` page heading.
+3. `POST https://hub.veyviz.com/web-api/service-clients/bootstrap-token` returned `201` and included:
    - `bootstrapEndpoint`
    - `rotateEndpoint`
    - `forensicsWebhookEndpoint`
    - `forensicsSearchResultsEndpoint`
-4. `POST https://app.veyviz.com/ingest-bootstrap/api/service-clients/bootstrap-cert` succeeded and issued a machine certificate.
-5. `POST https://app.veyviz.com/ingest-api/api/forensics/callbacks/search-results` reached the app and returned `403 unexpected callback client identity` for a newly bootstrapped but untrusted client.
-6. `POST https://app.veyviz.com/ingest-api/api/forensics/webhook` reached the same app path and returned the same `403 unexpected callback client identity` result for that untrusted client.
+4. `POST https://hub.veyviz.com/ingest-bootstrap/api/service-clients/bootstrap-cert` succeeded and issued a machine certificate.
+5. `POST https://hub.veyviz.com/ingest-api/api/forensics/callbacks/search-results` reached the app and returned `403 unexpected callback client identity` for a newly bootstrapped but untrusted client.
+6. `POST https://hub.veyviz.com/ingest-api/api/forensics/webhook` reached the same app path and returned the same `403 unexpected callback client identity` result for that untrusted client.
 
 Interpretation:
 

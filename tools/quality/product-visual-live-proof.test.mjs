@@ -6,7 +6,7 @@ import { buildVisualProofPlan, redactArtifact } from './product-visual-live-proo
 describe('product visual live proof contract', () => {
   it('builds a generic tenant visual proof plan without embedding credentials', () => {
     const plan = buildVisualProofPlan({
-      baseURL: 'https://app.veyviz.com',
+      baseURL: 'https://hub.veyviz.com',
       outputDir: 'artifacts/live-war-room/run-1',
       tenants: [
         {
@@ -24,7 +24,7 @@ describe('product visual live proof contract', () => {
       ],
     });
 
-    assert.equal(plan.baseURL, 'https://app.veyviz.com');
+    assert.equal(plan.baseURL, 'https://hub.veyviz.com');
     assert.deepEqual(
       plan.tenants.map((tenant) => tenant.tenantId),
       ['kgf-studio', 'pukalakkatt-builders'],

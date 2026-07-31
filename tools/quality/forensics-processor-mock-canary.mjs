@@ -5,11 +5,11 @@ const DEFAULTS = {
   tenantId: 'kgf-studio',
   processorBaseUrl: 'https://kgfaiservices.veyviz.com/api',
   allowedProcessorBaseUrls: ['https://kgfaiservices.veyviz.com/api'],
-  callbackBaseUrl: 'https://ingest.veyviz.com',
+  callbackBaseUrl: 'https://hubingest.veyviz.com',
   callbackRouteRef: '/ingest-api/api/forensics/callbacks/search-results',
   callbackClientId: 'kgf-studio-ai-service',
   bearerToken: 'mock-forensics-processor-token-do-not-leak',
-  approvedSourceHosts: ['app.veyviz.com', 'storage.googleapis.com'],
+  approvedSourceHosts: ['hub.veyviz.com', 'storage.googleapis.com'],
 };
 
 function addCheck(checks, ok, name, detail) {
@@ -36,14 +36,14 @@ function buildProcessorRequest(config) {
     callbackUrl,
     source: {
       type: 'approvedUrl',
-      url: 'https://app.veyviz.com/api/forensics/approved-media/canary.mp4',
+      url: 'https://hub.veyviz.com/api/forensics/approved-media/canary.mp4',
       cameraId: 'cam-01',
       siteId: 'full-screen-cinemas-ground',
     },
     person: {
       personId: 'person-canary-1',
       personName: 'Canary Person',
-      faceUrl: 'https://app.veyviz.com/api/watchlist/faces/person-canary-1.jpg',
+      faceUrl: 'https://hub.veyviz.com/api/watchlist/faces/person-canary-1.jpg',
     },
   };
 
@@ -210,7 +210,7 @@ export function runForensicsProcessorMockCanary(options = {}) {
   addCheck(
     checks,
     request.body.callbackUrl ===
-      'https://ingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results',
+      'https://hubingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results',
     'processor request callback URL',
     'Processor callbackUrl must use the trusted ingest edge callback receiver.',
   );

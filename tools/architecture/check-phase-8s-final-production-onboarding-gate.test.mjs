@@ -132,7 +132,7 @@ test('artifact records DNS action and passing readiness execution', () => {
   assert.equal(artifact.latestRoundEvidence.phase8JkZR.staticIpAddress, '8.233.159.30');
   assert.equal(
     artifact.latestRoundEvidence.phase8JkZR.dnsActionRequired,
-    'A app.veyviz.com -> 8.233.159.30',
+    'A hub.veyviz.com -> 8.233.159.30',
   );
   assert.equal(artifact.latestRoundEvidence.phase8JkZR.dnsMatchesStaticIp, true);
   assert.equal(artifact.latestRoundEvidence.phase8JkZR.tlsReady, true);
@@ -905,7 +905,7 @@ test('artifact records service rollout, media signing, soak, and DB execution ev
     'The QA cluster exposes the SecretProviderClass API resource through the GKE Secret Manager CSI add-on, and topology-service now uses a live CA-only SecretProviderClass repair backed by Terraform-style service-client CA Secret Manager versions and narrow secret-level IAM; however, the full Helm-rendered topology-service-secret-manager-placeholder has not been applied because required QA Secret Manager refs for topology mongo, topology redis, and live-video device CA are declared in source but absent live.',
     'GCP Secret Manager Terraform-style secret veyviz-qa-premium-cell-keycloak-bootstrap-admin-password is declared in QA Terraform tfvars but absent live, so the QA admin bootstrap path cannot drive 12I product-admin mutation.',
     'Production Secret Manager metadata for surveillance-demo-490508 could not be inspected with gcloud because the project returned BILLING_DISABLED.',
-    'The veyviz-qa namespace exposes app.veyviz.com only; no public ingest/service-client mTLS ingress or service is present for external AI ingest validation.',
+    'The veyviz-qa namespace exposes hub.veyviz.com only; no public ingest/service-client mTLS ingress or service is present for external AI ingest validation.',
   ]);
   assert.equal(artifact.latestRoundEvidence.phase12K.sagaOutboxDecisionCompleted, true);
   assert.equal(artifact.latestRoundEvidence.phase12K.cqrsReadModelDecisionCompleted, true);

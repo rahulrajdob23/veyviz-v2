@@ -111,9 +111,9 @@ const result = readJson(ARTIFACT_PATH);
 
 if (result) {
   requireEqual(result.phase, '8JK-Z-R', 'phase');
-  requireEqual(result.domain, 'app.veyviz.com', 'domain');
+  requireEqual(result.domain, 'hub.veyviz.com', 'domain');
   requireEqual(result.expectedStaticIp, '8.233.159.30', 'expectedStaticIp');
-  requireEqual(result.dnsActionRequired, 'A app.veyviz.com -> 8.233.159.30', 'dnsActionRequired');
+  requireEqual(result.dnsActionRequired, 'A hub.veyviz.com -> 8.233.159.30', 'dnsActionRequired');
   requireEqual(result.storageStatesCommitted, false, 'storageStatesCommitted');
   requireEqual(result.secretValuesPrinted, false, 'secretValuesPrinted');
   requireEqual(result.authDisabled, false, 'authDisabled');
@@ -166,7 +166,7 @@ if (result) {
     requireEqual(result.phase8JResult, 'blocked', 'phase8JResult');
     requireEqual(result.phase8KResult, 'blocked', 'phase8KResult');
     requireEqual(result.phase8LResult, 'blocked', 'phase8LResult');
-    if (!String(result.blocker ?? '').includes('app.veyviz.com still resolves')) {
+    if (!String(result.blocker ?? '').includes('hub.veyviz.com still resolves')) {
       errors.push('blocker must name the DNS mismatch.');
     }
   }
@@ -177,7 +177,7 @@ if (result) {
 for (const fragment of [
   'Phase 8JK-Z-R DNS/TLS E2E Execution',
   'DNS_ACTION_REQUIRED:',
-  'A app.veyviz.com -> 8.233.159.30',
+  'A hub.veyviz.com -> 8.233.159.30',
   result?.dnsResolvedToExpectedIp === true
     ? '8J and 8K passed; 8L executed and failed.'
     : 'No 8J, 8K, or 8L execution is claimed.',

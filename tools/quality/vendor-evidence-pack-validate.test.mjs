@@ -49,8 +49,8 @@ test('vendor evidence pack validator rejects stale tenant and host contracts', (
     const checklistPath = path.join(packDir, 'vendor-return-checklist.md');
     const staleChecklist = readFileSync(checklistPath, 'utf8')
       .replaceAll('kgf-studio', 'kgf')
-      .replaceAll('https://app.veyviz.com', 'https://kgf.veyviz.com')
-      .replaceAll('https://ingest.veyviz.com', 'https://kgf.veyviz.com');
+      .replaceAll('https://hub.veyviz.com', 'https://kgf.veyviz.com')
+      .replaceAll('https://hubingest.veyviz.com', 'https://kgf.veyviz.com');
     writeFileSync(checklistPath, staleChecklist);
 
     assert.throws(
@@ -323,12 +323,12 @@ test('vendor evidence pack validator requires accepted review live-canary warnin
       '# Corrected Contract',
       '',
       'Tenant ID: kgf-studio',
-      'Browser/bootstrap host: https://app.veyviz.com',
-      'Ingest/callback host: https://ingest.veyviz.com',
+      'Browser/bootstrap host: https://hub.veyviz.com',
+      'Ingest/callback host: https://hubingest.veyviz.com',
       'AI base URL: https://kgfaiservices.veyviz.com',
       'Watchlist webhook URL: https://kgfaiservices.veyviz.com/api/watchlist/webhook',
       'Topology mode: no-push. Vendor confirms topology push is not required and snapshot/delta pull will be used.',
-      'Forensics callback URL: https://ingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results',
+      'Forensics callback URL: https://hubingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results',
       'X-Veyviz-Tenant-Id: kgf-studio',
       'Certificate SAN: urn:veyviz:service-client:kgf-studio:kgf-studio-ai-service',
       'Contract confirmation reference: vendor-ticket-kgf-contract-1',

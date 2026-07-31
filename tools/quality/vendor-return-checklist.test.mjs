@@ -7,12 +7,12 @@ import { buildVendorReturnCorrectionReport } from './vendor-return-correction-re
 
 const expected = {
   tenantId: 'kgf-studio',
-  appBaseUrl: 'https://app.veyviz.com',
-  ingestBaseUrl: 'https://ingest.veyviz.com',
+  appBaseUrl: 'https://hub.veyviz.com',
+  ingestBaseUrl: 'https://hubingest.veyviz.com',
   aiBaseUrl: 'https://kgfaiservices.veyviz.com',
   watchlistWebhookUrl: 'https://kgfaiservices.veyviz.com/api/watchlist/webhook',
   forensicsCallbackUrl:
-    'https://ingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results',
+    'https://hubingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results',
 };
 
 test('vendor return checklist rejects stale KGF tenant and host values', () => {
@@ -37,12 +37,12 @@ test('vendor return checklist accepts corrected current contract values', () => 
   const result = evaluateVendorReturnChecklist(
     `
     Tenant ID: kgf-studio
-    Browser/bootstrap host: https://app.veyviz.com
-    Ingest/callback host: https://ingest.veyviz.com
+    Browser/bootstrap host: https://hub.veyviz.com
+    Ingest/callback host: https://hubingest.veyviz.com
     AI base URL: https://kgfaiservices.veyviz.com
     Watchlist webhook URL: https://kgfaiservices.veyviz.com/api/watchlist/webhook
     Topology mode: no-push. Vendor confirms topology push is not required and snapshot/delta pull will be used.
-    Forensics callback URL: https://ingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results
+    Forensics callback URL: https://hubingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results
     X-Veyviz-Tenant-Id: kgf-studio
     Certificate SAN: urn:veyviz:service-client:kgf-studio:kgf-studio-ai-service
     Contract confirmation reference: vendor-ticket-kgf-contract-1
@@ -63,12 +63,12 @@ test('vendor return checklist ignores evidence variable names that contain KGF',
   const result = evaluateVendorReturnChecklist(
     `
     Tenant ID: kgf-studio
-    Browser/bootstrap host: https://app.veyviz.com
-    Ingest/callback host: https://ingest.veyviz.com
+    Browser/bootstrap host: https://hub.veyviz.com
+    Ingest/callback host: https://hubingest.veyviz.com
     AI base URL: https://kgfaiservices.veyviz.com
     Watchlist webhook URL: https://kgfaiservices.veyviz.com/api/watchlist/webhook
     Topology mode: no-push. Vendor confirms topology push is not required and snapshot/delta pull will be used.
-    Forensics callback URL: https://ingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results
+    Forensics callback URL: https://hubingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results
     X-Veyviz-Tenant-Id: kgf-studio
     Certificate SAN: urn:veyviz:service-client:kgf-studio:kgf-studio-ai-service
     Evidence mapping: VEYVIZ_VENDOR_KGF_CONTRACT_EVIDENCE -> liveCanaryEvidence.vendorKgfContract
@@ -90,12 +90,12 @@ test('vendor return checklist accepts explicit topology webhook endpoint', () =>
   const result = evaluateVendorReturnChecklist(
     `
     Tenant ID: kgf-studio
-    Browser/bootstrap host: https://app.veyviz.com
-    Ingest/callback host: https://ingest.veyviz.com
+    Browser/bootstrap host: https://hub.veyviz.com
+    Ingest/callback host: https://hubingest.veyviz.com
     AI base URL: https://kgfaiservices.veyviz.com
     Watchlist webhook URL: https://kgfaiservices.veyviz.com/api/watchlist/webhook
     Topology webhook URL: https://kgfaiservices.veyviz.com/api/topology/webhook
-    Forensics callback URL: https://ingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results
+    Forensics callback URL: https://hubingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results
     X-Veyviz-Tenant-Id: kgf-studio
     Certificate SAN: urn:veyviz:service-client:kgf-studio:kgf-studio-ai-service
     Contract confirmation reference: vendor-ticket-kgf-contract-1
@@ -116,13 +116,13 @@ test('vendor return checklist rejects ambiguous topology push and no-push choice
   const result = evaluateVendorReturnChecklist(
     `
     Tenant ID: kgf-studio
-    Browser/bootstrap host: https://app.veyviz.com
-    Ingest/callback host: https://ingest.veyviz.com
+    Browser/bootstrap host: https://hub.veyviz.com
+    Ingest/callback host: https://hubingest.veyviz.com
     AI base URL: https://kgfaiservices.veyviz.com
     Watchlist webhook URL: https://kgfaiservices.veyviz.com/api/watchlist/webhook
     Topology webhook URL: https://kgfaiservices.veyviz.com/api/topology/webhook
     Topology mode: no-push. Vendor confirms topology push is not required and snapshot/delta pull will be used.
-    Forensics callback URL: https://ingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results
+    Forensics callback URL: https://hubingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results
     X-Veyviz-Tenant-Id: kgf-studio
     Certificate SAN: urn:veyviz:service-client:kgf-studio:kgf-studio-ai-service
     Contract confirmation reference: vendor-ticket-kgf-contract-1
@@ -143,12 +143,12 @@ test('vendor return checklist rejects blank placeholder and raw evidence referen
   const result = evaluateVendorReturnChecklist(
     `
     Tenant ID: kgf-studio
-    Browser/bootstrap host: https://app.veyviz.com
-    Ingest/callback host: https://ingest.veyviz.com
+    Browser/bootstrap host: https://hub.veyviz.com
+    Ingest/callback host: https://hubingest.veyviz.com
     AI base URL: https://kgfaiservices.veyviz.com
     Watchlist webhook URL: https://kgfaiservices.veyviz.com/api/watchlist/webhook
     Topology mode: no-push. Vendor confirms topology push is not required and snapshot/delta pull will be used.
-    Forensics callback URL: https://ingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results
+    Forensics callback URL: https://hubingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results
     X-Veyviz-Tenant-Id: kgf-studio
     Certificate SAN: urn:veyviz:service-client:kgf-studio:kgf-studio-ai-service
     Contract confirmation reference: <vendor contract ticket>
@@ -373,12 +373,12 @@ test('vendor return correction report accepts fully corrected evidence', () => {
   const report = buildVendorReturnCorrectionReport(
     `
     Tenant ID: kgf-studio
-    Browser/bootstrap host: https://app.veyviz.com
-    Ingest/callback host: https://ingest.veyviz.com
+    Browser/bootstrap host: https://hub.veyviz.com
+    Ingest/callback host: https://hubingest.veyviz.com
     AI base URL: https://kgfaiservices.veyviz.com
     Watchlist webhook URL: https://kgfaiservices.veyviz.com/api/watchlist/webhook
     Topology mode: no-push. Vendor confirms topology push is not required and snapshot/delta pull will be used.
-    Forensics callback URL: https://ingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results
+    Forensics callback URL: https://hubingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results
     X-Veyviz-Tenant-Id: kgf-studio
     Certificate SAN: urn:veyviz:service-client:kgf-studio:kgf-studio-ai-service
     Contract confirmation reference: vendor-ticket-kgf-contract-1

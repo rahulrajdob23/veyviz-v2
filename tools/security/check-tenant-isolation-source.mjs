@@ -428,12 +428,12 @@ requireNotContains(
 );
 requireContains(
   'deploy/k8s/base/alerts/api-gateway-alerts/configmap.yaml',
-  'INGEST_API_BASE: https://ingest.veyviz.com/ingest-api',
+  'INGEST_API_BASE: https://hubingest.veyviz.com/ingest-api',
   'alerts gateway must know the ingest external base so service-client mTLS host checks pass',
 );
 requireContains(
   'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',
-  'INGEST_API_BASE: https://ingest.veyviz.com/ingest-api',
+  'INGEST_API_BASE: https://hubingest.veyviz.com/ingest-api',
   'rendered Helm runtime bundle must carry alerts ingest external base',
 );
 requireContains(

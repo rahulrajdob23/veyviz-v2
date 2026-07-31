@@ -78,6 +78,18 @@ spec:
               value: /run/secrets/veyviz/DEVICE_CA_PRIVATE_KEY
             - name: NODE_EXTRA_CA_CERTS
               value: /run/internal-http-pki/node-extra-ca-bundle.crt
+            # Public half of api-gateway's RTSP_PUBLISH_JWT_PRIVATE_KEY, shipped to
+            # connectors on enrolment/rotation so they can verify hub-minted direct-read
+            # tickets. Optional on purpose: absent means the streamTicketJwks block is
+            # omitted and direct delivery stays off (fail closed). Public material, so a
+            # ConfigMap, not a secret; the ConfigMap exists only when the chart value
+            # streamTicket.publicKeyPem is set.
+            - name: RTSP_PUBLISH_JWT_PUBLIC_KEY_PEM
+              valueFrom:
+                configMapKeyRef:
+                  name: stream-ticket-verification
+                  key: publicKeyPem
+                  optional: true
           ports:
             - name: tcp
               containerPort: 7012

@@ -4,7 +4,7 @@ param(
     [string]$DEFAULT_STORAGE_CLASS = "STANDARD",
     [string]$BUCKET_PREFIX = "",
     [string]$VM_SERVICE_ACCOUNT_EMAIL = "",
-    [string[]]$CORS_ORIGINS = @("https://app.veyviz.com")
+    [string[]]$CORS_ORIGINS = @("https://hub.veyviz.com")
 )
 
 $ErrorActionPreference = "Stop"

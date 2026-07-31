@@ -63,7 +63,7 @@ function harness(status = 200) {
     path.join(currentDir, 'mobileAlertEvidenceRuntime.ts'),
   );
   const runtime = new ExpoAlertEvidenceRuntime({
-    apiBaseUrl: 'https://app.veyviz.com',
+    apiBaseUrl: 'https://hub.veyviz.com',
     fileSystemLoader: async () => fileSystem,
     sharingLoader: async () => ({
       isAvailableAsync: async () => true,
@@ -90,7 +90,7 @@ test('downloads and shares alert evidence through the authenticated mobile proxy
   assert.equal(downloaded.ok && downloaded.data.status, 'downloaded');
   assert.equal(downloaded.ok && 'uri' in downloaded.data, false);
   assert.equal(JSON.stringify(downloaded).includes(session.accessToken), false);
-  assert.equal(calls[0].url, 'https://app.veyviz.com/api/mobile/v1/alerts/alert-1/download');
+  assert.equal(calls[0].url, 'https://hub.veyviz.com/api/mobile/v1/alerts/alert-1/download');
   assert.equal(calls[0].headers.authorization, `Bearer ${session.accessToken}`);
   const result = await runtime.share({ session, alertId: 'alert-1' });
   assert.equal(result.ok && result.data.status, 'shared');
@@ -135,7 +135,12 @@ test('same tenant and different principals receive separate evidence files', asy
   const { runtime, calls } = harness();
   await runtime.download({ session, alertId: 'alert-1' });
   await runtime.download({
-    session: { ...session, accessToken: 'other', principalId: 'principal-b', sessionId: 'session-b' },
+    session: {
+      ...session,
+      accessToken: 'other',
+      principalId: 'principal-b',
+      sessionId: 'session-b',
+    },
     alertId: 'alert-1',
   });
   assert.match(calls[0].uri, /tenant-a\/principal-a\/alert-1-download-\d+\.mp4$/);
@@ -169,7 +174,7 @@ test('loads a protected preview through the preview endpoint for native renderin
     result.ok && result.data.uri,
     'file:///private-cache/veyviz-private-alert-evidence/tenant-a/principal-a/alert-1-preview-1.jpg',
   );
-  assert.equal(calls[0].url, 'https://app.veyviz.com/api/mobile/v1/alerts/alert-1/preview');
+  assert.equal(calls[0].url, 'https://hub.veyviz.com/api/mobile/v1/alerts/alert-1/preview');
   assert.equal(calls[0].headers.authorization, `Bearer ${session.accessToken}`);
 });
 
@@ -191,7 +196,7 @@ test('prepares clip playback from the protected clip route independently of down
   assert.equal(result.ok, true);
   assert.equal(result.ok && result.data.kind, 'clip');
   assert.equal(result.ok && result.data.source.uri, result.ok && result.data.uri);
-  assert.equal(calls[0].url, 'https://app.veyviz.com/api/mobile/v1/alerts/alert-1/clip');
+  assert.equal(calls[0].url, 'https://hub.veyviz.com/api/mobile/v1/alerts/alert-1/clip');
   assert.match(calls[0].uri, /alert-1-clip-\d+\.mp4$/);
 });
 
@@ -238,7 +243,7 @@ test('times out a stalled transfer and removes the late private file', async () 
     deleteAsync: async (uri) => deleted.push(uri),
   };
   const runtime = new ExpoAlertEvidenceRuntime({
-    apiBaseUrl: 'https://app.veyviz.com',
+    apiBaseUrl: 'https://hub.veyviz.com',
     fileSystemLoader: async () => fileSystem,
     operationTimeoutMs: 5,
   });
@@ -274,7 +279,7 @@ test('clear invalidates an in-flight preview and deletes its late file', async (
     },
   };
   const runtime = new ExpoAlertEvidenceRuntime({
-    apiBaseUrl: 'https://app.veyviz.com',
+    apiBaseUrl: 'https://hub.veyviz.com',
     fileSystemLoader: async () => fileSystem,
   });
 
@@ -314,7 +319,7 @@ test('a new operation waits for clear deletion before writing its generation', a
     },
   };
   const runtime = new ExpoAlertEvidenceRuntime({
-    apiBaseUrl: 'https://app.veyviz.com',
+    apiBaseUrl: 'https://hub.veyviz.com',
     fileSystemLoader: async () => fileSystem,
   });
   const clearing = runtime.clear();
@@ -335,7 +340,7 @@ test('rejects insecure API roots and invalid alert identifiers before downloadin
   );
   let touched = false;
   const runtime = new ExpoAlertEvidenceRuntime({
-    apiBaseUrl: 'http://app.veyviz.com',
+    apiBaseUrl: 'http://hub.veyviz.com',
     fileSystemLoader: async () => ({
       cacheDirectory: 'file:///cache',
       makeDirectoryAsync: async () => {

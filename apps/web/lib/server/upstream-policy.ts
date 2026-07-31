@@ -80,7 +80,7 @@ export function resolveCoreApiBase(): string {
       process.env.APP_DOMAIN?.trim() || '',
       'hub.localtest.me',
       'hub.veyviz.com',
-      'app.veyviz.com',
+      'hub.veyviz.com',
     ].filter(Boolean),
     allowedPorts: [3001, 443, 3443],
     allowedPathPrefixes: ['', '/api'],

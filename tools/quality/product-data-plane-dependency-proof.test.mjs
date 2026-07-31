@@ -12,7 +12,7 @@ import {
 describe('product data-plane dependency proof contract', () => {
   it('builds a generic tenant plan without serializing passwords', () => {
     const plan = buildDataPlaneDependencyProofPlan({
-      baseURL: 'https://app.veyviz.com',
+      baseURL: 'https://hub.veyviz.com',
       outputDir: 'artifacts/live-war-room/run-1',
       tenants: [
         {

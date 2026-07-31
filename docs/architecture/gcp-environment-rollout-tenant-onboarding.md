@@ -19,8 +19,8 @@ This guide is the operator path for deploying Veyviz into a new GCP environment 
 | Zone                     | `asia-south1-a`                         | Terraform tfvars                 |
 | Cluster name             | `veyviz-qa-gke`                         | Terraform tfvars                 |
 | Namespace                | `veyviz-qa`                             | Helm values                      |
-| Public app host          | `app.veyviz.com`                        | Helm values / DNS                |
-| Public ingest host       | `ingest.veyviz.com`                     | Terraform + Helm                 |
+| Public app host          | `hub.veyviz.com`                        | Helm values / DNS                |
+| Public ingest host       | `hubingest.veyviz.com`                     | Terraform + Helm                 |
 | Keycloak realms          | `qa-tenant-a`, `qa-tenant-b`            | Helm values                      |
 | Tenant display names     | `Tenant A`, `Tenant B`                  | Helm values                      |
 | Enabled modules          | `dashboard`, `alerts`, `lpr`, `reports` | Helm values                      |
@@ -165,9 +165,9 @@ Key runtime secret references:
 Login checks:
 
 ```text
-Product UI: https://app.veyviz.com/en/login
-Keycloak base: https://app.veyviz.com/keycloak
-Keycloak admin console: https://app.veyviz.com/keycloak/admin/
+Product UI: https://hub.veyviz.com/en/login
+Keycloak base: https://hub.veyviz.com/keycloak
+Keycloak admin console: https://hub.veyviz.com/keycloak/admin/
 ```
 
 Use the configured tenant product admin or viewer username. Retrieve the password through the approved secret path without printing it.
@@ -176,8 +176,8 @@ Use the configured tenant product admin or viewer username. Retrieve the passwor
 
 Use separate public edges:
 
-- `app.veyviz.com`: browser, app, API, and Keycloak.
-- `ingest.veyviz.com`: service-client mTLS ingest only.
+- `hub.veyviz.com`: browser, app, API, and Keycloak.
+- `hubingest.veyviz.com`: service-client mTLS ingest only.
 
 The ingest edge may rewrite `/ingest-api/...` to `/api/...` only when the edge enforces mTLS, strips spoofable client-certificate headers, and injects verified identity headers before traffic reaches the API gateway or ingest service.
 
@@ -193,9 +193,9 @@ kubectl -n veyviz-qa rollout status deployment/alerts-service --timeout=300s
 kubectl -n veyviz-qa rollout status deployment/lpr-service --timeout=300s
 kubectl -n veyviz-qa rollout status deployment/operations-ledger-service --timeout=300s
 kubectl -n veyviz-qa rollout status deployment/legal-service --timeout=300s
-curl -I https://app.veyviz.com/en/login
-curl -I https://app.veyviz.com/keycloak
-curl -k -I https://ingest.veyviz.com/ingest-api/api/topology/ai-rule-measurements
+curl -I https://hub.veyviz.com/en/login
+curl -I https://hub.veyviz.com/keycloak
+curl -k -I https://hubingest.veyviz.com/ingest-api/api/topology/ai-rule-measurements
 ```
 
 Then run product acceptance:
@@ -241,6 +241,6 @@ DNS/LB rollback:
 - [ ] Tenant catalog contains all tenant realms, display names, modules, and service ownership.
 - [ ] Keycloak bootstrap users are configured for every realm.
 - [ ] Secrets are referenced by name only and populated through Secret Manager/SecretSync/CSI.
-- [ ] `app.veyviz.com` and `ingest.veyviz.com` route to separate intended edges.
+- [ ] `hub.veyviz.com` and `hubingest.veyviz.com` route to separate intended edges.
 - [ ] Product login and Keycloak admin console are reachable.
 - [ ] Post-12Z acceptance and load profiles are ready to run.

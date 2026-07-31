@@ -99,7 +99,7 @@ const notificationIntent = appConfig.expo?.android?.intentFilters?.find(
     intent.data?.some(
       (entry) =>
         entry.scheme === 'https' &&
-        entry.host === 'app.veyviz.com' &&
+        entry.host === 'hub.veyviz.com' &&
         entry.pathPrefix === '/mobile/notifications',
     ),
 );

@@ -12,7 +12,7 @@ const ENABLE_MUTATION_TESTS = process.env.E2E_PROD_MUTATION_TESTS === '1';
 
 const REPO_ROOT = path.resolve(__dirname, '../../../..');
 const WEB_APP_ROOT = path.resolve(REPO_ROOT, 'apps/web');
-const WEB_BASE_URL = process.env.E2E_WEB_BASE_URL ?? 'https://app.veyviz.com';
+const WEB_BASE_URL = process.env.E2E_WEB_BASE_URL ?? 'https://hub.veyviz.com';
 const DEFAULT_VM_HELPER = path.join(REPO_ROOT, 'tmp', 'ssh-vm.cmd');
 const DEFAULT_PI_HELPER = path.join(REPO_ROOT, 'tmp', 'ssh-pi.cmd');
 const PROD_AUTH_BOOTSTRAP = path.join(
@@ -247,7 +247,7 @@ async function signIn(page: Page, username: string, password: string) {
     maxBuffer: 8 * 1024 * 1024,
     env: {
       ...process.env,
-      E2E_WEB_BASE_URL: process.env.E2E_WEB_BASE_URL ?? 'https://app.veyviz.com',
+      E2E_WEB_BASE_URL: process.env.E2E_WEB_BASE_URL ?? 'https://hub.veyviz.com',
       E2E_IGNORE_HTTPS_ERRORS: process.env.E2E_IGNORE_HTTPS_ERRORS ?? '1',
       E2E_PROD_ADMIN_USERNAME: '',
       E2E_PROD_ADMIN_PASSWORD: '',

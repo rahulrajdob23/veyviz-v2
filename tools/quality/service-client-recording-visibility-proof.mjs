@@ -10,7 +10,7 @@ import {
   ensureLegalAccepted,
 } from './product-visual-live-proof.mjs';
 
-const DEFAULT_BASE_URL = 'https://app.veyviz.com';
+const DEFAULT_BASE_URL = 'https://hub.veyviz.com';
 const DEFAULT_OUTPUT_ROOT = 'artifacts/live-war-room';
 
 function env(name, fallback = undefined) {

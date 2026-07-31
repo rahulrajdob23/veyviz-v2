@@ -417,7 +417,7 @@ resource "google_network_security_server_tls_policy" "ingest" {
   name        = "${local.resource_prefix}-ingest-mtls"
   project     = var.gcp_project_id
   location    = "global"
-  description = "QA service-client mTLS policy for ingest.veyviz.com synthetic 12I proof"
+  description = "QA service-client mTLS policy for hubingest.veyviz.com synthetic 12I proof"
   allow_open  = false
 
   mtls_policy {

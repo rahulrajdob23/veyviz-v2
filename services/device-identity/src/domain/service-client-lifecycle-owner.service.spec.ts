@@ -8,10 +8,10 @@ const originalEnv = process.env;
 beforeEach(() => {
   process.env = {
     ...originalEnv,
-    INGEST_API_BASE: 'https://ingest.veyviz.com/ingest-api',
-    INGEST_BOOTSTRAP_BASE: 'https://ingest.veyviz.com/ingest-bootstrap',
+    INGEST_API_BASE: 'https://hubingest.veyviz.com/ingest-api',
+    INGEST_BOOTSTRAP_BASE: 'https://hubingest.veyviz.com/ingest-bootstrap',
     SERVICE_CLIENT_BOOTSTRAP_CERT_ENDPOINT:
-      'https://app.veyviz.com/api/service-clients/bootstrap-cert',
+      'https://hub.veyviz.com/api/service-clients/bootstrap-cert',
   };
 });
 
@@ -36,15 +36,15 @@ test('builds the stable service-client runtime bundle owner-side', async () => {
   assert.equal(result.data.tenantId, 'tenant-a');
   assert.equal(
     result.data.bootstrapEndpoint,
-    'https://app.veyviz.com/api/service-clients/bootstrap-cert',
+    'https://hub.veyviz.com/api/service-clients/bootstrap-cert',
   );
   assert.equal(
     result.data.topologySnapshotEndpoint,
-    'https://ingest.veyviz.com/ingest-api/api/topology/snapshot',
+    'https://hubingest.veyviz.com/ingest-api/api/topology/snapshot',
   );
   assert.equal(
     result.data.recordingMediaUploadUrlEndpoint,
-    'https://ingest.veyviz.com/ingest-api/api/media/recordings/upload-url',
+    'https://hubingest.veyviz.com/ingest-api/api/media/recordings/upload-url',
   );
 });
 
@@ -56,7 +56,7 @@ test('owns provider readiness projection and allowed-base selection truth', () =
   process.env.FORENSICS_ALLOWED_PROCESSOR_BASE_URLS = 'https://processor.example/forensics';
   process.env.FORENSICS_PROCESSOR_ENABLED = 'true';
   process.env.FORENSICS_PROCESSOR_BASE_URL = 'https://processor.example/forensics/searches';
-  process.env.FORENSICS_PROCESSOR_CALLBACK_BASE_URL = 'https://ingest.veyviz.com';
+  process.env.FORENSICS_PROCESSOR_CALLBACK_BASE_URL = 'https://hubingest.veyviz.com';
   process.env.FORENSICS_CALLBACK_ROUTE_REF = '/ingest-api/api/forensics/callbacks/search-results';
   const service = new ServiceClientLifecycleOwnerService({} as never, {} as never);
 
@@ -78,7 +78,7 @@ test('owns provider readiness projection and allowed-base selection truth', () =
       topologyAllowedWebhookBaseUrls: ['https://receiver.example/topology'],
       forensicsAllowedProcessorBaseUrls: ['https://processor.example/forensics'],
       forensicsProcessorBaseUrl: 'https://processor.example/forensics/searches',
-      forensicsProcessorCallbackBaseUrl: 'https://ingest.veyviz.com',
+      forensicsProcessorCallbackBaseUrl: 'https://hubingest.veyviz.com',
       forensicsCallbackRouteRef: '/ingest-api/api/forensics/callbacks/search-results',
     },
   });

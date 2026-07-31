@@ -111,7 +111,7 @@ const artifact = readJson(ARTIFACT_PATH);
 if (artifact) {
   exact(artifact.phase, '9I', 'phase');
   exact(artifact.objective, 'public-oidc-api-audience-alignment', 'objective');
-  exact(artifact.domain, 'app.veyviz.com', 'domain');
+  exact(artifact.domain, 'hub.veyviz.com', 'domain');
   exact(artifact.namespace, 'veyviz-qa', 'namespace');
   exact(artifact.liveMutationPerformed, true, 'liveMutationPerformed');
   exact(artifact.apiGatewayOidcUpdated, true, 'apiGatewayOidcUpdated');
@@ -157,7 +157,7 @@ if (artifact) {
 
   exact(
     artifact.apiGatewayEnvironment?.KEYCLOAK_ISSUER,
-    'https://app.veyviz.com/keycloak/realms/qa-tenant-a',
+    'https://hub.veyviz.com/keycloak/realms/qa-tenant-a',
     'apiGatewayEnvironment.KEYCLOAK_ISSUER',
   );
   exact(

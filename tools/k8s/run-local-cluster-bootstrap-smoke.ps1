@@ -20,7 +20,7 @@ function Get-KubeContextBlockReason([string]$Name) {
     "prod",
     "production",
     "veyviz-phase-3",
-    "app.veyviz.com",
+    "hub.veyviz.com",
     "asia-south1",
     "veyviz-hub-vm",
     "google",

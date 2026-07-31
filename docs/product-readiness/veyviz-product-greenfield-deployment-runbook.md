@@ -14,8 +14,8 @@ approval and operator-owned credentials before using `-Execute`.
 - Terraform inputs: `deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json`
 - Product values: `deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml`
 - Artifact Registry: `asia-south1-docker.pkg.dev/veyviz-product/veyviz`
-- Default application: `https://app.veyviz.com`
-- Default ingest: `https://ingest.veyviz.com`
+- Default application: `https://hub.veyviz.com`
+- Default ingest: `https://hubingest.veyviz.com`
 
 The default profile remains fixed to the approved production target. A new GCP
 project must use a generated, hash-bound target profile; command-line project

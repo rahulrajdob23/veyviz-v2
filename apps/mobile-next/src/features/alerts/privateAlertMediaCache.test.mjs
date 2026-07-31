@@ -41,7 +41,7 @@ function fixture(status = 200) {
     },
   };
   const cache = new PrivateAlertMediaCache({
-    apiBaseUrl: 'https://app.veyviz.com',
+    apiBaseUrl: 'https://hub.veyviz.com',
     fileSystemLoader: async () => fileSystem,
     clock: () => 1_000,
   });
@@ -62,7 +62,7 @@ test('downloads protected preview to app-private cache with bearer authorization
   assert.equal(downloads.length, 1);
   assert.equal(
     downloads[0].endpoint,
-    'https://app.veyviz.com/api/mobile/v1/alerts/alert-1/preview',
+    'https://hub.veyviz.com/api/mobile/v1/alerts/alert-1/preview',
   );
   assert.equal(downloads[0].options.headers.authorization, 'Bearer private-token');
   assert.match(result.data.uri, /^file:\/\/\/private-cache\/veyviz-private-alert-media/);

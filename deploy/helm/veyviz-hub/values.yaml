@@ -92,6 +92,15 @@ operationsLedger:
   enabled: true
   rolloutNonce: ''
 
+# Public half of api-gateway's RTSP_PUBLISH_JWT_PRIVATE_KEY (derive with
+# `openssl rsa -in <private.pem> -pubout`). When set, device-identity ships it to
+# connectors on enrolment/rotation so they can verify hub-minted direct-read
+# tickets. Empty means no ConfigMap is rendered, the env var stays absent, and
+# direct delivery stays off — fail closed. It must be that key's public half and
+# nothing else; no code can detect a substitution.
+streamTicket:
+  publicKeyPem: ''
+
 apiGateway:
   rolloutNonce: ''
 
@@ -201,7 +210,7 @@ tenant:
   domains:
     hub: hub.veyviz.com
     admin: idp-admin.veyviz.com
-    ingest: ingest.veyviz.com
+    ingest: hubingest.veyviz.com
   resourceIsolation:
     namespaceMode: tenant-dedicated
     redisMode: tenant-dedicated
@@ -960,7 +969,7 @@ runtimePlaceholders:
   forensics-processor-enabled: 'false'
   forensics-processor-base-url: https://forensics-processor.disabled.invalid/api
   forensics-approved-processor-base-urls: https://forensics-processor.disabled.invalid/api
-  forensics-processor-callback-base-url: https://ingest.veyviz.com
+  forensics-processor-callback-base-url: https://hubingest.veyviz.com
   forensics-callback-client-id: pending-forensics-processor
   forensics-callback-client-ids-by-tenant-json: '{}'
   forensics-approved-source-hosts: disabled.invalid

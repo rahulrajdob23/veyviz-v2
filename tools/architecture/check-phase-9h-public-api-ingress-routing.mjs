@@ -100,7 +100,7 @@ if (artifact) {
   exact(artifact.phase, '9H', 'phase');
   exact(artifact.objective, 'public-api-ingress-routing-to-api-gateway', 'objective');
   exact(artifact.liveMutationPerformed, true, 'liveMutationPerformed');
-  exact(artifact.domain, 'app.veyviz.com', 'domain');
+  exact(artifact.domain, 'hub.veyviz.com', 'domain');
   exact(artifact.namespace, 'veyviz-qa', 'namespace');
   exact(artifact.ingressName, 'app-veyviz-com', 'ingressName');
   exact(artifact.apiGatewayPublicRouteConfigured, true, 'apiGatewayPublicRouteConfigured');

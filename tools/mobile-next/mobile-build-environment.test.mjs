@@ -7,7 +7,7 @@ const config = {
   build: {
     preview: {
       env: {
-        EXPO_PUBLIC_API_BASE_URL: 'https://app.veyviz.com',
+        EXPO_PUBLIC_API_BASE_URL: 'https://hub.veyviz.com',
         EXPO_PUBLIC_MOBILE_OIDC_ALLOWED_CLIENT_IDS: 'hub-mobile',
       },
     },
@@ -16,7 +16,7 @@ const config = {
 
 test('injects the profile API origin and immutable source provenance', () => {
   assert.deepEqual(resolveBuildEnvironment({ easConfig: config, profileName: 'preview', head }), {
-    EXPO_PUBLIC_API_BASE_URL: 'https://app.veyviz.com',
+    EXPO_PUBLIC_API_BASE_URL: 'https://hub.veyviz.com',
     EXPO_PUBLIC_MOBILE_OIDC_ALLOWED_CLIENT_IDS: 'hub-mobile',
     VEYVIZ_MOBILE_BUILD_COMMIT_SHA: head,
     VEYVIZ_MOBILE_BUILD_PROFILE: 'preview',

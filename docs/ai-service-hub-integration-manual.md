@@ -74,7 +74,7 @@ Binding clarification:
 - `hd_ai` is machine/service-client-only. Browser, mobile, and ordinary human
   principals must use viewer-safe variants such as `sd`, `sd_h264`, or WHEP/WebRTC.
 - The bearer-authenticated `/web-api/live/client/*` facade is for machine live reads.
-  External write-side ingest on `ingest.veyviz.com/ingest-api/*` requires the active
+  External write-side ingest on `hubingest.veyviz.com/ingest-api/*` requires the active
   service-client mTLS identity. Neither credential grants the other permission.
 - RTSP read tickets expire in no more than 120 seconds. Always honor the returned
   `expiresAt` or `expiresInSec` and never store or log the ticket password.

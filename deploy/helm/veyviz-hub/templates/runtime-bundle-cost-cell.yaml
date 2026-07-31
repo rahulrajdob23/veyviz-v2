@@ -804,7 +804,7 @@ data:
   GCS_PUBLIC_READ: 'false'
   GCS_RECORDINGS_BUCKET: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "recordings-gcs-bucket") | quote }}
   GCS_SIGNED_URL_TTL_SEC: '300'
-  INGEST_API_BASE: https://ingest.veyviz.com/ingest-api
+  INGEST_API_BASE: https://hubingest.veyviz.com/ingest-api
   KEYCLOAK_ALLOWED_TENANTS: {{ include "veyviz-hub.allowedTenants" . | quote }}
   KEYCLOAK_BASE_URL: http://keycloak:8080/keycloak
   KEYCLOAK_CLIENT_ID_API: hub-api
@@ -881,8 +881,8 @@ data:
   API_RATE_LIMIT_LIMIT: {{ .Values.runtime.apiRateLimitLimit | default "" | quote }}
   API_RATE_LIMIT_TTL_MS: {{ .Values.runtime.apiRateLimitTtlMs | default "" | quote }}
   CONFIG_PROFILE: platform-core
-  CONNECTOR_API_BASE: https://ingest.veyviz.com/connector-api
-  CONNECTOR_BOOTSTRAP_BASE: https://ingest.veyviz.com/connector-bootstrap
+  CONNECTOR_API_BASE: https://hubingest.veyviz.com/connector-api
+  CONNECTOR_BOOTSTRAP_BASE: https://hubingest.veyviz.com/connector-bootstrap
   CONNECTOR_MQTT_PUBLIC_URL: {{ include "veyviz-hub.machineIngressMqttPublicUrl" . | quote }}
   CORS_ALLOWED_ORIGINS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "browser-origin-list") | quote }}
   DEVICE_BOOTSTRAP_CERT_ENDPOINT: https://{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "hub-domain-overlay") }}/api/device/bootstrap-cert
@@ -913,7 +913,7 @@ data:
   IAM_SERVICE_HOST: iam-service
   IAM_SERVICE_PORT: '7013'
   IAM_SERVICE_TLS_ENABLED: 'true'
-  INGEST_API_BASE: https://ingest.veyviz.com/ingest-api
+  INGEST_API_BASE: https://hubingest.veyviz.com/ingest-api
   KEYCLOAK_ADMIN_REALM: master
   KEYCLOAK_ALLOWED_TENANTS: {{ include "veyviz-hub.allowedTenants" . | quote }}
   KEYCLOAK_BASE_URL: http://keycloak:8080/keycloak
@@ -1084,8 +1084,8 @@ data:
   IAM_SERVICE_HOST: iam-service
   IAM_SERVICE_PORT: '7013'
   IAM_SERVICE_TLS_ENABLED: 'true'
-  INGEST_API_BASE: https://ingest.veyviz.com/ingest-api
-  INGEST_BOOTSTRAP_BASE: https://ingest.veyviz.com/ingest-bootstrap
+  INGEST_API_BASE: https://hubingest.veyviz.com/ingest-api
+  INGEST_BOOTSTRAP_BASE: https://hubingest.veyviz.com/ingest-bootstrap
   INTEGRATION_SYNC_ALLOWED_WEBHOOK_BASE_URLS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "integration-sync-allowed-webhook-base-urls") | quote }}
   KEYCLOAK_BASE_URL: http://keycloak:8080/keycloak
   KEYCLOAK_REALM: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "tenant-realm-overlay") | quote }}
@@ -7312,7 +7312,7 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-api-gateway-alerts-config: sha256:27466f81b5c016413ce9f25aad26794c29defe4961a2a20f3171258bb38054cd
+        checksum.veyviz.com/configmap-api-gateway-alerts-config: sha256:7998e8da4e5f01cdc33eb55cf424aeec18455435e1ded2aced4aa2771643eda3
         checksum.veyviz.com/secretproviderclass-api-gateway-alerts-secret-manager-owner-v2: sha256:6123df2b8a36263e6f97383f8bc548fbe58b046e5afa6f38ed403da7931e119b
       labels:
         app.kubernetes.io/component: alerts
@@ -7463,7 +7463,7 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-api-gateway-core-config: sha256:2014d04cd8ea2b1bc194fc6a7924016910dad8422991d638b6c24c220585d065
+        checksum.veyviz.com/configmap-api-gateway-core-config: sha256:f0311289667da3ff521274fc881be054ed20e074020533c654098e3e7406e732
         checksum.veyviz.com/secretproviderclass-api-gateway-core-secret-manager-owner-v2: sha256:c19603e2c95da6e9ac4c747f7fcd4af4cacdd13f1543885281c99f5d91762ff8
       labels:
         app.kubernetes.io/component: platform-core
@@ -7869,7 +7869,7 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-device-identity-config: sha256:be66ddf86319bbe1cfffc42bd3ef8669bbf2a0bd82a74568fc809db78fdb20c9
+        checksum.veyviz.com/configmap-device-identity-config: sha256:cb221f8485d8ba9ef01574b9ef63d762704673d37e58b0bdc7bfc073f6cc904d
         checksum.veyviz.com/secretproviderclass-device-identity-service-secret-62b51f187ba7: sha256:871b372db8e1ed96310f0a27761a09b3a1a6c8651072c4462d0c7700ece5b21d
       labels:
         app.kubernetes.io/component: platform-core
@@ -7910,6 +7910,12 @@ spec:
               value: /run/secrets/veyviz/DEVICE_CA_PRIVATE_KEY
             - name: NODE_EXTRA_CA_CERTS
               value: /run/internal-http-pki/node-extra-ca-bundle.crt
+            - name: RTSP_PUBLISH_JWT_PUBLIC_KEY_PEM
+              valueFrom:
+                configMapKeyRef:
+                  key: publicKeyPem
+                  name: stream-ticket-verification
+                  optional: true
           envFrom:
             - configMapRef:
                 name: device-identity-config

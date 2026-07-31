@@ -206,12 +206,12 @@ variable "idp_admin_iap_oauth2_client_secret" {
 variable "ingest_domain" {
   type        = string
   description = "Strict-mTLS machine ingest hostname."
-  default     = "ingest.veyviz.com"
+  default     = "hubingest.veyviz.com"
 }
 
 variable "ingest_ip_name_or_address" {
   type        = string
-  description = "Existing global static IP name or literal IPv4 address for ingest.veyviz.com."
+  description = "Existing global static IP name or literal IPv4 address for hubingest.veyviz.com."
 }
 
 variable "ingest_edge_proof" {

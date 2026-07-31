@@ -154,7 +154,7 @@ function buildReadme({ runId, includesVendorReturnReview, hasPrefilledEvidence }
     '',
     'Fill `vendor-live-canary-evidence.json` with short references for every required field:',
     '',
-    '- `vendorKgfContract`: vendor confirmation that `kgf-studio`, `https://app.veyviz.com`, and `https://ingest.veyviz.com` are the active contract values.',
+    '- `vendorKgfContract`: vendor confirmation that `kgf-studio`, `https://hub.veyviz.com`, and `https://hubingest.veyviz.com` are the active contract values.',
     '- `serviceClientBootstrap`: bootstrap success and tenant-scoped SAN evidence, such as `urn:veyviz:service-client:kgf-studio:<clientId>`.',
     '- `wrongTenantDenied`: evidence that the same service-client is denied for a wrong-tenant canary call.',
     '- `topologyEndpointDecision`: exact topology webhook endpoint or no-push decision reference.',

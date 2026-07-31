@@ -165,14 +165,14 @@ export function validateVendorEvidencePack(packDirInput, options = {}) {
     checklist,
     /Browser\/bootstrap host:\s*https:\/\/app\.veyviz\.com/u,
     'vendor-return-checklist browser host uses current app host',
-    'Generated checklist must name https://app.veyviz.com.',
+    'Generated checklist must name https://hub.veyviz.com.',
   );
   assertContains(
     checks,
     checklist,
     /Ingest\/callback host:\s*https:\/\/ingest\.veyviz\.com/u,
     'vendor-return-checklist ingest host uses current edge',
-    'Generated checklist must name https://ingest.veyviz.com.',
+    'Generated checklist must name https://hubingest.veyviz.com.',
   );
   assertContains(
     checks,

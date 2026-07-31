@@ -17,11 +17,11 @@ For the current KGF Studio production integration, the vendor response must use 
 | Contract field                           | Required value                                                                            |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------- |
 | Tenant ID                                | `kgf-studio`                                                                              |
-| Browser/bootstrap host                   | `https://app.veyviz.com`                                                                  |
-| Ingest/callback host                     | `https://ingest.veyviz.com`                                                               |
+| Browser/bootstrap host                   | `https://hub.veyviz.com`                                                                  |
+| Ingest/callback host                     | `https://hubingest.veyviz.com`                                                               |
 | AI service base URL                      | `https://kgfaiservices.veyviz.com`                                                        |
 | Watchlist webhook URL                    | `https://kgfaiservices.veyviz.com/api/watchlist/webhook`                                  |
-| Forensics callback URL                   | `https://ingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results`             |
+| Forensics callback URL                   | `https://hubingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results`             |
 | Required tenant header/body value        | `X-Veyviz-Tenant-Id: kgf-studio` and `"tenantId": "kgf-studio"` where the API requires it |
 | Required service-client SAN shape        | `urn:veyviz:service-client:kgf-studio:<clientId>`                                         |
 | Example service-client SAN               | `urn:veyviz:service-client:kgf-studio:kgf-studio-ai-service`                              |

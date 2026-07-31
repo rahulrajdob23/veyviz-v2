@@ -331,9 +331,9 @@ test('mobile shell is adaptive and locked to the repository-approved dark appear
   assert.equal(config.expo.orientation, 'default');
   assert.equal(config.expo.userInterfaceStyle, 'dark');
   assert.equal(config.expo.ios.supportsTablet, true);
-  assert.deepEqual(config.expo.ios.associatedDomains, ['applinks:app.veyviz.com']);
+  assert.deepEqual(config.expo.ios.associatedDomains, ['applinks:hub.veyviz.com']);
   assert.equal(config.expo.android.intentFilters[0].autoVerify, true);
-  assert.equal(config.expo.android.intentFilters[0].data[0].host, 'app.veyviz.com');
+  assert.equal(config.expo.android.intentFilters[0].data[0].host, 'hub.veyviz.com');
 });
 
 test('editing discovery input invalidates an older tenant lookup', async () => {

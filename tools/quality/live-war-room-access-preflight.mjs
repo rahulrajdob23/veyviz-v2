@@ -7,7 +7,7 @@ const DEFAULTS = {
   project: 'vevyiz-tenants',
   namespace: 'vevyiz-tenants',
   release: 'vevyiz-tenants',
-  baseUrl: 'https://app.veyviz.com',
+  baseUrl: 'https://hub.veyviz.com',
 };
 
 function envValue(env, name, fallback = '') {

@@ -80,13 +80,13 @@ test('material check validates local file paths without reading or printing file
       TENANT_B_KEY_PATH: files['tenant-b.key'],
       WRONG_CERT_PATH: files['wrong.crt'],
       WRONG_KEY_PATH: files['wrong.key'],
-      INGEST_URL: 'https://ingest.veyviz.com/ingest-api/api/topology/ai-rule-measurements',
+      INGEST_URL: 'https://hubingest.veyviz.com/ingest-api/api/topology/ai-rule-measurements',
       TENANT_A_ID: 'qa-tenant-a',
       TENANT_B_ID: 'qa-tenant-b',
       SERVICE_CLIENT_ID: 'synthetic-service-client',
-      AUDIT_EVIDENCE_URL: 'https://app.veyviz.com/web-api/audit?phase=12i',
-      METRICS_EVIDENCE_URL: 'https://app.veyviz.com/metrics',
-      TRACE_EVIDENCE_URL: 'https://app.veyviz.com/web-api/traces?phase=12i',
+      AUDIT_EVIDENCE_URL: 'https://hub.veyviz.com/web-api/audit?phase=12i',
+      METRICS_EVIDENCE_URL: 'https://hub.veyviz.com/metrics',
+      TRACE_EVIDENCE_URL: 'https://hub.veyviz.com/web-api/traces?phase=12i',
     });
 
     assert.equal(result.status, 0);

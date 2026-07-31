@@ -12,7 +12,7 @@ import { bootstrapCookies, ensureLegalAccepted } from './product-visual-live-pro
 import { runMqttMachineIngressLiveProof } from './mqtt-machine-ingress-live-proof.mjs';
 
 const execFileAsync = promisify(execFile);
-const DEFAULT_BASE_URL = 'https://app.veyviz.com';
+const DEFAULT_BASE_URL = 'https://hub.veyviz.com';
 const DEFAULT_OUTPUT_ROOT = 'artifacts/live-war-room';
 const DEFAULT_API_REQUEST_TIMEOUT_MS = 150_000;
 

@@ -5,7 +5,7 @@ This repo now carries two `k6` harnesses under `tools/load-tests`:
 - `scenario-catalog.json` + `scenarios/article-top-10.js`
   - the original generic traffic-pattern harness
 - `auth-scenario-catalog.json` + `scenarios/app-veyviz-auth.js`
-  - the production-safe authenticated harness for `https://app.veyviz.com`
+  - the production-safe authenticated harness for `https://hub.veyviz.com`
 
 The authenticated harness is the one to use for the current deployed product.
 
@@ -82,7 +82,7 @@ Start from `tools/load-tests/loadtest.auth.env.example`.
 Minimum required values:
 
 ```env
-BASE_URL=https://app.veyviz.com
+BASE_URL=https://hub.veyviz.com
 LOADTEST_TENANT=demo
 LOADTEST_USERNAME=admin
 LOADTEST_PASSWORD=replace-me
@@ -101,8 +101,8 @@ Optional knobs:
 - `DURATION_SCALE=0.25`
 - `RATE_SCALE=1.5`
 - `VU_SCALE=1`
-- `HOST_HEADER=app.veyviz.com`
-- `X_FORWARDED_HOST=app.veyviz.com`
+- `HOST_HEADER=hub.veyviz.com`
+- `X_FORWARDED_HOST=hub.veyviz.com`
 - `MAX_REDIRECTS=10`
 - `INSECURE_SKIP_TLS_VERIFY=true`
 
@@ -175,7 +175,7 @@ tools/load-tests/loadtest.occupancy.env.example
 Minimum required values:
 
 ```env
-BASE_URL=https://app.veyviz.com
+BASE_URL=https://hub.veyviz.com
 LOADTEST_TENANT=demo
 REDIS_URL=redis://127.0.0.1:6379/0
 LOADTEST_USERNAME=admin

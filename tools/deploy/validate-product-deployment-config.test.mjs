@@ -95,7 +95,7 @@ function baseConfig(isolationTier = 'shared') {
         domains: {
           hub: 'hub.veyviz.com',
           admin: 'idp-admin.veyviz.com',
-          ingest: 'ingest.veyviz.com',
+          ingest: 'hubingest.veyviz.com',
         },
       },
       resourceIsolation:

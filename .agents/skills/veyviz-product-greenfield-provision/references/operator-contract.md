@@ -60,8 +60,8 @@ Fail closed if the tailnet rejects a tag. Do not weaken tags or expose machine i
 
 Terraform owns addresses and certificate resources; the external DNS operator owns records. The handoff must contain:
 
-- `app.veyviz.com` -> Terraform browser/admin IPv4;
-- `ingest.veyviz.com` -> Terraform ingest IPv4;
+- `hub.veyviz.com` -> Terraform browser/admin IPv4;
+- `hubingest.veyviz.com` -> Terraform ingest IPv4;
 - type `A`;
 - TTL 300;
 - RunId, source commit, config digest, and generation time.

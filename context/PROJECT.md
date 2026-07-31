@@ -19,8 +19,8 @@
   - Namespace: `veyviz-product`
   - Terraform backend: `deploy/terraform/envs/prod/backend-veyviz-product.hcl`
   - Production values: `deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml`
-  - Application: `https://app.veyviz.com`
-  - Ingest: `https://ingest.veyviz.com`
+  - Application: `https://hub.veyviz.com`
+  - Ingest: `https://hubingest.veyviz.com`
 
 ## Repo Guidance
 

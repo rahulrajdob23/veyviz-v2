@@ -11,7 +11,7 @@ variable "create_browser_admin_global_ip" {
 
 variable "address_ingest" {
   type        = string
-  description = "Reserved global IP for ingest.veyviz.com."
+  description = "Reserved global IP for hubingest.veyviz.com."
 }
 variable "address_idp_admin" {
   type        = string
@@ -511,7 +511,7 @@ variable "edge_idp_admin_iap_oauth2_client_secret" {
 variable "edge_ingest_domain" {
   type        = string
   description = "Strict-mTLS machine ingest hostname."
-  default     = "ingest.veyviz.com"
+  default     = "hubingest.veyviz.com"
 }
 
 variable "edge_ingest_mtls_intermediate_pem_certificates" {

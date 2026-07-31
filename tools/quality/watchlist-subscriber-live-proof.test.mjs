@@ -9,7 +9,7 @@ import {
 describe('watchlist subscriber live proof contract', () => {
   it('builds a generic two-tenant plan without serializing passwords', () => {
     const plan = buildWatchlistSubscriberProofPlan({
-      baseURL: 'https://app.veyviz.com',
+      baseURL: 'https://hub.veyviz.com',
       output: 'artifacts/live-war-room/run-1/watchlist-subscriber-live-proof.json',
       runId: 'watchlist-proof-1',
       tenants: [

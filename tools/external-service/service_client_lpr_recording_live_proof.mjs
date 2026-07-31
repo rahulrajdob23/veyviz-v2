@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import https from 'node:https';
 import { resolve } from 'node:path';
 
-const DEFAULT_INGEST_BASE = 'https://ingest.veyviz.com/ingest-api';
+const DEFAULT_INGEST_BASE = 'https://hubingest.veyviz.com/ingest-api';
 
 function env(name, fallback = undefined) {
   const value = process.env[name]?.trim();
@@ -217,7 +217,7 @@ async function main() {
       confidence: Number(env('VEYVIZ_PROOF_PLATE_CONFIDENCE', '0.94')),
     },
     snapshot: {
-      publicUrl: env('VEYVIZ_PROOF_SNAPSHOT_PUBLIC_URL', 'https://app.veyviz.com/pwa-512x512.png'),
+      publicUrl: env('VEYVIZ_PROOF_SNAPSHOT_PUBLIC_URL', 'https://hub.veyviz.com/pwa-512x512.png'),
     },
     metadata: {
       source: 'codex-external-service-live-proof',

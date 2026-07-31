@@ -63,7 +63,7 @@ test('production auth bootstrap preserves __Host cookie semantics during context
       {
         name: '__Host-next-auth.session-token',
         value: 'opaque',
-        domain: 'app.veyviz.com',
+        domain: 'hub.veyviz.com',
         path: '/',
         secure: true,
         httpOnly: true,
@@ -72,17 +72,17 @@ test('production auth bootstrap preserves __Host cookie semantics during context
       {
         name: 'vv_tenant',
         value: 'kgf-studio',
-        domain: 'app.veyviz.com',
+        domain: 'hub.veyviz.com',
         path: '/',
         secure: true,
       },
     ],
-    'https://app.veyviz.com/en',
+    'https://hub.veyviz.com/en',
   );
 
-  assert.equal(cookies[0].url, 'https://app.veyviz.com');
+  assert.equal(cookies[0].url, 'https://hub.veyviz.com');
   assert.equal('domain' in cookies[0], false);
   assert.equal('path' in cookies[0], false);
-  assert.equal(cookies[1].domain, 'app.veyviz.com');
+  assert.equal(cookies[1].domain, 'hub.veyviz.com');
   assert.equal(cookies[1].path, '/');
 });

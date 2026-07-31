@@ -212,7 +212,7 @@ describe('web-api catch-all routing', () => {
       new NextRequest('https://hub.localtest.me/web-api/dashboard/snapshot', {
         headers: {
           'x-forwarded-for': '198.51.100.10, 203.0.113.20',
-          'x-forwarded-host': 'app.veyviz.com',
+          'x-forwarded-host': 'hub.veyviz.com',
           'x-forwarded-proto': 'https',
         },
       }),
@@ -222,7 +222,7 @@ describe('web-api catch-all routing', () => {
     const [, coreOptions] = fetchMock.mock.calls[0] ?? [];
     const headers = coreOptions?.headers as Headers;
     expect(headers.get('x-forwarded-for')).toBe('198.51.100.10, 203.0.113.20');
-    expect(headers.get('x-forwarded-host')).toBe('app.veyviz.com');
+    expect(headers.get('x-forwarded-host')).toBe('hub.veyviz.com');
     expect(headers.get('x-forwarded-proto')).toBe('https');
   });
 

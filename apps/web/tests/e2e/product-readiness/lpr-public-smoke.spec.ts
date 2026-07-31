@@ -55,7 +55,7 @@ async function signIn(page: Page) {
     maxBuffer: 8 * 1024 * 1024,
     env: {
       ...process.env,
-      E2E_WEB_BASE_URL: process.env.E2E_WEB_BASE_URL ?? 'https://app.veyviz.com',
+      E2E_WEB_BASE_URL: process.env.E2E_WEB_BASE_URL ?? 'https://hub.veyviz.com',
       E2E_IGNORE_HTTPS_ERRORS: process.env.E2E_IGNORE_HTTPS_ERRORS ?? '1',
       E2E_DEFAULT_TENANT: process.env.E2E_TENANT_A ?? 'qa-tenant-a',
       E2E_PROD_ADMIN_USERNAME: '',

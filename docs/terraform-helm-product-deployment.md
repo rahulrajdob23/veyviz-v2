@@ -12,8 +12,8 @@ Production coordinates:
 - GKE cluster: `veyviz-product-gke-asia-south1`
 - Region: `asia-south1`
 - Kubernetes namespace and Helm release: `veyviz-product`
-- Application: `https://app.veyviz.com`
-- Ingest: `https://ingest.veyviz.com`
+- Application: `https://hub.veyviz.com`
+- Ingest: `https://hubingest.veyviz.com`
 
 ## Human Model
 

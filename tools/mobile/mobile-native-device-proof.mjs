@@ -206,7 +206,7 @@ export async function buildNativeDeviceProofReport(options = {}) {
   const emulator = probeAndroidSdkTool('emulator', ['-version']);
   const sdkmanager = probeAndroidSdkTool('sdkmanager', ['--version']);
 
-  const apiBaseUrl = String(options.apiBaseUrl ?? 'https://app.veyviz.com').replace(/\/+$/u, '');
+  const apiBaseUrl = String(options.apiBaseUrl ?? 'https://hub.veyviz.com').replace(/\/+$/u, '');
   const urls = await Promise.all([
     probeUrl(`${apiBaseUrl}/api/healthz`),
     probeUrl(`${apiBaseUrl}/api/mobile/v1/auth/config?tenantId=kgf-studio`),

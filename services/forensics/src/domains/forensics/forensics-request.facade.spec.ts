@@ -8,7 +8,7 @@ describe('prepareForensicsSearchRequest', () => {
       personIds: ['person-1'],
       source: {
         type: 'approvedUrl' as const,
-        url: 'https://app.veyviz.com/media/source.mp4',
+        url: 'https://hub.veyviz.com/media/source.mp4',
         cameraId: 'cam-1',
       },
     },
@@ -22,7 +22,7 @@ describe('prepareForensicsSearchRequest', () => {
         attachments: [
           {
             id: 'face-1',
-            url: 'https://app.veyviz.com/media/face-1.jpg',
+            url: 'https://hub.veyviz.com/media/face-1.jpg',
             label: 'Primary',
           },
         ],
@@ -39,7 +39,7 @@ describe('prepareForensicsSearchRequest', () => {
       people: [
         {
           personId: 'person-1',
-          faceUrl: 'https://app.veyviz.com/media/face-1.jpg',
+          faceUrl: 'https://hub.veyviz.com/media/face-1.jpg',
           faceReferences: [
             {
               attachmentId: 'face-1',
@@ -66,7 +66,7 @@ describe('prepareForensicsSearchRequest', () => {
           ...base.request,
           source: {
             type: 'approvedUrl',
-            url: 'https://app.veyviz.com/media/source.mp4',
+            url: 'https://hub.veyviz.com/media/source.mp4',
           },
         },
       }),
@@ -97,7 +97,7 @@ describe('prepareForensicsSearchRequest', () => {
         recording: {
           recordingId: 'recording-1',
           cameraId: 'cam-1',
-          signedUrl: 'https://app.veyviz.com/media/recording-1.mp4?token=internal',
+          signedUrl: 'https://hub.veyviz.com/media/recording-1.mp4?token=internal',
         },
       }),
     ).toThrow(BadRequestException);

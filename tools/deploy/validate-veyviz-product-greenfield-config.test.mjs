@@ -116,8 +116,8 @@ function validInputs() {
         },
       },
       edge_enable_browser_admin_edge: true,
-      edge_browser_admin_domains: ['app.veyviz.com'],
-      edge_hub_domains: ['app.veyviz.com'],
+      edge_browser_admin_domains: ['hub.veyviz.com'],
+      edge_hub_domains: ['hub.veyviz.com'],
       secret_names: [
         'veyviz-product-premium-cell-tailscale-oauth-client-id',
         'veyviz-product-premium-cell-tailscale-oauth-client-secret',

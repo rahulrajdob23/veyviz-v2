@@ -85,7 +85,7 @@
     "requiresAuth": false,
     "runner": "node-playwright-mtls-harness",
     "externalHarness": {
-      "baseUrl": "https://ingest.veyviz.com",
+      "baseUrl": "https://hubingest.veyviz.com",
       "path": "/ingest-api/api/topology/ai-rule-measurements",
       "requiredEvidence": [
         "tenant A positive",

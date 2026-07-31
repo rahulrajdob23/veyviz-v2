@@ -17,7 +17,7 @@ For the full explanation, use:
 
 Important LPR rollout note:
 
-- the canonical external LPR write path is `POST https://app.veyviz.com/ingest-api/api/lpr/recognitions`
+- the canonical external LPR write path is `POST https://hub.veyviz.com/ingest-api/api/lpr/recognitions`
 - if an external service is replacing an already-live LNPR Redis producer, do not turn off `analytics:lnpr` until Veyviz explicitly approves the cutover
 - during the current rollout window, an existing live LPR integration may need to dual-write:
   - mTLS recognition POST to `/ingest-api/api/lpr/recognitions`
@@ -27,13 +27,13 @@ Important LPR rollout note:
 
 | Item                                | Exact value                                                                  |
 | ----------------------------------- | ---------------------------------------------------------------------------- |
-| Public product host                 | `https://app.veyviz.com`                                                     |
-| Keycloak public base                | `https://app.veyviz.com/keycloak`                                            |
+| Public product host                 | `https://hub.veyviz.com`                                                     |
+| Keycloak public base                | `https://hub.veyviz.com/keycloak`                                            |
 | Keycloak admin console host         | `https://idp-admin.veyviz.com/keycloak/admin/master/console/`                |
 | Realm                               | `demo`                                                                       |
 | Tenant                              | `demo`                                                                       |
-| Bootstrap endpoint                  | `https://app.veyviz.com/ingest-bootstrap/api/service-clients/bootstrap-cert` |
-| Ingest base                         | `https://app.veyviz.com/ingest-api`                                          |
+| Bootstrap endpoint                  | `https://hub.veyviz.com/ingest-bootstrap/api/service-clients/bootstrap-cert` |
+| Ingest base                         | `https://hub.veyviz.com/ingest-api`                                          |
 | Redis host                          | `veyviz-hub.tail4507f4.ts.net`                                               |
 | Redis port                          | `16379`                                                                      |
 | GCP project                         | `vevyiz-tenants`                                                             |
@@ -79,7 +79,7 @@ Use:
 
 - Keycloak client `ai-service`
 - its client secret
-- bearer tokens from `https://app.veyviz.com/keycloak/realms/demo/protocol/openid-connect/token`
+- bearer tokens from `https://hub.veyviz.com/keycloak/realms/demo/protocol/openid-connect/token`
 
 ## 3. Exact way to get each credential
 
@@ -91,7 +91,7 @@ Who creates it:
 
 Where:
 
-- `POST https://app.veyviz.com/web-api/service-clients/bootstrap-token`
+- `POST https://hub.veyviz.com/web-api/service-clients/bootstrap-token`
 
 How:
 
@@ -195,7 +195,7 @@ What else you need with it:
 
 Use:
 
-- `https://app.veyviz.com/keycloak`
+- `https://hub.veyviz.com/keycloak`
 
 This is the correct base for:
 
@@ -218,12 +218,12 @@ This is the correct host for:
 
 Use:
 
-- `https://app.veyviz.com/ingest-api/api/lpr/recognitions`
-- `https://app.veyviz.com/ingest-api/api/media/alerts`
-- `https://app.veyviz.com/ingest-api/api/media/recordings`
-- `https://app.veyviz.com/ingest-api/api/watchlist/snapshot`
-- `https://app.veyviz.com/ingest-api/api/watchlist/changes`
-- `https://app.veyviz.com/ingest-api/api/forensics/callbacks/search-results`
+- `https://hub.veyviz.com/ingest-api/api/lpr/recognitions`
+- `https://hub.veyviz.com/ingest-api/api/media/alerts`
+- `https://hub.veyviz.com/ingest-api/api/media/recordings`
+- `https://hub.veyviz.com/ingest-api/api/watchlist/snapshot`
+- `https://hub.veyviz.com/ingest-api/api/watchlist/changes`
+- `https://hub.veyviz.com/ingest-api/api/forensics/callbacks/search-results`
 
 Do not use:
 

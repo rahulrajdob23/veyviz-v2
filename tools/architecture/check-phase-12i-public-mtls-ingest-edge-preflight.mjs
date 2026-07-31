@@ -72,7 +72,7 @@ exact(artifact.manualDriftRemaining, true, 'manualDriftRemaining');
 exact(artifact.durableBackportRequired, true, 'durableBackportRequired');
 exact(artifact.phase, '12I', 'phase');
 exact(artifact.objective, 'public-mtls-ingest-edge-preflight', 'objective');
-exact(artifact.domain, 'ingest.veyviz.com', 'domain');
+exact(artifact.domain, 'hubingest.veyviz.com', 'domain');
 exact(artifact.expectedPublicIp, '34.128.157.9', 'expectedPublicIp');
 exact(artifact.reservedGlobalAddressName, 'veyviz-qa-ingest-ip', 'reservedGlobalAddressName');
 exact(artifact.reservedGlobalAddressObserved, true, 'reservedGlobalAddressObserved');
@@ -102,16 +102,16 @@ exact(artifact.liveAppIngressObserved, true, 'liveAppIngressObserved');
 exact(artifact.liveAppIngressIp, '8.233.159.30', 'liveAppIngressIp');
 arrayIncludes(
   artifact.liveAppIngressHostsObserved,
-  'app.veyviz.com',
+  'hub.veyviz.com',
   'liveAppIngressHostsObserved',
 );
-if (artifact.liveAppIngressHostsObserved?.includes('ingest.veyviz.com')) {
-  errors.push('liveAppIngressHostsObserved must not include ingest.veyviz.com until proven.');
+if (artifact.liveAppIngressHostsObserved?.includes('hubingest.veyviz.com')) {
+  errors.push('liveAppIngressHostsObserved must not include hubingest.veyviz.com until proven.');
 }
 exact(artifact.liveAppIngressHasIngestHostRule, false, 'liveAppIngressHasIngestHostRule');
 arrayIncludes(
   artifact.liveManagedCertificateDomainsObserved,
-  'app.veyviz.com',
+  'hub.veyviz.com',
   'liveManagedCertificateDomainsObserved',
 );
 exact(
@@ -210,8 +210,8 @@ for (const fragment of [
   includes(ingestService, fragment, INGEST_SERVICE_PATH);
 }
 for (const fragment of [
-  'INGEST_API_BASE: https://ingest.veyviz.com/ingest-api',
-  'INGEST_BOOTSTRAP_BASE: https://ingest.veyviz.com/ingest-bootstrap',
+  'INGEST_API_BASE: https://hubingest.veyviz.com/ingest-api',
+  'INGEST_BOOTSTRAP_BASE: https://hubingest.veyviz.com/ingest-bootstrap',
   'connectivity.veyviz.com/machine-routes: /ingest-api/api/lpr/recognitions-via-external-ingest',
 ]) {
   includes(runtimeBundle, fragment, RUNTIME_BUNDLE_PATH);

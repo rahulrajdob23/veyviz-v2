@@ -30,8 +30,8 @@ test('support and privacy links accept only credential-free HTTPS URLs', () => {
   assert.equal(policy.approvedExternalUrl('https://user:secret@example.test/privacy'), undefined);
   assert.equal(policy.approvedExternalUrl('not a url'), undefined);
   assert.equal(
-    policy.approvedExternalUrl('https://app.veyviz.com/privacy'),
-    'https://app.veyviz.com/privacy',
+    policy.approvedExternalUrl('https://hub.veyviz.com/privacy'),
+    'https://hub.veyviz.com/privacy',
   );
 });
 

@@ -20,7 +20,7 @@ export class ServiceClientLifecycleOwnerService {
     const ingestApiBase = this.resolveIngestBase(
       process.env.INGEST_API_BASE?.trim() || process.env.APP_HOST?.trim(),
       '/ingest-api',
-      'https://app.veyviz.com/ingest-api',
+      'https://hub.veyviz.com/ingest-api',
     );
     return {
       data: {
@@ -145,7 +145,7 @@ export class ServiceClientLifecycleOwnerService {
     const bootstrapBase = this.resolveIngestBase(
       process.env.INGEST_BOOTSTRAP_BASE?.trim() || process.env.APP_HOST?.trim(),
       '/ingest-bootstrap',
-      'https://app.veyviz.com/ingest-bootstrap',
+      'https://hub.veyviz.com/ingest-bootstrap',
     );
     return `${bootstrapBase}/api/service-clients/bootstrap-cert`;
   }

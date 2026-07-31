@@ -17,10 +17,10 @@ function makeDir() {
 function validArtifact(overrides = {}) {
   return {
     phase: '8JK-Z-R',
-    domain: 'app.veyviz.com',
+    domain: 'hub.veyviz.com',
     expectedStaticIp: '8.233.159.30',
     dnsResolvedToExpectedIp: false,
-    dnsActionRequired: 'A app.veyviz.com -> 8.233.159.30',
+    dnsActionRequired: 'A hub.veyviz.com -> 8.233.159.30',
     managedCertificateReady: false,
     publicHttpsWebReady: false,
     publicHttpsKeycloakReady: false,
@@ -34,7 +34,7 @@ function validArtifact(overrides = {}) {
     phase8KResult: 'blocked',
     phase8LExecuted: false,
     phase8LResult: 'blocked',
-    blocker: 'app.veyviz.com still resolves to the old address.',
+    blocker: 'hub.veyviz.com still resolves to the old address.',
     authDisabled: false,
     tenantSemanticShortcutAdded: false,
     productionReady: false,
@@ -67,7 +67,7 @@ function writeFixture(dir, artifact) {
         ? '8J and 8K passed; 8L executed and failed.'
         : 'No 8J, 8K, or 8L execution is claimed.',
       'DNS_ACTION_REQUIRED:',
-      'A app.veyviz.com -> 8.233.159.30',
+      'A hub.veyviz.com -> 8.233.159.30',
       'productionReady=false',
       'Rollback',
     ].join('\n'),

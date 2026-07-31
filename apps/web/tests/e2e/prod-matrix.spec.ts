@@ -87,7 +87,7 @@ function expectedMode(access: EffectiveAccessSummary, route: RouteExpectation) {
 }
 
 async function signIn(browser: Browser, username: string, password: string): Promise<Page> {
-  const baseURL = process.env.E2E_WEB_BASE_URL ?? 'https://app.veyviz.com';
+  const baseURL = process.env.E2E_WEB_BASE_URL ?? 'https://hub.veyviz.com';
   const { stdout, stderr } = await execFileAsync('node', [PROD_AUTH_BOOTSTRAP], {
     cwd: WEB_APP_ROOT,
     timeout: 240_000,

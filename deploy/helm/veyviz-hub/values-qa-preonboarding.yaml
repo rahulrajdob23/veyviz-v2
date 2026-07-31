@@ -5,7 +5,7 @@ tenant:
   createNamespace: false
   namespace: veyviz-qa
   domains:
-    hub: app.veyviz.com
+    hub: hub.veyviz.com
   resourceIsolation:
     namespaceMode: tenant-dedicated
     redisMode: tenant-dedicated
@@ -25,7 +25,7 @@ runtimeConfig:
 publicAppIngress:
   enabled: true
   name: app-veyviz-com
-  domain: app.veyviz.com
+  domain: hub.veyviz.com
   staticIpName: app-veyviz-com-ip
   managedCertificateName: app-veyviz-com
   frontendConfigName: app-veyviz-com
@@ -267,9 +267,9 @@ runtimePlaceholders:
   cell-or-tier: premium-cell
   version: latest
   namespace: veyviz-qa
-  browser-origin-list: https://app.veyviz.com
-  public-https-browser-origins-overlay: https://app.veyviz.com
-  hub-domain-overlay: app.veyviz.com
+  browser-origin-list: https://hub.veyviz.com
+  public-https-browser-origins-overlay: https://hub.veyviz.com
+  hub-domain-overlay: hub.veyviz.com
   tenant-realm-overlay: qa-tenant-a
   watchlist-service-tls-enabled: 'false'
   keycloak-allowed-tenants-overlay: qa-tenant-a,qa-tenant-b

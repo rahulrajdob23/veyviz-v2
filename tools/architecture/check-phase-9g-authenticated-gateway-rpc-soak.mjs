@@ -185,7 +185,7 @@ if (result) {
   requireExactValue(result.scope?.storageStatePersisted, false, 'scope.storageStatePersisted');
 
   requireExactValue(result.authenticatedPublicRoute?.method, 'GET', 'authenticatedPublicRoute.method');
-  requireExactValue(result.authenticatedPublicRoute?.url, 'https://app.veyviz.com/api/alert-types', 'authenticatedPublicRoute.url');
+  requireExactValue(result.authenticatedPublicRoute?.url, 'https://hub.veyviz.com/api/alert-types', 'authenticatedPublicRoute.url');
   requireExactValue(result.authenticatedPublicRoute?.tenantReadOnlySessionEstablished, true, 'authenticatedPublicRoute.tenantReadOnlySessionEstablished');
   requireExactValue(result.authenticatedPublicRoute?.rounds, 60, 'authenticatedPublicRoute.rounds');
   requireExactValue(result.authenticatedPublicRoute?.requestCount, 60, 'authenticatedPublicRoute.requestCount');

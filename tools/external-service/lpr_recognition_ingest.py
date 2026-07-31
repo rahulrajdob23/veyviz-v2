@@ -15,7 +15,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         '--ingest-url',
-        default='https://app.veyviz.com/ingest-api/api/lpr/recognitions',
+        default='https://hub.veyviz.com/ingest-api/api/lpr/recognitions',
         help='Live LPR recognition ingest endpoint.',
     )
     parser.add_argument(
@@ -36,7 +36,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument('--plate-confidence', type=float, default=0.982)
     parser.add_argument(
         '--snapshot-url',
-        default='https://app.veyviz.com/pwa-512x512.png',
+        default='https://hub.veyviz.com/pwa-512x512.png',
         help='Stable public URL for a visible product smoke test.',
     )
     parser.add_argument('--snapshot-bucket')

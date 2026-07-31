@@ -40,16 +40,16 @@ Before onboarding a connector, make sure Hub is already deployed with:
 
 Recommended host layout:
 
-- app UI: `https://app.veyviz.com`
-- first-cert bootstrap: `https://app.veyviz.com/connector-bootstrap/api/device/bootstrap-cert`
-- device mTLS API: `https://app.veyviz.com/connector-api/api/device/publish-ticket`
-- device mTLS rotation: `https://app.veyviz.com/connector-api/api/device/rotate-cert`
+- app UI: `https://hub.veyviz.com`
+- first-cert bootstrap: `https://hub.veyviz.com/connector-bootstrap/api/device/bootstrap-cert`
+- device mTLS API: `https://hub.veyviz.com/connector-api/api/device/publish-ticket`
+- device mTLS rotation: `https://hub.veyviz.com/connector-api/api/device/rotate-cert`
 - MQTT broker: `mqtts://veyviz-hub.tail4507f4.ts.net:8883`
 
 GKE cost-cell layout:
 
-- public bootstrap/API: `https://ingest.veyviz.com/connector-bootstrap` and
-  `https://ingest.veyviz.com/connector-api`
+- public bootstrap/API: `https://hubingest.veyviz.com/connector-bootstrap` and
+  `https://hubingest.veyviz.com/connector-api`
 - private RTSP publish/read endpoint:
   `rtsp://veyviz-machine-ingress-prod.tail4507f4.ts.net:8554`
 - private MQTT broker:
@@ -58,7 +58,7 @@ GKE cost-cell layout:
   Service, not through the public HTTPS Gateway.
 
 You do not need `bootstrap.hub.veyviz.com` or `connector.hub.veyviz.com` for current release.
-Current release uses one public app hostname (`app.veyviz.com`) for bootstrap/API and a private Tailscale hostname for MQTT.
+Current release uses one public app hostname (`hub.veyviz.com`) for bootstrap/API and a private Tailscale hostname for MQTT.
 
 The connector must be able to reach the bootstrap/API routes on the public app hostname and the MQTT broker on the Tailscale hostname. If you use Tailscale or VPN, that network path must already exist before the connector starts.
 
@@ -72,8 +72,8 @@ TS_AUTHKEY=tskey-auth-xxxxx TS_HOSTNAME=hub-prod-01 TS_TAG=tag:veyviz-hub ./scri
 Recommended connectivity verification for connector APIs:
 
 ```bash
-curl -k -I https://app.veyviz.com/connector-bootstrap/api/device/bootstrap-cert
-curl -k -I https://app.veyviz.com/connector-api/api/device/publish-ticket
+curl -k -I https://hub.veyviz.com/connector-bootstrap/api/device/bootstrap-cert
+curl -k -I https://hub.veyviz.com/connector-api/api/device/publish-ticket
 ```
 
 Recommended MQTT verification from a connector machine:
@@ -123,9 +123,9 @@ Minimum shape:
 
 ```env
 DEVICE_ID=connector-store-01
-BOOTSTRAP_ENDPOINT=https://app.veyviz.com/connector-bootstrap/api/device/bootstrap-cert
-PUBLISH_TICKET_ENDPOINT=https://app.veyviz.com/connector-api/api/device/publish-ticket
-ROTATE_CERT_ENDPOINT=https://app.veyviz.com/connector-api/api/device/rotate-cert
+BOOTSTRAP_ENDPOINT=https://hub.veyviz.com/connector-bootstrap/api/device/bootstrap-cert
+PUBLISH_TICKET_ENDPOINT=https://hub.veyviz.com/connector-api/api/device/publish-ticket
+ROTATE_CERT_ENDPOINT=https://hub.veyviz.com/connector-api/api/device/rotate-cert
 HUB_TLS_CA_CERT_FILE=
 DEVICE_CERT_ROTATE_BEFORE_HOURS=48
 DEVICE_ROTATION_CHECK_INTERVAL_SEC=900

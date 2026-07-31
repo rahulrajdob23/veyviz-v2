@@ -7,7 +7,7 @@ This document uses example values. Replace them with the tenant, host, project, 
 ## 1. Set Example Variables
 
 ```bash
-APP_HOST=https://app.veyviz.com
+APP_HOST=https://hub.veyviz.com
 TENANT_REALM=demo
 CLIENT_ID=ai-live-reader
 GCP_PROJECT=veyviz-phase-3

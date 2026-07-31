@@ -124,12 +124,12 @@ Repo-local Caveman auto-start:
 Required environment for live verification:
 
 - `E2E_WEB_NO_SERVER=1`
-- `E2E_WEB_BASE_URL=https://app.veyviz.com`
+- `E2E_WEB_BASE_URL=https://hub.veyviz.com`
 - `E2E_IGNORE_HTTPS_ERRORS=1`
 - `E2E_DEFAULT_TENANT=demo`
-- `RUNTIME_BASE_URL=https://app.veyviz.com`
-- `RUNTIME_GATEWAY_HEALTH_URL=https://app.veyviz.com/api/healthz`
-- `RUNTIME_LOGIN_URL=https://app.veyviz.com/login`
+- `RUNTIME_BASE_URL=https://hub.veyviz.com`
+- `RUNTIME_GATEWAY_HEALTH_URL=https://hub.veyviz.com/api/healthz`
+- `RUNTIME_LOGIN_URL=https://hub.veyviz.com/login`
 - Admin and viewer test credentials must come from the operator's environment, not from the repo.
 
 ## Guardrails

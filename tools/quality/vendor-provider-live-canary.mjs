@@ -9,8 +9,8 @@ import { chromium, devices } from '@playwright/test';
 
 import { bootstrapCookies, ensureLegalAccepted } from './product-visual-live-proof.mjs';
 
-const DEFAULT_BASE_URL = 'https://app.veyviz.com';
-const DEFAULT_INGEST_BASE_URL = 'https://ingest.veyviz.com/ingest-api';
+const DEFAULT_BASE_URL = 'https://hub.veyviz.com';
+const DEFAULT_INGEST_BASE_URL = 'https://hubingest.veyviz.com/ingest-api';
 const DEFAULT_OUTPUT_ROOT = 'artifacts/live-war-room';
 const ONE_PIXEL_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=',

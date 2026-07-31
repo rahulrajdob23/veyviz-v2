@@ -377,7 +377,7 @@ test('permits a discovered tenant only under the signed realm base and binds the
     api: {},
     trustPolicy: {
       issuers: [],
-      issuerRealmBaseUrls: ['https://app.veyviz.com/keycloak/realms'],
+      issuerRealmBaseUrls: ['https://hub.veyviz.com/keycloak/realms'],
       clientIds: ['hub-mobile'],
       redirectUris: ['veyviz://auth/callback'],
     },
@@ -390,7 +390,7 @@ test('permits a discovered tenant only under the signed realm base and binds the
     sessionRuntime: { saveSession: async () => {}, clearLocalState: async () => {} },
   });
   const trusted = await runtime.startLogin({
-    issuer: 'https://app.veyviz.com/keycloak/realms/kgf-studio',
+    issuer: 'https://hub.veyviz.com/keycloak/realms/kgf-studio',
     clientId: 'hub-mobile',
     redirectUri: 'veyviz://auth/callback',
     tenantId: 'kgf-studio',
@@ -400,7 +400,7 @@ test('permits a discovered tenant only under the signed realm base and binds the
   assert.equal(opened, 1);
 
   const mismatched = await runtime.startLogin({
-    issuer: 'https://app.veyviz.com/keycloak/realms/pukalakkatt-builders',
+    issuer: 'https://hub.veyviz.com/keycloak/realms/pukalakkatt-builders',
     clientId: 'hub-mobile',
     redirectUri: 'veyviz://auth/callback',
     tenantId: 'kgf-studio',

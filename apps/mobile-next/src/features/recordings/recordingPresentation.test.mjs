@@ -59,12 +59,12 @@ test('accepts typed detail and exact owner relationship only', () => {
 });
 test('private media URL refuses non-HTTPS and non-recording paths', () => {
   assert.equal(
-    policy.privateMediaUrl('https://app.veyviz.com', summary.thumbnailPath),
-    `https://app.veyviz.com${summary.thumbnailPath}`,
+    policy.privateMediaUrl('https://hub.veyviz.com', summary.thumbnailPath),
+    `https://hub.veyviz.com${summary.thumbnailPath}`,
   );
-  assert.throws(() => policy.privateMediaUrl('http://app.veyviz.com', summary.thumbnailPath));
+  assert.throws(() => policy.privateMediaUrl('http://hub.veyviz.com', summary.thumbnailPath));
   assert.throws(() =>
-    policy.privateMediaUrl('https://app.veyviz.com', '/api/mobile/v1/alerts/a/preview'),
+    policy.privateMediaUrl('https://hub.veyviz.com', '/api/mobile/v1/alerts/a/preview'),
   );
 });
 test('cache filenames do not contain owner identifiers', () => {

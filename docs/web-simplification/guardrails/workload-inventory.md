@@ -66,7 +66,7 @@ WHEP proxy → mediamtx.
 
 ## Alert ingest path (in order)
 
-External AI → ingest.veyviz.com → api-gateway-alerts → iam-service (permission) →
+External AI → hubingest.veyviz.com → api-gateway-alerts → iam-service (permission) →
 alerts-service (persist + media bucket) → watchlist-service (match enrich) →
 operations-ledger (ledger tenants) → fan-out: web / mobile-experience (inbox+push) /
 alerts notification outbox (WhatsApp/email) / integration-dispatcher (sync webhooks).

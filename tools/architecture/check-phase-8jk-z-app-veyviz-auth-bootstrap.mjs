@@ -107,7 +107,7 @@ if (result) {
   requireEqual(result.phase, '8JK-Z', 'phase');
   requireEqual(
     result.objective,
-    'app.veyviz.com public web/auth bootstrap before 8J/8K/8L execution',
+    'hub.veyviz.com public web/auth bootstrap before 8J/8K/8L execution',
     'objective',
   );
   requireEqual(result.projectId, 'veyviz-qa', 'projectId');
@@ -116,7 +116,7 @@ if (result) {
   requireEqual(result.staticIpReserved, true, 'staticIpReserved');
   requireEqual(result.staticIpName, 'app-veyviz-com-ip', 'staticIpName');
   requireEqual(result.staticIpAddress, '8.233.159.30', 'staticIpAddress');
-  requireEqual(result.dnsActionRequired, 'A app.veyviz.com -> 8.233.159.30', 'dnsActionRequired');
+  requireEqual(result.dnsActionRequired, 'A hub.veyviz.com -> 8.233.159.30', 'dnsActionRequired');
   requireEqual(result.dnsObserved?.matchesStaticIp, false, 'dnsObserved.matchesStaticIp');
   requireEqual(result.publicIngressCreated, true, 'publicIngressCreated');
   requireEqual(result.managedCertificateCreated, true, 'managedCertificateCreated');
@@ -133,15 +133,15 @@ if (result) {
     ['tenant-a-read-only-user', 'tenant-b-read-only-user'],
     'tenantUsersCreatedOrUpdated',
   );
-  requireEqual(result.webBootstrap?.nextAuthUrl, 'https://app.veyviz.com', 'webBootstrap.nextAuthUrl');
+  requireEqual(result.webBootstrap?.nextAuthUrl, 'https://hub.veyviz.com', 'webBootstrap.nextAuthUrl');
   requireEqual(
     result.webBootstrap?.keycloakPublicBaseUrl,
-    'https://app.veyviz.com/keycloak',
+    'https://hub.veyviz.com/keycloak',
     'webBootstrap.keycloakPublicBaseUrl',
   );
   requireEqual(result.phase8J8K8LExecution?.readyFor8J8K8LExecution, false, 'readyFor8J8K8LExecution');
   requireEqual(result.phase8J8K8LExecution?.executionStatus, 'blocked', 'phase8J8K8LExecution.executionStatus');
-  if (!String(result.phase8J8K8LExecution?.exactBlocker ?? '').includes('DNS for app.veyviz.com still resolves')) {
+  if (!String(result.phase8J8K8LExecution?.exactBlocker ?? '').includes('DNS for hub.veyviz.com still resolves')) {
     errors.push('phase8J8K8LExecution.exactBlocker must name the DNS blocker.');
   }
   requireEqual(result.phase8J8K8LExecution?.tenantAReadOnlyStorageStateCreated, false, 'tenantAReadOnlyStorageStateCreated');
@@ -160,7 +160,7 @@ for (const fragment of [
   'Phase 8JK-Z App Veyviz Auth Bootstrap',
   'readyFor8J8K8LExecution=false',
   'DNS_ACTION_REQUIRED:',
-  'A app.veyviz.com -> 8.233.159.30',
+  'A hub.veyviz.com -> 8.233.159.30',
   'ManagedCertificate/app-veyviz-com',
   '8J/8K/8L were not executed.',
   'Rollback',
@@ -172,9 +172,9 @@ scanForbidden(ARTIFACT_PATH, artifactSource);
 scanForbidden(REPORT_PATH, reportSource);
 
 if (errors.length > 0) {
-  console.error('Phase 8JK-Z app.veyviz.com auth bootstrap check failed:');
+  console.error('Phase 8JK-Z hub.veyviz.com auth bootstrap check failed:');
   for (const error of errors) console.error(`- ${error}`);
   process.exit(1);
 }
 
-console.log('Phase 8JK-Z app.veyviz.com auth bootstrap check passed.');
+console.log('Phase 8JK-Z hub.veyviz.com auth bootstrap check passed.');

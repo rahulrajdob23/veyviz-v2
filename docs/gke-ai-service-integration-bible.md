@@ -79,11 +79,11 @@ configuration:
 | Kubernetes namespace                      | `veyviz-prod`                                                |
 | Helm release                              | `veyviz-prod`                                                |
 | Product/UI host                           | `https://hub.veyviz.com`                                     |
-| Machine ingest host                       | `https://ingest.veyviz.com`                                  |
+| Machine ingest host                       | `https://hubingest.veyviz.com`                                  |
 | Keycloak admin host                       | `https://idp-admin.veyviz.com`                               |
 | Product/IP edge                           | `hub.veyviz.com -> 34.98.80.50`                              |
 | Admin/IP edge                             | `idp-admin.veyviz.com -> 34.98.80.50`                        |
-| Machine ingest/IP edge                    | `ingest.veyviz.com -> 35.201.126.219`                        |
+| Machine ingest/IP edge                    | `hubingest.veyviz.com -> 35.201.126.219`                        |
 | TURN IP                                   | `34.14.194.77`                                               |
 | Tailscale suffix                          | `tail4507f4.ts.net`                                          |
 | Machine ingress Tailscale host            | `veyviz-machine-ingress-prod.tail4507f4.ts.net`              |
@@ -211,15 +211,15 @@ https://hub.veyviz.com/keycloak/realms/<tenant_id>/protocol/openid-connect/token
 
 ### 6.2 Machine mTLS ingest host
 
-Use `https://ingest.veyviz.com` for machine mTLS calls.
+Use `https://hubingest.veyviz.com` for machine mTLS calls.
 
 Runtime config currently advertises:
 
 ```text
-INGEST_API_BASE=https://ingest.veyviz.com/ingest-api
-INGEST_BOOTSTRAP_BASE=https://ingest.veyviz.com/ingest-bootstrap
-CONNECTOR_API_BASE=https://ingest.veyviz.com/connector-api
-CONNECTOR_BOOTSTRAP_BASE=https://ingest.veyviz.com/connector-bootstrap
+INGEST_API_BASE=https://hubingest.veyviz.com/ingest-api
+INGEST_BOOTSTRAP_BASE=https://hubingest.veyviz.com/ingest-bootstrap
+CONNECTOR_API_BASE=https://hubingest.veyviz.com/connector-api
+CONNECTOR_BOOTSTRAP_BASE=https://hubingest.veyviz.com/connector-bootstrap
 ```
 
 Important: current service-client bootstrap endpoint may be explicitly
@@ -246,17 +246,17 @@ The response returns endpoint fields like:
   "tenantId": "veyviz-prod",
   "clientId": "ai-veyviz-prod",
   "bootstrapEndpoint": "https://hub.veyviz.com/api/service-clients/bootstrap-cert",
-  "rotateEndpoint": "https://ingest.veyviz.com/ingest-api/api/service-clients/rotate-cert",
-  "alertsIngestEndpoint": "https://ingest.veyviz.com/ingest-api/api/media/alerts",
-  "recordingsIngestEndpoint": "https://ingest.veyviz.com/ingest-api/api/media/recordings",
-  "lprRecognitionsIngestEndpoint": "https://ingest.veyviz.com/ingest-api/api/lpr/recognitions",
-  "watchlistSnapshotEndpoint": "https://ingest.veyviz.com/ingest-api/api/watchlist/snapshot",
-  "watchlistChangesEndpoint": "https://ingest.veyviz.com/ingest-api/api/watchlist/changes",
-  "topologySnapshotEndpoint": "https://ingest.veyviz.com/ingest-api/api/topology/snapshot",
-  "topologyChangesEndpoint": "https://ingest.veyviz.com/ingest-api/api/topology/changes",
-  "aiRuleMeasurementsIngestEndpoint": "https://ingest.veyviz.com/ingest-api/api/topology/ai-rule-measurements",
-  "forensicsWebhookEndpoint": "https://ingest.veyviz.com/ingest-api/api/forensics/webhook",
-  "forensicsSearchResultsEndpoint": "https://ingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results"
+  "rotateEndpoint": "https://hubingest.veyviz.com/ingest-api/api/service-clients/rotate-cert",
+  "alertsIngestEndpoint": "https://hubingest.veyviz.com/ingest-api/api/media/alerts",
+  "recordingsIngestEndpoint": "https://hubingest.veyviz.com/ingest-api/api/media/recordings",
+  "lprRecognitionsIngestEndpoint": "https://hubingest.veyviz.com/ingest-api/api/lpr/recognitions",
+  "watchlistSnapshotEndpoint": "https://hubingest.veyviz.com/ingest-api/api/watchlist/snapshot",
+  "watchlistChangesEndpoint": "https://hubingest.veyviz.com/ingest-api/api/watchlist/changes",
+  "topologySnapshotEndpoint": "https://hubingest.veyviz.com/ingest-api/api/topology/snapshot",
+  "topologyChangesEndpoint": "https://hubingest.veyviz.com/ingest-api/api/topology/changes",
+  "aiRuleMeasurementsIngestEndpoint": "https://hubingest.veyviz.com/ingest-api/api/topology/ai-rule-measurements",
+  "forensicsWebhookEndpoint": "https://hubingest.veyviz.com/ingest-api/api/forensics/webhook",
+  "forensicsSearchResultsEndpoint": "https://hubingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results"
 }
 ```
 
@@ -271,7 +271,7 @@ Connector bootstrap package uses device identity:
 
 ```text
 bootstrapEndpoint: https://hub.veyviz.com/api/device/bootstrap-cert
-publishTicketEndpoint: https://ingest.veyviz.com/connector-api/api/device/publish-ticket
+publishTicketEndpoint: https://hubingest.veyviz.com/connector-api/api/device/publish-ticket
 ```
 
 Connector device cert identity:
@@ -639,7 +639,7 @@ Current Helm defaults show:
 ```text
 forensics-processor-enabled=false
 forensics-processor-base-url=https://forensics-processor.disabled.invalid/api
-forensics-processor-callback-base-url=https://ingest.veyviz.com
+forensics-processor-callback-base-url=https://hubingest.veyviz.com
 forensics-callback-client-id=pending-forensics-processor
 ```
 

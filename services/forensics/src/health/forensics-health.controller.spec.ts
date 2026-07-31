@@ -22,7 +22,7 @@ describe('ForensicsHealthController', () => {
     process.env.FORENSICS_ALLOWED_SOURCE_HOSTS = 'allowed.example.com';
     process.env.FORENSICS_PROCESSOR_BASE_URL = 'https://processor.example.com/api';
     process.env.FORENSICS_ALLOWED_PROCESSOR_BASE_URLS = 'https://processor.example.com/api';
-    process.env.FORENSICS_PROCESSOR_CALLBACK_BASE_URL = 'https://app.veyviz.com';
+    process.env.FORENSICS_PROCESSOR_CALLBACK_BASE_URL = 'https://hub.veyviz.com';
 
     const response = new ForensicsHealthController().deep();
     const serialized = JSON.stringify(response);

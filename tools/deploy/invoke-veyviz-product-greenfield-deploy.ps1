@@ -97,8 +97,8 @@ if ($ProjectBootstrapTfvarsPath) {
 }
 $secretPrefix = if ($targetProfile) { [string]$targetProfile.secretPrefix } else { 'veyviz-product-premium-cell' }
 $baseDomain = if ($targetProfile) { [string]$targetProfile.baseDomain } else { 'veyviz.com' }
-$appDomain = if ($targetProfile) { [string]$targetProfile.appDomain } else { 'app.veyviz.com' }
-$ingestDomain = if ($targetProfile) { [string]$targetProfile.ingestDomain } else { 'ingest.veyviz.com' }
+$appDomain = if ($targetProfile) { [string]$targetProfile.appDomain } else { 'hub.veyviz.com' }
+$ingestDomain = if ($targetProfile) { [string]$targetProfile.ingestDomain } else { 'hubingest.veyviz.com' }
 $dnsManagedZone = if ($targetProfile) { [string]$targetProfile.dnsManagedZone } else { '' }
 $releaseServiceAccountId = if ($targetProfile) { [string]$targetProfile.releaseServiceAccountId } else { 'veyviz-product-release-build' }
 $releaseSourceBucket = if ($targetProfile) { [string]$targetProfile.releaseSourceBucket } else { 'veyviz-product-cloudbuild-release-source' }

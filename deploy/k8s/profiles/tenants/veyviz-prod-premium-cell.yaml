@@ -18,7 +18,7 @@ spec:
     adminHosts:
       - idp-admin.veyviz.com
     machineHosts:
-      - ingest.veyviz.com
+      - hubingest.veyviz.com
   environmentProfile:
     name: prod
     platform: gke-standard-regional

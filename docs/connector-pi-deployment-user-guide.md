@@ -63,7 +63,7 @@ Hub side:
 
 - Hub VM is up and joined to the target tailnet.
 - Hub stack is healthy: Mongo, Redis, Topology, API Gateway, mqtt-bridge, VerneMQ, MediaMTX, Caddy, Keycloak, web app.
-- `app.veyviz.com` is reachable.
+- `hub.veyviz.com` is reachable.
 - the Hub has a Tailscale MagicDNS name, for example `veyviz-hub.tail4507f4.ts.net`.
 
 Pi side:
@@ -167,7 +167,7 @@ At minimum, the mapped connector identity must be able to:
 
 Open:
 
-- `https://app.veyviz.com/devices`
+- `https://hub.veyviz.com/devices`
 
 Enroll the device with:
 
@@ -229,9 +229,9 @@ Minimum connector environment:
 
 ```env
 DEVICE_ID=veyviz-connector
-BOOTSTRAP_ENDPOINT=https://app.veyviz.com/connector-bootstrap/api/device/bootstrap-cert
-PUBLISH_TICKET_ENDPOINT=https://app.veyviz.com/connector-api/api/device/publish-ticket
-ROTATE_CERT_ENDPOINT=https://app.veyviz.com/connector-api/api/device/rotate-cert
+BOOTSTRAP_ENDPOINT=https://hub.veyviz.com/connector-bootstrap/api/device/bootstrap-cert
+PUBLISH_TICKET_ENDPOINT=https://hub.veyviz.com/connector-api/api/device/publish-ticket
+ROTATE_CERT_ENDPOINT=https://hub.veyviz.com/connector-api/api/device/rotate-cert
 MQTT_URI=mqtts://veyviz-hub.tail4507f4.ts.net:8883
 MQTT_TLS_ENABLED=true
 MQTT_TLS_INSECURE_SKIP_VERIFY=false
@@ -309,7 +309,7 @@ Certificate bootstrap success produces:
 
 Open:
 
-- `https://app.veyviz.com/devices`
+- `https://hub.veyviz.com/devices`
 
 Confirm:
 
@@ -323,7 +323,7 @@ Confirm:
 
 Open:
 
-- `https://app.veyviz.com/inventory`
+- `https://hub.veyviz.com/inventory`
 
 Go to:
 
@@ -340,7 +340,7 @@ Confirm:
 
 Open:
 
-- `https://app.veyviz.com/live`
+- `https://hub.veyviz.com/live`
 
 Confirm:
 
@@ -470,7 +470,7 @@ Example role payload:
 Example API call from an admin session or admin bearer token:
 
 ```bash
-curl -X POST 'https://app.veyviz.com/web-api/iam/roles' \
+curl -X POST 'https://hub.veyviz.com/web-api/iam/roles' \
   -H 'Content-Type: application/json' \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   --data '{
@@ -532,7 +532,7 @@ Example binding for every camera in the tenant:
 Example API call to create the binding:
 
 ```bash
-curl -X POST 'https://app.veyviz.com/web-api/iam/bindings' \
+curl -X POST 'https://hub.veyviz.com/web-api/iam/bindings' \
   -H 'Content-Type: application/json' \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   --data '{
@@ -566,7 +566,7 @@ They forward the bearer token to `api-gateway`, which remains the source of trut
 
 Minimum request sequence for browser or Hub-session playback:
 
-1. Authenticate to `app.veyviz.com`.
+1. Authenticate to `hub.veyviz.com`.
 2. Call `GET /web-api/live/stream-token?agentId={agentId}&cameraId={cameraId}`.
 3. Call `GET /web-api/live/credentials`.
 4. Create a WebRTC offer.
@@ -645,14 +645,14 @@ AI_CLIENT_SECRET="$(gcloud secrets versions access latest \
   --project=veyviz-phase-3)"
 
 TOKEN="$(curl -s -X POST \
-  'https://app.veyviz.com/keycloak/realms/demo/protocol/openid-connect/token' \
+  'https://hub.veyviz.com/keycloak/realms/demo/protocol/openid-connect/token' \
   -H 'Content-Type: application/x-www-form-urlencoded' \
   --data-urlencode 'grant_type=client_credentials' \
   --data-urlencode 'client_id=ai-live-reader' \
   --data-urlencode "client_secret=${AI_CLIENT_SECRET}" | jq -r '.access_token')"
 
 RESP=$(curl -s -H "Authorization: Bearer $TOKEN" \
-  "https://app.veyviz.com/web-api/live/client/rtsp-access?agentId=veyviz_mall_floor3&cameraId=cam-01&variant=hd_ai")
+  "https://hub.veyviz.com/web-api/live/client/rtsp-access?agentId=veyviz_mall_floor3&cameraId=cam-01&variant=hd_ai")
 
 URL=$(printf '%s' "$RESP" | jq -r '.data.rtspUrl')
 USER=$(printf '%s' "$RESP" | jq -r '.data.username')

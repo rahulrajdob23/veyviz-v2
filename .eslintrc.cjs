@@ -101,5 +101,19 @@ module.exports = {
         '@typescript-eslint/no-explicit-any': 'off',
       },
     },
+    {
+      // Plain-Node ES-module scripts under tools/. No override matched them, so any
+      // commit that staged one failed the pre-commit hook with "'import' and 'export'
+      // may appear only with 'sourceType: module'" regardless of the change being
+      // committed — a long-recorded gap, first seen on tools/deploy/*.mjs.
+      files: ['tools/**/*.{js,mjs}'],
+      parserOptions: {
+        ecmaVersion: 2022,
+        sourceType: 'module',
+      },
+      env: {
+        node: true,
+      },
+    },
   ],
 };

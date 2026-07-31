@@ -11,8 +11,8 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | Metric | Count |
 | --- | --- |
 | Services | 25 |
-| MessagePattern commands | 281 |
-| Gateway direct client.send commands | 60 |
+| MessagePattern commands | 284 |
+| Gateway direct client.send commands | 61 |
 | Unsafe ALERTS_HOST/ALERTS_PORT fallbacks outside alerts | 0 |
 | Shared Mongo default findings | 4 |
 | Loose @Payload() types | 1 |
@@ -62,7 +62,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | services/analytics/src/domains/analytics-core/analytics-core.controller.ts | 21 |
 | services/analytics/src/domains/lpr/lpr.controller.ts | 17 |
 | services/reports/src/domains/reports/reports.controller.ts | 17 |
-| services/watchlist/src/domains/watchlist/watchlist.controller.ts | 14 |
+| services/watchlist/src/domains/watchlist/watchlist.controller.ts | 15 |
 | services/redis-publisher-lifecycle/src/domain/redis-publisher-access.controller.ts | 13 |
 | services/lpr/src/domains/lpr-read.controller.ts | 8 |
 | services/lpr/src/domains/lpr-write.controller.ts | 8 |
@@ -71,9 +71,9 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | services/recordings/src/domains/recordings/recordings.controller.ts | 7 |
 | services/legal/src/legal-command.controller.ts | 4 |
 | services/device-identity/src/device-identity-policy.controller.ts | 3 |
+| services/device-identity/src/domain/device-identity.controller.ts | 3 |
 | services/forensics/src/domains/forensics/forensics.controller.ts | 3 |
 | services/alerts/src/domains/media-owner.controller.ts | 1 |
-| services/device-identity/src/domain/device-identity.controller.ts | 1 |
 | services/forensics/src/dependencies/dependency-facade.controller.ts | 1 |
 | services/recordings/src/domains/media-owner.controller.ts | 1 |
 
@@ -204,6 +204,8 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | iam.users.display-name.resolve | services/iam/src/iam.controller.ts |
 | iam.users.list | services/iam/src/iam.controller.ts |
 | integration.subscription.active | services/device-identity/src/domain/device-identity.controller.ts |
+| integration.subscriptions.list-enabled | services/device-identity/src/domain/device-identity.controller.ts |
+| integration.subscriptions.report-delivery-state | services/device-identity/src/domain/device-identity.controller.ts |
 | legal.acceptance.accept | services/legal/src/legal-command.controller.ts |
 | legal.acceptance.audit.list | services/legal/src/legal-command.controller.ts |
 | legal.acceptance.status | services/legal/src/legal-command.controller.ts |
@@ -356,6 +358,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | watchlist.match_threshold.resolve | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
 | watchlist.policy.get | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
 | watchlist.policy.update | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
+| watchlist.projection.health | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
 | watchlist.snapshot | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
 | watchlist.sync-config.get | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
 | watchlist.sync-config.upsert | services/watchlist/src/domains/watchlist/watchlist.controller.ts |
@@ -387,6 +390,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | services/api-gateway/src/api/heartbeats/heartbeats.service.ts | 1 |
 | services/api-gateway/src/api/live/live-state.service.ts | 1 |
 | services/api-gateway/src/auth/permissions-resolver.service.ts | 1 |
+| services/api-gateway/src/health/gateway-health.controller.ts | 1 |
 | services/api-gateway/src/services/report-settings.service.ts | 1 |
 | services/api-gateway/src/services/reports.service.ts | 1 |
 
@@ -452,6 +456,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | sites.upsert | services/api-gateway/src/api/sites/sites.service.ts |
 | topology.sync.changes | services/api-gateway/src/api/topology/topology-sync.service.ts |
 | topology.sync.snapshot | services/api-gateway/src/api/topology/topology-sync.service.ts |
+| watchlist.projection.health | services/api-gateway/src/health/gateway-health.controller.ts |
 | zones.delete | services/api-gateway/src/api/zones/zones.service.ts |
 | zones.list | services/api-gateway/src/api/zones/zones.service.ts |
 | zones.upsert | services/api-gateway/src/api/zones/zones.service.ts |

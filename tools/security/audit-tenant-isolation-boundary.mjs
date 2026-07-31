@@ -594,7 +594,7 @@ requireContains(
 );
 requireContains(
   runtimeBundle,
-  'INGEST_API_BASE: https://ingest.veyviz.com/ingest-api',
+  'INGEST_API_BASE: https://hubingest.veyviz.com/ingest-api',
   'rendered Helm runtime bundle must carry alerts ingest external base',
 );
 requireNotContains(

@@ -476,14 +476,14 @@ describe('OidcGuard', () => {
   });
 
   it('accepts service-client ingest requests when mTLS identity headers are present', async () => {
-    process.env.INGEST_API_BASE = 'https://ingest.veyviz.com/ingest-api';
+    process.env.INGEST_API_BASE = 'https://hubingest.veyviz.com/ingest-api';
     process.env.INGEST_EDGE_PROOF = 'edge-proof-test';
     const guard = await createGuard();
     const request: Record<string, unknown> = {
       method: 'POST',
       url: '/api/media/alerts',
       headers: {
-        host: 'ingest.veyviz.com',
+        host: 'hubingest.veyviz.com',
         'x-veyviz-ingest-edge-proof': 'edge-proof-test',
         'x-machine-ingress-kind': 'service-client',
         'x-client-cert-verified': 'SUCCESS',
@@ -506,14 +506,14 @@ describe('OidcGuard', () => {
   });
 
   it('accepts service-client alert media upload-url requests when mTLS identity headers are present', async () => {
-    process.env.INGEST_API_BASE = 'https://ingest.veyviz.com/ingest-api';
+    process.env.INGEST_API_BASE = 'https://hubingest.veyviz.com/ingest-api';
     process.env.INGEST_EDGE_PROOF = 'edge-proof-test';
     const guard = await createGuard();
     const request: Record<string, unknown> = {
       method: 'POST',
       url: '/api/media/alerts/upload-url',
       headers: {
-        host: 'ingest.veyviz.com',
+        host: 'hubingest.veyviz.com',
         'x-veyviz-ingest-edge-proof': 'edge-proof-test',
         'x-machine-ingress-kind': 'service-client',
         'x-client-cert-verified': 'SUCCESS',
@@ -536,14 +536,14 @@ describe('OidcGuard', () => {
   });
 
   it('rejects service-client ingest requests from the configured ingest host when the edge proof is absent', async () => {
-    process.env.INGEST_API_BASE = 'https://ingest.veyviz.com/ingest-api';
+    process.env.INGEST_API_BASE = 'https://hubingest.veyviz.com/ingest-api';
     process.env.INGEST_EDGE_PROOF = 'edge-proof-test';
     const guard = await createGuard();
     const request: Record<string, unknown> = {
       method: 'POST',
       url: '/api/lpr/recognitions',
       headers: {
-        host: 'ingest.veyviz.com',
+        host: 'hubingest.veyviz.com',
         'x-client-cert-verified': 'SUCCESS',
         'x-client-cert-fingerprint': 'AA:BB:CC',
         'x-client-cert-tenant': 'tenant-a',
@@ -557,7 +557,7 @@ describe('OidcGuard', () => {
   });
 
   it('does not trust spoofed service-client mTLS headers on the browser host without the ingress marker', async () => {
-    process.env.INGEST_API_BASE = 'https://ingest.veyviz.com/ingest-api';
+    process.env.INGEST_API_BASE = 'https://hubingest.veyviz.com/ingest-api';
     const guard = await createGuard();
     const request: Record<string, unknown> = {
       method: 'POST',
@@ -577,13 +577,13 @@ describe('OidcGuard', () => {
   });
 
   it('does not trust a spoofed service-client ingress marker on the browser host', async () => {
-    process.env.INGEST_API_BASE = 'https://ingest.veyviz.com/ingest-api';
+    process.env.INGEST_API_BASE = 'https://hubingest.veyviz.com/ingest-api';
     const guard = await createGuard();
     const request: Record<string, unknown> = {
       method: 'POST',
       url: '/api/lpr/recognitions',
       headers: {
-        host: 'app.veyviz.com',
+        host: 'hub.veyviz.com',
         'x-machine-ingress-kind': 'service-client',
         'x-client-cert-verified': 'SUCCESS',
         'x-client-cert-fingerprint': 'AA:BB:CC',
@@ -598,14 +598,14 @@ describe('OidcGuard', () => {
   });
 
   it('accepts topology sync mTLS requests when service-client identity headers are present', async () => {
-    process.env.INGEST_API_BASE = 'https://ingest.veyviz.com/ingest-api';
+    process.env.INGEST_API_BASE = 'https://hubingest.veyviz.com/ingest-api';
     process.env.INGEST_EDGE_PROOF = 'edge-proof-test';
     const guard = await createGuard();
     const request: Record<string, unknown> = {
       method: 'GET',
       url: '/api/topology/snapshot',
       headers: {
-        host: 'ingest.veyviz.com',
+        host: 'hubingest.veyviz.com',
         'x-veyviz-ingest-edge-proof': 'edge-proof-test',
         'x-machine-ingress-kind': 'service-client',
         'x-client-cert-verified': 'SUCCESS',
@@ -628,14 +628,14 @@ describe('OidcGuard', () => {
   });
 
   it('accepts live RTSP ticket mTLS requests as service-client principals for IAM-scoped authorization', async () => {
-    process.env.INGEST_API_BASE = 'https://ingest.veyviz.com/ingest-api';
+    process.env.INGEST_API_BASE = 'https://hubingest.veyviz.com/ingest-api';
     process.env.INGEST_EDGE_PROOF = 'edge-proof-test';
     const guard = await createGuard();
     const request: Record<string, unknown> = {
       method: 'GET',
       url: '/api/live/rtsp-access?agentId=agent-1&cameraId=cam-1&variant=hd_ai',
       headers: {
-        host: 'ingest.veyviz.com',
+        host: 'hubingest.veyviz.com',
         'x-veyviz-ingest-edge-proof': 'edge-proof-test',
         'x-machine-ingress-kind': 'service-client',
         'x-client-cert-verified': 'SUCCESS',
@@ -658,14 +658,14 @@ describe('OidcGuard', () => {
   });
 
   it('rejects spoofed live RTSP service-client mTLS headers on the browser host', async () => {
-    process.env.INGEST_API_BASE = 'https://ingest.veyviz.com/ingest-api';
+    process.env.INGEST_API_BASE = 'https://hubingest.veyviz.com/ingest-api';
     process.env.INGEST_EDGE_PROOF = 'edge-proof-test';
     const guard = await createGuard();
     const request: Record<string, unknown> = {
       method: 'GET',
       url: '/api/live/rtsp-access?agentId=agent-1&cameraId=cam-1&variant=hd_ai',
       headers: {
-        host: 'app.veyviz.com',
+        host: 'hub.veyviz.com',
         'x-veyviz-ingest-edge-proof': 'edge-proof-test',
         'x-machine-ingress-kind': 'service-client',
         'x-client-cert-verified': 'SUCCESS',
@@ -681,14 +681,14 @@ describe('OidcGuard', () => {
   });
 
   it('rejects live RTSP service-client mTLS requests from ingest without the edge proof', async () => {
-    process.env.INGEST_API_BASE = 'https://ingest.veyviz.com/ingest-api';
+    process.env.INGEST_API_BASE = 'https://hubingest.veyviz.com/ingest-api';
     process.env.INGEST_EDGE_PROOF = 'edge-proof-test';
     const guard = await createGuard();
     const request: Record<string, unknown> = {
       method: 'GET',
       url: '/api/live/rtsp-access?agentId=agent-1&cameraId=cam-1&variant=hd_ai',
       headers: {
-        host: 'ingest.veyviz.com',
+        host: 'hubingest.veyviz.com',
         'x-machine-ingress-kind': 'service-client',
         'x-client-cert-verified': 'SUCCESS',
         'x-client-cert-fingerprint': 'AA:BB:CC',
@@ -703,14 +703,14 @@ describe('OidcGuard', () => {
   });
 
   it('accepts calibration readiness mTLS reports when service-client identity headers are present', async () => {
-    process.env.INGEST_API_BASE = 'https://ingest.veyviz.com/ingest-api';
+    process.env.INGEST_API_BASE = 'https://hubingest.veyviz.com/ingest-api';
     process.env.INGEST_EDGE_PROOF = 'edge-proof-test';
     const guard = await createGuard();
     const request: Record<string, unknown> = {
       method: 'POST',
       url: '/api/topology/calibration-readiness',
       headers: {
-        host: 'ingest.veyviz.com',
+        host: 'hubingest.veyviz.com',
         'x-veyviz-ingest-edge-proof': 'edge-proof-test',
         'x-machine-ingress-kind': 'service-client',
         'x-client-cert-verified': 'SUCCESS',
@@ -733,7 +733,7 @@ describe('OidcGuard', () => {
   });
 
   it('attaches Device Identity runtime capabilities to an authenticated service client', async () => {
-    process.env.INGEST_API_BASE = 'https://ingest.veyviz.com/ingest-api';
+    process.env.INGEST_API_BASE = 'https://hubingest.veyviz.com/ingest-api';
     process.env.INGEST_EDGE_PROOF = 'edge-proof-test';
     const { OidcGuard } = await import('./oidc.guard');
     const certificateStatus: any = {
@@ -751,7 +751,7 @@ describe('OidcGuard', () => {
       method: 'POST',
       url: '/api/topology/calibration-readiness',
       headers: {
-        host: 'ingest.veyviz.com',
+        host: 'hubingest.veyviz.com',
         'x-veyviz-ingest-edge-proof': 'edge-proof-test',
         'x-client-cert-verified': 'SUCCESS',
         'x-client-cert-fingerprint': 'AA:BB:CC',
@@ -784,14 +784,14 @@ describe('OidcGuard', () => {
   });
   it('reports incomplete device mTLS identity instead of falling back to bearer auth', async () => {
     process.env.DEVICE_MTLS_ENFORCE = 'true';
-    process.env.INGEST_API_BASE = 'https://ingest.veyviz.com/ingest-api';
+    process.env.INGEST_API_BASE = 'https://hubingest.veyviz.com/ingest-api';
     process.env.INGEST_EDGE_PROOF = 'edge-proof-test';
     const { guard, verifier } = await createGuardWithVerifierMock({});
     const request: Record<string, unknown> = {
       method: 'POST',
       url: '/api/device/publish-ticket',
       headers: {
-        host: 'ingest.veyviz.com',
+        host: 'hubingest.veyviz.com',
         'x-veyviz-ingest-edge-proof': 'edge-proof-test',
         'x-client-cert-verified': 'SUCCESS',
         'x-client-cert-fingerprint': 'AA:BB:CC',
@@ -807,14 +807,14 @@ describe('OidcGuard', () => {
 
   it('rejects device mTLS headers from the ingest host when the edge proof is absent', async () => {
     process.env.DEVICE_MTLS_ENFORCE = 'true';
-    process.env.INGEST_API_BASE = 'https://ingest.veyviz.com/ingest-api';
+    process.env.INGEST_API_BASE = 'https://hubingest.veyviz.com/ingest-api';
     process.env.INGEST_EDGE_PROOF = 'edge-proof-test';
     const { guard, verifier } = await createGuardWithVerifierMock({});
     const request: Record<string, unknown> = {
       method: 'POST',
       url: '/api/device/publish-ticket',
       headers: {
-        host: 'ingest.veyviz.com',
+        host: 'hubingest.veyviz.com',
         'x-client-cert-verified': 'SUCCESS',
         'x-client-cert-fingerprint': 'AA:BB:CC',
         'x-client-cert-uri-sans': 'urn:veyviz:device:tenant-a:rpi-studio',
@@ -830,13 +830,13 @@ describe('OidcGuard', () => {
 
   it('does not trust spoofed device mTLS headers on the browser host', async () => {
     process.env.DEVICE_MTLS_ENFORCE = 'true';
-    process.env.INGEST_API_BASE = 'https://ingest.veyviz.com/ingest-api';
+    process.env.INGEST_API_BASE = 'https://hubingest.veyviz.com/ingest-api';
     const { guard, verifier } = await createGuardWithVerifierMock({});
     const request: Record<string, unknown> = {
       method: 'POST',
       url: '/api/device/publish-ticket',
       headers: {
-        host: 'app.veyviz.com',
+        host: 'hub.veyviz.com',
         'x-machine-ingress-kind': 'service-client',
         'x-client-cert-verified': 'SUCCESS',
         'x-client-cert-fingerprint': 'AA:BB:CC',

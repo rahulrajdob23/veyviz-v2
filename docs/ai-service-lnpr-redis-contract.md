@@ -4,7 +4,7 @@ Compatibility status on April 15, 2026:
 
 - this Redis contract is still relevant for backward compatibility during live rollout
 - it is not the new canonical external write path for LPR recognitions
-- the canonical target path is `POST https://app.veyviz.com/ingest-api/api/lpr/recognitions`
+- the canonical target path is `POST https://hub.veyviz.com/ingest-api/api/lpr/recognitions`
 - if an external service is already publishing this Redis contract for a live tenant, do not remove it until Veyviz explicitly approves the cutover
 - during the current rollout window, an existing live integration may need to dual-write:
   - mTLS recognition POST to `/ingest-api/api/lpr/recognitions`

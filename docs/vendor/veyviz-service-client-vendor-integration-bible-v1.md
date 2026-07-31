@@ -2,7 +2,7 @@
 
 Version: 1.0  
 Binding date: 2026-06-25  
-Applies to: Veyviz multi-tenant production runtime at `app.veyviz.com` and `ingest.veyviz.com`  
+Applies to: Veyviz multi-tenant production runtime at `hub.veyviz.com` and `hubingest.veyviz.com`  
 Audience: AI vendors, analytics vendors, LPR vendors, forensics processors, alert/recording ingest services, and service-client operators
 
 ## 1. Binding Status
@@ -30,12 +30,12 @@ Use these base endpoints for the current environment.
 
 | Purpose                              | Endpoint                                                                                                                     |
 | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| Browser application                  | `https://app.veyviz.com`                                                                                                     |
-| Machine/service ingest edge          | `https://ingest.veyviz.com`                                                                                                  |
-| Service-client certificate bootstrap | `https://app.veyviz.com/api/service-clients/bootstrap-cert` unless the issued bundle provides a different bootstrap endpoint |
-| Service-client certificate rotation  | `https://ingest.veyviz.com/ingest-api/api/service-clients/rotate-cert`                                                       |
-| Public write/ingest API prefix       | `https://ingest.veyviz.com/ingest-api/api`                                                                                   |
-| Connector/device API prefix          | `https://ingest.veyviz.com/connector-api/api`                                                                                |
+| Browser application                  | `https://hub.veyviz.com`                                                                                                     |
+| Machine/service ingest edge          | `https://hubingest.veyviz.com`                                                                                                  |
+| Service-client certificate bootstrap | `https://hub.veyviz.com/api/service-clients/bootstrap-cert` unless the issued bundle provides a different bootstrap endpoint |
+| Service-client certificate rotation  | `https://hubingest.veyviz.com/ingest-api/api/service-clients/rotate-cert`                                                       |
+| Public write/ingest API prefix       | `https://hubingest.veyviz.com/ingest-api/api`                                                                                   |
+| Connector/device API prefix          | `https://hubingest.veyviz.com/connector-api/api`                                                                                |
 
 Plain English: vendors should call the URLs inside their issued bootstrap bundle. The table above explains the expected shape, but the bundle is the source of truth for the exact endpoint values.
 
@@ -62,11 +62,11 @@ For the current `vevyiz-tenants` production cell, KGF/Full Screen Cinemas integr
 | Field                                           | Value                                                                                                |
 | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | Veyviz tenant ID                                | `kgf-studio`                                                                                         |
-| Veyviz browser/bootstrap host                   | `https://app.veyviz.com`                                                                             |
-| Veyviz ingest/callback host                     | `https://ingest.veyviz.com`                                                                          |
+| Veyviz browser/bootstrap host                   | `https://hub.veyviz.com`                                                                             |
+| Veyviz ingest/callback host                     | `https://hubingest.veyviz.com`                                                                          |
 | Approved AI service base URL                    | `https://kgfaiservices.veyviz.com`                                                                   |
 | Forensics processor submit URL expected from AI | `https://kgfaiservices.veyviz.com/api/forensics/searches`                                            |
-| Veyviz forensics callback URL sent to AI        | `https://ingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results`                        |
+| Veyviz forensics callback URL sent to AI        | `https://hubingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results`                        |
 | Watchlist webhook URL supplied by AI            | `https://kgfaiservices.veyviz.com/api/watchlist/webhook`, if the vendor confirms this exact endpoint |
 | Topology webhook URL supplied by AI             | Required from vendor if topology push delivery is requested                                          |
 
@@ -82,7 +82,7 @@ The JSON body also carries:
 ```json
 {
   "tenantId": "kgf-studio",
-  "callbackUrl": "https://ingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results"
+  "callbackUrl": "https://hubingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results"
 }
 ```
 
@@ -248,7 +248,7 @@ openssl req -new -key service-client.key -out service-client.csr -subj "/O=Veyvi
 Example bootstrap request:
 
 ```bash
-curl --request POST "https://app.veyviz.com/api/service-clients/bootstrap-cert" \
+curl --request POST "https://hub.veyviz.com/api/service-clients/bootstrap-cert" \
   --header "content-type: application/json" \
   --data '{
     "clientId": "<clientId>",
@@ -285,7 +285,7 @@ Plain English: Veyviz must prove both sides. The right tenant works, and the wro
 If the service-client has `Self cert rotation`, it may rotate its own certificate through mTLS:
 
 ```text
-POST https://ingest.veyviz.com/ingest-api/api/service-clients/rotate-cert
+POST https://hubingest.veyviz.com/ingest-api/api/service-clients/rotate-cert
 ```
 
 The request must use the active service-client certificate and must request rotation only for the same `clientId`.
@@ -664,7 +664,7 @@ Before Product enables processor-backed forensics for a tenant, the AI/processor
 - Confirm the exact processor submit URL Veyviz should call, for example `https://kgfaiservices.veyviz.com/api/forensics/searches`.
 - Confirm the expected HTTP method, headers, request body, and response body for a search submission.
 - Confirm whether the processor expects a bearer token, and the Product Secret Manager secret name/version that stores it. Do not paste the token in chat, tickets, docs, screenshots, or logs.
-- Confirm the Veyviz callback URL the processor will call, normally `https://ingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results`.
+- Confirm the Veyviz callback URL the processor will call, normally `https://hubingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results`.
 - Confirm the service-client id and certificate identity the processor will use for callbacks.
 - Confirm the callback payload schema for accepted, running, completed, failed, and partial-result states.
 - Confirm the source hosts or callback hosts the processor allowlist expects from Veyviz.
@@ -692,7 +692,7 @@ Please provide:
    - Do not send the token value in chat or docs.
 
 4. Callback:
-   - Product callback URL: https://ingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results
+   - Product callback URL: https://hubingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results
    - Confirm the service-client id and mTLS certificate identity AI will use for callbacks.
    - Confirm callback payload examples for completed and failed jobs.
 
@@ -776,12 +776,12 @@ Plain English: writing results and reading video are two different permissions.
 Machine RTSP read ticket endpoint:
 
 ```text
-GET https://app.veyviz.com/web-api/live/client/rtsp-access?agentId=<agentId>&cameraId=<cameraId>&variant=hd_ai
+GET https://hub.veyviz.com/web-api/live/client/rtsp-access?agentId=<agentId>&cameraId=<cameraId>&variant=hd_ai
 Authorization: Bearer <access-token>
 ```
 
-This `app.veyviz.com` route is the bearer-authenticated machine read facade. It is
-different from the trusted-edge write routes on `ingest.veyviz.com`, which require
+This `hub.veyviz.com` route is the bearer-authenticated machine read facade. It is
+different from the trusted-edge write routes on `hubingest.veyviz.com`, which require
 the active service-client mTLS certificate. A bearer token does not replace mTLS
 for ingest, and an ingest certificate does not by itself grant live-camera access.
 Both identities must represent the same approved tenant/service-client contract.
@@ -789,7 +789,7 @@ Both identities must represent the same approved tenant/service-client contract.
 Example:
 
 ```text
-GET https://app.veyviz.com/web-api/live/client/rtsp-access?agentId=full-screen-cinemas-ground&cameraId=cam-03&variant=hd_ai
+GET https://hub.veyviz.com/web-api/live/client/rtsp-access?agentId=full-screen-cinemas-ground&cameraId=cam-03&variant=hd_ai
 ```
 
 Plain English: the AI service does not browse the UI to get video. It calls this API, receives a short-lived RTSP URL/token, and opens that returned URL with its video client.
@@ -804,7 +804,7 @@ the ticket password.
 Endpoint:
 
 ```text
-POST https://ingest.veyviz.com/ingest-api/api/topology/ai-rule-measurements
+POST https://hubingest.veyviz.com/ingest-api/api/topology/ai-rule-measurements
 ```
 
 Example queue measurement:
@@ -846,7 +846,7 @@ For `intent=lpr_gate`, treat success as durable native-LPR materialization. Keep
 Endpoint:
 
 ```text
-POST https://ingest.veyviz.com/ingest-api/api/topology/calibration-readiness
+POST https://hubingest.veyviz.com/ingest-api/api/topology/calibration-readiness
 ```
 
 Example:
@@ -879,7 +879,7 @@ Plain English: this tells Hub whether the AI service can understand the camera g
 Endpoint:
 
 ```text
-POST https://ingest.veyviz.com/ingest-api/api/lpr/recognitions
+POST https://hubingest.veyviz.com/ingest-api/api/lpr/recognitions
 ```
 
 Example:
@@ -910,7 +910,7 @@ Use this before alert ingest when your service does not have direct scoped GCS w
 Endpoint:
 
 ```text
-POST https://ingest.veyviz.com/ingest-api/api/media/alerts/upload-url
+POST https://hubingest.veyviz.com/ingest-api/api/media/alerts/upload-url
 ```
 
 Auth:
@@ -995,7 +995,7 @@ Use this before recording ingest when your service does not have direct scoped G
 Endpoint:
 
 ```text
-POST https://ingest.veyviz.com/ingest-api/api/media/recordings/upload-url
+POST https://hubingest.veyviz.com/ingest-api/api/media/recordings/upload-url
 ```
 
 Auth:
@@ -1084,7 +1084,7 @@ Correct recording flow:
 1. Call Veyviz for a signed upload URL:
 
    ```http
-   POST https://ingest.veyviz.com/ingest-api/api/media/recordings/upload-url
+   POST https://hubingest.veyviz.com/ingest-api/api/media/recordings/upload-url
    ```
 
    The request must use service-client mTLS and a service-client with `recordings.ingest.write`.
@@ -1094,7 +1094,7 @@ Correct recording flow:
 3. Call recording ingest:
 
    ```http
-   POST https://ingest.veyviz.com/ingest-api/api/media/recordings
+   POST https://hubingest.veyviz.com/ingest-api/api/media/recordings
    ```
 
 4. In the ingest payload, send the exact `bucket` and `objectKey` from step 1.
@@ -1137,7 +1137,7 @@ For every recording clip:
 
 1. Request a Veyviz signed upload URL over service-client mTLS:
 
-   POST https://ingest.veyviz.com/ingest-api/api/media/recordings/upload-url
+   POST https://hubingest.veyviz.com/ingest-api/api/media/recordings/upload-url
 
    Body:
    {
@@ -1167,7 +1167,7 @@ For every recording clip:
 
 4. Then ingest recording metadata:
 
-   POST https://ingest.veyviz.com/ingest-api/api/media/recordings
+   POST https://hubingest.veyviz.com/ingest-api/api/media/recordings
 
    The media field must use the exact bucket/objectKey Veyviz returned:
 
@@ -1184,7 +1184,7 @@ If your ingest payload contains bucket veyviz-hub-veyviz-phase2-ai-recordings, V
 Endpoint:
 
 ```text
-POST https://ingest.veyviz.com/ingest-api/api/media/alerts
+POST https://hubingest.veyviz.com/ingest-api/api/media/alerts
 ```
 
 Example:
@@ -1266,7 +1266,7 @@ Live Watchlist person detections are normal alert-ingest records with a strict e
 Use:
 
 ```text
-POST https://ingest.veyviz.com/ingest-api/api/media/alerts
+POST https://hubingest.veyviz.com/ingest-api/api/media/alerts
 ```
 
 Required:
@@ -1472,9 +1472,9 @@ pnpm run check:vendor-integration:provider-live-canary -- `
 
 For multiple tenants, the operator runs the same command with `--matrix <matrix.json>`. Each matrix tenant supplies its own tenant login, service-client certificate/key paths, camera/floor/zone ids, and explicit alert/report recipients. Recipient lists can be supplied through `alertEmailRecipientsEnv`, `alertWhatsappRecipientsEnv`, and `reportEmailRecipientsEnv` so the file does not need to contain contact values. If the vendor test payload uses a short camera id, the matrix should also provide `registryCameraId` from the topology snapshot. If it is omitted, the canary derives the common registry id form as `<floorId>-<cameraId>`.
 
-Do not use `service-client-ca.pem` as the HTTPS server trust bundle for `ingest.veyviz.com`. The public ingest host uses its normal public TLS certificate chain. `serverCaFile` is only for a private test host that uses a private server CA.
+Do not use `service-client-ca.pem` as the HTTPS server trust bundle for `hubingest.veyviz.com`. The public ingest host uses its normal public TLS certificate chain. `serverCaFile` is only for a private test host that uses a private server CA.
 
-This live command uses only public product paths: tenant web login, Settings-backed notification/report routes, `POST https://ingest.veyviz.com/ingest-api/api/media/alerts/upload-url`, signed media upload, and `POST https://ingest.veyviz.com/ingest-api/api/media/alerts`.
+This live command uses only public product paths: tenant web login, Settings-backed notification/report routes, `POST https://hubingest.veyviz.com/ingest-api/api/media/alerts/upload-url`, signed media upload, and `POST https://hubingest.veyviz.com/ingest-api/api/media/alerts`.
 
 The live command writes a redacted `vendor-provider-live-canary.json` artifact containing the `runId`. That artifact proves Veyviz submitted the alert email, WhatsApp, and report email canary path. Production activation still needs provider-side evidence for the same `runId`:
 

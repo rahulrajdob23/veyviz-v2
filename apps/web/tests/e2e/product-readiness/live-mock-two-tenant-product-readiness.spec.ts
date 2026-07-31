@@ -23,7 +23,7 @@ const PROD_AUTH_BOOTSTRAP = path.join(
   'prod-auth-bootstrap.cjs',
 );
 
-const BASE_URL = process.env.E2E_WEB_BASE_URL ?? 'https://app.veyviz.com';
+const BASE_URL = process.env.E2E_WEB_BASE_URL ?? 'https://hub.veyviz.com';
 const IGNORE_HTTPS_ERRORS = process.env.E2E_IGNORE_HTTPS_ERRORS === '1';
 
 type TenantFixture = {

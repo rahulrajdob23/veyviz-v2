@@ -398,7 +398,7 @@ async function runCrossTenantChecks(sessions, tenantResults) {
 }
 
 async function main() {
-  const baseUrl = readArg('base-url', process.env.E2E_WEB_BASE_URL ?? 'https://app.veyviz.com');
+  const baseUrl = readArg('base-url', process.env.E2E_WEB_BASE_URL ?? 'https://hub.veyviz.com');
   const outPath = readArg(
     'out',
     path.join(

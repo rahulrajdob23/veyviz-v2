@@ -3603,7 +3603,7 @@ kind: ConfigMap
 metadata:
   name: api-gateway-core-config
 data:
-  CONNECTOR_API_BASE: https://ingest.veyviz.com/connector-api
+  CONNECTOR_API_BASE: https://hubingest.veyviz.com/connector-api
   DEVICE_MTLS_ENFORCE: "false"
 ---
 apiVersion: apps/v1

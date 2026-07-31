@@ -82,7 +82,7 @@ The vendor must start with topology. Do not hardcode camera IDs from memory or s
 Startup:
 
 ```http
-GET https://ingest.veyviz.com/ingest-api/api/topology/snapshot
+GET https://hubingest.veyviz.com/ingest-api/api/topology/snapshot
 Auth: service-client mTLS certificate
 ```
 
@@ -120,7 +120,7 @@ Example topology camera:
 Loop:
 
 ```http
-GET https://ingest.veyviz.com/ingest-api/api/topology/changes?after=<cursor>&limit=500
+GET https://hubingest.veyviz.com/ingest-api/api/topology/changes?after=<cursor>&limit=500
 Auth: service-client mTLS certificate
 ```
 
@@ -142,7 +142,7 @@ cameras[].streamPolicy.aiHdEnabled = true
 Step 2: call the machine-friendly ticket endpoint:
 
 ```http
-GET https://app.veyviz.com/web-api/live/client/rtsp-access?agentId=full-screen-cinemas-ground&cameraId=cam-03&variant=hd_ai
+GET https://hub.veyviz.com/web-api/live/client/rtsp-access?agentId=full-screen-cinemas-ground&cameraId=cam-03&variant=hd_ai
 Authorization: Bearer <access-token>
 ```
 
@@ -176,7 +176,7 @@ password.
 Endpoint:
 
 ```http
-POST https://ingest.veyviz.com/ingest-api/api/media/alerts
+POST https://hubingest.veyviz.com/ingest-api/api/media/alerts
 Auth: service-client mTLS certificate
 ```
 
@@ -274,7 +274,7 @@ Veyviz alert media upload handoff
 
 1. Ask Veyviz for a short-lived alert media upload URL over service-client mTLS:
 
-   POST https://ingest.veyviz.com/ingest-api/api/media/alerts/upload-url
+   POST https://hubingest.veyviz.com/ingest-api/api/media/alerts/upload-url
 
    Request body for a snapshot:
 
@@ -324,7 +324,7 @@ Veyviz alert media upload handoff
 
 4. After the upload succeeds, call:
 
-   POST https://ingest.veyviz.com/ingest-api/api/media/alerts
+   POST https://hubingest.veyviz.com/ingest-api/api/media/alerts
 
 5. In the alert payload, send only the returned bucket/object references:
 

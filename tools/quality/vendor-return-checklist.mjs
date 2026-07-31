@@ -3,12 +3,12 @@ import { pathToFileURL } from 'node:url';
 
 const DEFAULT_EXPECTED = {
   tenantId: 'kgf-studio',
-  appBaseUrl: 'https://app.veyviz.com',
-  ingestBaseUrl: 'https://ingest.veyviz.com',
+  appBaseUrl: 'https://hub.veyviz.com',
+  ingestBaseUrl: 'https://hubingest.veyviz.com',
   aiBaseUrl: 'https://kgfaiservices.veyviz.com',
   watchlistWebhookUrl: 'https://kgfaiservices.veyviz.com/api/watchlist/webhook',
   forensicsCallbackUrl:
-    'https://ingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results',
+    'https://hubingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results',
 };
 
 const REQUIRED_VENDOR_EVIDENCE_REFERENCES = [

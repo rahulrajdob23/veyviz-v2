@@ -8,7 +8,7 @@ import { promisify } from "node:util";
 import { chromium, devices } from "@playwright/test";
 
 const execFileAsync = promisify(execFile);
-const DEFAULT_BASE_URL = "https://app.veyviz.com";
+const DEFAULT_BASE_URL = "https://hub.veyviz.com";
 const DEFAULT_OUTPUT_ROOT = "artifacts/live-war-room";
 const PROD_AUTH_BOOTSTRAP = resolve(
   "apps/web/tests/e2e/helpers/prod-auth-bootstrap.cjs",

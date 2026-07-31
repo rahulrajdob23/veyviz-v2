@@ -43,7 +43,7 @@ export class DeviceIdentityPolicyService {
         config.connectorBootstrapHost,
       ],
       pathPrefix: '/connector-bootstrap',
-      fallback: 'https://app.veyviz.com/connector-bootstrap',
+      fallback: 'https://hub.veyviz.com/connector-bootstrap',
     });
     const publishBase = resolveConnectorBase({
       candidates: [
@@ -53,7 +53,7 @@ export class DeviceIdentityPolicyService {
         config.connectorApiHost,
       ],
       pathPrefix: '/connector-api',
-      fallback: 'https://app.veyviz.com/connector-api',
+      fallback: 'https://hub.veyviz.com/connector-api',
     });
     const mqttEndpoint = resolveMqttEndpoint(
       readString(config.mqttPublicUrl) || readString(config.fallbackMqttPublicUrl),

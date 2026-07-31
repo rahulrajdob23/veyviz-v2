@@ -15,7 +15,7 @@ Scope note:
 - Grafana is not deployed by `docker-compose.vm.yml`.
 - This runbook assumes Grafana already exists and either already has a Loki datasource for the Hub VM or needs one created against the Hub Loki endpoint described below.
 - These services are primarily for operators, SREs, and auditors. End users do not normally interact with them directly.
-- Replace `hub.veyviz.com` in the examples below with your active `APP_HOST`. In the current live deployment that host is `app.veyviz.com`.
+- Replace `hub.veyviz.com` in the examples below with your active `APP_HOST`. In the current live deployment that host is `hub.veyviz.com`.
 
 ## 0) Who Uses Loki And Promtail
 

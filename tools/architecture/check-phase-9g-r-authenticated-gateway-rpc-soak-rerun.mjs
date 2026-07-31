@@ -166,7 +166,7 @@ if (artifact) {
   exact(artifact.authenticatedPublicRoute?.method, 'GET', 'authenticatedPublicRoute.method');
   exact(
     artifact.authenticatedPublicRoute?.url,
-    'https://app.veyviz.com/api/alert-types',
+    'https://hub.veyviz.com/api/alert-types',
     'authenticatedPublicRoute.url',
   );
   exact(

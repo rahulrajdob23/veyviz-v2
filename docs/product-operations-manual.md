@@ -17,7 +17,7 @@ Current live environment:
   - `hub.veyviz.com -> 34.98.80.50`
   - `idp-admin.veyviz.com -> 34.98.80.50`
 - Machine ingest edge:
-  - `ingest.veyviz.com -> 35.201.126.219`
+  - `hubingest.veyviz.com -> 35.201.126.219`
 - TURN regional IP:
   - `34.14.194.77`
 - GKE node pool:
@@ -1270,7 +1270,7 @@ kubectl logs deploy/runtime-config-controller -n veyviz-prod
 Machine ingest domain:
 
 ```text
-ingest.veyviz.com
+hubingest.veyviz.com
 ```
 
 Terraform owns the ingest global ALB. It uses strict frontend mTLS. The load balancer rejects invalid client certificates and injects trusted certificate headers only after verification.
@@ -1316,7 +1316,7 @@ For UI-driven operations:
 3. Create/enroll client.
 4. Generate bootstrap package.
 5. Install package on the external service.
-6. Test mTLS bootstrap/rotation against `ingest.veyviz.com`.
+6. Test mTLS bootstrap/rotation against `hubingest.veyviz.com`.
 7. Verify service-client cert status and audit records.
 
 ### Delete synthetic UAT data later

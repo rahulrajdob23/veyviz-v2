@@ -139,7 +139,7 @@ Private endpoints exposed through this path:
 - optional support access when enabled
 
 Connector bootstrap and publish-ticket APIs remain HTTPS on the public
-`ingest.veyviz.com` machine surface with strict service-client/device auth.
+`hubingest.veyviz.com` machine surface with strict service-client/device auth.
 Raw RTSP and MQTT do not use public HTTPS Gateway resources.
 
 ### customer-vpn

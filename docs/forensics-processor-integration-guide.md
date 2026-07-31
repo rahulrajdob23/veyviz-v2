@@ -12,7 +12,7 @@ For environment-specific hostnames and validation steps, use:
 
 - [external-service-ingest-guide.md](./external-service-ingest-guide.md)
 
-For the exact live handoff that the external processor team should follow on `app.veyviz.com`, also use:
+For the exact live handoff that the external processor team should follow on `hub.veyviz.com`, also use:
 
 - [external-service-forensics-handoff.md](./external-service-forensics-handoff.md)
 
@@ -147,7 +147,7 @@ Current request body:
   "taskId": "search-uuid:person-uuid:task-uuid",
   "tenantId": "tenant-id",
   "requestId": "optional-request-id",
-  "callbackUrl": "https://app.veyviz.com/ingest-api/api/forensics/callbacks/search-results",
+  "callbackUrl": "https://hub.veyviz.com/ingest-api/api/forensics/callbacks/search-results",
   "source": {
     "type": "recording",
     "recordingId": "recording-123",
@@ -279,7 +279,7 @@ Internal GCP exception:
 
 - when the processor is reachable only on a private/internal GCP address, Veyviz can also set this to an internal `http://` base URL
 - this is only for private/internal targets, not for public internet hosts
-- the callback back into Hub remains `https://app.veyviz.com/...`
+- the callback back into Hub remains `https://hub.veyviz.com/...`
 
 ### `FORENSICS_ALLOWED_PROCESSOR_BASE_URLS`
 
@@ -359,7 +359,7 @@ Behavior:
     - RFC1918 IPs such as `http://10.20.30.40:8080/api`
     - trusted internal hostnames such as `http://processor.c.veyviz-phase-3.internal/api`
   - public HTTP is still rejected
-  - Hub callback URLs still stay `https://app.veyviz.com/...`
+  - Hub callback URLs still stay `https://hub.veyviz.com/...`
 
 Human version:
 
