@@ -65,9 +65,20 @@ type LiveCameraRow = {
   streamCapabilities?: Record<string, unknown>;
   streamRuntime?: {
     directFeed?: {
+      active?: boolean;
       running?: boolean;
       bindHost?: string;
       rtspPort?: number;
+      lastError?: string;
+      lastErrorDetail?: string;
+      appliedClients?: string[];
+      lastTicketAcceptedAt?: number;
+      lastDenyReason?: string;
+      authHeartbeatAt?: number;
+      authSessions?: number;
+      kickedTotal?: number;
+      controlPlaneAgeSec?: number;
+      jwksKid?: string;
     };
   };
 };

@@ -183,7 +183,22 @@ describe('OperationalTelemetryService ownership', () => {
         status: 'online',
         streamRuntime: {
           aiHdRunning: true,
-          directFeed: { running: true, bindHost: '100.64.0.9', rtspPort: 8555 },
+          directFeed: {
+            active: true,
+            running: true,
+            bindHost: '100.64.0.9',
+            rtspPort: 8555,
+            lastError: 'ticket_expired',
+            lastErrorDetail: 'ticket rejected by listener',
+            appliedClients: ['client-a', 'client-b'],
+            lastTicketAcceptedAt: 1234,
+            lastDenyReason: 'client_revoked',
+            authHeartbeatAt: 2345,
+            authSessions: 3,
+            kickedTotal: 4,
+            controlPlaneAgeSec: 5,
+            jwksKid: 'connector-key-1',
+          },
           bogusField: 'dropped',
         },
       },
@@ -192,7 +207,22 @@ describe('OperationalTelemetryService ownership', () => {
     const written = liveStateModel.findOneAndUpdate.mock.calls[0][1].$set.streamRuntime;
     expect(written).toEqual({
       aiHdRunning: true,
-      directFeed: { running: true, bindHost: '100.64.0.9', rtspPort: 8555 },
+      directFeed: {
+        active: true,
+        running: true,
+        bindHost: '100.64.0.9',
+        rtspPort: 8555,
+        lastError: 'ticket_expired',
+        lastErrorDetail: 'ticket rejected by listener',
+        appliedClients: ['client-a', 'client-b'],
+        lastTicketAcceptedAt: 1234,
+        lastDenyReason: 'client_revoked',
+        authHeartbeatAt: 2345,
+        authSessions: 3,
+        kickedTotal: 4,
+        controlPlaneAgeSec: 5,
+        jwksKid: 'connector-key-1',
+      },
     });
 
     liveStateModel.find.mockReturnValueOnce(
@@ -212,10 +242,84 @@ describe('OperationalTelemetryService ownership', () => {
       expect.objectContaining({
         id: 'agent-1-cam-1',
         streamRuntime: {
-          directFeed: { running: true, bindHost: '100.64.0.9', rtspPort: 8555 },
+          directFeed: {
+            active: true,
+            running: true,
+            bindHost: '100.64.0.9',
+            rtspPort: 8555,
+            lastError: 'ticket_expired',
+            lastErrorDetail: 'ticket rejected by listener',
+            appliedClients: ['client-a', 'client-b'],
+            lastTicketAcceptedAt: 1234,
+            lastDenyReason: 'client_revoked',
+            authHeartbeatAt: 2345,
+            authSessions: 3,
+            kickedTotal: 4,
+            controlPlaneAgeSec: 5,
+            jwksKid: 'connector-key-1',
+          },
         },
       }),
     ]);
+  });
+
+  it('bounds untrusted direct-feed drift telemetry independently of gateway validation', async () => {
+    const { service, liveStateModel } = fixture();
+    (service as any).topologyClient = {
+      send: jest.fn().mockReturnValue(
+        of({
+          camera: {
+            tenantId: 'tenant-a',
+            id: 'agent-1-cam-1',
+            agentId: 'agent-1',
+            cameraId: 'cam-1',
+            name: 'Entrance',
+          },
+        }),
+      ),
+    };
+
+    await service.upsertLiveState({
+      tenantId: 'tenant-a',
+      body: {
+        tenantId: 'tenant-a',
+        agentId: 'agent-1',
+        cameraId: 'cam-1',
+        status: 'online',
+        streamRuntime: {
+          directFeed: {
+            active: true,
+            lastError: 'x'.repeat(256),
+            lastErrorDetail: 'x'.repeat(2049),
+            appliedClients: [
+              ...Array.from({ length: 130 }, (_, index) => 'client-' + index),
+              42,
+              null,
+              'x'.repeat(256),
+            ],
+            lastTicketAcceptedAt: '1234.9',
+            lastDenyReason: 'x'.repeat(256),
+            authHeartbeatAt: -5,
+            authSessions: '3.8',
+            kickedTotal: -2,
+            controlPlaneAgeSec: Number.MAX_SAFE_INTEGER + 1000,
+            jwksKid: 'x'.repeat(256),
+          },
+        },
+      },
+    });
+
+    expect(liveStateModel.findOneAndUpdate.mock.calls[0][1].$set.streamRuntime).toEqual({
+      directFeed: {
+        active: true,
+        appliedClients: Array.from({ length: 128 }, (_, index) => 'client-' + index),
+        lastTicketAcceptedAt: 1234,
+        authHeartbeatAt: 0,
+        authSessions: 3,
+        kickedTotal: 0,
+        controlPlaneAgeSec: Number.MAX_SAFE_INTEGER,
+      },
+    });
   });
 
   it('drops an unusable direct-feed report rather than storing a half address', async () => {
