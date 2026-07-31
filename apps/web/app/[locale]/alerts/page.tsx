@@ -1767,6 +1767,7 @@ function AlertSheet({ alert, onClose }: { alert: DisplayAlert | null; onClose: (
   const [mediaDialog, setMediaDialog] = useState<'snapshot' | 'clip' | null>(null);
   const [deliveries, setDeliveries] = useState<DeliveryProof[] | null>(null);
   const [deliveriesLoading, setDeliveriesLoading] = useState(false);
+  const [deliveriesFailed, setDeliveriesFailed] = useState(false);
   const warnings = alert ? buildAlertWarnings(alert) : [];
   const aiRuleProvenance = alert ? buildAiRuleAlertProvenance(alert.payload) : [];
   const evidenceMedia = alert
@@ -1784,6 +1785,7 @@ function AlertSheet({ alert, onClose }: { alert: DisplayAlert | null; onClose: (
   useEffect(() => {
     setMediaDialog(null);
     setDeliveries(null);
+    setDeliveriesFailed(false);
     if (!alert?.id) {
       return;
     }
@@ -1793,14 +1795,20 @@ function AlertSheet({ alert, onClose }: { alert: DisplayAlert | null; onClose: (
       headers: { Accept: 'application/json' },
     })
       .then(async (response) => {
-        if (!response.ok) return { data: [] };
+        // A failed load must not render as "no delivery configured" - this
+        // panel exists to answer "was the alert actually delivered?", so an
+        // unknown answer has to look unknown.
+        if (!response.ok) throw new Error(`deliveries_${response.status}`);
         return (await response.json()) as { data?: DeliveryProof[] };
       })
       .then((payload) => {
         if (!cancelled) setDeliveries(Array.isArray(payload.data) ? payload.data : []);
       })
       .catch(() => {
-        if (!cancelled) setDeliveries([]);
+        if (!cancelled) {
+          setDeliveries(null);
+          setDeliveriesFailed(true);
+        }
       })
       .finally(() => {
         if (!cancelled) setDeliveriesLoading(false);
@@ -1910,6 +1918,8 @@ function AlertSheet({ alert, onClose }: { alert: DisplayAlert | null; onClose: (
                   <p className="text-muted-foreground">
                     {tDashboard('alertSheet.deliveryLoading')}
                   </p>
+                ) : deliveriesFailed ? (
+                  <p className="text-destructive">{tDashboard('alertSheet.deliveryUnavailable')}</p>
                 ) : deliveries?.length ? (
                   <dl className="grid grid-cols-[minmax(88px,auto)_1fr] gap-x-3 gap-y-1">
                     {deliveries.map((delivery) => (

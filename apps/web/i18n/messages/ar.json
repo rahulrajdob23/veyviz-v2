@@ -479,6 +479,7 @@
       "lastRefreshedAt": "آخر تحديث",
       "lastResponse": "آخر استجابة",
       "deliveryTitle": "التسليم",
+      "deliveryUnavailable": "تعذّر تحميل إثبات التسليم.",
       "noDeliveryConfigured": "لا يوجد تسليم مكوّن.",
       "deliveryProviderId": "معرف {id}",
       "deliveryAcceptedAt": "تم القبول {value}",
@@ -523,6 +524,8 @@
       "reportSendFailed": "تعذّر إرسال التقرير",
       "retryReportDescription": "يمكنك إعادة محاولة إرسال التقرير.",
       "retryReport": "إعادة محاولة التقرير",
+      "reportRetryingTitle": "إعادة الإرسال قيد الانتظار",
+      "reportRetryingDescription": "سيُعاد إرسال التقرير الحالي مرة أخرى؛ لن تتم إعادة إنشائه.",
       "reportStatus": "حالة التقرير",
       "supportDetails": "تفاصيل الدعم"
     }

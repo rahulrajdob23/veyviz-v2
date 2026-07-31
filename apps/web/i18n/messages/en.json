@@ -583,6 +583,7 @@
       "lastRefreshedAt": "Last refreshed at",
       "lastResponse": "Last response",
       "deliveryTitle": "Delivery",
+      "deliveryUnavailable": "Delivery proof could not be loaded.",
       "noDeliveryConfigured": "No delivery configured.",
       "deliveryProviderId": "id {id}",
       "deliveryAcceptedAt": "accepted {value}",

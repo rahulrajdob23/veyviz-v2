@@ -157,6 +157,7 @@ export const DASHBOARD_MESSAGES = {
         viewRecordingClip: 'View alert recording clip',
         deliveryTitle: 'Delivery',
         deliveryLoading: 'Loading delivery proof...',
+        deliveryUnavailable: 'Delivery proof could not be loaded.',
         noDeliveryConfigured: 'No delivery configured.',
         deliveryProviderId: 'id {id}',
         deliveryAcceptedAt: 'accepted {value}',
@@ -456,6 +457,7 @@ export const DASHBOARD_MESSAGES = {
         deliveryTitle: '\u0627\u0644\u062a\u0633\u0644\u064a\u0645',
         deliveryLoading:
           '\u062c\u0627\u0631\u064d \u062a\u062d\u0645\u064a\u0644 \u0625\u062b\u0628\u0627\u062a \u0627\u0644\u062a\u0633\u0644\u064a\u0645...',
+        deliveryUnavailable: 'تعذّر تحميل إثبات التسليم.',
         noDeliveryConfigured:
           '\u0644\u0627 \u064a\u0648\u062c\u062f \u062a\u0633\u0644\u064a\u0645 \u0645\u0643\u0648\u0651\u0646.',
         deliveryProviderId: '\u0645\u0639\u0631\u0641 {id}',
