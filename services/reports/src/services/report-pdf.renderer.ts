@@ -217,7 +217,7 @@ function renderLegacyReportPdf(
     doc.info.Title = `Veyviz Intelligence Report - ${report.meta.reportId}`;
     doc.info.Author = 'Veyviz Edge Analytics Engine';
     doc.info.Subject = `Report ${report.meta.reportId}`;
-    doc.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
+    doc.on('data', (chunk: Buffer) => chunks.push(Buffer.from(chunk)));
     doc.on('error', reject);
     doc.on('end', () => resolve(Buffer.concat(chunks)));
 

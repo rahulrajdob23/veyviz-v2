@@ -4,8 +4,11 @@ import { requireRequestAuth } from '@/lib/auth/request-auth';
 
 /**
  * Resolves the caller's upstream access token, or the 401/403 response to return instead.
- * Callers must check `instanceof NextResponse` before using the value as a token — that
+ * Callers must return early when the value is not a string before using it as a token — that
  * branch is the only thing standing between an unauthenticated browser and a backend service.
+ * The routes here spell that check `typeof accessToken === 'object'`, which is sound only
+ * because this returns exactly `string | NextResponse`; keep it that way, never widen the
+ * return type to admit `null` or `undefined`.
  */
 export async function requireAccessToken(req: NextRequest): Promise<string | NextResponse> {
   const auth = await requireRequestAuth(req);

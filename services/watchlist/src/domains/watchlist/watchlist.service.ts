@@ -3,6 +3,8 @@ import { WatchlistAlertMatchProjectionSchema } from '../../dto/watchlist-match-p
 import {
   WatchlistAlertPolicyUpdateSchema,
   WatchlistChangesQuerySchema,
+  WatchlistCreateSchema,
+  WatchlistUpdateSchema,
 } from '../../dto/watchlist.dto';
 import { WatchlistService } from '../../services/watchlist.service';
 import { WatchlistAlertPolicyService } from '../../services/watchlist-alert-policy.service';
@@ -53,7 +55,7 @@ export class WatchlistDomainService {
     if (!payload?.body || typeof payload.body !== 'object') {
       throw new BadRequestException('body is required');
     }
-    return this.watchlist.create(tenantId, payload.body as never);
+    return this.watchlist.create(tenantId, WatchlistCreateSchema.parse(payload.body));
   }
 
   async update(payload: WatchlistMessage) {
@@ -65,7 +67,7 @@ export class WatchlistDomainService {
     if (!payload?.body || typeof payload.body !== 'object') {
       throw new BadRequestException('body is required');
     }
-    return this.watchlist.update(tenantId, payload.id, payload.body as never);
+    return this.watchlist.update(tenantId, payload.id, WatchlistUpdateSchema.parse(payload.body));
   }
 
   async delete(payload: WatchlistMessage) {

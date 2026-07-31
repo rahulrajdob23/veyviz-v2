@@ -10,7 +10,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 
 | Metric | Count |
 | --- | --- |
-| Services | 25 |
+| Services | 24 |
 | MessagePattern commands | 284 |
 | Gateway direct client.send commands | 61 |
 | Unsafe ALERTS_HOST/ALERTS_PORT fallbacks outside alerts | 0 |
@@ -34,7 +34,6 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | lpr | @veyviz/lpr | yes | yes |
 | mobile | @veyviz/mobile | no | no |
 | mobile-experience | @veyviz/mobile-experience | yes | yes |
-| mobile-next | @veyviz/mobile-next | no | no |
 | mqtt-bridge | @veyviz/mqtt-bridge | yes | no |
 | operations-ledger | @veyviz/operations-ledger | yes | yes |
 | policy-audit | @veyviz/policy-audit | yes | yes |

@@ -272,6 +272,83 @@ test('camera availability carries a denominator and a percentage, not a bare cou
   assert.equal(availability.capped, false);
 });
 
+test('a camera that reported no health is counted apart, never as one that is down', () => {
+  const availability = m.projectCameraAvailability(
+    section({
+      cameras: [
+        { id: 'c1', status: 'online', siteId: 'site-1' },
+        { id: 'c2', status: 'offline', siteId: 'site-1' },
+        { id: 'c3', status: 'unknown', siteId: 'site-1' },
+      ],
+    }),
+  );
+  // The denominator is the cameras that answered, so the ring agrees with the
+  // digits beside it. Counting the third one in would print "1 of 3 · 33%",
+  // which claims two cameras are not available when the wire said so about one.
+  assert.equal(availability.available, 1);
+  assert.equal(availability.reported, 2);
+  assert.equal(availability.percentage, 50);
+  assert.equal(availability.statusNotReported, 1);
+  // `total` is the whole page either way, so it means the same thing here as it
+  // does on the capped branch, and the same thing Home's camera count means.
+  assert.equal(availability.total, 3);
+});
+
+test('cameras that all reported nothing show no availability figure at all', () => {
+  // The captured production tenant sends exactly this. "0% available" would be
+  // an outage the wire never claimed.
+  const availability = m.projectCameraAvailability(
+    section({
+      cameras: [
+        { id: 'c1', status: 'unknown', siteId: 'site-1' },
+        { id: 'c2', status: 'unknown', siteId: 'site-1' },
+      ],
+    }),
+  );
+  assert.equal(availability.percentage, null);
+  assert.equal(availability.statusNotReported, 2);
+  assert.equal(availability.reported, 0);
+  assert.equal(availability.total, 2);
+  // The site keeps its row and its name. Dropping it would take the site off the
+  // list altogether, and a site that has vanished cannot tell the owner why.
+  assert.deepEqual(
+    plain(
+      m.projectCameraSites(
+        section({
+          cameras: [
+            { id: 'c1', status: 'unknown', siteId: 'site-1' },
+            { id: 'c2', status: 'unknown', siteId: 'site-1' },
+          ],
+        }),
+        new Map([['site-1', 'Central Warehouse']]),
+      ),
+    ),
+    [{ name: 'Central Warehouse', online: 0, total: 0, statusNotReported: 2 }],
+  );
+});
+
+test('a site whose cameras all went unreported keeps its row beside the sites that answered', () => {
+  const sites = m.projectCameraSites(
+    section({
+      cameras: [
+        { id: 'c1', status: 'online', siteId: 'site-1' },
+        { id: 'c2', status: 'unknown', siteId: 'site-2' },
+        { id: 'c3', status: 'unknown', siteId: 'site-2' },
+      ],
+    }),
+    new Map([
+      ['site-1', 'Central Warehouse'],
+      ['site-2', 'North Yard'],
+    ]),
+  );
+  // Dropping North Yard would leave the owner reading a one-site list for a
+  // two-site account, with nothing on the card naming the site that went quiet.
+  assert.deepEqual(plain(sites), [
+    { name: 'Central Warehouse', online: 1, total: 1, statusNotReported: 0 },
+    { name: 'North Yard', online: 0, total: 0, statusNotReported: 2 },
+  ]);
+});
+
 test('a capped page of cameras withholds the percentage rather than guessing one', () => {
   // libs/contracts/src/mobile-v1.ts caps `cameras` at 100. Counting only the first
   // 100 of a larger estate and printing "80%" would be a portfolio figure computed
@@ -305,11 +382,11 @@ test('cameras are grouped by site under the site name, never under its identifie
     names,
   );
   assert.deepEqual(plain(sites), [
-    { name: 'Central Warehouse', online: 1, total: 2 },
+    { name: 'Central Warehouse', online: 1, total: 2, statusNotReported: 0 },
     // 'site-2' has no name on this account and the camera with no site at all
     // both fall to plain words. Neither prints an identifier.
-    { name: m.UNNAMED_SITE_LABEL, online: 1, total: 1 },
-    { name: m.UNNAMED_SITE_LABEL, online: 1, total: 1 },
+    { name: m.UNNAMED_SITE_LABEL, online: 1, total: 1, statusNotReported: 0 },
+    { name: m.UNNAMED_SITE_LABEL, online: 1, total: 1, statusNotReported: 0 },
   ]);
   const rendered = JSON.stringify(sites);
   assert.equal(rendered.includes('site-1'), false);

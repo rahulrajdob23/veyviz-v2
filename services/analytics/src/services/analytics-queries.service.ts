@@ -1355,7 +1355,9 @@ export class AnalyticsQueriesService {
         startDate = new Date(now);
         startDate.setDate(startDate.getDate() - 7);
         groupExpr = { $dayOfWeek: '$tsDate' };
-        labelFn = (id) => ['', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][id] ?? `${id}`;
+        // $dayOfWeek buckets are 1-7; a bucket id can arrive as a string, so index by number.
+        labelFn = (id) =>
+          ['', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][Number(id)] ?? `${id}`;
         break;
       case 'month':
         // ISO date string prevents day-of-month collision across month boundaries

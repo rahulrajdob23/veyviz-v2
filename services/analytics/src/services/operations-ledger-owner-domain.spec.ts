@@ -75,7 +75,6 @@ function makeOperationsService(
     evidenceHealthSnapshotModel: modelMock(),
     eventModel: modelMock(),
     escalationModel: modelMock(),
-    notificationAttemptModel: modelMock(),
     retentionPolicyModel: modelMock(),
     identityEnableRequestModel: modelMock(),
     reportModel: modelMock(),
@@ -100,7 +99,6 @@ function makeOperationsService(
       models.evidenceHealthSnapshotModel as never,
       models.eventModel as never,
       models.escalationModel as never,
-      models.notificationAttemptModel as never,
       models.retentionPolicyModel as never,
       models.identityEnableRequestModel as never,
       models.reportModel as never,
@@ -1708,7 +1706,9 @@ describe('OperationsLedgerService', () => {
       payload: { type: 'queue_data' },
     };
 
-    await service.publishAnalyticsEvents('tenant-1', [envelope, { ...envelope }], { replayNow: false });
+    await service.publishAnalyticsEvents('tenant-1', [envelope, { ...envelope }], {
+      replayNow: false,
+    });
 
     expect(outboxModel.updateOne).toHaveBeenCalledTimes(1);
     expect(outboxModel.updateOne).toHaveBeenCalledWith(

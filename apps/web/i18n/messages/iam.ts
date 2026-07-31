@@ -5,9 +5,18 @@ export const IAM_MESSAGES = {
         title: 'Access Control',
         description: 'Manage users, roles, permissions, machine bindings, and session security.',
         errors: {
-          coreEndpointsFailed:
-            'Some IAM endpoints could not be loaded. Core access data may be incomplete.',
+          sectionsFailed:
+            '{sections} could not be loaded. Those sections are shown empty here, which is not a real result.',
           loadFailed: 'Failed to load IAM data.',
+        },
+        sections: {
+          permissions: 'Permissions',
+          roles: 'Roles',
+          bindings: 'Role assignments',
+          revocations: 'Session revocations',
+          audit: 'Audit log',
+          users: 'Users',
+          serviceClients: 'Service clients',
         },
       },
       tabs: {
@@ -315,9 +324,18 @@ export const IAM_MESSAGES = {
         title: 'التحكم في الوصول',
         description: 'إدارة المستخدمين والأدوار والأذونات وارتباطات الأجهزة وأمن الجلسات.',
         errors: {
-          coreEndpointsFailed:
-            'تعذر تحميل بعض نقاط نهاية إدارة الوصول. قد تكون بيانات الوصول الأساسية غير مكتملة.',
+          sectionsFailed:
+            'تعذر تحميل {sections}. تظهر هذه الأقسام فارغة هنا، وهذه ليست نتيجة فعلية.',
           loadFailed: 'تعذر تحميل بيانات إدارة الوصول.',
+        },
+        sections: {
+          permissions: 'الأذونات',
+          roles: 'الأدوار',
+          bindings: 'تعيينات الأدوار',
+          revocations: 'عمليات إبطال الجلسات',
+          audit: 'سجل التدقيق',
+          users: 'المستخدمون',
+          serviceClients: 'عملاء الخدمة',
         },
       },
       tabs: {

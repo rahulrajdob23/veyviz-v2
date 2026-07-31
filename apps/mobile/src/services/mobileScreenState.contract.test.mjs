@@ -259,19 +259,27 @@ test('routes mobile failures deterministically to the required I screens', () =>
 
 test('native App uses the React Native coordinator instead of the Stitch WebView host', () => {
   const source = fs.readFileSync(path.resolve(currentDir, '../../App.tsx'), 'utf8');
-  // Lazily required rather than imported - see the note in
-  // src/stitch/bridgeRuntime.contract.test.mjs. Still the native coordinator,
-  // still never a WebView host; only the syntax that reaches it changed.
-  assert.match(source, /require\('\.\/src\/native\/NativeApp'\)/);
-  assert.doesNotMatch(source, /^import \{ NativeApp \} from '\.\/src\/native\/NativeApp'/m);
+  // Lazily required rather than imported at the top: the interface reaches
+  // expo-video and react-native-webrtc, and both throw on import wherever no
+  // native module is present - which is every render test that mounts this file.
+  assert.match(source, /require\('\.\/src\/redesign-v2\/RedesignV2App'\)/);
+  assert.doesNotMatch(
+    source,
+    /^import \{ RedesignV2App \} from '\.\/src\/redesign-v2\/RedesignV2App'/m,
+  );
   assert.match(source, /<SafeAreaProvider>/);
   // The bottom edge is deliberately absent: @react-navigation/bottom-tabs already
   // adds insets.bottom itself (BottomTabBar.js:236,252), so consuming it here too
   // counted it twice - the tab bar floated a full inset above the true bottom of
   // the screen, with a strip of frame colour showing underneath it.
   assert.match(source, /<SafeAreaView\s+edges=\{\['top', 'right', 'left'\]\}/);
-  assert.match(source, /<NativeApp \/>/);
-  assert.doesNotMatch(source, /WebView|iframe|buildExactScreenSource|runtimeScreenAssets/);
+  assert.match(source, /<RedesignV2App \/>/);
+  // v2 is the only interface, so there is no longer a branch that can fall back
+  // to the retired v1 shell or to the Stitch WebView host.
+  assert.doesNotMatch(
+    source,
+    /NativeApp|WebView|iframe|buildExactScreenSource|runtimeScreenAssets/,
+  );
 });
 
 test('selects the right BFF port for live, alerts, LNPR, recordings, notifications, and profile screens', async () => {

@@ -145,6 +145,7 @@ describe('LiveTranscoderInternalController', () => {
         cameraId: 'cam-1',
         sourcePath: 'tenants/veyviz-prod/agents/agent-1/cam-1/sd',
         targetPath: 'tenants/veyviz-prod/agents/agent-2/cam-9/sd_h264',
+        takeover: false,
       }),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(rtspAuth.issuePublishTicket).not.toHaveBeenCalled();
@@ -170,6 +171,10 @@ describe('LiveTranscoderInternalController', () => {
 
     await expect(
       controller.readySources({
+        claimTtlMs: 15_000,
+        totalLimit: 1,
+        sdH264Limit: 1,
+        previousClaims: [],
         entries: [
           {
             tenantId: 'veyviz-prod',
@@ -177,6 +182,7 @@ describe('LiveTranscoderInternalController', () => {
             cameraId: 'cam-1',
             sourcePath,
             targetPath: 'tenants/veyviz-prod/agents/agent-1/cam-1/hd_hevc',
+            claimEligible: true,
           },
         ],
       }),
@@ -184,6 +190,8 @@ describe('LiveTranscoderInternalController', () => {
       data: {
         readyPaths: [sourcePath],
         demandPaths: [sourcePath],
+        // No ownerId was sent, so the transcoder is not coordinating claims.
+        ownershipMode: 'legacy',
         tracksByPath: { [sourcePath]: ['H265'] },
         controlUnavailable: false,
       },

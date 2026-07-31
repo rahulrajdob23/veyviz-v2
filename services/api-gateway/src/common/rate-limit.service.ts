@@ -1,6 +1,7 @@
 import { createHash, createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import Redis from 'ioredis';
+import { resolveSecretEnvValue } from '@veyviz/shared';
 
 type RedisLike = {
   set(
@@ -38,8 +39,6 @@ export type RedisRateLimitServiceOptions = {
   keySalt?: string;
   redisFactory?: (redisUrl: string) => RedisLike;
 };
-
-type SecretEnv = Record<string, string | undefined>;
 
 export class RedisRateLimitService {
   private readonly redisUrl: string;
@@ -163,6 +162,7 @@ export function resolveApiRateLimitRedisUrl(): string {
       'SHARED_REDIS_URL',
     ],
     readFile: safeReadFile,
+    rejectSentinel: true,
   });
 }
 
@@ -179,6 +179,7 @@ function resolveApiRateLimitKeySalt(): string {
       'INTERNAL_SERVICE_TOKEN',
     ],
     readFile: safeReadFile,
+    rejectSentinel: true,
   });
 }
 
@@ -188,29 +189,4 @@ function safeReadFile(filePath: string): string | undefined {
   } catch {
     return undefined;
   }
-}
-
-function resolveSecretEnvValue(options: {
-  env?: SecretEnv;
-  fileKeys: string[];
-  valueKeys: string[];
-  readFile: (filePath: string) => string | undefined;
-}): string {
-  const env = options.env ?? process.env;
-  for (const key of options.fileKeys) {
-    const filePath = cleanValue(env[key]);
-    if (!filePath) continue;
-    const value = cleanValue(options.readFile(filePath));
-    if (value) return value;
-  }
-  for (const key of options.valueKeys) {
-    const value = cleanValue(env[key]);
-    if (value) return value;
-  }
-  return '';
-}
-
-function cleanValue(value: string | undefined): string {
-  const trimmed = typeof value === 'string' ? value.trim() : '';
-  return trimmed && trimmed !== 'undefined' ? trimmed : '';
 }

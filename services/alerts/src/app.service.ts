@@ -342,23 +342,15 @@ export class AppService {
       );
     }
     const resolvedCameraId =
-      normalizeId(
-        this.toOptionalString(
-          (cameraDoc as Record<string, unknown> | undefined)?.id,
-        ),
-      ) ?? normalizedCameraId;
+      normalizeId(this.toOptionalString(cameraDoc.id)) ?? normalizedCameraId;
     const resolvedDto = {
       ...(normalizedDto as AlertCreateInput),
       cameraId: resolvedCameraId,
     };
     const context = this.buildContext(resolvedDto, payload, cameraDoc);
     const trustedTopologyCamera = cameraLookup?.source === 'topology';
-    const cameraAgentId = normalizeId(
-      (cameraDoc as Record<string, unknown> | undefined)?.agentId as string,
-    );
-    const cameraSiteId = normalizeId(
-      (cameraDoc as Record<string, unknown> | undefined)?.siteId as string,
-    );
+    const cameraAgentId = normalizeId(cameraDoc.agentId);
+    const cameraSiteId = normalizeId(cameraDoc.siteId);
     if (
       normalizedAgentId &&
       cameraAgentId &&
@@ -381,22 +373,14 @@ export class AppService {
     if (normalizedAgentId && !agentDoc && !trustedTopologyCamera) {
       throw new BadRequestException(`Agent "${dto.agentId}" is not registered`);
     }
-    const resolvedZoneId =
-      normalizedZoneId ??
-      normalizeId(
-        (cameraDoc as Record<string, unknown> | undefined)?.zoneId as
-          | string
-          | undefined,
-      );
+    const resolvedZoneId = normalizedZoneId ?? normalizeId(cameraDoc.zoneId);
     const zoneDoc = resolvedZoneId
       ? await this.zoneModel.findOne({ id: resolvedZoneId, tenantId }).lean()
       : null;
     if (normalizedZoneId && !zoneDoc && !trustedTopologyCamera) {
       throw new BadRequestException(`Zone "${dto.zoneId}" is not registered`);
     }
-    const cameraZoneId = normalizeId(
-      (cameraDoc as Record<string, unknown> | undefined)?.zoneId as string,
-    );
+    const cameraZoneId = normalizeId(cameraDoc.zoneId);
     if (normalizedZoneId && cameraZoneId && normalizedZoneId !== cameraZoneId) {
       throw new BadRequestException(
         `Zone "${dto.zoneId}" does not match camera`,
@@ -411,10 +395,7 @@ export class AppService {
       }
     }
     if (normalizedFloorId) {
-      const cameraFloorLabel = normalizeId(
-        (cameraDoc as Record<string, unknown> | undefined)
-          ?.floorLabel as string,
-      );
+      const cameraFloorLabel = normalizeId(cameraDoc.floorLabel);
       const matchesAgent = cameraAgentId && normalizedFloorId === cameraAgentId;
       const matchesLabel =
         cameraFloorLabel && normalizedFloorId === cameraFloorLabel;
@@ -501,22 +482,22 @@ export class AppService {
 
     const cameraName =
       (dto as Record<string, unknown>)['cameraName']?.toString() ||
-      (cameraDoc as any)?.name ||
+      cameraDoc.name ||
       dto.cameraId;
     const floorName =
       (payload as Record<string, unknown> | undefined)?.[
         'floorName'
       ]?.toString() ||
       agentDoc?.name ||
-      (cameraDoc as any)?.floorLabel ||
+      cameraDoc.floorLabel ||
       normalizedFloorId ||
-      (cameraDoc as any)?.agentId;
+      cameraDoc.agentId;
     const zoneName =
       (payload as Record<string, unknown> | undefined)?.[
         'zoneName'
       ]?.toString() ||
       zoneDoc?.name ||
-      (cameraDoc as any)?.zoneLabel ||
+      cameraDoc.zoneLabel ||
       resolvedZoneId;
     let alertType = await this.resolveAlertType(
       tenantId,

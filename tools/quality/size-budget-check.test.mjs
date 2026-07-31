@@ -115,6 +115,12 @@ test('directoryBytes sums a tree and returns null for a missing path', () => {
   fs.writeFileSync(path.join(root, 'dist', 'nested', 'chunk.js'), 'y'.repeat(500));
   assert.equal(directoryBytes(path.join(root, 'dist')), 2_500);
   assert.equal(directoryBytes(path.join(root, 'nope')), null);
+
+  // A build that ran and emitted nothing must be distinguishable from a healthy
+  // one. The size-guardrails workflow rejects a measured bundle on this being 0,
+  // so it is 0 and not null on purpose.
+  fs.mkdirSync(path.join(root, 'emptied'));
+  assert.equal(directoryBytes(path.join(root, 'emptied')), 0);
 });
 
 test('image refs assume no GCP project and honour the repo/tag overrides', () => {

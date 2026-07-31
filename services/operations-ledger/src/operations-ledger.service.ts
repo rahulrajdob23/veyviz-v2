@@ -8,6 +8,24 @@ type AuthorizedOperationsLedgerPayload = Record<string, unknown> & {
   tenantId: string;
 };
 
+// A review status or exception decision is written straight onto the stored event, so the owner
+// checks the vocabulary itself rather than trusting whoever called it.
+const REVIEW_STATUSES = [
+  'reviewing',
+  'authorized',
+  'escalated',
+  'resolved',
+  'false_positive',
+] as const;
+
+const EXCEPTION_DECISIONS = [
+  'assigned_action',
+  'authorized',
+  'resolved',
+  'false_alert',
+  'incident_locked',
+] as const;
+
 @Injectable()
 export class OperationsLedgerService {
   constructor(private readonly domain: OperationsLedgerDomainService) {}
@@ -20,19 +38,25 @@ export class OperationsLedgerService {
 
     switch (command) {
       case 'operations.ledger.events':
-        return this.domain.listEvents({ ...input, allowedCameraIds } as never);
+        return this.domain.listEvents({
+          ...this.listScope(input, allowedCameraIds),
+          status: this.optionalString(input.status),
+          from: this.optionalString(input.from),
+          to: this.optionalString(input.to),
+          limit: this.optionalString(input.limit),
+        });
       case 'operations.ledger.events.review': {
         const body = this.requireBody(input, ['status', 'actorId', 'actorRole']);
         return this.domain.reviewEvent({
           tenantId: input.tenantId,
           eventId: this.requireString(input, 'eventId'),
-          status: body.status,
+          status: this.requireEnum(body, 'status', REVIEW_STATUSES),
           actorId: body.actorId,
           actorRole: body.actorRole,
           note: body.note,
           requestId: body.requestId,
           allowedCameraIds,
-        } as never);
+        });
       }
       case 'operations.ledger.exceptions.get':
         return this.domain.getException({
@@ -45,17 +69,17 @@ export class OperationsLedgerService {
         return this.domain.decideException({
           tenantId: input.tenantId,
           exceptionId: this.requireString(input, 'exceptionId'),
-          decision: body.decision,
+          decision: this.requireEnum(body, 'decision', EXCEPTION_DECISIONS),
           actorId: body.actorId,
           actorRole: body.actorRole,
           note: body.note,
           assignToUserId: body.assignToUserId,
           requestId: body.requestId,
           allowedCameraIds,
-        } as never);
+        });
       }
       case 'operations.ledger.areas':
-        return this.domain.listAreas({ ...input, allowedCameraIds } as never);
+        return this.domain.listAreas(this.listScope(input, allowedCameraIds));
       case 'operations.ledger.areas.upsert': {
         const body = this.requireBody(input, ['actorId', 'actorRole']);
         return this.domain.upsertArea({
@@ -68,9 +92,9 @@ export class OperationsLedgerService {
         } as never);
       }
       case 'operations.ledger.rules':
-        return this.domain.listRules({ ...input, allowedCameraIds } as never);
+        return this.domain.listRules(this.listScope(input, allowedCameraIds));
       case 'operations.ledger.rule_templates':
-        return this.domain.listRuleTemplates(input as never);
+        return this.domain.listRuleTemplates(this.listScope(input, allowedCameraIds));
       case 'operations.ledger.rule_instances.create': {
         const body = this.requireBody(input, ['actorId', 'actorRole']);
         return this.domain.createRuleInstance({
@@ -95,7 +119,7 @@ export class OperationsLedgerService {
         } as never);
       }
       case 'operations.ledger.contexts':
-        return this.domain.listContexts({ ...input, allowedCameraIds } as never);
+        return this.domain.listContexts(this.listScope(input, allowedCameraIds));
       case 'operations.ledger.contexts.create': {
         const body = this.requireBody(input, ['actorId', 'actorRole']);
         return this.domain.createContext({
@@ -120,9 +144,9 @@ export class OperationsLedgerService {
         } as never);
       }
       case 'operations.ledger.camera_capabilities':
-        return this.domain.listCameraCapabilities({ ...input, allowedCameraIds } as never);
+        return this.domain.listCameraCapabilities(this.listScope(input, allowedCameraIds));
       case 'operations.ledger.evidence_health':
-        return this.domain.listEvidenceHealth({ ...input, allowedCameraIds } as never);
+        return this.domain.listEvidenceHealth(this.listScope(input, allowedCameraIds));
       case 'operations.ledger.camera_capabilities.update': {
         const body = this.requireBody(input, ['actorId', 'actorRole']);
         return this.domain.updateCameraCapability({
@@ -136,9 +160,9 @@ export class OperationsLedgerService {
         } as never);
       }
       case 'operations.ledger.area_camera_mappings':
-        return this.domain.listAreaCameraMappings({ ...input, allowedCameraIds } as never);
+        return this.domain.listAreaCameraMappings(this.listScope(input, allowedCameraIds));
       case 'operations.ledger.report_data':
-        return this.domain.getReportData({ ...input, allowedCameraIds } as never);
+        return this.domain.getReportData(this.listScope(input, allowedCameraIds));
       case 'operations.ledger.reports.create': {
         const body = this.requireBody(input, ['actorId', 'actorRole']);
         return this.domain.createReport({
@@ -241,6 +265,38 @@ export class OperationsLedgerService {
   private optionalNumber(value: unknown) {
     const parsed = Number(value);
     return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+  }
+
+  private optionalString(value: unknown) {
+    const text = this.readString(value).trim();
+    return text || undefined;
+  }
+
+  private requireEnum<T extends string>(
+    input: Record<string, unknown>,
+    field: string,
+    allowed: readonly T[],
+  ): T {
+    const value = this.requireString(input, field);
+    if (!allowed.includes(value as T)) {
+      throw new RpcException({ statusCode: 400, error: 'FIELD_INVALID', field });
+    }
+    return value as T;
+  }
+
+  // The optional scope superset the list commands accept; each one reads only the fields it
+  // declares. Building it explicitly keeps the internal service token — and anything else the
+  // caller sent — out of the domain layer.
+  private listScope(
+    input: AuthorizedOperationsLedgerPayload,
+    allowedCameraIds: string[] | undefined,
+  ) {
+    return {
+      tenantId: input.tenantId,
+      siteId: this.optionalString(input.siteId),
+      areaId: this.optionalString(input.areaId),
+      allowedCameraIds,
+    };
   }
 
   private readString(value: unknown) {

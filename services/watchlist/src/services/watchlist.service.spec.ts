@@ -266,7 +266,7 @@ describe('WatchlistService', () => {
       'watchlist-bucket',
       'tenant/tenant-a/watchlist/person-1/face.png',
     );
-    expect(result.data.attachments[0].url).toBe('https://signed.example.test/face');
+    expect(result.data.attachments?.[0].url).toBe('https://signed.example.test/face');
   });
 
   it('does not sign persisted attachments outside the requested tenant and person scope', async () => {
@@ -297,8 +297,59 @@ describe('WatchlistService', () => {
     const result = await service.getById('tenant-a', 'person-1');
 
     expect(storage.signObject).not.toHaveBeenCalled();
-    expect(result.data.attachments[0].url).toBe('');
+    expect(result.data.attachments?.[0].url).toBe('');
   });
+
+  // Older versions of this service stored the object key in five different places, and
+  // a URL was all some records ever had. The decoy keys are valid for this tenant/person,
+  // so signing the wrong one fails here rather than sliding through the scope guard.
+  const scopedKey = 'tenant/tenant-a/watchlist/person-1/face.png';
+  const decoyKey = 'tenant/tenant-a/watchlist/person-1/older.png';
+  const legacyKeyShapes: Array<[string, Record<string, unknown>]> = [
+    [
+      'storage.objectKey',
+      {
+        storage: { provider: 'gcs', bucket: 'watchlist-bucket', objectKey: scopedKey },
+        storageKey: decoyKey,
+        meta: { storageKey: decoyKey, key: decoyKey, objectKey: decoyKey },
+      },
+    ],
+    [
+      'meta.storageKey',
+      {
+        storageKey: decoyKey,
+        meta: { storageKey: scopedKey, key: decoyKey, objectKey: decoyKey },
+      },
+    ],
+    ['storageKey', { storageKey: scopedKey, meta: { key: decoyKey, objectKey: decoyKey } }],
+    ['meta.key', { meta: { key: scopedKey, objectKey: decoyKey } }],
+    ['meta.objectKey', { meta: { objectKey: scopedKey } }],
+    ['url', { url: `https://storage.googleapis.com/watchlist-bucket/${scopedKey}` }],
+  ];
+
+  it.each(legacyKeyShapes)(
+    'signs the legacy %s attachment shape in preference to older ones',
+    async (_shape, attachment) => {
+      const storage = {
+        isEnabled: jest.fn().mockReturnValue(true),
+        signObject: jest.fn().mockResolvedValue({ url: 'https://signed.example.test/face' }),
+      };
+      const store = {
+        getPerson: jest.fn().mockResolvedValue({
+          id: 'person-1',
+          attachments: [
+            { id: 'face-1', url: '', uploadedAt: '2026-05-11T00:00:00.000Z', ...attachment },
+          ],
+        }),
+      };
+      const service = new WatchlistService(store as any, storage as any);
+
+      const result = await service.getById('tenant-a', 'person-1');
+
+      expect(storage.signObject).toHaveBeenCalledWith('watchlist-bucket', scopedKey);
+      expect(result.data.attachments?.[0].url).toBe('https://signed.example.test/face');
+    },
+  );
 
   it('returns created people without attempting inline webhook delivery', async () => {
     const storage = {

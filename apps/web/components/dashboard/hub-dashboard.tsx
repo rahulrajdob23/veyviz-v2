@@ -2573,13 +2573,15 @@ export function HubDashboardExperience() {
 
   const globalStatus: SeverityTone = useMemo(() => {
     const occTone = toneByPct(occupancy);
-    // Offline status is now handled separately, so we don't factor it into the main status
-    // unless we want "Critical" to reflect offline. User requested separate.
-    // However, usually offline IS critical. But let's follow the "separate" request for the badge,
-    // but maybe keep the color if it's bad?
-    // Let's stick to: Main status = Alerts + Occupancy. Offline = Separate Badge.
+    // Offline cameras are shown as their own badge, so they are deliberately excluded from the
+    // headline status. The headline is alerts + occupancy only — an offline camera is an
+    // equipment problem, not a site-safety one, and folding it in would make every maintenance
+    // window read as Critical.
 
-    // Filter critical alerts to last 24h
+    // criticalAlertsToday comes from useAlertsStats above, already scoped to critical + high
+    // since midnight in the browser's own timezone — not the site's. The mobile dashboard uses
+    // the site timezone (dayWindow.ts), so an operator viewing a site from another timezone sees
+    // a different day boundary on web than on the phone.
     const hasActiveCritical = criticalAlertsToday > 0;
 
     const alertTone = hasActiveCritical
@@ -2600,9 +2602,6 @@ export function HubDashboardExperience() {
 
     if (criticalAlerts > 0) reasons.push(t('header.criticalAlerts', { count: criticalAlerts }));
     if (attentionAlerts > 0) reasons.push(t('header.attentionAlerts', { count: attentionAlerts }));
-    // Offline count moved to separate badge, but we can still mention it if we want, or remove it.
-    // User said "separate one like status to show. instead of both being in one".
-    // So I will remove it from here to avoid duplication.
 
     if (occupancy >= 90) reasons.push(t('header.highOccupancy'));
     else if (occupancy >= 70) reasons.push(t('header.elevatedOccupancy'));

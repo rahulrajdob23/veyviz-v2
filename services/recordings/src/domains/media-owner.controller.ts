@@ -22,12 +22,16 @@ export class RecordingsMediaOwnerController {
     } catch (error) {
       if (error instanceof HttpException) {
         const response = error.getResponse();
+        const detail =
+          typeof response === 'object' && response !== null
+            ? (response as { message?: unknown }).message
+            : undefined;
         const message =
           typeof response === 'string'
             ? response
-            : Array.isArray(response?.['message'])
-              ? response['message'].join('; ')
-              : String(response?.['message'] ?? error.message);
+            : Array.isArray(detail)
+              ? detail.join('; ')
+              : String(detail ?? error.message);
         throw new RpcException({
           statusCode: error.getStatus(),
           message,

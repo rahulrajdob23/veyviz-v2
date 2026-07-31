@@ -321,6 +321,11 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
   private readonly FLUSH_INTERVAL_MS = 500;
   private readonly HISTORY_SAMPLE_INTERVAL_MS = 5000;
 
+  // Unreadable stream messages, counted per stream so a broken producer is visible in the log
+  // without a burst of one warning per message.
+  private readonly droppedStreamMessages = new Map<string, number>();
+  private readonly DROPPED_STREAM_MESSAGE_LOG_EVERY = 100;
+
   private readonly streams: StreamConfig[] = [
     {
       key: process.env.PERIMETER_STREAM_KEY || 'analytics:perimeter',
@@ -475,6 +480,20 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  private noteDroppedStreamMessage(
+    streamType: 'perimeter' | 'footfall' | 'lnpr',
+    source?: RedisStreamSource,
+  ) {
+    const streamName = source?.sourceStreamName ?? streamType;
+    const dropped = (this.droppedStreamMessages.get(streamName) ?? 0) + 1;
+    this.droppedStreamMessages.set(streamName, dropped);
+    if (dropped === 1 || dropped % this.DROPPED_STREAM_MESSAGE_LOG_EVERY === 0) {
+      this.logger.warn(
+        `Unreadable ${streamType} message on stream ${streamName} (id ${source?.sourceMessageId ?? 'unknown'}); ${dropped} dropped so far. Counts from this producer are under-reported.`,
+      );
+    }
+  }
+
   // Stream accumulation stays in-memory after a tenant's topology identity cache is warm.
   private async accumulate(
     fields: string[],
@@ -489,14 +508,24 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     //           XADD stream * data '{...}'
     //           XADD stream * json '{...}'
     const raw = payload.meta ?? payload.payload ?? payload.data ?? payload.json;
-    if (!raw) return;
-
-    let meta: Record<string, unknown>;
+    let parsed: unknown;
     try {
-      meta = JSON.parse(raw);
+      parsed = raw ? JSON.parse(raw) : undefined;
     } catch {
+      parsed = undefined;
+    }
+
+    // Unreadable covers three shapes, not just bad JSON: a message carrying none of those four
+    // fields, and a body that parses to a bare `null` or an array — both of which JSON.parse
+    // accepts happily and the code below would then read fields off. Every one of them
+    // under-reports footfall/perimeter/plate counts, and the dashboard shows the shortfall as
+    // fact, so a broken producer must not pass for a quiet day.
+    // Never log the payload itself — LNPR bodies carry plate text, which is personal data.
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      this.noteDroppedStreamMessage(streamType, source);
       return;
     }
+    const meta = parsed as Record<string, unknown>;
 
     if (streamType === 'lnpr') {
       await this.accumulateLnpr(meta, source);
@@ -550,8 +579,6 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
       !this.knownCameras.has(cameraId) &&
       !(compositeCameraId && this.knownCameras.has(compositeCameraId))
     ) {
-      // Optional: log debug
-      // this.logger.debug(`Skipping analytics for unknown camera: ${cameraId}`);
       return;
     }
     const zoneName = meta.zone_name ? String(meta.zone_name) : undefined;
@@ -562,16 +589,14 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     if (!tenantId) {
       return;
     }
+    // An event naming an agent or zone this tenant does not own is dropped whole, rather than
+    // recorded with the unknown scope stripped off — a partially attributed measurement would be
+    // counted against the wrong site. Tenant scoping is the point of both checks; see
+    // resolveTenantIdForCamera above.
     if (agentId && !this.isKnownAgentForTenant(agentId, tenantId)) {
-      // If agent provided but unknown, we might want to skip or just warn.
-      // Strictly speaking, if camera is known, agent request might be valid if camera has that agent.
-      // For now, let's enforce agent existence if provided.
       return;
     }
     if (zoneId && !this.isKnownZoneForTenant(zoneId, tenantId)) {
-      // If zone provided but unknown, ignore?
-      // Better to process the perimeter but maybe drop the zone association?
-      // User requested validation, so let's skip.
       return;
     }
 
@@ -2222,12 +2247,10 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     this.pendingUpdates.clear();
     this.lastHistoryTs.clear();
 
-    // 3. Broadcast full reset (optional optimization: might be too big?
-    // But for <1000 items it's fine. If too big, clients can just refresh/poll or wait for next update.)
-    // Let's rely on the DB update for persistence.
-    // Active clients will get the next update from AI starting from 0 (for footfall) or absolute (for perimeter).
-    // To be safe, let's broadcast a special "refresh_required" signal or just nothing.
-    // Actually, let's fetch and broadcast to be "live".
+    // 3. Broadcast the freshly zeroed rows rather than a "refresh required" signal, so an open
+    // dashboard shows the reset immediately instead of waiting for the next update from the AI
+    // service. This reads every tenant's perimeter rows in one pass, which the estate's size
+    // (a handful of tenants, hundreds of rows each) makes safe; page it if that stops holding.
     const items = await this.perimeterModel.find(TENANT_OWNED_ANALYTICS_FILTER).lean();
     if (items.length > 0) {
       this.broadcastAnalyticsUpdatesByTenant(

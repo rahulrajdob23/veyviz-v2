@@ -3,7 +3,7 @@
 // F1 Insights. Built from the design source - the overlay markup at
 // docs/design/mobile-v2/Veyviz Mobile v2.dc.html lines 566-685 - which draws
 // five cards, each a different shape because each answers a different question.
-// An earlier version of this screen rendered one generic panel five times.
+// Do not collapse them into one generic panel rendered five times.
 //
 // What the design draws and this screen deliberately does NOT, because no field
 // on MobileAnalyticsResponse carries it (see ../../services/veyvizPorts.ts):
@@ -12,9 +12,9 @@
 //     aggregate on the wire, and a computed-looking percentage nobody can
 //     source is worse than a blank.
 //   - The per-category alert *type* rows and the "Top contributor: Central
-//     Warehouse · Loading Bay" line. `alerts.stats` DOES carry byType and previousWindow
-//     (corrected 2026-07-31, mobile-v1.ts:181-195; adoption pending) but no
-//     by-location facet.
+//     Warehouse · Loading Bay" line. `alerts.stats` carries byType and
+//     previousWindow (mobile-v1.ts:181-195) and this screen does not read them
+//     yet; there is no by-location facet on the wire at all.
 //   - Occupancy's "peak 218 · avg 96". Only `currentOccupancy` exists.
 //   - A per-visit plate search/list (that is the Plates tab, F5) and the
 //     "Mehta Group" tenant name (the scope carries ids, never a display name).
@@ -475,10 +475,19 @@ function UnavailableCard({ title }: { title: string }) {
 // carry instead.
 function cameraRingColor(
   theme: Theme,
-  cameras: { percentage: number; offline: number; notWorking: number },
+  cameras: {
+    percentage: number | null;
+    offline: number;
+    notWorking: number;
+    statusNotReported: number;
+  },
 ): string {
+  if (cameras.percentage === null) return theme.color.warning;
   if (cameras.percentage < 60) return theme.color.danger;
-  if (cameras.offline > 0 || cameras.notWorking > 0) return theme.color.warning;
+  // A camera nobody reported on is a camera the owner cannot be told is fine,
+  // so the ring never reads all-clear while one of them is outstanding.
+  if (cameras.offline > 0 || cameras.notWorking > 0 || cameras.statusNotReported > 0)
+    return theme.color.warning;
   return theme.color.healthy;
 }
 
@@ -632,6 +641,13 @@ function InsightsCards({
             <Text style={note}>
               {`At least ${cameras.total} cameras — this account has too many to show an exact available count on the phone.`}
             </Text>
+          ) : cameras.percentage === null ? (
+            // Not one camera came back with a health state, so there is no share
+            // for the ring to draw. Saying "0% available" here would report an
+            // outage the wire never claimed.
+            <Text style={note}>
+              {`${cameras.total} cameras — none of them reported whether it is working, so there is no availability figure to show.`}
+            </Text>
           ) : (
             <>
               <View style={{ alignItems: 'center', flexDirection: 'row', gap: theme.spacing.md }}>
@@ -672,7 +688,7 @@ function InsightsCards({
                       fontWeight: theme.fontWeight.semibold,
                     }}
                   >
-                    {`${cameras.available} of ${cameras.total} cameras available`}
+                    {`${cameras.available} of ${cameras.reported} cameras available`}
                   </Text>
                   {cameras.offline > 0 ? (
                     <Text
@@ -691,6 +707,15 @@ function InsightsCards({
                     // deliberate, harmless choice for what is actually a fault - the
                     // two screens must describe the same camera the same way.
                     <Text style={note}>{`${cameras.notWorking} more not working properly`}</Text>
+                  ) : null}
+                  {cameras.statusNotReported > 0 ? (
+                    // These are outside every figure above, including the
+                    // denominator - so the estate total is named here, or the
+                    // owner reads "3 of 3 available" for an estate of five and
+                    // Home's own camera count looks like a different account's.
+                    <Text
+                      style={note}
+                    >{`${cameras.statusNotReported} of ${cameras.total} cameras did not report their status`}</Text>
                   ) : null}
                 </View>
               </View>
@@ -730,7 +755,13 @@ function InsightsCards({
                           fontVariant: ['tabular-nums'],
                         }}
                       >
-                        {`${site.online} of ${site.total}`}
+                        {site.total > 0
+                          ? `${site.online} of ${site.total}`
+                          : // Nothing at this site reported. The row still has to
+                            // appear - a named site silently missing from the
+                            // list is worse than one that says why it has no
+                            // figure - so it states the count instead of a share.
+                            `${site.statusNotReported} not reported`}
                       </Text>
                     </View>
                   ))}
@@ -875,8 +906,8 @@ export function InsightsHomeScreen({
           {scopeNotice ? null : (
             <>
               <WindowControl onSelect={onSelectWindow} window={window} />
-              {/* Codex review, 2026-07-30: "Complete" describes the old payload's
-                  own section coverage - true when it was fetched, but printed
+              {/* "Complete" describes the old payload's own section coverage -
+                  true when it was fetched, but printed
                   beside "may be out of date" it reads as a contradictory
                   current-success message. StaleNotice above already says the
                   honest thing, so this line steps aside while it is stale

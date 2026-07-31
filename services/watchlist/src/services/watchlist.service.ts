@@ -1,8 +1,9 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { randomUUID } from 'node:crypto';
 import type {
   WatchlistAlertPolicy,
+  WatchlistAttachment,
+  WatchlistPerson,
   WatchlistSyncChangesResponse,
   WatchlistSyncSnapshot,
   WatchlistSyncWebhookConfig,
@@ -17,6 +18,21 @@ import { WatchlistStore } from './watchlist.store';
 
 type StoredSyncConfig = WatchlistSyncWebhookConfig & {
   signingSecret?: string;
+};
+
+/**
+ * Watchlist photos written by older versions of this service put the object key
+ * in different places. Every one of these shapes still exists in stored records,
+ * so the signing path has to probe all of them.
+ */
+type StoredAttachment = WatchlistAttachment & {
+  storageKey?: string;
+  meta?: {
+    storageKey?: string;
+    key?: string;
+    objectKey?: string;
+    storageBucket?: string;
+  };
 };
 
 @Injectable()
@@ -338,7 +354,10 @@ export class WatchlistService {
     return objectKey.startsWith(`${basePrefix}${encodeURIComponent(personId.trim())}/`);
   }
 
-  private async withSignedAttachments(people: any[], tenantId: string) {
+  private async withSignedAttachments(
+    people: WatchlistPerson[],
+    tenantId: string,
+  ): Promise<WatchlistPerson[]> {
     const bucket = process.env.GCS_WATCHLIST_BUCKET;
     if (!bucket || !this.storage.isEnabled()) {
       return people;
@@ -346,8 +365,9 @@ export class WatchlistService {
     const enriched = await Promise.all(
       people.map(async (person) => {
         if (!person.attachments?.length) return person;
+        const stored = person.attachments as StoredAttachment[];
         const attachments = await Promise.all(
-          person.attachments.map(async (att: any) => {
+          stored.map(async (att) => {
             let key =
               att.storage?.objectKey ||
               att.meta?.storageKey ||

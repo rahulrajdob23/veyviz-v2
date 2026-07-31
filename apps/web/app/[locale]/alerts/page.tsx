@@ -426,9 +426,6 @@ function StatCard({
   );
 }
 
-// ─── AlertFiltersContent ──────────────────────────────────────────────────────
-// Defined OUTSIDE AlertsPage so React sees a stable component type.
-// This is the fix for React error #185 caused by passing a bare JSX variable.
 function SortHeaderButton({
   label,
   sortKey,
@@ -568,6 +565,9 @@ interface AlertFiltersContentProps {
   zoneOptionsForDraft: { id: string; name: string; floorId?: string }[];
 }
 
+// ─── AlertFiltersContent ──────────────────────────────────────────────────────
+// Must stay at module scope. Defined inside AlertsPage it would be a new component type on
+// every render, remounting the filter inputs and losing focus mid-typing (React error #185).
 function AlertFiltersContent({
   filtersState,
   alertTypeOptions,

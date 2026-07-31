@@ -29,7 +29,12 @@ const isKnownCanonicalPermission = (
   resource: string,
   action: string,
 ) => {
-  const resources = CANONICAL_PERMISSION_CATALOG[service];
+  // The catalog is declared `as const`, so indexing it with a runtime string would
+  // otherwise be an implicit `any` — on the path that decides which permission keys
+  // are legitimate. Annotate (not cast) so the lookups below stay compiler-checked.
+  const catalog: Record<string, Record<string, readonly string[]> | undefined> =
+    CANONICAL_PERMISSION_CATALOG;
+  const resources = catalog[service];
   if (!resources) return false;
   const actions = resources[resource];
   if (!actions) return false;

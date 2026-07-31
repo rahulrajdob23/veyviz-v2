@@ -71,6 +71,37 @@ describe('AnalyticsService tenant safety', () => {
     }
   });
 
+  it('counts every unreadable stream message, not just malformed JSON', async () => {
+    const service = new AnalyticsService(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      { broadcast: jest.fn() } as never,
+    );
+
+    // A bare `null` and an array both parse, so only a shape check catches them; a message with
+    // none of the four payload fields never reaches JSON.parse at all.
+    for (const fields of [
+      ['meta', 'not json'],
+      ['meta', 'null'],
+      ['meta', '[]'],
+      ['other', 'x'],
+    ]) {
+      await (service as any).accumulate(fields, 'footfall', {
+        sourceStreamName: 'analytics:footfall',
+        sourceMessageId: '1-1',
+      });
+    }
+
+    expect((service as any).droppedStreamMessages.get('analytics:footfall')).toBe(4);
+  });
+
   it('defaults the native LPR RPC client to plaintext unless LPR TLS is explicitly enabled', () => {
     const previousInternalTls = process.env.INTERNAL_SERVICE_TLS_ENABLED;
     const previousLprTls = process.env.LPR_SERVICE_TLS_ENABLED;

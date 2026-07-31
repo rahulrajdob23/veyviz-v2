@@ -18,20 +18,16 @@ export function createViewerReaderRouter(
   });
 
   router.post('/readers/register', async (req, res) => {
-    await handle(res, () => authority.register(body(req) as never));
+    await handle(res, () => authority.register(body(req)));
   });
   router.post('/viewer-sessions/expiry/drain', async (_req, res) => {
     await handle(res, () => authority.drainExpired());
   });
   router.patch('/readers/:readerId/renew', async (req, res) => {
-    await handle(res, () =>
-      authority.renew({ ...body(req), readerId: req.params.readerId } as never),
-    );
+    await handle(res, () => authority.renew({ ...body(req), readerId: req.params.readerId }));
   });
   router.delete('/readers/:readerId', async (req, res) => {
-    await handle(res, () =>
-      authority.close({ ...body(req), readerId: req.params.readerId } as never),
-    );
+    await handle(res, () => authority.close({ ...body(req), readerId: req.params.readerId }));
   });
   router.post('/viewer-sessions/reconcile', async (_req, res) => {
     await handle(res, () => authority.reconcile());

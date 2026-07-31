@@ -109,7 +109,11 @@ export type MobileAnalyticsBucket = {
 export type MobileAnalyticsCamera = {
   id: string;
   name?: string;
-  status: 'online' | 'offline' | 'degraded';
+  // 'unknown' is what the owner sends whenever it has no recognisable health
+  // string for a camera, and it is the only status the captured production
+  // tenant reports. It is a fourth state, not a synonym for offline: nothing
+  // downstream may count it as a camera that is down.
+  status: 'online' | 'offline' | 'degraded' | 'unknown';
   siteId?: string;
   floorId?: string;
   zoneId?: string;
@@ -1126,7 +1130,13 @@ function parseAnalyticsCamera(value: unknown): MobileAnalyticsCamera | undefined
   const row = objectRecord(value);
   const id = boundedString(row?.id, 256);
   const status = row?.status;
-  if (!id || !['online', 'offline', 'degraded'].includes(String(status))) return undefined;
+  // Rejecting a status the contract allows costs the whole section: one bad
+  // camera makes parseAnalyticsSection return undefined, and the Insights
+  // Camera card then reads "could not load" for an answer the server sent in
+  // full. 'unknown' is on the wire (libs/contracts/src/mobile-v1.ts) and must
+  // be admitted here.
+  if (!id || !['online', 'offline', 'degraded', 'unknown'].includes(String(status)))
+    return undefined;
   const optional = (key: string) =>
     row?.[key] === undefined ? undefined : boundedString(row[key], 256);
   const name = optional('name');

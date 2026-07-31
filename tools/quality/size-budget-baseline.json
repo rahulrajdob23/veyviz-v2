@@ -262,29 +262,42 @@
     {
       "id": "bundle:web",
       "kind": "bundle",
-      "label": "web",
-      "path": "apps/web/.next",
-      "baselineBytes": null,
-      "measured": false,
-      "note": "placeholder — Next.js build output for the BFF/web app, not built in this checkout"
+      "label": "web client bundle",
+      "path": "apps/web/.next/static",
+      "baselineBytes": 4044166,
+      "measured": true,
+      "note": "the JavaScript and CSS the browser downloads. Deliberately .next/static and not .next — the parent is 97% webpack's own cache (575 MB of machine-local pack files that no image ever copies), which would have pinned a developer's laptop instead of the shipped bundle",
+      "measuredAt": "2026-07-31T19:15:32.969Z"
+    },
+    {
+      "id": "bundle:web-server",
+      "kind": "bundle",
+      "label": "web server bundle",
+      "path": "apps/web/.next/server",
+      "baselineBytes": 9034052,
+      "measured": true,
+      "note": "the server half of the same build, shipped by apps/web/Dockerfile and roughly twice the client bundle, so it is worth its own budget",
+      "measuredAt": "2026-07-31T19:15:32.990Z"
     },
     {
       "id": "bundle:legal-service",
       "kind": "bundle",
       "label": "legal-service",
       "path": "services/legal/dist",
-      "baselineBytes": null,
-      "measured": false,
-      "note": "placeholder — build output; also covers the track D7 single-file bundling pilot once it lands, not built in this checkout"
+      "baselineBytes": 331161,
+      "measured": true,
+      "note": "build output; also covers the track D7 single-file bundling pilot once it lands. Measured after deleting dist first: this service builds with plain tsc, which never cleans, so a developer's leftover typecheck output (tsconfig.tsbuildinfo, 228 KB) had been counted as shipped bytes and handed the budget 70% of false headroom. Two thirds of what remains is tsconfig.build.tsbuildinfo — CI does reproduce it, but no image ships it, so this budget tracks real code growth only loosely until the checker learns to ignore *.tsbuildinfo",
+      "measuredAt": "2026-08-01T00:00:00.000Z"
     },
     {
       "id": "bundle:policy-audit-service",
       "kind": "bundle",
       "label": "policy-audit-service",
       "path": "services/policy-audit/dist",
-      "baselineBytes": null,
-      "measured": false,
-      "note": "placeholder — build output; also covers the track D7 single-file bundling pilot once it lands, not built in this checkout"
+      "baselineBytes": 255301,
+      "measured": true,
+      "note": "build output; also covers the track D7 single-file bundling pilot once it lands. Reproduced byte-for-byte from a rebuild — nest build clears dist first, so unlike legal this number was never contaminated by stale output. 178 KB of it is tsconfig.build.tsbuildinfo, which no image ships, so the same loose-tracking caveat applies",
+      "measuredAt": "2026-07-31T19:15:32.990Z"
     }
   ]
 }

@@ -1,7 +1,9 @@
-import {
-  UNCONFIGURED_API_BASE_URL,
-  type MobileApiResult,
-} from './mobileApiClient';
+// Not mounted by any shell, and deliberately kept - along with the media
+// handoff and media selection runtimes it is the sole importer of. Recording
+// export controls are hidden on the phone by decision (DECISIONS.md
+// BASELINE-001), not unbuilt; this is the implementation behind them if that
+// decision is revisited. Delete it only with that decision, not as unused code.
+import { UNCONFIGURED_API_BASE_URL, type MobileApiResult } from './mobileApiClient';
 import type { AuthSession } from './veyvizPorts';
 import type {
   NativeRecordingExportDownloadRuntime,
@@ -52,7 +54,11 @@ export class ExpoRecordingExportDownloadRuntime
     if (!validation.ok) return validation;
     await this.waitForExportClear();
     const scope = exportScope(input.session);
-    if (!scope) return exportError('MOBILE_VALIDATION_FAILED', 'Recording export requires a tenant and principal scope.');
+    if (!scope)
+      return exportError(
+        'MOBILE_VALIDATION_FAILED',
+        'Recording export requires a tenant and principal scope.',
+      );
     const generation = this.exportGeneration;
     await this.cleanupStalePrivateFiles();
     if (generation !== this.exportGeneration) return cancelledExport();
@@ -143,7 +149,11 @@ export class ExpoRecordingExportDownloadRuntime
     if (!validation.ok) return validation;
     await this.waitForExportClear();
     const scope = exportScope(input.session);
-    if (!scope) return exportError('MOBILE_VALIDATION_FAILED', 'Recording export requires a tenant and principal scope.');
+    if (!scope)
+      return exportError(
+        'MOBILE_VALIDATION_FAILED',
+        'Recording export requires a tenant and principal scope.',
+      );
     const key = exportKey(scope, input.recordingId.trim(), input.exportId.trim());
     const generation = this.exportGeneration;
     // Re-authorize immediately before every OS share handoff.
@@ -253,9 +263,7 @@ export function createExpoRecordingExportDownloadRuntimeFromEnv(
 ) {
   return new ExpoRecordingExportDownloadRuntime({
     apiBaseUrl:
-      options.apiBaseUrl ??
-      process.env.EXPO_PUBLIC_API_BASE_URL ??
-      UNCONFIGURED_API_BASE_URL,
+      options.apiBaseUrl ?? process.env.EXPO_PUBLIC_API_BASE_URL ?? UNCONFIGURED_API_BASE_URL,
     fileSystemLoader: () => import('expo-file-system'),
     sharingLoader: () => import('expo-sharing'),
   });
@@ -279,11 +287,7 @@ function validate(input: {
   recordingId: string;
   exportId: string;
 }): MobileApiResult<true> {
-  if (
-    !input.session.accessToken?.trim() ||
-    !safeId(input.recordingId) ||
-    !safeId(input.exportId)
-  ) {
+  if (!input.session.accessToken?.trim() || !safeId(input.recordingId) || !safeId(input.exportId)) {
     return exportError(
       'MOBILE_VALIDATION_FAILED',
       'Recording export requires an authenticated session and safe identifiers.',

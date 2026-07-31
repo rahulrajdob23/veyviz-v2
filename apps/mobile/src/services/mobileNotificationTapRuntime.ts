@@ -1,3 +1,8 @@
+// Not mounted by any shell yet, and deliberately kept. This is the handler that
+// takes a tapped push notification through to the thing it names; wiring it is
+// blocked on the Expo project id and the FCM/APNs credentials the operator has
+// not supplied, so push registration returns immediately in every build this
+// repo can make. Delete it only with that decision, not as unused code.
 import * as SecureStore from 'expo-secure-store';
 
 import type { MobileApiError } from './mobileApiClient';
@@ -26,7 +31,11 @@ export type NativeNotificationNavigationTarget = Omit<MobileNotificationTarget, 
 
 export type NativeNotificationTapResult =
   | { status: 'deferred'; notificationId: string; source: 'cold' | 'warm' }
-  | { status: 'site-switch-required'; notificationId: string; target: NativeNotificationNavigationTarget }
+  | {
+      status: 'site-switch-required';
+      notificationId: string;
+      target: NativeNotificationNavigationTarget;
+    }
   | { status: 'resolved'; notificationId: string; target: NativeNotificationNavigationTarget }
   | {
       status: 'informational';
@@ -108,7 +117,9 @@ export class NativeNotificationTapRuntime {
     return this.handleTap(tap, 'warm');
   }
 
-  async resumeDeferredTapAfterAuthentication(session: AuthSession): Promise<NativeNotificationTapResult> {
+  async resumeDeferredTapAfterAuthentication(
+    session: AuthSession,
+  ): Promise<NativeNotificationTapResult> {
     const pending = await this.loadPendingIfNeeded();
     if (!pending) return { status: 'ignored', reason: 'no-pending-tap' };
     const scope = sessionScope(session);
@@ -125,7 +136,10 @@ export class NativeNotificationTapRuntime {
     return this.resolvePending(session, pending.generation);
   }
 
-  async resumeDeferredTapAfterSiteSwitch(session: AuthSession, siteId: string): Promise<NativeNotificationTapResult> {
+  async resumeDeferredTapAfterSiteSwitch(
+    session: AuthSession,
+    siteId: string,
+  ): Promise<NativeNotificationTapResult> {
     const normalizedSiteId = normalizeIdentifier(siteId, 256);
     const pending = await this.loadPendingIfNeeded();
     if (!normalizedSiteId || !pending) return { status: 'ignored', reason: 'no-pending-tap' };
@@ -155,7 +169,10 @@ export class NativeNotificationTapRuntime {
     });
   }
 
-  private async handleTap(tap: NativeNotificationTap, source: 'cold' | 'warm'): Promise<NativeNotificationTapResult> {
+  private async handleTap(
+    tap: NativeNotificationTap,
+    source: 'cold' | 'warm',
+  ): Promise<NativeNotificationTapResult> {
     const notificationId = normalizeIdentifier(tap?.notificationId, 128);
     if (!notificationId) return { status: 'ignored', reason: 'invalid-notification-id' };
     const pending: PendingTap = {
@@ -186,7 +203,12 @@ export class NativeNotificationTapRuntime {
   ): Promise<NativeNotificationTapResult> {
     const pending = this.pending;
     const scope = sessionScope(session);
-    if (!pending || pending.generation !== generation || !scope || !this.isCurrent(pending, scope)) {
+    if (
+      !pending ||
+      pending.generation !== generation ||
+      !scope ||
+      !this.isCurrent(pending, scope)
+    ) {
       return { status: 'ignored', reason: 'no-pending-tap' };
     }
     try {
@@ -211,16 +233,28 @@ export class NativeNotificationTapRuntime {
       }
       const activeSiteId = normalizeIdentifier(explicitSiteId ?? this.currentSiteId?.(), 256);
       if (authorized.target.siteId && authorized.target.siteId !== activeSiteId) {
-        return { status: 'site-switch-required', notificationId: pending.notificationId, target: authorized.target };
+        return {
+          status: 'site-switch-required',
+          notificationId: pending.notificationId,
+          target: authorized.target,
+        };
       }
       await this.clearIfCurrent(pending);
-      return { status: 'resolved', notificationId: pending.notificationId, target: authorized.target };
+      return {
+        status: 'resolved',
+        notificationId: pending.notificationId,
+        target: authorized.target,
+      };
     } catch {
       if (!this.isCurrent(pending, scope)) return { status: 'ignored', reason: 'no-pending-tap' };
       return {
         status: 'error',
         notificationId: pending.notificationId,
-        error: { code: 'MOBILE_UPSTREAM_UNAVAILABLE', message: 'Notification resolution failed.', retryable: true },
+        error: {
+          code: 'MOBILE_UPSTREAM_UNAVAILABLE',
+          message: 'Notification resolution failed.',
+          retryable: true,
+        },
       };
     }
   }
@@ -238,7 +272,8 @@ export class NativeNotificationTapRuntime {
   }
 
   private async loadPendingIfNeeded() {
-    if (this.pending && !pendingExpired(this.pending, this.clock(), this.pendingTtlMs)) return this.pending;
+    if (this.pending && !pendingExpired(this.pending, this.clock(), this.pendingTtlMs))
+      return this.pending;
     if (this.pending) await this.clearDeferredTap();
     await this.persistenceQueue;
     let raw: string | null = null;
@@ -291,7 +326,8 @@ function authorizedTarget(
 } {
   const target = resolution?.target;
   const notification = resolution?.notification;
-  if (!target || !notification || !permittedType(target.resourceType)) return { reason: 'no-permitted-target' };
+  if (!target || !notification || !permittedType(target.resourceType))
+    return { reason: 'no-permitted-target' };
   const resourceId = normalizeIdentifier(target.resourceId, 256);
   const notificationResourceId = normalizeIdentifier(notification.resource?.resourceId, 256);
   if (
@@ -299,7 +335,8 @@ function authorizedTarget(
     !notificationResourceId ||
     notification.resource?.resourceType !== target.resourceType ||
     notificationResourceId !== resourceId
-  ) return { reason: 'no-permitted-target' };
+  )
+    return { reason: 'no-permitted-target' };
   const tenantId = normalizeIdentifier(session.tenantId, 256);
   const notificationTenantId = normalizeIdentifier(notification.tenantId, 256);
   if (!tenantId || (notificationTenantId && notificationTenantId !== tenantId)) {
@@ -377,7 +414,8 @@ function parsePersistedPending(raw: string | null): PersistedPendingTap | undefi
       (value.source !== 'cold' && value.source !== 'warm') ||
       typeof value.createdAt !== 'number' ||
       (value.sessionScope !== undefined && !scope)
-    ) return undefined;
+    )
+      return undefined;
     return {
       version: 1,
       notificationId,
@@ -393,7 +431,9 @@ function parsePersistedPending(raw: string | null): PersistedPendingTap | undefi
 function normalizeStoredScope(value: unknown) {
   if (typeof value !== 'string' || value.length > 800) return undefined;
   const parts = value.split('::');
-  return parts.length === 3 && parts.every((part) => normalizeIdentifier(part, 256)) ? value : undefined;
+  return parts.length === 3 && parts.every((part) => normalizeIdentifier(part, 256))
+    ? value
+    : undefined;
 }
 
 function expoPendingStorage(): NativeNotificationPendingStorage | undefined {

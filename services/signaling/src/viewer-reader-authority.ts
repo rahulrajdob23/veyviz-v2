@@ -1,14 +1,12 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type {
-  RegisterViewerSessionInput,
-  CloseViewerSessionInput,
-  RenewViewerSessionInput,
   ViewerCapacityLimits,
   ViewerClientSurface,
   ViewerSecurityEvent,
   ViewerSessionRecord,
   ViewerSessionSelector,
   ViewerSessionStore,
+  ViewerTransportProtocol,
 } from './viewer-session-types.js';
 
 class ViewerAuthorityError extends Error {
@@ -170,7 +168,10 @@ export class ViewerReaderAuthority {
     return this.securityEventStreamHealthy;
   }
 
-  async register(input: RegisterViewerSessionInput) {
+  // register/renew/close are reached straight from an HTTP body, so they take the body as it
+  // arrives and let the field validators below decide what is real. Declaring a typed input here
+  // would only be true because the caller asserted it.
+  async register(input: Record<string, unknown>) {
     const record = registration(
       input,
       this.now(),
@@ -195,7 +196,7 @@ export class ViewerReaderAuthority {
     };
   }
 
-  async renew(input: RenewViewerSessionInput) {
+  async renew(input: Record<string, unknown>) {
     const now = this.now();
     const readerId = exactUuid(input.readerId);
     const tenantId = part(input.tenantId, 'tenantId');
@@ -245,7 +246,7 @@ export class ViewerReaderAuthority {
     };
   }
 
-  async close(input: CloseViewerSessionInput) {
+  async close(input: Record<string, unknown>) {
     const readerId = exactUuid(input.readerId);
     const current = await this.store.get(readerId);
     if (
@@ -638,7 +639,7 @@ export class ViewerReaderScheduler {
 }
 
 function registration(
-  input: RegisterViewerSessionInput,
+  input: Record<string, unknown>,
   now: number,
   maxTtlMs: number,
   humanLeaseTtlMs: number,
@@ -648,9 +649,7 @@ function registration(
   const agentId = part(input.agentId, 'agentId');
   const cameraId = part(input.cameraId, 'cameraId');
   const variant = part(input.variant, 'variant');
-  if (input.protocol !== 'webrtc' && input.protocol !== 'rtsp') {
-    throw new ViewerAuthorityError(400, 'viewer protocol is invalid', 'viewer_protocol_invalid');
-  }
+  const protocol = transportProtocol(input.protocol);
   const principal = principalType(input.principalType);
   const leaseClass = principal === 'user' ? 'human' : 'machine';
   if (principal !== 'client' && variant === 'hd_ai') {
@@ -677,8 +676,8 @@ function registration(
       'viewer_path_mismatch',
     );
   }
-  const admissionExpiresAt =
-    typeof input.expiresAt === 'string' ? Date.parse(input.expiresAt) : Number(input.expiresAt);
+  const expiry = input.expiresAt;
+  const admissionExpiresAt = typeof expiry === 'string' ? Date.parse(expiry) : Number(expiry);
   if (
     !Number.isFinite(admissionExpiresAt) ||
     admissionExpiresAt <= now ||
@@ -697,7 +696,7 @@ function registration(
     admissionExpiresAt: Math.floor(admissionExpiresAt),
     leaseClass,
     clientSurface: clientSurface(input.clientSurface, principal),
-    protocol: input.protocol,
+    protocol,
     ...(input.readerQuota === undefined
       ? {}
       : { readerQuota: bounded(Number(input.readerQuota), 1, 10_000) }),
@@ -871,6 +870,11 @@ function optionalDigest(value: unknown, field: string) {
 
 function hashIdentity(value: string) {
   return createHash('sha256').update(value, 'utf8').digest('hex');
+}
+
+function transportProtocol(value: unknown): ViewerTransportProtocol {
+  if (value === 'webrtc' || value === 'rtsp') return value;
+  throw new ViewerAuthorityError(400, 'viewer protocol is invalid', 'viewer_protocol_invalid');
 }
 
 function principalType(value: unknown): ViewerSessionRecord['principalType'] {

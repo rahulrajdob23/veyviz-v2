@@ -1158,7 +1158,7 @@ requireContains(
 );
 requireContains(
   'services/watchlist/src/services/watchlist.service.ts',
-  /private async withSignedAttachments\(people: any\[\], tenantId: string\)/,
+  /private async withSignedAttachments\(\s*people: WatchlistPerson\[\],\s*tenantId: string,?\s*\)/,
   'watchlist read-time attachment signing must require the caller tenantId',
 );
 requireContains(

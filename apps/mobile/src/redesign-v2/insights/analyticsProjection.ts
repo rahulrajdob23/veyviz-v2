@@ -3,9 +3,9 @@
 // Turns the already-parsed /analytics response (see veyvizPorts.ts's
 // parseMobileAnalyticsResponse) into the shapes the design's Insights overlay
 // actually draws - Veyviz Mobile v2.dc.html lines 566-685. Every card there
-// answers a different owner question and therefore has a different form; an
-// earlier version of this file produced one generic "section" shape rendered
-// five times, which is not a shape the design has.
+// answers a different owner question and therefore has a different form - do
+// not collapse them into one generic "section" shape rendered five times, which
+// is not a shape the design has.
 //
 // The API is deliberately generic per section (metrics/points/buckets/cameras),
 // so the work here is naming: mapping the keys the server is known to send onto
@@ -276,12 +276,11 @@ export type ProjectedAlertAnalytics = {
   activeNow: number | null;
   categories: ProjectedShareRow[];
   // The design groups the breakdown by category and lists alert *types* inside
-  // each group. `alerts.stats` was believed to have no byType facet -
-  // wrong, corrected 2026-07-31: the wire carries byType and previousWindow
-  // (libs/contracts/src/mobile-v1.ts:181-195); this projection predates them
-  // and has not adopted them yet, so the only two dimensions
-  // that exist on the wire are category and severity. They are shown as the two
-  // groups rather than inventing the third - and, critically, as two *separate*
+  // each group. `alerts.stats` carries byType and previousWindow
+  // (libs/contracts/src/mobile-v1.ts:181-195); this projection does not read
+  // them yet, so category and severity are the only two dimensions shown. There
+  // is no by-location facet on the wire at all, which is why the design's "Top
+  // contributor" line is absent. The two that are shown stay two *separate*
   // labelled groups: flattening status, category and severity into one caption
   // list counts the same alerts three times over.
   groups: ProjectedShareGroup[];
@@ -364,15 +363,30 @@ export type ProjectedCameraAvailability =
   | {
       capped: false;
       available: number;
+      // Every camera on the page. Deliberately the same meaning `total` carries
+      // on the capped branch below, so the field never says "the estate" on one
+      // path and "the cameras that answered" on the other - Home counts the
+      // estate the same way (homeProjection.ts's camerasTotal) and the two
+      // screens must not disagree about how many cameras exist.
       total: number;
+      // The cameras whose health the owner actually stated, and therefore the
+      // only honest denominator for `available`: a camera sent as 'unknown' is
+      // not a camera we can call unavailable.
+      reported: number;
       offline: number;
       // A camera reporting a fault ('degraded' on the wire) - not the same state
       // as offline, and never folded into it. Never "paused": that word claims a
       // deliberate, harmless choice for what the wire calls a fault.
       notWorking: number;
-      // available of total, as a whole percentage - the design's ring. "4" on its
-      // own means nothing; "4 of 5" and "80%" do.
-      percentage: number;
+      // Cameras the owner sent without a health state at all. Kept apart from
+      // offline: reporting them as down would invent an outage the wire never
+      // claimed, and the captured production tenant sends this for every camera
+      // it has.
+      statusNotReported: number;
+      // available of reported, as a whole percentage - the design's ring. "4" on
+      // its own means nothing; "4 of 5" and "80%" do. null when not one camera
+      // reported a status, because there is then no denominator to be a share of.
+      percentage: number | null;
     }
   // The response caps `cameras` at 100 (libs/contracts/src/mobile-v1.ts). Above
   // that, every other figure here would be counted from an incomplete page, so
@@ -392,17 +406,28 @@ export function projectCameraAvailability(
   const count = (status: MobileAnalyticsCamera['status']) =>
     cameras.filter((camera) => camera.status === status).length;
   const available = count('online');
+  const statusNotReported = count('unknown');
+  const reported = cameras.length - statusNotReported;
   return {
     capped: false,
     available,
     total: cameras.length,
+    reported,
     offline: count('offline'),
     notWorking: count('degraded'),
-    percentage: Math.round((available / cameras.length) * 100),
+    statusNotReported,
+    percentage: reported > 0 ? Math.round((available / reported) * 100) : null,
   };
 }
 
-export type ProjectedSiteAvailability = { name: string; online: number; total: number };
+export type ProjectedSiteAvailability = {
+  name: string;
+  online: number;
+  // Cameras at this site that stated a health, so `online of total` is a claim
+  // only about cameras that answered. Zero means the whole site went unreported.
+  total: number;
+  statusNotReported: number;
+};
 
 // The design's "By site" list (elements 23-25). Each camera row already carries
 // its own siteId, so this needs no new wire field - only a name per site. A site
@@ -423,9 +448,18 @@ export function projectCameraSites(
       name: (siteId ? siteNames.get(siteId) : undefined) ?? UNNAMED_SITE_LABEL,
       online: 0,
       total: 0,
+      statusNotReported: 0,
     };
-    entry.total += 1;
-    if (camera.status === 'online') entry.online += 1;
+    // A camera the owner sent no health state for cannot go on either side of
+    // "2 of 3 online" - in the denominator alone it would read as a camera that
+    // is not online. It is counted separately instead, because dropping it would
+    // take a site whose cameras all went unreported off this list entirely, and
+    // the owner would be left to notice a missing site name for themselves.
+    if (camera.status === 'unknown') entry.statusNotReported += 1;
+    else {
+      entry.total += 1;
+      if (camera.status === 'online') entry.online += 1;
+    }
     groups.set(siteId, entry);
   }
   return Array.from(groups.values()).sort((left, right) => left.name.localeCompare(right.name));

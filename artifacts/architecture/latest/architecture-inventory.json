@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-07-31T10:56:34.497Z",
+  "generatedAt": "2026-07-31T20:40:59.858Z",
   "services": [
     {
       "id": "alerts",
@@ -77,13 +77,6 @@
       "packageName": "@veyviz/mobile-experience",
       "hasDockerfile": true,
       "hasMainTs": true
-    },
-    {
-      "id": "mobile-next",
-      "path": "apps/mobile-next",
-      "packageName": "@veyviz/mobile-next",
-      "hasDockerfile": false,
-      "hasMainTs": false
     },
     {
       "id": "mqtt-bridge",

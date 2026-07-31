@@ -147,11 +147,11 @@ export default function PlatesNavigator() {
     summary.reload();
   }, [state.reload, summary.reload]);
 
-  // Codex review, 2026-07-30: the rows and the summary are two independent
-  // resources sharing one spinner and one "may be out of date" banner. Without
-  // this, a summary that failed to refresh left the old headline on screen
-  // with the spinner already retracted and no warning at all - the rows
-  // refreshed fine, so `state` alone said everything was current. Folding the
+  // The rows and the summary are two independent resources sharing one spinner
+  // and one "may be out of date" banner. Without this, a summary that failed to
+  // refresh left the old headline on screen with the spinner already retracted
+  // and no warning at all - the rows refreshed fine, so `state` alone said
+  // everything was current. Folding the
   // summary's own `refreshing`/`stale` into what the list screen is handed
   // means either resource being behind makes the whole screen say so.
   const listState = useMemo(

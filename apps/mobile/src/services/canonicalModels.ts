@@ -47,6 +47,11 @@ export type CanonicalAlertAggregate = {
   byStatus: Array<{ status: string; count: number }>;
   bySeverity: Array<{ severity: string; count: number }>;
   byCategory: Array<{ category: string; count: number }>;
+  // Both optional on the wire too (libs/contracts/src/mobile-v1.ts): the facet
+  // is absent from an owner that does not emit it, and the previous window is
+  // absent when it could not be answered for. Nothing reads them yet.
+  byType?: Array<{ type: string; count: number }>;
+  previousWindow?: { from: number; to: number; total: number };
   from: number;
   to: number;
   generatedAt: string;

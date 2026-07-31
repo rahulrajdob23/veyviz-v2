@@ -34,8 +34,14 @@ export type WatchlistSubscriberInput = z.infer<
 
 export const WatchlistPersonAlertPolicySchema = z.object({
   enabled: z.boolean().optional(),
+  // The gateway parses the admin body before forwarding it, and z.object() drops
+  // anything it does not declare. Both fields below are read by the watchlist owner
+  // (resolveWatchlistPolicy), so omitting them here silently deletes the operator's
+  // per-person recipient choice and leaves every match notifying the global list.
+  recipientMode: z.enum(['inherit', 'add', 'replace', 'mute']).optional(),
   alertTypeKey: AlertTypeSchema.default('watchlist_match').optional(),
   severity: SeveritySchema.optional(),
+  notifyOnSeverities: z.array(SeveritySchema).max(4).optional(),
   scope: AlertTypeScopeSchema.optional(),
   schedule: AlertPolicyScheduleSchema.optional(),
   alertTags: AlertTagsSchema.optional(),
@@ -83,12 +89,13 @@ export type WatchlistListResponse = {
   data: WatchlistPerson[];
   matches: Array<{
     id: string;
+    alertId?: string;
     personId: string;
     cameraId: string;
     cameraName: string;
     site: string;
     ts: string;
-    similarity: number;
+    similarity: number | null;
     snapshotUrl?: string;
   }>;
   summary?: {

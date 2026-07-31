@@ -316,9 +316,9 @@ function useTimelineData(
         })
         .filter(matchesFilters);
 
-      // Even if no segments, show camera row? Usually yes for inventory view, but maybe only if matching?
-      // Since it's recordings page, maybe show only if it *could* have recordings or fits filter.
-      // But if we filter by time and no recordings, showing empty row is fine ("No recordings").
+      // Every camera that passes the filters gets a row, even with no segments in the window —
+      // it renders as "No recordings". A camera silently missing from the list would read as a
+      // camera that does not exist rather than one with nothing recorded in the chosen period.
 
       // Determine hierarchy change
       const site = camera.siteId || 'Unassigned';

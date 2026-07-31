@@ -228,27 +228,59 @@ export function IamPage() {
     setLoading(true);
     setErrorMessage(null);
     try {
-      const requests = await Promise.allSettled([
-        readApiJson<unknown>('/web-api/iam/permissions'),
-        readApiJson<unknown>('/web-api/iam/roles'),
-        readApiJson<unknown>('/web-api/iam/bindings'),
-        readApiJson<unknown>('/web-api/iam/revocations'),
-        readApiJson<unknown>('/web-api/iam/audit?limit=200'),
-        readApiJson<unknown>('/web-api/iam/principals/users?limit=200'),
-        readApiJson<unknown>('/web-api/service-clients/principal-options'),
-      ]);
-      const [p, r, b, rev, aud, u, sc] = requests;
-      if (p.status === 'fulfilled') setPermissions(asArray<Permission>(p.value));
-      if (r.status === 'fulfilled') setRoles(asArray<Role>(r.value));
-      if (b.status === 'fulfilled') setBindings(asArray<Binding>(b.value));
-      if (rev.status === 'fulfilled') setRevocations(asArray<Revocation>(rev.value));
-      if (aud.status === 'fulfilled') setAuditRows(asArray<AuditRow>(aud.value));
-      if (u.status === 'fulfilled') setUsers(asArray<UserPrincipal>(u.value));
-      if (sc.status === 'fulfilled') {
-        setServiceClients(normalizeServiceClientCollection(sc.value));
-      }
-      if (p.status === 'rejected' || r.status === 'rejected' || b.status === 'rejected') {
-        setErrorMessage(t('page.errors.coreEndpointsFailed'));
+      // One descriptor per section, so a section cannot be added without a name to report when
+      // it fails. A failed section is also emptied rather than left showing rows from the last
+      // good load: a stale revocation or audit list is exactly what an administrator must never
+      // mistake for the current state, and the notice below says the emptiness is not a result.
+      const sections = [
+        {
+          key: 'permissions',
+          load: () => readApiJson<unknown>('/web-api/iam/permissions'),
+          apply: (value: unknown) => setPermissions(asArray<Permission>(value)),
+        },
+        {
+          key: 'roles',
+          load: () => readApiJson<unknown>('/web-api/iam/roles'),
+          apply: (value: unknown) => setRoles(asArray<Role>(value)),
+        },
+        {
+          key: 'bindings',
+          load: () => readApiJson<unknown>('/web-api/iam/bindings'),
+          apply: (value: unknown) => setBindings(asArray<Binding>(value)),
+        },
+        {
+          key: 'revocations',
+          load: () => readApiJson<unknown>('/web-api/iam/revocations'),
+          apply: (value: unknown) => setRevocations(asArray<Revocation>(value)),
+        },
+        {
+          key: 'audit',
+          load: () => readApiJson<unknown>('/web-api/iam/audit?limit=200'),
+          apply: (value: unknown) => setAuditRows(asArray<AuditRow>(value)),
+        },
+        {
+          key: 'users',
+          load: () => readApiJson<unknown>('/web-api/iam/principals/users?limit=200'),
+          apply: (value: unknown) => setUsers(asArray<UserPrincipal>(value)),
+        },
+        {
+          key: 'serviceClients',
+          load: () => readApiJson<unknown>('/web-api/service-clients/principal-options'),
+          apply: (value: unknown) => setServiceClients(normalizeServiceClientCollection(value)),
+        },
+      ] as const;
+
+      const results = await Promise.allSettled(sections.map((section) => section.load()));
+      const failedSections: string[] = [];
+      results.forEach((result, index) => {
+        const section = sections[index];
+        section.apply(result.status === 'fulfilled' ? result.value : undefined);
+        if (result.status === 'rejected') {
+          failedSections.push(t(`page.sections.${section.key}`));
+        }
+      });
+      if (failedSections.length > 0) {
+        setErrorMessage(t('page.errors.sectionsFailed', { sections: failedSections.join(', ') }));
       }
     } catch {
       setErrorMessage(t('page.errors.loadFailed'));

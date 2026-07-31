@@ -1,9 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { withLocaleHeaders } from '@/app/web-api/locale';
 import { guardMutationRequest } from '@/app/web-api/request-guards';
-import { requireRequestAuth } from '@/lib/auth/request-auth';
 import { resolveCoreApiBase } from '@/lib/server/upstream-policy';
-import { requestId } from '@/app/web-api/_shared';
+import { requestId, requireAccessToken } from '@/app/web-api/_shared';
 
 const API_BASE = resolveCoreApiBase();
 
@@ -15,9 +14,9 @@ export async function POST(req: NextRequest) {
     return blocked;
   }
 
-  const auth = await requireRequestAuth(req);
-  if (auth instanceof NextResponse) {
-    return auth;
+  const accessToken = await requireAccessToken(req);
+  if (typeof accessToken === 'object') {
+    return accessToken;
   }
 
   const rid = requestId(req);
@@ -27,7 +26,7 @@ export async function POST(req: NextRequest) {
     upstream = await fetch(`${API_BASE}/api/live/hd-leases`, {
       method: 'POST',
       headers: withLocaleHeaders(req, {
-        Authorization: `Bearer ${auth.accessToken}`,
+        Authorization: `Bearer ${accessToken}`,
         'content-type': 'application/json',
         'x-request-id': rid,
       }),

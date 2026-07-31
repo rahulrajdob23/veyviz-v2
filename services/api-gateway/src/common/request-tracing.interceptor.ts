@@ -98,7 +98,10 @@ export class RequestTracingInterceptor implements NestInterceptor {
     }
 
     const method = req.method;
-    const route = (req as any).route?.path || req.url || 'unknown';
+    const route =
+      (req as { route?: { path?: string } }).route?.path ||
+      req.url ||
+      'unknown';
     const requestId = getOrCreateRequestId(req);
     const started = process.hrtime.bigint();
 

@@ -245,7 +245,11 @@ export function buildWindowScopedOccupancyMetrics(
   const current = aggregateOccupancy(input.events, window, scope);
   const previous =
     input.previousWindow && input.previousEvents
-      ? aggregateOccupancy(input.previousEvents, normalizeReportMetricWindow(input.previousWindow), scope)
+      ? aggregateOccupancy(
+          input.previousEvents,
+          normalizeReportMetricWindow(input.previousWindow),
+          scope,
+        )
       : undefined;
 
   const hourly = current.hourlyRows
@@ -262,11 +266,14 @@ export function buildWindowScopedOccupancyMetrics(
   const peakObservation = current.peakObservation;
 
   return {
-    totalOccupancy: current.totalSamples > 0 ? roundTo(current.totalSum / current.totalSamples, 1) : undefined,
+    totalOccupancy:
+      current.totalSamples > 0 ? roundTo(current.totalSum / current.totalSamples, 1) : undefined,
     latestOccupancy: current.latestByCamera.size > 0 ? latestOccupancy : undefined,
     peakOccupancy: peakObservation?.count,
     peakTime: peakObservation ? formatClockLabel(peakObservation.ts) : undefined,
-    peakBucketStartIso: peakObservation ? new Date(hourStart(peakObservation.ts)).toISOString() : undefined,
+    peakBucketStartIso: peakObservation
+      ? new Date(hourStart(peakObservation.ts)).toISOString()
+      : undefined,
     hourly,
     occupancyCurve: [...hourly],
     segments: buildSegmentMetrics(current, previous),
@@ -450,13 +457,21 @@ function aggregateOccupancy(
     }
 
     const latestCamera = latestByCamera.get(event.cameraId);
-    if (!latestCamera || event.ts > latestCamera.ts || (event.ts === latestCamera.ts && count > latestCamera.count)) {
+    if (
+      !latestCamera ||
+      event.ts > latestCamera.ts ||
+      (event.ts === latestCamera.ts && count > latestCamera.count)
+    ) {
       latestByCamera.set(event.cameraId, { count, ts: event.ts, floorId });
     }
 
     const floor = getOrCreateFloorAggregate(floorStats, floorId);
     const floorLatest = floor.latestByCamera.get(event.cameraId);
-    if (!floorLatest || event.ts > floorLatest.ts || (event.ts === floorLatest.ts && count > floorLatest.count)) {
+    if (
+      !floorLatest ||
+      event.ts > floorLatest.ts ||
+      (event.ts === floorLatest.ts && count > floorLatest.count)
+    ) {
       floor.latestByCamera.set(event.cameraId, { count, ts: event.ts });
     }
 
@@ -518,7 +533,10 @@ function buildSegmentMetrics(
     const currentStat = summarizeBucketStats(
       Array.from(current.floorStats.values()).map((floor) => floor.segmentStats[key]),
     );
-    const currentAvg = currentStat.sampleCount > 0 ? roundTo(currentStat.sum / currentStat.sampleCount, 1) : undefined;
+    const currentAvg =
+      currentStat.sampleCount > 0
+        ? roundTo(currentStat.sum / currentStat.sampleCount, 1)
+        : undefined;
 
     const previousStat = previous
       ? summarizeBucketStats(
@@ -544,7 +562,9 @@ function buildSegmentMetrics(
       avgOccupancy: currentAvg,
       previousAvgOccupancy: previousAvg,
       trendPct,
-      hourCount: current.hourlyRows.filter((bucket) => getSegmentKey(bucket.bucketStart) === key && bucket.sampleCount > 0).length,
+      hourCount: current.hourlyRows.filter(
+        (bucket) => getSegmentKey(bucket.bucketStart) === key && bucket.sampleCount > 0,
+      ).length,
     };
   });
 }
@@ -557,8 +577,11 @@ function buildFloorPerformance(
     .map((floor) => {
       const floorLabel = resolveFloorName(floor.floorId, floorNamesById);
       const latestOccupancy = sumLatestByCamera(floor.latestByCamera);
-      const avgOccupancy = floor.sampleCount > 0 ? roundTo(floor.sum / floor.sampleCount, 1) : undefined;
-      const peakPeriod = floor.peakObservation ? formatClockLabel(floor.peakObservation.ts) : undefined;
+      const avgOccupancy =
+        floor.sampleCount > 0 ? roundTo(floor.sum / floor.sampleCount, 1) : undefined;
+      const peakPeriod = floor.peakObservation
+        ? formatClockLabel(floor.peakObservation.ts)
+        : undefined;
       const floorZones = current.zoneStatsByFloor.get(floor.floorId);
       const topZone = floorZones ? pickZoneName(floorZones, 'desc') : undefined;
       const lowZone = floorZones ? pickZoneName(floorZones, 'asc') : undefined;
@@ -577,7 +600,9 @@ function buildFloorPerformance(
         },
         topZone,
         lowZone,
-        sampleHours: Array.from(floor.hourlyBuckets.values()).filter((bucket) => bucket.sampleCount > 0).length,
+        sampleHours: Array.from(floor.hourlyBuckets.values()).filter(
+          (bucket) => bucket.sampleCount > 0,
+        ).length,
       };
     })
     .sort(
@@ -656,7 +681,10 @@ function aggregatePerimeterEvents(
   >();
 
   for (const event of events) {
-    if (!isWithinWindow(event.ts, window) || !matchesScope(event, scope, ['perimeterIds', 'cameraIds', 'agentIds'])) {
+    if (
+      !isWithinWindow(event.ts, window) ||
+      !matchesScope(event, scope, ['perimeterIds', 'cameraIds', 'agentIds'])
+    ) {
       continue;
     }
 
@@ -731,12 +759,11 @@ function buildPerimeterMetrics(
     const summed = summarizeBucketStats(hourlyStats);
     const fallback = toFiniteNumber(item.latestCount);
     const hasWindowSamples = summed.sampleCount > 0;
-    const avgOccupancy =
-      hasWindowSamples
-        ? roundTo(summed.sum / summed.sampleCount, 1)
-        : fallback !== undefined
-          ? fallback
-          : 0;
+    const avgOccupancy = hasWindowSamples
+      ? roundTo(summed.sum / summed.sampleCount, 1)
+      : fallback !== undefined
+        ? fallback
+        : 0;
 
     return {
       perimeterId: item.id,
@@ -805,9 +832,13 @@ function buildConversionFunnel(
 
       return {
         storeId: store.id,
-        storeName: normalizeMetricLabel(store.label) ?? normalizeMetricLabel(store.slug) ?? store.id,
+        storeName:
+          normalizeMetricLabel(store.label) ?? normalizeMetricLabel(store.slug) ?? store.id,
         captureRate: roundTo((storeEntries / passageTraffic) * 100, 1),
-        fromPassage: normalizeMetricLabel(match.item.label) ?? normalizeMetricLabel(match.item.slug) ?? match.item.id,
+        fromPassage:
+          normalizeMetricLabel(match.item.label) ??
+          normalizeMetricLabel(match.item.slug) ??
+          match.item.id,
         fromPassageId: match.item.id,
         storeEntries,
         passageTraffic,
@@ -958,10 +989,13 @@ function selectPassageForStore(
   passages: ReadonlyArray<ReportMetricItem>,
 ): { item: ReportMetricItem; matchBasis: 'camera' | 'agent' } | undefined {
   const cameraMatches = passages.filter(
-    (passage) => normalizeId(passage.cameraId) && normalizeId(passage.cameraId) === normalizeId(store.cameraId),
+    (passage) =>
+      normalizeId(passage.cameraId) &&
+      normalizeId(passage.cameraId) === normalizeId(store.cameraId),
   );
   const agentMatches = passages.filter(
-    (passage) => normalizeId(passage.agentId) && normalizeId(passage.agentId) === normalizeId(store.agentId),
+    (passage) =>
+      normalizeId(passage.agentId) && normalizeId(passage.agentId) === normalizeId(store.agentId),
   );
 
   const rankedMatches = [
@@ -974,10 +1008,17 @@ function selectPassageForStore(
       ? rankedMatches.sort((left, right) => {
           return (
             compareNumberDesc(left.score, right.score) ||
-            compareNumberDesc(resolveItemCount(left.item.totalIn, undefined), resolveItemCount(right.item.totalIn, undefined)) ||
+            compareNumberDesc(
+              resolveItemCount(left.item.totalIn, undefined),
+              resolveItemCount(right.item.totalIn, undefined),
+            ) ||
             compareText(
-              normalizeMetricLabel(left.item.label) ?? normalizeMetricLabel(left.item.slug) ?? left.item.id,
-              normalizeMetricLabel(right.item.label) ?? normalizeMetricLabel(right.item.slug) ?? right.item.id,
+              normalizeMetricLabel(left.item.label) ??
+                normalizeMetricLabel(left.item.slug) ??
+                left.item.id,
+              normalizeMetricLabel(right.item.label) ??
+                normalizeMetricLabel(right.item.slug) ??
+                right.item.id,
             ) ||
             compareText(left.item.id, right.item.id)
           );
@@ -987,10 +1028,17 @@ function selectPassageForStore(
             .map((item) => ({ item, score: 0, matchBasis: 'agent' as const }))
             .sort((left, right) => {
               return (
-                compareNumberDesc(resolveItemCount(left.item.totalIn, undefined), resolveItemCount(right.item.totalIn, undefined)) ||
+                compareNumberDesc(
+                  resolveItemCount(left.item.totalIn, undefined),
+                  resolveItemCount(right.item.totalIn, undefined),
+                ) ||
                 compareText(
-                  normalizeMetricLabel(left.item.label) ?? normalizeMetricLabel(left.item.slug) ?? left.item.id,
-                  normalizeMetricLabel(right.item.label) ?? normalizeMetricLabel(right.item.slug) ?? right.item.id,
+                  normalizeMetricLabel(left.item.label) ??
+                    normalizeMetricLabel(left.item.slug) ??
+                    left.item.id,
+                  normalizeMetricLabel(right.item.label) ??
+                    normalizeMetricLabel(right.item.slug) ??
+                    right.item.id,
                 ) ||
                 compareText(left.item.id, right.item.id)
               );
@@ -1008,7 +1056,10 @@ function pickBusiestHour(map: Map<number, BucketStat> | undefined) {
   let bestBucket: number | undefined;
   let bestCount = Number.NEGATIVE_INFINITY;
   for (const [bucketStart, stat] of map.entries()) {
-    if (stat.sum > bestCount || (stat.sum === bestCount && (bestBucket === undefined || bucketStart < bestBucket))) {
+    if (
+      stat.sum > bestCount ||
+      (stat.sum === bestCount && (bestBucket === undefined || bucketStart < bestBucket))
+    ) {
       bestBucket = bucketStart;
       bestCount = stat.sum;
     }
@@ -1062,11 +1113,21 @@ function resolveOutgoingCount(event: ReportMetricEvent): number | undefined {
 }
 
 function resolveFlowCount(event: ReportMetricEvent): number | undefined {
-  return toFiniteNumber(event.count) ?? toFiniteNumber(event.countIn) ?? toFiniteNumber(event.countOut) ?? undefined;
+  return (
+    toFiniteNumber(event.count) ??
+    toFiniteNumber(event.countIn) ??
+    toFiniteNumber(event.countOut) ??
+    undefined
+  );
 }
 
 function resolveMeasurementCount(event: ReportMetricEvent): number | undefined {
-  return toFiniteNumber(event.count) ?? toFiniteNumber(event.countIn) ?? toFiniteNumber(event.countOut) ?? undefined;
+  return (
+    toFiniteNumber(event.count) ??
+    toFiniteNumber(event.countIn) ??
+    toFiniteNumber(event.countOut) ??
+    undefined
+  );
 }
 
 function sumLatestByCamera(map: Map<string, { count: number; ts: number }>) {
@@ -1258,16 +1319,14 @@ function resolveFloorName(floorId: string, lookup?: FloorNameLookup) {
   if (!lookup) {
     return floorId;
   }
-  if (lookup instanceof Map) {
-    return normalizeMetricLabel(lookup.get(floorId)) ?? floorId;
-  }
-  return normalizeMetricLabel(lookup[floorId]) ?? floorId;
+  const name =
+    lookup instanceof Map
+      ? lookup.get(floorId)
+      : (lookup as Record<string, string | undefined>)[floorId];
+  return normalizeMetricLabel(name) ?? floorId;
 }
 
-function pickZoneName(
-  zoneStats: Map<string, BucketStat>,
-  direction: 'asc' | 'desc',
-) {
+function pickZoneName(zoneStats: Map<string, BucketStat>, direction: 'asc' | 'desc') {
   const entries = Array.from(zoneStats.entries()).map(([name, stat]) => ({
     name,
     avg: stat.sampleCount > 0 ? stat.sum / stat.sampleCount : 0,
@@ -1280,8 +1339,7 @@ function pickZoneName(
     return (
       (direction === 'desc'
         ? compareNumberDesc(left.avg, right.avg)
-        : compareNumberAsc(left.avg, right.avg)) ||
-      compareText(left.name, right.name)
+        : compareNumberAsc(left.avg, right.avg)) || compareText(left.name, right.name)
     );
   });
 
@@ -1298,7 +1356,12 @@ function normalizeMetricLabel(value: unknown) {
 
 function isPassageItem(item: ReportMetricItem) {
   const category = normalizeId(item.category);
-  return item.is_passage === true || item.is_mall_entry === true || category === 'entry' || category === 'passage';
+  return (
+    item.is_passage === true ||
+    item.is_mall_entry === true ||
+    category === 'entry' ||
+    category === 'passage'
+  );
 }
 
 function isStoreItem(item: ReportMetricItem) {

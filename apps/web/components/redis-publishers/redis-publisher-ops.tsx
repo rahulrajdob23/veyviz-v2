@@ -404,11 +404,7 @@ export function RedisPublisherOpsScreen() {
   };
 
   const deletePublisher = async (publisher: RedisPublisherSummary) => {
-    if (
-      !window.confirm(
-        tRedis('dialogs.deleteConfirm', { publisherId: publisher.publisherId }),
-      )
-    ) {
+    if (!window.confirm(tRedis('dialogs.deleteConfirm', { publisherId: publisher.publisherId }))) {
       return;
     }
     setWorkingId(publisher.publisherId);
@@ -787,11 +783,16 @@ function RedisPublisherCard({
           <Field
             label={tRedis('runtime.fields.gateway')}
             value={
-              runtimeStatus?.gatewayHost
-                ? `${runtimeStatus.gatewayHost}:${runtimeStatus.gatewayPort ?? 16379}`
-                : runtimeStatus?.gatewayReachable
-                  ? tRedis('runtime.values.reachable')
-                  : tRedis('runtime.values.notActive')
+              // "Not active" is reserved for a status that was actually read and reported
+              // inactive. With no status at all the gateway may be perfectly healthy, and an
+              // operator could revoke a working publisher on that reading.
+              !runtimeStatus
+                ? tRedis('runtime.values.notLoaded')
+                : runtimeStatus.gatewayHost
+                  ? `${runtimeStatus.gatewayHost}:${runtimeStatus.gatewayPort ?? 16379}`
+                  : runtimeStatus.gatewayReachable
+                    ? tRedis('runtime.values.reachable')
+                    : tRedis('runtime.values.notActive')
             }
             breakAll
           />

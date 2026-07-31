@@ -29,6 +29,13 @@ const nextConfig = {
     // Next.js 15 devtools segment explorer is crashing this workspace during
     // app-router navigation in `next dev`, which blocks responsive regression tests.
     devtoolSegmentExplorer: false,
+    // No `optimizePackageImports` here, and both halves of that were measured
+    // against next 15.5.14 rather than assumed. lucide-react, date-fns and
+    // recharts are already in Next's own default list, so naming them is a no-op.
+    // '@veyviz/shared' was tried and reverted: it silently bails on the package's
+    // CommonJS `__exportStar` barrel, producing identical chunk hashes. The 500 kB
+    // of Node crypto/Buffer shims on 14 of the 26 screens comes from that barrel
+    // re-exporting domain/delivery-outbox, and has to be fixed in libs/shared.
   },
   images: {
     remotePatterns: [

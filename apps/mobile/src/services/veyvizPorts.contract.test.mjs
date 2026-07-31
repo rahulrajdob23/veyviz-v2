@@ -1025,6 +1025,68 @@ test('rejects malformed analytics owner data instead of rendering unvalidated va
   assert.equal(parsed, undefined);
 });
 
+test('a camera with no reported health keeps the whole camera section readable', () => {
+  // 'unknown' is on the wire (libs/contracts/src/mobile-v1.ts) and is what the
+  // captured production tenant sends for every camera it has. Rejecting it made
+  // parseAnalyticsSection drop the entire section, so the Insights Camera card
+  // read "could not load" for an answer the server had sent in full.
+  const { parseMobileAnalyticsResponse } = loadTypeScriptModule(
+    path.join(currentDir, 'veyvizPorts.ts'),
+  );
+  const section = (cameras) => ({
+    status: 'available',
+    metrics: [],
+    points: [],
+    buckets: [],
+    cameras,
+  });
+  const parsed = parseMobileAnalyticsResponse({
+    generatedAt: '2026-07-18T10:00:00.000Z',
+    scope: {
+      tenantId: 'tenant-a',
+      siteId: 'site-1',
+      cameraIds: ['camera-1'],
+      window: '7d',
+      from: '2026-07-17T10:00:00.000Z',
+      to: '2026-07-18T10:00:00.000Z',
+    },
+    sections: {
+      overview: section([]),
+      alerts: section([]),
+      cameras: section([
+        { id: 'camera-1', status: 'unknown' },
+        { id: 'camera-2', status: 'online' },
+      ]),
+      occupancy: section([]),
+      lpr: section([]),
+    },
+  });
+  assert.notEqual(parsed, undefined);
+  assert.equal(parsed.sections.cameras.status, 'available');
+  assert.equal(parsed.sections.cameras.cameras.length, 2);
+  assert.equal(parsed.sections.cameras.cameras[0].status, 'unknown');
+  // A status the contract does not have is still refused.
+  const invented = parseMobileAnalyticsResponse({
+    generatedAt: '2026-07-18T10:00:00.000Z',
+    scope: {
+      tenantId: 'tenant-a',
+      siteId: 'site-1',
+      cameraIds: ['camera-1'],
+      window: '7d',
+      from: '2026-07-17T10:00:00.000Z',
+      to: '2026-07-18T10:00:00.000Z',
+    },
+    sections: {
+      overview: section([]),
+      alerts: section([]),
+      cameras: section([{ id: 'camera-1', status: 'probably-fine' }]),
+      occupancy: section([]),
+      lpr: section([]),
+    },
+  });
+  assert.equal(invented.sections.cameras.status, 'unavailable');
+});
+
 test('one unreadable analytics section no longer blanks the other four', () => {
   const { parseMobileAnalyticsResponse } = loadTypeScriptModule(
     path.join(currentDir, 'veyvizPorts.ts'),
