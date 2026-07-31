@@ -20,7 +20,9 @@ import { createSign, generateKeyPairSync } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { directReadAudience, streamTicketJwk } from '@veyviz/contracts';
+// Deep import (with the extension ESM requires): the contracts barrel deliberately does not
+// re-export this server-only module, because the barrel is bundled for the browser and React Native.
+import { directReadAudience, streamTicketJwk } from '@veyviz/contracts/dist/direct-feed-ticket.js';
 
 // Deliberately the same identities the connector's own suite already uses
 // (connector repo `tests/test_stream_auth.py`), so the fixture drops in without translation.

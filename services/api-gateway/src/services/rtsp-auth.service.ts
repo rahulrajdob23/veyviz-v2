@@ -22,7 +22,9 @@ import {
   SignJWT,
   type JWTPayload,
 } from 'jose';
-import { streamTicketJwk } from '@veyviz/contracts';
+// Deep import on purpose: this module uses `node:crypto`, so the contracts barrel does not
+// re-export it (the barrel is bundled for the browser and React Native).
+import { streamTicketJwk } from '@veyviz/contracts/dist/direct-feed-ticket';
 import { fetchWithTimeoutAndRetry } from '../common/internal-fetch';
 import { PermissionsResolverService } from '../auth/permissions-resolver.service';
 import { LiveControlClient } from '../api/live/live-control.client';

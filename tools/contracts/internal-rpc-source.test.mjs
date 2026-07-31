@@ -25,6 +25,28 @@ test('contract package requires tenant context and keeps service-client and conn
   assert.match(index, /generated\/internal-command-catalog/);
 });
 
+test('contract barrel stays bundler-safe: nothing it re-exports imports a Node builtin', async () => {
+  // apps/web and libs/mobile-runtime import '@veyviz/contracts'. `export *` compiles to an
+  // unconditional CommonJS require that no bundler can tree-shake, so one Node-only module
+  // reachable from this barrel breaks the browser and React Native bundles. Server-only helpers
+  // (e.g. direct-feed-ticket) must be imported by path instead of re-exported here.
+  const index = await readRepoFile('libs/contracts/src/index.ts');
+  const specifiers = [...index.matchAll(/^export \* from '\.\/(.+)';$/gm)].map((m) => m[1]);
+  assert.ok(specifiers.length > 0, 'expected the contract barrel to re-export something');
+
+  for (const specifier of specifiers) {
+    const source = await Promise.any([
+      readRepoFile(`libs/contracts/src/${specifier}.ts`),
+      readRepoFile(`libs/contracts/src/${specifier}/index.ts`),
+    ]);
+    assert.doesNotMatch(
+      source,
+      /(?:from|require\()\s*['"](?:node:[a-z/]+|assert|child_process|crypto|fs|http|https|net|os|path|stream|tls|zlib)['"]/,
+      `libs/contracts/src/${specifier} imports a Node builtin and must not be re-exported from the barrel`,
+    );
+  }
+});
+
 test('internal RPC chassis is source-only scaffolding with no Nest imports or production wiring', async () => {
   const files = await Promise.all([
     readRepoFile('libs/internal-rpc/src/types.ts'),

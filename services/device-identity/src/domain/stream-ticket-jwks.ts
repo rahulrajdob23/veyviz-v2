@@ -1,4 +1,6 @@
-import { directReadAudience, streamTicketJwk } from '@veyviz/contracts';
+// Deep import on purpose: this module uses `node:crypto`, so the contracts barrel does not
+// re-export it (the barrel is bundled for the browser and React Native).
+import { directReadAudience, streamTicketJwk } from '@veyviz/contracts/dist/direct-feed-ticket';
 
 export type StreamTicketJwks = {
   keys: Array<Record<string, unknown>>;

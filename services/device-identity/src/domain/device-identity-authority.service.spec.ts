@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 import { test } from 'node:test';
-import { streamTicketJwk } from '@veyviz/contracts';
+import { streamTicketJwk } from '@veyviz/contracts/dist/direct-feed-ticket';
 import { DeviceIdentityAuthorityService } from './device-identity-authority.service';
 
 function setPublisherControl(

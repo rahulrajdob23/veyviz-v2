@@ -3,7 +3,7 @@ import { createPublicKey, createVerify, generateKeyPairSync } from 'node:crypto'
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { streamTicketJwk } from '@veyviz/contracts';
+import { streamTicketJwk } from '@veyviz/contracts/dist/direct-feed-ticket';
 import { buildStreamTicketJwks } from './stream-ticket-jwks';
 
 // `scripts/run-tests.mjs` compiles into `.tmp/test-dist` and runs from the package root, so the
