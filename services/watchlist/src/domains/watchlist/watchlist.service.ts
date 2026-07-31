@@ -148,6 +148,12 @@ export class WatchlistDomainService {
     return this.alertPolicy.update(tenantId, policy);
   }
 
+  /** No tenant in the payload and none in the answer: counts and an age only. */
+  async projectionHealth(payload: InternalMessage) {
+    requireInternalServiceToken(payload);
+    return this.alertPolicy.projectionHealth();
+  }
+
   private requireTenant(payload: InternalMessage): string {
     const tenantId = payload?.tenantId?.trim();
     if (!tenantId) {

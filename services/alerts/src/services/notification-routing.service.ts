@@ -1,6 +1,11 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import {
+  isValidRecipientContact,
+  normalizeRecipientContact,
+} from '@veyviz/shared';
+import { AlertTypeDocument, AlertTypeEntity } from '../models/alert-type.model';
 import {
   NotificationRoutingDocument,
   NotificationRoutingEntity,
@@ -11,26 +16,35 @@ type NotificationRoutingUpdate = {
   recipients?: unknown;
 };
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 @Injectable()
 export class NotificationRoutingService {
+  private readonly logger = new Logger(NotificationRoutingService.name);
+
   constructor(
     @InjectModel(NotificationRoutingEntity.name)
     private readonly model: Model<NotificationRoutingDocument>,
+    @InjectModel(AlertTypeEntity.name)
+    private readonly alertTypeModel: Model<AlertTypeDocument>,
   ) {}
 
   async getSettings(tenantId: string) {
     const resolvedTenantId = this.requireTenant(tenantId);
     const row = await this.model.findOne({ tenantId: resolvedTenantId }).lean();
+    if (row) {
+      return {
+        recipients: this.normalizeRecipients(row.recipients ?? []),
+      };
+    }
     return {
-      recipients: this.normalizeRecipients(row?.recipients ?? []),
+      recipients: await this.importInitialRecipients(resolvedTenantId),
     };
   }
 
   async setSettings(tenantId: string, input: NotificationRoutingUpdate) {
     const resolvedTenantId = this.requireTenant(tenantId);
-    const recipients = this.normalizeRecipients(input.recipients);
+    const recipients = this.normalizeRecipients(input.recipients, {
+      strict: true,
+    });
     const updated = await this.model
       .findOneAndUpdate(
         { tenantId: resolvedTenantId },
@@ -43,7 +57,71 @@ export class NotificationRoutingService {
     };
   }
 
-  private normalizeRecipients(value: unknown): NotificationRoutingRecipient[] {
+  /**
+   * E3 migration: the first read of a tenant's address book imports every contact already
+   * free-typed into alert-type/watchlist notification config, so making Settings the
+   * authority never drops an existing route. Lenient by design: a malformed legacy contact
+   * still routes (the sender reads the alert payload, not this book) and stays visible in
+   * Settings for an admin to repair; only manual saves are strictly validated.
+   */
+  private async importInitialRecipients(
+    tenantId: string,
+  ): Promise<NotificationRoutingRecipient[]> {
+    const rows = await this.alertTypeModel
+      .find({ tenantId })
+      .select({ notifications: 1 })
+      .lean();
+    const imported: NotificationRoutingRecipient[] = [];
+    for (const row of rows) {
+      const notifications = (
+        row as {
+          notifications?: { whatsapp?: unknown[]; email?: unknown[] };
+        }
+      ).notifications;
+      for (const raw of notifications?.whatsapp ?? []) {
+        const contact = this.cleanString(raw).replace(/^whatsapp:/i, '');
+        if (contact) {
+          imported.push({
+            id: `whatsapp-${contact}`,
+            label: contact,
+            contact,
+            channel: 'whatsapp',
+          });
+        }
+      }
+      for (const raw of notifications?.email ?? []) {
+        const contact = this.cleanString(raw);
+        if (contact) {
+          imported.push({
+            id: `email-${contact}`,
+            label: contact,
+            contact,
+            channel: 'email',
+          });
+        }
+      }
+    }
+    const recipients = this.normalizeRecipients(imported);
+    if (recipients.length > 0) {
+      this.logger.log(
+        `Imported ${recipients.length} existing notification recipients into the address book for tenant=${tenantId}`,
+      );
+    }
+    // $setOnInsert keeps a concurrent first read from clobbering an admin's saved book.
+    const created = await this.model
+      .findOneAndUpdate(
+        { tenantId },
+        { $setOnInsert: { recipients } },
+        { new: true, upsert: true },
+      )
+      .lean();
+    return this.normalizeRecipients(created?.recipients ?? recipients);
+  }
+
+  private normalizeRecipients(
+    value: unknown,
+    options: { strict?: boolean } = {},
+  ): NotificationRoutingRecipient[] {
     if (!Array.isArray(value)) {
       return [];
     }
@@ -62,12 +140,18 @@ export class NotificationRoutingService {
       if (!contact) {
         continue;
       }
-      if (channel === 'email' && !EMAIL_PATTERN.test(contact)) {
-        throw new BadRequestException('Invalid email notification recipient');
+      // Strict only on writes: a stored legacy contact must keep surfacing on reads
+      // (never vanish silently), while a new save is rejected with a clear error.
+      if (options.strict && !isValidRecipientContact(channel, contact)) {
+        throw new BadRequestException(
+          channel === 'email'
+            ? 'Invalid email notification recipient'
+            : 'Invalid WhatsApp notification recipient',
+        );
       }
       const id = this.cleanString(source.id) || `${channel}-${contact}`;
       const label = this.cleanString(source.label) || contact;
-      byKey.set(`${channel}:${contact.toLowerCase()}`, {
+      byKey.set(`${channel}:${normalizeRecipientContact(channel, contact)}`, {
         id,
         label,
         contact,

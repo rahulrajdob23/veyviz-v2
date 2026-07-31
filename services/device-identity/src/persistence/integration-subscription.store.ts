@@ -4,6 +4,7 @@ import { DeviceIdentityPostgresService } from './device-identity-postgres.servic
 import type { JsonRecord } from './device-identity.store';
 
 type SubscriptionRow = QueryResultRow & { document: JsonRecord };
+type TenantSubscriptionRow = SubscriptionRow & { tenant_id: string };
 
 @Injectable()
 export class IntegrationSubscriptionStore {
@@ -36,6 +37,30 @@ export class IntegrationSubscriptionStore {
       [tenantId, domain],
     );
     return result.rows[0]?.document ?? null;
+  }
+
+  /** Cross-tenant read for the integration dispatcher. Callers must pin `domains` themselves. */
+  async listEnabled(domains: string[]) {
+    const result = await this.db.query<TenantSubscriptionRow>(
+      `select tenant_id, document from device_identity_integration_subscriptions
+       where enabled = true and domain = any($1)
+       order by tenant_id, client_id, domain`,
+      [domains],
+    );
+    return result.rows.map((row) => ({ tenantId: row.tenant_id, document: row.document }));
+  }
+
+  /**
+   * Merges delivery-state fields into an existing subscription document. `enabled` and every
+   * config field survive untouched — the dispatcher reports state, it never edits config.
+   */
+  async updateDeliveryState(tenantId: string, clientId: string, domain: string, patch: JsonRecord) {
+    const existing = await this.get(tenantId, clientId, domain);
+    if (!existing) return null;
+    return this.upsert(tenantId, clientId, domain, existing.enabled === true, {
+      ...existing,
+      ...patch,
+    });
   }
 
   async upsert(

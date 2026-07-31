@@ -50,10 +50,6 @@ import {
   OperationsLedgerSettingsSchema,
 } from './operations-ledger-settings.model';
 import {
-  OperationsNotificationAttemptEntity,
-  OperationsNotificationAttemptSchema,
-} from './operations-notification-attempt.model';
-import {
   OperationsObservationEntity,
   OperationsObservationSchema,
 } from './operations-observation.model';
@@ -83,7 +79,6 @@ export const OPERATIONS_LEDGER_MODEL_DEFINITIONS = [
   },
   { name: OperationsLedgerEventEntity.name, schema: OperationsLedgerEventSchema },
   { name: OperationsEscalationEntity.name, schema: OperationsEscalationSchema },
-  { name: OperationsNotificationAttemptEntity.name, schema: OperationsNotificationAttemptSchema },
   { name: OperationsRetentionPolicyEntity.name, schema: OperationsRetentionPolicySchema },
   {
     name: OperationsIdentityEnableRequestEntity.name,

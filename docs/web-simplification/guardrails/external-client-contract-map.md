@@ -21,11 +21,11 @@ Owner: **device-identity** (Postgres). api-gateway is a thin RPC proxy
 
 ## Sync domains
 
-| Domain    | Producer/storage                                                                                                                   | Client gets it via                                                                     | Cursor recovery                                 |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| topology  | durable Mongo outbox `topology_sync_events`, per-tenant monotonic `seq` written in-txn (`topology-sync-outbox.service.ts:157-210`) | pull `GET /api/topology/snapshot` + `/changes?after=`; push via integration-dispatcher | never expires                                   |
-| watchlist | transient Redis stream `tenant:{t}:watchlist:change:stream`, `MAXLEN ~20000` (`watchlist.store.ts:89-95`)                          | pull `GET /api/watchlist/snapshot` + `/changes?after=`; push via dispatcher            | pull: 410 Gone → re-snapshot; push: dead-letter |
-| forensics | Postgres subscription row only (processor URL)                                                                                     | not stream delivery — see below                                                        | n/a                                             |
+| Domain    | Producer/storage                                                                                                                   | Client gets it via                                                                                                                          | Cursor recovery                                 |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| topology  | durable Mongo outbox `topology_sync_events`, per-tenant monotonic `seq` written in-txn (`topology-sync-outbox.service.ts:157-210`) | pull `GET /api/topology/snapshot` + `/changes?after=`; push: dispatcher pulls the outbox from its owner via the `topology.sync.changes` RPC | never expires                                   |
+| watchlist | transient Redis stream `tenant:{t}:watchlist:change:stream`, `MAXLEN ~20000` (`watchlist.store.ts:89-95`)                          | pull `GET /api/watchlist/snapshot` + `/changes?after=`; push via dispatcher                                                                 | pull: 410 Gone → re-snapshot; push: dead-letter |
+| forensics | Postgres subscription row only (processor URL)                                                                                     | not stream delivery — see below                                                                                                             | n/a                                             |
 
 Per-domain config: `enabled, webhookUrl` (forensics: `processorEndpointUrl`),
 `signingSecret(Ref)`, `subscribedEvents[]`, `replayWindowSeconds`. Webhook URLs must be
@@ -47,6 +47,18 @@ are ignored for watchlist/topology (forced to platform `env:DISPATCHER_SIGNING_S
 events have no producer/consumer, and the dispatcher configmap's
 `INTEGRATION_SUBSCRIPTIONS_COLLECTION` / `TOPOLOGY_SYNC_EVENTS_COLLECTION` env vars are
 never read. Fix design: Track E, defect E1.
+
+**Second split-brain, same shape (topology push).** The dispatcher also read
+`topology_sync_events` from its own database `veyviz_prod_integrations`, while
+topology-service writes that outbox into `veyviz_prod_topology` and cross-database access is
+denied — so topology push was dead for the same reason even once config reached the
+dispatcher. Fixed shape (E1b): config comes from device-identity over
+`integration.subscriptions.list-enabled` (cached one TTL, last-good kept on failure), topology
+events are pulled from their owner over `topology.sync.changes`, and delivery progress/failure
+state lives in the dispatcher-owned `integration_delivery_state` collection, written back to
+the config owner over `integration.subscriptions.report-delivery-state` so the admin screen can
+show applied state instead of assuming it. Delivery still does not run in production until the
+E1c deployment surface and its gated provisioning land.
 
 ## Forensics flow (direction matters)
 

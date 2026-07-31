@@ -142,6 +142,67 @@ commit — not file-by-file — so no environment is ever half-renamed. Keycloak
 certificate subject names follow the application hostname; verify both in the rendered chart
 before the account is provisioned.
 
+## SUPERSEDING DECISION — 2026-07-30: greenfield on a NEW GCP account, clean start
+
+The Product Owner has decided the product is deployed to a **new GCP account**, and that
+**everything starts fresh** — no data migration, no Keycloak user migration, no carried-over
+identities. This rewrites this track:
+
+- **C4b (the blue/green rebuild window) is DROPPED.** There is no live cluster to reshape, so
+  there is no 3–6 hour downtime, no MongoDB PVC hand-migration, and no tailnet hard cut. The
+  target shape (zonal `asia-south1-a`, 1× `e2-standard-2` autoscaling 1→3 for rollout surge,
+  **public nodes** so there is no Cloud NAT at all, 50 GiB boot disk) is simply how the new
+  account is built on day one. C4a's source work (module, tfvars, validator, runbook) survives
+  and becomes the build definition rather than a migration prerequisite.
+- **C5 (in-cluster Redis) stops being a cutover** and becomes the initial choice — no Memorystore
+  instance is ever created.
+- **C0 (backup repair) leaves the critical path but NOT the plan.** It was blocking because a
+  migration would have used the dump. With nothing to migrate it is no longer a gate — but the
+  same broken nightly job will be deployed into the new account and produce the same 5 KB
+  archives, so C0a/C0b still ship, now as part of standing the account up correctly the first
+  time.
+- **New: C6 — hostname rename.** The new edge is `hub.veyviz.com` (application) and
+  `hubingest.veyviz.com` (ingest), replacing `app.veyviz.com` / `ingest.veyviz.com`. See C6
+  below; this is new work that did not exist in the original plan.
+- **New: fresh-identity consequences.** Because nothing carries over, standing up the account
+  includes re-provisioning every tenant, every Keycloak user, and **re-enrolling every device and
+  service client** — the connectors and the Pukalakkatt AI runtime authenticate by mutual TLS
+  against a certificate authority that will not exist in the new account. That is per-site work,
+  not a Terraform line, and it must appear in the runbook.
+- **Project id, billing account and Terraform backend are not yet supplied** (Product Owner will
+  provide them once implementation and testing are complete). Every task here therefore stays
+  `ready:false` for apply, but all of them can be written, validated and rendered against
+  placeholder inputs now.
+
+## C6 — hostname rename to hub.veyviz.com / hubingest.veyviz.com (source work, ready)
+
+**Measured spread (2026-07-30):** 243 tracked files reference `app.veyviz.com` or
+`ingest.veyviz.com`. Most are docs and stored artifacts. The functional set is roughly 25 files
+and is what must change together:
+
+- Terraform: `deploy/terraform/modules/global-edge/{main.tf,variables.tf}`,
+  `deploy/terraform/envs/prod/variables.tf`.
+- Helm: `values.yaml`, `veyviz-product-premium-shared-cost.yaml`, `values-qa-preonboarding.yaml`,
+  `templates/runtime-bundle.yaml`, `templates/runtime-bundle-cost-cell.yaml`.
+- Kustomize configmaps: `platform-core/api-gateway-core`, `platform-core/device-identity`,
+  `alerts/api-gateway-alerts`.
+- Tenant config: `deploy/config/tenants/*.yaml|.tfvars.json`, `deploy/gcp/production-edge-contract.yaml`.
+- Services: `services/device-identity/src/device-identity-policy.service.ts` and
+  `domain/service-client-lifecycle-owner.service.ts` (device/service-client identity policy —
+  read these before editing; a hostname here is an authorization input, not a label).
+- Clients: `apps/mobile/src/native/push/nativePushLifecycle.ts`, mobile `EXPO_PUBLIC_API_BASE_URL`
+  defaults, and the web e2e specs named as post-deploy gates in `AGENTS.md`
+  (`auth-entry.spec.ts`, `prod-matrix.spec.ts`) plus `tools/quality/runtime-slo-security-check.mjs`.
+
+**Also update, or the gates lie:** `AGENTS.md` / `context/RUNBOOK.md` record
+`E2E_WEB_BASE_URL=https://app.veyviz.com` and `RUNTIME_BASE_URL` as the canonical live-verification
+inputs.
+
+**Sequencing note.** Do this as one mechanical commit across the functional set plus one docs
+commit — not file-by-file — so no environment is ever half-renamed. Keycloak issuer URLs and TLS
+certificate subject names follow the application hostname; verify both in the rendered chart
+before the account is provisioned.
+
 ## Constraints
 
 - **Release verdict is `NOT_READY`. Every task below is ready:false.** Every

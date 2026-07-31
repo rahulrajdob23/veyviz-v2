@@ -2,7 +2,8 @@ import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import mongoose from 'mongoose';
 import Redis from 'ioredis';
-import { parseNumber, processSubscription } from './lib.mjs';
+import { ensureDeliveryStateIndexes, parseNumber, processSubscription } from './lib.mjs';
+import { createInternalRpcClient } from './rpc-client.mjs';
 
 const pollMs = parseNumber(process.env.INTEGRATION_DISPATCHER_POLL_MS, 1000);
 const httpPort = parseNumber(process.env.INTEGRATION_DISPATCHER_HTTP_PORT, 4012);
@@ -37,6 +38,34 @@ const watchlistChangeStream =
   process.env.WATCHLIST_UPLOAD_STREAM ||
   'watchlist:change:stream';
 const requestTimeoutMs = parseNumber(process.env.INTEGRATION_DISPATCHER_REQUEST_TIMEOUT_MS, 5000);
+const rpcTimeoutMs = parseNumber(process.env.INTEGRATION_DISPATCHER_RPC_TIMEOUT_MS, 5000);
+const configTtlMs = parseNumber(process.env.INTEGRATION_DISPATCHER_CONFIG_TTL_MS, 30000);
+
+// Subscription config is owned by device-identity (Postgres). The dispatcher used to read a Mongo
+// collection in its own database that nothing ever writes, so every configured sync webhook saved
+// successfully and never delivered.
+const deviceIdentityRpc = createInternalRpcClient({
+  serviceLabel: 'device identity service',
+  hostEnvKeys: ['DEVICE_IDENTITY_SERVICE_HOST'],
+  portEnvKeys: ['DEVICE_IDENTITY_SERVICE_PORT'],
+  tlsEnvKeys: ['DEVICE_IDENTITY_SERVICE_TLS_ENABLED'],
+  tokenEnvKey: 'DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN',
+  defaultHost: 'device-identity-service',
+  defaultPort: 7012,
+  timeoutMs: rpcTimeoutMs,
+});
+// Topology owns its durable sync outbox in its own database; cross-database access is denied, so
+// push has to pull from the owner.
+const topologyRpc = createInternalRpcClient({
+  serviceLabel: 'topology service',
+  hostEnvKeys: ['TOPOLOGY_SERVICE_HOST'],
+  portEnvKeys: ['TOPOLOGY_SERVICE_PORT'],
+  tlsEnvKeys: ['TOPOLOGY_SERVICE_TLS_ENABLED'],
+  tokenEnvKey: 'INTERNAL_SERVICE_TOKEN',
+  defaultHost: 'topology-service',
+  defaultPort: 7001,
+  timeoutMs: rpcTimeoutMs,
+});
 
 const status = {
   startedAt: new Date().toISOString(),
@@ -46,8 +75,42 @@ const status = {
   lastFailureReason: null,
   lastProcessedSubscription: null,
   lastDeliveredEvent: null,
+  configLoadedAt: null,
+  configSubscriptions: 0,
+  configStaleReason: null,
+  configStaleSince: null,
   healthy: true,
 };
+
+let cachedSubscriptions = [];
+let cachedSubscriptionsAt = 0;
+
+/**
+ * Config is cached for one TTL and, on RPC failure, the last-good config keeps being used: a
+ * device-identity blip must not stop delivering. Stated consequence: a subscription disabled in the
+ * admin UI can keep delivering for up to one TTL (default 30 s).
+ */
+async function loadSubscriptions(nowMs) {
+  if (cachedSubscriptionsAt && nowMs - cachedSubscriptionsAt < configTtlMs) {
+    return cachedSubscriptions;
+  }
+  try {
+    const result = await deviceIdentityRpc.send('integration.subscriptions.list-enabled', {
+      domains: ['watchlist', 'topology'],
+    });
+    cachedSubscriptions = Array.isArray(result?.data) ? result.data : [];
+    cachedSubscriptionsAt = nowMs;
+    status.configLoadedAt = new Date(nowMs).toISOString();
+    status.configSubscriptions = cachedSubscriptions.length;
+    status.configStaleReason = null;
+    status.configStaleSince = null;
+  } catch (error) {
+    status.configStaleReason = error instanceof Error ? error.message : String(error);
+    status.configStaleSince = status.configStaleSince ?? new Date(nowMs).toISOString();
+    console.warn(`integration subscription config refresh failed: ${status.configStaleReason}`);
+  }
+  return cachedSubscriptions;
+}
 
 async function connectMongo() {
   await mongoose.connect(resolvedMongoUri, {
@@ -65,6 +128,7 @@ function startHealthServer() {
           ok: status.healthy,
           pollMs,
           requestTimeoutMs,
+          configTtlMs,
           ...status,
         },
         null,
@@ -76,25 +140,9 @@ function startHealthServer() {
 }
 
 async function runOnce(db, redis) {
-  const subscriptions = await db
-    .collection('integration_subscriptions')
-    .find({
-      enabled: true,
-      $and: [
-        {
-          $or: [
-            { nextRetryAt: { $exists: false } },
-            { nextRetryAt: null },
-            { nextRetryAt: { $lte: new Date() } },
-          ],
-        },
-        {
-          $or: [{ deadLetteredAt: { $exists: false } }, { deadLetteredAt: null }],
-        },
-      ],
-    })
-    .sort({ tenantId: 1, clientId: 1, domain: 1 })
-    .toArray();
+  // Retry and dead-letter gating now lives in the dispatcher-owned delivery state, checked per
+  // subscription inside processSubscription — the config feed carries enabled rows only.
+  const subscriptions = await loadSubscriptions(Date.now());
 
   for (const subscription of subscriptions) {
     await processSubscription(db, redis, subscription, {
@@ -103,6 +151,14 @@ async function runOnce(db, redis) {
       requestTimeoutMs,
       status,
       watchlistChangeStream,
+      topologySyncChanges: (payload) => topologyRpc.send('topology.sync.changes', payload),
+      reportDeliveryState: (subscriptionRow, deliveryState) =>
+        deviceIdentityRpc.send('integration.subscriptions.report-delivery-state', {
+          tenantId: subscriptionRow.tenantId,
+          clientId: subscriptionRow.clientId,
+          domain: subscriptionRow.domain,
+          body: deliveryState,
+        }),
     });
   }
 
@@ -113,6 +169,7 @@ async function runOnce(db, redis) {
 
 async function main() {
   const db = await connectMongo();
+  await ensureDeliveryStateIndexes(db);
   const redis = new Redis(watchlistRedisUrl, { lazyConnect: true });
   await redis.connect();
   startHealthServer();

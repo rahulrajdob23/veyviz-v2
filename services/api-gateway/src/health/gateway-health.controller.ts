@@ -10,7 +10,12 @@ import {
   type HealthResponse,
   type HealthStatus,
 } from '@veyviz/contracts';
+import { firstValueFrom, timeout } from 'rxjs';
 import { iamAuthorizationRevocationStreamHealthy } from '../auth/iam-authorization-revocation-subscriber.service';
+import { createInternalTcpClient } from '../common/internal-tcp-client';
+
+const WATCHLIST_PROJECTION_STALE_AFTER_SECONDS = 60;
+const WATCHLIST_PROJECTION_RPC_TIMEOUT_MS = 1_500;
 
 @Controller()
 export class GatewayHealthController {
@@ -31,8 +36,12 @@ export class GatewayHealthController {
   }
 
   @Get(HEALTH_DEEP_PATH)
-  deep(): HealthResponse {
+  async deep(): Promise<HealthResponse> {
     const checks = this.readyChecks('deep');
+
+    if (this.routeGroupActive('watchlist')) {
+      checks.push(await this.watchlistProjectionCheck());
+    }
 
     if (this.reportsRouteGroupActive()) {
       checks.push({
@@ -181,14 +190,16 @@ export class GatewayHealthController {
   }
 
   private iamAuthorizationCacheCheck(): HealthCheckResult {
-    const enabled = process.env.IAM_AUTHORIZATION_SNAPSHOT_CACHE_ENABLED === 'true';
+    const enabled =
+      process.env.IAM_AUTHORIZATION_SNAPSHOT_CACHE_ENABLED === 'true';
     const healthy = iamAuthorizationRevocationStreamHealthy();
     const signingConfigured =
       this.hasEnv('IAM_AUTHORIZATION_SNAPSHOT_SIGNING_SECRET_FILE') ||
       this.hasEnv('IAM_LIVE_READER_SECURITY_SIGNING_SECRET_FILE') ||
       this.hasEnv('IAM_AUTHORIZATION_SNAPSHOT_SIGNING_SECRET') ||
       this.hasEnv('IAM_LIVE_READER_SECURITY_SIGNING_SECRET');
-    const status: HealthStatus = !enabled || (healthy && signingConfigured) ? 'pass' : 'fail';
+    const status: HealthStatus =
+      !enabled || (healthy && signingConfigured) ? 'pass' : 'fail';
     return {
       name: 'api-gateway.iam-authorization-cache',
       status,
@@ -241,8 +252,70 @@ export class GatewayHealthController {
   }
 
   private reportsRouteGroupActive(): boolean {
+    return this.routeGroupActive('reports');
+  }
+
+  private routeGroupActive(group: string): boolean {
     const groups = this.routeGroups();
-    return groups.includes('all') || groups.includes('reports');
+    return groups.includes('all') || groups.includes(group);
+  }
+
+  /**
+   * Watchlist recipient edits only reach the alerts sender through a 5 s projection loop; a
+   * stalled projector is otherwise silent. Optional criticality — readiness must never
+   * couple to watchlist. The answer carries counts and an age only, no tenant data.
+   */
+  private async watchlistProjectionCheck(): Promise<HealthCheckResult> {
+    const metadata = {
+      dependency: 'watchlist-service',
+      mode: 'metadata-only',
+      staleAfterSeconds: WATCHLIST_PROJECTION_STALE_AFTER_SECONDS,
+    } as const;
+    const client = createInternalTcpClient({
+      hostEnvKeys: ['WATCHLIST_SERVICE_HOST', 'WATCHLIST_HOST'],
+      portEnvKeys: ['WATCHLIST_SERVICE_PORT', 'WATCHLIST_PORT'],
+    });
+
+    try {
+      const backlog = await firstValueFrom(
+        client
+          .send<{
+            pendingCount: number;
+            oldestPendingSeconds: number | null;
+          }>(
+            { cmd: 'watchlist.projection.health' },
+            { internalToken: process.env.INTERNAL_SERVICE_TOKEN?.trim() },
+          )
+          .pipe(timeout(WATCHLIST_PROJECTION_RPC_TIMEOUT_MS)),
+      );
+      const oldestPendingSeconds = backlog?.oldestPendingSeconds ?? 0;
+      const stalled =
+        oldestPendingSeconds > WATCHLIST_PROJECTION_STALE_AFTER_SECONDS;
+
+      return {
+        name: 'api-gateway.downstream.watchlist-projection',
+        status: stalled ? 'warn' : 'pass',
+        criticality: 'optional',
+        reasonCode: stalled
+          ? 'watchlist-projection-stalled'
+          : 'watchlist-projection-current',
+        metadata: {
+          ...metadata,
+          pendingCount: backlog?.pendingCount ?? 0,
+          oldestPendingSeconds,
+        },
+      };
+    } catch {
+      return {
+        name: 'api-gateway.downstream.watchlist-projection',
+        status: 'warn',
+        criticality: 'optional',
+        reasonCode: 'watchlist-projection-unreachable',
+        metadata,
+      };
+    } finally {
+      await Promise.resolve(client.close?.()).catch(() => undefined);
+    }
   }
 
   private routeGroups(): string[] {

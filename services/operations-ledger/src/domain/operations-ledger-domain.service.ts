@@ -42,7 +42,6 @@ import {
   type OperationsLedgerOutboxStatus,
 } from '../models/operations-ledger-outbox-event.model';
 import { OperationsLedgerSettingsEntity } from '../models/operations-ledger-settings.model';
-import { OperationsNotificationAttemptEntity } from '../models/operations-notification-attempt.model';
 import { OperationsObservationEntity } from '../models/operations-observation.model';
 import { OperationsRetentionPolicyEntity } from '../models/operations-retention-policy.model';
 import { OperationsReportEntity } from '../models/operations-report.model';
@@ -364,8 +363,6 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     private readonly eventModel: Model<OperationsLedgerEventEntity>,
     @InjectModel(OperationsEscalationEntity.name)
     private readonly escalationModel: Model<OperationsEscalationEntity>,
-    @InjectModel(OperationsNotificationAttemptEntity.name)
-    private readonly notificationAttemptModel: Model<OperationsNotificationAttemptEntity>,
     @InjectModel(OperationsRetentionPolicyEntity.name)
     private readonly retentionPolicyModel: Model<OperationsRetentionPolicyEntity>,
     @InjectModel(OperationsIdentityEnableRequestEntity.name)
@@ -1891,7 +1888,6 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     void this.calibrationSyncModel;
     void this.evidenceHealthSnapshotModel;
     void this.escalationModel;
-    void this.notificationAttemptModel;
     void this.retentionPolicyModel;
     void this.identityEnableRequestModel;
     if (events.length === 0) return { inserted: 0 };

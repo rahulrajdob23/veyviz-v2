@@ -61,6 +61,19 @@ export class ServiceClientLifecycleOwnerService {
     return this.integrations.getActive(tenantId, domain);
   }
 
+  listEnabledIntegrationSubscriptionsForDispatch(domains?: unknown) {
+    return this.integrations.listEnabledForDispatch(domains);
+  }
+
+  reportIntegrationDeliveryState(
+    tenantId: string,
+    clientId: string,
+    domain: IntegrationSyncDomain,
+    state: JsonRecord,
+  ) {
+    return this.integrations.reportDeliveryState(tenantId, clientId, domain, state);
+  }
+
   getWebhookPolicy() {
     const integrationAllowedWebhookBaseUrls = this.parseListEnv(
       'INTEGRATION_SYNC_ALLOWED_WEBHOOK_BASE_URLS',

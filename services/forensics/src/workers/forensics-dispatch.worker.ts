@@ -1,4 +1,5 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { startAdaptivePoller, type AdaptivePoller } from '@veyviz/shared';
 import { aggregateForensicsStatus } from '../services/forensics.store';
 import {
   isTimeoutEligibleInternalTaskStatus,
@@ -26,7 +27,7 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
     process.env.FORENSICS_TIMEOUT_SWEEP_BATCH_SIZE,
     this.batchSize,
   );
-  private interval: NodeJS.Timeout | null = null;
+  private poller: AdaptivePoller | null = null;
   private draining = false;
 
   constructor(
@@ -37,18 +38,19 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   async onModuleInit() {
-    this.interval = setInterval(() => {
-      void this.drainOnce();
-    }, this.pollMs);
-    this.interval.unref?.();
+    this.poller = startAdaptivePoller(
+      {
+        activeIntervalMs: this.pollMs,
+        maxIdleIntervalMs: Math.max(this.pollMs, 15_000),
+      },
+      () => this.pollOnce(),
+    );
     await this.drainOnce();
   }
 
   async onModuleDestroy() {
-    if (this.interval) {
-      clearInterval(this.interval);
-      this.interval = null;
-    }
+    this.poller?.stop();
+    this.poller = null;
   }
 
   async drainOnce(): Promise<number> {
@@ -75,6 +77,18 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
       return processed;
     } finally {
       this.draining = false;
+    }
+  }
+
+  /** Resolves true when the pass did work, which holds the active cadence. */
+  private async pollOnce(): Promise<boolean> {
+    try {
+      return (await this.drainOnce()) > 0;
+    } catch (error) {
+      this.logger.warn(
+        `Forensics dispatch drain failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return false;
     }
   }
 

@@ -128,6 +128,8 @@ export const INTERNAL_COMMANDS = [
   'iam.users.display-name.resolve',
   'iam.users.list',
   'integration.subscription.active',
+  'integration.subscriptions.list-enabled',
+  'integration.subscriptions.report-delivery-state',
   'legal.acceptance.accept',
   'legal.acceptance.audit.list',
   'legal.acceptance.status',
@@ -276,6 +278,7 @@ export const INTERNAL_COMMANDS = [
   'watchlist.match_threshold.resolve',
   'watchlist.policy.get',
   'watchlist.policy.update',
+  'watchlist.projection.health',
   'watchlist.snapshot',
   'watchlist.sync-config.get',
   'watchlist.sync-config.upsert',
@@ -929,6 +932,16 @@ export const INTERNAL_COMMAND_SOURCES = [
   },
   {
     command: 'integration.subscription.active',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'integration.subscriptions.list-enabled',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'integration.subscriptions.report-delivery-state',
     handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
     gatewaySenders: [],
   },
@@ -1706,6 +1719,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'watchlist.policy.update',
     handlers: ['services/watchlist/src/domains/watchlist/watchlist.controller.ts'],
     gatewaySenders: [],
+  },
+  {
+    command: 'watchlist.projection.health',
+    handlers: ['services/watchlist/src/domains/watchlist/watchlist.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/health/gateway-health.controller.ts'],
   },
   {
     command: 'watchlist.snapshot',

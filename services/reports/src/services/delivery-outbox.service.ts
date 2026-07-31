@@ -19,8 +19,10 @@ import {
   isRetryableDeliveryError,
   maskDeliveryRecipient,
   sanitizeDeliveryProofText,
+  startAdaptivePoller,
   summarizeDeliveryPayload,
   toCustomerDeliveryState,
+  type AdaptivePoller,
   DELIVERY_JOB_STATUSES,
   DELIVERY_RESEND_STATUSES,
   DELIVERY_RETRY_MUTATION_STATUSES,
@@ -133,7 +135,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     'NOTIFICATION_DELIVERY_WORKER_BATCH_SIZE',
     10,
   );
-  private timer?: ReturnType<typeof setInterval>;
+  private poller?: AdaptivePoller;
   private drainRequested = false;
   private draining = false;
 
@@ -147,13 +149,32 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit() {
-    this.timer = setInterval(() => this.requestDrain(), this.workerIntervalMs);
-    this.timer.unref?.();
+    // Retry/recovery cadence only: enqueueAndSend, registerAdapter and retryForTenant drain
+    // directly, so backing this timer off when the outbox is empty delays no send.
+    this.poller = startAdaptivePoller(
+      {
+        activeIntervalMs: this.workerIntervalMs,
+        maxIdleIntervalMs: Math.max(this.workerIntervalMs, 30_000),
+      },
+      () => this.drainOnce(),
+    );
     this.requestDrain();
   }
 
   onModuleDestroy() {
-    if (this.timer) clearInterval(this.timer);
+    this.poller?.stop();
+    this.poller = undefined;
+  }
+
+  /** Resolves true when the pass claimed at least one job, which holds the active cadence. */
+  private async drainOnce(): Promise<boolean> {
+    try {
+      const { processed } = await this.processDueJobs();
+      return processed > 0;
+    } catch (error) {
+      this.logger.error(`Delivery worker drain failed: ${deliveryFailureReason(error)}`);
+      return false;
+    }
   }
 
   registerAdapter<TPayload extends Record<string, unknown>>(

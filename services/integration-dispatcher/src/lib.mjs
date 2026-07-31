@@ -2,6 +2,19 @@ import { createHmac } from 'node:crypto';
 
 export const retryScheduleMs = [0, 1000, 5000, 30000, 300000, 1800000, 21600000];
 
+/**
+ * Delivery progress and failure state are owned by the dispatcher, in the dispatcher's own Mongo
+ * database. Subscription config is owned by device-identity (Postgres) and is read over RPC — the
+ * dispatcher never writes it. Keyed by the natural tenant-qualified key, never by `_id`.
+ */
+export const DELIVERY_STATE_COLLECTION = 'integration_delivery_state';
+
+/** Cursor-only progress is reported back to the config owner at most this often. */
+export const DELIVERY_STATE_REPORT_INTERVAL_MS = 60000;
+
+/** Topology events are pulled in batches so a subscription filter cannot stall the cursor. */
+export const TOPOLOGY_PULL_LIMIT = 50;
+
 export function parseNumber(value, fallback) {
   const parsed = Number(value);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
@@ -30,21 +43,6 @@ export function compareStreamIds(left, right) {
     return leftMs - rightMs;
   }
   return leftSeq - rightSeq;
-}
-
-export function toTopologyChange(event) {
-  return {
-    cursor: String(event.seq),
-    eventId: event.eventId,
-    type: event.type,
-    entityType: event.entityType,
-    entityId: event.entityId,
-    occurredAt: new Date(event.occurredAt).toISOString(),
-    schemaVersion: event.schemaVersion ?? 1,
-    entityVersion: event.entityVersion,
-    payload: event.payload,
-    tombstone: event.tombstone,
-  };
 }
 
 export function parseWatchlistChange(cursor, fields) {
@@ -155,135 +153,278 @@ export function nextRetryDelayMs(consecutiveFailures) {
   return retryScheduleMs[index];
 }
 
-export async function markSuccess(subscriptions, subscription, cursor, eventId, status = null) {
-  const now = new Date();
-  await subscriptions.updateOne(subscriptionUpdateIdentity(subscription), {
-    $set: {
-      lastAckedCursor: cursor,
-      consecutiveFailures: 0,
-      lastDeliveredAt: now,
-      lastError: null,
-      updatedAt: now,
-    },
-    $unset: {
-      firstFailureAt: '',
-      nextRetryAt: '',
-      deadLetteredAt: '',
-    },
-  });
-  if (status) {
-    status.lastSuccessAt = now.toISOString();
-    status.lastProcessedSubscription = `${subscription.tenantId}/${subscription.clientId}/${subscription.domain}`;
-    status.lastDeliveredEvent = eventId;
-  }
+export function deliveryStates(db) {
+  return db.collection(DELIVERY_STATE_COLLECTION);
 }
 
-export async function markFailure(
-  subscriptions,
-  subscription,
-  reason,
-  retryable,
-  statusCode,
-  { status = null, maxAttempts = 20, maxRetryWindowMs = 86400000 } = {},
-) {
-  const now = new Date();
-  const firstFailureAt = subscription.firstFailureAt ? new Date(subscription.firstFailureAt) : now;
-  const consecutiveFailures = Number(subscription.consecutiveFailures || 0) + 1;
-  const exhausted =
-    !retryable ||
-    consecutiveFailures >= maxAttempts ||
-    now.getTime() - firstFailureAt.getTime() >= maxRetryWindowMs;
-
-  const update = {
-    $set: {
-      consecutiveFailures,
-      firstFailureAt,
-      lastError: reason,
-      deadLetteredAt: exhausted ? now : null,
-      updatedAt: now,
-    },
-  };
-  if (exhausted) {
-    update.$unset = { nextRetryAt: '' };
-  } else {
-    update.$set.nextRetryAt = new Date(now.getTime() + nextRetryDelayMs(consecutiveFailures));
-  }
-
-  await subscriptions.updateOne(subscriptionUpdateIdentity(subscription), update);
-  if (status) {
-    status.lastFailureAt = now.toISOString();
-    status.lastFailureReason = reason;
-    status.lastProcessedSubscription = `${subscription.tenantId}/${subscription.clientId}/${subscription.domain}`;
-    status.healthy = false;
-  }
-}
-
-export function subscriptionUpdateIdentity(subscription) {
+export function deliveryStateIdentity(subscription) {
   const tenantId = String(subscription?.tenantId ?? '').trim();
   const clientId = String(subscription?.clientId ?? '').trim();
   const domain = String(subscription?.domain ?? '').trim();
-  if (!subscription?._id || !tenantId || !clientId || !domain) {
-    throw new Error('subscription update identity requires _id, tenantId, clientId, and domain');
+  if (!tenantId || !clientId || !domain) {
+    throw new Error('delivery state identity requires tenantId, clientId, and domain');
   }
   return {
-    _id: subscription._id,
     tenantId,
     clientId,
     domain,
   };
 }
 
-export async function nextTopologyEvent(db, subscription) {
-  const afterCursor = Number(subscription.lastAckedCursor || '0') || 0;
-  const filter = {
-    tenantId: subscription.tenantId,
-    seq: { $gt: afterCursor },
-  };
-  if (Array.isArray(subscription.subscribedEvents) && subscription.subscribedEvents.length) {
-    filter.type = { $in: subscription.subscribedEvents };
+export async function ensureDeliveryStateIndexes(db) {
+  await deliveryStates(db).createIndex(
+    { tenantId: 1, clientId: 1, domain: 1 },
+    { unique: true, name: 'integration_delivery_state_identity' },
+  );
+}
+
+export async function loadDeliveryState(states, subscription) {
+  const identity = deliveryStateIdentity(subscription);
+  const found = await states.findOne(identity);
+  return found ? { ...identity, ...found } : { ...identity };
+}
+
+/**
+ * A dead-lettered subscription must recover when an operator fixes its config, otherwise the repair
+ * recreates the lie it ends: the admin screen shows the subscription enabled while nothing ever
+ * delivers again. Each config row's `updatedAt` is the agreed revision signal (see the
+ * `integration.subscriptions.list-enabled` handler JSDoc in device-identity).
+ */
+export async function resetDeadLetterOnReconfigure(states, subscription, state) {
+  const deadLetteredAt = state?.deadLetteredAt ? new Date(state.deadLetteredAt).getTime() : 0;
+  const configuredAt = subscription?.updatedAt ? new Date(subscription.updatedAt).getTime() : 0;
+  if (!deadLetteredAt || !configuredAt || configuredAt <= deadLetteredAt) {
+    return state;
   }
-  const event = await db
-    .collection('topology_sync_events')
-    .find(filter)
-    .sort({ seq: 1 })
-    .limit(1)
-    .next();
-  if (!event) {
-    return null;
-  }
-  const change = toTopologyChange(event);
-  return {
-    cursor: change.cursor,
-    eventId: change.eventId,
-    type: change.type,
-    body: {
-      tenantId: subscription.tenantId,
-      ...change,
+  await states.updateOne(
+    deliveryStateIdentity(subscription),
+    {
+      $set: { consecutiveFailures: 0, lastError: null, updatedAt: new Date() },
+      $unset: { deadLetteredAt: '', firstFailureAt: '', nextRetryAt: '' },
     },
+    { upsert: true },
+  );
+  return {
+    ...state,
+    consecutiveFailures: 0,
+    lastError: null,
+    deadLetteredAt: null,
+    firstFailureAt: null,
+    nextRetryAt: null,
   };
 }
 
-export async function nextWatchlistEvent(redis, subscription, watchlistChangeStream) {
-  const streamKey = tenantWatchlistStream(subscription.tenantId, watchlistChangeStream);
-  const afterCursor = subscription.lastAckedCursor?.trim();
-  if (afterCursor) {
-    const earliest = await redis.xrange(streamKey, '-', '+', 'COUNT', 1);
-    const earliestCursor = earliest?.[0]?.[0];
-    if (earliestCursor && compareStreamIds(afterCursor, earliestCursor) < 0) {
-      return {
-        cursorExpired: true,
-        reason:
-          'watchlist subscription cursor is older than retained stream history; recover with snapshot',
-      };
-    }
+export function isDeliveryPaused(state, now = new Date()) {
+  if (state?.deadLetteredAt) {
+    return true;
   }
-  const entries = await redis.xrange(
-    streamKey,
-    afterCursor ? `(${afterCursor}` : '-',
-    '+',
-    'COUNT',
-    50,
+  return Boolean(state?.nextRetryAt && new Date(state.nextRetryAt).getTime() > now.getTime());
+}
+
+export async function markSuccess(states, subscription, cursor, eventId, status = null) {
+  const now = new Date();
+  const applied = {
+    lastAckedCursor: cursor,
+    consecutiveFailures: 0,
+    lastDeliveredAt: now,
+    lastError: null,
+    updatedAt: now,
+  };
+  await states.updateOne(
+    deliveryStateIdentity(subscription),
+    {
+      $set: applied,
+      $unset: {
+        firstFailureAt: '',
+        nextRetryAt: '',
+        deadLetteredAt: '',
+      },
+    },
+    { upsert: true },
   );
+  if (status) {
+    status.lastSuccessAt = now.toISOString();
+    status.lastProcessedSubscription = `${subscription.tenantId}/${subscription.clientId}/${subscription.domain}`;
+    status.lastDeliveredEvent = eventId;
+  }
+  return { ...applied, deadLetteredAt: null, firstFailureAt: null, nextRetryAt: null };
+}
+
+export async function advanceCursor(states, subscription, cursor) {
+  const now = new Date();
+  const applied = { lastAckedCursor: cursor, updatedAt: now };
+  await states.updateOne(deliveryStateIdentity(subscription), { $set: applied }, { upsert: true });
+  return applied;
+}
+
+export async function markFailure(
+  states,
+  subscription,
+  state,
+  reason,
+  retryable,
+  statusCode,
+  { status = null, maxAttempts = 20, maxRetryWindowMs = 86400000 } = {},
+) {
+  const now = new Date();
+  const firstFailureAt = state?.firstFailureAt ? new Date(state.firstFailureAt) : now;
+  const consecutiveFailures = Number(state?.consecutiveFailures || 0) + 1;
+  const exhausted =
+    !retryable ||
+    consecutiveFailures >= maxAttempts ||
+    now.getTime() - firstFailureAt.getTime() >= maxRetryWindowMs;
+
+  const applied = {
+    consecutiveFailures,
+    firstFailureAt,
+    lastError: reason,
+    deadLetteredAt: exhausted ? now : null,
+    updatedAt: now,
+  };
+  const update = { $set: applied };
+  if (exhausted) {
+    update.$unset = { nextRetryAt: '' };
+  } else {
+    applied.nextRetryAt = new Date(now.getTime() + nextRetryDelayMs(consecutiveFailures));
+  }
+
+  await states.updateOne(deliveryStateIdentity(subscription), update, { upsert: true });
+  if (status) {
+    status.lastFailureAt = now.toISOString();
+    status.lastFailureReason = reason;
+    status.lastProcessedSubscription = `${subscription.tenantId}/${subscription.clientId}/${subscription.domain}`;
+    status.healthy = false;
+  }
+  return { nextRetryAt: null, ...applied };
+}
+
+export function deliveryStateSignature(state) {
+  return [
+    Number(state?.consecutiveFailures || 0),
+    state?.deadLetteredAt ? new Date(state.deadLetteredAt).toISOString() : '',
+    state?.lastError ?? '',
+  ].join('|');
+}
+
+/**
+ * Write delivery truth back to the config owner so the admin screen can show applied state instead
+ * of assuming it. Failure/dead-letter changes go immediately; cursor-only progress is throttled.
+ * A failed write-back is logged and never blocks or fails a delivery.
+ */
+export async function reportDeliveryState(states, subscription, previous, next, options = {}) {
+  const report = options.reportDeliveryState;
+  if (typeof report !== 'function') {
+    return false;
+  }
+  const now = options.now ? new Date(options.now) : new Date();
+  const changed = deliveryStateSignature(previous) !== deliveryStateSignature(next);
+  const lastReportAt = previous?.lastReportAt ? new Date(previous.lastReportAt).getTime() : 0;
+  const intervalMs = parseNumber(options.reportIntervalMs, DELIVERY_STATE_REPORT_INTERVAL_MS);
+  if (!changed && now.getTime() - lastReportAt < intervalMs) {
+    return false;
+  }
+  try {
+    await report(subscription, {
+      lastAckedCursor: next?.lastAckedCursor ?? previous?.lastAckedCursor ?? null,
+      lastDeliveredAt: toIsoOrNull(next?.lastDeliveredAt),
+      lastError: next?.lastError ?? null,
+      deadLetteredAt: toIsoOrNull(next?.deadLetteredAt),
+      consecutiveFailures: Number(next?.consecutiveFailures || 0),
+      nextRetryAt: toIsoOrNull(next?.nextRetryAt),
+    });
+    await states.updateOne(
+      deliveryStateIdentity(subscription),
+      { $set: { lastReportAt: now } },
+      { upsert: true },
+    );
+    return true;
+  } catch (error) {
+    console.warn(
+      `delivery state write-back failed for ${subscription.tenantId}/${subscription.clientId}/${subscription.domain}: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    );
+    return false;
+  }
+}
+
+function toIsoOrNull(value) {
+  if (!value) {
+    return null;
+  }
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+/**
+ * Topology push pulls the durable outbox from its owner over RPC. The dispatcher's own database
+ * has no `topology_sync_events` collection — topology-service writes that outbox into its own
+ * database and cross-database access is denied, so the local read this replaces returned nothing
+ * in production.
+ */
+export async function nextTopologyEvent(subscription, state, options = {}) {
+  const pull = options.topologySyncChanges;
+  if (typeof pull !== 'function') {
+    throw new Error('topology sync pull is not configured');
+  }
+  const after = String(state?.lastAckedCursor ?? '').trim() || '0';
+  const result = await pull({
+    tenantId: subscription.tenantId,
+    after,
+    limit: parseNumber(options.topologyPullLimit, TOPOLOGY_PULL_LIMIT),
+  });
+  const changes = Array.isArray(result?.data?.changes)
+    ? result.data.changes
+    : Array.isArray(result?.changes)
+      ? result.changes
+      : [];
+  if (!changes.length) {
+    return null;
+  }
+  const subscribedEvents =
+    Array.isArray(subscription.subscribedEvents) && subscription.subscribedEvents.length
+      ? subscription.subscribedEvents
+      : null;
+  for (const change of changes) {
+    if (subscribedEvents && !subscribedEvents.includes(change.type)) {
+      continue;
+    }
+    return {
+      cursor: String(change.cursor),
+      eventId: change.eventId,
+      type: change.type,
+      body: {
+        tenantId: subscription.tenantId,
+        ...change,
+      },
+    };
+  }
+  // Nothing in this batch is subscribed: advance past it, or a run of unsubscribed events stalls
+  // the cursor forever and push dies silently.
+  return { skipTo: String(changes[changes.length - 1].cursor) };
+}
+
+export async function nextWatchlistEvent(redis, subscription, state, watchlistChangeStream) {
+  const streamKey = tenantWatchlistStream(subscription.tenantId, watchlistChangeStream);
+  const afterCursor = String(state?.lastAckedCursor ?? '').trim();
+  if (!afterCursor) {
+    // First enable starts at the tail. The retained stream holds up to ~20,000 entries and
+    // replaying all of them at a customer endpoint on enable is a blast; the snapshot API is the
+    // sanctioned backfill.
+    const tail = await redis.xrevrange(streamKey, '+', '-', 'COUNT', 1);
+    const tailCursor = tail?.[0]?.[0];
+    return tailCursor ? { skipTo: tailCursor } : null;
+  }
+  const earliest = await redis.xrange(streamKey, '-', '+', 'COUNT', 1);
+  const earliestCursor = earliest?.[0]?.[0];
+  if (earliestCursor && compareStreamIds(afterCursor, earliestCursor) < 0) {
+    return {
+      cursorExpired: true,
+      reason:
+        'watchlist subscription cursor is older than retained stream history; recover with snapshot',
+    };
+  }
+  const entries = await redis.xrange(streamKey, `(${afterCursor}`, '+', 'COUNT', 50);
   for (const [cursor, fields] of entries) {
     const change = parseWatchlistChange(cursor, fields);
     if (!change) {
@@ -310,18 +451,58 @@ export async function nextWatchlistEvent(redis, subscription, watchlistChangeStr
 }
 
 export async function processSubscription(db, redis, subscription, options = {}) {
-  const subscriptions = db.collection('integration_subscriptions');
+  const states = deliveryStates(db);
   const watchlistChangeStream = options.watchlistChangeStream || 'watchlist:change:stream';
-  const event =
-    subscription.domain === 'topology'
-      ? await nextTopologyEvent(db, subscription)
-      : await nextWatchlistEvent(redis, subscription, watchlistChangeStream);
+  const now = options.now ? new Date(options.now) : new Date();
+
+  const stored = await loadDeliveryState(states, subscription);
+  const state = await resetDeadLetterOnReconfigure(states, subscription, stored);
+  if (state !== stored) {
+    // A reset happened (the reset returns the same object when it did not). Report it now rather
+    // than waiting for the next delivery, or the admin screen keeps showing a dead subscription.
+    await reportDeliveryState(states, subscription, stored, state, options);
+  }
+  if (isDeliveryPaused(state, now)) {
+    return;
+  }
+
+  let event = null;
+  switch (subscription.domain) {
+    case 'topology':
+      event = await nextTopologyEvent(subscription, state, options);
+      break;
+    case 'watchlist':
+      event = await nextWatchlistEvent(redis, subscription, state, watchlistChangeStream);
+      break;
+    default:
+      // device-identity pins the dispatchable domains server-side; this is belt-and-braces so an
+      // unexpected domain can never fall through into the watchlist branch and be misdelivered.
+      if (options.status) {
+        options.status.lastSkippedDomain = subscription.domain;
+        options.status.skippedDomainCount = Number(options.status.skippedDomainCount || 0) + 1;
+      }
+      return;
+  }
 
   if (!event) {
     return;
   }
   if (event.cursorExpired) {
-    await markFailure(subscriptions, subscription, event.reason, false, undefined, options);
+    const failed = await markFailure(
+      states,
+      subscription,
+      state,
+      event.reason,
+      false,
+      undefined,
+      options,
+    );
+    await reportDeliveryState(states, subscription, state, { ...state, ...failed }, options);
+    return;
+  }
+  if (event.skipTo) {
+    const advanced = await advanceCursor(states, subscription, event.skipTo);
+    await reportDeliveryState(states, subscription, state, { ...state, ...advanced }, options);
     return;
   }
 
@@ -330,18 +511,18 @@ export async function processSubscription(db, redis, subscription, options = {})
     now: options.now,
     requestTimeoutMs: options.requestTimeoutMs,
   });
-  if (delivery.ok) {
-    await markSuccess(subscriptions, subscription, event.cursor, event.eventId, options.status);
-    return;
-  }
-  await markFailure(
-    subscriptions,
-    subscription,
-    delivery.reason,
-    delivery.retryable,
-    delivery.statusCode,
-    options,
-  );
+  const applied = delivery.ok
+    ? await markSuccess(states, subscription, event.cursor, event.eventId, options.status)
+    : await markFailure(
+        states,
+        subscription,
+        state,
+        delivery.reason,
+        delivery.retryable,
+        delivery.statusCode,
+        options,
+      );
+  await reportDeliveryState(states, subscription, state, { ...state, ...applied }, options);
 }
 
 export function buildWebhookRequest(subscription, event, { now = new Date() } = {}) {
