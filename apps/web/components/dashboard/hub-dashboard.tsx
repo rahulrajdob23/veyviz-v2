@@ -94,7 +94,12 @@ import { isRtlLocale } from '@/lib/i18n';
 import { buildDashboardReportRunPayload } from '@/lib/report-run';
 import { pollDashboardReportDelivery, requestDashboardReport } from '@/lib/report-delivery-status';
 import { useFiltersStore } from '@/store/filters';
-import { INVENTORY_NAV_ACCESS, REPORT_EXECUTE_ACCESS, hasAccess } from '@/lib/access-control';
+import {
+  INVENTORY_NAV_ACCESS,
+  REPORT_EXECUTE_ACCESS,
+  hasAccess,
+  isForbiddenErrorMessage,
+} from '@/lib/access-control';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import {
   ALERT_CATEGORIES,
@@ -316,11 +321,6 @@ function cn(...classes: Array<string | false | null | undefined>) {
 
 function pct(val: number, total: number) {
   return Math.round((val / Math.max(total, 1)) * 100);
-}
-
-function isForbiddenErrorMessage(error: string | null | undefined): boolean {
-  if (!error) return false;
-  return /\bstatus\s+403\b/i.test(error) || /\b403\b/.test(error);
 }
 
 function isForbiddenStatusError(error: unknown): boolean {

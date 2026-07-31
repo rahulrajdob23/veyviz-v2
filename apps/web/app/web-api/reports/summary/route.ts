@@ -1,20 +1,11 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { withLocaleHeaders } from '@/app/web-api/locale';
-import { requireRequestAuth } from '@/lib/auth/request-auth';
 import { guardMutationRequest } from '@/app/web-api/request-guards';
 import { resolveCoreApiBase } from '@/lib/server/upstream-policy';
+import { requireAccessToken } from '@/app/web-api/_shared';
 
 const API_BASE = resolveCoreApiBase();
-
-async function ensureAuthenticated(req: NextRequest) {
-  const auth = await requireRequestAuth(req);
-  if (auth instanceof NextResponse) {
-    return auth;
-  }
-
-  return auth.accessToken;
-}
 
 export async function POST(req: NextRequest) {
   const blocked = await guardMutationRequest(req);
@@ -22,7 +13,7 @@ export async function POST(req: NextRequest) {
     return blocked;
   }
 
-  const accessToken = await ensureAuthenticated(req);
+  const accessToken = await requireAccessToken(req);
   if (typeof accessToken === 'object') {
     return accessToken;
   }

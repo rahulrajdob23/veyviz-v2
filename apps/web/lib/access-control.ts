@@ -336,3 +336,13 @@ export function canAccessAdminDrawingTools(
   const roles = new Set([...(access?.roles ?? []), ...(sessionRoles ?? [])]);
   return roles.has('admin') && hasDirectAccess(access, ADMIN_DRAWING_TOOL_ACCESS);
 }
+
+/**
+ * Detects a permission denial in a fetch error string. The BFF surfaces upstream failures as
+ * plain messages rather than structured errors, so screens sniff the status out of the text to
+ * show "you are not authorized" instead of a generic failure.
+ */
+export function isForbiddenErrorMessage(error: string | null | undefined): boolean {
+  if (!error) return false;
+  return /\bstatus\s+403\b/i.test(error) || /\b403\b/.test(error);
+}

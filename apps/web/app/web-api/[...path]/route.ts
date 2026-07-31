@@ -1,10 +1,14 @@
-import { randomUUID } from 'crypto';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { requireRequestAuth, type RequestAuth } from '@/lib/auth/request-auth';
 import { guardMutationRequest, hasForbiddenQueryParams } from '@/app/web-api/request-guards';
 import { withLocaleHeaders } from '@/app/web-api/locale';
-import { resolveAlertsApiBase, resolveCoreApiBase, resolveTopologyApiBase } from '@/lib/server/upstream-policy';
+import {
+  resolveAlertsApiBase,
+  resolveCoreApiBase,
+  resolveTopologyApiBase,
+} from '@/lib/server/upstream-policy';
+import { requestId } from '@/app/web-api/_shared';
 import {
   ADMIN_DRAWING_TOOL_ACCESS,
   ALERTS_NAV_ACCESS,
@@ -86,20 +90,8 @@ function readWebBffTraceSlowMs() {
   return DEFAULT_WEB_BFF_TRACE_SLOW_MS;
 }
 
-function requestId(req: NextRequest) {
-  return req.headers.get('x-request-id')?.trim() || randomUUID();
-}
-
 function shouldTrace(durationMs: number) {
   return process.env.WEB_BFF_TRACE_VERBOSE === 'true' || durationMs >= readWebBffTraceSlowMs();
-}
-
-async function ensureAuthenticated(req: NextRequest) {
-  const auth = await requireRequestAuth(req);
-  if (auth instanceof NextResponse) {
-    return auth;
-  }
-  return auth;
 }
 
 function matcherPermissions(...matchers: PermissionMatcher[]): string[] {
@@ -275,7 +267,12 @@ function resolveUpstreamBase(path: string[]) {
     return ALERTS_API_BASE;
   }
 
-  if (path[0] === 'cameras' || path[0] === 'topology' || path[0] === 'sites' || path[0] === 'agents') {
+  if (
+    path[0] === 'cameras' ||
+    path[0] === 'topology' ||
+    path[0] === 'sites' ||
+    path[0] === 'agents'
+  ) {
     return TOPOLOGY_API_BASE;
   }
 
@@ -298,7 +295,7 @@ async function forward(req: NextRequest, ctx: RouteContext) {
     return blocked;
   }
 
-  const auth = await ensureAuthenticated(req);
+  const auth = await requireRequestAuth(req);
   if (auth instanceof NextResponse) {
     auth.headers.set('x-request-id', rid);
     return auth;
@@ -383,7 +380,12 @@ async function forward(req: NextRequest, ctx: RouteContext) {
         method,
         routePath: req.nextUrl.pathname,
         upstreamPath: `/api/${path.join('/')}`,
-        upstreamGroup: upstreamBase === ALERTS_API_BASE ? 'alerts' : upstreamBase === TOPOLOGY_API_BASE ? 'topology' : 'core',
+        upstreamGroup:
+          upstreamBase === ALERTS_API_BASE
+            ? 'alerts'
+            : upstreamBase === TOPOLOGY_API_BASE
+              ? 'topology'
+              : 'core',
         statusCode: upstream.status,
         durationMs,
       });
@@ -400,7 +402,12 @@ async function forward(req: NextRequest, ctx: RouteContext) {
       method,
       routePath: req.nextUrl.pathname,
       upstreamPath: `/api/${path.join('/')}`,
-      upstreamGroup: upstreamBase === ALERTS_API_BASE ? 'alerts' : upstreamBase === TOPOLOGY_API_BASE ? 'topology' : 'core',
+      upstreamGroup:
+        upstreamBase === ALERTS_API_BASE
+          ? 'alerts'
+          : upstreamBase === TOPOLOGY_API_BASE
+            ? 'topology'
+            : 'core',
       durationMs,
       error:
         error instanceof Error

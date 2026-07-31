@@ -1,16 +1,12 @@
-import { randomUUID } from 'crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { requireRequestAuth } from '@/lib/auth/request-auth';
 import { withLocaleHeaders } from '@/app/web-api/locale';
 import { guardMutationRequest, hasForbiddenQueryParams } from '@/app/web-api/request-guards';
 import { resolveCoreApiBase } from '@/lib/server/upstream-policy';
+import { requestId } from '@/app/web-api/_shared';
 
 const CORE_API_BASE = resolveCoreApiBase();
 const HTML_CONTENT_TYPE = 'text/html';
-
-function requestId(req: NextRequest): string {
-  return req.headers.get('x-request-id')?.trim() || randomUUID();
-}
 
 function extractBearerToken(req: NextRequest): string | null {
   const header = req.headers.get('authorization')?.trim() || '';
@@ -94,10 +90,7 @@ function buildUpstreamFailureResponse(
   );
 }
 
-async function proxyResponse(
-  requestIdValue: string,
-  upstream: Response,
-): Promise<NextResponse> {
+async function proxyResponse(requestIdValue: string, upstream: Response): Promise<NextResponse> {
   if (isRedirectResponse(upstream) || isHtmlResponse(upstream)) {
     return buildUpstreamFailureResponse(requestIdValue);
   }

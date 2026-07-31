@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { withLocaleHeaders } from '@/app/web-api/locale';
-import { requireRequestAuth } from '@/lib/auth/request-auth';
 import { resolveTopologyApiBase } from '@/lib/server/upstream-policy';
+import { requireAccessToken } from '@/app/web-api/_shared';
 
 const API_BASE = resolveTopologyApiBase();
 
@@ -12,16 +12,8 @@ type RouteContext = {
   }>;
 };
 
-async function ensureAuthenticated(req: NextRequest) {
-  const auth = await requireRequestAuth(req);
-  if (auth instanceof NextResponse) {
-    return auth;
-  }
-  return auth.accessToken;
-}
-
 export async function GET(req: NextRequest, ctx: RouteContext) {
-  const accessToken = await ensureAuthenticated(req);
+  const accessToken = await requireAccessToken(req);
   if (typeof accessToken === 'object') return accessToken;
 
   const { registryId } = await ctx.params;

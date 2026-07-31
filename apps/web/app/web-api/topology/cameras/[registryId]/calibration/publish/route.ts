@@ -1,9 +1,8 @@
-import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { withLocaleHeaders } from '@/app/web-api/locale';
 import { guardMutationRequest } from '@/app/web-api/request-guards';
-import { requireRequestAuth } from '@/lib/auth/request-auth';
 import { resolveTopologyApiBase } from '@/lib/server/upstream-policy';
+import { proxyJsonResponse, requireAccessToken } from '@/app/web-api/_shared';
 
 const API_BASE = resolveTopologyApiBase();
 
@@ -13,32 +12,13 @@ type RouteContext = {
   }>;
 };
 
-async function ensureAuthenticated(req: NextRequest) {
-  const auth = await requireRequestAuth(req);
-  if (auth instanceof NextResponse) {
-    return auth;
-  }
-  return auth.accessToken;
-}
-
-async function proxyJsonResponse(upstream: Response) {
-  const payloadText = await upstream.text();
-  return new NextResponse(payloadText, {
-    status: upstream.status,
-    headers: {
-      'content-type': upstream.headers.get('content-type') ?? 'application/json',
-      'cache-control': 'no-store',
-    },
-  });
-}
-
 export async function POST(req: NextRequest, ctx: RouteContext) {
   const blocked = await guardMutationRequest(req);
   if (blocked) {
     return blocked;
   }
 
-  const accessToken = await ensureAuthenticated(req);
+  const accessToken = await requireAccessToken(req);
   if (typeof accessToken === 'object') return accessToken;
 
   const { registryId } = await ctx.params;

@@ -1,7 +1,7 @@
-import { randomUUID } from 'crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { authorizeLiveClientRequest } from '@/lib/auth/live-client-auth';
 import { resolveCoreApiBase } from '@/lib/server/upstream-policy';
+import { requestId } from '@/app/web-api/_shared';
 
 const CORE_API_BASE = resolveCoreApiBase();
 
@@ -9,10 +9,6 @@ const ALLOWED_VARIANTS = new Set(['sd', 'sd_h264', 'hd_hevc', 'hd_ai']);
 
 function normalize(value: string | null): string {
   return (value ?? '').trim();
-}
-
-function requestId(req: NextRequest): string {
-  return req.headers.get('x-request-id')?.trim() || randomUUID();
 }
 
 export const dynamic = 'force-dynamic';

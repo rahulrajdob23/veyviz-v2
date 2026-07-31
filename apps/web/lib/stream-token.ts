@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 
-type StreamTokenClaims = {
+export type StreamTokenClaims = {
   sub: string;
   tenant: string;
   agentId: string;
@@ -91,8 +91,9 @@ export function verifyStreamToken(
       return null;
     }
 
-    const payload = JSON.parse(fromBase64Url(encodedPayload).toString('utf8')) as
-      Partial<StreamTokenClaims>;
+    const payload = JSON.parse(
+      fromBase64Url(encodedPayload).toString('utf8'),
+    ) as Partial<StreamTokenClaims>;
     const now = Math.floor(Date.now() / 1000);
     if (
       typeof payload.sub !== 'string' ||
@@ -105,10 +106,7 @@ export function verifyStreamToken(
     ) {
       return null;
     }
-    const expirationLeewaySec = Math.max(
-      0,
-      Math.floor(options?.expirationLeewaySec ?? 0),
-    );
+    const expirationLeewaySec = Math.max(0, Math.floor(options?.expirationLeewaySec ?? 0));
     if (payload.exp + expirationLeewaySec <= now) {
       return null;
     }

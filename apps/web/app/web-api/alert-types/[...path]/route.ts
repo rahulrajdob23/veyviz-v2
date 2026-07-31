@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { requireRequestAuth } from '@/lib/auth/request-auth';
 import { withLocaleHeaders } from '@/app/web-api/locale';
 import { guardMutationRequest, hasForbiddenQueryParams } from '@/app/web-api/request-guards';
 import { resolveAlertsApiBase } from '@/lib/server/upstream-policy';
+import { requireAccessToken } from '@/app/web-api/_shared';
 
 const ALERTS_API_BASE = resolveAlertsApiBase();
 
@@ -12,14 +12,6 @@ type RouteContext = {
     path?: string[];
   }>;
 };
-
-async function ensureAuthenticated(req: NextRequest) {
-  const auth = await requireRequestAuth(req);
-  if (auth instanceof NextResponse) {
-    return auth;
-  }
-  return auth.accessToken;
-}
 
 async function forward(req: NextRequest, ctx: RouteContext) {
   if (hasForbiddenQueryParams(req.nextUrl.searchParams)) {
@@ -31,7 +23,7 @@ async function forward(req: NextRequest, ctx: RouteContext) {
     return blocked;
   }
 
-  const accessToken = await ensureAuthenticated(req);
+  const accessToken = await requireAccessToken(req);
   if (typeof accessToken === 'object') return accessToken;
 
   const resolvedParams = await ctx.params;

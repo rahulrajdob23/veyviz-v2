@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { randomUUID } from 'crypto';
 import { withLocaleHeaders } from '@/app/web-api/locale';
 import { requireRequestAuth } from '@/lib/auth/request-auth';
 import { guardMutationRequest } from '@/app/web-api/request-guards';
 import { resolveCoreApiBase } from '@/lib/server/upstream-policy';
+import { requestId } from '@/app/web-api/_shared';
 
 const API_BASE = resolveCoreApiBase();
 const REPORT_FALLBACK = { emails: [] as string[] };
@@ -37,10 +37,6 @@ async function ensureAuthenticated(
     tenantId: auth.tenant,
     actorId: auth.subject || 'anonymous',
   };
-}
-
-function requestId(req: NextRequest): string {
-  return req.headers.get('x-request-id')?.trim() || randomUUID();
 }
 
 function sourceIp(req: NextRequest): string | undefined {

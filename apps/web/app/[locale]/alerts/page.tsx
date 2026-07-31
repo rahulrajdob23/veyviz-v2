@@ -76,6 +76,7 @@ import ExportButtons from '@/components/ExportButtons';
 import { AlertSnapshotImage } from '@/components/alerts/alert-snapshot-image';
 import { useAlertsStream } from '@/store/alertsStream';
 import { normalizeId } from '@/lib/normalize-id';
+import { isForbiddenErrorMessage } from '@/lib/access-control';
 import {
   sortAlertsForTable,
   type AlertsTableSortKey,
@@ -783,11 +784,6 @@ function AlertFiltersContent({
 }
 
 const PAGE_SIZE_OPTIONS = [25, 50, 100, 200];
-
-function isForbiddenErrorMessage(error: string | null): boolean {
-  if (!error) return false;
-  return /\bstatus\s+403\b/i.test(error) || /\b403\b/.test(error);
-}
 
 export default function AlertsPage() {
   const searchParams = useSearchParams();

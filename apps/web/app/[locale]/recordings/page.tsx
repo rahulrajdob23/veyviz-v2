@@ -47,6 +47,7 @@ import {
   RECORDING_DELETE_ACCESS,
   RECORDING_EXPORT_ACCESS,
   hasAccess,
+  isForbiddenErrorMessage,
 } from '@/lib/access-control';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useMenuConfig } from '@/components/providers/menu-config-provider';
@@ -84,11 +85,6 @@ const RECORDING_FILTER_DEFAULT: RecordingFilterState = {
   label: '',
   range: { from: null, to: null },
 };
-
-function isForbiddenErrorMessage(error: string | null | undefined): boolean {
-  if (!error) return false;
-  return /\bstatus\s+403\b/i.test(error) || /\b403\b/.test(error);
-}
 
 function useRecordingFilters(cameras: FilterCameraMeta[]) {
   const [filters, setFilters] = useState<RecordingFilterState>(() => ({
@@ -466,12 +462,12 @@ export default function RecordingsPage() {
           humanizeLocationLabel(zoneIdRaw ?? normalizedZoneId, 'Zone'))
         : undefined;
 
-      // HACK: Strip Agent ID/Name from Zone Name if it's a prefix
+      // Zone ids are stored fully qualified (`<floor>-<zone>`), so a zone label derived from one
+      // repeats the floor the caller already sees. Drop the leading floor id, or the floor's
+      // display name when the label was humanized from that instead.
       if (zoneName && floorIdRaw) {
         const prefix = floorIdRaw.toLowerCase();
-        // Also check the resolved Floor Name if it's different and not just "Floor"
         const floorNameLower = floorName?.toLowerCase();
-
         const zNameLower = zoneName.toLowerCase();
 
         if (zNameLower.startsWith(prefix)) {
@@ -548,7 +544,6 @@ export default function RecordingsPage() {
     [filterCameras],
   );
   const { segments, loading, error, refetch } = useRecordings(recordingFilters.filters);
-  // Renamed to timelineItems to match new return type
   const timelineItems = useTimelineData(filterCameras, segments, recordingFilters.filters);
 
   const siteOptions = useMemo(() => {

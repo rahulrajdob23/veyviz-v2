@@ -2,14 +2,12 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { withLocaleHeaders } from '@/app/web-api/locale';
-import { requireRequestAuth } from '@/lib/auth/request-auth';
 import { guardMutationRequest } from '@/app/web-api/request-guards';
 import { resolveCoreApiBase } from '@/lib/server/upstream-policy';
+import { proxyJsonResponse, requireAccessToken } from '@/app/web-api/_shared';
 
 const API_BASE = resolveCoreApiBase();
 const MAX_REPORT_WINDOW_MS = 366 * 24 * 60 * 60 * 1000;
-
-type ErrorResponse = { error: string };
 
 const optionalTrimmedString = (max: number) =>
   z.preprocess(
@@ -64,11 +62,7 @@ const ReportRunSchema = z
   .strict()
   .superRefine((value, ctx) => {
     const nestedEnabled = value.delivery?.email?.enabled;
-    if (
-      value.email !== undefined &&
-      nestedEnabled !== undefined &&
-      value.email !== nestedEnabled
-    ) {
+    if (value.email !== undefined && nestedEnabled !== undefined && value.email !== nestedEnabled) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: 'email and delivery.email.enabled must match when both are provided',
@@ -84,22 +78,11 @@ const ReportRunSchema = z
     ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message:
-          'recipients and delivery.email.recipients must match when both are provided',
+        message: 'recipients and delivery.email.recipients must match when both are provided',
         path: ['delivery', 'email', 'recipients'],
       });
     }
   });
-
-async function ensureAuthenticated(
-  req: NextRequest,
-): Promise<string | NextResponse<ErrorResponse>> {
-  const auth = await requireRequestAuth(req);
-  if (auth instanceof NextResponse) {
-    return auth;
-  }
-  return auth.accessToken;
-}
 
 function invalidPayloadResponse(error: z.ZodError | SyntaxError) {
   return NextResponse.json(
@@ -122,24 +105,13 @@ async function parseRunBody(req: NextRequest) {
   return parsed.data;
 }
 
-async function proxyJsonResponse(upstream: Response): Promise<NextResponse<unknown>> {
-  const payloadText = await upstream.text();
-  return new NextResponse(payloadText, {
-    status: upstream.status,
-    headers: {
-      'content-type': upstream.headers.get('content-type') ?? 'application/json',
-      'cache-control': 'no-store',
-    },
-  });
-}
-
 export async function POST(req: NextRequest) {
   const blocked = await guardMutationRequest(req);
   if (blocked) {
     return blocked;
   }
 
-  const accessToken = await ensureAuthenticated(req);
+  const accessToken = await requireAccessToken(req);
   if (typeof accessToken === 'object') return accessToken;
 
   let body: z.infer<typeof ReportRunSchema>;

@@ -1,22 +1,13 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { withLocaleHeaders } from '@/app/web-api/locale';
-import { requireRequestAuth } from '@/lib/auth/request-auth';
 import { resolveCoreApiBase } from '@/lib/server/upstream-policy';
+import { requireAccessToken } from '@/app/web-api/_shared';
 
 const API_BASE = resolveCoreApiBase();
 
-async function ensureAuthenticated(req: NextRequest) {
-  const auth = await requireRequestAuth(req);
-  if (auth instanceof NextResponse) {
-    return auth;
-  }
-
-  return auth.accessToken;
-}
-
 export async function GET(req: NextRequest) {
-  const accessToken = await ensureAuthenticated(req);
+  const accessToken = await requireAccessToken(req);
   if (typeof accessToken === 'object') {
     return accessToken;
   }

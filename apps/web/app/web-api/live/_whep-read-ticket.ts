@@ -1,6 +1,6 @@
-import { randomUUID } from 'crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { resolveCoreApiBase } from '@/lib/server/upstream-policy';
+import { requestId } from '@/app/web-api/_shared';
 
 const CORE_API_BASE = resolveCoreApiBase();
 
@@ -22,10 +22,6 @@ export type WhepReadTarget = {
 };
 
 export type WhepReadTicket = { token: string; path: string; expiresAt?: string } | NextResponse;
-
-function requestId(req: NextRequest): string {
-  return req.headers.get('x-request-id')?.trim() || randomUUID();
-}
 
 function normalize(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';

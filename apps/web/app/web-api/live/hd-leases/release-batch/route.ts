@@ -1,16 +1,12 @@
-import { randomUUID } from 'crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { withLocaleHeaders } from '@/app/web-api/locale';
 import { guardMutationRequest } from '@/app/web-api/request-guards';
 import { requireRequestAuth } from '@/lib/auth/request-auth';
 import { resolveCoreApiBase } from '@/lib/server/upstream-policy';
+import { requestId } from '@/app/web-api/_shared';
 
 const API_BASE = resolveCoreApiBase();
 const MAX_BATCH_SIZE = 100;
-
-function requestId(req: NextRequest) {
-  return req.headers.get('x-request-id')?.trim() || randomUUID();
-}
 
 function normalizeLeaseIds(value: unknown) {
   if (!Array.isArray(value)) {
@@ -18,9 +14,7 @@ function normalizeLeaseIds(value: unknown) {
   }
   return Array.from(
     new Set(
-      value
-        .map((leaseId) => (typeof leaseId === 'string' ? leaseId.trim() : ''))
-        .filter(Boolean),
+      value.map((leaseId) => (typeof leaseId === 'string' ? leaseId.trim() : '')).filter(Boolean),
     ),
   ).slice(0, MAX_BATCH_SIZE);
 }

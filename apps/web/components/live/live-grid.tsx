@@ -31,7 +31,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { AccessDeniedState } from '@/components/access-denied-state';
-import { LIVE_PTZ_ACCESS, hasAccess } from '@/lib/access-control';
+import { LIVE_PTZ_ACCESS, hasAccess, isForbiddenErrorMessage } from '@/lib/access-control';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { cn } from '@/lib/utils';
 import {
@@ -48,11 +48,6 @@ const CARD_MIN_WIDTH = 320;
 const COMPACT_CARD_MIN_WIDTH = 280;
 const GAP = 24;
 const UNASSIGNED_AGENT_ID = '__unassigned__';
-
-function isForbiddenErrorMessage(error: string | null): boolean {
-  if (!error) return false;
-  return /\bstatus\s+403\b/i.test(error) || /\b403\b/.test(error);
-}
 
 export function LiveGrid() {
   const t = useTranslations('live.grid');
@@ -509,13 +504,12 @@ export function LiveGrid() {
       const isInsideGrid = activeElement?.closest('[data-live-grid="true"]');
       if (!isInsideGrid) return;
 
-      // Note: Full correct mapping back to flattened structure needed for exact scroll.
-      // For now, simpler prev/next logic on flat camera array
+      // Arrow keys walk the flat camera array rather than the rendered grouped layout, and do
+      // not scroll the focused tile into view: the grouped virtual list has no cheap index →
+      // scroll-offset mapping. Keyboard focus can therefore land off-screen in a long list.
       const goToIndex = (index: number) => {
         const nextIndex = Math.max(0, Math.min(filteredCameras.length - 1, index));
         setFocusedIndex(nextIndex);
-        // Determining virtual scroll position for keyboard nav is complex with grouping.
-        // Skipping auto-scroll for this iteration to avoid complexity unless critical.
       };
 
       switch (event.key) {

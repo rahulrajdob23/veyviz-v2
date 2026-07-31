@@ -1,128 +1,26 @@
-import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
-import { verifyStreamToken } from '@/lib/stream-token';
+import { NextResponse, type NextRequest } from 'next/server';
 import { requireRequestAuth } from '@/lib/auth/request-auth';
-import {
-  guardMutationRequest,
-  queryStringFromSearchParams,
-  stripSensitiveQueryParams,
-} from '@/app/web-api/request-guards';
+import { guardMutationRequest } from '@/app/web-api/request-guards';
 import { resolveMediaMtxWhepBase } from '@/lib/server/upstream-policy';
+import { extractStreamVariant, issueWhepReadTicket } from '@/app/web-api/live/_whep-read-ticket';
 import {
-  buildTicketedWhepUrl,
-  extractStreamVariant,
-  issueWhepReadTicket,
-} from '@/app/web-api/live/_whep-read-ticket';
+  extractTenantAgentCamera,
+  forwardWhepRequest,
+  verifyWhepStreamToken,
+  whepOptionsResponse,
+  whepPathParts,
+  type WhepRouteContext,
+} from '@/app/web-api/live/_whep-proxy';
 
 const MEDIA_MTX_WHEP_BASE = resolveMediaMtxWhepBase();
+const PROXY_BASE_PATH = '/web-api/live/whep';
 
-const STREAM_TOKEN_HEADER = 'x-veyviz-stream-token';
-const DELETE_TOKEN_GRACE_SEC = 24 * 60 * 60;
-const SENSITIVE_QUERY_KEYS = [
-  'st',
-  'access_token',
-  'id_token',
-  'token',
-  'ticket',
-  'jwt',
-  'authorization',
-  'assertion',
-  'bearer',
-];
-
-type RouteContext = {
-  params: Promise<{
-    path?: string[];
-  }>;
-};
-
-function streamTokenSecret(): string {
-  const secret =
-    process.env.LIVE_STREAM_TOKEN_SECRET?.trim() || process.env.NEXTAUTH_SECRET?.trim() || '';
-  if (!secret) {
-    throw new Error('LIVE_STREAM_TOKEN_SECRET or NEXTAUTH_SECRET is required');
-  }
-  return secret;
-}
-
-function cleanupTokenGraceSec(): number {
-  const configured = Number(process.env.LIVE_STREAM_DELETE_TOKEN_GRACE_SEC);
-  if (!Number.isFinite(configured)) {
-    return DELETE_TOKEN_GRACE_SEC;
-  }
-  return Math.max(0, Math.floor(configured));
-}
-
-async function normalizedPathParts(ctx: RouteContext): Promise<string[]> {
-  const resolvedParams = await ctx.params;
-  const parts = (resolvedParams.path ?? [])
-    .map((value) => decodeURIComponent(value).trim())
-    .filter(Boolean);
-  if (parts[0] === 'whep') {
-    return parts.slice(1);
-  }
-  return parts;
-}
-
-function extractTenantAgentCamera(
-  parts: string[],
-): { tenantId: string; agentId: string; cameraId: string } | null {
-  const tenantIdx = parts.indexOf('tenants');
-  const tenantId = tenantIdx >= 0 ? parts[tenantIdx + 1]?.trim() || '' : '';
-  const idx = parts.indexOf('agents');
-  if (idx < 0) return null;
-  const agentId = parts[idx + 1]?.trim() || '';
-  const cameraId = parts[idx + 2]?.trim() || '';
-  if (!tenantId || !agentId || !cameraId) return null;
-  return { tenantId, agentId, cameraId };
-}
-
-function requestOrigin(req: NextRequest): string {
-  const forwardedProto = req.headers.get('x-forwarded-proto')?.split(',')[0]?.trim();
-  const forwardedHost = req.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
-  const host = forwardedHost || req.headers.get('host')?.trim();
-  if (forwardedProto && host) {
-    return `${forwardedProto}://${host}`;
-  }
-  return req.nextUrl.origin;
-}
-
-function toProxyLocation(req: NextRequest, upstreamLocation: string): string | null {
-  try {
-    const resolved = new URL(`${MEDIA_MTX_WHEP_BASE}/`);
-    const loc = new URL(upstreamLocation, resolved);
-    const sanitized = stripSensitiveQueryParams(loc.searchParams, SENSITIVE_QUERY_KEYS);
-    return `${requestOrigin(req)}/web-api/live/whep${loc.pathname}${queryStringFromSearchParams(sanitized)}`;
-  } catch {
-    return null;
-  }
-}
-
-function buildUpstreamSearch(req: NextRequest): string {
-  return queryStringFromSearchParams(
-    stripSensitiveQueryParams(req.nextUrl.searchParams, SENSITIVE_QUERY_KEYS),
-  );
-}
-
-function resolveContentType(
-  req: NextRequest,
-  upstream: Response,
-  payloadSize: number,
-): string | null {
-  const upstreamType = upstream.headers.get('content-type');
-  if (upstreamType) {
-    return upstreamType;
-  }
-  if (payloadSize === 0) {
-    return null;
-  }
-  if (req.method === 'POST' || req.method === 'PATCH') {
-    return 'application/sdp; charset=utf-8';
-  }
-  return 'application/octet-stream';
-}
-
-async function proxy(req: NextRequest, ctx: RouteContext): Promise<NextResponse> {
+/**
+ * Browser WHEP proxy: a signed-in operator streams a camera their session already covers.
+ * The machine equivalent, which authorizes service and device principals instead, lives at
+ * `live/client/whep` — the stream variants it allows differ, so the two stay separate.
+ */
+async function proxy(req: NextRequest, ctx: WhepRouteContext): Promise<NextResponse> {
   const blocked = await guardMutationRequest(req);
   if (blocked) {
     return blocked;
@@ -136,24 +34,15 @@ async function proxy(req: NextRequest, ctx: RouteContext): Promise<NextResponse>
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const signedToken = req.headers.get(STREAM_TOKEN_HEADER)?.trim() || '';
-  if (!signedToken) {
-    return NextResponse.json({ error: 'Missing stream token' }, { status: 401 });
-  }
-
-  const claims = verifyStreamToken(
-    signedToken,
-    streamTokenSecret(),
-    req.method === 'DELETE' ? { expirationLeewaySec: cleanupTokenGraceSec() } : undefined,
-  );
-  if (!claims) {
-    return NextResponse.json({ error: 'Invalid stream token' }, { status: 401 });
+  const claims = verifyWhepStreamToken(req);
+  if (claims instanceof NextResponse) {
+    return claims;
   }
   if (claims.sub !== auth.subject || claims.tenant !== auth.tenant) {
     return NextResponse.json({ error: 'Stream token mismatch' }, { status: 403 });
   }
 
-  const parts = await normalizedPathParts(ctx);
+  const parts = await whepPathParts(ctx);
   if (!parts.length) {
     return NextResponse.json({ error: 'Missing stream path' }, { status: 404 });
   }
@@ -190,79 +79,29 @@ async function proxy(req: NextRequest, ctx: RouteContext): Promise<NextResponse>
     return ticket;
   }
 
-  const upstreamUrl = buildTicketedWhepUrl(
-    MEDIA_MTX_WHEP_BASE,
-    parts,
+  return forwardWhepRequest({
     req,
-    ticket.token,
-    buildUpstreamSearch,
-  );
-  const headers = new Headers();
-  const accept = req.headers.get('accept');
-  const contentType = req.headers.get('content-type');
-  const ifMatch = req.headers.get('if-match');
-  if (accept) headers.set('accept', accept);
-  if (contentType) headers.set('content-type', contentType);
-  if (ifMatch) headers.set('if-match', ifMatch);
-
-  const body = req.method === 'GET' || req.method === 'HEAD' ? undefined : await req.arrayBuffer();
-
-  const upstream = await fetch(upstreamUrl, {
-    method: req.method,
-    headers,
-    body,
-    cache: 'no-store',
-    redirect: 'manual',
-  });
-
-  const responseHeaders = new Headers();
-  const payload = await upstream.arrayBuffer();
-  const upstreamType = resolveContentType(req, upstream, payload.byteLength);
-  if (upstreamType) {
-    responseHeaders.set('content-type', upstreamType);
-  }
-  responseHeaders.set('cache-control', 'no-store');
-  const upstreamLocation = upstream.headers.get('location');
-  if (upstreamLocation) {
-    const proxied = toProxyLocation(req, upstreamLocation);
-    if (proxied) {
-      responseHeaders.set('location', proxied);
-    }
-  }
-
-  if (req.method === 'DELETE' && (upstream.status === 401 || upstream.status === 404)) {
-    return new NextResponse(null, {
-      status: 204,
-      headers: responseHeaders,
-    });
-  }
-
-  return new NextResponse(payload, {
-    status: upstream.status,
-    headers: responseHeaders,
+    parts,
+    mediaMtxWhepBase: MEDIA_MTX_WHEP_BASE,
+    ticketToken: ticket.token,
+    proxyBasePath: PROXY_BASE_PATH,
   });
 }
 
 export const dynamic = 'force-dynamic';
 
-export async function POST(req: NextRequest, ctx: RouteContext) {
+export async function POST(req: NextRequest, ctx: WhepRouteContext) {
   return proxy(req, ctx);
 }
 
-export async function PATCH(req: NextRequest, ctx: RouteContext) {
+export async function PATCH(req: NextRequest, ctx: WhepRouteContext) {
   return proxy(req, ctx);
 }
 
-export async function DELETE(req: NextRequest, ctx: RouteContext) {
+export async function DELETE(req: NextRequest, ctx: WhepRouteContext) {
   return proxy(req, ctx);
 }
 
 export async function OPTIONS() {
-  return new NextResponse(null, {
-    status: 204,
-    headers: {
-      allow: 'OPTIONS, POST, PATCH, DELETE',
-      'cache-control': 'no-store',
-    },
-  });
+  return whepOptionsResponse();
 }
