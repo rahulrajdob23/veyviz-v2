@@ -72,6 +72,7 @@ describe('MobileNotificationInboxService', () => {
       expiresAt: now,
       ...overrides,
     });
+
     const aggregate = jest.fn().mockReturnValue({
       exec: jest
         .fn()
@@ -90,6 +91,44 @@ describe('MobileNotificationInboxService', () => {
     expect(result.rows[0].title).toBe('Watchlist match alert requires review');
     expect(result.rows[0].message).toContain('watchlist match');
     expect(result.rows[1].title).toBe('Security alert requires review');
+  });
+
+  it('falls back to the generic title when the stored type is not a machine taxonomy key', async () => {
+    const now = new Date('2026-07-31T10:00:00.000Z');
+    const row = (id, alertType) => ({
+      notificationId: id,
+      resourceType: 'alert',
+      resourceId: 'alert-1',
+      severity: 'critical',
+      category: 'alert',
+      cameraId: 'camera-a',
+      occurredAt: now,
+      expiresAt: now,
+      alertType,
+    });
+    const aggregate = jest.fn().mockReturnValue({
+      exec: jest
+        .fn()
+        .mockResolvedValue([
+          row('n-person', 'Jane Doe'),
+          row('n-phone', '9876543210'),
+          row('n-plate', 'KA01AB1234'),
+          row('n-control', 'watchlist_match\u0000'),
+          row('n-bidi', 'watchlist\u202ematch'),
+        ]),
+    });
+    const service = createInbox({ aggregate });
+
+    const result = await service.list(
+      { tenantId: 'tenant-a', principalId: 'user-a', allowedCameraIds: ['camera-a'] },
+      { limit: 20, unreadOnly: false },
+    );
+
+    expect(result.rows).toHaveLength(5);
+    for (const projected of result.rows) {
+      expect(projected.title).toBe('Security alert requires review');
+      expect(projected.message).toBe('Open the alert to review current authorized details.');
+    }
   });
 
   it('marks only authorized rows and keeps repeated reads idempotent per principal', async () => {

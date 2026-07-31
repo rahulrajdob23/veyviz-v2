@@ -296,15 +296,16 @@ function projectNotification(row: NotificationRecord & { readAt?: Date }) {
 
 function humanAlertLabel(alertType: unknown) {
   if (typeof alertType !== 'string') return '';
-  // A stored event type is rendered into a user-visible title, so anything that
-  // is not a plain taxonomy key (letters, digits, _ - space) falls back to the
-  // generic sentence rather than being cleaned up - cleanup is not sanitization.
-  const trimmed = alertType.trim();
-  if (!trimmed || trimmed.length > 60 || !/^[A-Za-z0-9][A-Za-z0-9_\- ]*$/.test(trimmed)) {
+  // A stored event type is rendered into a user-visible title, so only a
+  // machine taxonomy key (watchlist_match, intrusion-detected, ...) may produce
+  // one. Free text - a person's name, a phone number, a plate - falls back to
+  // the generic sentence. Validated on the raw value, not a trimmed copy, so
+  // control-wrapped input fails too; cleanup is not sanitization.
+  if (alertType.length > 60 || !/^[a-z][a-z0-9]*(?:[_-][a-z0-9]+)*$/.test(alertType)) {
     return '';
   }
-  const cleaned = trimmed.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
-  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1).toLowerCase();
+  const cleaned = alertType.replace(/[_-]+/g, ' ');
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
 }
 
 function cameraScope(values: string[]) {
