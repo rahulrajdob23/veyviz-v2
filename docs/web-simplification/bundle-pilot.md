@@ -31,23 +31,27 @@ Two earlier revisions of this document are corrected here:
   legal's distroless RSS penalty reads +5.5% here where revision 2 reported +12.5%, and
   `unbundled-distroless` is 8 MB smaller now that it carries no bundle.
 
-## What was built
+## Archived harness inventory
 
-Per service, three additions, all additive:
+The measured no-go cleanup removed the two package-level `build:bundle` scripts and direct
+`esbuild` devDependencies. The evidence and self-contained experiment harness remain:
 
-| File                                                      | Purpose                                                                                                                              |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `services/<svc>/package.json` → `build:bundle`            | esbuild `dist/main.js` → `dist-bundle/main.js`                                                                                       |
-| `services/<svc>/package.json` → devDep `esbuild@^0.25.10` | the bundler; already resolved in the workspace via `@nestjs/cli`, so the lockfile change is peer-key churn plus two importer entries |
-| `services/<svc>/Dockerfile.pilot`                         | three runner stages, one per non-production cell of the 2×2                                                                          |
+| File                                                | Purpose                                                                                                            |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `services/<svc>/Dockerfile.pilot`                   | archived three-stage harness; invokes pinned `esbuild@0.25.10` directly for each non-production cell of the 2×2    |
+| `docs/web-simplification/bundle-pilot.md`           | method, results, verdict and reproduction instructions                                                             |
+| `docs/web-simplification/bundle-pilot-measure.sh`   | measurement harness                                                                                                |
+| `docs/web-simplification/bundle-pilot-raw.txt`      | raw image identities, samples, service logs and datastore evidence                                                 |
+| `.gitignore` and `.dockerignore` → `**/dist-bundle` | keep local outputs untracked and prevent a host-built bundle contaminating the isolated builder/control experiment |
 
-`.gitignore` and `.dockerignore` both gained `**/dist-bundle`. The `.dockerignore` entry is
+`.gitignore` and `.dockerignore` both retain `**/dist-bundle`. The `.dockerignore` entry is
 load-bearing: without it `COPY services/legal ./services/legal` would carry a host-built
-bundle into the builder stage, and a failed in-container `build:bundle` would silently ship
-the host artifact.
+bundle into the builder stage, and a failed in-container bundle invocation could silently
+ship the host artifact.
 
-Production `Dockerfile`s for both services are untouched. `esbuild` is a devDependency, so
-`pnpm deploy --prod` prunes it and no production runtime tree changes.
+Production `Dockerfile`s for both services are untouched. The normal package build path has
+no bundling script or direct `esbuild` dependency; only the archived pilot Dockerfiles invoke
+the pinned bundler.
 
 ### The 2×2, and why the Dockerfile has three runner stages
 
@@ -242,10 +246,11 @@ of the combined win (−64 of −87 on legal, −61 of −83 on policy-audit).
    cost on one of two services and no measurable cost on the other, without changing the
    runtime base or the uid. Still not recommended tonight — it buys registry bytes and pull
    time, neither of which is on the cost-fit critical path.
-4. Keep these two pilots on the branch as evidence. Rolling back is deleting
-   `Dockerfile.pilot` ×2, the `build:bundle` scripts, the two `esbuild` devDependencies and
-   these three doc files. Production images, Helm values and Terraform never referenced any
-   of it.
+4. The abandoned normal build path was removed: both `build:bundle` scripts and direct
+   `esbuild` devDependencies are gone. The two clearly labelled, self-contained
+   `Dockerfile.pilot` harnesses and three evidence files remain so a different bundler or
+   follow-up hypothesis can be measured against the same protocol. Production images, Helm
+   values and Terraform never referenced any of it.
 
 ## Reproducing
 
@@ -253,8 +258,10 @@ Local only. None of these tags may ever be pushed.
 
 ```bash
 # bundles
-npx pnpm@9.12.3 --filter @veyviz/legal build && npx pnpm@9.12.3 --filter @veyviz/legal build:bundle
-npx pnpm@9.12.3 --filter @veyviz/policy-audit build && npx pnpm@9.12.3 --filter @veyviz/policy-audit build:bundle
+npx pnpm@9.12.3 --filter @veyviz/legal build
+(cd services/legal && npx --yes esbuild@0.25.10 dist/main.js --bundle --platform=node --target=node20 --keep-names --external:@nestjs/websockets/socket-module --external:kafkajs --external:amqplib --external:amqp-connection-manager --external:ioredis --external:mqtt --external:nats --external:@grpc/grpc-js --external:@grpc/proto-loader --external:class-validator --external:class-transformer --outfile=dist-bundle/main.js)
+npx pnpm@9.12.3 --filter @veyviz/policy-audit build
+(cd services/policy-audit && npx --yes esbuild@0.25.10 dist/main.js --bundle --platform=node --target=node20 --keep-names --external:@nestjs/websockets/socket-module --external:kafkajs --external:amqplib --external:amqp-connection-manager --external:ioredis --external:mqtt --external:nats --external:@grpc/grpc-js --external:@grpc/proto-loader --external:class-validator --external:class-transformer --outfile=dist-bundle/main.js)
 
 # boot past module resolution, no container
 INTERNAL_SERVICE_TOKEN=stub node services/legal/dist-bundle/main.js

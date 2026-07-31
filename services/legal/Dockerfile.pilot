@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1.7
-# Track D7 bundling pilot. NOT a release image, NOT referenced by Cloud Build, Helm or
-# Terraform. The production image stays services/legal/Dockerfile, unchanged.
+# ARCHIVED measured-NO-GO experiment harness; see
+# docs/web-simplification/bundle-pilot.md. NOT a release image, NOT referenced by Cloud
+# Build, Helm or Terraform. The production image stays services/legal/Dockerfile, unchanged.
 #
 # Three runner stages so the two variables can be separated. The production image is
 # the fourth cell (node base + unbundled):
@@ -39,7 +40,8 @@ RUN pnpm --filter @veyviz/shared build \
 # `unbundled-distroless` control would ship a bundle it never runs — contaminating the one
 # cell that exists to isolate the base image.
 FROM builder AS bundler
-RUN pnpm --filter @veyviz/legal build:bundle
+RUN cd services/legal \
+    && npx --yes esbuild@0.25.10 dist/main.js --bundle --platform=node --target=node20 --keep-names --external:@nestjs/websockets/socket-module --external:kafkajs --external:amqplib --external:amqp-connection-manager --external:ioredis --external:mqtt --external:nats --external:@grpc/grpc-js --external:@grpc/proto-loader --external:class-validator --external:class-transformer --outfile=dist-bundle/main.js
 
 # Same pruned runtime tree the production image ships, so the distroless control differs
 # from production in base image only.
