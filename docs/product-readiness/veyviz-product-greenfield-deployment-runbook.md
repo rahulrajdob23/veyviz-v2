@@ -38,6 +38,7 @@ input outside Git and render the complete target profile outside Git:
   "billingAccountId": "ABCDEF-123456-7890AB",
   "organizationId": "123456789012",
   "region": "us-central1",
+  "zone": "us-central1-a",
   "baseDomain": "vision.example.org",
   "managedZone": "vision-prod",
   "operatorIamMember": "group:platform@example.org",
@@ -45,10 +46,19 @@ input outside Git and render the complete target profile outside Git:
 }
 ```
 
-Use exactly one of `organizationId` or `folderId`. The renderer rejects secret
-fields and repository-local output, derives bounded GCP/Kubernetes names, and
-generates `project-bootstrap.tfvars.json`, backend configuration, production
+Use exactly one of `organizationId` or `folderId`. `zone` is optional and
+defaults to `<region>-a`; it must name a zone inside `region`, and it is the
+single zone the cluster and its node pool are built in. The renderer rejects
+secret fields and repository-local output, derives bounded GCP/Kubernetes names,
+and generates `project-bootstrap.tfvars.json`, backend configuration, production
 Terraform inputs, Helm values, and a SHA-256-bound `target-profile.json`.
+
+The rendered Terraform inputs always carry the day-one cluster shape described
+under "Right-sized starting capacity", not the shape of the approved
+`veyviz-product` source profile they are derived from. `--validate-profile`
+re-checks that shape after the hash check, so a hand-assembled profile cannot
+reintroduce a regional two-pool private-node cluster even if its artifact hashes
+are recomputed.
 
 ```powershell
 node tools/deploy/render-greenfield-target-profile.mjs ^
@@ -183,56 +193,108 @@ of weakening the tags or publishing machine ingress to the public Internet.
 
 ## Right-sized starting capacity
 
-The greenfield production profile starts with two deliberately different
-nodes:
+A new project is built with **one** node pool:
 
-- one `e2-standard-4` application node in the regional `app-e2` pool, with
-  total autoscaling from one to six application nodes;
-- one fixed `e2-standard-2` node in the single-zone `rollout-e2` pool for Helm
-  rollout headroom and temporary HPA replicas.
+- `app-e2`, one `e2-standard-2` node in a single zone (`zone`, default
+  `<region>-a`), autoscaling from one to three nodes, 50 GB balanced boot disk;
+- **public nodes and no Cloud NAT.** `enable_private_nodes = false` and
+  `create_cloud_nat = false` in the rendered Terraform inputs.
 
-The application pool uses total autoscaling. This is deliberately different
-from per-zone `min_node_count = 1`, which would hold two `e2-standard-4` nodes
-because the pool spans two zones. The smaller rollout node was added after the
-one-node deployment proof showed that the steady-state workload fitted but an
-atomic rollout could not reliably schedule replacement pods.
+Both settings are emitted by `render-greenfield-target-profile.mjs` and
+re-checked by `--validate-profile`.
 
-The Helm release uses the maintained `cost-cell` resource profile and one idle
-replica per horizontally scalable workload. The rendered minimum requests are
-2030 millicores and 7488 MiB. The measured `e2-standard-4` scheduling gate
-reserves 1390 millicores and 1880 MiB for GKE/system demand plus 400 millicores
-and 768 MiB for rollout headroom, leaving product budgets of 2130 millicores
-and 10625 MiB. The gate therefore passes without reducing Keycloak, MongoDB,
-or ClamAV memory below observed safe floors.
+### Why one pool, and why the old two-pool shape is not copied
 
-HPA retains each workload's configured maximum. A critical workload scaling
-from one to two replicas uses strict two-zone spreading; if the second replica
-cannot schedule, GKE cluster autoscaler adds another `e2-standard-4`. HPA scale
-up is bounded and progressive rather than an immediate jump from one to six,
-and scale-down waits ten minutes to avoid capacity churn.
+The approved `veyviz-product` source profile these inputs are derived from runs
+a _regional_ `app-e2` pool of `e2-standard-4` on total autoscaling one-to-six,
+plus a fixed single-zone `e2-standard-2` `rollout-e2` pool. That second pool was
+not decoration: the one-node deployment proof showed the steady-state workload
+fitted a single node but an atomic Helm rollout could not reliably schedule
+replacement pods, so a permanently warm node was added to absorb the surge.
 
-The cost tradeoff is explicit: the rollout node provides deployment headroom,
-not full application redundancy. The `app-e2` pool still has a minimum of one,
-so failure of that application node can interrupt stateful or single-replica
-workloads while GKE recreates capacity. Increase the application-pool total
-minimum to two only when the business requires immediate application-node
-failure continuity.
+The 1-to-3 autoscaler is the answer to that same problem, bought by the minute
+instead of by the month. The surge node exists during a rollout and is removed
+afterwards, so the rollout role survives while the standing cost does not. That
+is the only reason `rollout-e2` is absent; do not read its removal as a claim
+that rollout headroom stopped mattering.
+
+Note the autoscaler style changes with the pool count. A regional pool spanning
+two zones must use `total_min/total_max_node_count`, because per-zone
+`min_node_count = 1` would hold one node _per zone_. A single-zone pool uses
+per-location `min_node_count` / `max_node_count` instead. The module rejects
+configurations that set both.
+
+Cloud NAT is not gated on private nodes. `google_compute_router.nat` and
+`google_compute_router_nat.nat` are created whenever the module creates the VPC,
+which a new project always does. Setting `enable_private_nodes = false` alone
+therefore leaves the NAT gateway standing and billed. `create_cloud_nat = false`
+is what removes it, and it is the single most likely way for a new project to
+quietly reproduce the measured NAT line. Confirm on the first plan that no
+consumer needs NAT egress rather than assuming it: Cloud SQL reaches the cluster
+over private-service-access peering, not NAT.
+
+The VPC is custom-mode, so it ships with no default allow-ingress rules and
+public node IPs stay ingress-denied unless something opens them. GKE adds its
+own `gke-*` rules for node-to-node traffic, health checks and control-plane
+webhooks. **Those have not been enumerated against a live public-node cluster.**
+Treat "public nodes are ingress-safe by default" as expected-but-unverified and
+check the effective firewall set before the first site is cut over.
+
+### Fit gate — exit criterion for the first `helm install`
+
+Sum the request column of the rendered chart and require it to fit the single
+node before the first install:
+
+```powershell
+helm template <release> deploy/helm/veyviz-hub -f <target helm-values.yaml>
+node tools/deploy/check-greenfield-node-capacity.mjs --summary
+```
+
+**`check-greenfield-node-capacity.mjs` is still budgeted for `e2-standard-4`**
+(3920 millicores / 13273 MiB allocatable, product budget 2130 millicores /
+10625 MiB). It will report `fits: true` for a node this shape does not have.
+Until its budget is re-based, read the gate as: CPU requests at or below
+**~1700 millicores** and memory at or below **~5 GiB** — `e2-standard-2`
+allocatable (~1930 millicores / ~6.1 GiB) minus the DaemonSet set (kube-proxy,
+netd, CSI, logging, GMP collector, Tailscale operator). No rollout headroom is
+subtracted, because the 1-to-3 autoscaler supplies it.
+
+The chart does not pass this today. The rendered minimum is 2030 millicores and
+7488 MiB, which misses on both axes. Right-sizing plus the web and IAM replica
+decisions must land first; then re-render and re-check. If memory still misses
+after that, `e2-highmem-2` is the accepted escape hatch — the profile validator
+allows it. A fresh project does not change this arithmetic. It only moves the
+moment it bites from "the rollout fails" to "the first install fails".
+
+Re-run the gate after every resource or replica change.
+
+### Standing risks of the one-node shape
+
+Zonal means a zone outage is a product outage; there is no second zone to
+reschedule into and no regional control plane. HPA scale-up above what one
+`e2-standard-2` holds forces the autoscaler to add a node, so scale-up latency
+is node-provisioning latency, not pod-scheduling latency. Failure of the single
+application node interrupts stateful and single-replica workloads until GKE
+recreates capacity. Raise the pool minimum to two only when the business
+requires immediate application-node failure continuity.
 
 `reports-service` remains one replica because its scheduled-report coordinator
 does not yet use a distributed lock. Its delivery outbox remains durable, but
 allowing HPA to create multiple schedulers could duplicate report generation.
 
-Each node uses a 100 GB balanced persistent boot disk. Workload HPA targets are
-65 percent CPU and 70 percent memory with a ten-minute scale-down stabilization
-window. VPA is recommendation-only for most workloads so the initial release
-collects real demand before changing requests. Review seven-day and thirty-day
-utilization before purchasing commitments or increasing the baseline.
+Workload HPA targets are 65 percent CPU and 70 percent memory with a ten-minute
+scale-down stabilization window. VPA is recommendation-only for most workloads
+so the initial release collects real demand before changing requests. Review
+seven-day and thirty-day utilization before purchasing commitments or increasing
+the baseline.
 
-Re-run the scheduling gate after every resource or replica change:
+### Flipping private/public later
 
-```powershell
-node tools/deploy/check-greenfield-node-capacity.mjs --summary
-```
+`private_cluster_config` is listed in the cluster resource's
+`lifecycle.ignore_changes`. That suppresses **updates only** — a cluster created
+fresh reads the block as written, so the day-one public-node choice applies
+correctly. Changing an existing cluster between private and public is a silent
+no-op until that entry is removed.
 
 ## Turning off a service this deployment does not need
 

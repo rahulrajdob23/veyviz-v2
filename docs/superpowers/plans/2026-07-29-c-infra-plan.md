@@ -8,12 +8,16 @@ Guardrails (binding, cite before touching any workload):
 
 ## Goal
 
-Land the infra cost line of the $100–150/month program: proven MongoDB backups
+Land the infra cost line of the $100–150/month program. Since the 2026-07-30
+greenfield decision recorded below, most of this track is a **build definition
+for a new GCP account**, not a change to a running one: proven MongoDB backups
 (C0), GMP narrowed to SYSTEM_COMPONENTS (C1), logging under the free tier (C2),
-1-hour flow-log confirmation of the hd_ai hairpin (C3), one blue/green rebuild to
-a zonal 1× e2-standard-2 public-node cluster (C4), in-cluster Redis replacing
-Memorystore (C5). PITR stays on (C7 — decided, no task). CUD is a Product Owner
-decision after 30 days of billing export (C8 — no engineering task).
+1-hour flow-log confirmation of the hd_ai hairpin (C3), a zonal 1× e2-standard-2
+public-node cluster built that way on day one (C4a), in-cluster Redis chosen from
+the start so no Memorystore instance is ever created (C5), the edge hostname
+rename (C6), and day-one identity re-provisioning (C9). PITR stays on (C7 —
+decided, no task). CUD is a Product Owner decision after 30 days of billing
+export (C8 — no engineering task).
 
 ## SUPERSEDING DECISION — 2026-07-30: greenfield on a NEW GCP account, clean start
 
@@ -26,7 +30,8 @@ identities. This rewrites this track:
   target shape (zonal `asia-south1-a`, 1× `e2-standard-2` autoscaling 1→3 for rollout surge,
   **public nodes** so there is no Cloud NAT at all, 50 GiB boot disk) is simply how the new
   account is built on day one. C4a's source work (module, tfvars, validator, runbook) survives
-  and becomes the build definition rather than a migration prerequisite.
+  and becomes the build definition rather than a migration prerequisite. C4a, C5 and C0b were
+  re-specified on 2026-07-30 against this decision; the C4b section below is now a tombstone.
 - **C5 (in-cluster Redis) stops being a cutover** and becomes the initial choice — no Memorystore
   instance is ever created.
 - **C0 (backup repair) leaves the critical path but NOT the plan.** It was blocking because a
@@ -37,11 +42,11 @@ identities. This rewrites this track:
 - **New: C6 — hostname rename.** The new edge is `hub.veyviz.com` (application) and
   `hubingest.veyviz.com` (ingest), replacing `app.veyviz.com` / `ingest.veyviz.com`. See C6
   below; this is new work that did not exist in the original plan.
-- **New: fresh-identity consequences.** Because nothing carries over, standing up the account
-  includes re-provisioning every tenant, every Keycloak user, and **re-enrolling every device and
-  service client** — the connectors and the Pukalakkatt AI runtime authenticate by mutual TLS
-  against a certificate authority that will not exist in the new account. That is per-site work,
-  not a Terraform line, and it must appear in the runbook.
+- **New: C9 — fresh-identity consequences.** Because nothing carries over, standing up the
+  account includes re-provisioning every tenant, every Keycloak user, and **re-enrolling every
+  device and service client** — the connectors and the Pukalakkatt AI runtime authenticate by
+  mutual TLS against a certificate authority that will not exist in the new account. That is
+  per-site work, not a Terraform line. Written up as C9 below.
 - **Project id, billing account and Terraform backend are not yet supplied** (Product Owner will
   provide them once implementation and testing are complete). Every task here therefore stays
   `ready:false` for apply, but all of them can be written, validated and rendered against
@@ -90,34 +95,60 @@ before the account is provisioned.
 - Spec corrections adopted from adversarial review (do NOT follow the spec text
   where it conflicts with this plan): (a) the spec's "remove
   `lifecycle.ignore_changes` on `private_cluster_config` first" instruction is
-  wrong for a blue/green rebuild and is deleted — `enable_private_nodes = true`
-  is hardcoded at `deploy/terraform/modules/gke-foundation/main.tf:357` and must
-  become a variable; ignore_changes only suppresses in-place updates to an
-  existing resource and is irrelevant to a new cluster. (b) the in-chart backup
+  not a prerequisite for a cluster that is created fresh, and is deleted —
+  `enable_private_nodes = true` is hardcoded at
+  `deploy/terraform/modules/gke-foundation/main.tf:357` and must become a
+  variable; `ignore_changes` suppresses only in-place updates to an existing
+  resource. The trap is still recorded (C4a) because it becomes live again the
+  first time anyone tries to flip private/public on the new cluster in place.
+  (b) the in-chart backup
   proofJob must NOT be used as the C0 proof. (c) C1 must keep managed_prometheus
   enabled. (d) step 6 (Standard tier) is dropped. Details in each task.
 
-## Task order and trains
+## Task order
 
-| Plan task                                                                | Spec step | Train                                        | Downtime                        |
-| ------------------------------------------------------------------------ | --------- | -------------------------------------------- | ------------------------------- |
-| C0a nightly-dump scope fix (chart)                                       | C0        | 1                                            | none (job template only)        |
-| C0b real-archive restore proof + backup-size alert                       | C0        | before Train 4, hard gate                    | none                            |
-| C1 GMP monitoring_config                                                 | step 1    | 1                                            | none                            |
-| C2 logging image roll                                                    | step 2    | 1                                            | none                            |
-| C3 flow-log window                                                       | step 3    | standalone, before Track A/B bank on hairpin | none                            |
-| C4a rebuild source prerequisites (module + validator + tfvars + runbook) | step 4    | prep for 4                                   | none                            |
-| C4b rebuild window execution                                             | step 4    | 4                                            | 3–6 h product + ingest          |
-| C5 in-cluster Redis                                                      | step 5    | 5                                            | ~15 min (stated honestly below) |
-| — step 6 Standard tier                                                   | dropped   | —                                            | —                               |
+The train numbering below is inherited from the pre-2026-07-30 plan, when every
+task was a change to the running `veyviz-product` account. After the greenfield
+decision there are two destinations, and each row states which one it means:
+**CURRENT** = the account running today, which keeps serving customers until the
+last site is cut over; **NEW** = the account being stood up. Most rows are source
+work that lands once and is simply present when the new account is first built.
 
-Hard sequencing: **C0a must be deployed and have produced at least one real
-nightly archive, and C0b's proof must pass on that archive, before C4b starts.**
-**Track D6 right-sizing (re-render + parity + fit recompute) must land in a train
-before Train 4** — today's rendered requests (2.030 vCPU / 7.312 GiB, workload-
-inventory request column) exceed e2-standard-2 allocatable (~1.93 vCPU /
-~6.1 GiB before DaemonSets) on BOTH axes; without D6 the rebuilt node cannot
-schedule the product at all.
+| Plan task                                 | Spec step | Destination and timing                                            | Downtime                                 |
+| ----------------------------------------- | --------- | ----------------------------------------------------------------- | ---------------------------------------- |
+| C0a nightly-dump scope fix (chart)        | C0        | source now; deploy to CURRENT so C0b has a real archive to prove  | none (job template only)                 |
+| C0b restore proof + backup-size alert     | C0        | proof against CURRENT (only account with real data); alert in NEW | none                                     |
+| C1 GMP monitoring_config                  | step 1    | landed in source at `581da9a2`; applies on NEW's first apply      | none                                     |
+| C2 logging image roll                     | step 2    | already in source at `4a497e13`; NEW builds from it               | none                                     |
+| C3 flow-log window                        | step 3    | CURRENT only — it is the only account with live hd_ai traffic     | none                                     |
+| C4a day-one cluster build definition      | step 4    | source now; **is** the shape NEW is created in                    | none (nothing exists yet)                |
+| ~~C4b rebuild window execution~~          | step 4    | **DROPPED 2026-07-30** — tombstone below                          | —                                        |
+| C5 in-cluster Redis as the initial choice | step 5    | source now; NEW never gets a Memorystore instance                 | none at build; standing risk below       |
+| C6 hostname rename                        | new       | source now, one mechanical commit + one docs commit               | none until DNS moves                     |
+| C9 day-one identity re-provisioning       | new       | operator runbook, per site, at cutover                            | per-site ingest outage until re-enrolled |
+| — step 6 Standard tier                    | dropped   | —                                                                 | —                                        |
+
+Hard sequencing, restated for the greenfield world:
+
+- **C0b's proof belongs to CURRENT, and should not wait for NEW.** Deploy C0a to
+  the current account, let one nightly run, prove the restore on that archive.
+  It no longer gates anything — but it is the only evidence that C0a actually
+  works, and a proof run against a day-one NEW account would restore near-empty
+  databases and prove nothing about volume.
+- **The fit gate is now a precondition for NEW's first `helm install`**, not for
+  a rebuild window. Today's rendered requests (2.030 vCPU / 7.312 GiB,
+  workload-inventory request column) exceed e2-standard-2 allocatable (~1.93
+  vCPU / ~6.1 GiB before DaemonSets) on BOTH axes. Track D6 right-sizing must
+  land before that install or the single node cannot schedule the product at
+  all. A fresh account changes nothing about this arithmetic.
+- **C6 and C9 land together, per site.** A connector needs the new certificate
+  and the new `hubingest.veyviz.com` endpoint in the same visit; either one
+  alone leaves the site down and costs a second touch.
+- **C5's chart lane must wait for the Wave-1 chart files to be released.** A new
+  `redis-core` StatefulSet forces a runtime-bundle regeneration, and
+  `templates/runtime-bundle.yaml`, `templates/runtime-bundle-cost-cell.yaml` and
+  `tools/deploy/render-helm-runtime-bundle.mjs` are owned by Wave 1 while it
+  runs. The Terraform lane of C5 has no such conflict.
 
 ---
 
@@ -176,14 +207,31 @@ reverts. No data path is touched either way.
 
 ## C0b — restore proof on the REAL nightly archive + backup-size alert
 
+**Re-specified 2026-07-30.** C0b no longer gates a rebuild, because there is
+nothing to migrate — but it does not leave the plan. The same broken nightly job
+would be deployed into the new account and produce the same useless 5 KB
+archives, so C0a/C0b are now part of standing the account up correctly the first
+time. Two consequences change how this task is run:
+
+- **Run the proof against the CURRENT account.** That is the only account with
+  real data in it. Deploy C0a there, let one nightly run, prove the restore on
+  that archive. A proof run on the new account's day-one archive would restore
+  fourteen near-empty databases, pass, and tell you nothing.
+- **The pass criteria below are constants from the current account and must not
+  be carried into the new one.** "≥ 519 Sparemate + 14 KGF alerts" is a fact
+  about today's data, not a property of a working backup. In the new account the
+  criterion is: all fourteen databases present, and per-collection document
+  counts matching counts taken from the live mongod at proof time.
+
 **Explicitly forbidden:** flipping `mongodb.backup.proofJob.enabled`
 (`veyviz-product-premium-shared-cost.yaml:441-443`) and calling the result a
 proof. That job (template `:169-319`) (a) takes its OWN fresh dump — it never
 reads the nightly GCS archive; (b) restores into the PRODUCTION mongod as a
 disposable same-server database, not a scratch instance; (c) compares
-COLLECTION counts, not document counts (`:270-279`). It would emit
-`restore-proof.json` and unblock the rebuild on evidence that says nothing about
-the object in the bucket. Do not use it for C0.
+COLLECTION counts, not document counts (`:270-279`). It would emit a
+`restore-proof.json` that says nothing about the object in the bucket — and now
+that C0b gates nothing, a false pass here is worse than before, because it is the
+only signal anyone will look at. Do not use it for C0.
 
 **Procedure (operator, after C0a's first good nightly run):**
 
@@ -196,10 +244,12 @@ the object in the bucket. Do not use it for C0.
 3. Count documents per database for all 14 databases in
    `mongodb.backup.restoreDatabases` (`veyviz-product-premium-shared-cost.yaml:425-439`):
    `mongosh --port 27018 --quiet --eval 'db.getMongo().getDBNames().forEach(d => { const s = db.getSiblingDB(d); s.getCollectionNames().forEach(c => print(d + "." + c + " = " + s.getCollection(c).countDocuments())) })'`
-4. Pass criteria: every one of the 14 databases present; document counts
-   plausible against known product state (e.g. `veyviz_prod_alerts` alert count
-   ≥ the 519 Sparemate + 14 KGF alerts already observed; `veyviz_prod_topology`
-   has both tenants' cameras). Record the counts in
+4. Pass criteria **for the CURRENT account**: every one of the 14 databases
+   present; document counts plausible against known product state (e.g.
+   `veyviz_prod_alerts` alert count ≥ the 519 Sparemate + 14 KGF alerts already
+   observed; `veyviz_prod_topology` has both tenants' cameras). Those two
+   numbers are observations of today's data — in the new account, replace them
+   with counts read from the live mongod at proof time. Record the counts in
    `artifacts/ops-proof/` and reference from the release-train evidence.
 5. Destroy the scratch container.
 
@@ -214,6 +264,14 @@ on `storage.googleapis.com/storage/object_count` +
 e.g. 10 MiB, or no new object in 26 h). Provision it in Terraform
 (`google_monitoring_alert_policy`, new file under the prod env or tenant-cell
 module) so it survives the C1 narrowing — GCS metrics are not GMP samples.
+
+**Greenfield note on the floor value.** The bucket name is per-project and the
+byte-delta floor is a function of how much data the account holds. A 10 MiB
+floor applied to a day-one new account fires immediately and forever, which
+trains the operator to ignore it — the exact failure mode that let the 5 KB
+archives run for twelve days. Either derive the floor after the first sites are
+live, or ship the alert with only the "no new object in 26 h" condition on day
+one and add the size condition once there is data. Say which in the commit.
 
 **AUTHORIZATION GATE:** the Terraform apply adding the alert policy. The restore
 proof itself needs authorization only for the `gcloud storage cp` read of a
@@ -350,76 +408,139 @@ hairpin Track A/B bank on. Save the Logs Explorer query + results to
 **AUTHORIZATION GATE:** the chosen path, explicitly. **Rollback:** the disable
 half of the same path; flow logs also stop billing the moment they are off.
 
-## C4a — rebuild prerequisites in source (module, tfvars, validator, runbook)
+## C4a — day-one cluster build definition for the new account
 
-Everything here is source work that MUST be complete and reviewed before the
-rebuild window opens. Verified facts driving the edits:
+**Re-specified 2026-07-30.** This is no longer a set of prerequisites for
+reshaping a live cluster. It is the shape the new account's cluster is created
+in, the first time. Nothing below is a migration step; every edit is something
+the module must be able to express before the first `terraform apply` runs
+against the new project.
 
-- The module cannot build a zonal cluster: cluster `location = var.region`
-  (`gke-foundation/main.tf:335`) and node pool `location = var.region` (`:442`);
-  no zone variable exists (`variables.tf:193` region only).
-- `enable_private_nodes = true` is hardcoded (`main.tf:356-360`).
-  **The spec's "remove `private_cluster_config` from ignore_changes first, else
-  silent no-op" (`main.tf:425`) is deleted from this plan** — it is a leftover
-  of the abandoned in-place strategy. `ignore_changes` only suppresses updates
-  to an EXISTING resource; a new blue/green cluster reads the config block
-  as written. The correct prerequisite is a module variable.
-- The deploy config gate hard-fails any new topology before Terraform runs:
-  `tools/deploy/validate-veyviz-product-greenfield-config.mjs:106-111` pins
-  cluster name `veyviz-product-gke-asia-south1`, `:112-117` pins asia-south1,
-  `:125-198` pins the exact `{app-e2: e2-standard-4 ×2 zones, rollout-e2}` pool
-  set. Its test is `tools/deploy/validate-veyviz-product-greenfield-config.test.mjs`.
-  Per CURRENT_TASK precedent, node-pool changes are a 4-place change set:
-  tfvars + validator + validator test + runbook.
+**Target shape (Product Owner, 2026-07-30):** zonal cluster in `asia-south1-a`;
+one node pool of `e2-standard-2` autoscaling 1→3 — the 1→3 range **is** the
+rollout surge, so there is no separate `rollout-e2` pool; **public nodes**, so
+no Cloud NAT exists at all; 50 GiB boot disk.
+
+**Verified facts driving the edits** (re-read 2026-07-30 at `8dae9251`; several
+line numbers moved when C1 landed at `581da9a2`, so do not trust the older
+citations elsewhere in this plan):
+
+- The module cannot build a zonal cluster: `google_container_cluster.this` has
+  `location = var.region` (`gke-foundation/main.tf:335`) and the node pool has
+  `location = var.region` (`:455` — was `:442` before C1). No zone variable
+  exists; `variables.tf:193` declares `region` only.
+- `enable_private_nodes = true` is hardcoded (`main.tf:357`), inside a static
+  `private_cluster_config` block that also sets `master_ipv4_cidr_block`
+  (`:359`). The control-plane endpoint is already public
+  (`enable_private_endpoint = false`, `:358`).
+- **The `ignore_changes` trap is real, and it does not apply to this build.**
+  `private_cluster_config` is listed in `lifecycle.ignore_changes`
+  (`main.tf:431-441`, the entry itself at `:438`). `ignore_changes` suppresses
+  only _updates to an existing resource_; a cluster created fresh reads the
+  config block as written. So the spec's "the private-nodes change is a silent
+  no-op until that line is removed" is a statement about the old account's
+  in-place path. Keep the line and keep this note — it goes live again the first
+  time someone tries to flip private/public on the new cluster in place.
+- **Cloud NAT is not gated on private nodes, and "public nodes" alone will not
+  remove it.** `google_compute_router.nat` and `google_compute_router_nat.nat`
+  (`main.tf:243-261`) both carry `count = var.create_network ? 1 : 0`. A new
+  account creates its own VPC, so `create_network = true`, so the router and NAT
+  gateway are created regardless of whether the nodes are public. Getting to
+  "no Cloud NAT at all" needs its own gate — see edit 3. This is the single
+  most likely way for the new account to quietly reproduce the $251/month NAT
+  line.
+- The VPC is custom-mode (`auto_create_subnetworks = false`, `main.tf:199`), so
+  it ships with no default allow-ingress firewall rules; public node IPs are
+  still ingress-denied unless something opens them. GKE creates its own
+  `gke-*` rules for node-to-node, health checks and control-plane webhooks —
+  **I have not enumerated those against a live cluster**, so treat "public nodes
+  are ingress-safe by default" as expected-but-unverified and check the
+  effective firewall set on the new account before the first site is cut over.
+- The deploy config gate hard-fails the new topology before Terraform runs:
+  `tools/deploy/validate-veyviz-product-greenfield-config.mjs:106-111` pins the
+  cluster name `veyviz-product-gke-asia-south1`, `:112-117` pins
+  `artifact_registry_location = asia-south1`, `:125-198` pins the exact
+  `{app-e2: e2-standard-4 across asia-south1-a+b, rollout-e2: e2-standard-2 in
+asia-south1-b}` pool set, and `:11` pins `PROJECT_ID = 'veyviz-product'`. Its
+  test is `tools/deploy/validate-veyviz-product-greenfield-config.test.mjs`.
+- The pool schema forbids mixing autoscaler styles:
+  `gke-foundation/variables.tf:152-168` requires either
+  `total_min/total_max_node_count` or per-location `min/max_node_count`, never
+  both. A single-zone pool wants the per-location pair (`min 1`, `max 3`) —
+  which means the validator's two "must use total node autoscaling" assertions
+  (`:158-162`, `:194-198`) invert rather than just move.
 
 **Edits:**
 
 1. `deploy/terraform/modules/gke-foundation/variables.tf`: add
    `variable "cluster_location" { type = string, default = null }` (null ⇒ fall
-   back to `var.region`, so the existing regional cluster's state is untouched)
-   and `variable "enable_private_nodes" { type = bool, default = true }`.
+   back to `var.region`, so the current account's regional cluster is untouched
+   by merging this), `variable "enable_private_nodes" { type = bool, default =
+true }`, and `variable "create_cloud_nat" { type = bool, default = true }`.
+   All three default to today's behaviour so the module change alone is a
+   zero-diff plan anywhere it is already applied.
 2. `deploy/terraform/modules/gke-foundation/main.tf`:
    - `:335` → `location = coalesce(var.cluster_location, var.region)`
-   - `:357` → `enable_private_nodes = var.enable_private_nodes`
-   - `:442` → same coalesce for the node pool location.
-     Machine type and `disk_size_gb` are already per-pool variables
-     (`variables.tf:130-…`), so 1× e2-standard-2 with a 50 GiB boot disk is pure
-     tfvars — no module change needed for those.
-3. `deploy/terraform/envs/prod/{main.tf,variables.tf}`: thread
-   `cluster_location` and `enable_private_nodes` through `module.foundation`
-   (`main.tf:13-51`). Blue/green decision (named): the new cluster is a
-   **temporary second `module "foundation_green"` instance in the same state**,
-   with `create_network = false` reusing the existing VPC/subnet/secondary
-   ranges — same-VPC is a hard constraint (Cloud SQL private-IP peering, the
-   still-alive Memorystore until C5, and Tailscale all live there). A second
-   private-master CIDR clash is avoided because the green cluster is public.
-   The old `module.foundation` is not edited, so the blue cluster cannot be
-   mutated by accident.
-4. New target values in
-   `deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json`:
-   green cluster name (e.g. `veyviz-product-gke-asia-south1-a`), zone
-   `asia-south1-a`, node_pools `{app-e2: e2-standard-2, disk 50, autoscaling
-1→3}` replacing both current pools (the surge role of `rollout-e2` is
-   absorbed by the 1→3 autoscaler).
-5. `tools/deploy/validate-veyviz-product-greenfield-config.mjs` `:106-198` +
-   its `.test.mjs`: update the pinned cluster name, add the zone assertion, and
-   replace the exact two-pool set with the single-pool target. The validator
-   must pin the END state, and the change lands in the same commit as the tfvars
-   so the gate never passes a half-migrated config.
-6. `docs/product-readiness/veyviz-product-greenfield-deployment-runbook.md`:
-   update the node-pool/capacity section (including the rollout-e2 rationale
-   paragraph at `:182-197`, which the 1→3 autoscaler now answers).
+   - `:455` → the same `coalesce` for the node pool location.
+   - `:356-360` → make `private_cluster_config` a `dynamic` block emitted only
+     when `var.enable_private_nodes` is true, rather than flipping the boolean
+     in place. **Reason, and it is not certain:** `master_ipv4_cidr_block` is
+     documented as private-cluster-only, and I have not run a plan against a
+     real project to see whether GKE tolerates it alongside
+     `enable_private_nodes = false`. Omitting the whole block for public nodes
+     avoids depending on that. Confirm on the new account's first plan and
+     record the answer here.
+   - Machine type and `disk_size_gb` are already per-pool variables
+     (`variables.tf:130-150`), so 1× e2-standard-2 with a 50 GiB boot disk is
+     pure tfvars — no module change for those.
+3. Same file, `:243-261`: change both NAT resources to
+   `count = var.create_network && var.create_cloud_nat ? 1 : 0`. With public
+   nodes nothing in the VPC is known to need NAT — Cloud SQL reaches the cluster
+   over private-service-access peering, not NAT, and C5 removes Memorystore
+   entirely — but **no consumer survey was done**, so confirm on the first plan
+   that removing NAT breaks nothing, rather than assuming it.
+4. `deploy/terraform/envs/prod/{main.tf,variables.tf}`: thread
+   `cluster_location`, `enable_private_nodes` and `create_cloud_nat` through
+   `module.foundation` (`main.tf:13-51`). **There is no `foundation_green`.**
+   The earlier plan's second-module-instance design existed only to run two
+   clusters in one VPC during a cutover; with a fresh account there is one
+   `module.foundation`, built once, in its target shape.
+5. New target values in the new account's tfvars (a new file — the target
+   project id, billing account and backend are not yet supplied, so write it
+   against a placeholder and mark it clearly): zonal `cluster_location =
+"asia-south1-a"`, `enable_private_nodes = false`, `create_cloud_nat = false`,
+   and `node_pools` reduced to a single `app-e2` entry with
+   `machine_type: "e2-standard-2"`, `disk_size_gb: 50`, `node_locations:
+["asia-south1-a"]`, `min_node_count: 1`, `max_node_count: 3`. Both current
+   pools go; the surge role of `rollout-e2` is absorbed by the 1→3 autoscaler.
+6. `tools/deploy/validate-veyviz-product-greenfield-config.mjs` `:106-198` plus
+   its `.test.mjs`: retarget the pinned cluster name, add the zone assertion,
+   replace the exact two-pool set with the single-pool target, and invert the
+   two autoscaler-style assertions to require per-location `min/max_node_count`
+   for a single-zone pool. The validator must pin the END state and land in the
+   same commit as the tfvars, so the gate never passes a half-written config.
+   Note this is now a **5-place** change set, not the 4 the CURRENT_TASK
+   precedent records: tfvars + validator + validator test + runbook + the
+   `PROJECT_ID` constant at `:11`, which changes the moment the new project id
+   arrives and which also drives `PROJECT_REGISTRY`, `PROJECT_NAMESPACE` and the
+   `veyviz-product-premium-cell` secret prefix (`:15-17`).
+7. `docs/product-readiness/veyviz-product-greenfield-deployment-runbook.md`:
+   update the node-pool/capacity section, including the `rollout-e2` rationale
+   paragraph at `:182-197` — that pool existed because a one-node deployment
+   proof showed the steady-state workload fitted but an atomic rollout could not
+   reliably schedule replacement pods. The 1→3 autoscaler is the answer to that
+   same problem, and the runbook should say so rather than deleting the history.
 
-**Hard prerequisite gate written into the runbook (exit criterion for opening
-Train 4):** sum the request column of the rendered chart
-(`helm template … -f veyviz-product-premium-shared-cost.yaml`, sum
-`resources.requests`) and require CPU ≤ ~1.7 vCPU and memory ≤ ~5 GiB (e2-
-standard-2 allocatable minus DaemonSets: kube-proxy, netd, CSI, logging, GMP
-collector, Tailscale operator pods). Today's chart fails this on both axes
-(2.030 vCPU / 7.312 GiB) — **Track D6 right-sizing plus the web ×2 / iam ×2
-replica decisions must land in an earlier train**, then re-render and re-check.
-Named escape hatch if memory still misses: e2-highmem-2 (spec-accepted, no
-re-litigation).
+**Hard prerequisite gate written into the runbook (exit criterion for the new
+account's first `helm install`):** sum the request column of the rendered chart
+(`helm template … -f <target values>`, sum `resources.requests`) and require
+CPU ≤ ~1.7 vCPU and memory ≤ ~5 GiB (e2-standard-2 allocatable minus DaemonSets:
+kube-proxy, netd, CSI, logging, GMP collector, Tailscale operator pods). Today's
+chart fails this on both axes (2.030 vCPU / 7.312 GiB) — **Track D6 right-sizing
+plus the web ×2 / iam ×2 replica decisions must land first**, then re-render and
+re-check. Named escape hatch if memory still misses: e2-highmem-2 (spec-accepted,
+no re-litigation). A greenfield account does not change this arithmetic; it only
+moves the moment it bites from "the rebuild fails" to "the first install fails".
 
 **Verify (local, safe):**
 
@@ -430,155 +551,252 @@ node --test tools/deploy/validate-veyviz-product-greenfield-config.test.mjs
 npx pnpm@9.12.3 run deploy:config:test
 ```
 
-**Rollback:** pure source; revert the commits. Defaults (`cluster_location null`,
-`enable_private_nodes true`) mean merging the module change alone produces a
-zero-diff plan for the existing cluster — verify that in the gated plan.
+**Rollback:** pure source; revert the commits. The three new variables all
+default to today's behaviour, so merging the module change alone must produce a
+zero-diff plan against the current account — verify exactly that before anything
+else, because it is the cheapest possible proof that the module edit is inert
+where it is not wanted.
 
-## C4b — the rebuild window (blue/green with a tailnet HARD CUT)
+## C4b — DROPPED 2026-07-30 (tombstone)
 
-**AUTHORIZATION GATE (Train 4): the entire task.** Preconditions checked at the
-gate, in writing: C0a deployed + C0b proof passed on a real nightly archive;
-D6 fit gate green (C4a exit criterion); Train 1 landed; PO authorization for
-3–6 h downtime covering **the app AND camera ingest** (see below); rollback
-owner named.
+The blue/green rebuild window is gone. It existed to reshape a live cluster
+in place; the Product Owner's greenfield decision means the target shape is
+simply how the new account is built (C4a), so there is no 3–6 hour window, no
+MongoDB PVC hand-migration, no DNS backend swap between two clusters, and no
+tailnet hard cut. **Do not implement the deleted procedure.** Three facts it
+established are still load-bearing and are kept here:
 
-**The ingest plane does not blue/green.** Edge cameras publish to
-`veyviz-product-machine-ingress.tail4507f4.ts.net:8554/8883` and vendor
-publishers to `veyviz-product-redis-publisher`
-(`veyviz-product-premium-shared-cost.yaml:995-1002, 985-993`) — MagicDNS names
-bound to the OLD cluster's Tailscale operator. A second cluster cannot hold the
-same tailnet hostnames while the old one does (Tailscale renames/rejects).
-Workload-inventory row 30: machine-ingress-tcp-gateway is the ONLY ingress for
-edge cameras; row 31: redis-publisher-gateway carries all vendor publishing. So
-camera ingest, MQTTS telemetry, and vendor Redis publishing are a **hard cut**
-with their own step and rollback — and "full smoke before cutover" explicitly
-CANNOT include live camera ingest; it is verified only after the tailnet cut.
+- **The ingest plane is tailnet-bound, and a tailnet hostname belongs to exactly
+  one cluster.** Edge cameras publish to
+  `veyviz-product-machine-ingress.tail4507f4.ts.net:8554/8883` and vendor
+  publishers to `veyviz-product-redis-publisher`
+  (`veyviz-product-premium-shared-cost.yaml:995-1002, 985-993`) — MagicDNS names
+  registered by whichever cluster's Tailscale operator claimed them. If the new
+  account's cluster joins the **same** tailnet while the old cluster is still
+  alive, the two will contend for those names. That is now a C9 question to
+  settle before the first apply, not a cutover step.
+- **`machine-ingress-tcp-gateway` is the only ingress for edge cameras**
+  (workload-inventory row 30) and **`redis-publisher-gateway` carries all vendor
+  publishing** (row 31). Neither can be smoke-tested from a cluster the devices
+  are not pointed at, so on the new account, ingest is proven per site after
+  that site is re-enrolled (C9) — never before.
+- **The TURN IP is Terraform-owned and cluster-independent**
+  (`google_compute_address.turn`, `tenant-cell/main.tf:504-514`), so coturn on
+  the new cluster binds an address created by the new account's own apply. It is
+  a _different_ IP from today's, in a different project — anything that
+  allowlists the current TURN address customer-side is a C9 item.
 
-**Sequence:**
+## C5 — in-cluster Redis as the initial choice (no Memorystore is ever created)
 
-1. **Green up.** Commit C4a's `foundation_green` instantiation. Plan against
-   `backend-veyviz-product.hcl`; the plan must show ONLY additions (green
-   cluster + pool) and zero changes to blue. Apply.
-2. **Green deploy.** Cloud Build digests unchanged (same commit as blue);
-   `helm install` the digest-pinned chart into namespace `veyviz-product` on the
-   green cluster — with `machineIngress.tailscale.enabled=false` and
-   `redisPublisherGateway.tailscale.enabled=false` in a green-overlay values
-   file so green does not fight for the tailnet names yet. Memorystore, Cloud
-   SQL, and buckets are cluster-external and same-VPC: green reaches them
-   as-is (C5 has NOT happened yet — deliberate ordering).
-3. **MongoDB migration.** Scale green's writers down (it has no traffic yet);
-   take a final on-demand backup run of blue (the C0a-fixed CronJob, triggered
-   as a Job); restore that archive into green's fresh mongodb PVC with
-   `mongorestore --archive --gzip`; document-count spot check against C0b's
-   recorded counts. Blue's PVC is left intact untouched — it IS the rollback.
-4. **Green smoke (no ingest).** `node tools/quality/runtime-slo-security-check.mjs`,
-   `auth-entry.spec.ts`, `prod-matrix.spec.ts` pointed at green's LB/hosts
-   override. Device pass per AGENTS.md.
-5. **DNS cutover.** Repoint `app.veyviz.com` / `ingest.veyviz.com` backends
-   (global-edge NEGs → green's zones via
-   `edge_backend_neg_zones`/`edge_backend_neg_names` tfvars) — Terraform apply.
-   Global LB stays; only backends move.
-6. **Tailnet hard cut (ingest outage starts).** Helm upgrade blue with
-   `machineIngress.tailscale.enabled=false` + gateway tailscale off (releases
-   the hostnames), wait for the Tailscale operator to drop the device entries,
-   then helm upgrade green with both enabled — same hostnames, same
-   `tail4507f4.ts.net` tailnet, same tags. Edge cameras and vendor publishers
-   reconnect by MagicDNS without device-side changes. Verify: camera ingest
-   resumes (mediamtx publishes), vendor streams flow
-   (redis-publisher-bridge forwarding; workload-inventory rows 30-32).
-   **Rollback for this step alone:** disable on green, re-enable on blue — the
-   old cluster re-registers the hostname and ingest returns to blue.
-7. **Full smoke including ingest + live video** (TURN IP is Terraform-owned in
-   tenant-cell, cluster-independent — `google_compute_address.turn`,
-   `tenant-cell/main.tf:504-514` — so coturn on green binds the same IP;
-   workload-inventory row 29, replicas:1: live video blips during pod move).
-8. **Soak, then delete blue.** Minimum 24 h soak with green carrying
-   everything. Then remove `module.foundation_green`'s blue counterpart by
-   flipping which module instance the tfvars keep (end state: one foundation
-   module, zonal values), plan showing ONLY blue's cluster/pool destroys, apply.
-   `cluster_deletion_protection` must be lowered for blue in that final plan
-   only.
-
-**Downtime budget (stated honestly):** app.veyviz.com moves at step 5 with
-seconds-to-minutes of LB backend drain; **camera ingest, MQTTS telemetry, and
-vendor publishing are down from step 6 start until green's proxies register** —
-budget 15–60 min inside the authorized 3–6 h window; SD tiles and camera state
-(rows 27-28) are down with them; edge devices buffer per their own firmware, no
-product-side replay exists for RTSP.
-
-**Global rollback (any point before step 8):** blue is untouched — DNS back
-(step 5 inverse), tailnet back (step 6 inverse), and green is deleted by
-reverting its module instance. After step 8 there is no blue; rollback is
-restore-from-backup, which is exactly why C0b gates this train.
-
-## C5 — in-cluster Redis replacing Memorystore (Train 5)
+**Re-specified 2026-07-30.** This is not a cutover. In the new account no
+`google_redis_instance` is ever created, so there is no consumer window, no
+secret-value swap on a running system, and no "flip back to Memorystore"
+rollback. What survives is the two source lanes; what is replaced is the
+sequencing, the risk section, and the rollback.
 
 **Two lanes, not one.** The chart lane copies the existing
 `deploy/helm/veyviz-hub/templates/redis-publisher-gateway.yaml` StatefulSet
 pattern (TLS, PVC, NetworkPolicy, SecretProviderClass) into an internal
-`redis-core` StatefulSet (no Tailscale block). The consumer lane is
-**Terraform**: all eight consumer URLs are Secret Manager values interpolating
-`google_redis_instance.main[0]` with a deliberate DB-index partition —
-`deploy/terraform/modules/tenant-cell/main.tf:256-265`: alerts /1, analytics /2,
-api /0, integrations /3, live-video /4, topology /0, watchlist /1, web-auth on
-the auth instance /0 (`:242-244,264`); scheme switched by
-`redis_transit_encryption_mode` (`:30`), `auth_enabled = true` on both
-instances (`:828,:846`). Rewrite `redis_secret_values` to in-cluster URLs using
-the exact precedent one local below —
-`redis_publisher_gateway_secret_values` at `:267-269`:
-`rediss://default:<random_password>@redis-core.veyviz-product.svc.cluster.local:6379/<same-db-index>`
-— preserving every DB index, then destroy `google_redis_instance.main`/`auth`
-(gate the destroy behind the existing `redis_mode`/topology variables rather
-than deleting resource blocks, so rollback is a variable flip).
+`redis-core` StatefulSet with no Tailscale block. The Terraform lane builds the
+eight consumer URLs against it instead of against Memorystore.
 
-**Honest cutover window (~15 min), per consumer, with guardrail citations:**
+**Verified facts (re-read 2026-07-30):**
 
-- **Web sessions drop and in-flight OAuth callbacks fail:** web-auth Redis is
+- `local.redis_enabled = var.redis_mode == "tenant-dedicated"`
+  (`deploy/terraform/modules/tenant-cell/main.tf:11`) gates
+  `google_redis_instance.main` (`count` at `:838`) and, together with
+  `local.split_redis` (`:16`), `google_redis_instance.auth` (`:820`).
+  `redis_mode` is validated to exactly `tenant-dedicated | shared | external` in
+  both `tenant-cell/variables.tf` and `envs/prod/variables.tf`.
+- The current inputs are `redis_mode: "tenant-dedicated"`,
+  `redis_instance_topology: "shared"`, `redis_transit_encryption_mode:
+"DISABLED"`
+  (`deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json:163-169`),
+  so today's URLs are plain `redis://` — `local.redis_scheme` at `:30` only
+  yields `rediss` under `SERVER_AUTHENTICATION`.
+- The eight URLs and their deliberate DB-index partition live in
+  `local.redis_secret_values` (`:256-265`): alerts /1, analytics /2, api /0,
+  integrations /3, live-video /4, topology /0, watchlist /1, and web-auth /0 on
+  the auth host (`:264`, resolved through `local.redis_auth_*` at `:242-244`).
+  **Every index must be preserved** — two pairs deliberately share a database
+  (api+topology on /0, alerts+watchlist on /1) and that is a keyspace decision,
+  not an accident.
+- The precedent to copy sits one local below:
+  `redis_publisher_gateway_secret_values` (`:267-269`) builds
+  `rediss://default:<random_password>@redis-publisher-gateway.<ns>.svc.cluster.local:6379/0`
+  from `random_password.runtime_secret[…-redis-publisher-gateway-admin-password]`.
+  The `redis-core` URLs take the identical shape with the matching DB index.
+
+**Two traps that will break the new account's first deploy if missed:**
+
+- **`redis_mode = "external"` on its own is wrong.** It clears
+  `local.redis_enabled`, which empties `local.redis_secret_values` (`:256` is a
+  ternary returning `{}`) — the eight secrets then get no version at all and
+  every consumer fails to start. The mode flip has to arrive _with_ URL
+  construction, not instead of it. Either add an `in-cluster` mode to both
+  validations, or keep `external` and populate the eight values from a new
+  local; name the choice in the commit.
+- **The config gate independently demands Memorystore outputs.**
+  `tools/deploy/validate-veyviz-product-greenfield-config.mjs:20-36` lists
+  `alerts-redis-host`, `analytics-redis-host`, `api-redis-host`,
+  `forensics-redis-ip`, `integration-dispatcher-redis-ip`,
+  `live-video-redis-ip`, `topology-redis-host` and `watchlist-redis-host` in
+  `RUNTIME_OUTPUT_KEYS`, and `:588-593` requires each to be a non-empty string
+  that is not the `TERRAFORM_OUTPUT_REQUIRED` placeholder. With no Memorystore
+  those outputs are null (`tenant-cell/outputs.tf:53-61` return null when
+  `redis_enabled` is false) and the gate fails before Terraform ever runs.
+  Removing those keys is part of C5 and lands in the same commit as the tfvars,
+  with `validate-veyviz-product-greenfield-config.test.mjs` updated.
+
+**Sequencing constraint:** the chart lane forces a runtime-bundle regeneration,
+and `deploy/helm/veyviz-hub/templates/runtime-bundle.yaml`,
+`templates/runtime-bundle-cost-cell.yaml` and
+`tools/deploy/render-helm-runtime-bundle.mjs` are owned by Wave 1 while it runs.
+Do the Terraform lane first; it has no such conflict.
+
+**What the clean start does not remove — the standing risk.** The old plan's
+per-consumer impact list was written as a one-time 15-minute window. On the new
+account that window never happens, but the same list becomes a **permanent
+property of the deployment**: `redis-core` is one StatefulSet pod on a
+single-node cluster, so every time that pod is rescheduled — node upgrade,
+eviction, OOM, autoscaler churn — the following happens, and nobody authorizes
+it in advance:
+
+- **Web sessions drop and in-flight OAuth callbacks fail.** web-auth Redis is
   "critical in production" and queues callbacks while reconnecting
   (`apps/web/lib/auth/auth-redis.ts:13-18`). Users re-login. Workload-inventory
   rows 1, 7.
-- **Mobile sign-in fails closed for the window:** AUTH-001 rate-limit buckets
-  fail closed by design (context/DECISIONS.md AUTH-001); counters reset after.
-- **Live video drops:** live-video /4 holds fencing tokens; sessions re-fence
+- **Mobile sign-in fails closed.** AUTH-001 rate-limit buckets fail closed by
+  design (`context/DECISIONS.md` AUTH-001); counters reset afterwards.
+- **Live video drops.** live-video /4 holds fencing tokens; sessions re-fence
   and restart. Rows 24-29.
-- **Watchlist change stream is lost:** it is transient by contract
+- **The watchlist change stream is lost.** It is transient by contract
   (`MAXLEN ~20000`); external pull-sync clients recover via **410 Gone →
-  re-snapshot** (external-client-contract-map §Sync domains, watchlist row) —
-  cite this as the recovery path in the operator notice.
-- **Realtime alert websocket blips:** `alerts:realtime` pub/sub
-  (notification-delivery-matrix §Channels, Realtime row); durable delivery is
+  re-snapshot** (external-client-contract-map §Sync domains, watchlist row).
+- **Realtime alert websockets blip.** `alerts:realtime` pub/sub
+  (notification-delivery-matrix §Channels, Realtime row). Durable delivery is
   unaffected — the notification outboxes are Mongo, not Redis.
 
-All acceptable as transient per the product invariant (Redis is never the
-source of truth), but every line above goes verbatim into the release-train
-notice so no one discovers it live.
+All of it stays acceptable under the product invariant that Redis is never the
+source of truth. But this is the honest trade the greenfield decision buys: a
+managed instance that survives node churn is exchanged for one in-cluster pod
+that does not. Record it as an accepted operating characteristic in the runbook,
+not as a one-off notice — a Memorystore-free single-node cluster means "everyone
+re-logs in" is a routine consequence of a node upgrade.
 
-**Sequence:** deploy StatefulSet (idle) → Terraform apply rewriting the eight
-secret values → roll every consumer deployment (they read secrets via CSI at
-pod start) → verify (login web+mobile, live stream, watchlist edit projection
-loop still reaches alerts per notification-delivery-matrix §projection) →
-Terraform apply destroying Memorystore only after 24 h clean.
+**Sequence (new account):** the `redis-core` StatefulSet is part of the first
+`helm install`; the eight secret values are built by the first `terraform apply`;
+no consumer is ever rolled from one Redis to another. Verify after the first
+install: web login, mobile login, a live stream, and a watchlist edit reaching
+alerts through the projection loop (notification-delivery-matrix §projection).
 
-**AUTHORIZATION GATE (Train 5):** each of the three applies/rolls above.
-**Rollback:** before the destroy, flip the secret values back to the
-Memorystore URLs (instances still alive) and re-roll consumers — minutes. After
-the destroy, rollback is re-provisioning Memorystore (new IP/auth, ~20 min);
-schedule the destroy last for exactly this reason.
+**Rollback:** there is nothing to roll back to — Memorystore never existed in
+this account. If in-cluster Redis proves unworkable, the recovery is to
+_provision_ Memorystore in the new project (`redis_mode = "tenant-dedicated"`
+plus the instance inputs) and re-roll consumers; budget ~20 minutes plus the
+consumer-impact list above. Keep the `google_redis_instance` resource blocks in
+the module for exactly this reason — gate them behind `redis_mode`, do not
+delete them.
+
+## C9 — day-one identity re-provisioning (operator runbook, per site)
+
+**New task, created 2026-07-30 by the greenfield decision.** Nothing in the new
+account inherits an identity. The dangerous part is that **Terraform will not
+tell you** — it generates fresh cryptographic material silently and the apply
+succeeds. The failure surfaces later, at the customer site, as connectors that
+cannot authenticate.
+
+**Generated silently new, with no operator step and no failure signal:**
+
+- **Service-client issuing CA** — `tls_self_signed_cert.service_client_ca` and
+  `tls_private_key.service_client_ca`, published as
+  `<prefix>-topology-service-client-ca-cert` / `-ca-private-key`
+  (`deploy/terraform/modules/tenant-cell/main.tf:286-287`).
+- **Device CA** — `tls_self_signed_cert.live_video_device_ca` and
+  `tls_private_key.live_video_device_ca`, published as
+  `<prefix>-live-video-device-ca-cert` / `-ca-private-key` (`:297-298`).
+- **Every internal service token, Keycloak client secret and bootstrap
+  password** — `local.random_runtime_secret_names` (`:172-213`) materialised
+  through `random_password.runtime_secret` (`:317`).
+
+The consequence, stated plainly: **every certificate ever issued to a connector
+or a device is signed by a CA that does not exist in the new account.** On
+cutover day each customer site goes dark until it is re-enrolled, and no
+Terraform change fixes it.
+
+**Per service client, the re-enrolment is the lifecycle already proven on
+2026-07-12** (`docs/product-readiness/tpc-device-identity-mtls-final-proof.md`):
+`POST /api/service-clients` → `POST /api/service-clients/bootstrap-token` →
+`POST /api/service-clients/bootstrap-cert`, then the client connects by mTLS
+(`services/api-gateway/src/api/service-clients/service-clients.controller.ts:65,82,103`;
+rotation is `:133`). Issuing the certificate is an API call — **installing it on
+the connector host is a site visit or a remote session**, and that is the part
+that consumes calendar time.
+
+**Do it in one visit with the hostname rename.** C6 moves ingest to
+`hubingest.veyviz.com`. A connector needs the new certificate _and_ the new
+endpoint; doing either alone leaves the site down and buys a second touch.
+
+**Tenants and Keycloak users start from nothing.** Per tenant, follow
+`docs/operations/hosted-tenant-provisioning-handbook.md` end to end. It is
+source-driven by design — §3 records that there is no safe "Create tenant"
+button and that the Keycloak console must not be used to create a production
+tenant by hand — and Terraform generates the per-realm bootstrap admin/viewer
+passwords (`local.keycloak_realm_bootstrap_secret_names`,
+`tenant-cell/main.tf:150-155`). Real operator accounts are created after that,
+and every operator must be told their password changed, because the account did.
+
+**Sequencing, per site — the ordering is the whole point:**
+
+1. Account built (C4a) and the chart installed; realms up.
+2. Tenant provisioned per the handbook; admin and viewer first-login proof
+   passes (handbook §21–24).
+3. Operator accounts created; credentials handed over out of band.
+4. For each connector and service client: create → bootstrap-token →
+   bootstrap-cert against the **new** account.
+5. Site visit: install the new certificate **and** the new
+   `hubingest.veyviz.com` endpoint together. Confirm camera ingest, then live
+   video.
+6. Only then is that site cut over. Sites are independent — do them one at a
+   time and keep the old account serving until the last one is done.
+
+**Not established here — get answers before the first apply:**
+
+- **Tailnet ownership.** Tailscale is outside GCP. The OAuth client id and
+  secret are operator-owned secrets (`tenant-cell/main.tf:146-147`), and the
+  MagicDNS names `veyviz-product-machine-ingress` and
+  `veyviz-product-redis-publisher` belong to whichever cluster's Tailscale
+  operator registered them (`veyviz-product-premium-shared-cost.yaml:985-1002`).
+  If the new cluster joins the **same** tailnet while the old cluster is alive,
+  the two contend for those hostnames. Whether the operator intends a new tailnet
+  or a renamed set of hosts on the existing one is **not decided and not
+  recorded anywhere I could find**.
+- **Connector inventory.** How many service clients and devices exist per tenant
+  is not in this repo. Read the list out of device-identity in the current
+  account _before_ that account is torn down; after teardown the list is gone.
+- **Customer-side allowlists.** The new account's TURN address and LB addresses
+  are new IPs in a new project. If any customer network allowlists the current
+  ones, that is a customer-side change with its own lead time, and it is not
+  visible from here. Ask per site during step 5 planning, not on the day.
 
 ## Dropped and decided items
 
-- **Step 6 (Standard network tier): DROPPED.** The spec already allows skipping
-  when the rebuild is imminent, and the step is not the toggle it reads as:
-  the global external LB requires Premium
-  (`deploy/terraform/modules/global-edge/main.tf:1052,1066`), and
-  `google_compute_address.turn` hardcodes PREMIUM with tier immutable on an
-  address (`tenant-cell/main.tf:511`) — Terraform would destroy/recreate the IP
-  that carries 100% of live video (workload-inventory row 29, replicas:1). The
-  residual scope (NAT only) is not worth a forced TURN IP swap and a
-  coordinated `MTX_WEBRTCICESERVERS2` + DNS outage. If the PO overrules,
-  scope it explicitly to NAT + the TURN regional IP and schedule the swap as a
-  live-video outage with its own gate.
+- **Step 6 (Standard network tier): still DROPPED, but the reasoning changed on
+  2026-07-30.** The original objection was that switching tiers would force
+  Terraform to destroy and recreate `google_compute_address.turn` — network tier
+  is immutable on an address and PREMIUM is hardcoded at
+  `tenant-cell/main.tf:511` — swapping the IP that carries 100% of live video
+  (workload-inventory row 29, `replicas: 1`). On a fresh account there is no
+  existing TURN address to destroy, so that objection is gone; likewise the
+  residual NAT scope is gone, because C4a removes Cloud NAT entirely. What
+  remains is decisive on its own: **the global external LB requires Premium**
+  (`deploy/terraform/modules/global-edge/main.tf:1052,1066`), so the tier cannot
+  be lowered where most of the egress actually is. The step stays dropped. If
+  the PO revisits it for the new account, the only live question is whether the
+  TURN regional address should be created STANDARD from the start — a decision
+  that is free to make on day one and expensive to change afterwards.
 - **C7 (PITR): stays on.** Decided 2026-07-28 in the spec; no task.
 - **C8 (CUD): Product Owner decision only**, after 30 days of billing-export
-  data post-rebuild; engineering delivers nothing but the billing export
-  numbers.
+  data from the new account; engineering delivers nothing but the billing export
+  numbers. Note the clock now starts at the new account's first billing day, not
+  at a rebuild.

@@ -20,11 +20,14 @@ module "foundation" {
   cloud_build_release_source_bucket_name   = var.cloud_build_release_source_bucket_name
   cloud_build_release_evidence_bucket_name = var.cloud_build_release_evidence_bucket_name
   cluster_deletion_protection              = var.cluster_deletion_protection
+  cluster_location                         = var.cluster_location
   cluster_name                             = var.cluster_name
   create_artifact_registry                 = var.create_artifact_registry
+  create_cloud_nat                         = var.create_cloud_nat
   create_cluster                           = var.create_gke_cluster
   create_network                           = var.create_gke_network
   create_private_service_access            = var.create_private_service_access
+  enable_private_nodes                     = var.enable_private_nodes
   enable_vertical_pod_autoscaling          = var.enable_vertical_pod_autoscaling
   environment                              = var.environment
   gcp_project_id                           = var.gcp_project_id
