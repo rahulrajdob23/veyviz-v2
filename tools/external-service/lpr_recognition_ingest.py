@@ -15,7 +15,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         '--ingest-url',
-        default='https://hub.veyviz.com/ingest-api/api/lpr/recognitions',
+        default='https://hubingest.veyviz.com/ingest-api/api/lpr/recognitions',
         help='Live LPR recognition ingest endpoint.',
     )
     parser.add_argument(

@@ -230,8 +230,8 @@ Minimum connector environment:
 ```env
 DEVICE_ID=veyviz-connector
 BOOTSTRAP_ENDPOINT=https://hub.veyviz.com/connector-bootstrap/api/device/bootstrap-cert
-PUBLISH_TICKET_ENDPOINT=https://hub.veyviz.com/connector-api/api/device/publish-ticket
-ROTATE_CERT_ENDPOINT=https://hub.veyviz.com/connector-api/api/device/rotate-cert
+PUBLISH_TICKET_ENDPOINT=https://hubingest.veyviz.com/connector-api/api/device/publish-ticket
+ROTATE_CERT_ENDPOINT=https://hubingest.veyviz.com/connector-api/api/device/rotate-cert
 MQTT_URI=mqtts://veyviz-hub.tail4507f4.ts.net:8883
 MQTT_TLS_ENABLED=true
 MQTT_TLS_INSECURE_SKIP_VERIFY=false

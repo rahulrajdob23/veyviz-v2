@@ -17,7 +17,7 @@ For the full explanation, use:
 
 Important LPR rollout note:
 
-- the canonical external LPR write path is `POST https://hub.veyviz.com/ingest-api/api/lpr/recognitions`
+- the canonical external LPR write path is `POST https://hubingest.veyviz.com/ingest-api/api/lpr/recognitions`
 - if an external service is replacing an already-live LNPR Redis producer, do not turn off `analytics:lnpr` until Veyviz explicitly approves the cutover
 - during the current rollout window, an existing live LPR integration may need to dual-write:
   - mTLS recognition POST to `/ingest-api/api/lpr/recognitions`
@@ -25,26 +25,26 @@ Important LPR rollout note:
 
 ## 1. Exact live environment values
 
-| Item                                | Exact value                                                                  |
-| ----------------------------------- | ---------------------------------------------------------------------------- |
-| Public product host                 | `https://hub.veyviz.com`                                                     |
-| Keycloak public base                | `https://hub.veyviz.com/keycloak`                                            |
-| Keycloak admin console host         | `https://idp-admin.veyviz.com/keycloak/admin/master/console/`                |
-| Realm                               | `demo`                                                                       |
-| Tenant                              | `demo`                                                                       |
-| Bootstrap endpoint                  | `https://hub.veyviz.com/ingest-bootstrap/api/service-clients/bootstrap-cert` |
-| Ingest base                         | `https://hub.veyviz.com/ingest-api`                                          |
-| Redis host                          | `veyviz-hub.tail4507f4.ts.net`                                               |
-| Redis port                          | `16379`                                                                      |
-| GCP project                         | `vevyiz-tenants`                                                             |
-| Alerts bucket                       | `vevyiz-tenants-alerts`                                                      |
-| Watchlist bucket                    | `vevyiz-tenants-watchlist`                                                   |
-| Recordings bucket                   | `vevyiz-tenants-recordings`                                                  |
-| Reports bucket                      | `vevyiz-tenants-reports`                                                     |
-| Site id used in validation          | `full_screen_cinemas`                                                        |
-| Floor id used in validation         | `full_screen_cinemas_ground`                                                 |
-| Zone id used in validation          | `full_screen_cinemas_ground-entrance`                                        |
-| Camera id used in ingest validation | `Gate-cam-01`                                                                |
+| Item                                | Exact value                                                                        |
+| ----------------------------------- | ---------------------------------------------------------------------------------- |
+| Public product host                 | `https://hub.veyviz.com`                                                           |
+| Keycloak public base                | `https://hub.veyviz.com/keycloak`                                                  |
+| Keycloak admin console host         | `https://idp-admin.veyviz.com/keycloak/admin/master/console/`                      |
+| Realm                               | `demo`                                                                             |
+| Tenant                              | `demo`                                                                             |
+| Bootstrap endpoint                  | `https://hubingest.veyviz.com/ingest-bootstrap/api/service-clients/bootstrap-cert` |
+| Ingest base                         | `https://hubingest.veyviz.com/ingest-api`                                          |
+| Redis host                          | `veyviz-hub.tail4507f4.ts.net`                                                     |
+| Redis port                          | `16379`                                                                            |
+| GCP project                         | `vevyiz-tenants`                                                                   |
+| Alerts bucket                       | `vevyiz-tenants-alerts`                                                            |
+| Watchlist bucket                    | `vevyiz-tenants-watchlist`                                                         |
+| Recordings bucket                   | `vevyiz-tenants-recordings`                                                        |
+| Reports bucket                      | `vevyiz-tenants-reports`                                                           |
+| Site id used in validation          | `full_screen_cinemas`                                                              |
+| Floor id used in validation         | `full_screen_cinemas_ground`                                                       |
+| Zone id used in validation          | `full_screen_cinemas_ground-entrance`                                              |
+| Camera id used in ingest validation | `Gate-cam-01`                                                                      |
 
 ## 2. Decide which type of integration you are building
 
@@ -218,12 +218,12 @@ This is the correct host for:
 
 Use:
 
-- `https://hub.veyviz.com/ingest-api/api/lpr/recognitions`
-- `https://hub.veyviz.com/ingest-api/api/media/alerts`
-- `https://hub.veyviz.com/ingest-api/api/media/recordings`
-- `https://hub.veyviz.com/ingest-api/api/watchlist/snapshot`
-- `https://hub.veyviz.com/ingest-api/api/watchlist/changes`
-- `https://hub.veyviz.com/ingest-api/api/forensics/callbacks/search-results`
+- `https://hubingest.veyviz.com/ingest-api/api/lpr/recognitions`
+- `https://hubingest.veyviz.com/ingest-api/api/media/alerts`
+- `https://hubingest.veyviz.com/ingest-api/api/media/recordings`
+- `https://hubingest.veyviz.com/ingest-api/api/watchlist/snapshot`
+- `https://hubingest.veyviz.com/ingest-api/api/watchlist/changes`
+- `https://hubingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results`
 
 Do not use:
 

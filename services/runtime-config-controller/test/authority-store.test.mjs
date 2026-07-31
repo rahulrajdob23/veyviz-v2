@@ -718,6 +718,7 @@ test('an sd demand write flips sdEnabled and carries every other policy field fo
     aiHdDelivery: 'direct',
     aiHdAllowedPeers: ['100.101.1.7'],
     aiHdDirectAddress: '100.101.1.9:8554',
+    aiHdAllowedClients: ['pukalakkatt-ai-runtime-prod-v2'],
     actorId: 'admin-1',
   });
 
@@ -738,6 +739,10 @@ test('an sd demand write flips sdEnabled and carries every other policy field fo
   assert.equal(record.aiHdDelivery, 'direct');
   assert.deepEqual(record.aiHdAllowedPeers, ['100.101.1.7']);
   assert.equal(record.aiHdDirectAddress, '100.101.1.9:8554');
+  // A routine SD demand toggle must not strip the ticket authorization list: it is
+  // a full replace, so the client allowlist has to be carried like every other
+  // ai_hd field. This assertion is the one that fails if that carry-forward is dropped.
+  assert.deepEqual(record.aiHdAllowedClients, ['pukalakkatt-ai-runtime-prod-v2']);
   assert.equal(record.reason, 'sd_demand');
   assert.equal(record.version, 2);
   assert.equal(record.updatedBy, 'sd-demand-controller');

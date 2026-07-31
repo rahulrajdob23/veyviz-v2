@@ -6,7 +6,7 @@ Current model:
 
 - app UI and browser APIs: `https://hub.veyviz.com`
 - bootstrap path: `https://hub.veyviz.com/connector-bootstrap/...`
-- connector mTLS path: `https://hub.veyviz.com/connector-api/...`
+- connector mTLS path: `https://hubingest.veyviz.com/connector-api/...`
 
 Target model:
 

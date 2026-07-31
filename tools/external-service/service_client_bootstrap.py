@@ -19,12 +19,12 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         '--bootstrap-url',
-        default='https://hub.veyviz.com/ingest-bootstrap/api/service-clients/bootstrap-cert',
+        default='https://hubingest.veyviz.com/ingest-bootstrap/api/service-clients/bootstrap-cert',
         help='Full bootstrap endpoint.',
     )
     parser.add_argument(
         '--rotate-url',
-        default='https://hub.veyviz.com/ingest-api/api/service-clients/rotate-cert',
+        default='https://hubingest.veyviz.com/ingest-api/api/service-clients/rotate-cert',
         help='Full rotate endpoint.',
     )
     parser.add_argument('--client-id')
@@ -110,7 +110,7 @@ def run_bootstrap(args: argparse.Namespace) -> None:
                 'rotateUrl': data.get('rotateEndpoint', args.rotate_url),
                 'lprRecognitionsIngestEndpoint': data.get(
                     'lprRecognitionsIngestEndpoint',
-                    'https://hub.veyviz.com/ingest-api/api/lpr/recognitions',
+                    'https://hubingest.veyviz.com/ingest-api/api/lpr/recognitions',
                 ),
                 'certPath': str(cert_path),
                 'keyPath': str(key_path),

@@ -18,9 +18,13 @@ export class ServiceClientLifecycleOwnerService {
   async issueBootstrapToken(tenantId: string, body: JsonRecord, actorId: string) {
     const result = await this.authority.issueServiceClientBootstrapToken(tenantId, body, actorId);
     const ingestApiBase = this.resolveIngestBase(
-      process.env.INGEST_API_BASE?.trim() || process.env.APP_HOST?.trim(),
+      // Machine ingest is a separate strict-mTLS host (hubingest), not the browser
+      // host. Deriving it from APP_HOST published the AI client an ingest URL on the
+      // browser host, which the ingest LB never serves. INGEST_API_BASE or the
+      // ingest-host fallback only.
+      process.env.INGEST_API_BASE?.trim(),
       '/ingest-api',
-      'https://hub.veyviz.com/ingest-api',
+      'https://hubingest.veyviz.com/ingest-api',
     );
     return {
       data: {
@@ -143,9 +147,10 @@ export class ServiceClientLifecycleOwnerService {
     const explicit = process.env.SERVICE_CLIENT_BOOTSTRAP_CERT_ENDPOINT?.trim();
     if (explicit) return this.normalizeEndpoint(explicit);
     const bootstrapBase = this.resolveIngestBase(
-      process.env.INGEST_BOOTSTRAP_BASE?.trim() || process.env.APP_HOST?.trim(),
+      // See issueBootstrapToken: never derive a machine ingest base from APP_HOST.
+      process.env.INGEST_BOOTSTRAP_BASE?.trim(),
       '/ingest-bootstrap',
-      'https://hub.veyviz.com/ingest-bootstrap',
+      'https://hubingest.veyviz.com/ingest-bootstrap',
     );
     return `${bootstrapBase}/api/service-clients/bootstrap-cert`;
   }

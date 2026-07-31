@@ -49,7 +49,7 @@ describe('DeviceService', () => {
             bootstrapEndpoint:
               'https://hub.veyviz.com/api/device/bootstrap-cert',
             publishTicketEndpoint:
-              'https://hub.veyviz.com/connector-api/api/device/publish-ticket',
+              'https://hubingest.veyviz.com/connector-api/api/device/publish-ticket',
             mqttServerCaCertificateFingerprint: 'mqtt-server-ca-fingerprint',
           },
         });
@@ -70,7 +70,7 @@ describe('DeviceService', () => {
       'https://hub.veyviz.com/api/device/bootstrap-cert',
     );
     expect(result.data.publishTicketEndpoint).toBe(
-      'https://hub.veyviz.com/connector-api/api/device/publish-ticket',
+      'https://hubingest.veyviz.com/connector-api/api/device/publish-ticket',
     );
   });
 

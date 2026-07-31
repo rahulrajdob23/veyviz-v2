@@ -152,15 +152,19 @@ export function createHealthServer(state: HealthServerState): http.Server {
             cameraId: typeof body.cameraId === 'string' ? body.cameraId : '',
             aiHdEnabled: body.aiHdEnabled as boolean,
             ...(typeof body.sdMode === 'string' ? { sdMode: body.sdMode as CameraSdMode } : {}),
-            // Shapes only — the authority store owns the value contract.
-            ...(typeof body.aiHdDelivery === 'string'
+            // Forwarded on PRESENCE, not on type: the authority store's
+            // assertAiHdDirectFeedInput is the one validator, and it can only reject a
+            // bad shape it actually receives. Gating on typeof/Array.isArray here dropped
+            // a present-but-wrong-typed value to undefined, so a malformed update slipped
+            // past the validator and silently kept the old authorization values.
+            ...('aiHdDelivery' in body
               ? { aiHdDelivery: body.aiHdDelivery as CameraAiHdDelivery }
               : {}),
-            ...(Array.isArray(body.aiHdAllowedPeers)
+            ...('aiHdAllowedPeers' in body
               ? { aiHdAllowedPeers: body.aiHdAllowedPeers as string[] }
               : {}),
-            ...(typeof body.aiHdDirectAddress === 'string'
-              ? { aiHdDirectAddress: body.aiHdDirectAddress }
+            ...('aiHdDirectAddress' in body
+              ? { aiHdDirectAddress: body.aiHdDirectAddress as string }
               : {}),
             actorId: typeof body.actorId === 'string' ? body.actorId : '',
             // Forwarded unvalidated on purpose: the authority store is the one validator.

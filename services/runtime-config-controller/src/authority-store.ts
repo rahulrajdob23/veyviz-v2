@@ -144,6 +144,7 @@ type CameraStreamPolicyFields = Pick<
   | 'aiHdDelivery'
   | 'aiHdAllowedPeers'
   | 'aiHdDirectAddress'
+  | 'aiHdAllowedClients'
   | 'reason'
 >;
 
@@ -531,6 +532,10 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
           ...(existing.aiHdDelivery ? { aiHdDelivery: existing.aiHdDelivery } : {}),
           ...(existing.aiHdAllowedPeers ? { aiHdAllowedPeers: existing.aiHdAllowedPeers } : {}),
           ...(existing.aiHdDirectAddress ? { aiHdDirectAddress: existing.aiHdDirectAddress } : {}),
+          // Carried like the other ai_hd fields: this write is a full-document replace,
+          // so a field left out here is erased. Dropping the ticket allowlist on a routine
+          // SD demand toggle would silently strip a camera's direct-read authorization.
+          ...(existing.aiHdAllowedClients ? { aiHdAllowedClients: existing.aiHdAllowedClients } : {}),
           reason: 'sd_demand',
         };
       },

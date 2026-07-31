@@ -20,16 +20,16 @@ For canonical schemas and broader machine-ingest rules, also read:
 
 ## 1. Exact Live Endpoints
 
-| Purpose                               | Exact live URL                                                               | Method | Who calls it                      |
-| ------------------------------------- | ---------------------------------------------------------------------------- | ------ | --------------------------------- |
-| User starts a search                  | `https://hub.veyviz.com/api/forensics/searches`                              | `POST` | browser-authenticated Veyviz user |
-| External processor receives Hub tasks | `<your_processor_base_url>/api/forensics/searches`                           | `POST` | Veyviz Hub                        |
-| Canonical callback into Hub           | `https://hub.veyviz.com/ingest-api/api/forensics/callbacks/search-results`   | `POST` | external processor                |
-| Legacy callback alias                 | `https://hub.veyviz.com/ingest-api/api/forensics/webhook`                    | `POST` | external processor                |
-| Admin bootstrap-token issue           | `https://hub.veyviz.com/web-api/service-clients/bootstrap-token`             | `POST` | Veyviz admin                      |
-| First certificate bootstrap           | `https://hub.veyviz.com/ingest-bootstrap/api/service-clients/bootstrap-cert` | `POST` | external processor                |
-| Certificate rotation                  | `https://hub.veyviz.com/ingest-api/api/service-clients/rotate-cert`          | `POST` | external processor                |
-| Human verification page               | `https://hub.veyviz.com/en/forensics`                                        | `GET`  | Veyviz user                       |
+| Purpose                               | Exact live URL                                                                     | Method | Who calls it                      |
+| ------------------------------------- | ---------------------------------------------------------------------------------- | ------ | --------------------------------- |
+| User starts a search                  | `https://hub.veyviz.com/api/forensics/searches`                                    | `POST` | browser-authenticated Veyviz user |
+| External processor receives Hub tasks | `<your_processor_base_url>/api/forensics/searches`                                 | `POST` | Veyviz Hub                        |
+| Canonical callback into Hub           | `https://hubingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results`   | `POST` | external processor                |
+| Legacy callback alias                 | `https://hubingest.veyviz.com/ingest-api/api/forensics/webhook`                    | `POST` | external processor                |
+| Admin bootstrap-token issue           | `https://hub.veyviz.com/web-api/service-clients/bootstrap-token`                   | `POST` | Veyviz admin                      |
+| First certificate bootstrap           | `https://hubingest.veyviz.com/ingest-bootstrap/api/service-clients/bootstrap-cert` | `POST` | external processor                |
+| Certificate rotation                  | `https://hubingest.veyviz.com/ingest-api/api/service-clients/rotate-cert`          | `POST` | external processor                |
+| Human verification page               | `https://hub.veyviz.com/en/forensics`                                              | `GET`  | Veyviz user                       |
 
 Important separation:
 
@@ -114,7 +114,7 @@ Minimal example request body:
   "searchId": "search-uuid",
   "taskId": "search-uuid:person-uuid:task-uuid",
   "tenantId": "demo",
-  "callbackUrl": "https://hub.veyviz.com/ingest-api/api/forensics/callbacks/search-results",
+  "callbackUrl": "https://hubingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results",
   "source": {
     "type": "recording",
     "recordingId": "recording-123",
@@ -162,7 +162,7 @@ POST https://hub.veyviz.com/web-api/service-clients/bootstrap-token
 Then the external processor generates its private key locally, creates a CSR, and exchanges the bootstrap token at:
 
 ```text
-POST https://hub.veyviz.com/ingest-bootstrap/api/service-clients/bootstrap-cert
+POST https://hubingest.veyviz.com/ingest-bootstrap/api/service-clients/bootstrap-cert
 ```
 
 You can use the repo-local helper:
@@ -173,7 +173,7 @@ Example:
 
 ```powershell
 python E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\tools\external-service\service_client_bootstrap.py `
-  --bootstrap-url https://hub.veyviz.com/ingest-bootstrap/api/service-clients/bootstrap-cert `
+  --bootstrap-url https://hubingest.veyviz.com/ingest-bootstrap/api/service-clients/bootstrap-cert `
   --client-id your-callback-client-id `
   --bootstrap-token YOUR_ONE_TIME_BOOTSTRAP_TOKEN `
   --tenant-id demo `
@@ -197,11 +197,11 @@ When Hub submits the task:
 
 For new work, Hub should call you with:
 
-- `callbackUrl = https://hub.veyviz.com/ingest-api/api/forensics/callbacks/search-results`
+- `callbackUrl = https://hubingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results`
 
 The legacy callback alias also works:
 
-- `https://hub.veyviz.com/ingest-api/api/forensics/webhook`
+- `https://hubingest.veyviz.com/ingest-api/api/forensics/webhook`
 
 ### 4.4 Send callbacks back into Hub
 
@@ -213,7 +213,7 @@ Canonical callback:
 curl --cert service-client.crt --key service-client.key --cacert service-client-ca.pem `
   -H "content-type: application/json" `
   -d "{\"searchId\":\"search-uuid\",\"taskId\":\"task-uuid\",\"status\":\"done\",\"results\":[{\"externalId\":\"vendor-result-1\",\"personId\":\"person-123\",\"personName\":\"Alice\",\"confidence\":0.91,\"capturedAt\":\"2026-04-15T10:30:00Z\",\"cameraId\":\"Gate-cam-01\",\"cameraName\":\"Gate Cam 01\",\"zoneId\":\"full_screen_cinemas_ground-entrance\",\"siteId\":\"full_screen_cinemas\",\"frameUrl\":\"https://processor.example.com/frame/1.jpg\",\"snippetUrl\":\"https://processor.example.com/snippet/1.mp4\",\"description\":\"Potential match near entrance\"}]}" `
-  https://hub.veyviz.com/ingest-api/api/forensics/callbacks/search-results
+  https://hubingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results
 ```
 
 Public result payloads should use `frameUrl` and `snippetUrl` for evidence media. Do not add `recordingUrl` to the public callback DTO.
@@ -294,9 +294,9 @@ The following were validated against the live environment:
    - `rotateEndpoint`
    - `forensicsWebhookEndpoint`
    - `forensicsSearchResultsEndpoint`
-4. `POST https://hub.veyviz.com/ingest-bootstrap/api/service-clients/bootstrap-cert` succeeded and issued a machine certificate.
-5. `POST https://hub.veyviz.com/ingest-api/api/forensics/callbacks/search-results` reached the app and returned `403 unexpected callback client identity` for a newly bootstrapped but untrusted client.
-6. `POST https://hub.veyviz.com/ingest-api/api/forensics/webhook` reached the same app path and returned the same `403 unexpected callback client identity` result for that untrusted client.
+4. `POST https://hubingest.veyviz.com/ingest-bootstrap/api/service-clients/bootstrap-cert` succeeded and issued a machine certificate.
+5. `POST https://hubingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results` reached the app and returned `403 unexpected callback client identity` for a newly bootstrapped but untrusted client.
+6. `POST https://hubingest.veyviz.com/ingest-api/api/forensics/webhook` reached the same app path and returned the same `403 unexpected callback client identity` result for that untrusted client.
 
 Interpretation:
 

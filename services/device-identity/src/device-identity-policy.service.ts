@@ -53,7 +53,7 @@ export class DeviceIdentityPolicyService {
         config.connectorApiHost,
       ],
       pathPrefix: '/connector-api',
-      fallback: 'https://hub.veyviz.com/connector-api',
+      fallback: 'https://hubingest.veyviz.com/connector-api',
     });
     const mqttEndpoint = resolveMqttEndpoint(
       readString(config.mqttPublicUrl) || readString(config.fallbackMqttPublicUrl),

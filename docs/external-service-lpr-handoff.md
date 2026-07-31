@@ -32,7 +32,7 @@ Do not use this path for:
 The canonical external LPR write path is:
 
 ```text
-POST https://hub.veyviz.com/ingest-api/api/lpr/recognitions
+POST https://hubingest.veyviz.com/ingest-api/api/lpr/recognitions
 ```
 
 ## 2. Exact live environment values
@@ -46,34 +46,34 @@ Everything in this section is fixed for the current live environment except:
 - `timestamp`
   - must be the current Unix epoch in milliseconds for each recognition
 
-| Item                                       | Exact value                                                                  |
-| ------------------------------------------ | ---------------------------------------------------------------------------- |
-| Public product host                        | `https://hub.veyviz.com`                                                     |
-| Keycloak public base                       | `https://hub.veyviz.com/keycloak`                                            |
-| Keycloak realm                             | `demo`                                                                       |
-| Tenant id                                  | `demo`                                                                       |
-| Bootstrap token issue route                | `https://hub.veyviz.com/web-api/service-clients/bootstrap-token`             |
-| First certificate bootstrap route          | `https://hub.veyviz.com/ingest-bootstrap/api/service-clients/bootstrap-cert` |
-| LPR recognition ingest route               | `https://hub.veyviz.com/ingest-api/api/lpr/recognitions`                     |
-| Certificate rotation route                 | `https://hub.veyviz.com/ingest-api/api/service-clients/rotate-cert`          |
-| Site id used in live validation            | `full_screen_cinemas`                                                        |
-| Agent id used in live validation           | `full_screen_cinemas_ground`                                                 |
-| Agent name used in live validation         | `Ground Floor`                                                               |
-| Zone id used in live validation            | `full_screen_cinemas_ground-entrance`                                        |
-| Zone name used in live validation          | `Entrance`                                                                   |
-| External camera id used in live validation | `Gate-cam-01`                                                                |
-| Camera name used in live validation        | `Gate Cam 01`                                                                |
-| Canonical camera id returned by Hub        | `full_screen_cinemas_ground-Gate-cam-01`                                     |
-| Plate text used in live validation         | `ZZLPR192150`                                                                |
-| Stable public smoke snapshot URL           | `https://hub.veyviz.com/pwa-512x512.png`                                     |
-| Alerts bucket name                         | `vevyiz-tenants-alerts`                                                      |
-| Recordings bucket name                     | `vevyiz-tenants-recordings`                                                  |
+| Item                                       | Exact value                                                                        |
+| ------------------------------------------ | ---------------------------------------------------------------------------------- |
+| Public product host                        | `https://hub.veyviz.com`                                                           |
+| Keycloak public base                       | `https://hub.veyviz.com/keycloak`                                                  |
+| Keycloak realm                             | `demo`                                                                             |
+| Tenant id                                  | `demo`                                                                             |
+| Bootstrap token issue route                | `https://hub.veyviz.com/web-api/service-clients/bootstrap-token`                   |
+| First certificate bootstrap route          | `https://hubingest.veyviz.com/ingest-bootstrap/api/service-clients/bootstrap-cert` |
+| LPR recognition ingest route               | `https://hubingest.veyviz.com/ingest-api/api/lpr/recognitions`                     |
+| Certificate rotation route                 | `https://hubingest.veyviz.com/ingest-api/api/service-clients/rotate-cert`          |
+| Site id used in live validation            | `full_screen_cinemas`                                                              |
+| Agent id used in live validation           | `full_screen_cinemas_ground`                                                       |
+| Agent name used in live validation         | `Ground Floor`                                                                     |
+| Zone id used in live validation            | `full_screen_cinemas_ground-entrance`                                              |
+| Zone name used in live validation          | `Entrance`                                                                         |
+| External camera id used in live validation | `Gate-cam-01`                                                                      |
+| Camera name used in live validation        | `Gate Cam 01`                                                                      |
+| Canonical camera id returned by Hub        | `full_screen_cinemas_ground-Gate-cam-01`                                           |
+| Plate text used in live validation         | `ZZLPR192150`                                                                      |
+| Stable public smoke snapshot URL           | `https://hub.veyviz.com/pwa-512x512.png`                                           |
+| Alerts bucket name                         | `vevyiz-tenants-alerts`                                                            |
+| Recordings bucket name                     | `vevyiz-tenants-recordings`                                                        |
 
 ## 3. Current rollout rule
 
 As of April 15, 2026, the correct vendor rule is:
 
-1. use mTLS `POST https://hub.veyviz.com/ingest-api/api/lpr/recognitions` as the canonical new write path
+1. use mTLS `POST https://hubingest.veyviz.com/ingest-api/api/lpr/recognitions` as the canonical new write path
 2. if the external service is replacing an already-live Redis LNPR producer, keep the legacy Redis `analytics:lnpr` publish path running in parallel during rollout
 3. do not rename, remove, or simplify the legacy Redis payload shape until Veyviz explicitly signs off the cutover
 
@@ -164,7 +164,7 @@ The response contains:
 For the current live environment, the LPR endpoint value should be:
 
 ```text
-https://hub.veyviz.com/ingest-api/api/lpr/recognitions
+https://hubingest.veyviz.com/ingest-api/api/lpr/recognitions
 ```
 
 ## 6. Fastest working path
@@ -245,7 +245,7 @@ python E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\tools\exter
 
 That command already uses the exact live defaults:
 
-- ingest route: `https://hub.veyviz.com/ingest-api/api/lpr/recognitions`
+- ingest route: `https://hubingest.veyviz.com/ingest-api/api/lpr/recognitions`
 - camera id: `Gate-cam-01`
 - camera name: `Gate Cam 01`
 - agent id: `full_screen_cinemas_ground`
@@ -493,7 +493,7 @@ python E:\Quadbridge\Veyviz\Veyviz_cctv_app\hub_dashboard\veyviz-hub\tools\exter
 The exact live rotate route is:
 
 ```text
-https://hub.veyviz.com/ingest-api/api/service-clients/rotate-cert
+https://hubingest.veyviz.com/ingest-api/api/service-clients/rotate-cert
 ```
 
 ## 17. Troubleshooting
