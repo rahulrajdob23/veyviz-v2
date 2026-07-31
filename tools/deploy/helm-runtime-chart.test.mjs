@@ -638,6 +638,31 @@ test('turn relays public media as a non-root container with no privilege escalat
   assert.equal(container.securityContext?.capabilities?.add, undefined);
 });
 
+test('both Redis stores run as the image redis user, not root', () => {
+  const documents = renderHelmChart({ production: true });
+  for (const name of ['redis-core', 'redis-publisher-gateway']) {
+    const store = documents.find(
+      (document) => document?.kind === 'StatefulSet' && document?.metadata?.name === name,
+    );
+    assert.ok(store, `${name} StatefulSet must render`);
+
+    const pod = store.spec.template.spec;
+    // Both stores replace the redis image entrypoint with /bin/sh, which is what
+    // would otherwise have dropped to the redis user -- the image itself carries
+    // no USER directive, so an unset runAsUser means uid 0.
+    assert.equal(pod.securityContext?.runAsNonRoot, true, `${name} must not run as root`);
+    assert.equal(pod.securityContext?.runAsUser, 999, `${name} must run as the redis user`);
+    assert.equal(pod.securityContext?.fsGroup, 999);
+
+    const container = pod.containers.find((entry) => entry.name === 'redis');
+    assert.ok(container, `${name} redis container must render`);
+    assert.equal(container.securityContext?.allowPrivilegeEscalation, false);
+    // Redis writes only into `dir`, which is the /data volume claim.
+    assert.equal(container.securityContext?.readOnlyRootFilesystem, true);
+    assert.deepEqual(container.securityContext?.capabilities?.drop, ['ALL']);
+  }
+});
+
 test('runtime config owner can create missing ConfigMaps and mutate only named ConfigMaps', () => {
   for (const templatePath of [
     'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',

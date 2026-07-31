@@ -27,6 +27,8 @@ FROM node@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f60937229
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=builder /out ./
+RUN --mount=type=bind,source=docker/strip-package-managers.sh,target=/strip-package-managers.sh \
+  sh /strip-package-managers.sh
 USER node
 EXPOSE 7001
 CMD ["node", "dist/main.js"]

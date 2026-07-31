@@ -56,7 +56,20 @@ test('api gateway runtime excludes package managers that are not needed in produ
 
   assert.ok(runnerIndex >= 0, 'runner stage missing');
   const runner = dockerfile.slice(runnerIndex);
-  assert.match(runner, /rm -rf \/usr\/local\/lib\/node_modules\/npm/);
-  assert.match(runner, /rm -rf \/usr\/local\/lib\/node_modules\/corepack/);
+  // The removal used to be inline rm lines repeated in every service Dockerfile.
+  // It now lives in one script so all 22 images strip the same things, and so a
+  // base-image bump that moves the paths fails the build instead of silently
+  // shipping npm. Assert the runner calls it, then assert what it does.
+  assert.match(runner, /sh \/strip-package-managers\.sh/);
   assert.match(runner, /USER node/);
+});
+
+test('the package-manager strip script removes npm and fails when one survives', async () => {
+  const script = await readRepoFile('docker/strip-package-managers.sh');
+
+  assert.match(script, /node_modules\/npm/);
+  assert.match(script, /node_modules\/corepack/);
+  // Without this the script could no-op after a base-image change and every
+  // image would keep a working package manager while the gate stayed green.
+  assert.match(script, /exit 1/);
 });

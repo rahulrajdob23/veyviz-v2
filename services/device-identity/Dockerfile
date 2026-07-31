@@ -30,6 +30,8 @@ ENV NODE_ENV=production
 COPY --from=builder /out ./
 COPY --from=builder /app/services/device-identity/dist ./dist
 COPY --from=builder /app/services/device-identity/migrations ./migrations
+RUN --mount=type=bind,source=docker/strip-package-managers.sh,target=/strip-package-managers.sh \
+  sh /strip-package-managers.sh
 USER node
 EXPOSE 7012
 CMD ["node", "dist/main.js"]

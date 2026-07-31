@@ -37,8 +37,32 @@ output
 # Keeping them out of the build context avoids uploading hundreds of MiB to
 # Cloud Build and prevents accidental inclusion in a future broad COPY.
 artifacts
+backups
 logs
+rendered
 context
+
+# Downloaded Terraform provider binaries, ~174 MiB of the build context. No
+# image reads a Terraform file; .gcloudignore has excluded these all along.
+**/.terraform
+*.tfplan
+terraform.tfstate
+terraform.tfstate.*
+
+# Agent index and session caches. They are regenerated on demand, they are the
+# largest directories in the worktree, and no image reads them.
+.archex
+.tokensave
+.claude
+.codex
+.stitch
+
+# The mobile apps and the documentation set are not inputs to any server image.
+# Every Dockerfile here copies named paths, so nothing under these ever reaches
+# a layer -- they only slow the context upload down.
+apps/mobile
+apps/mobile-next
+docs
 
 # Native/mobile build products and IDE caches are not used by any server image.
 **/.gradle

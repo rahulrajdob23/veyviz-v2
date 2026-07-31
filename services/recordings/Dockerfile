@@ -32,6 +32,8 @@ ENV NODE_ENV=production
 USER root
 RUN apk add --no-cache ffmpeg
 COPY --from=builder /out ./
+RUN --mount=type=bind,source=docker/strip-package-managers.sh,target=/strip-package-managers.sh \
+  sh /strip-package-managers.sh
 USER node
 EXPOSE 3000 7001
 CMD ["node", "dist/main.js"]

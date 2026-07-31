@@ -105,7 +105,10 @@ test('greenfield provenance is bound to the current repository and complete decl
   assert.match(source, /deploy\\terraform\\bootstrap-state/);
   assert.match(source, /-SourceUri \$buildSource\.remoteUrl/);
   const signing = readFileSync('cloudbuild.sign-image.yaml', 'utf8');
-  assert.match(signing, /_SOURCE_URI: https:\/\/github\.com\/accumenbridge\/veyviz-mobile-app-v1\.git/);
+  assert.match(
+    signing,
+    /_SOURCE_URI: https:\/\/github\.com\/accumenbridge\/veyviz-mobile-app-v1\.git/,
+  );
   assert.match(signing, /reproducible: false/);
   assert.doesNotMatch(signing, /reproducible: true/);
 });
@@ -115,16 +118,23 @@ test('portable target drives project creation and state bootstrap without fixed 
   try {
     const profile = await renderGreenfieldTargetProfile({
       config: {
-        projectId: 'customer-vision-prod', region: 'us-central1',
-        baseDomain: 'vision.example.org', managedZone: 'vision-prod',
-        operatorIamMember: 'group:platform@example.org', tailnetDomain: 'tailcustomer.ts.net',
-        projectName: 'Customer Vision Prod', billingAccountId: 'ABCDEF-123456-7890AB',
+        projectId: 'customer-vision-prod',
+        region: 'us-central1',
+        baseDomain: 'vision.example.org',
+        managedZone: 'vision-prod',
+        operatorIamMember: 'group:platform@example.org',
+        tailnetDomain: 'tailcustomer.ts.net',
+        projectName: 'Customer Vision Prod',
+        billingAccountId: 'ABCDEF-123456-7890AB',
         organizationId: '123456789012',
       },
       outputDirectory: directory,
     });
     const result = runScript([
-      '-Phase', 'BootstrapProject', '-DryRun', '-TargetProfilePath',
+      '-Phase',
+      'BootstrapProject',
+      '-DryRun',
+      '-TargetProfilePath',
       path.join(directory, 'target-profile.json'),
     ]);
     assert.equal(result.status, 0, result.stderr);
@@ -232,13 +242,13 @@ test('dry run emits all stages in canonical order without invoking cloud tools',
     output,
     /helm upgrade --install veyviz-product[^\r\n]*values\.yaml[^\r\n]*veyviz-product-premium-shared-cost\.yaml[^\r\n]*terraform-runtime\.values\.yaml[^\r\n]*image-digests\.values\.yaml/,
   );
-  assert.match(output, /app\.veyviz\.com and ingest\.veyviz\.com/);
+  assert.match(output, /hub\.veyviz\.com and hubingest\.veyviz\.com/);
   assert.match(output, /helm status veyviz-product --namespace veyviz-product --output json/);
   assert.match(output, /write redacted Helm convergence status .*helm-release-status\.json/);
   assert.doesNotMatch(output, /value-must-not-print/);
   assert.match(output, /certificate-manager certificates describe/);
   assert.match(output, /product-proof-runner\.mjs --run/);
-  assert.match(output, /--base-url=https:\/\/app\.veyviz\.com/);
+  assert.match(output, /--base-url=https:\/\/hub\.veyviz\.com/);
   assert.match(output, /--namespace=veyviz-product/);
   assert.match(output, /--allow-mutation-tests --require-complete/);
   assert.doesNotMatch(result.stderr, /value-must-not-print/);
@@ -511,7 +521,10 @@ test('release submissions use the Terraform-owned identity and safe proof artifa
 test('runbook documents guarded execution, resume artifacts, DNS handoff, and rollback', () => {
   assert.match(runbook, /-Execute/);
   assert.match(runbook, /-DryRun/);
-  assert.match(runbook, /BootstrapState.*Foundation.*Builds.*Runtime.*Edge.*Dns.*Certificates.*Proof/s);
+  assert.match(
+    runbook,
+    /BootstrapState.*Foundation.*Builds.*Runtime.*Edge.*Dns.*Certificates.*Proof/s,
+  );
   assert.match(runbook, /`-Phase All` is preview-only/);
   assert.doesNotMatch(runbook, /-Phase All `[\s\S]{0,100}-Execute/);
   assert.doesNotMatch(runbook, /-Phase Runtime,Edge,Dns `/);
@@ -530,8 +543,8 @@ test('runbook documents guarded execution, resume artifacts, DNS handoff, and ro
   assert.match(runbook, /digest-pinned/i);
   assert.match(runbook, /outside the repository/i);
   assert.match(runbook, /Do not print/i);
-  assert.match(runbook, /app\.veyviz\.com/);
-  assert.match(runbook, /ingest\.veyviz\.com/);
+  assert.match(runbook, /hub\.veyviz\.com/);
+  assert.match(runbook, /hubingest\.veyviz\.com/);
   assert.match(runbook, /helm rollback/i);
   assert.match(runbook, /same `RunId`/);
   assert.match(runbook, /No `kubectl` mutation/i);

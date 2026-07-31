@@ -73,7 +73,14 @@ spec:
       automountServiceAccountToken: false
       serviceAccountName: redis-core
       securityContext:
+        # 999 is the redis image's own redis user. The image carries no USER
+        # directive and the command below replaces docker-entrypoint.sh, which is
+        # what would otherwise have dropped to that user -- so without this block
+        # the whole store runs as uid 0. fsGroup 999 was already here, which is
+        # the tell that 999 was always the intent.
         fsGroup: 999
+        runAsNonRoot: true
+        runAsUser: 999
         seccompProfile:
           type: RuntimeDefault
       containers:
@@ -111,6 +118,10 @@ spec:
               memory: {{ $limits.memory | default "1Gi" | quote }}
           securityContext:
             allowPrivilegeEscalation: false
+            # redis-server writes only into `dir`, which is the image WORKDIR
+            # /data and is backed by the volume claim below; the /bin/sh wrapper
+            # writes nothing at all.
+            readOnlyRootFilesystem: true
             capabilities:
               drop:
                 - ALL

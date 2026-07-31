@@ -29,6 +29,8 @@ WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=builder --chown=10001:10001 /out ./
 COPY --from=builder --chown=10001:10001 /app/services/policy-audit/dist ./dist
+RUN --mount=type=bind,source=docker/strip-package-managers.sh,target=/strip-package-managers.sh \
+  sh /strip-package-managers.sh
 USER 10001:10001
 EXPOSE 3000 7001
 CMD ["node", "dist/main.js"]

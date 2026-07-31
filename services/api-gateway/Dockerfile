@@ -36,9 +36,8 @@ FROM node@sha256:16e22a550f3863206a3f701448c45f7912c6896a62de43add43bb9c86130c3e
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=builder /out ./
-RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
-  && corepack disable \
-  && rm -rf /usr/local/lib/node_modules/corepack
+RUN --mount=type=bind,source=docker/strip-package-managers.sh,target=/strip-package-managers.sh \
+  sh /strip-package-managers.sh
 USER node
 EXPOSE 3001
 CMD ["node", "dist/main.js"]

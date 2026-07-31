@@ -125,7 +125,19 @@ test('Mobile Experience runtime pins fixed OpenSSL libraries and excludes npm to
   assert.match(dockerfile, /FROM node@sha256:[a-f0-9]{64} AS runner/u);
   assert.match(dockerfile, /libcrypto3=3\.5\.7-r0/u);
   assert.match(dockerfile, /libssl3=3\.5\.7-r0/u);
-  assert.match(dockerfile, /rm -rf \/usr\/local\/lib\/node_modules\/npm/u);
-  assert.match(dockerfile, /rm -f \/usr\/local\/bin\/npm \/usr\/local\/bin\/npx/u);
+  assert.match(dockerfile, /sh \/strip-package-managers\.sh/u);
   assert.doesNotMatch(dockerfile, /FROM node:(?:latest|\d|alpine)/u);
+});
+
+// The package-manager removal used to be an inline `rm` list in each runner
+// stage. It is now one script every image runs, so this is the only place the
+// removal itself can be asserted -- and the script is what must keep npm and
+// npx off a running container.
+test('the shared package-manager strip removes npm tooling and fails closed', async () => {
+  const strip = await fs.readFile('docker/strip-package-managers.sh', 'utf8');
+
+  assert.match(strip, /\/usr\/local\/lib\/node_modules\/npm/u);
+  assert.match(strip, /\/usr\/local\/bin\/npm\b/u);
+  assert.match(strip, /\/usr\/local\/bin\/npx\b/u);
+  assert.match(strip, /exit 1/u);
 });

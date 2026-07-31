@@ -33,6 +33,8 @@ WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=builder /out ./
 COPY --from=builder /app/services/lpr/dist ./dist
+RUN --mount=type=bind,source=docker/strip-package-managers.sh,target=/strip-package-managers.sh \
+  sh /strip-package-managers.sh
 USER node
 EXPOSE 3000 7001
 CMD ["node", "dist/main.js"]

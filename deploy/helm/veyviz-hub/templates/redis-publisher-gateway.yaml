@@ -106,7 +106,12 @@ spec:
       automountServiceAccountToken: false
       serviceAccountName: redis-publisher-gateway
       securityContext:
+        # Same reason as redis-core: the image has no USER directive and the
+        # command below replaces docker-entrypoint.sh, so without this block the
+        # only tailnet-reachable Redis runs as uid 0.
         fsGroup: 999
+        runAsNonRoot: true
+        runAsUser: 999
         seccompProfile:
           type: RuntimeDefault
       containers:
@@ -145,6 +150,9 @@ spec:
               memory: {{ $limits.memory | default "512Mi" | quote }}
           securityContext:
             allowPrivilegeEscalation: false
+            # Writes go to `dir` (/data, the volume claim below); the TLS
+            # material and the admin password are both read-only mounts.
+            readOnlyRootFilesystem: true
             capabilities:
               drop:
                 - ALL

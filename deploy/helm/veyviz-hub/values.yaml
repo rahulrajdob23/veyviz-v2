@@ -561,7 +561,10 @@ workloadResources:
       memory: 512Mi
   clamav:
     requests:
-      cpu: 250m
+      # clamd idles at ~1m CPU measured live, so the chart default follows the
+      # production override rather than reserving scheduler headroom nothing
+      # uses. Memory stays 1Gi -- that is the resident signature database.
+      cpu: 50m
       memory: 1Gi
     limits:
       cpu: '1'

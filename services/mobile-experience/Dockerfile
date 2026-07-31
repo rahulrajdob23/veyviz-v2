@@ -31,14 +31,14 @@ RUN pnpm --filter @veyviz/mobile-experience deploy --prod /out \
 FROM node@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS runner
 RUN apk add --no-cache \
       'libcrypto3=3.5.7-r0' \
-      'libssl3=3.5.7-r0' \
-  && rm -rf /usr/local/lib/node_modules/npm \
-  && rm -f /usr/local/bin/npm /usr/local/bin/npx
+      'libssl3=3.5.7-r0'
 
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=builder --chown=10001:10001 /out ./
 COPY --from=builder --chown=10001:10001 /app/services/mobile-experience/dist ./dist
+RUN --mount=type=bind,source=docker/strip-package-managers.sh,target=/strip-package-managers.sh \
+  sh /strip-package-managers.sh
 USER 10001:10001
 EXPOSE 7001
 CMD ["node", "dist/main.js"]

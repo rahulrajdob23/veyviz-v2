@@ -257,6 +257,8 @@ ENV APP_HOST=${APP_HOST}
 ENV APP_DOMAIN=${APP_DOMAIN}
 COPY --from=runtime-prep /out ./standalone
 
+RUN --mount=type=bind,source=docker/strip-package-managers.sh,target=/strip-package-managers.sh \
+  sh /strip-package-managers.sh
 USER node
 EXPOSE 3000
 WORKDIR /app/standalone/apps/web
