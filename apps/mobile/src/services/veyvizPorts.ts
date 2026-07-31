@@ -824,7 +824,7 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
             page: boundedInteger(query.page, 1, 1, 10_000),
             limit: boundedInteger(query.limit, DEFAULT_PAGE_LIMIT, 1, MAX_PAGE_LIMIT),
             siteId: clean(query.siteId),
-            ...mobileLnprQuery(query),
+            ...historyLnprQuery(query),
             plateText: requirePlateSearch(plateText),
           },
           retry: false,
@@ -1261,6 +1261,15 @@ function mobileLnprQuery(filters: MobileLnprFilters): MobileQuery {
     plateText: clean(filters.plateText),
     order: filters.order === 'occurredAt_asc' ? 'occurredAt_asc' : 'occurredAt_desc',
   };
+}
+
+// /lpr/plates/history is strict over MobileV1LprHistoryShape + plateText: it
+// accepts neither `disposition` nor `search`, so a request carrying them is a
+// hard 400. The visits search accepts both - one builder cannot feed both
+// routes unchanged.
+function historyLnprQuery(filters: MobileLnprFilters): MobileQuery {
+  const { disposition: _disposition, search: _search, ...history } = mobileLnprQuery(filters);
+  return history;
 }
 
 function requirePlateSearch(value: string) {

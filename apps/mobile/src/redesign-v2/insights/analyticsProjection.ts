@@ -276,7 +276,10 @@ export type ProjectedAlertAnalytics = {
   activeNow: number | null;
   categories: ProjectedShareRow[];
   // The design groups the breakdown by category and lists alert *types* inside
-  // each group. `alerts.stats` has no byType facet, so the only two dimensions
+  // each group. `alerts.stats` was believed to have no byType facet -
+  // wrong, corrected 2026-07-31: the wire carries byType and previousWindow
+  // (libs/contracts/src/mobile-v1.ts:181-195); this projection predates them
+  // and has not adopted them yet, so the only two dimensions
   // that exist on the wire are category and severity. They are shown as the two
   // groups rather than inventing the third - and, critically, as two *separate*
   // labelled groups: flattening status, category and severity into one caption

@@ -12,7 +12,8 @@
 //     aggregate on the wire, and a computed-looking percentage nobody can
 //     source is worse than a blank.
 //   - The per-category alert *type* rows and the "Top contributor: Central
-//     Warehouse · Loading Bay" line. `alerts.stats` has no byType and no
+//     Warehouse · Loading Bay" line. `alerts.stats` DOES carry byType and previousWindow
+//     (corrected 2026-07-31, mobile-v1.ts:181-195; adoption pending) but no
 //     by-location facet.
 //   - Occupancy's "peak 218 · avg 96". Only `currentOccupancy` exists.
 //   - A per-visit plate search/list (that is the Plates tab, F5) and the
