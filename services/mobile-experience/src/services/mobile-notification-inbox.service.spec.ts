@@ -246,6 +246,7 @@ describe('MobileNotificationInboxService', () => {
       notification('wrong-tenant', 'tenant-b', 'camera-a', '2026-07-17T10:00:04.000Z'),
     ];
     const receipts = new Map<string, { notificationId: string; principalId: string }>();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- test double mirrors Mongo's untyped pipeline stages
     const aggregate = jest.fn((pipeline: Record<string, any>[]) => ({
       exec: async () => {
         const match = pipeline[0].$match;
@@ -253,6 +254,7 @@ describe('MobileNotificationInboxService', () => {
         for (const row of rows) {
           if (
             row.tenantId === match.tenantId &&
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- test double mirrors Mongo's untyped pipeline stages
             match.$or.some((scope: Record<string, any>) =>
               scope.cameraId?.$in?.includes(row.cameraId),
             ) &&
