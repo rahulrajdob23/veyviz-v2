@@ -64,7 +64,9 @@ export class RuntimeConfigStreamPolicyPublisher implements CameraStreamPolicyPub
       },
       body: JSON.stringify({
         ...record,
-        reason: 'inventory_toggle',
+        // Demand transitions carry their own reason; the operator path leaves it
+        // unset and publishes byte-identically to before.
+        reason: record.reason ?? 'inventory_toggle',
       }),
       redirect: 'error',
       signal: AbortSignal.timeout(3000),
@@ -81,15 +83,31 @@ export class RuntimeConfigStreamPolicyPublisher implements CameraStreamPolicyPub
 
   private async publishAiRegistry(record: CameraStreamPolicyRecord): Promise<void> {
     const registryKey = `${record.tenantId}:${record.cameraRecordId}`;
+    const feedPath = `tenants/${record.tenantId}/agents/${record.agentId}/${record.cameraId}/hd_ai`;
+    const directAddress = record.aiHdDirectAddress ?? '';
+    const direct = record.aiHdDelivery === 'direct' && record.aiHdEnabled && directAddress !== '';
+    // Direct delivery kills the cloud sink, so aiHdPath is blanked: an AI client that
+    // has not adopted aiHdUrl must see "no cloud feed" rather than pull a dead path.
+    // Both fields are always written so an HSET field-merge can never leave a stale
+    // absolute URL sitting behind a disabled or cloud policy.
+    // ponytail: known ceiling — an agentId/cameraId change leaves aiHdPath/aiHdUrl
+    // stale until the next policy publish or a controller restart, which re-queues
+    // every authoritative policy. Same ceiling aiHdPath already carried.
+    const aiHdDelivery = record.aiHdDelivery ?? 'cloud';
+    const aiHdUrl = direct
+      ? `rtsp://${directAddress.includes(':') ? directAddress : `${directAddress}:8554`}/${feedPath}`
+      : '';
     const pipeline = this.redis.multi();
     pipeline.hset(
       `ai:camera:${registryKey}`,
       'aiHdEnabled',
       record.aiHdEnabled ? 'true' : 'false',
       'aiHdPath',
-      record.aiHdEnabled
-        ? `tenants/${record.tenantId}/agents/${record.agentId}/${record.cameraId}/hd_ai`
-        : '',
+      record.aiHdEnabled && !direct ? feedPath : '',
+      'aiHdDelivery',
+      aiHdDelivery,
+      'aiHdUrl',
+      aiHdUrl,
     );
     pipeline.sadd('ai:cameras', registryKey);
     pipeline.xadd(
@@ -107,6 +125,10 @@ export class RuntimeConfigStreamPolicyPublisher implements CameraStreamPolicyPub
       record.agentId,
       'aiHdEnabled',
       record.aiHdEnabled ? 'true' : 'false',
+      'aiHdDelivery',
+      aiHdDelivery,
+      'aiHdUrl',
+      aiHdUrl,
       'version',
       String(record.version),
     );

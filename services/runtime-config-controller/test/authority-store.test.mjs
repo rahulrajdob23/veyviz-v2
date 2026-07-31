@@ -1,86 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { MongoRuntimeConfigAuthorityStore, planRuntimeConfigRender } from '../dist/index.js';
-
-class MemoryCursor {
-  constructor(rows) {
-    this.rows = rows;
-  }
-  async toArray() {
-    return [...this.rows];
-  }
-  sort() {
-    return this;
-  }
-  limit(value) {
-    this.rows = this.rows.slice(0, value);
-    return this;
-  }
-}
-
-class MemoryCollection {
-  constructor() {
-    this.rows = new Map();
-    this.indexes = [];
-  }
-  async createIndex(key, options) {
-    this.indexes.push({ key, options });
-    return 'test-index';
-  }
-  async findOne(filter) {
-    if (filter._id !== undefined) return this.rows.get(filter._id) ?? null;
-    return (
-      [...this.rows.values()].find((row) =>
-        Object.entries(filter).every(([key, value]) => row[key] === value),
-      ) ?? null
-    );
-  }
-  async updateOne(filter, update, options = {}) {
-    if (update.$set?._id !== undefined) throw new Error('immutable _id');
-    let current = this.rows.get(filter._id);
-    if (!current && options.upsert) {
-      current = { ...(update.$setOnInsert ?? {}), ...(update.$set ?? {}) };
-      this.rows.set(filter._id, current);
-      return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1 };
-    }
-    if (!current) return { matchedCount: 0, modifiedCount: 0 };
-    if (filter.generation !== undefined && filter.generation !== current.generation) {
-      return { matchedCount: 0, modifiedCount: 0 };
-    }
-    if (filter.version !== undefined && filter.version !== current.version) {
-      return { matchedCount: 0, modifiedCount: 0 };
-    }
-    const rejectedRequestId = filter.processedRequestIds?.$ne;
-    if (rejectedRequestId && current.processedRequestIds?.includes(rejectedRequestId)) {
-      return { matchedCount: 0, modifiedCount: 0 };
-    }
-    Object.assign(current, update.$set ?? {});
-    for (const key of Object.keys(update.$unset ?? {})) delete current[key];
-    this.rows.set(filter._id, current);
-    return { matchedCount: 1, modifiedCount: 1 };
-  }
-  async insertOne(document) {
-    if (this.rows.has(document._id)) throw new Error('duplicate');
-    this.rows.set(document._id, { ...document });
-    return { insertedId: document._id };
-  }
-  async replaceOne(filter, document) {
-    const current = this.rows.get(filter._id);
-    if (!current || current.version !== filter.version)
-      return { matchedCount: 0, modifiedCount: 0 };
-    this.rows.set(filter._id, { ...document });
-    return { matchedCount: 1, modifiedCount: 1 };
-  }
-  find(filter = {}) {
-    const rows = [...this.rows.values()].filter((row) =>
-      Object.entries(filter).every(([key, value]) => {
-        if (value && typeof value === 'object' && '$lte' in value) return row[key] <= value.$lte;
-        return row[key] === value;
-      }),
-    );
-    return new MemoryCursor(rows);
-  }
-}
+import { MemoryDb } from './memory-mongo.mjs';
 
 test('authority initialization relies on Mongo built-in _id index', async () => {
   const db = new MemoryDb();
@@ -97,16 +18,6 @@ test('authority initialization relies on Mongo built-in _id index', async () => 
     true,
   );
 });
-
-class MemoryDb {
-  constructor() {
-    this.collections = new Map();
-  }
-  collection(name) {
-    if (!this.collections.has(name)) this.collections.set(name, new MemoryCollection());
-    return this.collections.get(name);
-  }
-}
 
 test('refresh requests are monotonic and request-id idempotent', async () => {
   const store = new MongoRuntimeConfigAuthorityStore(new MemoryDb());
@@ -377,4 +288,462 @@ test('stream-policy readback exposes current durable publication truth without r
   assert.equal(published[0].publication.attempts, 1);
   assert.equal(typeof published[0].publication.publishedAt, 'string');
   assert.equal(published[0].publication.failureCode, undefined);
+});
+
+test('sdMode write persists and bumps version', async () => {
+  const store = new MongoRuntimeConfigAuthorityStore(new MemoryDb());
+  await store.initialize();
+  await store.publishSnapshot({
+    tenantId: 'tenant-a',
+    version: 1,
+    sourceEventId: 'sdmode-camera-inventory-1',
+    snapshot: {
+      cameras: [
+        {
+          tenantId: 'tenant-a',
+          id: 'camera-record-1',
+          cameraId: 'cam-1',
+          agentId: 'agent-1',
+        },
+      ],
+    },
+  });
+
+  const record = await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: true,
+    sdMode: 'on_demand',
+    actorId: 'admin-1',
+  });
+
+  assert.equal(record.sdMode, 'on_demand');
+  assert.equal(record.version, 1);
+});
+
+test('an aiHdEnabled-only write preserves a previously set sdMode (replaceOne carry-forward)', async () => {
+  const store = new MongoRuntimeConfigAuthorityStore(new MemoryDb());
+  await store.initialize();
+  await store.publishSnapshot({
+    tenantId: 'tenant-a',
+    version: 1,
+    sourceEventId: 'sdmode-carry-forward-1',
+    snapshot: {
+      cameras: [
+        {
+          tenantId: 'tenant-a',
+          id: 'camera-record-1',
+          cameraId: 'cam-1',
+          agentId: 'agent-1',
+        },
+      ],
+    },
+  });
+
+  await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: true,
+    sdMode: 'on_demand',
+    actorId: 'admin-1',
+  });
+  const second = await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: false,
+    actorId: 'admin-2',
+  });
+
+  assert.equal(second.sdMode, 'on_demand');
+  assert.equal(second.aiHdEnabled, false);
+  assert.equal(second.version, 2);
+});
+
+test('a record written before sdMode existed reads back as always from listCameraStreamPolicies and loadSnapshot', async () => {
+  const db = new MemoryDb();
+  const store = new MongoRuntimeConfigAuthorityStore(db);
+  await store.initialize();
+  await store.publishSnapshot({
+    tenantId: 'tenant-a',
+    version: 1,
+    sourceEventId: 'sdmode-legacy-record-1',
+    snapshot: {
+      cameras: [
+        {
+          tenantId: 'tenant-a',
+          id: 'camera-record-1',
+          cameraId: 'cam-1',
+          agentId: 'agent-1',
+        },
+      ],
+    },
+  });
+  await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: true,
+    actorId: 'admin-1',
+  });
+  // Simulate a record persisted before sdMode existed by deleting the field
+  // directly from the in-memory collection backing the store.
+  const policies = db.collection('runtime_config_camera_stream_policies');
+  delete policies.rows.get('tenant-a:camera-record-1').sdMode;
+
+  const listed = await store.listCameraStreamPolicies('tenant-a');
+  assert.equal(listed[0].sdMode, 'always');
+
+  const snapshot = await store.loadSnapshot();
+  assert.equal(snapshot.cameras[0].streamPolicy.sdMode, 'always');
+});
+
+test('an invalid sdMode value throws runtime_config_sdMode_invalid', async () => {
+  const store = new MongoRuntimeConfigAuthorityStore(new MemoryDb());
+  await store.initialize();
+  await store.publishSnapshot({
+    tenantId: 'tenant-a',
+    version: 1,
+    sourceEventId: 'sdmode-invalid-1',
+    snapshot: {
+      cameras: [
+        {
+          tenantId: 'tenant-a',
+          id: 'camera-record-1',
+          cameraId: 'cam-1',
+          agentId: 'agent-1',
+        },
+      ],
+    },
+  });
+
+  await assert.rejects(
+    store.setCameraStreamPolicy({
+      tenantId: 'tenant-a',
+      cameraId: 'cam-1',
+      aiHdEnabled: true,
+      sdMode: 'sometimes',
+      actorId: 'admin-1',
+    }),
+    /runtime_config_sdMode_invalid/,
+  );
+});
+
+async function seedCameraStore(sourceEventId) {
+  const db = new MemoryDb();
+  const store = new MongoRuntimeConfigAuthorityStore(db);
+  await store.initialize();
+  await store.publishSnapshot({
+    tenantId: 'tenant-a',
+    version: 1,
+    sourceEventId,
+    snapshot: {
+      cameras: [
+        {
+          tenantId: 'tenant-a',
+          id: 'camera-record-1',
+          cameraId: 'cam-1',
+          agentId: 'agent-1',
+        },
+      ],
+    },
+  });
+  return { store, db };
+}
+
+async function storeWithSeededCamera(sourceEventId) {
+  return (await seedCameraStore(sourceEventId)).store;
+}
+
+const policyRow = (db) =>
+  db.collection('runtime_config_camera_stream_policies').rows.get('tenant-a:camera-record-1');
+const outboxRow = (db, version) =>
+  db
+    .collection('runtime_config_stream_policy_outbox')
+    .rows.get(`tenant-a:camera-record-1:${version}`);
+
+test('an ai_hd direct write persists delivery, allowed peers, and the connector address', async () => {
+  const store = await storeWithSeededCamera('aihd-direct-write-1');
+
+  const record = await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: true,
+    aiHdDelivery: 'direct',
+    aiHdAllowedPeers: ['100.101.1.7'],
+    aiHdDirectAddress: '100.101.1.9:8554',
+    actorId: 'admin-1',
+  });
+
+  assert.equal(record.aiHdDelivery, 'direct');
+  assert.deepEqual(record.aiHdAllowedPeers, ['100.101.1.7']);
+  assert.equal(record.aiHdDirectAddress, '100.101.1.9:8554');
+  assert.equal(record.version, 1);
+
+  const listed = await store.listCameraStreamPolicies('tenant-a');
+  assert.equal(listed[0].aiHdDelivery, 'direct');
+  assert.deepEqual(listed[0].aiHdAllowedPeers, ['100.101.1.7']);
+  assert.equal(listed[0].aiHdDirectAddress, '100.101.1.9:8554');
+});
+
+test('an aiHdEnabled-only write does not silently revert direct delivery back to cloud', async () => {
+  const store = await storeWithSeededCamera('aihd-silent-revert-1');
+  await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: true,
+    aiHdDelivery: 'direct',
+    aiHdAllowedPeers: ['100.101.1.7', '100.127.255.254'],
+    aiHdDirectAddress: '100.101.1.9:8554',
+    actorId: 'admin-1',
+  });
+
+  const second = await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: false,
+    actorId: 'admin-2',
+  });
+
+  assert.equal(second.aiHdEnabled, false);
+  assert.equal(second.aiHdDelivery, 'direct');
+  assert.deepEqual(second.aiHdAllowedPeers, ['100.101.1.7', '100.127.255.254']);
+  assert.equal(second.aiHdDirectAddress, '100.101.1.9:8554');
+  assert.equal(second.version, 2);
+});
+
+test('a policy written without ai_hd delivery fields reads back without them (absent == cloud)', async () => {
+  const store = await storeWithSeededCamera('aihd-absent-cloud-1');
+
+  const record = await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: true,
+    actorId: 'admin-1',
+  });
+
+  assert.equal('aiHdDelivery' in record, false);
+  assert.equal('aiHdAllowedPeers' in record, false);
+  assert.equal('aiHdDirectAddress' in record, false);
+
+  const listed = await store.listCameraStreamPolicies('tenant-a');
+  assert.equal('aiHdDelivery' in listed[0], false);
+  assert.equal('aiHdAllowedPeers' in listed[0], false);
+  assert.equal('aiHdDirectAddress' in listed[0], false);
+});
+
+test('an explicit cloud write clears nothing but keeps delivery readable as cloud', async () => {
+  const store = await storeWithSeededCamera('aihd-back-to-cloud-1');
+  await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: true,
+    aiHdDelivery: 'direct',
+    aiHdAllowedPeers: ['100.101.1.7'],
+    aiHdDirectAddress: '100.101.1.9',
+    actorId: 'admin-1',
+  });
+
+  const reverted = await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: true,
+    aiHdDelivery: 'cloud',
+    actorId: 'admin-2',
+  });
+
+  assert.equal(reverted.aiHdDelivery, 'cloud');
+  assert.deepEqual(reverted.aiHdAllowedPeers, ['100.101.1.7']);
+  assert.equal(reverted.aiHdDirectAddress, '100.101.1.9');
+});
+
+test('ai_hd direct-feed inputs outside the CGNAT contract fail closed', async () => {
+  const store = await storeWithSeededCamera('aihd-validation-1');
+  const write = (overrides) =>
+    store.setCameraStreamPolicy({
+      tenantId: 'tenant-a',
+      cameraId: 'cam-1',
+      aiHdEnabled: true,
+      actorId: 'admin-1',
+      ...overrides,
+    });
+
+  await assert.rejects(
+    write({ aiHdDelivery: 'tailnet' }),
+    /runtime_config_aiHdDelivery_invalid/,
+    'an unknown delivery mode is rejected',
+  );
+  await assert.rejects(
+    write({ aiHdAllowedPeers: ['10.0.0.5'] }),
+    /runtime_config_aiHdAllowedPeers_invalid/,
+    'a private-range peer outside 100.64.0.0/10 is rejected',
+  );
+  await assert.rejects(
+    write({ aiHdAllowedPeers: ['100.128.0.1'] }),
+    /runtime_config_aiHdAllowedPeers_invalid/,
+    'a 100.x peer above the CGNAT second octet is rejected',
+  );
+  await assert.rejects(
+    write({ aiHdAllowedPeers: ['100.63.255.255'] }),
+    /runtime_config_aiHdAllowedPeers_invalid/,
+    'a 100.x peer below the CGNAT second octet is rejected',
+  );
+  await assert.rejects(
+    write({ aiHdAllowedPeers: [] }),
+    /runtime_config_aiHdAllowedPeers_invalid/,
+    'an empty peer list is rejected',
+  );
+  await assert.rejects(
+    write({ aiHdAllowedPeers: Array.from({ length: 17 }, () => '100.101.1.7') }),
+    /runtime_config_aiHdAllowedPeers_invalid/,
+    'more than 16 peers is rejected',
+  );
+  await assert.rejects(
+    write({ aiHdDirectAddress: '100.101.1.9:70000' }),
+    /runtime_config_aiHdDirectAddress_invalid/,
+    'a port above 65535 is rejected',
+  );
+  await assert.rejects(
+    write({ aiHdDirectAddress: 'connector.example.com:8554' }),
+    /runtime_config_aiHdDirectAddress_invalid/,
+    'a hostname is rejected — the address must be a CGNAT literal',
+  );
+  await assert.rejects(
+    write({ aiHdDelivery: 'direct', aiHdDirectAddress: '100.101.1.9:8554' }),
+    /runtime_config_aiHd_direct_peers_and_address_required/,
+    'direct without allowed peers is rejected',
+  );
+  await assert.rejects(
+    write({ aiHdDelivery: 'direct', aiHdAllowedPeers: ['100.101.1.7'] }),
+    /runtime_config_aiHd_direct_peers_and_address_required/,
+    'direct without a connector address is rejected',
+  );
+
+  const listed = await store.listCameraStreamPolicies('tenant-a');
+  assert.deepEqual(listed, [], 'no rejected write reached the authority collection');
+});
+
+test('an sd demand write flips sdEnabled and carries every other policy field forward', async () => {
+  const { store, db } = await seedCameraStore('sd-demand-write-1');
+  await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: true,
+    sdMode: 'on_demand',
+    aiHdDelivery: 'direct',
+    aiHdAllowedPeers: ['100.101.1.7'],
+    aiHdDirectAddress: '100.101.1.9:8554',
+    actorId: 'admin-1',
+  });
+
+  const { record, changed } = await store.setCameraSdEnabled({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    sdEnabled: false,
+    actorId: 'sd-demand-controller',
+  });
+
+  assert.equal(changed, true);
+  assert.equal(record.sdEnabled, false);
+  // The demand write is a full-document replaceOne through the same version
+  // loop, so anything not carried forward is erased — an SD flip must never
+  // revert ai_hd or the operator's sdMode override.
+  assert.equal(record.aiHdEnabled, true);
+  assert.equal(record.sdMode, 'on_demand');
+  assert.equal(record.aiHdDelivery, 'direct');
+  assert.deepEqual(record.aiHdAllowedPeers, ['100.101.1.7']);
+  assert.equal(record.aiHdDirectAddress, '100.101.1.9:8554');
+  assert.equal(record.reason, 'sd_demand');
+  assert.equal(record.version, 2);
+  assert.equal(record.updatedBy, 'sd-demand-controller');
+  assert.equal(policyRow(db).sdEnabled, false);
+  assert.equal(outboxRow(db, 2).reason, 'sd_demand');
+});
+
+test('an sd demand write is a no-op on an always camera', async () => {
+  const { store, db } = await seedCameraStore('sd-demand-always-1');
+  await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: true,
+    actorId: 'admin-1',
+  });
+
+  const { record, changed } = await store.setCameraSdEnabled({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    sdEnabled: false,
+    actorId: 'sd-demand-controller',
+  });
+
+  assert.equal(changed, false);
+  assert.equal(record.sdEnabled, true, 'the stored value is untouched');
+  assert.equal(policyRow(db).version, 1, 'no version bump');
+  assert.equal(outboxRow(db, 2), undefined, 'no outbox row');
+});
+
+test('an sd demand write repeated at the same value writes nothing', async () => {
+  const { store, db } = await seedCameraStore('sd-demand-idempotent-1');
+  await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: false,
+    sdMode: 'on_demand',
+    actorId: 'admin-1',
+  });
+  const demand = (sdEnabled) =>
+    store.setCameraSdEnabled({
+      tenantId: 'tenant-a',
+      cameraId: 'cam-1',
+      sdEnabled,
+      actorId: 'sd-demand-controller',
+    });
+
+  const first = await demand(false);
+  const second = await demand(false);
+
+  assert.equal(first.changed, true);
+  assert.equal(second.changed, false);
+  assert.equal(policyRow(db).version, 2, 'a steady-state poll bumps no version');
+  assert.equal(outboxRow(db, 3), undefined, 'a steady-state poll queues no publish');
+});
+
+test('an sd demand write for a camera with no policy record fails closed', async () => {
+  const { store } = await seedCameraStore('sd-demand-missing-1');
+
+  await assert.rejects(
+    store.setCameraSdEnabled({
+      tenantId: 'tenant-a',
+      cameraId: 'cam-1',
+      sdEnabled: true,
+      actorId: 'sd-demand-controller',
+    }),
+    /runtime_config_camera_not_found/,
+  );
+});
+
+test('an operator write after a demand write publishes as an operator toggle again', async () => {
+  const { store } = await seedCameraStore('sd-demand-reason-reset-1');
+  await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: true,
+    sdMode: 'on_demand',
+    actorId: 'admin-1',
+  });
+  await store.setCameraSdEnabled({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    sdEnabled: false,
+    actorId: 'sd-demand-controller',
+  });
+
+  const operator = await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: false,
+    actorId: 'admin-2',
+  });
+
+  assert.equal('reason' in operator, false);
+  assert.equal(operator.sdEnabled, false, 'the demand-set SD state survives an operator toggle');
+  assert.equal(operator.sdMode, 'on_demand');
 });

@@ -13,6 +13,7 @@ export * from './k8s/workloads';
 export * from './models/configmap-model';
 export * from './models/generated-configmap';
 export * from './reconcile';
+export * from './sd-demand-controller';
 export * from './startup';
 export * from './status';
 export * from './stream-policy-owner';

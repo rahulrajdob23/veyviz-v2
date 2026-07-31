@@ -45,6 +45,10 @@ type StreamPolicyCamera = {
   streamPolicy?: {
     sdEnabled?: boolean;
     aiHdEnabled?: boolean;
+    sdMode?: 'always' | 'on_demand';
+    aiHdDelivery?: 'cloud' | 'direct';
+    aiHdAllowedPeers?: string[];
+    aiHdDirectAddress?: string;
     version?: number;
     updatedAt?: number;
     updatedBy?: string;
@@ -169,7 +173,13 @@ export class CamerasService {
 
   async setStreamPolicy(
     cameraId: string,
-    body: { aiHdEnabled: boolean },
+    body: {
+      aiHdEnabled: boolean;
+      sdMode?: 'always' | 'on_demand';
+      aiHdDelivery?: 'cloud' | 'direct';
+      aiHdAllowedPeers?: string[];
+      aiHdDirectAddress?: string;
+    },
     tenantId: string,
     actorId: string,
   ) {
@@ -188,6 +198,14 @@ export class CamerasService {
             cameraId,
             aiHdEnabled: body.aiHdEnabled,
             actorId,
+            ...(body.sdMode ? { sdMode: body.sdMode } : {}),
+            ...(body.aiHdDelivery ? { aiHdDelivery: body.aiHdDelivery } : {}),
+            ...(body.aiHdAllowedPeers
+              ? { aiHdAllowedPeers: body.aiHdAllowedPeers }
+              : {}),
+            ...(body.aiHdDirectAddress
+              ? { aiHdDirectAddress: body.aiHdDirectAddress }
+              : {}),
           }),
           timeoutMs: 5000,
           retries: 1,

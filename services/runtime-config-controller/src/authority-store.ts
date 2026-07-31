@@ -46,17 +46,46 @@ export interface RuntimeConfigAuthorityStore {
   publishSnapshot(input: RuntimeConfigSnapshotEnvelope): Promise<RuntimeConfigSnapshotWriteResult>;
   loadSnapshot(): Promise<RuntimeConfigTopologySnapshot>;
   setCameraStreamPolicy(input: CameraStreamPolicyWrite): Promise<CameraStreamPolicyRecord>;
+  setCameraSdEnabled(input: CameraSdEnabledWrite): Promise<CameraSdEnabledResult>;
   listCameraStreamPolicies(tenantId: string): Promise<CameraStreamPolicyReadRecord[]>;
+  listSdOnDemandStreamPolicies(): Promise<CameraStreamPolicyRecord[]>;
   listPendingStreamPolicies(limit?: number): Promise<CameraStreamPolicyRecord[]>;
   markStreamPolicyPublished(record: CameraStreamPolicyRecord): Promise<void>;
   markStreamPolicyFailed(record: CameraStreamPolicyRecord, reason: string): Promise<void>;
 }
 
+export type CameraSdMode = 'always' | 'on_demand';
+
+/** Where the ai_hd feed is delivered. Absent means `cloud` — no default is ever
+ * materialized into storage, so policies written before this field existed stay
+ * byte-compatible on the retained MQTT payload. */
+export type CameraAiHdDelivery = 'cloud' | 'direct';
+
 export interface CameraStreamPolicyWrite {
   tenantId: string;
   cameraId: string;
   aiHdEnabled: boolean;
+  sdMode?: CameraSdMode;
+  aiHdDelivery?: CameraAiHdDelivery;
+  aiHdAllowedPeers?: string[];
+  aiHdDirectAddress?: string;
   actorId: string;
+}
+
+/** The SD demand controller flips `sdEnabled` on `on_demand` cameras only. It
+ * never carries `aiHdEnabled`, so it cannot use `CameraStreamPolicyWrite`. */
+export interface CameraSdEnabledWrite {
+  tenantId: string;
+  cameraId: string;
+  sdEnabled: boolean;
+  actorId: string;
+}
+
+export interface CameraSdEnabledResult {
+  record: CameraStreamPolicyRecord;
+  /** False when the write was skipped: the camera is not `on_demand`, or the
+   * stored value already matches. No version bump and no outbox row. */
+  changed: boolean;
 }
 
 export interface CameraStreamPolicyRecord {
@@ -66,10 +95,30 @@ export interface CameraStreamPolicyRecord {
   agentId: string;
   sdEnabled: boolean;
   aiHdEnabled: boolean;
+  sdMode: CameraSdMode;
+  aiHdDelivery?: CameraAiHdDelivery;
+  aiHdAllowedPeers?: string[];
+  aiHdDirectAddress?: string;
+  /** Publish reason threaded to the retained MQTT payload. Absent means the
+   * operator path, which publishes `inventory_toggle` exactly as it always has.
+   * Stored on the record so outbox retries republish the same reason. */
+  reason?: string;
   version: number;
   updatedAt: number;
   updatedBy: string;
 }
+
+/** The mutable half of a policy record: everything the version loop does not own. */
+type CameraStreamPolicyFields = Pick<
+  CameraStreamPolicyRecord,
+  | 'sdEnabled'
+  | 'aiHdEnabled'
+  | 'sdMode'
+  | 'aiHdDelivery'
+  | 'aiHdAllowedPeers'
+  | 'aiHdDirectAddress'
+  | 'reason'
+>;
 
 export type StreamPolicyPublicationFailureCode =
   | 'downstream_unavailable'
@@ -172,6 +221,7 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
           agentId: required(camera.agentId, 'agentId'),
           sdEnabled: camera.streamPolicy.sdEnabled !== false,
           aiHdEnabled: camera.streamPolicy.aiHdEnabled,
+          sdMode: 'always',
           version: Math.max(1, Number(camera.streamPolicy.version) || 1),
           updatedAt: Number(camera.streamPolicy.updatedAt) || Date.now(),
           updatedBy: camera.streamPolicy.updatedBy?.trim() || 'topology-snapshot-migration',
@@ -348,6 +398,7 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
                   streamPolicy: {
                     sdEnabled: policy.sdEnabled,
                     aiHdEnabled: policy.aiHdEnabled,
+                    sdMode: policy.sdMode ?? 'always',
                     version: policy.version,
                     updatedAt: policy.updatedAt,
                     updatedBy: policy.updatedBy,
@@ -368,6 +419,7 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
     if (typeof input.aiHdEnabled !== 'boolean') {
       throw new Error('runtime_config_aiHdEnabled_required');
     }
+    assertAiHdDirectFeedInput(input);
     const snapshot = await this.db
       .collection<SnapshotDocument>(SNAPSHOT_COLLECTION)
       .findOne({ _id: tenantId });
@@ -378,22 +430,112 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
     const cameraRecordId = required(camera.id ?? camera.cameraId, 'cameraId');
     const cameraId = required(camera.cameraId ?? camera.id, 'cameraId');
     const agentId = required(camera.agentId, 'agentId');
+
+    // The operator mutator never declines, so the write always produces a record.
+    return (await this.writeStreamPolicyWithVersionGuard({
+      tenantId,
+      cameraRecordId,
+      cameraId,
+      agentId,
+      actorId,
+      baseVersion: Number(camera.streamPolicy?.version) || 0,
+      mutate: (existing) => {
+        // The write is a full-document replaceOne, so anything not carried
+        // forward here is erased. An aiHdEnabled-only toggle must not revert a
+        // direct feed back to the paid cloud sink.
+        const aiHdDelivery = input.aiHdDelivery ?? existing?.aiHdDelivery;
+        const aiHdAllowedPeers = input.aiHdAllowedPeers ?? existing?.aiHdAllowedPeers;
+        const aiHdDirectAddress = input.aiHdDirectAddress ?? existing?.aiHdDirectAddress;
+        if (aiHdDelivery === 'direct' && (!aiHdAllowedPeers?.length || !aiHdDirectAddress)) {
+          throw new Error('runtime_config_aiHd_direct_peers_and_address_required');
+        }
+        return {
+          sdEnabled: existing?.sdEnabled ?? camera.streamPolicy?.sdEnabled !== false,
+          aiHdEnabled: input.aiHdEnabled,
+          sdMode: normalizeSdMode(input.sdMode) ?? existing?.sdMode ?? 'always',
+          ...(aiHdDelivery ? { aiHdDelivery } : {}),
+          ...(aiHdAllowedPeers ? { aiHdAllowedPeers } : {}),
+          ...(aiHdDirectAddress ? { aiHdDirectAddress } : {}),
+        };
+      },
+    }))!;
+  }
+
+  async setCameraSdEnabled(input: CameraSdEnabledWrite): Promise<CameraSdEnabledResult> {
+    const tenantId = required(input.tenantId, 'tenantId');
+    const requestedCameraId = required(input.cameraId, 'cameraId');
+    const actorId = required(input.actorId, 'actorId');
+    if (typeof input.sdEnabled !== 'boolean') {
+      throw new Error('runtime_config_sdEnabled_required');
+    }
     const collection = this.db.collection<StreamPolicyDocument>(STREAM_POLICY_COLLECTION);
+    // Demand only ever operates on cameras it already listed from this
+    // collection; an absent record is a race, not a camera to create.
+    const current =
+      (await collection.findOne({ tenantId, cameraRecordId: requestedCameraId })) ??
+      (await collection.findOne({ tenantId, cameraId: requestedCameraId }));
+    if (!current) throw new Error('runtime_config_camera_not_found');
+
+    const record = await this.writeStreamPolicyWithVersionGuard({
+      tenantId,
+      cameraRecordId: current.cameraRecordId,
+      cameraId: current.cameraId,
+      agentId: current.agentId,
+      actorId,
+      mutate: (existing) => {
+        // The churn guard: a per-tick demand poll at steady state must bump no
+        // version and queue no outbox row. `always` cameras are fenced here as
+        // well as by the demand controller's own list filter.
+        if (!existing) return null;
+        if ((existing.sdMode ?? 'always') !== 'on_demand') return null;
+        if (existing.sdEnabled === input.sdEnabled) return null;
+        return {
+          sdEnabled: input.sdEnabled,
+          aiHdEnabled: existing.aiHdEnabled,
+          sdMode: existing.sdMode,
+          ...(existing.aiHdDelivery ? { aiHdDelivery: existing.aiHdDelivery } : {}),
+          ...(existing.aiHdAllowedPeers ? { aiHdAllowedPeers: existing.aiHdAllowedPeers } : {}),
+          ...(existing.aiHdDirectAddress ? { aiHdDirectAddress: existing.aiHdDirectAddress } : {}),
+          reason: 'sd_demand',
+        };
+      },
+    });
+    if (record) return { record, changed: true };
+    const { _id: _documentId, ...unchanged } = current;
+    return { record: { ...unchanged, sdMode: current.sdMode ?? 'always' }, changed: false };
+  }
+
+  /** The one and only site that assigns a stream-policy `version`. The outbox
+   * retry discards any row whose version is not current, so a second
+   * version-assigning writer would silently drop publishes. `mutate` returning
+   * null declines the write entirely: no version bump, no outbox row. */
+  private async writeStreamPolicyWithVersionGuard(input: {
+    tenantId: string;
+    cameraRecordId: string;
+    cameraId: string;
+    agentId: string;
+    actorId: string;
+    baseVersion?: number;
+    mutate: (existing: StreamPolicyDocument | null) => CameraStreamPolicyFields | null;
+  }): Promise<CameraStreamPolicyRecord | null> {
+    const { tenantId, cameraRecordId, cameraId, agentId, actorId } = input;
+    const collection = this.db.collection<StreamPolicyDocument>(STREAM_POLICY_COLLECTION);
+    const id = `${tenantId}:${cameraRecordId}`;
 
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const existing = await collection.findOne({ tenantId, cameraRecordId });
+      const fields = input.mutate(existing);
+      if (!fields) return null;
       const record: CameraStreamPolicyRecord = {
         tenantId,
         cameraRecordId,
         cameraId,
         agentId,
-        sdEnabled: existing?.sdEnabled ?? camera.streamPolicy?.sdEnabled !== false,
-        aiHdEnabled: input.aiHdEnabled,
-        version: (existing?.version ?? (Number(camera.streamPolicy?.version) || 0)) + 1,
+        ...fields,
+        version: (existing?.version ?? input.baseVersion ?? 0) + 1,
         updatedAt: Date.now(),
         updatedBy: actorId,
       };
-      const id = `${tenantId}:${cameraRecordId}`;
       const result = existing
         ? await collection.replaceOne(
             { _id: id, version: existing.version },
@@ -446,10 +588,23 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
     );
     return records.map(({ _id: _documentId, ...record }) => ({
       ...record,
+      sdMode: record.sdMode ?? 'always',
       publication: safePublicationState(
         publicationByPolicyVersion.get(`${record.cameraRecordId}:${record.version}`),
       ),
     }));
+  }
+
+  /** Platform-wide by design: the SD demand controller is a platform component
+   * like the stream-policy owner, records are already tenant-keyed, and nothing
+   * joins across tenants. Records written before `sdMode` existed have no field
+   * and are correctly excluded — absent means `always`. */
+  async listSdOnDemandStreamPolicies(): Promise<CameraStreamPolicyRecord[]> {
+    const records = await this.db
+      .collection<StreamPolicyDocument>(STREAM_POLICY_COLLECTION)
+      .find({ sdMode: 'on_demand' })
+      .toArray();
+    return records.map(({ _id: _documentId, ...record }) => record);
   }
 
   async listPendingStreamPolicies(limit = 25): Promise<CameraStreamPolicyRecord[]> {
@@ -571,6 +726,52 @@ function required(value: unknown, field: string) {
   const normalized = typeof value === 'string' ? value.trim() : '';
   if (!normalized) throw new Error(`runtime_config_${field}_required`);
   return normalized;
+}
+
+function normalizeSdMode(value: unknown): CameraSdMode | undefined {
+  if (value === undefined) return undefined;
+  if (value === 'always' || value === 'on_demand') return value;
+  throw new Error('runtime_config_sdMode_invalid');
+}
+
+function isCgnatIpv4(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  const octets = value.split('.');
+  if (octets.length !== 4) return false;
+  if (!octets.every((octet) => /^\d{1,3}$/.test(octet) && Number(octet) <= 255)) return false;
+  return Number(octets[0]) === 100 && Number(octets[1]) >= 64 && Number(octets[1]) <= 127;
+}
+
+function isCgnatAddress(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  const [host, port, ...extra] = value.split(':');
+  if (extra.length > 0) return false;
+  if (port !== undefined && (!/^\d{1,5}$/.test(port) || Number(port) < 1 || Number(port) > 65535)) {
+    return false;
+  }
+  return isCgnatIpv4(host);
+}
+
+function assertAiHdDirectFeedInput(input: CameraStreamPolicyWrite) {
+  if (
+    input.aiHdDelivery !== undefined &&
+    input.aiHdDelivery !== 'cloud' &&
+    input.aiHdDelivery !== 'direct'
+  ) {
+    throw new Error('runtime_config_aiHdDelivery_invalid');
+  }
+  if (
+    input.aiHdAllowedPeers !== undefined &&
+    (!Array.isArray(input.aiHdAllowedPeers) ||
+      input.aiHdAllowedPeers.length < 1 ||
+      input.aiHdAllowedPeers.length > 16 ||
+      !input.aiHdAllowedPeers.every(isCgnatIpv4))
+  ) {
+    throw new Error('runtime_config_aiHdAllowedPeers_invalid');
+  }
+  if (input.aiHdDirectAddress !== undefined && !isCgnatAddress(input.aiHdDirectAddress)) {
+    throw new Error('runtime_config_aiHdDirectAddress_invalid');
+  }
 }
 
 function assertTenantSnapshot(tenantId: string, snapshot: RuntimeConfigTopologySnapshot) {
