@@ -34,11 +34,11 @@ Two earlier revisions of this document are corrected here:
 ## Archived harness inventory
 
 The measured no-go cleanup removed the two package-level `build:bundle` scripts and direct
-`esbuild` devDependencies. The evidence and self-contained experiment harness remain:
+`esbuild` devDependencies. The evidence and the experiment harness remain:
 
 | File                                                | Purpose                                                                                                            |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `services/<svc>/Dockerfile.pilot`                   | archived three-stage harness; invokes pinned `esbuild@0.25.10` directly for each non-production cell of the 2×2    |
+| `services/<svc>/Dockerfile.pilot`                   | archived three-stage harness; fetches `esbuild@0.25.10` from the registry for each non-production cell of the 2×2  |
 | `docs/web-simplification/bundle-pilot.md`           | method, results, verdict and reproduction instructions                                                             |
 | `docs/web-simplification/bundle-pilot-measure.sh`   | measurement harness                                                                                                |
 | `docs/web-simplification/bundle-pilot-raw.txt`      | raw image identities, samples, service logs and datastore evidence                                                 |
@@ -51,7 +51,16 @@ ship the host artifact.
 
 Production `Dockerfile`s for both services are untouched. The normal package build path has
 no bundling script or direct `esbuild` dependency; only the archived pilot Dockerfiles invoke
-the pinned bundler.
+a bundler.
+
+**The retained harness is not lockfile-pinned and has not been rebuilt.** With the `esbuild`
+devDependency gone, both `Dockerfile.pilot` files and the reproduction commands below fetch
+`esbuild@0.25.10` from the public npm registry at build time. The version is exact; the bytes
+are not integrity-pinned by `pnpm-lock.yaml`, the fetch needs network, and no image has been
+built from this form — the Docker engine was unavailable when it was written, and every
+number in this document was produced by the lockfile-installed bundler it replaced. Treat the
+harness as a re-runnable protocol, not as a reproducible build: anyone reopening the go/no-go
+rebuilds all eight images and re-measures before quoting a new figure.
 
 ### The 2×2, and why the Dockerfile has three runner stages
 
@@ -247,10 +256,11 @@ of the combined win (−64 of −87 on legal, −61 of −83 on policy-audit).
    runtime base or the uid. Still not recommended tonight — it buys registry bytes and pull
    time, neither of which is on the cost-fit critical path.
 4. The abandoned normal build path was removed: both `build:bundle` scripts and direct
-   `esbuild` devDependencies are gone. The two clearly labelled, self-contained
-   `Dockerfile.pilot` harnesses and three evidence files remain so a different bundler or
-   follow-up hypothesis can be measured against the same protocol. Production images, Helm
-   values and Terraform never referenced any of it.
+   `esbuild` devDependencies are gone. The two clearly labelled `Dockerfile.pilot` harnesses
+   and three evidence files remain so a different bundler or follow-up hypothesis can be
+   measured against the same protocol — they now fetch the bundler from the registry rather
+   than the lockfile, and have not been rebuilt in that form. Production images, Helm values
+   and Terraform never referenced any of it.
 
 ## Reproducing
 

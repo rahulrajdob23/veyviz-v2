@@ -39,6 +39,13 @@ RUN pnpm --filter @veyviz/shared build \
 # land in the package directory, `pnpm deploy --prod /out` would copy it, and the
 # `unbundled-distroless` control would ship a bundle it never runs — contaminating the one
 # cell that exists to isolate the base image.
+#
+# The bundler is NOT lockfile-pinned. The `esbuild` devDependency went with the rest of the
+# abandoned build path, so this stage fetches esbuild@0.25.10 from the public npm registry at
+# build time: the version is exact, the bytes are not integrity-pinned by pnpm-lock.yaml, and
+# the fetch needs network. This form has also never been built — every number in
+# bundle-pilot.md was produced by the lockfile-installed bundler this line replaced. Rebuild
+# and re-measure before quoting anything from a fresh run.
 FROM builder AS bundler
 RUN cd services/legal \
     && npx --yes esbuild@0.25.10 dist/main.js --bundle --platform=node --target=node20 --keep-names --external:@nestjs/websockets/socket-module --external:kafkajs --external:amqplib --external:amqp-connection-manager --external:ioredis --external:mqtt --external:nats --external:@grpc/grpc-js --external:@grpc/proto-loader --external:class-validator --external:class-transformer --outfile=dist-bundle/main.js
