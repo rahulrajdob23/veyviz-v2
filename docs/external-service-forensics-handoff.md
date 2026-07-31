@@ -55,7 +55,7 @@ Before the processor team starts integration work, Veyviz must provide:
 6. if Hub uses bearer auth on submission, the exact outbound auth requirement
 7. if private GCP networking is used, the exact internal IP or internal hostname to target
 
-If the processor is inside Veyviz-trusted GCP private networking, also confirm whether Veyviz has enabled the internal HTTP exception. That is only for Hub-to-processor submission. Processor-to-Hub callbacks still use the public `https://hub.veyviz.com/...` ingest path.
+If the processor is inside Veyviz-trusted GCP private networking, also confirm whether Veyviz has enabled the internal HTTP exception. That is only for Hub-to-processor submission. Processor-to-Hub callbacks still use the public `https://hubingest.veyviz.com/...` ingest path.
 
 Important auth note:
 
@@ -70,7 +70,7 @@ Veyviz operations must set these before the first live smoke test:
 
 - `FORENSICS_PROCESSOR_BASE_URL`
 - `FORENSICS_ALLOWED_PROCESSOR_BASE_URLS`
-- `FORENSICS_PROCESSOR_CALLBACK_BASE_URL=https://hub.veyviz.com`
+- `FORENSICS_PROCESSOR_CALLBACK_BASE_URL=https://hubingest.veyviz.com`
 - `FORENSICS_CALLBACK_CLIENT_ID=<the dedicated processor callback client>`
 - optional `FORENSICS_PROCESSOR_BEARER_TOKEN`
 

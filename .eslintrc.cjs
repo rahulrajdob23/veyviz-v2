@@ -106,7 +106,7 @@ module.exports = {
       // commit that staged one failed the pre-commit hook with "'import' and 'export'
       // may appear only with 'sourceType: module'" regardless of the change being
       // committed — a long-recorded gap, first seen on tools/deploy/*.mjs.
-      files: ['tools/**/*.{js,mjs}'],
+      files: ['tools/**/*.{js,mjs}', 'services/**/test/**/*.mjs', 'libs/**/test/**/*.mjs'],
       parserOptions: {
         ecmaVersion: 2022,
         sourceType: 'module',

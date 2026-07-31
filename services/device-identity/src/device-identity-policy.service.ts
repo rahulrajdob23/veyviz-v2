@@ -35,23 +35,18 @@ export class DeviceIdentityPolicyService {
     );
 
     const config = payload.responseConfig ?? {};
+    // connector-bootstrap and connector-api are machine paths served by the ingest edge,
+    // not the browser host. publicApiBase/appHost are browser-host values, so leaving
+    // them in the candidate list let a browser host win over the ingest fallback when
+    // the explicit connector base was unset — the same class of bug the ingest-host
+    // rename fixed. Only explicit connector bases, then the ingest-host fallback.
     const bootstrapBase = resolveConnectorBase({
-      candidates: [
-        config.connectorBootstrapBase,
-        config.publicApiBase,
-        config.appHost,
-        config.connectorBootstrapHost,
-      ],
+      candidates: [config.connectorBootstrapBase, config.connectorBootstrapHost],
       pathPrefix: '/connector-bootstrap',
-      fallback: 'https://hub.veyviz.com/connector-bootstrap',
+      fallback: 'https://hubingest.veyviz.com/connector-bootstrap',
     });
     const publishBase = resolveConnectorBase({
-      candidates: [
-        config.connectorApiBase,
-        config.publicApiBase,
-        config.appHost,
-        config.connectorApiHost,
-      ],
+      candidates: [config.connectorApiBase, config.connectorApiHost],
       pathPrefix: '/connector-api',
       fallback: 'https://hubingest.veyviz.com/connector-api',
     });

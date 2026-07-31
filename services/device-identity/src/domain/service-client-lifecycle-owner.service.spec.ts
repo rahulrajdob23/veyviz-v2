@@ -48,6 +48,42 @@ test('builds the stable service-client runtime bundle owner-side', async () => {
   );
 });
 
+test('ingest endpoints fall back to the ingest host, never the browser host, when the env is unset', async () => {
+  // Regression for the APP_HOST fallback: with no INGEST_* env set, an operator's
+  // browser-host APP_HOST must not leak into a machine ingest URL. The resolver has
+  // to fall back to hubingest, not hub.
+  delete process.env.INGEST_API_BASE;
+  delete process.env.INGEST_BOOTSTRAP_BASE;
+  delete process.env.SERVICE_CLIENT_BOOTSTRAP_CERT_ENDPOINT;
+  process.env.APP_HOST = 'https://hub.veyviz.com';
+
+  const authority = {
+    issueServiceClientBootstrapToken: async () => ({
+      data: { tenantId: 'tenant-a', clientId: 'processor-a', bootstrapToken: 'token' },
+    }),
+  };
+  const service = new ServiceClientLifecycleOwnerService(authority as never, {} as never);
+
+  const result = await service.issueBootstrapToken(
+    'tenant-a',
+    { clientId: 'processor-a' },
+    'admin-a',
+  );
+
+  assert.equal(
+    result.data.topologySnapshotEndpoint,
+    'https://hubingest.veyviz.com/ingest-api/api/topology/snapshot',
+  );
+  assert.equal(
+    result.data.bootstrapEndpoint,
+    'https://hubingest.veyviz.com/ingest-bootstrap/api/service-clients/bootstrap-cert',
+  );
+  assert.ok(
+    !JSON.stringify(result.data).includes('hub.veyviz.com/ingest'),
+    'no machine ingest URL may sit on the browser host',
+  );
+});
+
 test('owns provider readiness projection and allowed-base selection truth', () => {
   process.env.INTEGRATION_SYNC_ALLOWED_WEBHOOK_BASE_URLS = 'https://receiver.example';
   process.env.WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS =

@@ -132,15 +132,20 @@ test('the ai:camera:events entry carries the delivery mode and the absolute url'
     event.aiHdUrl,
     'rtsp://100.101.1.9:8554/tenants/tenant-a/agents/agent-1/cam-1/hd_ai',
   );
+  // Direct blanks the cloud path in the event too: a consumer that only reads the
+  // event stream, never the hash, must still see the path go empty on the switch to
+  // direct, or it keeps routing to a cloud sink the connector has shut down.
+  assert.equal(event.aiHdPath, '');
   assert.equal(event.version, '4');
 
-  // A cloud entry must still carry both fields, or a reader that consumed an
-  // earlier direct event keeps that stale url as the camera's current address.
+  // A cloud entry must still carry every field, or a reader that consumed an
+  // earlier direct event keeps that stale url and empty path as the camera's state.
   const cloud = await publishAndCapture({ ...directRecord, aiHdDelivery: 'cloud' });
   const cloudEvent = eventFields(cloud.pipeline);
 
   assert.equal(cloudEvent.aiHdDelivery, 'cloud');
   assert.equal(cloudEvent.aiHdUrl, '');
+  assert.equal(cloudEvent.aiHdPath, 'tenants/tenant-a/agents/agent-1/cam-1/hd_ai');
 });
 
 test('a direct address without a port defaults to the direct listener port', async () => {

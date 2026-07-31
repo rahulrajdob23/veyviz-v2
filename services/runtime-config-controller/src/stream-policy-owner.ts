@@ -102,17 +102,20 @@ export class RuntimeConfigStreamPolicyPublisher implements CameraStreamPolicyPub
     const aiHdUrl = direct
       ? `rtsp://${directAddress.includes(':') ? directAddress : `${directAddress}:8555`}/${feedPath}`
       : '';
+    // Gated on the POLICY saying cloud, not on the direct URL being buildable. A
+    // direct policy with no usable address must publish no feed at all: the
+    // connector has already killed the cloud sink, so falling back to the cloud
+    // path here hands the AI client an address that silently never carries frames.
+    // Computed once and written to both the hash and the event so a consumer that
+    // only watches ai:camera:events can still observe a cloud/direct path transition.
+    const aiHdPath = record.aiHdEnabled && !wantsDirect ? feedPath : '';
     const pipeline = this.redis.multi();
     pipeline.hset(
       `ai:camera:${registryKey}`,
       'aiHdEnabled',
       record.aiHdEnabled ? 'true' : 'false',
       'aiHdPath',
-      // Gated on the POLICY saying cloud, not on the direct URL being buildable. A
-      // direct policy with no usable address must publish no feed at all: the
-      // connector has already killed the cloud sink, so falling back to the cloud
-      // path here hands the AI client an address that silently never carries frames.
-      record.aiHdEnabled && !wantsDirect ? feedPath : '',
+      aiHdPath,
       'aiHdDelivery',
       aiHdDelivery,
       'aiHdUrl',
@@ -134,6 +137,8 @@ export class RuntimeConfigStreamPolicyPublisher implements CameraStreamPolicyPub
       record.agentId,
       'aiHdEnabled',
       record.aiHdEnabled ? 'true' : 'false',
+      'aiHdPath',
+      aiHdPath,
       'aiHdDelivery',
       aiHdDelivery,
       'aiHdUrl',
