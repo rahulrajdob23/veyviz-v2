@@ -1260,7 +1260,10 @@ function emptyAlertsList(query: MobileAlertsRequest['query']) {
     from: query.from ?? startOfToday.getTime(),
     to: query.to ?? now,
     generatedAt: new Date(now).toISOString(),
-    completeness: 'complete',
+    // No camera scope resolved, so nothing was counted. 'complete' here would
+    // claim "we counted everything and the answer is none" - the client must be
+    // able to tell an empty world from an unmeasured one.
+    completeness: 'unavailable',
   };
   return {
     rows: [],

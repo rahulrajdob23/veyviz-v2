@@ -1151,6 +1151,14 @@ describe('MobileExperienceService tenant-safe composition', () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 
+  it('marks the alert aggregate unavailable instead of claiming zero when no camera scope resolves', async () => {
+    const { service, send } = createService();
+    const result = await service.alerts(listRequest(principal({ allowedCameraIds: [] })));
+    expect(send).not.toHaveBeenCalled();
+    const aggregate = (result.meta as { aggregate?: { completeness?: string } }).aggregate;
+    expect(aggregate?.completeness).toBe('unavailable');
+  });
+
   it('fails closed when a paged owner omits stable paging metadata', async () => {
     const { service } = createService(async () => ({ data: [], meta: { total: 0 } }));
     await expect(service.alerts(listRequest())).rejects.toMatchObject({

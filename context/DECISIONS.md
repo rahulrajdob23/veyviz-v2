@@ -34,9 +34,18 @@
 - Docker Compose and the historical GCP VM profile are local/legacy mirrors, not production authority.
 - `surveillance-demo-490508` and `veyviz-phase-3` are not approved production targets.
 
-## MOBILE-001 - Two-Shell Coexistence and Cutover (2026-07-25)
+## MOBILE-002 - mobile-v2 Is the Product Mobile App (2026-07-31)
 
-- **Status:** Approved by the Product Owner. Supersedes the earlier recommendation to delete `apps/mobile`.
+- **Status:** Recorded at the Product-Owner-directed merge of `codex/mobile-brainstorm-v1` into `codex/web-simplification-v1`. Supersedes MOBILE-001's designation of `apps/mobile-next` as the candidate.
+- **Product app:** the mobile-v2 redesign at `apps/mobile/src/redesign-v2/`. Its gates on the source branch were green (contract 694/694, render 569/569 across 80 suites, typecheck clean). It has not yet rendered live video on a device — do not claim that until a frame is seen.
+- **`apps/mobile/src/native/`:** the v1 shell, coexisting and unmaintained ("v2 is the product; not worth a lane unless the v1 shell is going to ship").
+- **`apps/mobile-next/`:** left in place from the MOBILE-001 plan. Its retirement is an **open Product Owner decision** — it duplicates the mobile-surface role and nothing routes to it, but deleting a previously-approved candidate app needs its own authorization.
+- **Merge resolution rule applied:** for files changed on both lines, `apps/mobile/**` took the mobile branch's bytes wholesale, because that is exactly what its gate run proved. The web-side native-file line (H265-capable WebRTC runtime, HEVC negotiation, fullscreen live recovery from the cft mobile lane) remains in git history and must be re-evaluated with its own gate run before any of it is re-applied.
+- **Fingerprint-as-credential (accepted, deferred):** the owner wants fingerprint to replace username+password at sign-in and to survive sign-out, banking-app style. Today fingerprint only resumes a held session and sign-out destroys the enrolment. Needs a durable device-bound credential, server-side device registration, and a "forget this phone" control. Design intervening auth work so it can carry this; treat "owner had to type a password again" as a product failure. (Recorded on the mobile branch 2026-07-31, commit `3e5a39ef`; deliberately restated here because it was previously only in the task log.)
+
+## MOBILE-001 - Two-Shell Coexistence and Cutover (2026-07-25, superseded by MOBILE-002)
+
+- **Status:** Approved by the Product Owner. Supersedes the earlier recommendation to delete `apps/mobile`. Superseded 2026-07-31 by MOBILE-002 above: the mobile-v2 redesign inside `apps/mobile` is the product app and `apps/mobile-next` is no longer the candidate.
 - **`apps/mobile-next`:** the candidate customer application. Active development continues; do not block or interrupt the team working in it.
 - **`apps/mobile`:** frozen as reference and rollback. Do not delete it, and do not develop in it. Changes are limited to what is required to keep it building.
 - **`libs/mobile-runtime`:** the shared runtime for both shells. It stays shared; do not fork it per shell. The existing forked copies under `apps/mobile/src/services/` are part of the frozen shell and are not the shared authority.

@@ -30,7 +30,7 @@
 
 ## Architecture
 
-- Mobile App: React Native/Expo shell `apps/mobile-next/` signing in through the in-app credential form brokered by the BFF API Gateway.
+- Mobile App: the mobile-v2 redesign at `apps/mobile/src/redesign-v2/` (merged from `codex/mobile-brainstorm-v1` on 2026-07-31) is the product mobile app; it signs in through the in-app credential form brokered by the BFF API Gateway, with fingerprint unlock resuming a held session. The older v1 shell coexists at `apps/mobile/src/native/` (unmaintained), and `apps/mobile-next/` remains from the earlier candidate plan — its retirement is an open Product Owner decision (see DECISIONS.md MOBILE-002).
 - Backend BFF: Validates scopes, limits payload visibility.
 - Services: Watchlist outbox projection, recording relationship owner.
 - Web: Select corrections restricted to WEB-001 through WEB-010.

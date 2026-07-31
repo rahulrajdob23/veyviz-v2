@@ -312,6 +312,8 @@ describe('MobileAuthService', () => {
       'mobile-auth:/api/mobile/v1/auth/config:account',
     ]);
     expect(consume.mock.calls[0][0].limit).toBe(10);
+  });
+
   it('warns and falls back to the realm id when no display name is configured', async () => {
     // Pins the production defect: the suite above passes only because it sets
     // TENANT_DISCOVERY_CONFIG_JSON, which the api-gateway pod is not given.

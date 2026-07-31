@@ -4,14 +4,10 @@ import { RpcException } from '@nestjs/microservices';
 import type { MobileNotificationSourceEvent } from '@veyviz/contracts';
 import { createHash, randomUUID } from 'node:crypto';
 import type { Model, PipelineStage } from 'mongoose';
-import {
-  MobileNotificationEntity,
-  type MobileNotificationDocument,
-} from '../models/mobile-notification.model';
+import { MobileNotificationEntity } from '../models/mobile-notification.model';
 import { MobileNotificationReceiptEntity } from '../models/mobile-notification-receipt.model';
 
 type NotificationRecord = MobileNotificationEntity & { _id?: unknown };
-type ReceiptRecord = MobileNotificationReceiptEntity & { _id?: unknown };
 
 export type NotificationPrincipalScope = {
   tenantId: string;
@@ -259,17 +255,27 @@ export class MobileNotificationInboxService {
 function projectNotification(row: NotificationRecord & { readAt?: Date }) {
   const reportDelivery = row.resourceType === 'report-delivery';
   const critical = ['critical', 'high'].includes(String(row.severity).toLowerCase());
+  // The consumer already persists the specific event type (alertType); a
+  // notification that always says the same sentence tells the owner nothing.
+  // Derived from the stored event, never invented.
+  const alertLabel = humanAlertLabel(row.alertType);
   return {
     id: row.notificationId,
     type: reportDelivery ? 'report-delivery' : 'alert',
     title: reportDelivery
       ? 'Report delivery update'
-      : critical
-        ? 'Security alert requires review'
-        : 'New security alert',
+      : alertLabel
+        ? critical
+          ? `${alertLabel} alert requires review`
+          : `${alertLabel} alert`
+        : critical
+          ? 'Security alert requires review'
+          : 'New security alert',
     message: reportDelivery
       ? 'Your report delivery status changed. Open it to review the current status.'
-      : 'Open the alert to review current authorized details.',
+      : alertLabel
+        ? `A ${alertLabel.toLowerCase()} alert was raised. Open it to review the details.`
+        : 'Open the alert to review current authorized details.',
     source: reportDelivery ? 'Reports' : row.cameraId,
     resource: { resourceType: row.resourceType, resourceId: row.resourceId },
     scope: {
@@ -278,7 +284,7 @@ function projectNotification(row: NotificationRecord & { readAt?: Date }) {
       floorId: row.floorId ?? null,
       zoneId: row.zoneId ?? null,
     },
-    category: reportDelivery ? 'reports' : row.category ?? 'alert',
+    category: reportDelivery ? 'reports' : (row.category ?? 'alert'),
     severity: row.severity,
     occurredAt:
       row.occurredAt instanceof Date ? row.occurredAt.toISOString() : String(row.occurredAt),
@@ -286,6 +292,13 @@ function projectNotification(row: NotificationRecord & { readAt?: Date }) {
     read: Boolean(row.readAt),
     readAt: row.readAt instanceof Date ? row.readAt.toISOString() : null,
   };
+}
+
+function humanAlertLabel(alertType: unknown) {
+  if (typeof alertType !== 'string') return '';
+  const cleaned = alertType.trim().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').slice(0, 60);
+  if (!cleaned) return '';
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1).toLowerCase();
 }
 
 function cameraScope(values: string[]) {

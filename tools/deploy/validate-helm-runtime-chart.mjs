@@ -568,6 +568,26 @@ function validateTenantCatalogRuntimeContracts(documents) {
     label: 'web-config TENANT_DISCOVERY_CONFIG_JSON',
     issues,
   });
+  // Mobile tenant discovery reads this key on the gateway pod, not the web pod.
+  // Asserting it only on web-config is how the gateway shipped without it and
+  // the app fell back to showing the tenant slug as the business name.
+  const gatewayCoreConfig = documents.find(
+    (document) =>
+      document?.kind === 'ConfigMap' && document?.metadata?.name === 'api-gateway-core-config',
+  );
+  if (!gatewayCoreConfig?.data?.TENANT_DISCOVERY_CONFIG_JSON) {
+    issues.push(
+      'api-gateway-core-config must carry TENANT_DISCOVERY_CONFIG_JSON so mobile tenant discovery returns human display labels',
+    );
+  } else if (
+    webConfig?.data?.TENANT_DISCOVERY_CONFIG_JSON &&
+    gatewayCoreConfig.data.TENANT_DISCOVERY_CONFIG_JSON !==
+      webConfig.data.TENANT_DISCOVERY_CONFIG_JSON
+  ) {
+    issues.push(
+      'api-gateway-core-config TENANT_DISCOVERY_CONFIG_JSON must match web-config so web and mobile name tenants identically',
+    );
+  }
   const operationsConfig = parseJsonObject(
     analyticsConfig?.data?.OPERATIONS_LEDGER_TENANT_CONFIG_JSON,
     {

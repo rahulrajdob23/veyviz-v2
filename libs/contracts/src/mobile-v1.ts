@@ -196,7 +196,9 @@ export const MobileV1AlertAggregateSchema = z
     from: z.number().int().nonnegative(),
     to: z.number().int().nonnegative(),
     generatedAt: z.string().datetime(),
-    completeness: z.literal('complete'),
+    // 'unavailable' means nothing was counted (for example no camera scope
+    // resolved). Clients must not render it as "zero alerts".
+    completeness: z.enum(['complete', 'unavailable']),
   })
   .strict();
 
