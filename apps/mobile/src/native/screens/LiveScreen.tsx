@@ -31,7 +31,7 @@ export interface LiveCamera {
   /** Canonical operator-defined order. Status changes never mutate this order. */
   readonly displayOrder?: number;
   readonly label: string;
-  readonly status: 'live' | 'offline' | 'motion' | 'degraded' | 'unknown' | 'unavailable';
+  readonly status: 'live' | 'offline' | 'motion' | 'degraded';
 }
 
 export interface LiveZone {
@@ -57,32 +57,13 @@ export interface LiveScreenProps {
   readonly onStartStreamPreview?: (
     camera: LiveCamera,
     onRemoteStreamUrl: (streamUrl: string | undefined) => void,
-    ownerId?: string,
   ) => Promise<MobileApiResult<{ cameraId: string; status: 'connected' }>>;
-  readonly onStopStreamPreview?: (camera: LiveCamera, ownerId?: string) => Promise<void> | void;
+  readonly onStopStreamPreview?: (camera: LiveCamera) => Promise<void> | void;
   readonly onTabPress?: (tab: string) => void;
   /** Controlled preview policy. The selector is rendered only when onPreviewModeChange is supplied. */
   readonly previewMode?: LivePreviewMode;
   readonly onPreviewModeChange?: (mode: LivePreviewMode) => void;
   readonly previewEnabled?: boolean;
-  readonly playbackEvents?: Readonly<
-    Record<
-      string,
-      {
-        readonly state:
-          | 'requesting'
-          | 'connecting'
-          | 'playing'
-          | 'recovering'
-          | 'paused'
-          | 'offline'
-          | 'unavailable'
-          | 'idle';
-        readonly reason?: string;
-      }
-    >
-  >;
-  readonly remoteStreamUrls?: Readonly<Record<string, string>>;
 }
 
 type CameraRow = LiveCamera | readonly LiveCamera[];
@@ -113,21 +94,6 @@ export function calculateLiveGridLayout(width: number, fontScale = 1): LiveGridL
   return { cardWidth, columnCount, contentWidth };
 }
 
-export function reduceLiveViewablePreviewKeys(
-  current: ReadonlySet<string>,
-  next: ReadonlySet<string>,
-  eligiblePreviewKeyCount: number,
-): ReadonlySet<string> {
-  if (next.size === 0 && eligiblePreviewKeyCount > 0) return current;
-  if (next.size !== current.size) return next;
-  let changed = false;
-  next.forEach((key) => {
-    if (!current.has(key)) changed = true;
-  });
-  if (changed) return next;
-  return current;
-}
-
 export function LiveScreen(props: LiveScreenProps) {
   const { fontScale, width } = useWindowDimensions();
   const { cardWidth, columnCount } = calculateLiveGridLayout(width, fontScale);
@@ -143,12 +109,8 @@ export function LiveScreen(props: LiveScreenProps) {
   const previewBudget = width >= 600 ? TABLET_PREVIEW_BUDGET : PHONE_PREVIEW_BUDGET;
   const previewBudgetRef = useRef(previewBudget);
   previewBudgetRef.current = previewBudget;
-  const eligiblePreviewKeyCountRef = useRef(0);
   const viewabilityConfig = useRef({
-    // Measure coverage of the viewport, not percentage of the row. RTC first-frame
-    // layout growth can make a still-visible sole row less than 60% visible and
-    // must not be interpreted as an offscreen eviction.
-    viewAreaCoveragePercentThreshold: 1,
+    itemVisiblePercentThreshold: 60,
     minimumViewTime: 350,
   }).current;
   const onViewableItemsChanged = useRef(
@@ -163,9 +125,7 @@ export function LiveScreen(props: LiveScreenProps) {
         }
         if (next.size >= previewBudgetRef.current) break;
       }
-      setActivePreviewKeys((current) =>
-        reduceLiveViewablePreviewKeys(current, next, eligiblePreviewKeyCountRef.current),
-      );
+      setActivePreviewKeys(next);
     },
   ).current;
 
@@ -221,15 +181,7 @@ export function LiveScreen(props: LiveScreenProps) {
     statusLabel: zoneStatusLabel(zone.cameras),
     data: chunk(zone.cameras, columnCount),
   }));
-  const pinnedSolePreviewKey = soleEligiblePreviewKey(sections);
-  eligiblePreviewKeyCountRef.current = sections.reduce(
-    (count, section) =>
-      count +
-      section.data
-        .flatMap(camerasFromRow)
-        .filter((camera) => camera.status !== 'offline' && Boolean(camera.agentId?.trim())).length,
-    0,
-  );
+
   return (
     <View style={styles.screen}>
       {!props.embedded ? (
@@ -242,6 +194,14 @@ export function LiveScreen(props: LiveScreenProps) {
                 accessibilityLabel="Filter live cameras"
                 icon="filter-list"
                 onPress={() => setZoneSheetOpen(true)}
+              />
+              <LiveHeaderAction
+                accessibilityLabel="Live notifications unavailable"
+                icon="notifications"
+              />
+              <LiveHeaderAction
+                accessibilityLabel="Operator account is available from settings"
+                icon="account-circle"
               />
             </>
           }
@@ -319,11 +279,7 @@ export function LiveScreen(props: LiveScreenProps) {
             <View style={styles.cameraRow}>
               {cameras.map((camera) => (
                 <LivePreviewCard
-                  activePreview={
-                    previewMode !== 'off' &&
-                    (pinnedSolePreviewKey === previewKey(camera) ||
-                      activePreviewKeys.has(previewKey(camera)))
-                  }
+                  activePreview={previewMode !== 'off' && activePreviewKeys.has(previewKey(camera))}
                   apiBaseUrl={props.apiBaseUrl}
                   cardWidth={cardWidth}
                   camera={camera}
@@ -333,9 +289,7 @@ export function LiveScreen(props: LiveScreenProps) {
                   onRetry={props.onRetryCamera}
                   onStartStreamPreview={props.onStartStreamPreview}
                   onStopStreamPreview={props.onStopStreamPreview}
-                  playbackEvent={props.playbackEvents?.[camera.id]}
                   previewMode={previewMode}
-                  externalStreamUrl={props.remoteStreamUrls?.[camera.id]}
                 />
               ))}
               {cameras.length < columnCount
@@ -474,21 +428,6 @@ function chunk<T>(rows: readonly T[], size: number): readonly (readonly T[])[] {
     result.push(rows.slice(index, index + size));
   return result;
 }
-export function soleEligiblePreviewKey(
-  sections: readonly { readonly data: readonly CameraRow[] }[],
-) {
-  const rows = sections.flatMap((section) => section.data);
-  if (rows.length !== 1) return undefined;
-  const eligible = camerasFromRow(rows[0]).filter(
-    (camera) => camera.status !== 'offline' && Boolean(camera.agentId),
-  );
-  // SectionList can transiently report a still-visible RTC row as offscreen
-  // while its native surface changes size. Pin only the unambiguous one-row,
-  // one-camera case; multi-row grids retain viewability and budget eviction.
-  return eligible.length === 1 && camerasFromRow(rows[0]).length === 1
-    ? previewKey(eligible[0])
-    : undefined;
-}
 
 function camerasFromRow(row: CameraRow): readonly LiveCamera[] {
   return Array.isArray(row) ? row : [row as LiveCamera];
@@ -496,12 +435,7 @@ function camerasFromRow(row: CameraRow): readonly LiveCamera[] {
 
 function zoneStatusLabel(cameras: readonly LiveCamera[]) {
   const offline = cameras.filter((camera) => camera.status === 'offline').length;
-  const unavailable = cameras.filter((camera) => camera.status === 'unavailable').length;
-  const unknown = cameras.filter((camera) => camera.status === 'unknown').length;
-  if (offline) return `${offline} OFFLINE`;
-  if (unavailable) return `${unavailable} UNAVAILABLE`;
-  if (unknown) return `${unknown} STATUS UNKNOWN`;
-  return `${cameras.length} ONLINE`;
+  return offline ? `${offline} OFFLINE` : `${cameras.length} ONLINE`;
 }
 
 function previewKey(camera: LiveCamera) {

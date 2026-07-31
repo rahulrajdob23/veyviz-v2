@@ -4,8 +4,6 @@ import test from 'node:test';
 
 const sourceUrl = new URL('./NativeApp.tsx', import.meta.url);
 const entryUrl = new URL('../../index.js', import.meta.url);
-const liveScreenUrl = new URL('./screens/LiveScreen.tsx', import.meta.url);
-const livePreviewCardUrl = new URL('./components/LivePreviewCard.tsx', import.meta.url);
 const metroConfigUrl = new URL('../../metro.config.js', import.meta.url);
 
 test('native entry initializes React Native globals before Expo runtime patches', async () => {
@@ -134,7 +132,7 @@ test('cold launch scrubs stale protected media before restoring session authorit
   const source = await readFile(sourceUrl, 'utf8');
   assert.match(
     source,
-    /Promise\.allSettled\(\[\s*media\.clearSession\(\),\s*liveGridPool\.stopAll\(\),\s*evidenceMedia\.clear\(\),\s*thumbnailCache\.clear\(\),?\s*\]\)\s*\.then\(\(\) => dependencies\.sessions\.bootstrapForLaunch\(\)\)/,
+    /Promise\.allSettled\(\[\s*media\.clearSession\(\),\s*liveGridPool\.stopAll\(\),\s*evidenceMedia\.clear\(\),?\s*\]\)\s*\.then\(\(\) => dependencies\.sessions\.bootstrapForLaunch\(\)\)/,
   );
 });
 
@@ -213,10 +211,7 @@ test('native coordinator delegates detail media controls to secure native runtim
 
   assert.match(source, /void startFullscreenLive\(detailRoute\.id\)/);
   assert.match(source, /const target = requireLiveCameraTarget\(dataState, identity\)/);
-  assert.match(
-    source,
-    /const result = await media\.startLive\(\s*target,\s*`mobile-fullscreen:\$\{surface\.cameraId\}:\$\{requestId\}`/,
-  );
+  assert.match(source, /const result = await media\.startLive\(target\)/);
   assert.match(source, /media\.prepareRecordingPlayback\(detailRoute\.id\)/);
   assert.match(source, /function openExportFlow\(\)/);
   assert.match(source, /media\.exportOrDownloadRecording\(current\.recordingId\)/);
@@ -337,9 +332,9 @@ test('mobile shell is adaptive and matches the light appearance the app launches
   assert.equal(config.expo.orientation, 'default');
   assert.equal(config.expo.userInterfaceStyle, 'light');
   assert.equal(config.expo.ios.supportsTablet, true);
-  assert.deepEqual(config.expo.ios.associatedDomains, ['applinks:hub.veyviz.com']);
+  assert.deepEqual(config.expo.ios.associatedDomains, ['applinks:app.veyviz.com']);
   assert.equal(config.expo.android.intentFilters[0].autoVerify, true);
-  assert.equal(config.expo.android.intentFilters[0].data[0].host, 'hub.veyviz.com');
+  assert.equal(config.expo.android.intentFilters[0].data[0].host, 'app.veyviz.com');
 });
 
 test('editing discovery input invalidates an older tenant lookup', async () => {
@@ -455,54 +450,51 @@ test('all fullscreen Live entry points require exact resource, agent, and transp
   assert.ok(source.includes('function requireLiveCameraTarget('));
   assert.ok(source.includes("return { resourceId: '', cameraId: '', agentId: '' }"));
   assert.ok(source.includes('async function startFullscreenLive(identity: string)'));
-  assert.ok(source.includes('const currentSession = activeSessionRef.current'));
-  assert.match(
-    source,
-    /startFullscreenLiveRef\.current = startFullscreenLive;[\s\S]*const restart = startFullscreenLiveRef\.current;[\s\S]*void restart\(current\.resourceId\)/,
-  );
-  assert.doesNotMatch(source, /void startFullscreenLive\(current\.resourceId\)/);
   assert.ok(source.includes('const target = requireLiveCameraTarget(dataState, identity)'));
-  assert.match(
-    source,
-    /setActiveLiveSurface\(\{ \.\.\.surface, sessionState: 'connecting' \}\);[\s\S]*const result = await media\.startLive\([\s\S]*mobile-fullscreen:[\s\S]*await stopAllLiveGrid\(\)/,
-  );
+  assert.ok(source.includes('const result = await media.startLive(target)'));
   assert.ok(source.includes('void startFullscreenLive(cameraId)'));
-  assert.ok(source.includes('onCameraPress={(camera) => input.onStartLive(camera.id)}'));
-  assert.ok(source.includes('setRecordingCameraResourceId(surface.resourceId)'));
-  assert.doesNotMatch(
-    source,
-    /setRecordingSearch\(surface\.cameraLabel \|\| surface\.resourceId\)/,
-  );
   assert.ok(source.includes('void openEvidenceLive(alert.cameraId as string)'));
   assert.ok(source.includes("setActiveLiveSurface({ ...surface, sessionState: 'connecting' })"));
   assert.ok(source.includes("? { ...current, sessionState: 'live' }"));
   assert.ok(source.includes('setActiveLiveSurface(null)'));
-  assert.ok(source.includes('activeLiveSurface ? ('));
-  assert.ok(source.includes('livePreviewEnabled: appIsActive && !activeLiveSurface'));
-  assert.match(
-    source,
-    /locationLabel: camera[\s\S]*stringField\(camera, 'siteName'\)[\s\S]*stringField\(camera, 'floorName'\)[\s\S]*stringField\(camera, 'zoneName'\)/,
-  );
+  assert.ok(source.includes('remoteStreamUrl ? ('));
 });
 
-test('customer camera detail hides diagnostics and uses exact camera intents', async () => {
+test('camera diagnostics, related alerts, controlled previews, and fullscreen identity are wired end to end', async () => {
   const source = await readFile(sourceUrl, 'utf8');
-  assert.doesNotMatch(source, /onDiagnostics=\{input\.onOpenDiagnostics\}/);
-  assert.match(source, /type CameraOperationalIntent/);
-  assert.match(source, /cameraResourceId: camera\.id/);
-  assert.match(source, /setRecordingCameraResourceId\(intent\.cameraResourceId\)/);
-  assert.match(source, /setAlertCameraFilter\(intent\.cameraResourceId\)/);
+
+  assert.match(source, /cameraDiagnosticsOpen && detailRoute\.kind === 'camera'/);
+  assert.match(source, /<CameraDiagnosticsScreen/);
+  assert.match(
+    source,
+    /diagnostics=\{detailData\?\.kind === 'camera' \? detailData\.diagnostics : undefined\}/,
+  );
+  assert.match(source, /onDiagnostics=\{input\.onOpenDiagnostics\}/);
+  assert.doesNotMatch(source, /onDiagnostics=\{input\.onRetry\}/);
   assert.match(source, /const authorizedAlerts =/);
   assert.match(source, /mapCameraDetailData\(result\.data as CanonicalCamera, authorizedAlerts\)/);
   assert.match(source, /void inspectResource\('alert', alertId, null, detailRoute\)/);
+  assert.match(source, /detailReturnRouteRef\.current/);
+
+  assert.match(
+    source,
+    /const \[livePreviewMode, setLivePreviewMode\] = useState<LivePreviewMode>\('live'\)/,
+  );
+  assert.match(source, /livePreviewMode,\s*onLivePreviewModeChange: setLivePreviewMode/);
+  assert.match(source, /previewMode=\{input\.livePreviewMode\}/);
+  assert.match(source, /onPreviewModeChange=\{input\.onLivePreviewModeChange\}/);
+
   assert.match(source, /cameraLabel=\{activeLiveSurface\?\.cameraLabel\}/);
+  assert.match(source, /locationLabel=\{activeLiveSurface\?\.locationLabel\}/);
+  assert.match(source, /qualityLabel=\{activeLiveSurface\?\.qualityLabel\}/);
+  assert.match(source, /sessionState=\{activeLiveSurface\?\.sessionState \?\? 'connecting'\}/);
   assert.match(source, /onOpenHistory=\{activeLiveSurface \? openActiveLiveHistory : undefined\}/);
   assert.doesNotMatch(source, /onSnapshot=/);
   assert.doesNotMatch(source, /onToggleAudio=/);
   assert.doesNotMatch(source, /onQualityPress=/);
-  assert.match(source, /onLiveStopReason/);
-  assert.match(source, /pausedLiveSurfaceRef/);
+  assert.match(source, /if \(tab === 'Live'\) setError\(null\)/);
 });
+
 test('operational shell renders progressively while independent owner reads settle', async () => {
   const source = await readFile(sourceUrl, 'utf8');
   const start = source.indexOf('async function loadOperationalData');
@@ -651,10 +643,8 @@ test('notification resolution renders explicit cancel, retry, denied, and unavai
   assert.match(source, /state: 'deferred-auth'/);
   assert.match(source, /state: 'site-switch-required'/);
   assert.match(source, /confirmNotificationSiteSwitch/);
-  assert.match(source, /notificationResolverFailureFromError\(error\)\.state/);
-  assert.match(source, /notificationResolverCanRetry\(notificationResolver\.state\)/);
-  assert.match(source, /result\.reason === 'cross-tenant-target'/);
-  assert.match(source, /state: 'wrong-tenant'/);
+  assert.match(source, /return 'denied'/);
+  assert.match(source, /return 'unavailable'/);
   assert.match(source, /notificationResolveRequestRef\.current \+= 1/);
   assert.match(
     source,
@@ -709,26 +699,7 @@ test('Settings and protected export operations fail closed and site selection is
 test('LNPR list search, disposition, ordering, totals and pagination remain server authoritative', async () => {
   const source = await readFile(sourceUrl, 'utf8');
   assert.match(source, /async function loadLnprResults/);
-  assert.match(source, /buildMobileLnprRequest\(\s*mergeMobileLnprQueryIntent/);
-  assert.match(source, /filterIntent=\{input\.lnprFilterIntent\}/);
-  assert.match(source, /onAnalyticsPress=\{input\.onOpenLnprAnalytics\}/);
-  for (const field of [
-    'siteId',
-    'floorId',
-    'zoneId',
-    'cameraResourceId',
-    'status',
-    'from',
-    'to',
-    'search',
-    'order',
-  ])
-    assert.match(source, new RegExp(field));
-  assert.match(source, /cameraResourceId: values\.camera === 'all' \? undefined : values\.camera/);
-  assert.match(
-    source,
-    /getLnprVisits\([\s\S]*request\.siteId,[\s\S]*request\.page,[\s\S]*request\.filters/,
-  );
+  assert.match(source, /getLnprVisits\(currentSession, siteId, 1, filters\)/);
   assert.match(source, /lnprActiveQueryRef\.current = filters/);
   assert.match(source, /lnprAggregateFromMeta\(result\.meta\)/);
   assert.match(source, /visitResults: result\.data/);
@@ -758,138 +729,4 @@ test('analytics navigation is controller-owned and never fabricates occupancy or
   assert.match(source, /label: 'LNPR visits loaded'/);
   assert.match(source, /occupancy: undefined/);
   assert.doesNotMatch(source, /label: 'Operational coverage'/);
-});
-
-test('Lane 5 capabilities are authoritative at the native shell boundary', async () => {
-  const source = await readFile(sourceUrl, 'utf8');
-  assert.match(source, /mobileCapabilities=\{analyticsCapabilitiesFrom/);
-  assert.match(source, /section\.status !== 'unavailable'/);
-  assert.match(source, /pushProviderCapability=\{mobilePushProviderCapability\(data\)\}/);
-  assert.match(source, /record\(data\.dashboard\.capabilities\)\.push/);
-  assert.match(source, /pushAvailable=\{false\}/);
-});
-
-test('dashboard cannot report optimal health while a required owner is incomplete or unavailable', async () => {
-  const source = await readFile(sourceUrl, 'utf8');
-  for (const owner of ['dashboard', 'cameras', 'alerts', 'visits', 'recordings']) {
-    assert.match(source, new RegExp(`'${owner}'`));
-  }
-  assert.match(source, /data\.settled\[owner\] && data\.availability\[owner\]/);
-  assert.match(source, /const healthComplete = ownerDataComplete && cameraDataKnown/);
-  assert.match(source, /const systemHealthLabel = !healthComplete[\s\S]*\? 'UNKNOWN'/);
-  assert.match(source, /ownerReportsDegraded \|\| needsAttention > 0/);
-});
-
-test('Live surface recovery awaits shutdown and directly restarts current visible cameras once', async () => {
-  const [source, liveScreenSource, livePreviewCardSource] = await Promise.all([
-    readFile(sourceUrl, 'utf8'),
-    readFile(liveScreenUrl, 'utf8'),
-    readFile(livePreviewCardUrl, 'utf8'),
-  ]);
-  assert.match(
-    source,
-    /stage === 'tabs' &&\s*\(activeTab === 'Live' \|\| activeTab === 'Dashboard'\) &&\s*!utilityRoute &&\s*!detailRoute &&\s*!activeLiveSurface &&\s*appIsActive/,
-  );
-  assert.match(source, /livePreviewEnabled: appIsActive && !activeLiveSurface/);
-  assert.doesNotMatch(
-    source,
-    /livePreviewEnabled: appIsActive && activeLiveSurface\?\.sessionState !== 'live'/,
-  );
-  assert.doesNotMatch(
-    source,
-    /stage === 'tabs' && activeTab === 'Live' && !utilityRoute && !detailRoute && appIsActive/,
-  );
-  assert.match(
-    source,
-    /setLivePreviewMode\(settingsPreferencesFrom\(preferences\)\.autoStartLive \? 'live' : 'off'\)/,
-  );
-  assert.doesNotMatch(
-    source,
-    /setLivePreviewMode\(settingsPreferencesFrom\(preferences\)\.autoStartLive \? 'live' : 'data-saver'\)/,
-  );
-  assert.match(source, /`dashboard-card:\$\{feed\.id\}`/);
-  assert.match(
-    source,
-    /previewEnabled=\{input\.livePreviewEnabled && input\.livePreviewMode === 'live'\}/,
-  );
-  assert.match(source, /liveGridShutdownRef\.current = stopAllLiveGrid\(\)\.then/);
-  assert.match(source, /void liveGridShutdownRef\.current\.then/);
-  assert.match(source, /generation !== liveGridLifecycleGenerationRef\.current/);
-  assert.match(source, /const liveGridRestartRequiredRef = useRef\(false\)/);
-  assert.match(
-    source,
-    /const activeTabRef = useRef\(activeTab\);\s*activeTabRef\.current = activeTab;/,
-  );
-  assert.match(
-    source,
-    /live_shutdown_started[\s\S]*activeTab: activeTabRef\.current[\s\S]*live_shutdown_completed[\s\S]*activeTab: activeTabRef\.current/,
-  );
-  assert.match(source, /\}, \[liveGridPool, liveGridStopArbiter\]\);/);
-  assert.match(
-    source,
-    /if \(wasActive && !liveGridSurfaceActive\) \{[\s\S]*liveGridRestartRequiredRef\.current = true;[\s\S]*liveGridVisibilityFrozenRef\.current = true;[\s\S]*liveGridShutdownRef\.current = stopAllLiveGrid/,
-  );
-  assert.match(
-    source,
-    /else if \(!wasActive && liveGridSurfaceActive\) \{\s*liveGridRestartRequiredRef\.current = false;[\s\S]*void liveGridShutdownRef\.current\.then/,
-  );
-  assert.doesNotMatch(
-    source,
-    /if \(!liveGridRestartRequiredRef\.current\) \{\s*liveGridVisibilityFrozenRef\.current = false;\s*return;/,
-  );
-  assert.equal(
-    Array.from(source.matchAll(/liveGridRestartRequiredRef\.current = true/g)).length,
-    1,
-  );
-  assert.equal(Array.from(source.matchAll(/visible_camera_restart_requested/g)).length, 1);
-  assert.match(source, /visibleLiveGridCamerasRef\.current/);
-  assert.match(source, /startLiveGridPreview\([\s\S]*live-lifecycle-coordinator:/);
-  assert.match(
-    source,
-    /owner\.startsWith\('live-card-'\)[\s\S]*if \(!liveGridSurfaceActiveRef\.current\) \{[\s\S]*liveGridVisibilityFrozenRef\.current = true;[\s\S]*visibleLiveGridCamerasRef\.current =/,
-  );
-  assert.match(source, /visible_camera_ownership_acquired[\s\S]*visibilityFrozen:/);
-  assert.match(
-    source,
-    /owner\.startsWith\('live-card-'\)[\s\S]*visibleLiveGridCamerasRef\.current =\s*[\s\S]*visible_camera_ownership_acquired[\s\S]*visibleCameraCount:/,
-  );
-  assert.doesNotMatch(
-    source,
-    /visible_camera_ownership_acquired[\s\S]{0,240}canonicalCameraResourceId/,
-  );
-  assert.match(
-    source,
-    /if \(!nextIsActive\) liveGridVisibilityFrozenRef\.current = true;[\s\S]*appIsActiveRef\.current = nextIsActive;[\s\S]*setAppIsActive\(nextIsActive\)/,
-  );
-  assert.match(
-    source,
-    /const retainedVisibleCameras = visibleLiveGridCamerasRef\.current;[\s\S]*for \(const camera of retainedVisibleCameras\)[\s\S]*startLiveGridPreview\([\s\S]*liveGridVisibilityFrozenRef\.current = false;/,
-  );
-  assert.doesNotMatch(
-    source,
-    /if \(appIsActiveRef\.current\) \{[\s\S]*visibleLiveGridCamerasRef\.current = \[\];[\s\S]*liveGridVisibilityFrozenRef\.current = false;/,
-  );
-  assert.match(source, /if \(mode === 'off'\) \{[\s\S]*visibleLiveGridCamerasRef\.current = \[\];/);
-  assert.doesNotMatch(source, /reportVisibleLiveGridCameras|onVisibleLiveGridCamerasChange/);
-  assert.doesNotMatch(liveScreenSource, /onVisiblePreviewCamerasChange|visiblePreviewCameras/);
-  assert.match(
-    source,
-    /owner\.startsWith\('live-card-'\) && !liveGridVisibilityFrozenRef\.current[\s\S]*visibleLiveGridCamerasRef\.current = visibleLiveGridCamerasRef\.current\.filter/,
-  );
-  assert.match(
-    livePreviewCardSource,
-    /onStartStreamPreviewRef\.current = props\.onStartStreamPreview;[\s\S]*onStopStreamPreviewRef\.current = props\.onStopStreamPreview;[\s\S]*cameraRef\.current = props\.camera;/,
-  );
-  assert.match(
-    livePreviewCardSource,
-    /void startStreamPreview[\s\S]*return \(\) => \{\s*active = false;\s*setStreamUrl\(undefined\);\s*\};[\s\S]*useEffect\(\(\) => \{\s*if \(!streamPreviewActive\) return;\s*const ownedCamera = cameraRef\.current;[\s\S]*onStopStreamPreviewRef\.current\?\.\(ownedCamera, ownerIdRef\.current\)/,
-  );
-  assert.doesNotMatch(
-    livePreviewCardSource,
-    /\[[^\]]*props\.onStartStreamPreview[^\]]*\]|\[[^\]]*props\.onStopStreamPreview[^\]]*\]/,
-  );
-  assert.doesNotMatch(source, /liveGridLifecycleEpoch/);
-  assert.match(source, /visible_camera_restart_requested/);
-  assert.match(source, /visible_camera_restart_started/);
-  assert.match(source, /visible_camera_restart_completed/);
 });

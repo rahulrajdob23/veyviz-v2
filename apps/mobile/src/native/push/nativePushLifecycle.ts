@@ -95,7 +95,9 @@ function notificationIdFromUrl(value: string) {
     const url = new URL(candidate);
     const protocol = url.protocol.toLowerCase();
     const isVeyvizScheme = protocol === 'veyviz:';
-    const isVeyvizWebLink = protocol === 'https:' && url.hostname === 'hub.veyviz.com';
+    const isVeyvizWebLink =
+      protocol === 'https:' &&
+      url.hostname === 'app.veyviz.com';
     if (!isVeyvizScheme && !isVeyvizWebLink) return undefined;
 
     const queryId =

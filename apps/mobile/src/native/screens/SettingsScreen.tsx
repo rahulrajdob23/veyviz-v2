@@ -32,10 +32,6 @@ export type MobileSettingsSecurityCapabilities = {
   readonly passwordManagement?: boolean;
 };
 
-export type MobilePushProviderCapability = {
-  readonly status: 'available' | 'disabled' | 'unconfigured' | 'unavailable';
-  readonly provider?: 'firebase' | 'other';
-};
 export type SettingsSection =
   | 'home'
   | 'profile'
@@ -61,15 +57,12 @@ export interface SettingsScreenProps {
   readonly siteLabel: string;
   readonly deviceLabel: string;
   readonly preferences: MobileSettingsPreferences;
-  /** @deprecated Lane 4 must pass pushProviderCapability from authoritative MobileCapabilities. */
-  readonly pushAvailable?: boolean;
-  readonly pushProviderCapability?: MobilePushProviderCapability;
+  readonly pushAvailable: boolean;
   readonly notificationCategoryControlsAvailable?: boolean;
   readonly liveAutoplayPreferenceAvailable?: boolean;
   readonly sessions?: readonly MobileSettingsSession[];
   readonly securityCapabilities?: MobileSettingsSecurityCapabilities;
   readonly appVersionLabel?: string;
-  readonly onOpenNotificationHistory?: () => void;
   readonly onHelp?: () => void;
   readonly onManageSecurity?: () => void;
   readonly busy?: boolean;
@@ -194,18 +187,20 @@ function SettingsHome({
       <ScreenCard>
         <ScreenSectionTitle title="Preferences" icon="tune" />
         <ScreenRow
+          icon="palette"
+          title="Appearance"
+          subtitle="Device theme controls unavailable"
+          onPress={() => open('appearance')}
+        />
+        <ScreenRow
           icon="notifications-none"
           title="Notifications"
           subtitle={
-            mobilePushAvailable(props)
+            props.pushAvailable
               ? 'Background and in-app notification options'
               : 'In-app notification history available'
           }
-          onPress={
-            mobilePushAvailable(props)
-              ? () => open('notifications')
-              : props.onOpenNotificationHistory
-          }
+          onPress={() => open('notifications')}
         />
         <ScreenRow
           icon="video-settings"
@@ -216,6 +211,12 @@ function SettingsHome({
       </ScreenCard>
       <ScreenCard>
         <ScreenSectionTitle title="Security" icon="shield" />
+        <ScreenRow
+          icon="devices"
+          title="Active sessions"
+          subtitle="Manage other signed-in sessions"
+          onPress={() => open('sessions')}
+        />
         <ScreenRow
           icon="security"
           title="Security settings"
@@ -246,6 +247,27 @@ function SettingsHome({
               : 'Application information; support is unavailable'
           }
           onPress={() => open('help')}
+        />
+      </ScreenCard>
+      <ScreenCard>
+        <ScreenSectionTitle title="Administration" icon="admin-panel-settings" />
+        <ScreenRow
+          icon="manage-accounts"
+          title="User management"
+          subtitle="Unavailable: user authority is not exposed to mobile"
+          onPress={() => open('user-management')}
+        />
+        <ScreenRow
+          icon="fact-check"
+          title="Watchlist governance"
+          subtitle="Unavailable: watchlist administration is not exposed to mobile"
+          onPress={() => open('watchlist-admin')}
+        />
+        <ScreenRow
+          icon="history"
+          title="Audit log"
+          subtitle="Unavailable: audit-log query authority is not exposed to mobile"
+          onPress={() => open('audit-log')}
         />
       </ScreenCard>
       <Pressable
@@ -357,10 +379,6 @@ function ProfileSettings({
   );
 }
 
-function mobilePushAvailable(props: SettingsScreenProps): boolean {
-  if (props.pushProviderCapability) return props.pushProviderCapability.status === 'available';
-  return props.pushAvailable === true;
-}
 function NotificationSettings({ props }: { props: SettingsScreenProps }) {
   const update = (
     key: keyof Pick<
@@ -386,54 +404,51 @@ function NotificationSettings({ props }: { props: SettingsScreenProps }) {
             disabled={props.busy}
             onValueChange={(value) => update('criticalAlerts', value)}
           />
+          <UnavailablePreferenceRow label="High priority" />
+          <UnavailablePreferenceRow label="Medium priority" />
         </ScreenCard>
       ) : (
         <CapabilityNotice message="Notification category controls are unavailable. In-app notification history remains complete and is not hidden by a device-only preference." />
       )}
-      {props.notificationCategoryControlsAvailable ? (
-        <>
-          <ScreenCard>
-            <ScreenSectionTitle title="LNPR events" icon="directions-car" />
-            <ToggleRow
-              label="License plate recognition triggers"
-              value={props.preferences.lnprHits}
-              disabled={props.busy || !props.notificationCategoryControlsAvailable}
-              onValueChange={(value) => update('lnprHits', value)}
-            />
-          </ScreenCard>
-          <ScreenCard>
-            <ScreenSectionTitle title="System updates" icon="system-update" />
-            <ToggleRow
-              label="System update notifications"
-              value={props.preferences.systemUpdates}
-              disabled={props.busy || !props.notificationCategoryControlsAvailable}
-              onValueChange={(value) => update('systemUpdates', value)}
-            />
-          </ScreenCard>
-        </>
-      ) : null}
-      {mobilePushAvailable(props) ? (
-        <View testID="SETTINGS-NOTIFICATIONS-PUSH">
-          <ScreenCard accent="success">
-            <ScreenSectionTitle title="Background notifications" icon="notification-important" />
-            <VeyvizText color="textPrimary" weight="600">
-              Available on this device
-            </VeyvizText>
-            <VeyvizText color="textSecondary">
-              Allow this device to receive background notifications when the application is not
-              open.
-            </VeyvizText>
-            <ToggleRow
-              label="Background notifications"
-              value={props.preferences.backgroundPush}
-              disabled={props.busy}
-              onValueChange={(value) => update('backgroundPush', value)}
-            />
-          </ScreenCard>
-        </View>
-      ) : (
-        <CapabilityNotice message="Background notifications are unavailable in this build. No push registrations are made from this device." />
-      )}
+      <ScreenCard>
+        <ScreenSectionTitle title="LNPR events" icon="directions-car" />
+        <ToggleRow
+          label="License plate recognition triggers"
+          value={props.preferences.lnprHits}
+          disabled={props.busy || !props.notificationCategoryControlsAvailable}
+          onValueChange={(value) => update('lnprHits', value)}
+        />
+        <UnavailablePreferenceRow label="Watchlist hits" />
+        <UnavailablePreferenceRow label="Restricted entry" />
+      </ScreenCard>
+      <ScreenCard>
+        <ScreenSectionTitle title="System updates" icon="system-update" />
+        <ToggleRow
+          label="System update notifications"
+          value={props.preferences.systemUpdates}
+          disabled={props.busy || !props.notificationCategoryControlsAvailable}
+          onValueChange={(value) => update('systemUpdates', value)}
+        />
+      </ScreenCard>
+      <ScreenCard accent={props.pushAvailable ? 'success' : 'warning'}>
+        <ScreenSectionTitle title="Background notifications" icon="notification-important" />
+        <VeyvizText color="textPrimary" weight="600">
+          {props.pushAvailable ? 'Available on this device' : 'Unavailable in this build'}
+        </VeyvizText>
+        <VeyvizText color="textSecondary">
+          {props.pushAvailable
+            ? 'Allow this device to receive background notifications when the application is not open.'
+            : 'In-app notification history remains available while you use Veyviz.'}
+        </VeyvizText>
+        {props.pushAvailable ? (
+          <ToggleRow
+            label="Background notifications"
+            value={props.preferences.backgroundPush}
+            disabled={props.busy}
+            onValueChange={(value) => update('backgroundPush', value)}
+          />
+        ) : null}
+      </ScreenCard>
     </>
   );
 }

@@ -13,7 +13,7 @@ import {
 import { MaterialIcon, OperatorHeader } from '../components';
 import { colors } from '../theme';
 
-export type RecordingStatus = 'available' | 'partial' | 'unavailable';
+export type RecordingStatus = 'live' | 'motion' | 'offline';
 export interface RecordingCamera {
   readonly id: string;
   readonly cameraLabel: string;
@@ -49,15 +49,15 @@ export interface RecordingsScreenProps {
 const tabs = ['Live', 'Alerts', 'Dashboard', 'LNPR', 'Recordings'] as const;
 
 function statusColor(status: RecordingStatus) {
-  return status === 'available'
+  return status === 'live'
     ? colors.success
-    : status === 'partial'
+    : status === 'motion'
       ? colors.warning
-      : colors.textSecondary;
+      : colors.critical;
 }
 
 function statusLabel(status: RecordingStatus) {
-  return status === 'available' ? 'AVAILABLE' : status === 'partial' ? 'PARTIAL' : 'UNAVAILABLE';
+  return status === 'live' ? 'RECORDINGS' : status === 'motion' ? 'MOTION EVENT' : 'OFFLINE';
 }
 
 export function RecordingsScreen(props: RecordingsScreenProps) {
@@ -167,7 +167,11 @@ export function RecordingsScreen(props: RecordingsScreenProps) {
                 />
               ) : (
                 <View style={[styles.imageEmpty, phone && styles.imagePhone]}>
-                  <MaterialIcon name="videocam-off" size={42} tone="textSecondary" />
+                  <MaterialIcon
+                    name="videocam-off"
+                    size={42}
+                    tone={item.status === 'offline' ? 'critical' : 'textSecondary'}
+                  />
                 </View>
               )}
               <View style={styles.cardCopy}>
@@ -263,16 +267,26 @@ export function RecordingsScreen(props: RecordingsScreenProps) {
                 </View>
                 <Text style={styles.stateTitle}>Access restricted</Text>
                 <Text style={styles.stateBody}>{props.accessRestrictedMessage}</Text>
-                {props.onRequestAccess ? (
-                  <Pressable
-                    accessibilityLabel="Request recording access"
-                    accessibilityRole="button"
-                    onPress={props.onRequestAccess}
-                    style={({ pressed }) => [styles.stateAction, pressed && styles.pressed]}
-                  >
-                    <Text style={styles.stateActionText}>REQUEST ACCESS</Text>
-                  </Pressable>
-                ) : null}
+                <Pressable
+                  accessibilityLabel={
+                    props.onRequestAccess
+                      ? 'Request recording access'
+                      : 'Recording access request unavailable'
+                  }
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: !props.onRequestAccess }}
+                  disabled={!props.onRequestAccess}
+                  onPress={props.onRequestAccess}
+                  style={({ pressed }) => [
+                    styles.stateAction,
+                    !props.onRequestAccess && styles.disabled,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text style={styles.stateActionText}>
+                    {props.onRequestAccess ? 'REQUEST ACCESS' : 'REQUEST ACCESS (UNAVAILABLE)'}
+                  </Text>
+                </Pressable>
               </View>
             ) : null}
             {props.recordings.length > 0 && props.onLoadMore ? (

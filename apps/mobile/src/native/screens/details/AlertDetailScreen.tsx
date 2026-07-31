@@ -1,14 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
-import { ActionButton, MaterialIcon, StatusIndicator, VeyvizText } from '../../components';
-import {
-  DetailActions,
-  DetailFieldGrid,
-  DetailMedia,
-  DetailScreenLayout,
-  DetailSection,
-  DetailTimeline,
-} from './DetailPrimitives';
+import { MaterialIcon, StatusIndicator, VeyvizText } from '../../components';
+import { DetailMedia, DetailScreenLayout, DetailSection, DetailTimeline } from './DetailPrimitives';
 import type { DetailField, DetailTimelineItem, DetailViewState } from './types';
 
 export interface AlertDetailModel {
@@ -19,13 +12,6 @@ export interface AlertDetailModel {
   readonly statusLabel: string;
   readonly completed: boolean;
   readonly cameraId?: string;
-  readonly cameraLabel?: string;
-  readonly recordingIntent?: {
-    readonly recordingId?: string;
-    readonly cameraResourceId: string;
-    readonly from: string;
-    readonly to: string;
-  };
   readonly occurredAt: string;
   readonly hasPreview: boolean;
   readonly hasClip: boolean;
@@ -50,8 +36,6 @@ export function AlertDetailScreen({
   onBack,
   onRetry,
   onReviewEvidence,
-  onAcknowledge,
-  acknowledging,
 }: AlertDetailScreenProps) {
   const resolvedState: DetailViewState =
     state.status === 'ready' && !alert ? { status: 'empty' } : state;
@@ -99,17 +83,28 @@ export function AlertDetailScreen({
                 {alert.occurredAt}
               </VeyvizText>
             </View>
+            <View style={styles.stat}>
+              <VeyvizText variant="monoLabelSm" color="textSecondary" uppercase>
+                SLA Countdown
+              </VeyvizText>
+              <VeyvizText color="warning" weight="700">
+                Unavailable
+              </VeyvizText>
+              <VeyvizText color="textSecondary" variant="micro">
+                remaining
+              </VeyvizText>
+            </View>
           </View>
           <View style={styles.feedLabel}>
             <VeyvizText color="textPrimary" variant="monoLabelSm" weight="700">
-              {alert.cameraLabel ?? 'CAMERA UNAVAILABLE'}
+              {alert.cameraId ?? 'CAMERA UNAVAILABLE'}
             </VeyvizText>
             <VeyvizText
               color={alert.hasPreview || alert.hasClip ? 'success' : 'textSecondary'}
               variant="micro"
               weight="700"
             >
-              {alert.hasPreview || alert.hasClip ? 'RECORDED EVIDENCE' : 'MEDIA UNAVAILABLE'}
+              {alert.hasPreview || alert.hasClip ? 'LIVE FEED' : 'MEDIA UNAVAILABLE'}
             </VeyvizText>
           </View>
           <DetailMedia
@@ -119,23 +114,21 @@ export function AlertDetailScreen({
             actionLabel={onReviewEvidence ? 'Review Evidence' : undefined}
             onPress={onReviewEvidence}
           />
-          {!alert.completed && onAcknowledge ? (
-            <DetailActions>
-              <ActionButton
-                label={acknowledging ? 'Acknowledging alert' : 'Acknowledge alert'}
-                loading={acknowledging}
-                disabled={acknowledging}
-                onPress={onAcknowledge}
-              />
-            </DetailActions>
-          ) : null}
-          {alert.fields.length ? (
-            <DetailSection title="Alert details" icon="info-outline">
-              <DetailFieldGrid fields={alert.fields} />
-            </DetailSection>
-          ) : null}
           <DetailSection title="Event Timeline" icon="history">
             <DetailTimeline items={alert.timeline} />
+            <View style={styles.notes}>
+              <View style={styles.notesHead}>
+                <VeyvizText color="textPrimary" weight="700">
+                  Investigation Notes
+                </VeyvizText>
+                <VeyvizText color="warning" variant="micro" uppercase>
+                  Phase 2
+                </VeyvizText>
+              </View>
+              <VeyvizText color="textSecondary">
+                Notes are unavailable until the alert owner exposes a tenant-scoped notes contract.
+              </VeyvizText>
+            </View>
           </DetailSection>
         </>
       ) : null}
@@ -168,4 +161,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     minHeight: 28,
   },
+  notes: {
+    backgroundColor: '#171a1d',
+    borderColor: '#30363D',
+    borderWidth: 1,
+    gap: 8,
+    padding: 12,
+  },
+  notesHead: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
 });

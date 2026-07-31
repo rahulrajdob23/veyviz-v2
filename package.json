@@ -255,6 +255,41 @@
           "@types/react": "*"
         }
       },
+      "react-native-safe-area-context": {
+        "peerDependencies": {
+          "@types/react": "*"
+        }
+      },
+      "react-native-screens": {
+        "peerDependencies": {
+          "@types/react": "*"
+        }
+      },
+      "@react-navigation/native": {
+        "peerDependencies": {
+          "@types/react": "*"
+        }
+      },
+      "@react-navigation/bottom-tabs": {
+        "peerDependencies": {
+          "@types/react": "*"
+        }
+      },
+      "@react-navigation/native-stack": {
+        "peerDependencies": {
+          "@types/react": "*"
+        }
+      },
+      "@react-navigation/core": {
+        "peerDependencies": {
+          "@types/react": "*"
+        }
+      },
+      "@react-navigation/elements": {
+        "peerDependencies": {
+          "@types/react": "*"
+        }
+      },
       "@tanstack/react-virtual@3.13.12": {
         "peerDependencies": {
           "@types/react": "*"

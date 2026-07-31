@@ -232,6 +232,7 @@ function ExportComplete(props: ExportWorkflowScreenProps) {
         onPress={props.onDownloadAgain}
         leadingIcon={<MaterialIcon name="download" tone="onPrimaryContainer" />}
       />
+      <ActionButton label="View Evidence (Unavailable)" variant="secondary" fullWidth disabled />
       <ActionButton
         label="Share Package"
         variant="secondary"
@@ -240,6 +241,7 @@ function ExportComplete(props: ExportWorkflowScreenProps) {
         onPress={props.onShare}
         leadingIcon={<MaterialIcon name="share" tone="primary" />}
       />
+      <ActionButton label="Copy Link (Pending)" variant="secondary" fullWidth disabled />
       <ScreenCard>
         <VeyvizText variant="micro" color="textSecondary">
           Exports remain on the secure server according to the tenant retention policy. Protected

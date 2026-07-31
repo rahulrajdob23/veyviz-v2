@@ -110,6 +110,14 @@ export function AlertsScreen(props: AlertsScreenProps) {
                 icon="bar-chart"
                 onPress={() => props.onTabPress?.('Analytics')}
               />
+              <HeaderAction
+                accessibilityLabel="Alert search is available in filters"
+                icon="search"
+              />
+              <HeaderAction
+                accessibilityLabel="Alert filters are available from the shared filter control"
+                icon="filter-list"
+              />
             </>
           }
         />
@@ -164,18 +172,20 @@ export function AlertsScreen(props: AlertsScreenProps) {
                   >
                     <Text style={styles.muted}>{item.label}</Text>
                     <Text style={[styles.count, tone(item.severity)]}>{item.count ?? '—'}</Text>
+                    <Text style={styles.muted}>Alerts in current scope</Text>
                   </Pressable>
                 ) : (
                   <View key={item.severity} style={styles.countCard}>
                     <Text style={styles.muted}>{item.label}</Text>
                     <Text style={[styles.count, tone(item.severity)]}>{item.count ?? '—'}</Text>
+                    <Text style={styles.muted}>Alerts in current scope</Text>
                   </View>
                 ),
               )}
             </View>
             <View style={styles.queueHead}>
               <View style={styles.resultHeading}>
-                <Text style={styles.queue}>ALERT RESULTS</Text>
+                <Text style={styles.queue}>LIVE QUEUE</Text>
                 <Text accessibilityLiveRegion="polite" style={styles.resultCount}>
                   {totalLabel}
                 </Text>
@@ -238,13 +248,7 @@ export function AlertsScreen(props: AlertsScreenProps) {
                     style={[styles.image, compact && styles.imageCompact]}
                   />
                 ) : (
-                  <View
-                    accessibilityLabel={`${item.title} has no still evidence`}
-                    style={[styles.image, styles.imageEmpty, compact && styles.imageCompact]}
-                  >
-                    <MaterialIcon name="image-not-supported" size={28} tone="textSecondary" />
-                    <Text style={styles.imageEmptyText}>NO STILL</Text>
-                  </View>
+                  <View style={[styles.image, compact && styles.imageCompact]} />
                 )}
                 <View style={styles.flex}>
                   <View style={[styles.titleRow, compact && styles.stackColumn]}>
@@ -463,8 +467,6 @@ const styles = StyleSheet.create({
     borderColor: colors.borderMuted,
   },
   imageCompact: { aspectRatio: 16 / 9, height: undefined, width: '100%' },
-  imageEmpty: { alignItems: 'center', gap: 4, justifyContent: 'center' },
-  imageEmptyText: { color: colors.textSecondary, fontSize: 9, fontWeight: '700' },
   flex: { flex: 1, minWidth: 0 },
   titleRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, minWidth: 0 },
   title: { flex: 1, color: colors.textPrimary, fontSize: 17, fontWeight: '600' },

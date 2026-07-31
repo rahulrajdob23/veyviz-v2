@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-const API_ROOT = 'https://hub.veyviz.com';
+const API_ROOT = 'https://app.veyviz.com';
 const input = await readStdinJson();
 if (
   !Array.isArray(input.accounts) ||

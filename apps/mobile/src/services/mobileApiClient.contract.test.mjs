@@ -39,7 +39,7 @@ test('calls only approved canonical /api roots and preserves bearer auth', async
   const MobileApiClient = loadMobileApiClient();
   const calls = [];
   const client = new MobileApiClient({
-    baseUrl: 'https://hub.veyviz.com/api/mobile/v1',
+    baseUrl: 'https://app.veyviz.com/api/mobile/v1',
     accessToken: 'access-1',
     fetchImpl: async (input, init) => {
       calls.push({ url: String(input), headers: init.headers });
@@ -51,7 +51,7 @@ test('calls only approved canonical /api roots and preserves bearer auth', async
 
   assert.equal(result.ok, true);
   assert.equal(result.data[0].id, 'site-1');
-  assert.equal(calls[0].url, 'https://hub.veyviz.com/api/sites');
+  assert.equal(calls[0].url, 'https://app.veyviz.com/api/sites');
   assert.equal(calls[0].headers.authorization, 'Bearer access-1');
 });
 
@@ -60,9 +60,9 @@ test('rejects non-HTTPS API bases before bearer or refresh material reaches fetc
   const calls = [];
 
   for (const baseUrl of [
-    'http://hub.veyviz.com',
+    'http://app.veyviz.com',
     'http://localhost:4000',
-    'https://user:password@hub.veyviz.com',
+    'https://user:password@app.veyviz.com',
     'not-a-url',
   ]) {
     const bearerClient = new MobileApiClient({
@@ -100,7 +100,7 @@ test('allows the pinned mobile v1 namespace and rejects web, absolute, traversal
   const MobileApiClient = loadMobileApiClient();
   const calls = [];
   const client = new MobileApiClient({
-    baseUrl: 'https://hub.veyviz.com',
+    baseUrl: 'https://app.veyviz.com',
     fetchImpl: async (input) => {
       calls.push(String(input));
       return new Response('{}', { status: 200 });
@@ -109,14 +109,14 @@ test('allows the pinned mobile v1 namespace and rejects web, absolute, traversal
 
   const mobile = await client.request('/api/mobile/v1/alerts');
   assert.equal(mobile.ok, true);
-  assert.equal(calls[0], 'https://hub.veyviz.com/api/mobile/v1/alerts');
+  assert.equal(calls[0], 'https://app.veyviz.com/api/mobile/v1/alerts');
   calls.length = 0;
 
   for (const rejected of [
     '/api/mobile/v2/alerts',
     '/web-api/dashboard/snapshot',
     'api/sites',
-    'https://hub.veyviz.com/api/sites',
+    'https://app.veyviz.com/api/sites',
     '/api/sites/../iam/me',
     '/api/sites/%252e%252e/iam/me',
     '/api/internal/audit',
@@ -139,7 +139,7 @@ test('normalizes raw and paged canonical responses', async () => {
     }),
   ];
   const client = new MobileApiClient({
-    baseUrl: 'https://hub.veyviz.com',
+    baseUrl: 'https://app.veyviz.com',
     fetchImpl: async () => responses.shift(),
   });
 
@@ -157,7 +157,7 @@ test('preserves legal 428 as an explicit non-retryable gate', async () => {
   const MobileApiClient = loadMobileApiClient();
   let calls = 0;
   const client = new MobileApiClient({
-    baseUrl: 'https://hub.veyviz.com',
+    baseUrl: 'https://app.veyviz.com',
     maxGetRetries: 2,
     fetchImpl: async () => {
       calls += 1;
@@ -191,7 +191,7 @@ test('surfaces safe RFC 7807 detail and title messages', async () => {
     }),
   ];
   const client = new MobileApiClient({
-    baseUrl: 'https://hub.veyviz.com',
+    baseUrl: 'https://app.veyviz.com',
     maxGetRetries: 0,
     fetchImpl: async () => responses.shift(),
   });
@@ -210,7 +210,7 @@ test('retries only GET network, 429, and 5xx failures with capped backoff', asyn
   const delays = [];
   let readCalls = 0;
   const client = new MobileApiClient({
-    baseUrl: 'https://hub.veyviz.com',
+    baseUrl: 'https://app.veyviz.com',
     maxGetRetries: 2,
     retryBackoffMs: 5_000,
     sleepImpl: async (delay) => delays.push(delay),
@@ -238,7 +238,7 @@ test('retries only GET network, 429, and 5xx failures with capped backoff', asyn
 
 test('allows offline persistence only for safe canonical metadata', () => {
   const MobileApiClient = loadMobileApiClient();
-  const client = new MobileApiClient({ baseUrl: 'https://hub.veyviz.com' });
+  const client = new MobileApiClient({ baseUrl: 'https://app.veyviz.com' });
 
   assert.equal(client.canPersistOffline('/api/iam/me'), false);
   assert.equal(client.canPersistOffline('/api/sites'), true);
@@ -253,7 +253,7 @@ test('aborts a request at the configured per-attempt timeout', async () => {
   const MobileApiClient = loadMobileApiClient();
   let observedSignal;
   const client = new MobileApiClient({
-    baseUrl: 'https://hub.veyviz.com',
+    baseUrl: 'https://app.veyviz.com',
     requestTimeoutMs: 5,
     maxGetRetries: 0,
     fetchImpl: async (_input, init) => {
@@ -280,7 +280,7 @@ test('fails closed on empty or malformed successful JSON without retrying writes
     new Response('{broken', { status: 200 }),
   ]) {
     const client = new MobileApiClient({
-      baseUrl: 'https://hub.veyviz.com',
+      baseUrl: 'https://app.veyviz.com',
       fetchImpl: async () => response,
     });
     const result = await client.request('/api/mobile/v1/me');
@@ -295,7 +295,7 @@ test('honors caller cancellation without retrying a stale analytics request', as
   const controller = new AbortController();
   let calls = 0;
   const client = new MobileApiClient({
-    baseUrl: 'https://hub.veyviz.com',
+    baseUrl: 'https://app.veyviz.com',
     maxGetRetries: 2,
     fetchImpl: async (_input, init) => {
       calls += 1;

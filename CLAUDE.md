@@ -51,16 +51,21 @@ pnpm run check:i18n                        # arabic locale + no hardcoded UI str
 
 Pre-commit (husky + lint-staged) runs `check-hardcoded-ui-strings`, `eslint --max-warnings=0`, and `prettier --write` on staged TS/JS; prettier on other files. Do not bypass hooks with `--no-verify` unless a gate is provably passing and the user asked.
 
-### Mobile (`apps/mobile-next`, Expo / React Native)
+### Mobile (`apps/mobile`, Expo / React Native — the mobile-v2 redesign is the product app)
+
+The product mobile app is the v2 redesign at `apps/mobile/src/redesign-v2/` (see
+DECISIONS.md MOBILE-002). The v1 shell coexists at `apps/mobile/src/native/` but no
+shipping build profile reaches it.
 
 ```bash
-pnpm --filter @veyviz/mobile-next typecheck     # tsc --noEmit (also the "build"/"lint")
-pnpm --filter @veyviz/mobile-next test          # contracts + jest unit + quality checks
-pnpm --filter @veyviz/mobile-next test:all      # typecheck + tests + no-mocks + rc-config + provenance
-pnpm --filter @veyviz/mobile-next test:unit -- --runInBand -t "some test name"
+pnpm --filter @veyviz/mobile test           # node:test contract suites + tsc --noEmit
+pnpm --filter @veyviz/mobile test:render    # jest render tests (jest.config.cjs, --runInBand)
+pnpm --filter @veyviz/mobile test:all       # both
 ```
 
-Mobile release builds are gated by no-release-mocks, android-rc-config, and build-provenance checks — these enforce that the customer bundle contains no mocks and matches committed source.
+`apps/mobile-next` is the earlier candidate shell, pending a retirement decision; its
+`test:all` chain (no-mocks, rc-config, provenance) still exists but it is no longer the
+active shell.
 
 ## Architecture
 
@@ -69,7 +74,7 @@ Multi-tenant CCTV/analytics platform. Tenant identity is part of the application
 **Clients**
 
 - `apps/web` — Next.js 15 app that is also the **BFF**: `app/web-api/**` routes proxy the browser to backend services; the browser never talks to services directly. Auth is OIDC/Keycloak via next-auth.
-- `apps/mobile-next` — the active Expo/React Native shell (in-app credential sign-in brokered by the API Gateway, per AUTH-001; typed Mobile BFF contracts). `apps/mobile` is the older shell.
+- `apps/mobile` — the product mobile app: the mobile-v2 redesign at `src/redesign-v2/` (in-app credential sign-in brokered by the API Gateway per AUTH-001, fingerprint session unlock; typed Mobile BFF contracts). `apps/mobile-next` is the earlier candidate shell, retirement pending (MOBILE-002).
 
 **Backend (NestJS microservices under `services/*`)**
 

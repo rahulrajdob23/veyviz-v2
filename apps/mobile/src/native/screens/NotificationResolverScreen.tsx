@@ -19,8 +19,6 @@ export type NotificationResolverState =
   | 'deferred-auth'
   | 'site-switch-required'
   | 'retryable-error'
-  | 'offline'
-  | 'wrong-tenant'
   | 'denied'
   | 'unavailable';
 
@@ -39,15 +37,11 @@ export function NotificationResolverScreen(props: NotificationResolverScreenProp
   const reduceMotion = useReducedMotion();
   const presentation = resolverPresentation(props.state, props.message);
   const failed =
-    props.state === 'retryable-error' ||
-    props.state === 'offline' ||
-    props.state === 'wrong-tenant' ||
-    props.state === 'denied' ||
-    props.state === 'unavailable';
+    props.state === 'retryable-error' || props.state === 'denied' || props.state === 'unavailable';
   const showSpinner = props.state === 'resolving' && !reduceMotion;
 
   return (
-    <View style={styles.screen} testID={`NOTIFICATION-RESOLVER-${props.state.toUpperCase()}`}>
+    <View style={styles.screen} testID="notification-resolver.screen">
       <ScrollView
         contentContainerStyle={[styles.scrollContent, width >= 768 && styles.scrollContentTablet]}
         keyboardShouldPersistTaps="handled"
@@ -121,7 +115,7 @@ export function NotificationResolverScreen(props: NotificationResolverScreenProp
               Cancel
             </VeyvizText>
           </Pressable>
-          {props.onRetry && (props.state === 'retryable-error' || props.state === 'offline') ? (
+          {props.onRetry ? (
             <Pressable
               accessibilityHint="Attempts secure notification resolution again"
               accessibilityRole="button"
@@ -207,20 +201,7 @@ function resolverPresentation(state: NotificationResolverState, message?: string
       icon: 'cloud-off',
       tone: 'warning' as const,
     };
-  if (state === 'offline')
-    return {
-      title: 'Connection unavailable',
-      message: message || 'Reconnect before opening this protected notification.',
-      icon: 'cloud-off',
-      tone: 'warning' as const,
-    };
-  if (state === 'wrong-tenant')
-    return {
-      title: 'Different workspace',
-      message: message || 'This notification is not available in the authenticated workspace.',
-      icon: 'domain-disabled',
-      tone: 'critical' as const,
-    };  if (state === 'site-switch-required')
+  if (state === 'site-switch-required')
     return {
       title: 'Switch authorized site?',
       message:

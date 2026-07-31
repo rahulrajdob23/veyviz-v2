@@ -41,7 +41,7 @@ test('native WHEP negotiates only through the authenticated mobile gateway proxy
     },
   };
   const runtime = new module.NativeMobileWhepSessionRuntime({
-    baseUrl: 'https://hub.veyviz.com',
+    baseUrl: 'https://app.veyviz.com',
     createPeerConnection: (iceServers) => {
       receivedIceServers = iceServers;
       return peer;
@@ -79,7 +79,7 @@ test('native WHEP negotiates only through the authenticated mobile gateway proxy
   const result = await runtime.startLiveSession({ session, cameraId: 'camera-1', stream });
   assert.equal(result.ok, true);
   assert.equal(localDescription.sdp, 'v=0\r\n');
-  assert.equal(calls[0].url, 'https://hub.veyviz.com/signaling/ice');
+  assert.equal(calls[0].url, 'https://app.veyviz.com/signaling/ice');
   assert.equal(calls[0].init.headers.authorization, 'Bearer access-secret');
   assert.deepEqual(JSON.parse(JSON.stringify(receivedIceServers)), [
     {
@@ -95,7 +95,7 @@ test('native WHEP negotiates only through the authenticated mobile gateway proxy
     transport: 'whep',
   });
   assert.deepEqual(attached, [{ id: 'remote-stream' }]);
-  assert.equal(calls[1].url, `https://hub.veyviz.com${stream.whepEndpoint}`);
+  assert.equal(calls[1].url, `https://app.veyviz.com${stream.whepEndpoint}`);
   assert.equal(calls[1].init.headers.authorization, 'Bearer access-secret');
   assert.equal(calls[1].init.headers['x-veyviz-stream-token'], 'short-lived-ticket');
   assert.match(calls[1].init.body, /candidate:gathered/);
@@ -111,7 +111,7 @@ test('native WHEP rejects a non-gateway endpoint without peer or network activit
   let fetches = 0;
   let peers = 0;
   const runtime = new module.NativeMobileWhepSessionRuntime({
-    baseUrl: 'https://hub.veyviz.com',
+    baseUrl: 'https://app.veyviz.com',
     fetchImpl: async () => {
       fetches += 1;
       throw new Error('must not fetch');
@@ -153,7 +153,7 @@ test('native WHEP fails closed when track attachment has no renderable media evi
     },
   };
   const runtime = new module.NativeMobileWhepSessionRuntime({
-    baseUrl: 'https://hub.veyviz.com',
+    baseUrl: 'https://app.veyviz.com',
     createPeerConnection: () => peer,
     videoPlayback: {
       attachRemoteStream: async () => {},
@@ -177,146 +177,6 @@ test('native WHEP fails closed when track attachment has no renderable media evi
   assert.equal(result.ok, false);
   assert.equal(runtime.hasActiveSession(), false);
   assert.equal(closed, 1);
-});
-
-test('native WHEP preserves one compatibility lease across a first-frame retry', async () => {
-  const calls = [];
-  let remoteListener;
-  let renderableTimeoutMs = 0;
-  const peer = {
-    createOffer: async () => ({ type: 'offer', sdp: 'v=0\r\n' }),
-    setLocalDescription: async () => {},
-    getLocalDescription: () => ({ type: 'offer', sdp: 'v=0\r\n' }),
-    waitForIceGatheringComplete: async () => {},
-    setRemoteDescription: async () => remoteListener?.({ id: 'compatibility-track' }),
-    subscribeToRemoteStream: (listener) => {
-      remoteListener = listener;
-      return () => {};
-    },
-    waitForRenderableMedia: async (timeoutMs) => {
-      renderableTimeoutMs = timeoutMs;
-      throw new Error('mobile WHEP first frame timed out');
-    },
-    close: async () => {},
-  };
-  const runtime = new module.NativeMobileWhepSessionRuntime({
-    baseUrl: 'https://hub.veyviz.com',
-    createPeerConnection: () => peer,
-    videoPlayback: {
-      attachRemoteStream: async () => {},
-      detachRemoteStream: async () => {},
-    },
-    fetchImpl: async (url, init) => {
-      calls.push({ url: String(url), method: init.method });
-      if (init.method === 'GET') {
-        return Response.json({ iceServers: [{ urls: 'stun:turn.veyviz.com:3478' }] });
-      }
-      if (init.method === 'POST') {
-        return new Response('v=0\r\n', {
-          status: 201,
-          headers: {
-            location:
-              '/api/mobile/v1/live/whep/tenants/kgf/agents/agent-1/camera-1/sd_h264/whep/session-first-frame',
-          },
-        });
-      }
-      return new Response('', { status: 204 });
-    },
-  });
-
-  const result = await runtime.startLiveSession({
-    session,
-    cameraId: 'camera-1',
-    stream: {
-      ...stream,
-      variant: 'sd_h264',
-      whepEndpoint: '/api/mobile/v1/live/whep/tenants/kgf/agents/agent-1/camera-1/sd_h264/whep',
-      compatibilityLease: {
-        leaseId: 'sdh_stable_retry',
-        expiresAt: new Date(Date.now() + 90_000).toISOString(),
-        renewAfterMs: 45_000,
-      },
-    },
-  });
-
-  assert.equal(result.ok, false);
-  assert.equal(renderableTimeoutMs, 30_000);
-  assert.equal(
-    calls.some((call) => call.url.includes('/compatibility-leases/')),
-    false,
-  );
-});
-
-test('native WHEP preserves a dedicated first-frame window after slow compatibility negotiation', async () => {
-  let remoteListener;
-  let renderableTimeoutMs = 0;
-  const peer = {
-    createOffer: async () => ({ type: 'offer', sdp: 'v=0\r\n' }),
-    setLocalDescription: async () => {},
-    getLocalDescription: () => ({ type: 'offer', sdp: 'v=0\r\n' }),
-    waitForIceGatheringComplete: async () => {
-      await new Promise((resolve) => setTimeout(resolve, 40));
-    },
-    setRemoteDescription: async () => {
-      await remoteListener?.({ id: 'late-compatible-stream' });
-    },
-    subscribeToRemoteStream: (listener) => {
-      remoteListener = listener;
-      return () => {};
-    },
-    waitForRenderableMedia: async (timeoutMs) => {
-      renderableTimeoutMs = timeoutMs;
-    },
-    close: async () => {},
-  };
-  const runtime = new module.NativeMobileWhepSessionRuntime({
-    baseUrl: 'https://hub.veyviz.com',
-    startupTimeoutMs: 2_000,
-    firstFrameTimeoutMs: 1_000,
-    createPeerConnection: () => peer,
-    videoPlayback: {
-      attachRemoteStream: async () => {},
-      detachRemoteStream: async () => {},
-    },
-    fetchImpl: async (_url, init) => {
-      if (init.method === 'GET') {
-        return Response.json({ iceServers: [{ urls: 'stun:turn.veyviz.com:3478' }] });
-      }
-      if (init.method === 'POST') {
-        return new Response('v=0\r\n', {
-          status: 201,
-          headers: {
-            location:
-              '/api/mobile/v1/live/whep/tenants/kgf/agents/agent-1/camera-1/sd_h264/whep/session-late-frame',
-          },
-        });
-      }
-      return new Response('', { status: 204 });
-    },
-  });
-
-  const result = await runtime.startLiveSession({
-    session,
-    cameraId: 'camera-1',
-    stream: {
-      ...stream,
-      variant: 'sd_h264',
-      whepEndpoint: '/api/mobile/v1/live/whep/tenants/kgf/agents/agent-1/camera-1/sd_h264/whep',
-      compatibilityLease: {
-        leaseId: 'sdh_late_frame',
-        expiresAt: new Date(Date.now() + 90_000).toISOString(),
-        renewAfterMs: 45_000,
-      },
-    },
-  });
-
-  assert.equal(result.ok, true);
-  assert.ok(
-    renderableTimeoutMs >= 900,
-    `expected a dedicated frame window, got ${renderableTimeoutMs}`,
-  );
-  assert.ok(renderableTimeoutMs <= 1_000);
-  await runtime.handleNavigationAway();
 });
 
 test('native WHEP tears down an active session when the peer disconnects', async () => {
@@ -346,7 +206,7 @@ test('native WHEP tears down an active session when the peer disconnects', async
     },
   };
   const runtime = new module.NativeMobileWhepSessionRuntime({
-    baseUrl: 'https://hub.veyviz.com',
+    baseUrl: 'https://app.veyviz.com',
     createPeerConnection: () => peer,
     videoPlayback: {
       attachRemoteStream: async () => {},
@@ -412,7 +272,7 @@ test('native WHEP aborts and cleans up startup on failed peer state', async () =
     },
   };
   const runtime = new module.NativeMobileWhepSessionRuntime({
-    baseUrl: 'https://hub.veyviz.com',
+    baseUrl: 'https://app.veyviz.com',
     startupTimeoutMs: 2_000,
     createPeerConnection: () => peer,
     videoPlayback: {
@@ -442,7 +302,7 @@ test('native WHEP aborts and cleans up startup on failed peer state', async () =
 test('native WHEP fails closed before peer creation when authenticated ICE is unavailable', async () => {
   let peers = 0;
   const runtime = new module.NativeMobileWhepSessionRuntime({
-    baseUrl: 'https://hub.veyviz.com',
+    baseUrl: 'https://app.veyviz.com',
     fetchImpl: async () => new Response('', { status: 503 }),
     createPeerConnection: () => {
       peers += 1;
@@ -459,7 +319,7 @@ test('native WHEP rejects an insecure API base before sending bearer credentials
   let fetches = 0;
   let peers = 0;
   const runtime = new module.NativeMobileWhepSessionRuntime({
-    baseUrl: 'http://hub.veyviz.com',
+    baseUrl: 'http://app.veyviz.com',
     fetchImpl: async () => {
       fetches += 1;
       throw new Error('must not fetch');
@@ -485,7 +345,7 @@ test('pending WHEP startup is cancelled before it can attach after navigation', 
   let fetchStarted = false;
   let peerCreated = false;
   const runtime = new module.NativeMobileWhepSessionRuntime({
-    baseUrl: 'https://hub.veyviz.com',
+    baseUrl: 'https://app.veyviz.com',
     startupTimeoutMs: 2_000,
     fetchImpl: async (_url, init) => {
       fetchStarted = true;
@@ -552,7 +412,7 @@ test('native WHEP accepts H264 compatibility playback and releases its lease on 
     close: async () => {},
   };
   const runtime = new module.NativeMobileWhepSessionRuntime({
-    baseUrl: 'https://hub.veyviz.com',
+    baseUrl: 'https://app.veyviz.com',
     createPeerConnection: () => peer,
     videoPlayback: {
       attachRemoteStream: async () => {},
@@ -796,7 +656,7 @@ test('native WHEP releases an unused H264 lease without creating a peer', async 
     },
   };
   const runtime = new module.NativeMobileWhepSessionRuntime({
-    baseUrl: 'https://hub.veyviz.com',
+    baseUrl: 'https://app.veyviz.com',
     createPeerConnection: () => {
       peers += 1;
       return null;
@@ -838,7 +698,7 @@ test('native WHEP closes local media before bounded remote cleanup completes', a
     close: async () => events.push('peer-close'),
   };
   const runtime = new module.NativeMobileWhepSessionRuntime({
-    baseUrl: 'https://hub.veyviz.com',
+    baseUrl: 'https://app.veyviz.com',
     cleanupTimeoutMs: 20,
     createPeerConnection: () => peer,
     videoPlayback: {
@@ -886,7 +746,7 @@ test('native WHEP releases compatibility demand when ICE or WebRTC startup fails
     },
   };
   const runtime = new module.NativeMobileWhepSessionRuntime({
-    baseUrl: 'https://hub.veyviz.com',
+    baseUrl: 'https://app.veyviz.com',
     createPeerConnection: () => null,
     fetchImpl: async (url, init) => {
       calls.push({ url: String(url), init });
@@ -905,153 +765,4 @@ test('native WHEP releases compatibility demand when ICE or WebRTC startup fails
   assert.equal(calls.at(-1).init.method, 'DELETE');
   assert.ok(calls.at(-1).url.endsWith('/compatibility-leases/sdh_early_failure'));
   assert.equal(runtime.hasActiveSession(), false);
-});
-
-function renewableRuntime({ renew, events, stopReasons }) {
-  let remoteListener;
-  const compatibleStream = {
-    ...stream,
-    variant: 'sd_h264',
-    whepEndpoint: '/api/mobile/v1/live/whep/tenants/kgf/agents/agent-1/camera-1/sd_h264/whep',
-    compatibilityLease: {
-      leaseId: 'sdh_renewable',
-      expiresAt: new Date(Date.now() + 90_000).toISOString(),
-      renewAfterMs: 45_000,
-    },
-  };
-  const peer = {
-    createOffer: async () => ({ type: 'offer', sdp: 'v=0\r\n' }),
-    setLocalDescription: async () => {},
-    getLocalDescription: () => ({ type: 'offer', sdp: 'v=0\r\n' }),
-    waitForIceGatheringComplete: async () => {},
-    setRemoteDescription: async () => remoteListener?.({ id: 'renewable-stream' }),
-    subscribeToRemoteStream: (listener) => {
-      remoteListener = listener;
-      return () => {};
-    },
-    waitForRenderableMedia: async () => {},
-    close: async () => {},
-  };
-  const runtime = new module.NativeMobileWhepSessionRuntime({
-    baseUrl: 'https://hub.veyviz.com',
-    compatibilityRenewMaxRetries: 2,
-    compatibilityRenewRetryBaseMs: 250,
-    createPeerConnection: () => peer,
-    videoPlayback: {
-      attachRemoteStream: async () => {},
-      detachRemoteStream: async () => {},
-    },
-    onCompatibilityLeaseRenewal: (event) => events.push(event),
-    onStopReason: (reason) => stopReasons.push(reason),
-    fetchImpl: async (_url, init) => {
-      if (init.method === 'GET') {
-        return Response.json({ iceServers: [{ urls: 'stun:turn.veyviz.com:3478' }] });
-      }
-      if (init.method === 'POST') {
-        return new Response('v=0\r\n', {
-          status: 201,
-          headers: {
-            location:
-              '/api/mobile/v1/live/whep/tenants/kgf/agents/agent-1/camera-1/sd_h264/whep/session-renew',
-          },
-        });
-      }
-      if (init.method === 'PATCH') return renew();
-      return new Response('', { status: 204 });
-    },
-  });
-  return { runtime, compatibleStream };
-}
-
-test('native WHEP keeps a healthy stream while retrying one transient lease network failure', async () => {
-  const events = [];
-  const stopReasons = [];
-  let renewAttempt = 0;
-  const { runtime, compatibleStream } = renewableRuntime({
-    events,
-    stopReasons,
-    renew: async () => {
-      renewAttempt += 1;
-      if (renewAttempt === 1) throw new Error('transient network interruption');
-      return Response.json({
-        data: { leaseId: 'sdh_renewable', state: 'active' },
-        meta: { generatedAt: '2026-07-23T19:00:00.000Z' },
-      });
-    },
-  });
-
-  assert.equal(
-    (await runtime.startLiveSession({ session, cameraId: 'camera-1', stream: compatibleStream }))
-      .ok,
-    true,
-  );
-  clearTimeout(runtime.active.compatibilityRenewTimer);
-  runtime.active.compatibilityRenewTimer = undefined;
-  await runtime.renewCompatibilityLease(runtime.active);
-
-  assert.equal(runtime.hasActiveSession(), true);
-  assert.deepEqual(JSON.parse(JSON.stringify(events)), [
-    { outcome: 'retrying', attempt: 1, reason: 'network_error' },
-  ]);
-  assert.deepEqual(stopReasons, []);
-
-  clearTimeout(runtime.active.compatibilityRenewTimer);
-  runtime.active.compatibilityRenewTimer = undefined;
-  await runtime.renewCompatibilityLease(runtime.active);
-  assert.equal(runtime.hasActiveSession(), true);
-  assert.deepEqual(JSON.parse(JSON.stringify(events.at(-1))), {
-    outcome: 'renewed',
-    attempt: 2,
-  });
-  await runtime.stopLiveSession();
-});
-
-test('native WHEP fails closed without retrying a denied compatibility lease', async () => {
-  const events = [];
-  const stopReasons = [];
-  const { runtime, compatibleStream } = renewableRuntime({
-    events,
-    stopReasons,
-    renew: async () => new Response('', { status: 403 }),
-  });
-
-  assert.equal(
-    (await runtime.startLiveSession({ session, cameraId: 'camera-1', stream: compatibleStream }))
-      .ok,
-    true,
-  );
-  clearTimeout(runtime.active.compatibilityRenewTimer);
-  runtime.active.compatibilityRenewTimer = undefined;
-  await runtime.renewCompatibilityLease(runtime.active);
-
-  assert.equal(runtime.hasActiveSession(), false);
-  assert.deepEqual(JSON.parse(JSON.stringify(events)), [
-    { outcome: 'failed', attempt: 1, reason: 'http_403' },
-  ]);
-  assert.deepEqual(stopReasons, ['lease_renewal_failed']);
-});
-
-test('native WHEP rejects HTTP 200 when the compatibility lease is no longer active', async () => {
-  const events = [];
-  const stopReasons = [];
-  const { runtime, compatibleStream } = renewableRuntime({
-    events,
-    stopReasons,
-    renew: async () => Response.json({ leaseId: 'sdh_renewable', state: 'missing' }),
-  });
-
-  assert.equal(
-    (await runtime.startLiveSession({ session, cameraId: 'camera-1', stream: compatibleStream }))
-      .ok,
-    true,
-  );
-  clearTimeout(runtime.active.compatibilityRenewTimer);
-  runtime.active.compatibilityRenewTimer = undefined;
-  await runtime.renewCompatibilityLease(runtime.active);
-
-  assert.equal(runtime.hasActiveSession(), false);
-  assert.deepEqual(JSON.parse(JSON.stringify(events)), [
-    { outcome: 'failed', attempt: 1, reason: 'invalid_state' },
-  ]);
-  assert.deepEqual(stopReasons, ['lease_renewal_failed']);
 });

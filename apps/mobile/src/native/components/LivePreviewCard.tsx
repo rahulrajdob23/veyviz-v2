@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 import type { MobileApiResult } from '../../services/mobileApiClient';
@@ -20,27 +20,13 @@ export interface LivePreviewCardProps {
   readonly onRequestPreviewTicket?: (
     camera: LiveCamera,
   ) => Promise<MobileApiResult<MobileSdPreviewTicket>>;
-  readonly externalStreamUrl?: string;
   readonly onRetry?: (camera: LiveCamera) => void;
   readonly onStartStreamPreview?: (
     camera: LiveCamera,
     onRemoteStreamUrl: (streamUrl: string | undefined) => void,
-    ownerId?: string,
   ) => Promise<MobileApiResult<{ cameraId: string; status: 'connected' }>>;
-  readonly onStopStreamPreview?: (camera: LiveCamera, ownerId?: string) => Promise<void> | void;
+  readonly onStopStreamPreview?: (camera: LiveCamera) => Promise<void> | void;
   readonly previewMode?: LivePreviewMode;
-  readonly playbackEvent?: {
-    readonly state:
-      | 'requesting'
-      | 'connecting'
-      | 'playing'
-      | 'recovering'
-      | 'paused'
-      | 'offline'
-      | 'unavailable'
-      | 'idle';
-    readonly reason?: string;
-  };
 }
 
 export type LivePreviewMode = 'live' | 'data-saver' | 'off';
@@ -52,22 +38,13 @@ declare const require: (specifier: string) => {
     objectFit?: 'contain' | 'cover';
     mirror?: boolean;
     zOrder?: number;
-    testID?: string;
   }>;
 };
 
 const NativeRtcView = resolveNativeRtcView();
 
 export function LivePreviewCard(props: LivePreviewCardProps) {
-  const onStartStreamPreviewRef = useRef(props.onStartStreamPreview);
-  const onStopStreamPreviewRef = useRef(props.onStopStreamPreview);
-  const cameraRef = useRef(props.camera);
-  onStartStreamPreviewRef.current = props.onStartStreamPreview;
-  onStopStreamPreviewRef.current = props.onStopStreamPreview;
-  cameraRef.current = props.camera;
   const [streamUrl, setStreamUrl] = useState<string>();
-  const renderedStreamUrl = props.externalStreamUrl || streamUrl;
-  const ownerIdRef = useRef(`live-card:${props.camera.id}`);
   const [attempt, setAttempt] = useState(0);
   const [slow, setSlow] = useState(false);
   const [streamState, setStreamState] = useState<{
@@ -90,36 +67,12 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
     [attempt, props.camera, props.onRequestPreviewTicket],
   );
   const offline = props.camera.status === 'offline';
-  const statusUnknown = props.camera.status === 'unknown';
-  const sourceUnavailable = props.camera.status === 'unavailable';
   const degraded = props.camera.status === 'degraded';
   const motion = props.camera.status === 'motion';
   const missingTransportIdentity = !props.camera.agentId?.trim() || !props.camera.cameraId.trim();
   const previewMode = props.previewMode ?? 'live';
   const streamPreviewActive =
     props.activePreview && previewMode === 'live' && !offline && Boolean(props.camera.agentId);
-  const mountedRef = useRef(false);
-  const streamPreviewActiveRef = useRef(streamPreviewActive);
-  const hasStreamPreviewStarter = Boolean(props.onStartStreamPreview);
-  const cameraResourceIdRef = useRef(props.camera.id);
-  streamPreviewActiveRef.current = streamPreviewActive;
-  cameraResourceIdRef.current = props.camera.id;
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-      streamPreviewActiveRef.current = false;
-    };
-  }, []);
-  const acceptRemoteStream = useCallback((next: string | undefined) => {
-    if (!mountedRef.current || !streamPreviewActiveRef.current) return;
-    setStreamUrl(next);
-    setStreamState({ status: next ? 'live' : 'connecting' });
-    console.info('mobile_live_grid_remote_stream_attachment', {
-      cameraResourceId: cameraResourceIdRef.current,
-      remoteStreamAttached: Boolean(next),
-    });
-  }, []);
   // Do not negotiate the image socket and WHEP at the same time. The image
   // transport is the data-saver path and the bounded fallback after WHEP fails.
   const imagePreviewActive =
@@ -129,7 +82,7 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
       (previewMode === 'live' &&
         (streamState.status === 'unavailable' || !props.onStartStreamPreview)));
   const preview = useNativeSdPreview({
-    active: imagePreviewActive && !renderedStreamUrl,
+    active: imagePreviewActive && !streamUrl,
     agentId: props.camera.agentId,
     apiBaseUrl: props.apiBaseUrl,
     cameraId: props.camera.cameraId,
@@ -148,7 +101,7 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
     previewMode !== 'off' &&
     !offline &&
     !unavailable &&
-    !renderedStreamUrl &&
+    !streamUrl &&
     !preview.imageUri;
 
   useEffect(() => {
@@ -159,15 +112,18 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
   }, [attempt, waitingForFirstFrame]);
 
   useEffect(() => {
-    const startStreamPreview = onStartStreamPreviewRef.current;
-    if (!streamPreviewActive || !startStreamPreview) {
+    if (!streamPreviewActive || !props.onStartStreamPreview) {
       setStreamUrl(undefined);
       setStreamState({ status: 'idle' });
       return;
     }
     let active = true;
     setStreamState({ status: 'connecting' });
-    void startStreamPreview(cameraRef.current, acceptRemoteStream, ownerIdRef.current)
+    void props
+      .onStartStreamPreview(props.camera, (next) => {
+        if (!active) return;
+        setStreamUrl(next);
+      })
       .then((result) => {
         if (!active) return;
         if (result.ok) {
@@ -194,56 +150,40 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
     return () => {
       active = false;
       setStreamUrl(undefined);
+      void props.onStopStreamPreview?.(props.camera);
     };
   }, [
     attempt,
-    acceptRemoteStream,
-    hasStreamPreviewStarter,
     offline,
+    props.activePreview,
     props.camera.agentId,
     props.camera.cameraId,
     props.camera.id,
+    props.onStartStreamPreview,
+    props.onStopStreamPreview,
     streamPreviewActive,
   ]);
 
-  useEffect(() => {
-    if (!streamPreviewActive) return;
-    const ownedCamera = cameraRef.current;
-    return () => {
-      void onStopStreamPreviewRef.current?.(ownedCamera, ownerIdRef.current);
-    };
-  }, [streamPreviewActive, props.camera.agentId, props.camera.cameraId, props.camera.id]);
-
   const previewOff = previewMode === 'off';
-  const statusLabel = statusUnknown
-    ? 'STATUS UNKNOWN'
-    : sourceUnavailable
-      ? 'UNAVAILABLE'
-      : offline
-        ? 'OFFLINE'
-        : motion
-          ? 'MOTION ALERT'
-          : degraded
-            ? 'DEGRADED'
-            : props.playbackEvent?.state === 'recovering'
-              ? 'RECOVERING'
-              : props.playbackEvent?.state === 'unavailable'
+  const statusLabel = offline
+    ? 'OFFLINE'
+    : motion
+      ? 'MOTION ALERT'
+      : degraded
+        ? 'DEGRADED'
+        : streamUrl && streamState.status === 'live'
+          ? 'LIVE'
+          : preview.status === 'live'
+            ? 'PREVIEW'
+            : stale
+              ? 'STALE'
+              : unavailable
                 ? 'UNAVAILABLE'
-                : props.playbackEvent?.state === 'offline'
-                  ? 'OFFLINE'
-                  : renderedStreamUrl
-                    ? 'LIVE'
-                    : preview.status === 'live'
-                      ? 'PREVIEW'
-                      : stale
-                        ? 'STALE'
-                        : unavailable
-                          ? 'UNAVAILABLE'
-                          : previewOff
-                            ? 'PREVIEW OFF'
-                            : previewPaused
-                              ? 'PAUSED'
-                              : 'CONNECTING';
+                : previewOff
+                  ? 'PREVIEW OFF'
+                  : previewPaused
+                    ? 'PAUSED'
+                    : 'CONNECTING';
   const statusTone =
     offline || unavailable
       ? 'critical'
@@ -257,27 +197,19 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
     if (offline) props.onRetry?.(props.camera);
   };
 
-  const emptyMessage = statusUnknown
-    ? 'Camera status is unavailable. Refresh to check again.'
-    : sourceUnavailable
-      ? 'Live video is temporarily unavailable for this camera.'
-      : offline
-        ? 'Camera offline'
-        : props.playbackEvent?.state === 'recovering'
-          ? playbackReason(props.playbackEvent.reason, 'Reconnecting to this camera.')
-          : props.playbackEvent?.state === 'unavailable' || props.playbackEvent?.state === 'offline'
-            ? playbackReason(props.playbackEvent.reason, 'Live preview is unavailable.')
-            : unavailable
-              ? missingTransportIdentity
-                ? 'Authorized stream identity is unavailable.'
-                : streamState.message || 'Live preview is unavailable.'
-              : previewOff
-                ? 'Previews are disabled.'
-                : previewPaused
-                  ? 'Preview paused outside the visible grid.'
-                  : slow
-                    ? 'Live is taking longer than expected. We will keep trying.'
-                    : undefined;
+  const emptyMessage = offline
+    ? 'Camera offline'
+    : unavailable
+      ? missingTransportIdentity
+        ? 'Authorized stream identity is unavailable.'
+        : streamState.message || 'Live preview is unavailable.'
+      : previewOff
+        ? 'Previews are disabled.'
+        : previewPaused
+          ? 'Preview paused outside the visible grid.'
+          : slow
+            ? 'Live is taking longer than expected. We will keep trying.'
+            : undefined;
   const measuredCardStyle = props.cardWidth
     ? {
         minHeight: props.cardWidth * (9 / 16) + dimensions.minimumTouchTarget,
@@ -299,7 +231,7 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
           props.camera.label +
           ', ' +
           (offline
-            ? 'offline; open authorized live view'
+            ? 'offline; open camera details for diagnostics'
             : unavailable
               ? streamState.message || 'live preview unavailable'
               : statusLabel.toLowerCase())
@@ -311,12 +243,11 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
         testID={mobileTestIds.live.cameraCard(props.camera.id)}
       >
         <View style={styles.mediaFrame}>
-          {renderedStreamUrl && NativeRtcView ? (
+          {streamUrl && NativeRtcView ? (
             <NativeRtcView
               mirror={false}
               objectFit="cover"
-              streamURL={renderedStreamUrl}
-              testID={`live.camera.rtc.${props.camera.id}`}
+              streamURL={streamUrl}
               style={styles.image}
               zOrder={1}
             />
@@ -346,16 +277,9 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
               ) : null}
             </View>
           )}
-        </View>
-        <View style={styles.footer}>
-          <VeyvizText
-            color="textPrimary"
-            numberOfLines={3}
-            style={styles.cameraLabel}
-            variant="monoLabelSm"
-          >
-            {props.camera.label}
-          </VeyvizText>
+          <View accessibilityLabel="Open camera fullscreen" style={styles.fullscreenGlyph}>
+            <MaterialIcon name="fullscreen" size={18} tone="white" />
+          </View>
           <View style={styles.status}>
             <View
               style={[
@@ -373,9 +297,16 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
               {statusLabel}
             </VeyvizText>
           </View>
-          <View accessibilityLabel="Open camera fullscreen" style={styles.fullscreenGlyph}>
-            <MaterialIcon name="fullscreen" size={18} tone="primary" />
-          </View>
+        </View>
+        <View style={styles.footer}>
+          <VeyvizText
+            color="white"
+            numberOfLines={3}
+            style={styles.cameraLabel}
+            variant="monoLabelSm"
+          >
+            {props.camera.label}
+          </VeyvizText>
         </View>
       </Pressable>
       {offline || (unavailable && !missingTransportIdentity && streamState.retryable !== false) ? (
@@ -393,14 +324,6 @@ export function LivePreviewCard(props: LivePreviewCardProps) {
       ) : null}
     </View>
   );
-}
-
-function playbackReason(reason: string | undefined, fallback: string) {
-  if (!reason) return fallback;
-  return reason
-    .split('_')
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
 }
 
 function resolveNativeRtcView() {
@@ -444,33 +367,41 @@ const styles = StyleSheet.create({
   },
   emptyMessage: { maxWidth: '88%', textAlign: 'center' },
   footer: {
-    alignItems: 'center',
-    backgroundColor: colors.surfaceContainer,
-    borderTopColor: colors.borderMuted,
-    borderTopWidth: borders.hairline,
-    flexDirection: 'row',
-    gap: spacing.stackSm,
-    justifyContent: 'space-between',
+    backgroundColor: colors.scrim,
+    bottom: 0,
+    left: 0,
     minHeight: dimensions.minimumTouchTarget,
     paddingHorizontal: spacing.stackSm,
+    paddingRight: dimensions.minimumTouchTarget,
     paddingVertical: spacing.stackSm,
+    position: 'absolute',
+    right: 0,
   },
   cameraLabel: { flex: 1, minWidth: 0 },
   fullscreenGlyph: {
     alignItems: 'center',
-    flexShrink: 0,
+    bottom: spacing.stackSm,
     height: 32,
     justifyContent: 'center',
+    position: 'absolute',
+    right: spacing.stackSm,
     width: 32,
+    zIndex: 2,
   },
   status: {
     alignItems: 'center',
+    backgroundColor: colors.scrim,
+    borderRadius: radii.default,
     flexDirection: 'row',
     flexShrink: 1,
     gap: spacing.xs,
-    justifyContent: 'flex-end',
-    maxWidth: '44%',
+    maxWidth: '72%',
     minHeight: 24,
+    paddingHorizontal: spacing.stackSm,
+    paddingVertical: spacing.unit,
+    position: 'absolute',
+    right: spacing.stackSm,
+    top: spacing.stackSm,
   },
   statusDot: { borderRadius: 4, flexShrink: 0, height: 8, width: 8 },
   criticalDot: { backgroundColor: colors.critical },

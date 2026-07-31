@@ -15,20 +15,8 @@ test('live camera status is independent from preview availability', async () => 
   assert.match(source, /TABLET_PREVIEW_BUDGET = 6/);
   assert.match(source, /calculateLiveGridLayout\(width, fontScale\)/);
   assert.match(source, /minimumReadableCardWidth = fontScale >= 1\.5 \? 264/);
-  assert.match(source, /viewAreaCoveragePercentThreshold: 1/);
-  assert.doesNotMatch(source, /itemVisiblePercentThreshold/);
-  assert.match(source, /if \(!row\.isViewable\) continue/);
-  assert.match(card, /previewPaused = !offline && !props\.activePreview/);
+  assert.match(source, /itemVisiblePercentThreshold: 60/);
   assert.match(source, /onViewableItemsChanged=/);
-  assert.match(source, /const pinnedSolePreviewKey = soleEligiblePreviewKey\(sections\)/);
-  assert.match(
-    source,
-    /rows\.length !== 1[\s\S]*eligible\.length === 1 && camerasFromRow\(rows\[0\]\)\.length === 1/,
-  );
-  assert.match(
-    source,
-    /pinnedSolePreviewKey === previewKey\(camera\)[\s\S]*activePreviewKeys\.has\(previewKey\(camera\)\)/,
-  );
   assert.match(source, /camerasFromRow\(row\)/);
   assert.match(source, /camerasFromRow\(item\)/);
   assert.match(card, /active: imagePreviewActive/);
@@ -38,7 +26,7 @@ test('live camera status is independent from preview availability', async () => 
   assert.match(card, /MOTION/);
   assert.doesNotMatch(card, /SECURE PREVIEW CONNECTING/);
   assert.match(card, /measuredCardStyle/);
-  assert.match(card, /const renderedStreamUrl = props\.externalStreamUrl \|\| streamUrl/);
+  assert.match(card, /streamUrl && streamState\.status === 'live'/);
   assert.match(card, /if \(result\.ok\) \{[\s\S]*setStreamState\(\{ status: 'live' \}\)/);
   assert.doesNotMatch(
     card,
@@ -56,17 +44,6 @@ test('live camera status is independent from preview availability', async () => 
   assert.match(pool, /cameraId/);
   assert.match(pool, /createReactNativeWebRtcVideoAdapter/);
   assert.match(pool, /Promise\.allSettled/);
-  assert.match(source, /playbackEvent={props\.playbackEvents\?\.\[camera\.id\]}/);
-  assert.match(card, /props\.playbackEvent\?\.state === 'recovering'[\s\S]*'RECOVERING'/);
-  assert.match(card, /props\.playbackEvent\?\.state === 'unavailable'[\s\S]*'UNAVAILABLE'/);
-  assert.match(card, /renderedStreamUrl[\s\S]*'LIVE'/);
-  assert.match(card, /playbackReason\(props\.playbackEvent\.reason/);
-  assert.match(card, /: 'CONNECTING'/);
-  const playbackEventContract =
-    card.match(/readonly playbackEvent\?: \{[\s\S]*?\n  \};/)?.[0] ?? '';
-  assert.ok(playbackEventContract);
-  assert.doesNotMatch(playbackEventContract, /streamToken|whepEndpoint|sdp|bearer/i);
-
   assert.doesNotMatch(card, /!preview\.imageUri[^\n]+offline/);
 });
 
@@ -80,35 +57,17 @@ test('dashboard and operational counts describe complete active scope', async ()
   assert.match(app, /const useAggregateHealth = Boolean/);
   assert.match(app, /snapshotTotal > data\.cameras\.length/);
   assert.match(app, /systemHealthLabel = !healthComplete/);
+  assert.match(app, /cameraStatus\(camera\) === 'live'/);
   assert.match(
     app,
-    /stage === 'tabs'[\s\S]*activeTab === 'Live'[\s\S]*!utilityRoute[\s\S]*!detailRoute[\s\S]*appIsActive/,
+    /feedCount: cameraDataKnown \? Math\.max\(data\.cameras\.length, snapshotTotal \?\? 0\) : 0/,
   );
-  assert.match(app, /wasActive && !liveGridSurfaceActive[\s\S]*stopAllLiveGrid\(\)/);
-  assert.doesNotMatch(app, /nextState !== 'active'\) void stopAllLiveGrid\(\)/);
-  assert.match(app, /cameraStatus\(camera\) === 'live'/);
-  assert.match(app, /feedCount: cameraDataKnown\s*\? \(numberField\(dashboardCameras, 'total'\)/);
   assert.match(app, /activeAlerts\.slice\(0, 5\)/);
   assert.match(app, /\.filter\(isActiveAlert\)/);
   assert.match(app, /vehicle events loaded/);
   assert.match(app, /mergeCanonicalRows/);
   assert.match(dashboard, /VIEW ALL \(\{props\.feedCount\}\)/);
-  assert.match(
-    dashboard,
-    /dashboardCountPresentation\(\{\s*total: props\.feedCount,\s*returned: props\.feedReturnedCount/,
-  );
-  assert.match(dashboard, /feedCounts\.label\.toUpperCase\(\)/);
-  assert.match(dashboard, /incidentCounts\.label\.toUpperCase\(\)/);
-  assert.match(dashboard, /props\.incidentCount/);
   assert.match(dashboard, /<DashboardRtcView/);
-  assert.match(
-    dashboard,
-    /<View style=\{styles\.feedMedia\}[\s\S]*?<\/View>\s*<View style=\{styles\.feedLabel\}/,
-  );
-  const feedLabelStyle = dashboard.match(/feedLabel: \{[\s\S]*?\n  \},/)?.[0] ?? '';
-  assert.ok(feedLabelStyle);
-  assert.doesNotMatch(feedLabelStyle, /position: 'absolute'/);
-  assert.match(feedLabelStyle, /borderTopWidth: 1/);
   assert.match(dashboard, /onStartFeedPreview/);
   assert.match(dashboard, /const startPreviewRef = useRef\(onStartPreview\)/);
   assert.match(dashboard, /const stopPreviewRef = useRef\(onStopPreview\)/);
@@ -157,7 +116,7 @@ test('recordings empty state appears only when there are no rows', async () => {
   assert.match(source, /width >= 768 \? 2 : 1/);
   assert.match(source, /<ScrollView[\s\S]*horizontal/);
   assert.match(source, /MaterialIcon name="corporate-fare"/);
-  assert.doesNotMatch(source, /ÃƒÂ¢|ÃƒÆ’|Ã¯Â¿Â½/);
+  assert.doesNotMatch(source, /Ã¢|Ãƒ|ï¿½/);
 });
 
 test('optional controls are not rendered as inert buttons', async () => {
@@ -199,7 +158,7 @@ test('LNPR feed is an authoritative query surface with responsive and failure-st
   assert.match(lnpr, /onOrderChange\?:/);
   assert.match(lnpr, /<RefreshControl/);
   assert.match(lnpr, /dimensions\.minimumTouchTarget/);
-  assert.doesNotMatch(lnpr, /ÃƒÆ’Ã‚Â¢|ÃƒÆ’Ã†â€™|ÃƒÂ¯Ã‚Â¿Ã‚Â½/);
+  assert.doesNotMatch(lnpr, /ÃƒÂ¢|ÃƒÆ’|Ã¯Â¿Â½/);
 
   assert.match(history, /export function VehicleHistoryScreen/);
   assert.match(history, /width >= 768 && fontScale < 1\.5 \? 2 : 1/);
@@ -208,7 +167,7 @@ test('LNPR feed is an authoritative query surface with responsive and failure-st
   assert.match(history, /Image unavailable/);
   assert.match(history, /Access restricted/);
   assert.match(history, /dimensions\.minimumTouchTarget/);
-  assert.doesNotMatch(history, /ÃƒÆ’Ã‚Â¢|ÃƒÆ’Ã†â€™|ÃƒÂ¯Ã‚Â¿Ã‚Â½/);
+  assert.doesNotMatch(history, /ÃƒÂ¢|ÃƒÆ’|Ã¯Â¿Â½/);
   assert.match(screenIndex, /VehicleHistoryScreen/);
 });
 
@@ -303,13 +262,6 @@ test('live grid, fullscreen, and diagnostics expose production UI contracts with
   ]);
 
   assert.match(live, /previewMode\?: LivePreviewMode/);
-  assert.match(
-    live,
-    /reduceLiveViewablePreviewKeys\(current, next, eligiblePreviewKeyCountRef\.current\)/,
-  );
-  assert.match(live, /next\.size === 0 && eligiblePreviewKeyCount > 0/);
-  assert.match(live, /if \(!current\.has\(key\)\) changed = true/);
-  assert.doesNotMatch(live, /setTimeout[\s\S]{0,160}activePreviewKeys/);
   assert.match(live, /onPreviewModeChange\?: \(mode: LivePreviewMode\)/);
   assert.match(live, /compareOptionalOrder\(left\.displayOrder, right\.displayOrder\)/);
   assert.match(live, /cameraRow: \{ alignItems: 'flex-start'/);
@@ -320,24 +272,12 @@ test('live grid, fullscreen, and diagnostics expose production UI contracts with
   assert.match(card, /streamState\.status === 'unavailable' \|\| !props\.onStartStreamPreview/);
   assert.doesNotMatch(card, /SECURE PREVIEW CONNECTING/);
 
-  const mediaEnd = card.indexOf('<View style={styles.footer}>');
-  const footerEnd = card.indexOf('</Pressable>', mediaEnd);
-  assert.ok(mediaEnd > card.indexOf('<View style={styles.mediaFrame}>'));
-  assert.doesNotMatch(card.slice(0, mediaEnd), /styles\.fullscreenGlyph/);
-  assert.match(card.slice(mediaEnd, footerEnd), /styles\.fullscreenGlyph/);
-
   assert.match(fullscreen, /cameraLabel\?: string/);
   assert.match(fullscreen, /sessionState\?: NativeLiveSessionState/);
   assert.match(fullscreen, /BackHandler\.addEventListener\('hardwareBackPress'/);
   assert.match(fullscreen, /onTeardown\?: \(\) => void/);
-  assert.match(fullscreen, /<Modal[\s\S]*presentationStyle="fullScreen"/);
-  assert.match(fullscreen, /accessibilityLabel="Live stream status"/);
-  assert.doesNotMatch(fullscreen, /accessibilityLabel="Live playback position"/);
-  assert.doesNotMatch(fullscreen, /position: 'absolute'[\s\S]*liveStatus/);
-  assert.match(fullscreen, /props\.onSnapshot \? \([\s\S]*<FullscreenControl/);
-  assert.match(fullscreen, /props\.onOpenHistory \? \([\s\S]*<FullscreenControl/);
-  assert.doesNotMatch(fullscreen, /Snapshot unavailable/);
-  assert.doesNotMatch(fullscreen, /Audio unavailable/);
+  assert.match(fullscreen, /accessibilityLabel="Live playback position"/);
+  assert.match(fullscreen, /disabled=\{!props\.onSnapshot\}/);
 
   assert.match(diagnostics, /No authoritative diagnostics were supplied/);
   assert.match(diagnostics, /recentErrors === undefined/);

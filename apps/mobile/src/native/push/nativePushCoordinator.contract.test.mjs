@@ -389,7 +389,7 @@ test('accepts an external app link through the public intent boundary', async ()
 
   assert.equal(
     harness.coordinator.handleIntent(
-      'https://hub.veyviz.com/notifications/notification-from-app-link',
+      'https://app.veyviz.com/notifications/notification-from-app-link',
     ),
     true,
   );
@@ -463,7 +463,7 @@ test('normalizes only bounded notification ids from owned app links', () => {
 
   assert.deepEqual(
     JSON.parse(
-      JSON.stringify(normalizeNativePushIntent('https://hub.veyviz.com/notifications/alert-7')),
+      JSON.stringify(normalizeNativePushIntent('https://app.veyviz.com/notifications/alert-7')),
     ),
     { notificationId: 'alert-7' },
   );
@@ -783,7 +783,7 @@ test('deduplicates the same opaque ID from native response and universal link de
   harness.emitResponse(response);
   assert.equal(
     harness.coordinator.handleIntent(
-      'https://hub.veyviz.com/notifications/opaque-notification-duplicate',
+      'https://app.veyviz.com/notifications/opaque-notification-duplicate',
     ),
     true,
   );
@@ -867,7 +867,7 @@ test('web app links accept only the exact approved production host', () => {
   assert.deepEqual(
     JSON.parse(
       JSON.stringify(
-        normalizeNativePushIntent('https://hub.veyviz.com/mobile/notifications/alert:1'),
+        normalizeNativePushIntent('https://app.veyviz.com/mobile/notifications/alert:1'),
       ),
     ),
     { notificationId: 'alert:1' },

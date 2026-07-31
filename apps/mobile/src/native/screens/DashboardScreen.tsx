@@ -12,7 +12,6 @@ import {
 import type { MobileApiResult } from '../../services/mobileApiClient';
 import { MaterialIcon, OperatorHeader } from '../components';
 import { colors, dimensions, radii } from '../theme';
-import { dashboardCountPresentation } from '../presenters/cameraNavigationPresentation';
 
 export type DashboardTab = 'Live' | 'Alerts' | 'Dashboard' | 'LNPR' | 'Recordings';
 
@@ -36,17 +35,6 @@ export interface DashboardFeed {
   readonly cameraLabel: string;
   readonly thumbnailUri?: string;
   readonly online: boolean;
-  readonly canOpenLive?: boolean;
-  readonly playbackState?:
-    | 'idle'
-    | 'requesting'
-    | 'connecting'
-    | 'playing'
-    | 'recovering'
-    | 'paused'
-    | 'offline'
-    | 'unavailable';
-  readonly playbackReason?: string;
 }
 
 export interface DashboardPlateHit {
@@ -70,8 +58,6 @@ export interface DashboardScreenProps {
   readonly metrics: readonly DashboardMetric[];
   readonly feeds: readonly DashboardFeed[];
   readonly feedCount: number;
-  readonly feedReturnedCount: number;
-  readonly incidentCount: number;
   readonly incidents: readonly DashboardIncident[];
   readonly plateHits: readonly DashboardPlateHit[];
   readonly onReviewCritical?: () => void;
@@ -167,21 +153,17 @@ function DashboardFeedCard({
   compact: boolean;
 }) {
   const [streamUrl, setStreamUrl] = useState<string>();
-  const [previewStatus, setPreviewStatus] = useState<
-    'idle' | 'connecting' | 'paused' | 'unavailable'
-  >('idle');
+  const [previewStatus, setPreviewStatus] = useState<'idle' | 'connecting' | 'unavailable'>('idle');
   const startPreviewRef = useRef(onStartPreview);
   const stopPreviewRef = useRef(onStopPreview);
   startPreviewRef.current = onStartPreview;
   stopPreviewRef.current = onStopPreview;
-  const canOpenLive = feed.canOpenLive ?? feed.online;
-  const playback = dashboardFeedPlaybackPresentation(feed, previewStatus);
 
   useEffect(() => {
     const startPreview = startPreviewRef.current;
-    if (!previewEnabled || !canOpenLive || !feed.agentId || !startPreview) {
+    if (!previewEnabled || !feed.online || !feed.agentId || !startPreview) {
       setStreamUrl(undefined);
-      setPreviewStatus(!previewEnabled && canOpenLive ? 'paused' : 'idle');
+      setPreviewStatus('idle');
       return;
     }
     let active = true;
@@ -202,43 +184,47 @@ function DashboardFeedCard({
       setStreamUrl(undefined);
       void stopPreviewRef.current?.(feed);
     };
-  }, [canOpenLive, feed.agentId, feed.cameraId, feed.id, previewEnabled]);
+  }, [feed.agentId, feed.cameraId, feed.id, feed.online, previewEnabled]);
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`Open ${feed.cameraLabel}`}
-      accessibilityState={{ disabled: !canOpenLive }}
-      disabled={!canOpenLive}
+      disabled={!feed.online}
       onPress={() => onPress?.(feed)}
       style={[styles.feed, compact && styles.feedCompact]}
     >
-      <View style={styles.feedMedia} testID={`dashboard.feed.media.${feed.id}`}>
-        {streamUrl && DashboardRtcView ? (
-          <DashboardRtcView
-            mirror={false}
-            objectFit="cover"
-            streamURL={streamUrl}
-            style={styles.feedImage}
-            zOrder={1}
+      {streamUrl && DashboardRtcView ? (
+        <DashboardRtcView
+          mirror={false}
+          objectFit="cover"
+          streamURL={streamUrl}
+          style={styles.feedImage}
+          zOrder={1}
+        />
+      ) : feed.thumbnailUri ? (
+        <Image
+          source={{ uri: feed.thumbnailUri }}
+          accessibilityLabel={`${feed.cameraLabel} live view`}
+          style={styles.feedImage}
+        />
+      ) : (
+        <View accessibilityLabel={`${feed.cameraLabel} live camera`} style={styles.feedPlaceholder}>
+          <MaterialIcon
+            name={feed.online ? 'play-circle-outline' : 'videocam-off'}
+            size={40}
+            tone={feed.online ? 'primary' : 'critical'}
           />
-        ) : feed.thumbnailUri ? (
-          <Image
-            source={{ uri: feed.thumbnailUri }}
-            accessibilityLabel={`${feed.cameraLabel} live view`}
-            style={styles.feedImage}
-          />
-        ) : (
-          <View
-            accessibilityLabel={`${feed.cameraLabel} live camera`}
-            style={styles.feedPlaceholder}
-          >
-            <MaterialIcon name={playback.icon} size={40} tone={playback.tone} />
-            <Text style={styles.feedHint}>{playback.label}</Text>
-          </View>
-        )}
-      </View>
-      <View style={styles.feedLabel} testID={`dashboard.feed.info.${feed.id}`}>
+          <Text style={styles.feedHint}>
+            {!feed.online
+              ? 'CAMERA OFFLINE'
+              : previewStatus === 'unavailable'
+                ? 'PREVIEW UNAVAILABLE'
+                : 'CONNECTING LIVE'}
+          </Text>
+        </View>
+      )}
+      <View style={styles.feedLabel}>
         <View style={[styles.feedStatusDot, !feed.online && styles.feedStatusOffline]} />
         <Text style={styles.feedLabelText} numberOfLines={1}>
           {feed.cameraLabel}
@@ -248,48 +234,11 @@ function DashboardFeedCard({
   );
 }
 
-export function dashboardFeedPlaybackPresentation(
-  feed: Pick<DashboardFeed, 'online' | 'playbackState' | 'playbackReason'>,
-  localState: 'idle' | 'connecting' | 'paused' | 'unavailable' = 'idle',
-): { label: string; icon: string; tone: 'primary' | 'warning' | 'critical' } {
-  const state = feed.playbackState;
-  if (state === 'playing') return { label: 'LIVE', icon: 'play-circle-outline', tone: 'primary' };
-  if (state === 'recovering') return { label: 'RECONNECTING', icon: 'refresh', tone: 'warning' };
-  if (state === 'requesting' || state === 'connecting' || localState === 'connecting')
-    return { label: 'CONNECTING LIVE', icon: 'play-circle-outline', tone: 'primary' };
-  if (localState === 'paused') return { label: 'PREVIEW OFF', icon: 'pause', tone: 'warning' };
-  if (state === 'paused') return { label: 'PREVIEW PAUSED', icon: 'pause', tone: 'warning' };
-  if (state === 'offline')
-    return { label: 'CAMERA OFFLINE', icon: 'videocam-off', tone: 'critical' };
-  if (state === 'unavailable' || localState === 'unavailable') {
-    const permissionDenied = feed.playbackReason === 'permission_denied';
-    return {
-      label: permissionDenied ? 'LIVE ACCESS UNAVAILABLE' : 'PREVIEW UNAVAILABLE',
-      icon: permissionDenied ? 'lock' : 'videocam-off',
-      tone: 'critical',
-    };
-  }
-  if (!feed.online) return { label: 'STATUS UNKNOWN', icon: 'help-outline', tone: 'warning' };
-  return { label: 'CONNECTING LIVE', icon: 'play-circle-outline', tone: 'primary' };
-}
-
 export function DashboardScreen(props: DashboardScreenProps) {
   const { width, fontScale } = useWindowDimensions();
   const compact = width < 350 || fontScale >= 1.5;
   const metricsWrap = dashboardMetricsShouldWrap(width, fontScale, props.metrics.length);
   const metricsStack = fontScale >= 1.5;
-  const feedCounts = dashboardCountPresentation({
-    total: props.feedCount,
-    returned: props.feedReturnedCount,
-    displayed: Math.min(2, props.feeds.length),
-    noun: 'feeds',
-  });
-  const incidentCounts = dashboardCountPresentation({
-    total: props.incidentCount,
-    returned: props.incidents.length,
-    displayed: Math.min(2, props.incidents.length),
-    noun: 'incidents',
-  });
   const sections: readonly string[] = [
     'critical',
     'metrics',
@@ -431,7 +380,7 @@ export function DashboardScreen(props: DashboardScreenProps) {
                 </View>
               </Pressable>
             ) : (
-              <Text style={styles.muted}>{feedCounts.label.toUpperCase()}</Text>
+              <Text style={styles.muted}>{props.feedCount} FEEDS</Text>
             )}
           </View>
           <View style={[styles.feedRow, compact && styles.stackColumn]}>
@@ -457,7 +406,7 @@ export function DashboardScreen(props: DashboardScreenProps) {
               <MaterialIcon name="list-alt" size={22} tone="onSurfaceVariant" />
               <Text style={styles.panelTitle}>ACTIVE INCIDENTS</Text>
             </View>
-            <Text style={styles.counter}>{incidentCounts.label.toUpperCase()}</Text>
+            <Text style={styles.counter}>{props.incidents.length} OPEN</Text>
           </View>
           {props.incidents.slice(0, 2).map((incident) => (
             <Pressable
@@ -735,13 +684,12 @@ const styles = StyleSheet.create({
   feedRow: { flexDirection: 'row', gap: 10 },
   feed: {
     flex: 1,
+    aspectRatio: 1.7,
     backgroundColor: colors.surfaceContainer,
     borderRadius: radii.lg,
-    minWidth: 0,
     overflow: 'hidden',
   },
   feedCompact: { flex: 0, width: '100%' },
-  feedMedia: { aspectRatio: 16 / 9, overflow: 'hidden', width: '100%' },
   feedImage: { width: '100%', height: '100%' },
   feedPlaceholder: {
     alignItems: 'center',
@@ -757,14 +705,16 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   feedLabel: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
     alignItems: 'center',
-    borderTopColor: colors.borderMuted,
-    borderTopWidth: 1,
+    backgroundColor: colors.scrim,
     flexDirection: 'row',
     gap: 6,
-    minHeight: dimensions.minimumTouchTarget,
+    maxWidth: '85%',
     paddingHorizontal: 8,
-    paddingVertical: 8,
+    paddingVertical: 5,
   },
   feedLabelText: {
     color: colors.textPrimary,

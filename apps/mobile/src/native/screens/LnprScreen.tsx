@@ -13,7 +13,6 @@ import {
 } from 'react-native';
 import { MaterialIcon, OperatorHeader } from '../components';
 import { colors, dimensions } from '../theme';
-import type { MobileLnprQueryIntent } from '../presenters/mobileLnprQueryIntent';
 
 export type PlateDisposition = 'watchlist' | 'restricted' | 'logged';
 export interface LnprVisit {
@@ -56,8 +55,7 @@ export interface LnprScreenProps {
   readonly onSearchChange?: (value: string) => void;
   readonly onDispositionChange?: (value: 'all' | PlateDisposition) => void;
   readonly onOrderChange?: (value: 'occurredAt_desc' | 'occurredAt_asc') => void;
-  readonly filterIntent?: MobileLnprQueryIntent;
-  readonly onFilterPress?: (intent: MobileLnprQueryIntent) => void;
+  readonly onFilterPress?: () => void;
   readonly onAnalyticsPress?: () => void;
   readonly onVisitPress?: (visit: LnprVisit) => void;
   readonly onPrimaryAction?: (visit: LnprVisit) => void;
@@ -131,27 +129,29 @@ export function LnprScreen(props: LnprScreenProps) {
               <Text style={styles.summaryLabel}>TOTAL DETECTIONS</Text>
               <Text style={styles.summaryValue}>{loadedLabel}</Text>
             </View>
-            {props.onAnalyticsPress ? (
-              <View accessibilityRole="tablist" style={styles.modeTabs}>
-                <View
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: true }}
-                  style={[styles.modeTab, styles.modeTabSelected]}
-                >
-                  <Text style={styles.modeTabSelectedText}>VISITS</Text>
-                </View>
-                <Pressable
-                  accessibilityLabel="Open LNPR analytics"
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: false }}
-                  onPress={props.onAnalyticsPress}
-                  testID="LNPR-ANALYTICS-OPEN"
-                  style={styles.modeTab}
-                >
-                  <Text style={styles.modeTabText}>ANALYTICS</Text>
-                </Pressable>
+            <View accessibilityRole="tablist" style={styles.modeTabs}>
+              <View
+                accessibilityRole="tab"
+                accessibilityState={{ selected: true }}
+                style={[styles.modeTab, styles.modeTabSelected]}
+              >
+                <Text style={styles.modeTabSelectedText}>VISITS</Text>
               </View>
-            ) : null}
+              <Pressable
+                accessibilityLabel={
+                  props.onAnalyticsPress ? 'Open LNPR analytics' : 'LNPR analytics unavailable'
+                }
+                accessibilityRole="tab"
+                accessibilityState={{ disabled: !props.onAnalyticsPress, selected: false }}
+                disabled={!props.onAnalyticsPress}
+                onPress={props.onAnalyticsPress}
+                style={styles.modeTab}
+              >
+                <Text style={styles.modeTabText}>
+                  ANALYTICS{props.onAnalyticsPress ? '' : ' (UNAVAILABLE)'}
+                </Text>
+              </Pressable>
+            </View>
             {showsInlineState ? (
               <View
                 accessibilityLiveRegion="polite"
@@ -205,7 +205,6 @@ export function LnprScreen(props: LnprScreenProps) {
                     placeholder="Search plates..."
                     placeholderTextColor={colors.textSecondary}
                     value={props.searchValue}
-                    testID="LNPR-FILTER-SEARCH"
                     onChangeText={props.onSearchChange}
                     style={styles.search}
                   />
@@ -215,16 +214,15 @@ export function LnprScreen(props: LnprScreenProps) {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Filter plate visits"
-                  onPress={() => props.onFilterPress?.(props.filterIntent ?? {})}
+                  onPress={props.onFilterPress}
                   style={styles.filter}
-                  testID="LNPR-FILTER-OPEN"
                 >
                   <MaterialIcon name="filter-list" tone="textSecondary" />
                   <Text style={styles.text}>FILTER</Text>
                 </Pressable>
               ) : null}
             </View>
-            {!props.onFilterPress && props.onDispositionChange ? (
+            {props.onDispositionChange ? (
               <View accessibilityRole="radiogroup" style={styles.queryRow}>
                 {dispositions.map((item) => (
                   <Pressable
@@ -232,7 +230,6 @@ export function LnprScreen(props: LnprScreenProps) {
                     accessibilityRole="radio"
                     accessibilityState={{ checked: selectedDisposition === item.key }}
                     key={item.key}
-                    testID={`LNPR-FILTER-STATUS-${item.key.toUpperCase()}`}
                     onPress={() => props.onDispositionChange?.(item.key)}
                     style={[
                       styles.queryChip,
@@ -251,7 +248,7 @@ export function LnprScreen(props: LnprScreenProps) {
                 ))}
               </View>
             ) : null}
-            {!props.onFilterPress && props.onOrderChange ? (
+            {props.onOrderChange ? (
               <Pressable
                 accessibilityLabel={
                   order === 'occurredAt_desc'
@@ -265,7 +262,6 @@ export function LnprScreen(props: LnprScreenProps) {
                   )
                 }
                 style={styles.orderControl}
-                testID="LNPR-FILTER-ORDER"
               >
                 <MaterialIcon name="sort" tone="textSecondary" />
                 <Text style={styles.text}>

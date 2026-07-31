@@ -10,8 +10,8 @@
       "distribution": "internal",
       "env": {
         "VEYVIZ_IOS_USES_NON_EXEMPT_ENCRYPTION": "false",
-        "EXPO_PUBLIC_API_BASE_URL": "https://hub.veyviz.com",
-        "EXPO_PUBLIC_MOBILE_OIDC_ALLOWED_ISSUER_REALM_BASE_URLS": "https://hub.veyviz.com/keycloak/realms",
+        "EXPO_PUBLIC_API_BASE_URL": "https://app.veyviz.com",
+        "EXPO_PUBLIC_MOBILE_OIDC_ALLOWED_ISSUER_REALM_BASE_URLS": "https://app.veyviz.com/keycloak/realms",
         "EXPO_PUBLIC_MOBILE_OIDC_ALLOWED_CLIENT_IDS": "hub-mobile",
         "EXPO_PUBLIC_MOBILE_AUTH_ALLOWED_REDIRECT_URIS": "veyviz://auth/callback",
         "EXPO_PUBLIC_MOBILE_DESIGN_VERSION": "v2",
@@ -29,8 +29,8 @@
       "distribution": "internal",
       "env": {
         "VEYVIZ_IOS_USES_NON_EXEMPT_ENCRYPTION": "false",
-        "EXPO_PUBLIC_API_BASE_URL": "https://hub.veyviz.com",
-        "EXPO_PUBLIC_MOBILE_OIDC_ALLOWED_ISSUER_REALM_BASE_URLS": "https://hub.veyviz.com/keycloak/realms",
+        "EXPO_PUBLIC_API_BASE_URL": "https://app.veyviz.com",
+        "EXPO_PUBLIC_MOBILE_OIDC_ALLOWED_ISSUER_REALM_BASE_URLS": "https://app.veyviz.com/keycloak/realms",
         "EXPO_PUBLIC_MOBILE_OIDC_ALLOWED_CLIENT_IDS": "hub-mobile",
         "EXPO_PUBLIC_MOBILE_AUTH_ALLOWED_REDIRECT_URIS": "veyviz://auth/callback",
         "EXPO_PUBLIC_MOBILE_DESIGN_VERSION": "v2",
@@ -48,8 +48,8 @@
       "autoIncrement": true,
       "env": {
         "VEYVIZ_IOS_USES_NON_EXEMPT_ENCRYPTION": "false",
-        "EXPO_PUBLIC_API_BASE_URL": "https://hub.veyviz.com",
-        "EXPO_PUBLIC_MOBILE_OIDC_ALLOWED_ISSUER_REALM_BASE_URLS": "https://hub.veyviz.com/keycloak/realms",
+        "EXPO_PUBLIC_API_BASE_URL": "https://app.veyviz.com",
+        "EXPO_PUBLIC_MOBILE_OIDC_ALLOWED_ISSUER_REALM_BASE_URLS": "https://app.veyviz.com/keycloak/realms",
         "EXPO_PUBLIC_MOBILE_OIDC_ALLOWED_CLIENT_IDS": "hub-mobile",
         "EXPO_PUBLIC_MOBILE_AUTH_ALLOWED_REDIRECT_URIS": "veyviz://auth/callback",
         "EXPO_PUBLIC_MOBILE_DESIGN_VERSION": "v2",

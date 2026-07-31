@@ -32,24 +32,19 @@ function fileSystemFixture(overrides = {}) {
 test('clip playback range uses the authenticated mobile BFF and returns no token, URL, or URI', async () => {
   const { fileSystem, calls } = fileSystemFixture();
   const runtime = new module.ExpoRecordingMediaRuntime({
-    apiBaseUrl: 'https://hub.veyviz.com/web-api',
+    apiBaseUrl: 'https://app.veyviz.com/web-api',
     fileSystemLoader: async () => fileSystem,
     clock: () => new Date('2026-07-13T00:00:00.000Z'),
   });
   const result = await runtime.cacheClipRange({ session, recordingId: 'recording-1' });
   assert.equal(result.ok, true);
   assert.deepEqual(JSON.parse(JSON.stringify(result.data)), {
-    recordingId: 'recording-1',
-    kind: 'clip',
-    status: 'cached',
-    fileName: 'recording-1-clip-range.mp4',
-    bytesWritten: 4096,
-    partial: true,
-    expiresAt: '2026-07-13T00:05:00.000Z',
-    generatedAt: '2026-07-13T00:00:00.000Z',
+    recordingId: 'recording-1', kind: 'clip', status: 'cached',
+    fileName: 'recording-1-clip-range.mp4', bytesWritten: 4096, partial: true,
+    expiresAt: '2026-07-13T00:05:00.000Z', generatedAt: '2026-07-13T00:00:00.000Z',
   });
   const download = calls.find((call) => call.kind === 'download');
-  assert.equal(download.url, 'https://hub.veyviz.com/api/mobile/v1/recordings/recording-1/clip');
+  assert.equal(download.url, 'https://app.veyviz.com/api/mobile/v1/recordings/recording-1/clip');
   assert.equal(download.options.headers.authorization, 'Bearer access-secret');
   assert.equal(download.options.headers.range, 'bytes=0-1048575');
   assert.doesNotMatch(JSON.stringify(result), /access-secret|file:\/\/|https?:\/\/|uri|url|token/i);
@@ -58,24 +53,15 @@ test('clip playback range uses the authenticated mobile BFF and returns no token
 test('thumbnail and full original clip are separate authenticated actions', async () => {
   const { fileSystem, calls } = fileSystemFixture();
   const runtime = new module.ExpoRecordingMediaRuntime({
-    apiBaseUrl: 'https://hub.veyviz.com/api/mobile/v1',
+    apiBaseUrl: 'https://app.veyviz.com/api/mobile/v1',
     fileSystemLoader: async () => fileSystem,
   });
   assert.equal((await runtime.cacheThumbnail({ session, recordingId: 'recording-1' })).ok, true);
-  assert.equal(
-    (await runtime.downloadOriginalClip({ session, recordingId: 'recording-1' })).ok,
-    true,
-  );
+  assert.equal((await runtime.downloadOriginalClip({ session, recordingId: 'recording-1' })).ok, true);
   const downloads = calls.filter((call) => call.kind === 'download');
-  assert.equal(
-    downloads[0].url,
-    'https://hub.veyviz.com/api/mobile/v1/recordings/recording-1/thumbnail',
-  );
+  assert.equal(downloads[0].url, 'https://app.veyviz.com/api/mobile/v1/recordings/recording-1/thumbnail');
   assert.equal(downloads[0].options.headers.range, undefined);
-  assert.equal(
-    downloads[1].url,
-    'https://hub.veyviz.com/api/mobile/v1/recordings/recording-1/clip',
-  );
+  assert.equal(downloads[1].url, 'https://app.veyviz.com/api/mobile/v1/recordings/recording-1/clip');
   assert.equal(downloads[1].options.headers.range, undefined);
 });
 
@@ -83,8 +69,7 @@ test('original clip share uses native share and keeps local media private', asyn
   const { fileSystem } = fileSystemFixture();
   const shares = [];
   const runtime = new module.ExpoRecordingMediaRuntime({
-    apiBaseUrl: 'https://hub.veyviz.com',
-    fileSystemLoader: async () => fileSystem,
+    apiBaseUrl: 'https://app.veyviz.com', fileSystemLoader: async () => fileSystem,
     sharingLoader: async () => ({
       isAvailableAsync: async () => true,
       shareAsync: async (uri, options) => shares.push({ uri, options }),
@@ -103,26 +88,20 @@ test('zero-byte and failed transfers delete partial private files', async () => 
     getInfoAsync: async () => ({ exists: true, size: 0 }),
   });
   const runtime = new module.ExpoRecordingMediaRuntime({
-    apiBaseUrl: 'https://hub.veyviz.com',
-    fileSystemLoader: async () => fileSystem,
+    apiBaseUrl: 'https://app.veyviz.com', fileSystemLoader: async () => fileSystem,
   });
   const result = await runtime.downloadOriginalClip({ session, recordingId: 'recording-1' });
   assert.equal(result.ok, false);
   assert.equal(result.error.code, 'MOBILE_UPSTREAM_UNAVAILABLE');
-  assert.equal(
-    calls.some((call) => call.kind === 'delete'),
-    true,
-  );
+  assert.equal(calls.some((call) => call.kind === 'delete'), true);
 });
 
 test('expiry and lifecycle teardown clear private cache without auth', async () => {
   let now = new Date('2026-07-13T00:00:00.000Z');
   const { fileSystem, calls } = fileSystemFixture();
   const runtime = new module.ExpoRecordingMediaRuntime({
-    apiBaseUrl: 'https://hub.veyviz.com',
-    fileSystemLoader: async () => fileSystem,
-    clock: () => now,
-    cacheTtlMs: 1000,
+    apiBaseUrl: 'https://app.veyviz.com', fileSystemLoader: async () => fileSystem,
+    clock: () => now, cacheTtlMs: 1000,
   });
   await runtime.downloadOriginalClip({ session, recordingId: 'recording-1' });
   now = new Date('2026-07-13T00:00:02.000Z');
@@ -136,27 +115,21 @@ test('expiry and lifecycle teardown clear private cache without auth', async () 
 test('completed export downloads through authenticated mobile proxy without a download token', async () => {
   const { fileSystem, calls } = fileSystemFixture();
   const runtime = new module.ExpoRecordingExportDownloadRuntime({
-    apiBaseUrl: 'https://hub.veyviz.com',
-    fileSystemLoader: async () => fileSystem,
+    apiBaseUrl: 'https://app.veyviz.com', fileSystemLoader: async () => fileSystem,
   });
   const result = await runtime.downloadCompletedExport({
-    session,
-    recordingId: 'recording-1',
-    exportId: 'job-1',
+    session, recordingId: 'recording-1', exportId: 'job-1',
   });
   assert.equal(result.ok, true);
   assert.deepEqual(JSON.parse(JSON.stringify(result.data)), {
-    exportId: 'job-1',
-    recordingId: 'recording-1',
-    status: 'downloaded',
-    fileName: 'recording-1-job-1.mp4',
-    bytesWritten: 4096,
+    exportId: 'job-1', recordingId: 'recording-1', status: 'downloaded',
+    fileName: 'recording-1-job-1.mp4', bytesWritten: 4096,
     generatedAt: result.data.generatedAt,
   });
   const download = calls.find((call) => call.kind === 'download');
   assert.equal(
     download.url,
-    'https://hub.veyviz.com/api/mobile/v1/recording-exports/job-1/content',
+    'https://app.veyviz.com/api/mobile/v1/recording-exports/job-1/content',
   );
   assert.equal(download.options.headers.authorization, 'Bearer access-secret');
   assert.equal('downloadToken' in download.options.headers, false);
@@ -167,7 +140,7 @@ test('completed export share reuses the private download and returns no local UR
   const { fileSystem } = fileSystemFixture();
   const shares = [];
   const runtime = new module.ExpoRecordingExportDownloadRuntime({
-    apiBaseUrl: 'https://hub.veyviz.com',
+    apiBaseUrl: 'https://app.veyviz.com',
     fileSystemLoader: async () => fileSystem,
     sharingLoader: async () => ({
       isAvailableAsync: async () => true,
@@ -175,9 +148,7 @@ test('completed export share reuses the private download and returns no local UR
     }),
   });
   const result = await runtime.shareCompletedExport({
-    session,
-    recordingId: 'recording-1',
-    exportId: 'job-1',
+    session, recordingId: 'recording-1', exportId: 'job-1',
   });
   assert.equal(result.ok, true);
   assert.equal(result.data.status, 'shared');
@@ -189,7 +160,7 @@ test('completed export share reuses the private download and returns no local UR
 test('recording media cache is partitioned by tenant and principal', async () => {
   const { fileSystem, calls } = fileSystemFixture();
   const runtime = new module.ExpoRecordingMediaRuntime({
-    apiBaseUrl: 'https://hub.veyviz.com',
+    apiBaseUrl: 'https://app.veyviz.com',
     fileSystemLoader: async () => fileSystem,
   });
   await runtime.downloadOriginalClip({ session, recordingId: 'same-id' });
@@ -216,7 +187,7 @@ test('recording clear invalidates and deletes a late download', async () => {
     deleteAsync: async (uri) => deleted.push(uri),
   });
   const runtime = new module.ExpoRecordingMediaRuntime({
-    apiBaseUrl: 'https://hub.veyviz.com',
+    apiBaseUrl: 'https://app.veyviz.com',
     fileSystemLoader: async () => fileSystem,
   });
   const pending = runtime.downloadOriginalClip({ session, recordingId: 'same-id' });
@@ -232,7 +203,7 @@ test('recording clear invalidates and deletes a late download', async () => {
 test('export cache is partitioned and a late export cannot survive clear', async () => {
   const { fileSystem, calls } = fileSystemFixture();
   const runtime = new module.ExpoRecordingExportDownloadRuntime({
-    apiBaseUrl: 'https://hub.veyviz.com',
+    apiBaseUrl: 'https://app.veyviz.com',
     fileSystemLoader: async () => fileSystem,
   });
   await runtime.downloadCompletedExport({ session, recordingId: 'same', exportId: 'job' });
@@ -248,15 +219,15 @@ test('export cache is partitioned and a late export cannot survive clear', async
 
 test('recording media URL encodes only the recording path segment', () => {
   assert.equal(
-    module.recordingMediaUrl('https://hub.veyviz.com/api/mobile/v1', 'recording:1', 'clip'),
-    'https://hub.veyviz.com/api/mobile/v1/recordings/recording%3A1/clip',
+    module.recordingMediaUrl('https://app.veyviz.com/api/mobile/v1', 'recording:1', 'clip'),
+    'https://app.veyviz.com/api/mobile/v1/recordings/recording%3A1/clip',
   );
 });
 
 test('recording media URL rejects insecure and credential-bearing origins', () => {
-  assert.equal(module.recordingMediaUrl('http://hub.veyviz.com', 'recording-1', 'clip'), undefined);
+  assert.equal(module.recordingMediaUrl('http://app.veyviz.com', 'recording-1', 'clip'), undefined);
   assert.equal(
-    module.recordingMediaUrl('https://user:password@hub.veyviz.com', 'recording-1', 'clip'),
+    module.recordingMediaUrl('https://user:password@app.veyviz.com', 'recording-1', 'clip'),
     undefined,
   );
   assert.equal(module.recordingMediaUrl('not-a-url', 'recording-1', 'clip'), undefined);
@@ -264,8 +235,8 @@ test('recording media URL rejects insecure and credential-bearing origins', () =
 
 test('export URL requires HTTPS and encodes only the job id segment', () => {
   assert.equal(
-    module.exportDownloadUrl('https://hub.veyviz.com/api/mobile/v1', 'job:1'),
-    'https://hub.veyviz.com/api/mobile/v1/recording-exports/job%3A1/content',
+    module.exportDownloadUrl('https://app.veyviz.com/api/mobile/v1', 'job:1'),
+    'https://app.veyviz.com/api/mobile/v1/recording-exports/job%3A1/content',
   );
-  assert.equal(module.exportDownloadUrl('http://hub.veyviz.com', 'job-1'), undefined);
+  assert.equal(module.exportDownloadUrl('http://app.veyviz.com', 'job-1'), undefined);
 });

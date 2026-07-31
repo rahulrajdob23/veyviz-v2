@@ -40,11 +40,6 @@ function loadTypeScriptModule(
           getRandomBytesAsync: async (byteCount) => new Uint8Array(byteCount).fill(0xab),
         };
       }
-      if (specifier === 'expo-crypto') {
-        return {
-          getRandomBytesAsync: async (size) => new Uint8Array(size).fill(0xaa),
-        };
-      }
       return nodeRequire(specifier);
     }
 

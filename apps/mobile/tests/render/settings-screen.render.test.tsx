@@ -83,7 +83,7 @@ describe('SettingsScreen capability truth and responsive behavior', () => {
         'Notification category controls are unavailable. In-app notification history remains complete and is not hidden by a device-only preference.',
       ),
     ).toBeTruthy();
-    expect(notifications.getByText(/unavailable in this build/i)).toBeTruthy();
+    expect(notifications.getByText('Unavailable in this build')).toBeTruthy();
     expect(notifications.queryByText(/FCM|APNs|server device registration/i)).toBeNull();
     notifications.unmount();
 

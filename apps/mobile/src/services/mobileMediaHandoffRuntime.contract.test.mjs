@@ -173,7 +173,6 @@ test('live playback obtains an SD descriptor and hands it only to the native WHE
   const result = await value.prepareLivePlayback({
     cameraId: 'camera-1',
     quality: 'auto',
-    surfaceId: 'mobile-fullscreen:camera-1:7',
   });
 
   assert.equal(result.ok, true);
@@ -183,7 +182,7 @@ test('live playback obtains an SD descriptor and hands it only to the native WHE
   assert.deepEqual(JSON.parse(JSON.stringify(calls[0].slice(1))), [
     session,
     'camera-1',
-    { quality: 'sd', surfaceId: 'mobile-fullscreen:camera-1:7' },
+    { quality: 'sd' },
   ]);
   assert.equal(calls[1][0], 'whep');
   assert.equal(calls[1][1].stream, descriptor);
