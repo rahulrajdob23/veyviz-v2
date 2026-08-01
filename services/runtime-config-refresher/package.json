@@ -3,6 +3,10 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
+  "files": [
+    "src",
+    "!src/**/*.test.mjs"
+  ],
   "scripts": {
     "start": "node src/main.mjs",
     "start:prod": "node src/main.mjs",

@@ -4,6 +4,9 @@
   "description": "Tenant-safe Redis publisher bridge for external Veyviz integrations",
   "private": true,
   "license": "UNLICENSED",
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",

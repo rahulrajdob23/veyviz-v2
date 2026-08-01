@@ -4,6 +4,9 @@
   "description": "Operations Ledger service owner package foundation for Veyviz",
   "private": true,
   "license": "UNLICENSED",
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "pnpm --filter @veyviz/contracts run build && tsc -p tsconfig.build.json",
     "test": "node --test src/**/*.spec.mjs"

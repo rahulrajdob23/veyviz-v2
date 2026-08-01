@@ -4,6 +4,9 @@
   "description": "Policy Audit owner service boundary for Veyviz",
   "private": true,
   "license": "UNLICENSED",
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "prebuild": "pnpm --filter @veyviz/contracts run build",
     "build": "nest build",
