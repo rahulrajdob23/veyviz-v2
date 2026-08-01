@@ -102,8 +102,16 @@ spec:
           command: ["/bin/sh", "-ec"]
           args:
             - install -m 0400 /run/secrets/veyviz/KEYFILE /run/mongodb-auth/keyfile
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
           securityContext:
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
           volumeMounts:
@@ -161,13 +169,19 @@ spec:
             {{- toYaml .Values.mongodb.resources | nindent 12 }}
           securityContext:
             allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop:
                 - ALL
           volumeMounts:
             - name: data
               mountPath: /data/db
+            # mongod creates and unlinks /tmp/mongodb-<port>.sock on every start and
+            # aborts fatally if it cannot. That socket is the only thing it writes
+            # outside its data volume, so this scratch mount is what lets the database
+            # run with an otherwise read-only root filesystem.
+            - name: tmp
+              mountPath: /tmp
             {{- if $authManaged }}
             - name: secret-manager-csi
               mountPath: /run/secrets/veyviz
@@ -176,8 +190,10 @@ spec:
               mountPath: /run/mongodb-auth
               readOnly: true
             {{- end }}
-      {{- if $authManaged }}
       volumes:
+        - name: tmp
+          emptyDir: {}
+        {{- if $authManaged }}
         - name: mongodb-auth
           emptyDir:
             medium: Memory
@@ -187,7 +203,7 @@ spec:
             readOnly: true
             volumeAttributes:
               secretProviderClass: mongodb-authority-secret-manager
-      {{- end }}
+        {{- end }}
   volumeClaimTemplates:
     - metadata:
         name: data
@@ -227,6 +243,11 @@ spec:
       {{- if $authManaged }}
       serviceAccountName: mongodb
       {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: init
           image: {{ include "veyviz-hub.image" (dict "root" . "name" "mongodb" "default" "mongo:7") }}
@@ -271,6 +292,18 @@ spec:
               until mongosh "$MONGO_CONNECTION" --quiet --eval "quit(db.hello().isWritablePrimary ? 0 : 1)"; do
                 sleep 2
               done
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
           {{- if $authEnforced }}
           volumeMounts:
             - name: secret-manager-csi
@@ -312,6 +345,11 @@ spec:
     spec:
       restartPolicy: OnFailure
       serviceAccountName: mongodb
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: reconcile
           image: {{ include "veyviz-hub.image" (dict "root" . "name" "mongodb" "default" "mongo:7") }}
@@ -376,15 +414,29 @@ spec:
               }
               JS
               mongosh "$MONGO_CONNECTION" --quiet /tmp/reconcile-users.js
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
           securityContext:
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
           volumeMounts:
+            # This job writes its reconcile script to /tmp before handing it to
+            # mongosh, so /tmp has to stay writable while the root filesystem is not.
+            - name: tmp
+              mountPath: /tmp
             - name: secret-manager-csi
               mountPath: /run/secrets/veyviz
               readOnly: true
       volumes:
+        - name: tmp
+          emptyDir: {}
         - name: secret-manager-csi
           csi:
             driver: secrets-store-gke.csi.k8s.io

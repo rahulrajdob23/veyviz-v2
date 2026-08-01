@@ -19,8 +19,11 @@ on:
       - 'tools/quality/size-budget-baseline.json'
       - 'pnpm-lock.yaml'
       - '.github/workflows/size-guardrails.yml'
+  workflow_dispatch:
   push:
-    branches: ['codex/product-readiness-integration']
+    # See the same note in mobile.yml: work lands on codex/* branches by direct push,
+    # so naming one branch left every other lane unchecked.
+    branches: ['codex/**']
     paths:
       - 'apps/web/**'
       - 'libs/shared/**'
@@ -35,6 +38,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: size-guardrails-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   size-budgets:

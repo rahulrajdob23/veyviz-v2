@@ -1,8 +1,10 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "declaration": true,
-    "declarationMap": true,
+    // No package imports @veyviz/mqtt-bridge -- it is a leaf runtime, not a
+    // library -- so its .d.ts and declaration maps only add bytes to the image.
+    "declaration": false,
+    "declarationMap": false,
     "sourceMap": false
   },
   "exclude": ["**/*.spec.ts", "**/*.test.ts", "dist", "node_modules"]

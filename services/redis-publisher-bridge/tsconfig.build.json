@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // Nothing in the running container reads these. No entrypoint registers
+    // source-map-support and no NODE_OPTIONS sets --enable-source-maps, and no
+    // package imports this service's types -- so maps and .d.ts would only be
+    // inert bytes in the shipped image.
+    "sourceMap": false,
+    "declaration": false
+  },
+  // The spec files were being compiled into dist and shipped: jest runs them
+  // from src through ts-jest, so the container never had a reason to carry them.
+  "exclude": ["node_modules", "dist", "**/*.spec.ts"]
+}

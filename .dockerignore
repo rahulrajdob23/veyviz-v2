@@ -64,6 +64,25 @@ apps/mobile
 apps/mobile-next
 docs
 
+# Deployment descriptors, operator scripts and repo tooling describe how images
+# are RUN, never what goes inside one. No COPY in any Dockerfile names any of
+# these; verified by grepping every COPY source across all 28 Dockerfiles. They
+# are ~1,250 files that every one of the 25 image builds otherwise walks and
+# hashes for nothing.
+#
+# tools/redis is the single exception: tools/redis/Dockerfile copies its own
+# .mjs files, so that one directory stays in the context.
+deploy
+tools
+!tools/redis
+.github
+.agents
+vm-setup
+examples
+plugins
+runtime
+scripts
+
 # Native/mobile build products and IDE caches are not used by any server image.
 **/.gradle
 **/.expo

@@ -1,0 +1,156 @@
+name: image-budgets
+
+# The 25 image rows in tools/quality/size-budget-baseline.json have never been measured
+# by anything. The checker asks the local Docker daemon for each image's size, and no
+# pipeline ever built one for it to look at, so all 25 report SKIPPED — and SKIPPED
+# counts as a pass. A container could double in size and no gate would say a word.
+#
+# This workflow builds the images whose own directory changed, measures them, and hands
+# the numbers to that same checker through --observations. Until somebody records a
+# baseline, an image reports UNRECORDED with its real byte count printed in the log,
+# which is exactly what a person needs in order to record one:
+#
+#   node tools/quality/size-budget-check.mjs --observations=<file> --partial-observations \
+#     --update-baseline     # then commit the diff, so the increase is reviewed
+#
+# The moment a baseline exists for an image, .github/scripts/select-images-to-measure.mjs
+# starts building it on every run whether it changed or not, and this job starts failing
+# when it grows past tolerance. No further change here.
+
+on:
+  workflow_dispatch:
+    inputs:
+      images:
+        description: 'Comma-separated image names to build, or "all". Blank = only what changed.'
+        required: false
+        default: ''
+  pull_request:
+    paths:
+      - 'services/**'
+      - 'apps/web/**'
+      - 'docker/keycloak/**'
+      - 'libs/**'
+      - '.dockerignore'
+      - 'tools/quality/size-budget-baseline.json'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/image-budgets.yml'
+      - '.github/scripts/select-images-to-measure.mjs'
+  push:
+    branches: ['codex/**']
+    paths:
+      - 'services/**'
+      - 'apps/web/**'
+      - 'docker/keycloak/**'
+      - 'libs/**'
+      - '.dockerignore'
+      - 'tools/quality/size-budget-baseline.json'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/image-budgets.yml'
+      - '.github/scripts/select-images-to-measure.mjs'
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: image-budgets-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      # Asking the API which files changed avoids a full-history clone. This repo's
+      # history is large enough that fetch-depth: 0 on every push is its own tax.
+      - name: Which files changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          : > changed.txt
+          case "${{ github.event_name }}" in
+            pull_request)
+              gh api "repos/$GITHUB_REPOSITORY/pulls/${{ github.event.number }}/files" \
+                --paginate -q '.[].filename' > changed.txt
+              ;;
+            push)
+              # An all-zero "before" is the first push of a new branch: there is no
+              # previous commit to compare against, so nothing is treated as changed
+              # and only recorded-baseline images get built.
+              if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
+                gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$GITHUB_SHA" \
+                  -q '.files[].filename' > changed.txt
+              fi
+              ;;
+          esac
+          wc -l < changed.txt
+
+      - name: Choose the images to build
+        id: plan
+        env:
+          REQUESTED_IMAGES: ${{ github.event.inputs.images }}
+        run: |
+          set -euo pipefail
+          node .github/scripts/select-images-to-measure.mjs < changed.txt > plan.tsv
+          echo "count=$(wc -l < plan.tsv)" >> "$GITHUB_OUTPUT"
+
+      # One at a time, and the image is deleted as soon as it has been measured. A
+      # runner has about 14 GB free and these are Node images; keeping eight of them
+      # plus their build cache would fill it.
+      - name: Build and measure
+        if: steps.plan.outputs.count != '0'
+        run: |
+          set -euo pipefail
+          : > sizes.tsv
+          while IFS=$'\t' read -r id name dockerfile; do
+            [ -n "$id" ] || continue
+            tag="local/veyviz/$name:ci"
+            echo "::group::$name"
+            docker build -f "$dockerfile" -t "$tag" .
+            bytes="$(docker image inspect "$tag" --format '{{.Size}}')"
+            # An empty size here would reach the checker as "not built in this
+            # checkout", which is a pass. Refuse to report nothing as success.
+            if [ -z "$bytes" ] || [ "$bytes" -le 0 ]; then
+              echo "docker image inspect gave no size for $id" >&2
+              exit 1
+            fi
+            printf '%s\t%s\n' "$id" "$bytes" >> sizes.tsv
+            docker image rm "$tag"
+            docker builder prune -af
+            echo "::endgroup::"
+          done < plan.tsv
+          node -e '
+            const fs = require("node:fs");
+            const out = {};
+            for (const line of fs.readFileSync("sizes.tsv", "utf8").split("\n")) {
+              if (!line.trim()) continue;
+              const [id, bytes] = line.split("\t");
+              out[id] = Number(bytes);
+            }
+            fs.writeFileSync("image-sizes.json", JSON.stringify(out, null, 2));
+            console.log(out);
+          '
+
+      # --partial-observations is honest about this being a subset: the images this run
+      # did not build are reported SKIPPED rather than pretended to be zero. What stops
+      # that from being a free pass is the selector, which always builds every image the
+      # baseline claims to have measured.
+      - name: Compare against the committed baseline
+        if: steps.plan.outputs.count != '0'
+        run: |
+          node tools/quality/size-budget-check.mjs \
+            --observations=image-sizes.json \
+            --partial-observations \
+            --strict
+
+      - name: Keep the measured sizes
+        if: steps.plan.outputs.count != '0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: image-sizes
+          path: image-sizes.json
+          if-no-files-found: error

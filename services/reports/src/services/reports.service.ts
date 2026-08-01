@@ -3,7 +3,10 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { readFileSync } from 'node:fs';
-import nodemailer from 'nodemailer';
+// nodemailer costs roughly 13 MB of resident memory to load and is only reached
+// when a report is actually emailed, so it is loaded on the send path instead of
+// at boot. Every reports pod used to carry it whether or not it ever sent mail.
+import type { SendMailOptions } from 'nodemailer';
 import {
   buildDeliveryIdempotencyKey,
   DeliveryProviderError,
@@ -2077,6 +2080,7 @@ export class ReportsService {
       return [];
     }
 
+    const { default: nodemailer } = await import('nodemailer');
     const transporter = nodemailer.createTransport({
       host,
       port: Number(process.env.SMTP_PORT ?? '587'),
@@ -2084,7 +2088,7 @@ export class ReportsService {
       auth: { user, pass },
     });
 
-    const mailOptions: nodemailer.SendMailOptions = {
+    const mailOptions: SendMailOptions = {
       from,
       to,
       subject: emailContent.subject,
@@ -2209,6 +2213,7 @@ export class ReportsService {
       return;
     }
 
+    const { default: nodemailer } = await import('nodemailer');
     const transporter = nodemailer.createTransport({
       host,
       port: Number(process.env.SMTP_PORT ?? '587'),
@@ -2216,7 +2221,7 @@ export class ReportsService {
       auth: { user, pass },
     });
 
-    const mailOptions: nodemailer.SendMailOptions = {
+    const mailOptions: SendMailOptions = {
       from,
       to,
       subject: emailContent.subject,
@@ -2266,6 +2271,7 @@ export class ReportsService {
             retryable: false,
           });
         }
+        const { default: nodemailer } = await import('nodemailer');
         const transporter = nodemailer.createTransport({
           host: config.host,
           port: Number(process.env.SMTP_PORT ?? '587'),

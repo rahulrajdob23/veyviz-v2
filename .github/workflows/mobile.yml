@@ -18,8 +18,13 @@ on:
       - 'tools/security/**'
       - 'pnpm-lock.yaml'
       - '.github/workflows/mobile.yml'
+  workflow_dispatch:
   push:
-    branches: ['codex/product-readiness-integration']
+    # Every long-lived line of work in this repo lives under codex/, and pushes go
+    # straight to those branches rather than through pull requests. Naming a single
+    # branch here meant six weeks of work on codex/web-simplification-v1 was never
+    # checked by anything. A glob keeps the next lane branch covered on day one.
+    branches: ['codex/**']
     paths:
       - 'apps/mobile/**'
       - 'libs/mobile-runtime/**'
@@ -40,10 +45,18 @@ on:
 permissions:
   contents: read
 
+# A new push supersedes the one before it, so an agent committing three times in a
+# row does not leave three full runs racing for the same runners.
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # Raised from 25 to leave room for the Android bundle step, which takes a few
+    # minutes on its own.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -62,8 +75,18 @@ jobs:
         working-directory: apps/mobile
       - run: node tools/checkV2Contrast.mjs
         working-directory: apps/mobile
-      # No Android compile step. The retired mobile-next shell had one; apps/mobile
-      # has no equivalent candidate builder, so the app is not compile-proven here.
+      # The phone app itself. tsc and jest both run against source with the test
+      # runner's own module resolution, so neither notices a package that is imported
+      # at runtime but missing from apps/mobile/package.json — the exact fault that
+      # stranded a device build on a missing async-storage. This resolves and bundles
+      # every module the way the phone does, then Hermes-compiles the result, so a
+      # broken import or a construct Hermes rejects fails here instead of on a handset.
+      # It is not a native build: no Gradle, no NDK, no signing.
+      - name: Android bundle compiles
+        run: npx expo export --platform android --output-dir "$RUNNER_TEMP/expo-export"
+        working-directory: apps/mobile
+        env:
+          EXPO_NO_TELEMETRY: '1'
       - run: pnpm --filter @veyviz/mobile-experience run test
       - run: pnpm --filter @veyviz/mobile-experience run build
       - run: pnpm --filter @veyviz/api-gateway run test

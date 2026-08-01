@@ -7,7 +7,7 @@ import {
   type DeliveryMessagePayload,
   type DeliveryProviderAdapter,
 } from '@veyviz/shared';
-import twilio, { type Twilio } from 'twilio';
+import { type Twilio } from 'twilio';
 import nodemailer from 'nodemailer';
 import { lookup } from 'node:dns/promises';
 import { readFileSync } from 'node:fs';
@@ -174,6 +174,15 @@ export class NotificationService {
 
     if (this.waConfig.provider === 'twilio' && waSidValid && waToken) {
       try {
+        // Loaded here rather than at the top of the file: the Twilio client
+        // tree costs ~317 ms and ~21 MB of resident memory to require, and the
+        // product default WhatsApp provider is AiSensy, so almost every alerts
+        // pod was paying that on every start for a client it never builds.
+        // eslint-disable-next-line @typescript-eslint/no-var-requires
+        const twilio = require('twilio') as (
+          sid: string,
+          token: string,
+        ) => Twilio;
         this.twilioClient = twilio(waSid, waToken) as unknown as Twilio;
         this.logger.log('Twilio WhatsApp client initialized');
       } catch (error) {

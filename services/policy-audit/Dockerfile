@@ -26,8 +26,9 @@ RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-run
 FROM node@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS runner
 WORKDIR /app
 ENV NODE_ENV=production
+# `pnpm deploy --prod /out` already carries dist/, so copying it again only
+# duplicated those bytes into a second layer.
 COPY --from=builder --chown=10001:10001 /out ./
-COPY --from=builder --chown=10001:10001 /app/services/policy-audit/dist ./dist
 RUN --mount=type=bind,source=docker/strip-package-managers.sh,target=/strip-package-managers.sh \
   sh /strip-package-managers.sh
 USER 10001:10001

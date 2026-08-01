@@ -16,24 +16,30 @@ import { LegalAcceptanceProvider } from '@/components/providers/legal-acceptance
 let workerPromise: Promise<void> | null = null;
 
 async function enableMocking() {
-  if (typeof window === 'undefined') return;
-  if (process.env.NEXT_PUBLIC_MSW !== 'on') return;
-  if (!('serviceWorker' in navigator)) return;
+  if (typeof window === 'undefined') return null;
+  if (!('serviceWorker' in navigator)) return null;
 
-  if (!workerPromise) {
-    workerPromise = import('@/mocks/browser')
-      .then(async ({ worker }) => {
-        await worker.start({
-          onUnhandledRequest: 'bypass',
-          serviceWorker: {
-            url: '/mockServiceWorker.js',
-          },
+  // The mock-server import has to sit inside a positively tested branch rather
+  // than behind an early `return`. Webpack folds this `if` away when the build
+  // has NEXT_PUBLIC_MSW set to anything but 'on' and then never creates the
+  // chunk; written as a guard clause it shipped msw's 234 kB into every
+  // production build, where nothing ever fetches it.
+  if (process.env.NEXT_PUBLIC_MSW === 'on') {
+    if (!workerPromise) {
+      workerPromise = import('@/mocks/browser')
+        .then(async ({ worker }) => {
+          await worker.start({
+            onUnhandledRequest: 'bypass',
+            serviceWorker: {
+              url: '/mockServiceWorker.js',
+            },
+          });
+        })
+        .catch((error) => {
+          console.error('[MSW] failed to start', error);
+          workerPromise = null;
         });
-      })
-      .catch((error) => {
-        console.error('[MSW] failed to start', error);
-        workerPromise = null;
-      });
+    }
   }
 
   return workerPromise;

@@ -1,5 +1,4 @@
-﻿import PDFDocument from 'pdfkit';
-import { chromium, type Browser } from 'playwright';
+﻿import { chromium, type Browser } from 'playwright';
 import { createReportI18n } from '../i18n/report-i18n';
 import { buildReportCharts } from './report-charts';
 import { renderEnterpriseReportHtml } from './report-html.renderer';
@@ -207,10 +206,17 @@ function launchReportBrowser(): Promise<Browser> {
   });
 }
 
-function renderLegacyReportPdf(
+async function renderLegacyReportPdf(
   report: ReportPdfData,
   i18n: ReturnType<typeof createReportI18n>,
 ): Promise<Buffer> {
+  // pdfkit and its font machinery cost roughly 24 MB of resident memory and
+  // 0.8s of startup to load, and this reduced-fidelity document is only ever
+  // produced under REPORT_RENDERER=pdfkit. Production renders with Chromium, so
+  // loading it at module scope charged every reports pod for a document it never
+  // makes.
+  const { default: PDFDocument } = await import('pdfkit');
+
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: 'A4', margin: 36, bufferPages: true });
     const chunks: Buffer[] = [];

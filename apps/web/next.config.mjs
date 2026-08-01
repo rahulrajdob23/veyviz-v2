@@ -15,7 +15,12 @@ const nextConfig = {
   // in `next/dist/build/collect-build-traces.js`.
   outputFileTracingExcludes: {
     '*': [
-      '**/node_modules/@swc/**',
+      // Only the SWC compiler and its native binaries. `@swc/helpers` must stay:
+      // Next's own runtime requires it from `shared/lib/constants.js`, so a blanket
+      // `@swc/**` exclude produces an image that dies on the first line of
+      // `server.js` with `Cannot find module '@swc/helpers/_/_interop_require_default'`.
+      '**/node_modules/@swc/core/**',
+      '**/node_modules/@swc/core-*/**',
       '**/node_modules/esbuild/**',
       '**/node_modules/@esbuild/**',
       '**/node_modules/typescript/**',
@@ -23,6 +28,12 @@ const nextConfig = {
       '**/node_modules/terser/**',
       '**/node_modules/uglify-js/**',
       '**/node_modules/babel-plugin-react-compiler/**',
+      // `sharp` (image optimisation for next/image) ships one prebuilt libvips per
+      // libc. The runtime image is Alpine, so it loads the musl build and the glibc
+      // one is 16 MB of never-executed native code. Both were being traced because
+      // sharp picks its binding at runtime. Keep the musl pair; drop the glibc pair.
+      '**/node_modules/@img/sharp-libvips-linux-x64/**',
+      '**/node_modules/@img/sharp-linux-x64/**',
     ],
   },
   experimental: {

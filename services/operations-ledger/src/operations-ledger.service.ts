@@ -89,7 +89,7 @@ export class OperationsLedgerService {
           actorRole: body.actorRole,
           requestId: body.requestId,
           allowedCameraIds,
-        } as never);
+        });
       }
       case 'operations.ledger.rules':
         return this.domain.listRules(this.listScope(input, allowedCameraIds));
@@ -104,7 +104,7 @@ export class OperationsLedgerService {
           actorRole: body.actorRole,
           requestId: body.requestId,
           allowedCameraIds,
-        } as never);
+        });
       }
       case 'operations.ledger.rule_instances.update': {
         const body = this.requireBody(input, ['actorId', 'actorRole']);
@@ -116,7 +116,7 @@ export class OperationsLedgerService {
           actorRole: body.actorRole,
           requestId: body.requestId,
           allowedCameraIds,
-        } as never);
+        });
       }
       case 'operations.ledger.contexts':
         return this.domain.listContexts(this.listScope(input, allowedCameraIds));
@@ -129,7 +129,7 @@ export class OperationsLedgerService {
           actorRole: body.actorRole,
           requestId: body.requestId,
           allowedCameraIds,
-        } as never);
+        });
       }
       case 'operations.ledger.contexts.update': {
         const body = this.requireBody(input, ['actorId', 'actorRole']);
@@ -141,7 +141,7 @@ export class OperationsLedgerService {
           actorRole: body.actorRole,
           requestId: body.requestId,
           allowedCameraIds,
-        } as never);
+        });
       }
       case 'operations.ledger.camera_capabilities':
         return this.domain.listCameraCapabilities(this.listScope(input, allowedCameraIds));
@@ -157,7 +157,7 @@ export class OperationsLedgerService {
           actorRole: body.actorRole,
           requestId: body.requestId,
           allowedCameraIds,
-        } as never);
+        });
       }
       case 'operations.ledger.area_camera_mappings':
         return this.domain.listAreaCameraMappings(this.listScope(input, allowedCameraIds));
@@ -167,12 +167,19 @@ export class OperationsLedgerService {
         const body = this.requireBody(input, ['actorId', 'actorRole']);
         return this.domain.createReport({
           tenantId: input.tenantId,
-          body,
+          // Unlike every other body on this boundary, createReport declares a
+          // structured body (siteId/from/to/sections) and none of it is checked
+          // here. siteId is still caught downstream by getSettingsOrThrow; the
+          // date range and section list are not checked anywhere. The cast is
+          // narrowed to this one field so the rest of the call stays typed.
+          body: body as unknown as Parameters<
+            OperationsLedgerDomainService['createReport']
+          >[0]['body'],
           actorId: body.actorId,
           actorRole: body.actorRole,
           requestId: body.requestId,
           allowedCameraIds,
-        } as never);
+        });
       }
       case 'operations.ledger.reports.get':
         return this.domain.getReport({
@@ -224,13 +231,25 @@ export class OperationsLedgerService {
     return { ...input, tenantId };
   }
 
-  private requireBody(input: AuthorizedOperationsLedgerPayload, fields: string[]) {
+  // Generic over the field names so the caller gets `string` back for the fields it
+  // asked for. Declaring `fields: string[]` widened every one of them to `unknown`,
+  // which is why every call site used to erase its whole argument with `as never` --
+  // and an argument typed `never` also stops the compiler noticing a misspelled or
+  // missing field on the way to the domain service.
+  private requireBody<Field extends string>(
+    input: AuthorizedOperationsLedgerPayload,
+    fields: readonly Field[],
+  ) {
     if (!input.body || typeof input.body !== 'object' || Array.isArray(input.body)) {
       throw new RpcException({ statusCode: 400, error: 'BODY_REQUIRED' });
     }
     const body = input.body as Record<string, unknown>;
     for (const field of fields) this.requireString(body, field);
-    return body as Record<string, unknown> & Record<(typeof fields)[number], string>;
+    // The loop above proves the named fields are non-empty strings. The three below
+    // are not checked by anything; they are forwarded exactly as they arrived, which
+    // is what this boundary has always done with them.
+    return body as Record<string, unknown> &
+      Record<Field, string> & { note?: string; assignToUserId?: string; requestId?: string };
   }
 
   private requireString(input: Record<string, unknown>, field: string) {
