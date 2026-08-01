@@ -52,7 +52,6 @@ RUN apk add --no-cache chromium nss freetype harfbuzz ttf-freefont
 ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 ENV PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium-browser
 COPY --from=builder /out ./
-COPY --from=builder /app/services/reports/dist ./dist
 RUN --mount=type=bind,source=docker/strip-package-managers.sh,target=/strip-package-managers.sh \
   sh /strip-package-managers.sh
 USER node

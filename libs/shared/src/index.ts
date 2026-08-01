@@ -29,11 +29,16 @@ export * from './domain/delivery-outbox';
 // and this barrel is bundled into the browser (apps/web), where `export *` compiles to an
 // unconditional CommonJS dependency no bundler can tree-shake. Server-side callers import it by
 // path instead: '@veyviz/shared/dist/domain/delivery-outbox-hash'.
-export * from './domain/capability-pack-catalog';
-export * from './domain/service-pack-catalog';
-export * from './domain/menu-projection';
-export * from './domain/tenant-deployment-profile';
-export * from './domain/tenant-deployment-rendering';
+// The tenant-deployment island — `./domain/capability-pack-catalog`,
+// `./domain/service-pack-catalog`, `./domain/menu-projection`,
+// `./domain/tenant-deployment-profile` and `./domain/tenant-deployment-rendering` — is
+// deliberately NOT re-exported here. It describes how a tenant cell is deployed, which is a
+// build-time concern with no reader in the product: its only consumers are the `tools/k8s`
+// renderers and validators, and they already load the compiled files by path
+// ('libs/shared/dist/domain/<name>.js'). This barrel is bundled into the browser (apps/web),
+// where `export *` compiles to an unconditional CommonJS dependency no bundler can tree-shake,
+// so re-exporting them shipped ~38 KB of deployment schemas to every operator's browser.
+// Add a re-export back only if product code genuinely needs one of these symbols.
 export * from './domain/tenant-workspace-catalog';
 export * from './domain/redis-publisher';
 export * from './domain/ai-rule-criteria';

@@ -68,26 +68,13 @@ jobs:
           pnpm --filter @veyviz/legal run build
           pnpm --filter @veyviz/policy-audit run build
 
-      # --strict only proves that SOMETHING was measurable, so a bundle whose path
-      # moved or whose build produced nothing goes quietly SKIPPED while the other
-      # three keep this job green. Everything the baseline claims to have measured
-      # must exist and be non-empty before the comparison is worth anything.
-      - name: Every measured bundle actually built
-        run: |
-          node --input-type=module -e '
-            import { readFileSync } from "node:fs";
-            import { directoryBytes } from "./tools/quality/size-budget-check.mjs";
-            const baseline = JSON.parse(readFileSync("tools/quality/size-budget-baseline.json", "utf8"));
-            const empty = baseline.artifacts.filter(
-              (a) => a.kind === "bundle" && a.measured === true && !directoryBytes(a.path),
-            );
-            if (empty.length > 0) {
-              console.error("no build output for: " + empty.map((a) => a.id + " (" + a.path + ")").join(", "));
-              process.exit(1);
-            }
-          '
-
-      # --strict is the point: without it the gate exits 0 having measured
-      # nothing, which is how it stayed green while measuring air.
+      # --strict is the point. It now means every artifact the baseline claims to have
+      # measured must be measured again here, and a build that emitted nothing fails
+      # instead of reading as a 100% saving — so a bundle whose path moved, or whose
+      # build silently produced no output, stops this job rather than going quietly
+      # SKIPPED behind the three that still built.
+      # --kind=bundle because this job has no Docker daemon: the 25 image budgets belong
+      # to image-budgets.yml, and claiming them here would only mean claiming them
+      # unmeasured.
       - name: Compare against the committed baseline
-        run: pnpm run check:size-budgets -- --strict
+        run: pnpm run check:size-budgets -- --kind=bundle --strict

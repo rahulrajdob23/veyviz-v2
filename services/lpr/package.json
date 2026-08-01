@@ -4,6 +4,9 @@
   "description": "LPR runtime package integration for Veyviz without traffic switch",
   "private": true,
   "license": "UNLICENSED",
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "prebuild": "pnpm --filter @veyviz/contracts run build",
     "build": "nest build",

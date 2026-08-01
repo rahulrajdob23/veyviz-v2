@@ -101,6 +101,146 @@ test('--strict fails when nothing at all could be measured', () => {
   assert.equal(runCheck(['--baseline=baseline.json', '--strict'], { root, log: silent }), 1);
 });
 
+// The whole point of the gate. One measurable artifact used to satisfy --strict while
+// every other recorded budget went SKIPPED, which prints as a pass.
+test('--strict fails when a recorded budget went unmeasured, even if another one did not', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'size-budget-strict-'));
+  fs.mkdirSync(path.join(root, 'built'));
+  fs.writeFileSync(path.join(root, 'built', 'main.js'), 'x'.repeat(10_000));
+  fs.writeFileSync(
+    path.join(root, 'baseline.json'),
+    JSON.stringify({
+      unit: 'bytes',
+      tolerancePercent: 5,
+      artifacts: [
+        {
+          id: 'bundle:built',
+          kind: 'bundle',
+          label: 'built',
+          path: 'built',
+          baselineBytes: 10_000,
+          measured: true,
+        },
+        {
+          id: 'bundle:missing',
+          kind: 'bundle',
+          label: 'missing',
+          path: 'missing',
+          baselineBytes: 10_000,
+          measured: true,
+        },
+      ],
+    }),
+  );
+
+  const messages = [];
+  const log = { log: (m) => messages.push(m), error: (m) => messages.push(m) };
+  assert.equal(runCheck(['--baseline=baseline.json', '--strict'], { root, log }), 1);
+  assert.ok(
+    messages.some((m) => m.includes('bundle:missing')),
+    `expected the unmeasured budget to be named, got:\n${messages.join('\n')}`,
+  );
+
+  // Without --strict the same run still reports honestly and still exits 0, so a
+  // developer checkout with no builds is not turned into a red gate.
+  assert.equal(runCheck(['--baseline=baseline.json'], { root, log: silent }), 0);
+});
+
+// An empty directory measures 0 bytes, which read as a 100% saving and printed PASS.
+test('a build that emitted nothing fails instead of passing at -100%', () => {
+  const root = tempRoot(10_000, 10_000);
+  fs.rmSync(path.join(root, 'dist', 'main.js'));
+
+  const messages = [];
+  const exitCode = runCheck(['--baseline=baseline.json'], {
+    root,
+    log: { log: (m) => messages.push(m), error: (m) => messages.push(m) },
+  });
+
+  assert.equal(exitCode, 1);
+  assert.ok(
+    messages.some((m) => m.startsWith('[EMPTY] bundle:demo')),
+    `expected an EMPTY row, got:\n${messages.join('\n')}`,
+  );
+  assert.ok(messages.some((m) => /measured 0 bytes/.test(m)));
+});
+
+// The image job has no bundles and the bundle job has no Docker daemon. --kind lets a
+// run own one half honestly instead of --strict failing it for the other half's work.
+test('--kind scopes a strict run to one half without letting anything inside it slip', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'size-budget-kind-'));
+  fs.mkdirSync(path.join(root, 'dist'));
+  fs.writeFileSync(path.join(root, 'dist', 'main.js'), 'x'.repeat(10_000));
+  fs.writeFileSync(
+    path.join(root, 'baseline.json'),
+    JSON.stringify({
+      unit: 'bytes',
+      tolerancePercent: 5,
+      artifacts: [
+        {
+          id: 'bundle:demo',
+          kind: 'bundle',
+          label: 'demo',
+          path: 'dist',
+          baselineBytes: 10_000,
+          measured: true,
+        },
+        {
+          id: 'image:alerts-service',
+          kind: 'image',
+          label: 'a',
+          imageName: 'a',
+          baselineBytes: 120_000_000,
+          measured: true,
+        },
+      ],
+    }),
+  );
+
+  // Unscoped, the unmeasurable image is a recorded budget nothing measured: a breach.
+  assert.equal(runCheck(['--baseline=baseline.json', '--strict'], { root, log: silent }), 1);
+  // Scoped to the half this run built, it passes.
+  assert.equal(
+    runCheck(['--baseline=baseline.json', '--kind=bundle', '--strict'], { root, log: silent }),
+    0,
+  );
+  // Scoping to the other half does not excuse it.
+  assert.equal(
+    runCheck(['--baseline=baseline.json', '--kind=image', '--strict'], { root, log: silent }),
+    1,
+  );
+  assert.throws(
+    () => runCheck(['--baseline=baseline.json', '--kind=images'], { root, log: silent }),
+    /--kind must be "image" or "bundle"/,
+  );
+
+  // A scoped --update-baseline must not drop the other half out of the file.
+  assert.equal(
+    runCheck(['--baseline=baseline.json', '--kind=bundle', '--update-baseline'], {
+      root,
+      log: silent,
+    }),
+    0,
+  );
+  const updated = JSON.parse(fs.readFileSync(path.join(root, 'baseline.json'), 'utf8'));
+  assert.equal(updated.artifacts.length, 2);
+  assert.equal(updated.artifacts[1].id, 'image:alerts-service');
+  assert.equal(updated.artifacts[1].baselineBytes, 120_000_000);
+});
+
+test('--update-baseline never records a 0-byte build as a budget', () => {
+  const root = tempRoot(10_000, null);
+  fs.rmSync(path.join(root, 'dist', 'main.js'));
+
+  assert.equal(
+    runCheck(['--baseline=baseline.json', '--update-baseline'], { root, log: silent }),
+    0,
+  );
+  const updated = JSON.parse(fs.readFileSync(path.join(root, 'baseline.json'), 'utf8'));
+  assert.equal(updated.artifacts[0].baselineBytes, null);
+  assert.notEqual(updated.artifacts[0].measured, true);
+});
+
 test('a measurement with no committed baseline is reported, not failed', () => {
   const root = tempRoot(10_000, null);
   const messages = [];
@@ -277,7 +417,16 @@ test('the committed baseline is well formed and honest about what was measured',
     ids.add(entry.id);
     assert.ok(entry.label, `missing label on ${entry.id}`);
     assert.ok(entry.kind === 'image' || entry.kind === 'bundle', `bad kind on ${entry.id}`);
-    if (entry.kind === 'image') assert.ok(entry.imageName, `missing imageName on ${entry.id}`);
+    if (entry.kind === 'image') {
+      assert.ok(entry.imageName, `missing imageName on ${entry.id}`);
+      // The image job builds from this path. A renamed or deleted Dockerfile should
+      // fail here in a second, not forty minutes into a CI run.
+      assert.ok(entry.dockerfile, `missing dockerfile on ${entry.id}`);
+      assert.ok(
+        fs.existsSync(entry.dockerfile),
+        `${entry.id} points at a missing ${entry.dockerfile}`,
+      );
+    }
     if (entry.kind === 'bundle') assert.ok(entry.path, `missing path on ${entry.id}`);
     if (entry.measured !== true) {
       assert.equal(

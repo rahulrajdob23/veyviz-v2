@@ -57,11 +57,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # One runner, one image at a time. That is right while nothing has a recorded
+  # baseline and a run builds one or two images. Once most of the 25 carry baselines the
+  # selector builds them all on every run and this job will not fit in an hour — split
+  # it into a matrix over plan.tsv then, one image per runner, merging the sizes in a
+  # final job before the comparison.
   measure:
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
+
+      # The selector decides what gets gated, so it is checked before a minute of
+      # Docker time is spent. No pnpm install: both scripts are plain node.
+      - name: Selector's own tests
+        run: |
+          node --test .github/scripts/select-images-to-measure.test.mjs
+          node --test tools/quality/size-budget-check.test.mjs
 
       # Asking the API which files changed avoids a full-history clone. This repo's
       # history is large enough that fetch-depth: 0 on every push is its own tax.
@@ -81,9 +93,12 @@ jobs:
               # An all-zero "before" is the first push of a new branch: there is no
               # previous commit to compare against, so nothing is treated as changed
               # and only recorded-baseline images get built.
+              # `.files[]?` because compare omits the key entirely on a diff too large
+              # to enumerate; without the `?` jq aborts and the whole job dies on what
+              # is really "assume nothing changed".
               if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
                 gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$GITHUB_SHA" \
-                  -q '.files[].filename' > changed.txt
+                  --paginate -q '.files[]?.filename' > changed.txt
               fi
               ;;
           esac
@@ -96,7 +111,9 @@ jobs:
         run: |
           set -euo pipefail
           node .github/scripts/select-images-to-measure.mjs < changed.txt > plan.tsv
-          echo "count=$(wc -l < plan.tsv)" >> "$GITHUB_OUTPUT"
+          # Padded whitespace from wc would make the count compare unequal to '0' and
+          # silently skip the measuring steps, leaving the job green having done nothing.
+          echo "count=$(wc -l < plan.tsv | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
 
       # One at a time, and the image is deleted as soon as it has been measured. A
       # runner has about 14 GB free and these are Node images; keeping eight of them
@@ -110,7 +127,8 @@ jobs:
             [ -n "$id" ] || continue
             tag="local/veyviz/$name:ci"
             echo "::group::$name"
-            docker build -f "$dockerfile" -t "$tag" .
+            # </dev/null so the build cannot eat the plan the loop is still reading.
+            docker build -f "$dockerfile" -t "$tag" . </dev/null
             bytes="$(docker image inspect "$tag" --format '{{.Size}}')"
             # An empty size here would reach the checker as "not built in this
             # checkout", which is a pass. Refuse to report nothing as success.
@@ -143,6 +161,7 @@ jobs:
         if: steps.plan.outputs.count != '0'
         run: |
           node tools/quality/size-budget-check.mjs \
+            --kind=image \
             --observations=image-sizes.json \
             --partial-observations \
             --strict

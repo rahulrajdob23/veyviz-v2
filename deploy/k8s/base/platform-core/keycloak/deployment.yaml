@@ -122,6 +122,9 @@ spec:
               memory: 1Gi
           securityContext:
             allowPrivilegeEscalation: false
+            # Keycloak re-augments its Quarkus build and writes its own data
+            # directory under /opt/keycloak on every start, so the image
+            # filesystem has to stay writable.
             readOnlyRootFilesystem: false
             capabilities:
               drop:

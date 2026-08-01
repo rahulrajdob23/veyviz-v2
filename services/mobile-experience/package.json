@@ -4,6 +4,9 @@
   "description": "Tenant-safe mobile DTO composition owner",
   "private": true,
   "license": "UNLICENSED",
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "nest build",
     "start": "nest start",

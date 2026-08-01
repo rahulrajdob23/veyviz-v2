@@ -205,6 +205,50 @@ test('surfaces safe RFC 7807 detail and title messages', async () => {
   assert.equal(title.error.message, 'Service Unavailable');
 });
 
+// The exact 502 body captured off the handset when the recordings endpoint
+// failed. Nothing in it is written for a person, and the recording player shows
+// this message verbatim.
+test('never hands an untranslated problem key to the owner as a message', async () => {
+  const MobileApiClient = loadMobileApiClient();
+  const responses = [
+    new Response(
+      JSON.stringify({
+        title: 'problem.title.error',
+        detail: 'problem.detail.internalServerError',
+      }),
+      { status: 502, headers: { 'content-type': 'application/problem+json' } },
+    ),
+    // A key in detail must not take the readable title down with it.
+    new Response(
+      JSON.stringify({ title: 'Service Unavailable', detail: 'problem.detail.unexpectedError' }),
+      { status: 503, headers: { 'content-type': 'application/problem+json' } },
+    ),
+    // A refusal from an owner service is a bare snake_case reason the gateway
+    // has no translation for, and only 4xx keeps it - a 5xx is scrubbed before
+    // it leaves the gateway. This is the shape the owner would actually meet.
+    new Response(JSON.stringify({ title: 'Forbidden', detail: 'mobile_tenant_mismatch' }), {
+      status: 403,
+      headers: { 'content-type': 'application/problem+json' },
+    }),
+  ];
+  const client = new MobileApiClient({
+    baseUrl: 'https://hub.veyviz.com',
+    maxGetRetries: 0,
+    fetchImpl: async () => responses.shift(),
+  });
+
+  const keysOnly = await client.request('/api/mobile/v1/recordings');
+  const mixed = await client.request('/api/mobile/v1/recordings');
+  const ownerReason = await client.request('/api/mobile/v1/recordings');
+
+  assert.equal(keysOnly.ok, false);
+  assert.equal(keysOnly.error.message, 'Request failed.');
+  assert.equal(mixed.ok, false);
+  assert.equal(mixed.error.message, 'Service Unavailable');
+  assert.equal(ownerReason.ok, false);
+  assert.equal(ownerReason.error.message, 'Forbidden');
+});
+
 test('retries only GET network, 429, and 5xx failures with capped backoff', async () => {
   const MobileApiClient = loadMobileApiClient();
   const delays = [];

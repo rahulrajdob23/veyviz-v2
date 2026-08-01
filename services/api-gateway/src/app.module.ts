@@ -16,6 +16,12 @@ import { ProblemDetailsFilter } from './common/problem.filter';
 import { RequestLanguageResolver } from './i18n/request-language.resolver';
 import { JwtAssertionVerifierService } from './security/jwt-assertion-verifier.service';
 
+// The first candidate wins whenever the directory merely exists, and in a built
+// image `dist/i18n` always exists because the i18n TypeScript compiles into it.
+// The language JSON therefore has to be copied in beside it, which is what the
+// `assets` entry in nest-cli.json does. Without that entry every error the API
+// returns is the raw key (`problem.title.invalidRequestPayload`) instead of a
+// sentence, in English and Arabic alike. Do not remove it.
 function resolveI18nPath() {
   const candidates = [
     join(__dirname, 'i18n'),

@@ -34,7 +34,12 @@ const changed = readFileSync(0, 'utf8')
 
 function selectFromRequest(request) {
   if (request === 'all') return images;
-  const wanted = new Set(request.split(',').map((name) => name.trim()).filter(Boolean));
+  const wanted = new Set(
+    request
+      .split(',')
+      .map((name) => name.trim())
+      .filter(Boolean),
+  );
   const chosen = images.filter((entry) => wanted.has(entry.imageName) || wanted.has(entry.id));
   const known = new Set(chosen.flatMap((entry) => [entry.imageName, entry.id]));
   const unknown = [...wanted].filter((name) => !known.has(name));

@@ -4,6 +4,10 @@
   "description": "Device identity service foundation for Veyviz device and service-client ownership",
   "private": true,
   "license": "UNLICENSED",
+  "files": [
+    "dist",
+    "migrations"
+  ],
   "scripts": {
     "build": "pnpm --filter @veyviz/contracts run build && tsc -p tsconfig.build.json",
     "lint": "eslint \"src/**/*.ts\" --fix",

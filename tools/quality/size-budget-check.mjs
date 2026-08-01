@@ -122,6 +122,19 @@ export function evaluate(baseline, observations) {
       rows.push({ ...entry, observed, status: 'skipped', message: 'not built in this checkout' });
       continue;
     }
+    // An empty directory measures 0, which used to sail through as a 100% saving and
+    // print PASS. A build that emitted nothing is a broken build, never a size win.
+    if (observed === 0) {
+      rows.push({
+        ...entry,
+        observed,
+        status: 'empty',
+        message:
+          `${entry.label} (${entry.kind}) measured 0 bytes at ${entry.path ?? entry.imageName} — ` +
+          'the build produced no output, so there is nothing to compare against the budget',
+      });
+      continue;
+    }
     if (base === null) {
       rows.push({
         ...entry,
@@ -159,8 +172,8 @@ export function evaluate(baseline, observations) {
   return {
     rows,
     tolerance,
-    failures: rows.filter((row) => row.status === 'fail'),
-    measured: rows.filter((row) => row.status !== 'skipped'),
+    failures: rows.filter((row) => row.status === 'fail' || row.status === 'empty'),
+    measured: rows.filter((row) => row.status !== 'skipped' && row.status !== 'empty'),
   };
 }
 
@@ -170,7 +183,10 @@ export function applyBaselineUpdate(baseline, rows) {
     ...baseline,
     artifacts: baseline.artifacts.map((entry) => {
       const row = byId.get(entry.id);
-      if (!row || row.observed === null) return entry;
+      // `!row.observed` and not `=== null`: a 0-byte measurement means the build
+      // emitted nothing, and recording that as a baseline would hand every later
+      // run infinite headroom.
+      if (!row || !row.observed) return entry;
       return {
         ...entry,
         baselineBytes: row.observed,
@@ -194,6 +210,7 @@ export function parseArgs(argv) {
     else if (arg === '--strict') options.strict = true;
     else if (arg.startsWith('--baseline=')) options.baselinePath = arg.slice('--baseline='.length);
     else if (arg === '--partial-observations') options.partialObservations = true;
+    else if (arg.startsWith('--kind=')) options.kind = arg.slice('--kind='.length);
     else if (arg.startsWith('--observations='))
       options.observationsPath = arg.slice('--observations='.length);
   }
@@ -206,7 +223,23 @@ export function runCheck(
 ) {
   const options = parseArgs(argv);
   const baselinePath = path.resolve(root, options.baselinePath);
-  const baseline = JSON.parse(fs.readFileSync(baselinePath, 'utf8'));
+  const fullBaseline = JSON.parse(fs.readFileSync(baselinePath, 'utf8'));
+
+  // One CI job builds container images and another builds the web/service bundles;
+  // neither can measure the other's artifacts. Without a way to say which half a run
+  // owns, --strict's "every recorded budget must be measured here" would fail the image
+  // job on bundles it never builds. --kind names the half, and it is a scope, not an
+  // excuse: inside the chosen half nothing may go unmeasured.
+  if (options.kind !== undefined && options.kind !== 'image' && options.kind !== 'bundle') {
+    throw new Error(`--kind must be "image" or "bundle", got ${JSON.stringify(options.kind)}`);
+  }
+  const baseline =
+    options.kind === undefined
+      ? fullBaseline
+      : {
+          ...fullBaseline,
+          artifacts: fullBaseline.artifacts.filter((entry) => entry.kind === options.kind),
+        };
 
   const observations = {};
   for (const entry of baseline.artifacts) {
@@ -250,18 +283,39 @@ export function runCheck(
 
   // Checked before the update write, so --strict --update-baseline still refuses to
   // record a run that measured nothing rather than rewriting the file with no numbers.
-  if (options.strict && result.measured.length === 0) {
-    log.error(
-      'size-budget-check FAILED: --strict was requested but nothing was measurable. ' +
-        'Build the images/bundles first, or drop --strict.',
+  if (options.strict) {
+    // --strict used to mean only that SOMETHING was measurable, so one bundle out of
+    // four satisfied it while the other three went quietly SKIPPED — and SKIPPED prints
+    // as a pass. The rule that makes a budget real is narrower: every artifact the
+    // committed baseline claims to have measured must be measured again in this run.
+    // An artifact that has never been measured stays honestly skipped, because there is
+    // no number to defend yet.
+    const unmeasured = result.rows.filter(
+      (row) => row.measured === true && (row.status === 'skipped' || row.status === 'empty'),
     );
-    return 1;
+    if (unmeasured.length > 0) {
+      log.error(
+        `size-budget-check FAILED: ${unmeasured.length} artifact(s) carry a recorded baseline ` +
+          `but were not measured here: ${unmeasured.map((row) => row.id).join(', ')}. ` +
+          'A budget nothing measures cannot fail, so an unmeasured one is treated as a breach.',
+      );
+      return 1;
+    }
+    if (result.measured.length === 0) {
+      log.error(
+        'size-budget-check FAILED: --strict was requested but nothing was measurable. ' +
+          'Build the images/bundles first, or drop --strict.',
+      );
+      return 1;
+    }
   }
 
   if (options.update) {
+    // Written against the full baseline, so a --kind-scoped run records its own numbers
+    // without dropping the other half's entries out of the file.
     fs.writeFileSync(
       baselinePath,
-      `${JSON.stringify(applyBaselineUpdate(baseline, result.rows), null, 2)}\n`,
+      `${JSON.stringify(applyBaselineUpdate(fullBaseline, result.rows), null, 2)}\n`,
     );
     log.log(
       `size-budget-check baseline updated for ${result.measured.length} artifact(s). ` +

@@ -62,6 +62,16 @@ spec:
                 echo "expected 14 service authorities; proven=${PROVEN}" >&2
                 exit 1
               fi
+          resources:
+            # Deliberately tiny requests: this runs as a Helm upgrade hook and
+            # must always find room to schedule, or the upgrade never finishes.
+            # The limits are only there so a runaway cannot take the node down.
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

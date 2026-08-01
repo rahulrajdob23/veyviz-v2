@@ -315,15 +315,38 @@ function normalizeError(payload: unknown, status: number): MobileApiError {
   };
 }
 
+// A failure answer from the gateway is an RFC 7807 problem document whose title
+// and detail are translation KEYS, and the translator hands the key straight
+// back whenever the phone's language has no entry for it. A real 502 captured
+// off the handset carried {"title":"problem.title.error","detail":
+// "problem.detail.internalServerError"} - and the recording player puts this
+// message on screen word for word, so what the owner read under "Could not open
+// recording" was `problem.detail.internalServerError`. That is a machine key
+// where a sentence belongs, which this product forbids everywhere else.
+//
+// Told apart by shape, which is reliable in both directions: a machine name is
+// one unbroken run of words joined by dots, underscores or hyphens, and a
+// sentence written for a person always has a space in it. The underscore form
+// matters as much as the dotted one - a 4xx refusal from an owner service
+// arrives as a raw exception message the gateway has no translation for, so
+// `mobile_tenant_mismatch` would otherwise land on screen word for word.
+// A rejected candidate falls through to the next field, and if every field is
+// a key the caller's own plain wording is used instead.
+function readableText(value: unknown) {
+  const text = readNonEmptyString(value);
+  if (!text || /^[A-Za-z0-9]+(?:[._-][A-Za-z0-9]+)+$/.test(text)) return undefined;
+  return text;
+}
+
 function readErrorMessage(payload: unknown) {
   if (!isRecord(payload)) return undefined;
   const nestedError = isRecord(payload.error) ? payload.error : undefined;
   return (
-    readNonEmptyString(nestedError?.message) ??
-    readNonEmptyString(payload.message) ??
-    readNonEmptyString(payload.detail) ??
-    readNonEmptyString(payload.title) ??
-    (typeof payload.error === 'string' ? readNonEmptyString(payload.error) : undefined)
+    readableText(nestedError?.message) ??
+    readableText(payload.message) ??
+    readableText(payload.detail) ??
+    readableText(payload.title) ??
+    (typeof payload.error === 'string' ? readableText(payload.error) : undefined)
   );
 }
 

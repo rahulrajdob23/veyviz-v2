@@ -146,6 +146,10 @@ COPY --from=builder /app/apps/web/public ./apps/web/public
 RUN sh /usr/local/bin/prune-node-runtime /out
 # Source maps are never read at runtime. middleware.js.map alone is ~700 kB of the shipped layer.
 RUN find /out -name '*.js.map' -delete
+# `.nft.json` files are the build's own module-trace notes, written by `next build` so it can work
+# out which files the standalone output needs. `server.js` never opens one. They are ~1.3 MB of the
+# `.next/server` tree copied above.
+RUN find /out -name '*.nft.json' -delete
 
 FROM node@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS runner
 WORKDIR /app

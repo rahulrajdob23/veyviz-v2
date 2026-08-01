@@ -4,6 +4,9 @@
   "description": "@veyviz/analytics microservice for Veyviz",
   "private": true,
   "license": "UNLICENSED",
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "prebuild": "pnpm --filter @veyviz/contracts run build",
     "build": "nest build",

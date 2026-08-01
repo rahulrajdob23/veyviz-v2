@@ -988,6 +988,54 @@ test('nightly Mongo dump under enforced auth dumps the whole server, not the adm
   assert.doesNotMatch(script, /mongodump --uri "\$MONGO_URI"/);
 });
 
+test('every Helm hook Job bounds the containers it puts on the node', () => {
+  // Hook Jobs run automatically during a production upgrade, alongside the surge
+  // pods of the rollout itself and, for the Mongo ones, alongside the database
+  // they are dumping and reloading. A container with no memory limit there can
+  // take the node down with it, and one with no request is scheduled BestEffort
+  // and is the first thing evicted under pressure.
+  //
+  // The restore proof is off in the production values, so it is switched on here
+  // deliberately: it is a post-upgrade hook, and the day an operator enables it
+  // the automatic path gains four more containers.
+  const documents = renderHelmChart({
+    production: true,
+    set: ['mongodb.backup.proofJob.enabled=true'],
+  });
+  const hookJobs = documents.filter(
+    (document) => document.kind === 'Job' && document.metadata?.annotations?.['helm.sh/hook'],
+  );
+  assert.ok(
+    hookJobs.length >= 15,
+    `expected the production hook Jobs to render, saw ${hookJobs.length}`,
+  );
+
+  const restoreProof = hookJobs.find((job) => job.metadata.name === 'mongodb-backup-restore-proof');
+  assert.ok(
+    restoreProof,
+    'restore proof Job must render when mongodb.backup.proofJob.enabled=true',
+  );
+  assert.equal(restoreProof.metadata.annotations['helm.sh/hook'], 'post-install,post-upgrade');
+  assert.equal(
+    (restoreProof.spec.template.spec.initContainers ?? []).length +
+      (restoreProof.spec.template.spec.containers ?? []).length,
+    4,
+  );
+
+  for (const job of hookJobs) {
+    const spec = job.spec.template.spec;
+    for (const container of [...(spec.initContainers ?? []), ...(spec.containers ?? [])]) {
+      const where = `${job.metadata.name}/${container.name}`;
+      assert.ok(container.resources?.limits?.memory, `${where} must declare a memory limit`);
+      assert.ok(container.resources?.limits?.cpu, `${where} must declare a CPU limit`);
+      assert.ok(
+        container.resources?.requests?.memory,
+        `${where} must request memory so it is not scheduled BestEffort`,
+      );
+    }
+  }
+});
+
 test('QA pre-onboarding values derive GSAs for CSI-mounted runtime services', () => {
   const values = yaml.load(
     fs.readFileSync('deploy/helm/veyviz-hub/values-qa-preonboarding.yaml', 'utf8'),

@@ -171,8 +171,10 @@ and several were fixed more than once after being quietly broken.
 - **Match score is withheld end to end** and must never be displayed or inferred.
 - **Push must never claim delivery.** Registration exists but sending is not switched on, and
   the app says so.
-- **Human auth and machine auth are separate systems.** Keycloak sessions at `app.veyviz.com`;
-  mTLS device certificates at `ingest.veyviz.com`. Never let one stand in for the other.
+- **Human auth and machine auth are separate systems.** Keycloak sessions at `hub.veyviz.com`;
+  mTLS device certificates at `hubingest.veyviz.com`. Never let one stand in for the other.
+  (Renamed 2026-07-31 from `app.veyviz.com` / `ingest.veyviz.com`; this line was stale until
+  2026-08-01.)
 - **Tenant isolation is absolute.** One defect on this branch would have shown one business's
   alerts under another business's name after a workspace switch; it was caught in review, and
   the guard now lives inside the shared loader so no future screen can forget it.

@@ -97,6 +97,50 @@ test('owner handles LPR, calibration and analytics facts as replayable domain ev
   assert.match(domainSource, /drawing\.calibration_published\.v1/);
 });
 
+test('a decision time the ledger cannot read is refused, never replaced with the current time', () => {
+  // The ledger is append-only: a wrong occurredAt is filed permanently and is not part
+  // of the idempotency key, so a retry deduplicates against the bad row rather than
+  // correcting it. Remote callers send an ISO string (a Date cannot cross the JSON hop);
+  // the in-process replay path sends a Date. Both must be accepted, neither guessed at.
+  // ponytail: source-level guard. This package's test script is `node --test *.spec.mjs`
+  // with no TypeScript runner, so the rule cannot be exercised directly here. Promote to
+  // a real unit test if this package ever gains one.
+  const helper = domainSource.match(/function toIsoTimestamp\([\s\S]*?\n\}/)?.[0];
+  assert.ok(helper, 'timestamp normalisation helper is missing');
+  assert.match(helper, /throw new Error/, 'an unreadable timestamp must be refused');
+  assert.doesNotMatch(
+    helper,
+    /isNaN[\s\S]*\?\s*new Date\(\)/,
+    'an unreadable timestamp must not silently become the current time',
+  );
+  assert.match(domainSource, /occurredAt\?: string \| Date;/);
+});
+
+test('the operations-ledger image still carries what its Helm jobs require at runtime', () => {
+  // Both jobs run node inline inside this service image and reach its dependencies
+  // through createRequire('/app/package.json'). Nothing imports these modules from
+  // src/, so a dependency sweep that only reads source would drop them and break the
+  // seed and migration hooks on the next production upgrade.
+  const declared = Object.keys(JSON.parse(source('../package.json')).dependencies ?? {});
+  for (const job of [
+    'operations-ledger-seed-job.yaml',
+    'operations-ledger-authority-migration-job.yaml',
+  ]) {
+    const template = source(`../../../deploy/helm/veyviz-hub/templates/${job}`);
+    assert.match(
+      template,
+      /createRequire\('\/app\/package\.json'\)/,
+      `${job} lost its runtime require`,
+    );
+    for (const [, moduleName] of template.matchAll(/(?<!create)require\('([^'./][^']*)'\)/g)) {
+      assert.ok(
+        declared.includes(moduleName),
+        `${job} requires "${moduleName}" but operations-ledger no longer depends on it`,
+      );
+    }
+  }
+});
+
 test('health makes private DB and owner authority required', () => {
   const healthSource = source('./operations-ledger-health.controller.ts');
   assert.match(healthSource, /privateDbRuntimeCheck/);

@@ -8,7 +8,7 @@ import {
   type DeliveryProviderAdapter,
 } from '@veyviz/shared';
 import { type Twilio } from 'twilio';
-import nodemailer from 'nodemailer';
+import type nodemailer from 'nodemailer';
 import { lookup } from 'node:dns/promises';
 import { readFileSync } from 'node:fs';
 import { isIP } from 'node:net';
@@ -178,7 +178,7 @@ export class NotificationService {
         // tree costs ~317 ms and ~21 MB of resident memory to require, and the
         // product default WhatsApp provider is AiSensy, so almost every alerts
         // pod was paying that on every start for a client it never builds.
-        // eslint-disable-next-line @typescript-eslint/no-var-requires
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
         const twilio = require('twilio') as (
           sid: string,
           token: string,
@@ -226,7 +226,13 @@ export class NotificationService {
       this.emailConfig.host &&
       this.emailConfig.user
     ) {
-      this.mailer = nodemailer.createTransport({
+      // Loaded here rather than at the top of the file, same reason as Twilio
+      // above: alert email is off in the committed production values, so every
+      // alerts pod was paying ~70 ms and ~9 MB of resident memory at start to
+      // load an SMTP client it never builds.
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const mailer = require('nodemailer') as typeof nodemailer;
+      this.mailer = mailer.createTransport({
         host: this.emailConfig.host,
         port: this.emailConfig.port,
         secure: this.emailConfig.secure,

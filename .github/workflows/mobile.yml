@@ -100,7 +100,14 @@ jobs:
       - run: pnpm --filter @veyviz/reports run test
       - run: pnpm --filter @veyviz/reports run build
       - run: pnpm --filter @veyviz/web run build
-      - run: pnpm run check:domain-boundaries
-      - run: pnpm run contracts:check
-      - run: pnpm run check:tenant-isolation:static-gate
+      # contracts:check and the tenant-isolation gates used to run here. They are
+      # whole-repo invariants and this workflow is path-filtered, so a change under
+      # deploy/ or services/topology escaped them entirely. guardrails.yml runs them on
+      # every push instead, which also stops a mobile commit from paying for them twice.
+      #
+      # Two of the three steps here were also born red, which nobody had seen because
+      # this workflow had never actually run: check:domain-boundaries reads
+      # .env.local.vm, which is not tracked in git, and check:tenant-isolation:static-gate
+      # includes the evidence-consistency gate that is deliberately red on nine stale
+      # image digests. guardrails.yml runs the four green tenant-isolation gates instead.
       - run: git diff --check

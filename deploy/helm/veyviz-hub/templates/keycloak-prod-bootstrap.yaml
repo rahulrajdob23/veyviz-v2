@@ -1002,6 +1002,16 @@ spec:
                 secretKeyRef:
                   name: keycloak-runtime-secrets
                   key: KEYCLOAK_BOOTSTRAP_LNPR_DENIED_PASSWORD
+          resources:
+            # Deliberately tiny requests: this runs as a Helm upgrade hook and
+            # must always find room to schedule, or the upgrade never finishes.
+            # The limits are only there so a runaway cannot take the node down.
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -1238,6 +1248,16 @@ spec:
                   name: keycloak-runtime-secrets
                   key: KEYCLOAK_BOOTSTRAP_LNPR_DENIED_PASSWORD
             {{- end }}
+          resources:
+            # Deliberately tiny requests: this runs as a Helm upgrade hook and
+            # must always find room to schedule, or the upgrade never finishes.
+            # The limits are only there so a runaway cannot take the node down.
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

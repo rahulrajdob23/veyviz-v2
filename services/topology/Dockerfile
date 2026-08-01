@@ -18,11 +18,8 @@ COPY libs/contracts ./libs/contracts
 COPY libs/shared ./libs/shared
 COPY services/topology ./services/topology
 RUN pnpm --filter @veyviz/contracts build && pnpm --filter @veyviz/shared build && pnpm --filter @veyviz/topology build
-# pnpm deploy prunes package contents; copy the compiled Nest output explicitly.
 RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-runtime.sh \
   pnpm --filter @veyviz/topology deploy --prod --no-optional /out \
-  && mkdir -p /out/dist \
-  && cp -R services/topology/dist/. /out/dist/ \
   && sh /prune-node-runtime.sh /out
 
 FROM node@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS runner

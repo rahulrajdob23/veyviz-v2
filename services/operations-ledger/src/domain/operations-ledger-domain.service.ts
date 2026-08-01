@@ -73,7 +73,11 @@ type LprVisitDecisionInput = {
   cameraName?: string;
   actorId?: string;
   actorDisplayName?: string;
-  occurredAt?: Date;
+  // Two shapes genuinely arrive here. Remote callers send an ISO string, because a Date
+  // cannot survive the JSON hop between services; the in-process replay path
+  // (consumeLprDecisionEnvelope) hands over a real Date. Accepting only Date meant every
+  // remote call failed.
+  occurredAt?: string | Date;
   confidence?: number;
   evidenceRefs?: {
     snapshotObjectId?: string;
@@ -122,6 +126,19 @@ type OperationsCalibrationEventInput = {
   lastWorkerAckAt?: string;
   actorId?: string;
 };
+
+// The ledger is append-only, so the time an operator's decision happened is written
+// once and never corrected. A caller that sends a timestamp we cannot read is told so;
+// quietly stamping "now" instead would file the decision under the wrong business time
+// with nothing anywhere reporting a problem. Only an absent timestamp defaults to now.
+function toIsoTimestamp(value?: string | Date | null): string {
+  if (value === undefined || value === null || value === '') return new Date().toISOString();
+  const parsed = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    throw new Error('operations ledger occurredAt is not a readable timestamp');
+  }
+  return parsed.toISOString();
+}
 
 const GENERIC_RULE_TEMPLATES = [
   {
@@ -497,7 +514,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     input: LprVisitDecisionInput,
     options: OperationsLedgerPublishOptions = {},
   ) {
-    const occurredAt = (input.occurredAt ?? new Date()).toISOString();
+    const occurredAt = toIsoTimestamp(input.occurredAt);
     const siteId = input.siteId?.trim() || 'unknown-site';
     const areaId = input.zoneId?.trim() || 'lpr-visit-decisions';
     const idempotencyKey = `ops-ledger:${input.tenantId}:lpr-visit-decision:${input.actionId}`;
@@ -1262,7 +1279,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
 
   async recordLprVisitDecision(input: LprVisitDecisionInput) {
     await this.getSettingsOrThrow(input.tenantId, input.siteId);
-    const occurredAt = input.occurredAt ?? new Date();
+    const occurredAt = new Date(toIsoTimestamp(input.occurredAt));
     const idempotencyKey = `ops-ledger:${input.tenantId}:lpr-visit-decision:${input.actionId}`;
     const eventId = `op:${input.tenantId}:lpr-visit-decision:${input.actionId}`;
     const status = this.statusForLprVisitDecision(input.decision);

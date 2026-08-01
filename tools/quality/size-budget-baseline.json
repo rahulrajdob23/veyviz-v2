@@ -2,6 +2,9 @@
   "$comment": [
     "Committed size baseline for the cost-fit programme (track D item 9).",
     "baselineBytes null means no measurement has ever been recorded for that artifact; the gate reports it as unrecorded and does not fail.",
+    "measured:true is what --strict enforces: an artifact carrying a recorded baseline that this run did not measure FAILS, because a budget",
+    "nothing measures cannot fail. Use --kind=image or --kind=bundle to scope a run to the half a job can actually build. A build that emits",
+    "zero bytes also fails rather than reading as a 100% saving.",
     "measured:false marks an entry whose baselineBytes was never produced by an actual build. Never hand-edit a number in here: run",
     "node tools/quality/size-budget-check.mjs --update-baseline against a real build and commit the diff, so an increase is reviewed.",
     "measured:true means the number came from a directory walk or from `docker image inspect`, either on the host running the check or",

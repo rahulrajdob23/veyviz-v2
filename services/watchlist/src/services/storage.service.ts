@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Storage, StorageOptions, type File } from '@google-cloud/storage';
+import type { Storage, StorageOptions, File } from '@google-cloud/storage';
 import { randomUUID } from 'node:crypto';
 import { sanitizeObjectKey } from '../utils/storage';
 import {
@@ -13,10 +13,32 @@ type UploadResult = { url: string; key: string };
 @Injectable()
 export class StorageService {
   private readonly logger = new Logger(StorageService.name);
-  private readonly storage: Storage | null;
+  private readonly storageEnabled: boolean;
+  private readonly storageOptions: StorageOptions;
+  private storageClient: Storage | null = null;
   private readonly publicBaseUrl?: string;
   private readonly publicRead: boolean;
   private readonly defaultSignedTtlSeconds: number;
+
+  /**
+   * The Google Cloud Storage client costs roughly 26 MB of resident memory and
+   * 0.7s to load, and watchlist only touches it for face images. A tenant with
+   * no watchlist photos never needs it at all, so it is built on first use
+   * instead of at pod start. Every configuration decision is still made in the
+   * constructor, so a misconfigured pod still says so at boot.
+   */
+  private get storage(): Storage | null {
+    if (!this.storageEnabled) {
+      return null;
+    }
+    if (!this.storageClient) {
+      // Synchronous require, not `await import`, so no caller has to change shape.
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const gcs = require('@google-cloud/storage') as typeof import('@google-cloud/storage');
+      this.storageClient = new gcs.Storage(this.storageOptions);
+    }
+    return this.storageClient;
+  }
 
   constructor() {
     const configuredProjectId = process.env.GCS_PROJECT_ID;
@@ -39,12 +61,12 @@ export class StorageService {
       this.logger.warn('GCS_PROJECT_ID not set; falling back to default credentials');
     }
 
-    if (!hasADC && !projectId) {
-      this.storage = null;
+    this.storageOptions = opts;
+    this.storageEnabled = Boolean(hasADC || projectId);
+    if (!this.storageEnabled) {
       this.logger.warn('Google Cloud Storage credentials/ADC not configured; storage disabled.');
     } else {
-      this.storage = new Storage(opts);
-      this.logger.log('Google Cloud Storage client initialized');
+      this.logger.log('Google Cloud Storage is configured');
     }
 
     this.publicBaseUrl = process.env.GCS_PUBLIC_BASE_URL;
@@ -55,7 +77,7 @@ export class StorageService {
   }
 
   isEnabled() {
-    return Boolean(this.storage);
+    return this.storageEnabled;
   }
 
   async uploadDataUrl(

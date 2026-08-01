@@ -69,6 +69,17 @@ spec:
                   mongodump --host "$MONGODB_HOST" --port "$MONGODB_PORT" --archive=/backup/mongodb.archive.gz --gzip
                   {{- end }}
                   sha256sum /backup/mongodb.archive.gz | awk '{print $1}' > /backup/mongodb.archive.gz.sha256
+              resources:
+                # mongodump streams straight into the gzip archive, so its
+                # resident memory does not grow with the database. The ceiling
+                # is here so the nightly backup cannot starve MongoDB itself,
+                # which shares this node.
+                requests:
+                  cpu: 25m
+                  memory: 64Mi
+                limits:
+                  cpu: '1'
+                  memory: 1Gi
               securityContext:
                 allowPrivilegeEscalation: false
                 runAsNonRoot: true
@@ -191,6 +202,17 @@ spec:
               mongodump --host "$MONGODB_HOST" --port "$MONGODB_PORT" --archive=/backup/mongodb.archive.gz --gzip
               {{- end }}
               sha256sum /backup/mongodb.archive.gz | awk '{print $1}' > /backup/mongodb.archive.gz.sha256
+          resources:
+            # Same shape as the nightly backup's mongodump: it streams into the
+            # gzip archive, so memory does not grow with the database. This job
+            # runs as a release hook alongside MongoDB itself, so the ceiling
+            # matters more here than it does at 20:17.
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true
@@ -225,6 +247,8 @@ spec:
               ARCHIVE_OBJECT="${BACKUP_PREFIX}/${RUN_ID}/mongodb.archive.gz"
               gcloud storage cp /backup/mongodb.archive.gz "gs://${BACKUP_BUCKET}/${ARCHIVE_OBJECT}"
               echo "ARCHIVE_OBJECT=${ARCHIVE_OBJECT}" >> /backup/backup.env
+          resources:
+            {{- toYaml $backup.resources | nindent 12 }}
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true
@@ -302,6 +326,16 @@ spec:
               cat > /backup/proof.json <<EOF
               {"runId":"${RUN_ID}","checkedAt":"$(date -u +%Y-%m-%dT%H:%M:%SZ)","method":"mongodump-mongorestore-smoke-proof","databaseCount":${DATABASE_COUNT},"databases":[${DATABASE_PROOFS}],"remainingRestoreSmokeDbs":[],"bucket":"{{ $backup.bucket }}","archiveObject":"${ARCHIVE_OBJECT}","archiveSha256":"${ARCHIVE_SHA256}","archiveBytes":${ARCHIVE_BYTES},"noProductionCustomerDataClaimed":true}
               EOF
+          resources:
+            # mongorestore is the mirror of the dump above and gets the same
+            # ceiling. It reloads into the live MongoDB sharing this node, so a
+            # runaway restore must not be allowed to take the database with it.
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true

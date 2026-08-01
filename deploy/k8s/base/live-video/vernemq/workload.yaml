@@ -105,9 +105,19 @@ spec:
                 done
               fi
               chmod 0444 "$bundle"
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
           securityContext:
             allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: false
+            # This step only concatenates certificate files into the shared
+            # vernemq-client-ca-bundle volume, so it needs nothing writable on
+            # the image itself.
+            readOnlyRootFilesystem: true
             capabilities:
               drop:
                 - ALL
@@ -153,6 +163,10 @@ spec:
               memory: 1Gi
           securityContext:
             allowPrivilegeEscalation: false
+            # VerneMQ's own start-up script rewrites /vernemq/etc/vernemq.conf
+            # from the environment before the broker boots, so the image
+            # filesystem has to stay writable. Everything the broker persists
+            # is on the mounted vernemq-data volume.
             readOnlyRootFilesystem: false
             capabilities:
               drop:

@@ -1,4 +1,4 @@
-﻿import { chromium, type Browser } from 'playwright';
+﻿import type { Browser } from 'playwright';
 import { createReportI18n } from '../i18n/report-i18n';
 import { buildReportCharts } from './report-charts';
 import { renderEnterpriseReportHtml } from './report-html.renderer';
@@ -193,7 +193,13 @@ export function resolveReportRendererMode(): ReportRendererMode {
   return value === 'pdfkit' ? 'pdfkit' : 'html_playwright';
 }
 
-function launchReportBrowser(): Promise<Browser> {
+async function launchReportBrowser(): Promise<Browser> {
+  // playwright costs roughly 42 MB of resident memory and 0.5s to load. Only the
+  // Chromium renderer needs it, so a pod running REPORT_RENDERER=pdfkit no longer
+  // pays for a browser driver it never uses. Under the default Chromium renderer
+  // this simply moves the same load to the startup probe a moment later.
+  const { chromium } = await import('playwright');
+
   return chromium.launch({
     headless: true,
     // --disable-dev-shm-usage: Kubernetes gives a container a 64 MiB /dev/shm,

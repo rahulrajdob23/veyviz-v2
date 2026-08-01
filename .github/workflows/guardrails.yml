@@ -1,0 +1,85 @@
+name: guardrails
+
+# The repo's cross-cutting invariants had no CI at all. mobile.yml and
+# size-guardrails.yml are both path-filtered, so a change under services/topology,
+# deploy/, libs/data-authority or tools/security triggered nothing whatsoever — the
+# internal-command catalogue, the Helm/deploy config suite and the tenant-isolation
+# gate were only ever run by hand. `check:tenant-isolation` was red for two weeks
+# before anyone noticed, which is what that costs.
+#
+# Deliberately NOT path-filtered: these are whole-repo invariants and there is no
+# honest subset of files that cannot break them.
+#
+# Three gates are deliberately absent, each because it is red today for a reason that
+# is not this workflow's to fix:
+#   - check:forbidden-artifacts — already red on this branch (two generated .docx
+#     files under docs/vendor/dist are tracked). Adding a gate that is born failing
+#     teaches everyone to ignore the red tick. Untrack those two files, then add it.
+#   - deploy:readiness:static — needs the helm binary and rendered runtime bundles;
+#     it belongs with a job that installs helm, not with the node-only gates.
+#   - check:domain-boundaries — reads .env.local.vm, an operator-local file that is not
+#     tracked in git, so it exits 1 on any clean checkout including a runner. It was a
+#     step in mobile.yml and would have made that workflow red on its first ever run.
+#     Give it a checked-in fixture env file and it can come back.
+
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    # Work lands on codex/* branches by direct push, not through pull requests.
+    branches: ['codex/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: guardrails-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  invariants:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+
+      # Regenerates the architecture inventory and the internal-command catalogue and
+      # fails if either differs from what is committed, so a cross-service command
+      # cannot be added, renamed or orphaned without the catalogue following it.
+      - name: Contracts and architecture guardrails
+        run: pnpm run contracts:guardrails
+
+      # Tenant isolation is the product's absolute invariant, and until now nothing
+      # automatic read for it: the source gate went red for two weeks before a human
+      # noticed. These four read source, the worklist and the manifests.
+      #
+      # NOT check:tenant-isolation:static-gate, which wraps them together with the
+      # evidence-consistency gate. That one is red on purpose — nine checked-in image
+      # digests no longer match their EVIDENCE.json, and refreshing them needs real
+      # Cloud Build output and must never be faked in source. It belongs to the release
+      # gate, not to every push.
+      - name: Tenant isolation
+        run: |
+          pnpm run check:tenant-isolation
+          pnpm run check:tenant-isolation:worklist
+          pnpm run check:tenant-isolation:boundary
+          pnpm run check:tenant-data-plane-boundary
+
+      # Helm runtime chart, deployment config and the release-tooling suites. These
+      # decide whether a production rollout can even start.
+      - name: Deployment config suites
+        run: pnpm run deploy:config:test
+
+      # Arabic locale completeness, and no hardcoded UI strings.
+      - name: Localisation
+        run: pnpm run check:i18n
+
+      - name: Large files
+        run: pnpm run check:large-files
+
+      - run: git diff --check

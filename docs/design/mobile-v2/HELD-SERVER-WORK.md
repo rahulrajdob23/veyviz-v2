@@ -1,6 +1,43 @@
 # Held server and web work — Veyviz Mobile V2
 
+## 2026-08-01 status — re-verified item by item against source at `b5de23a6`
+
+This supersedes the 2026-07-31 table below it. Thirteen commits and roughly 67,000 deleted
+lines landed in between (peer-address deletion, pre-v2 mobile retirement, the report-severity
+fix, the dashboard/recordings honesty fixes, the lazy-load work), so every row was re-read
+against the file on disk rather than carried forward from the previous status.
+**An item that could not be verified is recorded as still held, not as fixed.** Line numbers
+below are today's.
+
+| #   | Item                                   | Status                                   | Evidence read today                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| --- | -------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Business name                          | **FIXED in source**                      | `TENANT_DISCOVERY_CONFIG_JSON` is on the api-gateway-core ConfigMap in both bundles (`runtime-bundle.yaml:957`, `runtime-bundle-cost-cell.yaml:985`) as well as web (`:2006` / `:2052`). Discovery returns the human name (`mobile-auth.service.ts:107`) and logs a warning naming the missing env when it falls back to the realm id (`:498-508`). Reaches the phone only on the held deploy.                                                                                                                                                                                                                                                                                                             |
+| 2   | "Time unknown" on alert cards          | **FIXED, one residual still held**       | `projection.ts:138` reads `occurredAt` through `timestampField` (Date, epoch or string). Residual: `operational-telemetry.service.ts:189` reads `state.updatedAt` to decide online/offline and the returned camera object (`:197-219`) carries no timestamp, so Insights still cannot say "as of".                                                                                                                                                                                                                                                                                                                                                                                                         |
+| 3   | Plates empty at all-sites scope        | **FIXED and committed**                  | `mobile-experience.service.ts:468-472` — `resolveCameraScope(request, 'analytics.lnpr.read', true)`, with the reason recorded in place. §3 below still says the fix "exists and is uncommitted"; that sentence is false today and is corrected there.                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| 4   | Plate/vehicle photographs              | **FIXED in source**                      | `mobile-media.controller.ts:111` — `@Get('plates/:visitId/snapshot')`, permission-guarded.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| 5   | Figures the design draws with no field | **Partly superseded**                    | The wire does carry `byType` and `previousWindow` (`libs/contracts/src/mobile-v1.ts:181,188`). The two stale Insights comments the 2026-07-31 note complained about have since been corrected — `InsightsHomeScreen.tsx:15-16` and `analyticsProjection.ts:279` now say the fields exist and the screen does not read them, so adopting them is app work, not server work. Per-site attention counts and a true all-sites plate count remain genuinely absent. The `totalVisitors` window question raised in §5 is **still unverified**, so it stays open.                                                                                                                                                 |
+| 6   | Alert zone/floor names                 | **FIXED in source**                      | `contracts.ts:333,337,340` (and the sibling projections at `:362-367`, `:402-406`, `:441-445`, `:466-470`, `:488-492`), read at `projection.ts:132-137`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 7   | "Send a report"                        | **Closed by decision**                   | F7, 2026-07-30 — mobile reports stay read-only. No code change expected.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 8   | Generic notification sentence          | **FIXED in source**                      | `mobile-notification-inbox.service.ts:261,265` titles from the stored `alertType` via `humanAlertLabel` (`:297-308`), which rejects anything that is not a taxonomy key (`:304`) and falls back to the generic sentence. The v1-shell caveat recorded on 2026-07-31 is moot: the v1 shell was deleted (DECISIONS.md MOBILE-003).                                                                                                                                                                                                                                                                                                                                                                           |
+| 9   | Preference switches not consulted      | **Closed by decision**                   | F9. The gate is `mobile-push-delivery.service.ts:71` → `mobile-preferences.service.ts:46`; the reasoning for the other three switches is written at `mobile-push-delivery.service.ts:49-55`. §9 below cites `:67` — that line number is stale.                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 10  | Push off in production                 | **STILL HELD, and larger than recorded** | `veyviz-product-premium-shared-cost.yaml:88` `pushEnabled: false`, `:91` `pushProviderMode: no-send`, `:95-97` registration off. §10 below cites `:79,86` — stale. Two further blocks found today: neither `EXPO_PUBLIC_MOBILE_PUSH_ENABLED` nor `EXPO_PUBLIC_EAS_PROJECT_ID` is set in any `apps/mobile/eas.json` profile, so every **committed** build profile leaves registration disabled and `registerDeviceForPush.ts:38-39` returns immediately — unless an external build environment or shell supplies both variables, which the committed files cannot rule out; and there is **no notification-tap handler anywhere in `apps/mobile/src`**, so a delivered push cannot open the thing it names. |
+| 11  | "Forgot password?"                     | **Closed by decision**                   | F11, admin-only reset. The theme still deliberately omits the link and the test still asserts it (`tools/deploy/keycloak-theme-packaging.test.mjs:41-42`). Honest caveat: F11 is closed _as a decision_ — no code anywhere creates a user or resets a password, so "an admin does it" has no implementation behind it.                                                                                                                                                                                                                                                                                                                                                                                     |
+| 12  | Scope memory server-side               | **NOT held — built already, and unused** | Server-side scope memory exists end to end: `mobile-preference.model.ts:13` (`selectedSiteId`), written at `mobile-preferences.service.ts:71`, returned at `:160`, route `POST /preferences/site` (`mobile-read.controller.ts:120`), RPC `preferencesSelectSite` (`mobile-experience.client.ts:284`), client port `veyvizPorts.ts:315,651`. The v2 app never calls it — zero references to `selectSite`/`selectedSiteId` under `apps/mobile/src/redesign-v2/`. This is app adoption work, not a held server decision.                                                                                                                                                                                      |
+
+### Two server-side gaps found during this re-verification, not previously on this register
+
+| Item                                                     | Status                                                | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| -------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mobile Reports is tenant-scoped but **not site-scoped**  | **OPEN PRODUCT QUESTION — not a one-line server fix** | A phone user sees every report their principal can read regardless of which site is selected. **Correcting this register's own first draft:** it named `toReportMobileEvent` (`alert-fact-consumer.service.ts:227-243`) setting no `siteId` as though that were the fix. It is one of four pieces, and doing it alone changes nothing anybody sees. (1) The wire contract deliberately scopes a report delivery to its **requester**, not a site — `MobileReportDeliveryNotificationSourceEventSchema` (`libs/contracts/src/mobile-v1.ts:475-493`) is `.strict()` and carries `requesterHash` with no site field at all. (2) The producer sets no `siteId`. (3) The list query accepts no site filter — `MobileV1NotificationListQuerySchema` (`:416-428`) is `.strict()` over `cursor`/`limit`/`unreadOnly` only. (4) `ReportsScreen.tsx` never reads the selected scope (zero `site`/`scope` references). **Decide first whether a report even belongs to a site**: reports are requested by a person and can span sites, so "reports for the selected site" may be the wrong model rather than a missing filter. |
+| A failed report email is labelled `critical` on the wire | **STILL HELD**                                        | `alert-fact-consumer.service.ts:240` maps the mail-handoff outcome into `severity`: accepted→`info`, retrying→`warning`, **failed→`critical`**. The phone stopped colouring report rows by severity (commit `d2c73bb2`), so nothing renders red today — but the wire still calls a failed email a critical security event, and the next consumer will believe it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+
+---
+
 ## 2026-07-31 status, re-verified on the merged tree (`codex/web-simplification-v1`)
+
+**Superseded by the 2026-08-01 table above.** Kept for the reasoning. Where the two disagree,
+the newer table wins: this one called the two Insights comments stale (they have since been
+corrected) and recorded item 12 as held when the server side was already built.
 
 The mobile-v2 branch merged into the integration branch on 2026-07-31, and most of these
 gaps had already been closed there by the cost-and-fit programme's mobile lane. Verified
@@ -69,10 +106,13 @@ role and a site count on that payload. Omitted rather than invented.
 **Why:** `services/analytics/src/services/operational-telemetry.service.ts:190-217` reads a
 timestamp to decide whether a camera is online, then drops it before the response.
 
-Separately, `services/mobile-experience/src/projection.ts:257` sets an alert's `occurredAt`
-using `stringField(...)`, which only accepts values that are already strings — unlike
-`timestampField` used for every other date in the same file, which also accepts a Date or an
-epoch number. If the alert row stores its time as a Date, `occurredAt` arrives empty.
+~~Separately, `services/mobile-experience/src/projection.ts:257` sets an alert's `occurredAt`
+using `stringField(...)`.~~ **Fixed:** `projection.ts:138` now uses `timestampField`, which
+accepts a Date or an epoch number as well as a string. (The one remaining `stringField`
+`occurredAt` at `:309` is inside `projectLprTimelineEntry`, not the alert.)
+
+The camera "as of" half is **still open**: `operational-telemetry.service.ts:189` reads
+`state.updatedAt` and the object returned at `:197-219` carries no timestamp.
 
 The app checked every other field on the wire. There is no other time-like value, and
 `acknowledgedAt` is when someone acknowledged it, not when it happened — using that would be a
@@ -90,9 +130,10 @@ business.
 `siteId` is undefined. `mobile-experience.service.ts` `lprVisits()` then resolves
 `resolveCameraScope(request, 'analytics.lnpr.read', true)` and returns nothing.
 
-**A fix already exists and is uncommitted** in the working tree:
-`services/mobile-experience/src/mobile-experience.service.ts` plus its `.spec.ts`. It is
-lintable and ready. It was not committed because it is server work.
+~~**A fix already exists and is uncommitted** in the working tree.~~ **Corrected 2026-08-01:**
+that is no longer true. The fix is committed and in source at
+`services/mobile-experience/src/mobile-experience.service.ts:468-472`, with the reason recorded
+as a comment beside it.
 
 ---
 
@@ -112,10 +153,12 @@ Snapshots owned by recordings, or visits with no linked alert, have no route at 
 
 All of these are deliberately **left out** of the app rather than approximated:
 
-- **Every previous-period figure** ("total · prev 12") and **every delta** ("↓ 18%") — there
-  is no previous-window aggregate anywhere on the wire.
-- **The alert type breakdown** and the **"Top contributor: site · zone"** line — the alerts
-  section has no `byType` facet and no by-location facet.
+- ~~**Every previous-period figure** ("total · prev 12") and **every delta** ("↓ 18%") — there
+  is no previous-window aggregate anywhere on the wire.~~ **Wrong as recorded.** The wire does
+  carry `previousWindow` (`libs/contracts/src/mobile-v1.ts:188`). The screen does not read it.
+- ~~**The alert type breakdown**~~ is likewise on the wire as `byType`
+  (`libs/contracts/src/mobile-v1.ts:181`). Only the **"Top contributor: site · zone"** line is
+  genuinely absent — there is no by-location facet.
 - **"N sites need your attention"** — nothing on the wire counts anything per site.
 - **A true all-sites plate count** — the analytics endpoint answers for exactly one site and
   its client rejects an empty `siteId`. Summing single-site responses on the phone would be the
@@ -167,7 +210,9 @@ specific sentence on the phone would be inventing data.
 ## 9. Notification preferences that are stored but never consulted
 
 The four switches now exist on the phone and save correctly. But of the four, **only
-`criticalAlerts` is read by any server code** (`mobile-push-delivery.service.ts:67`).
+`criticalAlerts` is read by any server code** (`mobile-push-delivery.service.ts:71`, which calls
+`allowsCriticalAlert` — implemented at `mobile-preferences.service.ts:46`; the `:67` cited here
+before 2026-08-01 is stale).
 `systemUpdates`, `lnprHits` and `backgroundPush` are stored faithfully and never consulted —
 so even once push works, three of the four switches will not filter anything.
 
@@ -175,9 +220,18 @@ so even once push works, three of the four switches will not filter anything.
 
 ## 10. Push is switched off in production
 
-`deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml:79,86` disables push at the
-coarsest level, so the phone cannot even register itself. The app now does everything up to
-that point, so there will be devices on file the day it is enabled — but not before.
+`deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml:88,91,95-97` disables push at
+the coarsest level, so the phone cannot even register itself. (`:79,86` cited here before
+2026-08-01 are stale line numbers.)
+
+**Corrected 2026-08-01 — the claim that "the app now does everything up to that point" is
+wrong, and there will be no devices on file.** Two app-side blocks sit in front of the deploy:
+
+- `registerDeviceForPush.ts:38-39` requires both `EXPO_PUBLIC_MOBILE_PUSH_ENABLED` and
+  `EXPO_PUBLIC_EAS_PROJECT_ID`. Neither is set in any of the three `apps/mobile/eas.json`
+  profiles, so registration returns immediately in every build this repository can produce.
+- There is **no notification-tap handler anywhere in `apps/mobile/src`**. Even a delivered push
+  cannot open the alert it names.
 
 This is separate from the FCM/APNs credentials you are supplying.
 
@@ -197,8 +251,15 @@ Any URL must be derived from `EXPO_PUBLIC_API_BASE_URL`, never hardcoded to a te
 
 ## 12. The site the owner picks is remembered only on this phone
 
-The scope choice now survives app restarts, stored on the device. Storing it server-side so it
-follows the owner to another phone, or survives a reinstall, is held.
+The scope choice now survives app restarts, stored on the device. ~~Storing it server-side so
+it follows the owner to another phone, or survives a reinstall, is held.~~
+
+**Corrected 2026-08-01: this is not held. It is already built and nothing calls it.** The
+server stores the choice (`mobile-preference.model.ts:13`), the route to set it exists
+(`POST /preferences/site`, `mobile-read.controller.ts:120`), the RPC exists
+(`preferencesSelectSite`, `mobile-experience.client.ts:284`), and a client port is wired
+(`veyvizPorts.ts:315,651`). The v2 app has **zero** references to `selectSite` or
+`selectedSiteId`. Adopting it is app work, not a product decision waiting on the owner.
 
 ---
 

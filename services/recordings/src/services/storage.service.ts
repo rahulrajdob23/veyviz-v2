@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Storage, StorageOptions, type File, type FileMetadata } from '@google-cloud/storage';
+import type { Storage, StorageOptions, File, FileMetadata } from '@google-cloud/storage';
 import { createHash } from 'node:crypto';
 import type { Readable } from 'node:stream';
 import { sanitizeObjectKey } from '../utils/storage';
@@ -57,7 +57,11 @@ export class PrivateObjectRangeError extends Error {
 @Injectable()
 export class StorageService {
   private readonly logger = new Logger(StorageService.name);
-  private readonly storage: Storage | null;
+  // Null means storage is switched off for this deployment; otherwise these are the
+  // options the client is built from the first time something actually reads or
+  // writes an object.
+  private readonly storageOptions: StorageOptions | null;
+  private storageClient: Storage | null = null;
   private readonly publicBaseUrl?: string;
   private readonly publicRead: boolean;
   private readonly defaultSignedTtlSeconds: number;
@@ -84,11 +88,10 @@ export class StorageService {
     }
 
     if (!hasADC && !projectId) {
-      this.storage = null;
+      this.storageOptions = null;
       this.logger.warn('Google Cloud Storage credentials/ADC not configured; storage disabled.');
     } else {
-      this.storage = new Storage(opts);
-      this.logger.log('Google Cloud Storage client initialized');
+      this.storageOptions = opts;
     }
 
     this.publicBaseUrl = process.env.GCS_PUBLIC_BASE_URL;
@@ -98,8 +101,23 @@ export class StorageService {
     this.defaultSignedTtlSeconds = Number(ttlSource);
   }
 
+  // The Google Cloud Storage client costs about half a second and 18 MB of memory
+  // just to load, and every recordings pod was paying that at boot even before it
+  // had been asked for a single clip. It is loaded here, on first use, so the pod
+  // starts faster and a deployment with storage switched off never pays it at all.
+  private get storage(): Storage | null {
+    if (!this.storageOptions) return null;
+    if (!this.storageClient) {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const gcs = require('@google-cloud/storage') as typeof import('@google-cloud/storage');
+      this.storageClient = new gcs.Storage(this.storageOptions);
+      this.logger.log('Google Cloud Storage client initialized');
+    }
+    return this.storageClient;
+  }
+
   isEnabled() {
-    return Boolean(this.storage);
+    return Boolean(this.storageOptions);
   }
 
   async signObject(bucketName: string, key: string, ttlSeconds?: number) {
@@ -307,7 +325,7 @@ export class StorageService {
       return undefined;
     }
     const sanitized = sanitizeObjectKey(bucketName, rawKey) ?? rawKey;
-    if (!this.storage || sanitized === rawKey) {
+    if (!this.isEnabled() || sanitized === rawKey) {
       return sanitized;
     }
 

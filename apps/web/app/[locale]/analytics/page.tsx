@@ -20,22 +20,49 @@ import {
   ArrowUpRight,
   Camera,
 } from 'lucide-react';
-import {
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  ComposedChart,
-  Line,
-  Legend,
-} from 'recharts';
+import dynamic from 'next/dynamic';
 import { performLogout } from '@/lib/logout';
 import { useAgents, useCameras } from '@/hooks/use-mock-data';
-import { CameraAnalyticsPanel } from '@/components/analytics/camera-analytics-panel';
+import type {
+  ConversionPoint,
+  PanelPoint,
+  PatternPoint,
+  TrendPoint,
+} from '@/components/analytics/analytics-trend-charts';
+
+// recharts and the per-camera panel are the two heaviest things on this screen and neither can
+// draw anything until its history has come back from the server. Deferring them lets the numbers,
+// filters and leaderboards paint first, and keeps the charting library out of the server bundle.
+const ChartLoading = () => <div className="bg-muted/30 h-full w-full animate-pulse rounded-lg" />;
+const CHART_MODULE = () => import('@/components/analytics/analytics-trend-charts');
+const GlobalFlowChart = dynamic(() => CHART_MODULE().then((m) => m.GlobalFlowChart), {
+  ssr: false,
+  loading: ChartLoading,
+});
+const CaptureRateChart = dynamic(() => CHART_MODULE().then((m) => m.CaptureRateChart), {
+  ssr: false,
+  loading: ChartLoading,
+});
+const PanelTrendChart = dynamic(() => CHART_MODULE().then((m) => m.PanelTrendChart), {
+  ssr: false,
+  loading: ChartLoading,
+});
+const PanelPatternChart = dynamic(() => CHART_MODULE().then((m) => m.PanelPatternChart), {
+  ssr: false,
+  loading: ChartLoading,
+});
+// The panel shows this same spinner while it fetches its own history, so waiting for the code and
+// waiting for the numbers look identical. Without it the "Shared Camera Lens" divider sits above
+// empty space and the panel jumps in underneath it.
+const CameraPanelLoading = () => (
+  <div className="flex items-center justify-center p-12">
+    <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-blue-500" />
+  </div>
+);
+const CameraAnalyticsPanel = dynamic(
+  () => import('@/components/analytics/camera-analytics-panel').then((m) => m.CameraAnalyticsPanel),
+  { ssr: false, loading: CameraPanelLoading },
+);
 import { resolveWebSocketUrl } from '@/lib/ws-url';
 import { fetchWsTicket } from '@/lib/ws-ticket';
 import { AccessDeniedState } from '@/components/access-denied-state';
@@ -265,13 +292,6 @@ type HotColdData = {
   } | null;
 };
 
-type ConversionPoint = {
-  label: string;
-  passageFlow: number;
-  storeEntries: number;
-  conversionRate: number;
-};
-
 type StoreRow = {
   id: string;
   name: string;
@@ -305,9 +325,6 @@ type PerimeterRow = {
 };
 type DirectoryData = { stores: StoreRow[]; passages: PassageRow[]; perimeters: PerimeterRow[] };
 
-type PanelPoint = { label: string; entries: number; trueOccupancy: number; peakOccupancy: number };
-type PatternPoint = { time: string; avgValue: number };
-
 type WsItem = {
   id: string;
   slug: string;
@@ -326,19 +343,6 @@ type WsItem = {
   category?: string;
 };
 
-type TooltipEntry = {
-  name?: string;
-  value?: unknown;
-  color?: string;
-  fill?: string;
-};
-
-type TooltipProps = {
-  active?: boolean;
-  payload?: TooltipEntry[] | unknown;
-  label?: unknown;
-};
-
 type SelectedEntity = {
   id?: string;
   name?: string;
@@ -346,14 +350,6 @@ type SelectedEntity = {
   cameraId?: string;
   calibrationCorrelation?: AnalyticsCalibrationCorrelation | null;
 } & Record<string, unknown>;
-
-type TrendPoint = {
-  label: string;
-  _sortKey: number | string;
-  occupancy: number;
-  flow: number;
-  avgDwell: number;
-};
 
 type TrendApiRow = {
   _id?: number | string;
@@ -438,46 +434,6 @@ function formatQueueTimestamp(value: number | string | undefined) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'N/A';
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-}
-
-/* ── Custom Tooltip ─────────────────────────────────────────────────────── */
-function ChartTooltip({ active, payload, label }: TooltipProps) {
-  const entries = asArray<TooltipEntry>(payload);
-  const labelText = typeof label === 'string' || typeof label === 'number' ? String(label) : '';
-  if (!active || !entries.length) return null;
-  return (
-    <div className="bg-card border-border z-50 min-w-[150px] rounded-lg border p-3 shadow-xl">
-      {labelText ? (
-        <p className="text-muted-foreground mb-2 text-sm font-bold">{labelText}</p>
-      ) : null}
-      {entries.map((entry, i) => {
-        const nameStr = typeof entry.name === 'string' ? entry.name : 'Value';
-        const valueText =
-          typeof entry.value === 'object'
-            ? JSON.stringify(entry.value ?? '')
-            : String(entry.value ?? '');
-        return (
-          <div key={i} className="mt-1 flex items-center justify-between gap-4 text-sm">
-            <div className="flex items-center gap-2">
-              <div
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: entry.color || entry.fill || '#fff' }}
-              />
-              <span className="text-muted-foreground capitalize">{nameStr}:</span>
-            </div>
-            <span className="text-foreground font-bold">
-              {valueText}{' '}
-              {nameStr.includes('Conversion Rate') ||
-              nameStr.includes('Capture') ||
-              nameStr.includes('%')
-                ? '%'
-                : ''}
-            </span>
-          </div>
-        );
-      })}
-    </div>
-  );
 }
 
 /* ── Badge ──────────────────────────────────────────────────────────────── */
@@ -1906,73 +1862,7 @@ export default function AnalyticsPage() {
                   <Badge variant="primary">{timeRange} View</Badge>
                 </div>
                 <div className="h-[300px] w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart data={trendData}>
-                      <defs>
-                        <linearGradient id="colorOcc" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
-                          <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid
-                        strokeDasharray="3 3"
-                        stroke="hsl(var(--border))"
-                        vertical={false}
-                      />
-                      <XAxis
-                        dataKey="label"
-                        stroke="hsl(var(--muted-foreground))"
-                        fontSize={11}
-                        tickLine={false}
-                        axisLine={false}
-                      />
-                      <YAxis
-                        yAxisId="left"
-                        stroke="hsl(var(--muted-foreground))"
-                        fontSize={11}
-                        tickLine={false}
-                        axisLine={false}
-                      />
-                      <YAxis
-                        yAxisId="right"
-                        orientation="right"
-                        stroke="hsl(var(--muted-foreground))"
-                        fontSize={11}
-                        tickLine={false}
-                        axisLine={false}
-                      />
-                      <Tooltip content={<ChartTooltip />} cursor={{ fill: 'hsl(var(--muted))' }} />
-                      <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
-                      <Bar
-                        yAxisId="left"
-                        dataKey="flow"
-                        name="Flow Rate (Entries)"
-                        fill="#3b82f6"
-                        barSize={20}
-                        radius={[2, 2, 0, 0]}
-                        opacity={0.8}
-                      />
-                      <Area
-                        yAxisId="right"
-                        type="monotone"
-                        dataKey="occupancy"
-                        name="Avg Occupancy"
-                        stroke="#10b981"
-                        strokeWidth={3}
-                        fill="url(#colorOcc)"
-                      />
-                      <Line
-                        yAxisId="right"
-                        type="monotone"
-                        dataKey="avgDwell"
-                        name="Avg Dwell (Mins)"
-                        stroke="#f59e0b"
-                        strokeWidth={2}
-                        strokeDasharray="5 5"
-                        dot={false}
-                      />
-                    </ComposedChart>
-                  </ResponsiveContainer>
+                  <GlobalFlowChart data={trendData} />
                 </div>
               </div>
             )}
@@ -2041,67 +1931,7 @@ export default function AnalyticsPage() {
                 </div>
 
                 <div className="bg-muted/30 border-border/50 h-[250px] w-full rounded-lg border p-4">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart data={conversionData}>
-                      <CartesianGrid
-                        strokeDasharray="3 3"
-                        stroke="hsl(var(--border))"
-                        vertical={false}
-                      />
-                      <XAxis
-                        dataKey="label"
-                        stroke="hsl(var(--muted-foreground))"
-                        fontSize={10}
-                        tickLine={false}
-                        axisLine={false}
-                      />
-                      <YAxis
-                        yAxisId="left"
-                        stroke="hsl(var(--muted-foreground))"
-                        fontSize={10}
-                        tickLine={false}
-                        axisLine={false}
-                      />
-                      <YAxis
-                        yAxisId="right"
-                        orientation="right"
-                        stroke="hsl(var(--muted-foreground))"
-                        fontSize={10}
-                        tickLine={false}
-                        axisLine={false}
-                        tickFormatter={(val: number) => `${val}%`}
-                      />
-                      <Tooltip content={<ChartTooltip />} cursor={{ fill: 'hsl(var(--muted))' }} />
-                      <Legend />
-                      <Bar
-                        yAxisId="left"
-                        dataKey="passageFlow"
-                        name="Passage Flow (People)"
-                        fill="#475569"
-                        barSize={24}
-                        radius={[2, 2, 0, 0]}
-                        opacity={0.5}
-                      />
-                      <Bar
-                        yAxisId="left"
-                        dataKey="storeEntries"
-                        name="Store Entries"
-                        fill="#3b82f6"
-                        barSize={24}
-                        radius={[2, 2, 0, 0]}
-                      />
-                      <Line
-                        yAxisId="right"
-                        type="monotone"
-                        dataKey="conversionRate"
-                        name="Capture Rate %"
-                        stroke="#a855f7"
-                        strokeWidth={3}
-                        dot={{ r: 4, fill: '#a855f7', strokeWidth: 0 }}
-                        activeDot={{ r: 6 }}
-                      />
-                    </ComposedChart>
-                  </ResponsiveContainer>
+                  <CaptureRateChart data={conversionData} />
                 </div>
               </div>
             )}
@@ -2814,60 +2644,7 @@ export default function AnalyticsPage() {
                     Historical Flow &amp; Density Trend
                   </h4>
                   <div className="h-[250px]">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <ComposedChart data={panelTrendData}>
-                        <CartesianGrid
-                          strokeDasharray="3 3"
-                          stroke="hsl(var(--border))"
-                          vertical={false}
-                        />
-                        <XAxis
-                          dataKey="label"
-                          stroke="hsl(var(--muted-foreground))"
-                          fontSize={10}
-                          tickLine={false}
-                          axisLine={false}
-                        />
-                        <YAxis
-                          yAxisId="left"
-                          orientation="left"
-                          stroke="hsl(var(--muted-foreground))"
-                          fontSize={10}
-                          tickLine={false}
-                          axisLine={false}
-                        />
-                        <YAxis
-                          yAxisId="right"
-                          orientation="right"
-                          stroke="hsl(var(--muted-foreground))"
-                          fontSize={10}
-                          tickLine={false}
-                          axisLine={false}
-                        />
-                        <Tooltip
-                          content={<ChartTooltip />}
-                          cursor={{ fill: 'hsl(var(--muted))' }}
-                        />
-                        <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
-                        <Bar
-                          yAxisId="left"
-                          dataKey="entries"
-                          name="Flow Volume"
-                          fill="#3b82f6"
-                          barSize={16}
-                          radius={[2, 2, 0, 0]}
-                          opacity={0.8}
-                        />
-                        <Line
-                          yAxisId="right"
-                          dataKey="trueOccupancy"
-                          name="Density / Occupancy"
-                          stroke="#10b981"
-                          strokeWidth={3}
-                          dot={false}
-                        />
-                      </ComposedChart>
-                    </ResponsiveContainer>
+                    <PanelTrendChart data={panelTrendData} />
                   </div>
                 </div>
 
@@ -2876,38 +2653,7 @@ export default function AnalyticsPage() {
                     Peak Activity Pattern (Averages)
                   </h4>
                   <div className="h-[150px]">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={panelPatternData}>
-                        <CartesianGrid
-                          strokeDasharray="3 3"
-                          stroke="hsl(var(--border))"
-                          vertical={false}
-                        />
-                        <XAxis
-                          dataKey="time"
-                          stroke="hsl(var(--muted-foreground))"
-                          fontSize={10}
-                          tickLine={false}
-                          axisLine={false}
-                        />
-                        <YAxis
-                          stroke="hsl(var(--muted-foreground))"
-                          fontSize={10}
-                          tickLine={false}
-                          axisLine={false}
-                        />
-                        <Tooltip
-                          content={<ChartTooltip />}
-                          cursor={{ fill: 'hsl(var(--muted))' }}
-                        />
-                        <Bar
-                          dataKey="avgValue"
-                          name="Avg Volume"
-                          fill="#8b5cf6"
-                          radius={[4, 4, 0, 0]}
-                        />
-                      </BarChart>
-                    </ResponsiveContainer>
+                    <PanelPatternChart data={panelPatternData} />
                   </div>
                 </div>
 

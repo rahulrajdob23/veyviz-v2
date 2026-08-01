@@ -14,21 +14,40 @@ notes turned out to be wrong, that is said plainly.
 
 ---
 
+## Status update, later on 2026-08-01 — three of the eleven are closed
+
+Re-checked against source at `b5de23a6`. This block is the current truth; the numbered
+sections below are as written earlier the same day and are annotated where they went stale.
+
+| #   | Then                                     | Now                                                                                                                                                                                                                                                                                                      |
+| --- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2   | Phone app on the retired web address     | **CLOSED.** `apps/mobile/eas.json:13,31,49` and `app.json:33,49` all read `hub.veyviz.com`. No `app.veyviz.com` remains under `apps/mobile`.                                                                                                                                                             |
+| 3   | Pre-deployment safety check fails        | **CLOSED.** The greenfield validator now expects two machine-ingress replicas, matching the chart and production values (`tools/deploy/validate-veyviz-product-greenfield-config.mjs:304-314`).                                                                                                          |
+| 6   | Tenant-separation gate red for two weeks | **CLOSED, both halves.** `pnpm run check:tenant-isolation` exits 0 today — "Tenant isolation source gate passed." The LPR rule is no longer a count: `tools/security/lpr-read-tenant-scope.mjs` enumerates every non-private read method and demands the tenant helper in each, with an empty allowlist. |
+
+Items 1, 4, 5, 7, 8, 9, 10 and 11 are unchanged and still open.
+
+Correction to §2's own text: it says the hostname checker "fails today, listing 240 lines
+across 16 files". Run now it lists **163 lines across 6 files** — `AGENTS.md`,
+`AGENTS.human.md`, `context/CURRENT_TASK.archive.md`, and three docs. It still exits 1.
+
+---
+
 ## The short version
 
-| #   | What                                                                 | Cost of finding out late                                                              |
-| --- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| 1   | No alert reaches anybody — email, WhatsApp and push all off          | The product is a security product that tells nobody. Found on day one, by a customer. |
-| 2   | The phone app still calls the old web address                        | Every app you build talks to an address that will not exist. Nothing works, at all.   |
-| 3   | The pre-deployment safety check fails right now                      | The first deployment stops before it starts. Half a day lost, at the worst moment.    |
-| 4   | The backup has never been restored — and the proof is switched off   | If the database is lost, it may not be recoverable. Found out only when it matters.   |
-| 5   | Nobody can be given an account, and nobody can reset a password      | You cannot onboard a customer or help one who is locked out.                          |
-| 6   | The tenant-separation safety net has been failing for two weeks      | A real separation fault would look like the noise already there.                      |
-| 7   | None of the last six weeks' work has been through automatic checking | Breakages accumulate silently. Three were found today by hand.                        |
-| 8   | Nobody has written down how the first person signs in                | The deployment succeeds and then nobody can get into it.                              |
-| 9   | The single machine is exactly 100% full before it starts             | Adding anything at all breaks the day-one shape.                                      |
-| 10  | Tapping a notification does nothing                                  | Push arrives, the owner taps it, the app ignores them.                                |
-| 11  | There is no way to build the phone app from this repository          | The release is blocked on one person's laptop and their memory of the steps.          |
+| #   | What                                                                           | Cost of finding out late                                                              |
+| --- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| 1   | No alert reaches anybody — email, WhatsApp and push all off                    | The product is a security product that tells nobody. Found on day one, by a customer. |
+| 2   | ~~The phone app still calls the old web address~~ **CLOSED**                   | Every app you build talks to an address that will not exist. Nothing works, at all.   |
+| 3   | ~~The pre-deployment safety check fails right now~~ **CLOSED**                 | The first deployment stops before it starts. Half a day lost, at the worst moment.    |
+| 4   | The backup has never been restored — and the proof is switched off             | If the database is lost, it may not be recoverable. Found out only when it matters.   |
+| 5   | Nobody can be given an account, and nobody can reset a password                | You cannot onboard a customer or help one who is locked out.                          |
+| 6   | ~~The tenant-separation safety net has been failing for two weeks~~ **CLOSED** | A real separation fault would look like the noise already there.                      |
+| 7   | None of the last six weeks' work has been through automatic checking           | Breakages accumulate silently. Three were found today by hand.                        |
+| 8   | Nobody has written down how the first person signs in                          | The deployment succeeds and then nobody can get into it.                              |
+| 9   | The single machine is exactly 100% full before it starts                       | Adding anything at all breaks the day-one shape.                                      |
+| 10  | Tapping a notification does nothing                                            | Push arrives, the owner taps it, the app ignores them.                                |
+| 11  | There is no way to build the phone app from this repository                    | The release is blocked on one person's laptop and their memory of the steps.          |
 
 ---
 
@@ -60,11 +79,15 @@ identity for push.
 
 ## 2. The phone app still calls `app.veyviz.com`. That address is being retired.
 
+> **CLOSED later on 2026-08-01.** All three build profiles and both deep-link hosts now read
+> `hub.veyviz.com`. The section is kept for the reasoning. The edge cutover itself is a
+> separate, still-open question — see the note at the end of this section.
+
 On 2026-07-31 the product's web addresses were renamed: `app.veyviz.com` became
 `hub.veyviz.com`, `ingest.veyviz.com` became `hubingest.veyviz.com`. 168 files were changed.
 
 **The phone app was not one of them** — it was on a separate branch at the time and was merged
-in afterwards. So today:
+in afterwards. At the moment this was written (all three since corrected):
 
 - `apps/mobile/eas.json` lines 13, 31, 49 — all three build profiles (development, preview and
   the **production, store-distribution** one) point the app at `https://app.veyviz.com`.
@@ -72,22 +95,32 @@ in afterwards. So today:
   are still the old address.
 - `apps/mobile/src/redesign-v2/navigation/linking.ts:37` — same.
 
-There is not one single mention of `hub.veyviz.com` anywhere in `apps/mobile`. The web app,
-by contrast, is fully renamed.
+~~There is not one single mention of `hub.veyviz.com` anywhere in `apps/mobile`.~~ All five
+places now read the new hostname.
 
-**In practice:** build the app today and hand it to a customer, and it tries to sign in against
-a hostname that will not exist on the new project. Not a degraded experience — a blank app.
+**In practice, at the time:** build the app and hand it to a customer, and it tries to sign in
+against a hostname that will not exist on the new project. Not a degraded experience — a blank
+app.
 
 The repository has a checker for exactly this (`tools/repo/check-hostname-rename.mjs`). The
-notes say it "now exits 0". **It does not.** Run today it fails, listing 240 lines across 16
-files. Most are old records and test fixtures, which is noise — but the phone's build
-configuration is in that list and is real.
+notes say it "now exits 0". **It does not** — that remains true. ~~Run today it fails, listing
+240 lines across 16 files.~~ **Re-run 2026-08-01: 163 lines across 6 files** — `AGENTS.md`,
+`AGENTS.human.md`, `context/CURRENT_TASK.archive.md`, and three docs. All six are records and
+rule text, not build configuration; the phone's build configuration has left the list.
 
-**Who acts:** an engineer, in minutes. But it must happen before any app is built for anybody.
+**Who acts:** the app half is done. **What is not done, and is the real blocker:** the edge
+cutover itself. `context/CURRENT_TASK.md` records a live check on 2026-08-01 finding that
+`hub.veyviz.com` resolves and then resets the TLS handshake before any certificate, while the
+pre-rename host still returns 200. That was not re-run here — no network check was made from
+this lane — so treat it as reported, not re-proven. Either way, no installable phone build
+until that cutover is proven live.
 
 ---
 
 ## 3. The check that runs before every deployment fails right now.
+
+> **CLOSED later on 2026-08-01.** The validator was corrected to expect two machine-ingress
+> replicas, which is what the chart and the production values already ship.
 
 `pnpm run deploy:readiness:static` — the gate the deployment script runs at Preflight, before
 touching anything — exits with an error today:
@@ -180,6 +213,10 @@ customers. If not, it is a real piece of work and it is not on any plan.
 
 ## 6. The tenant-separation safety net has been failing for two weeks, and one of its rules cannot detect the thing it exists for.
 
+> **CLOSED later on 2026-08-01, both halves.** The gate exits 0 today, and the LPR rule is no
+> longer a count — see the correction at the end of this section. The section is kept for the
+> reasoning about the five reported failures, which was and remains correct.
+
 `pnpm run check:tenant-isolation` reports five failures. They pre-date all recent work. I
 checked each one against the actual code, because the distinction between "a real separation
 hole" and "a rule that went stale" is the whole answer.
@@ -191,7 +228,7 @@ hole" and "a rule that went stale" is the whole answer.
 | Terraform ingest proof not passed through   | It is passed through (`deploy/terraform/envs/prod/main.tf:107`). The rule matches an exact run of spaces; auto-formatting realigned the line.                                                                                                                          |
 | Alerts outbox transitions not tenant-scoped | They are (`services/alerts/src/workflow/alerts-outbox.store.ts:356-359, 565-568`). The code got _stronger_ — a claim-token check was added — and the rule's pattern no longer matches.                                                                                 |
 | Identity delete not tenant-scoped           | It is (`services/iam/src/domain/iam.service.ts:1511-1514`). A trailing comma from auto-formatting breaks the rule's pattern.                                                                                                                                           |
-| LPR reads: expected 7, found 8              | All eight reads are correctly scoped. The eighth is the new plate-photograph route. The rule counts and the count went up.                                                                                                                                             |
+| LPR reads: expected 7, found 8              | All eight reads are correctly scoped. The eighth is the new plate-photograph route. The rule counted, and the count went up. _(The counting rule has since been replaced — see the correction below.)_                                                                 |
 | Reports recipient test missing              | The behaviour is correct (`services/reports/src/domains/reports/reports.service.ts:541`) and _is_ tested — at `services/reports/src/services/reports.service.spec.ts:652`. The rule looks for the test at a path where it no longer lives; it was moved on 2026-07-18. |
 
 **The real problem is not any of the five. It is two things:**
@@ -202,15 +239,24 @@ genuine one would be invisible in that noise. This gate is part of the release g
 (`tools/security/run-tenant-isolation-release-gate.mjs:52`) and part of the automatic checking
 in `.github/workflows/mobile.yml`, so it also blocks any merge to the main integration branch.
 
-Second, and more subtly: **the LPR rule counts occurrences, which means it fails in the wrong
-direction.** It expects exactly seven correctly-scoped reads. Someone adding an eighth
-_correct_ read breaks the gate — which is what happened. Someone adding an eighth read that
-_forgets_ the scoping leaves the count at seven and the gate passes silently. The rule cannot
-detect the fault it exists to detect.
+Second, and more subtly: **the LPR rule counted occurrences, which means it failed in the wrong
+direction.** It expected exactly seven correctly-scoped reads. Someone adding an eighth
+_correct_ read broke the gate — which is what happened. Someone adding an eighth read that
+_forgot_ the scoping would have left the count at seven and the gate would have passed
+silently. A count is not a scope check.
 
-**Who acts:** an engineer fixes the five rules to match the code (about an hour) and replaces
-the counting rule with one that checks every read method. That has to happen before the gate is
-worth anything.
+**Correction, later on 2026-08-01 — both problems are fixed and this section is history.** The
+gate exits 0, and the counting rule is gone. `tools/security/lpr-read-tenant-scope.mjs` now
+enumerates every non-private async entrypoint on the LPR read service and requires
+`this.requireTenant(payload)` in each body, with an **empty allowlist** — a name is exempted
+only with a written reason. One rule, imported by both tenant-isolation gate scripts, so the
+two can no longer drift. Its own self-test
+(`tools/security/audit-tenant-isolation-boundary.mjs:206-237`) proves the case the count could
+not catch: a newly added unscoped method is reported by name, a private helper's tenant check
+is not lent to the method above it, and a file the rule can no longer find anything in fails
+rather than passes.
+
+**Who acts:** nobody. Done.
 
 ---
 
@@ -369,7 +415,11 @@ Consolidated and current as of today. Nothing on this list can be done by an eng
 These are known, decided, and correctly parked. They are listed so nobody mistakes them for
 oversights:
 
-- Push enablement and server-side memory of the chosen site — held pending the deploy freeze.
+- Push enablement — held pending the deploy freeze and the operator's Firebase/Apple credentials.
+- ~~Server-side memory of the chosen site~~ — **this was wrong and is not held.** The server side
+  is built end to end (site preference stored, written, returned, routed); the phone app simply
+  never calls it. That is app-adoption work, not a parked server decision. See
+  `docs/design/mobile-v2/HELD-SERVER-WORK.md` item 12.
 - Mobile reports staying read-only (F7), the notification switches filtering on critical only
   (F9), admin-only password reset as a _decision_ (F11 — though see item 5: the decision was
   taken and nothing was built).

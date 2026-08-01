@@ -10406,12 +10406,19 @@ spec:
           image: '{{ include "veyviz-hub.image" (dict "root" . "name" "vernemq" "default" "vernemq/vernemq:1.13.0") }}'
           imagePullPolicy: IfNotPresent
           name: build-client-ca-bundle
+          resources:
+            limits:
+              cpu: 100m
+              memory: 64Mi
+            requests:
+              cpu: 10m
+              memory: 32Mi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
               drop:
                 - ALL
-            readOnlyRootFilesystem: false
+            readOnlyRootFilesystem: true
           volumeMounts:
             - mountPath: /run/secrets/veyviz/live-video
               name: secret-manager-csi

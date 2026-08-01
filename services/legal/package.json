@@ -4,6 +4,9 @@
   "description": "Legal service package skeleton for future Veyviz legal extraction",
   "private": true,
   "license": "UNLICENSED",
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "pnpm --filter @veyviz/contracts run build && tsc -p tsconfig.build.json",
     "lint": "eslint \"src/**/*.ts\" --fix",
