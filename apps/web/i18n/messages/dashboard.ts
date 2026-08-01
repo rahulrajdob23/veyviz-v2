@@ -63,6 +63,8 @@ export const DASHBOARD_MESSAGES = {
         allClear: 'ALL CLEAR',
         thresholdBreached: 'Critical crowd threshold breached',
         noActiveAlerts: 'No active alerts',
+        unavailable: 'NOT AVAILABLE',
+        countUnavailable: 'The alert count could not be loaded',
       },
       floorOverview: {
         title: 'Floor Overview',
@@ -74,6 +76,7 @@ export const DASHBOARD_MESSAGES = {
         crowdDensity: 'Crowd Density',
         camerasLive: 'Cameras Live',
         alerts: '{count} Alerts',
+        alertsUnavailable: 'Alerts unavailable',
       },
       floorDetails: {
         crowdLastMinute: 'Crowd {value}% (last min)',
@@ -322,6 +325,9 @@ export const DASHBOARD_MESSAGES = {
           '\u062a\u0645 \u062a\u062c\u0627\u0648\u0632 \u062d\u062f \u0643\u062b\u0627\u0641\u0629 \u0627\u0644\u062d\u0634\u0648\u062f \u0627\u0644\u062d\u0631\u062c',
         noActiveAlerts:
           '\u0644\u0627 \u062a\u0648\u062c\u062f \u062a\u0646\u0628\u064a\u0647\u0627\u062a \u0646\u0634\u0637\u0629',
+        unavailable: '\u063a\u064a\u0631 \u0645\u062a\u0627\u062d',
+        countUnavailable:
+          '\u062a\u0639\u0630\u0651\u0631 \u062a\u062d\u0645\u064a\u0644 \u0639\u062f\u062f \u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a',
       },
       floorOverview: {
         title:
@@ -337,6 +343,8 @@ export const DASHBOARD_MESSAGES = {
         camerasLive:
           '\u0627\u0644\u0643\u0627\u0645\u064a\u0631\u0627\u062a \u0627\u0644\u0645\u0628\u0627\u0634\u0631\u0629',
         alerts: '{count} \u062a\u0646\u0628\u064a\u0647\u0627\u062a',
+        alertsUnavailable:
+          '\u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a \u063a\u064a\u0631 \u0645\u062a\u0627\u062d\u0629',
       },
       floorDetails: {
         crowdLastMinute:

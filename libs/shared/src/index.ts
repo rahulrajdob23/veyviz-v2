@@ -25,6 +25,10 @@ export * from './domain/operations-ledger';
 export * from './domain/report-run-context';
 export * from './domain/report-contract';
 export * from './domain/delivery-outbox';
+// `./domain/delivery-outbox-hash` is deliberately NOT re-exported here: it needs Node `crypto`,
+// and this barrel is bundled into the browser (apps/web), where `export *` compiles to an
+// unconditional CommonJS dependency no bundler can tree-shake. Server-side callers import it by
+// path instead: '@veyviz/shared/dist/domain/delivery-outbox-hash'.
 export * from './domain/capability-pack-catalog';
 export * from './domain/service-pack-catalog';
 export * from './domain/menu-projection';

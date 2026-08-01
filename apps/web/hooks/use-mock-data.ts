@@ -628,9 +628,13 @@ export function useAlertTaxonomy() {
 
 export function useAlertsStats(filters?: AlertsStatsFilter) {
   const accessToken = useAccessToken();
+  // total and byFloor are null only while no answer has arrived yet — before the first response,
+  // or after a failure with no cached copy to fall back on. A real quiet site answers with the
+  // number zero, so the dashboard can tell "nothing happened" from "nothing came back" and never
+  // paints an all-clear from a count it never received.
   type AlertsStatsResponse = {
-    total: number;
-    byFloor: Array<{ floorId: string; floorName?: string; count: number }>;
+    total: number | null;
+    byFloor: Array<{ floorId: string; floorName?: string; count: number }> | null;
     from: number;
     to: number;
     severity: string[];
@@ -654,8 +658,8 @@ export function useAlertsStats(filters?: AlertsStatsFilter) {
   }, [accessToken, queryString]);
 
   const fallback: AlertsStatsResponse = {
-    total: 0,
-    byFloor: [],
+    total: null,
+    byFloor: null,
     from: filters?.from ?? Date.now() - 24 * 60 * 60 * 1000,
     to: filters?.to ?? Date.now(),
     severity: filters?.severity ?? ['critical', 'high'],
@@ -940,7 +944,7 @@ export function useWatchlist(options?: { personId?: string | null }) {
   };
 
   const request = React.useCallback(async (): Promise<WatchlistPayload> => {
-    const url = options?.personId 
+    const url = options?.personId
       ? `/api/watchlist?personId=${encodeURIComponent(options.personId)}`
       : '/api/watchlist';
     const payload = await fetchJson<ApiWatchlistResponse>(

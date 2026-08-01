@@ -7,8 +7,9 @@ ENV NODE_OPTIONS=--max-old-space-size=768
 RUN corepack enable pnpm
 
 FROM base AS deps
-# Install build dependencies for native node modules (like canvas)
-RUN apk add --no-cache python3 make g++ pkgconfig pixman-dev cairo-dev pango-dev jpeg-dev giflib-dev librsvg-dev
+# No native toolchain here. The cairo/pango/librsvg set existed for `canvas`, which this app has
+# never depended on (jest-environment-jsdom lists it as an optional peer and it is never
+# installed). `sharp` resolves musl prebuilds, so nothing in this filter compiles from source.
 WORKDIR /app
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY apps/web/package.json apps/web/package.json
@@ -143,6 +144,8 @@ COPY --from=builder /app/apps/web/.next/server ./apps/web/.next/server
 COPY --from=builder /app/apps/web/.next/static ./apps/web/.next/static
 COPY --from=builder /app/apps/web/public ./apps/web/public
 RUN sh /usr/local/bin/prune-node-runtime /out
+# Source maps are never read at runtime. middleware.js.map alone is ~700 kB of the shipped layer.
+RUN find /out -name '*.js.map' -delete
 
 FROM node@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS runner
 WORKDIR /app

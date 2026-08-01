@@ -173,6 +173,9 @@ export function IamPage() {
   const [serviceClients, setServiceClients] = useState<ServiceClientSummary[]>([]);
   const [sessionTargetUserId, setSessionTargetUserId] = useState('');
   const [sessionRows, setSessionRows] = useState<UserSessionRow[]>([]);
+  // A toast disappears; the emptied session table does not. Without this the administrator is
+  // left reading "no active sessions" for a lookup that never answered.
+  const [sessionLookupFailed, setSessionLookupFailed] = useState(false);
   const [sessionManagementBusy, setSessionManagementBusy] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -863,8 +866,13 @@ export function IamPage() {
       const normalizedUserId = userId.trim();
       if (!normalizedUserId) {
         setSessionRows([]);
+        setSessionLookupFailed(false);
         return;
       }
+      // Drop the previous user's rows and error before asking about this one, so the panel never
+      // shows one person's sessions — or one person's failure — under another person's name.
+      setSessionRows([]);
+      setSessionLookupFailed(false);
       try {
         setSessionManagementBusy(true);
         const response = await readApiJson<{
@@ -876,8 +884,10 @@ export function IamPage() {
           throw new Error(response.reason ?? t('errors.sessionLookupDegraded'));
         }
         setSessionRows(asArray<UserSessionRow>(response));
+        setSessionLookupFailed(false);
       } catch (error) {
         setSessionRows([]);
+        setSessionLookupFailed(true);
         toast({
           title: t('toasts.loadUserSessionsFailed'),
           description: error instanceof Error ? error.message : undefined,
@@ -1965,6 +1975,10 @@ export function IamPage() {
                       </div>
                     ))}
                   </div>
+                ) : sessionLookupFailed ? (
+                  <p className="text-destructive text-xs">
+                    {t('sessionSecurity.empty.lookupFailed')}
+                  </p>
                 ) : (
                   <p className="text-muted-foreground text-xs">
                     {sessionTargetUserId.trim()

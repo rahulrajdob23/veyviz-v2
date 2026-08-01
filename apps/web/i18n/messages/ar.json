@@ -430,7 +430,8 @@
       "states": {
         "loading": "Loading recordings...",
         "empty": "No recordings found for the selected filters.",
-        "loadError": "Unable to load recordings. Try adjusting your filters."
+        "loadError": "Unable to load recordings. Try adjusting your filters.",
+        "loadWarning": "تعذّر تحميل التسجيلات، لذا فإن أعداد المقاطع أدناه ليست إجابة كاملة."
       },
       "drawer": {
         "deleteTitle": "Delete recording permanently",

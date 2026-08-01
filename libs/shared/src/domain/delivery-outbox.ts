@@ -1,15 +1,11 @@
-declare function require(moduleName: string): {
-  createHash: (algorithm: string) => {
-    update: (data: string) => { digest: (encoding: 'hex') => string };
-  };
-};
+// This module is reachable from the browser through the `@veyviz/shared` barrel,
+// so it must stay free of Node built-ins. Recipient hashing needs `crypto` and
+// lives in ./delivery-outbox-hash, which the barrel deliberately does not export.
 declare const process:
   | {
       env?: Record<string, string | undefined>;
     }
   | undefined;
-
-const { createHash } = require('crypto');
 
 export const DELIVERY_JOB_STATUSES = [
   'queued',
@@ -152,12 +148,6 @@ export class DeliveryProviderError extends Error {
 
 export function normalizeDeliveryRecipient(recipient: string) {
   return recipient.replace(/\s+/g, '').trim().toLowerCase();
-}
-
-export function hashDeliveryRecipient(recipient: string) {
-  return `sha256:${createHash('sha256')
-    .update(normalizeDeliveryRecipient(recipient))
-    .digest('hex')}`;
 }
 
 export function maskDeliveryRecipient(recipient: string) {

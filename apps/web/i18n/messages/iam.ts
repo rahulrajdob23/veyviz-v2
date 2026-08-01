@@ -237,6 +237,8 @@ export const IAM_MESSAGES = {
         empty: {
           noUserSelected: 'Select a user to inspect or terminate active sessions.',
           selectedUser: 'No active sessions were returned for the selected user.',
+          lookupFailed:
+            'Active sessions could not be read for this user. This is not proof that the user is signed out.',
         },
         labels: {
           actor: 'Actor',
@@ -547,6 +549,8 @@ export const IAM_MESSAGES = {
         empty: {
           noUserSelected: 'اختر مستخدمًا لفحص الجلسات النشطة أو إنهائها.',
           selectedUser: 'لم يتم إرجاع أي جلسات نشطة للمستخدم المحدد.',
+          lookupFailed:
+            'تعذّرت قراءة الجلسات النشطة لهذا المستخدم. هذا ليس دليلاً على أن المستخدم قد سجّل الخروج.',
         },
         labels: {
           actor: 'الجهة المنفذة',

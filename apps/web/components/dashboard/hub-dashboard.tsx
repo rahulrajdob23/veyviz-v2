@@ -22,16 +22,29 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import {
-  AreaChart,
-  Area,
-  Tooltip as RTooltip,
-  ResponsiveContainer,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Bar,
-} from 'recharts';
+  formatDashboardDateTime,
+  formatDashboardNumber,
+  formatDashboardTime,
+  resolveDashboardLocale,
+} from '@/components/dashboard/dashboard-format';
+
+// recharts is the single largest thing on this route. Every chart below only draws once its
+// history has loaded, so deferring the library costs nothing visible and keeps it out of the
+// first load.
+// The chart area keeps its height while the library downloads, so the panel does not jump and the
+// operator can see something is still arriving rather than staring at an empty box.
+const ChartLoading = () => <div className="bg-muted/30 h-full w-full animate-pulse rounded-lg" />;
+const OccupancyTrendChart = dynamic(
+  () => import('@/components/dashboard/hub-dashboard-charts').then((m) => m.OccupancyTrendChart),
+  { ssr: false, loading: ChartLoading },
+);
+const PeopleCountTimelineChart = dynamic(
+  () =>
+    import('@/components/dashboard/hub-dashboard-charts').then((m) => m.PeopleCountTimelineChart),
+  { ssr: false, loading: ChartLoading },
+);
 import type {
   AlertTaxonomyEntry,
   InventoryAgent,
@@ -247,26 +260,6 @@ const DEFAULT_ALERT_TYPE_KEYS = new Set([
   'unattended_baggage',
   'watchlist_match',
 ]);
-
-function resolveDashboardLocale(locale: string) {
-  return locale === 'ar' ? 'ar-EG' : 'en-GB';
-}
-
-function formatDashboardNumber(value: number, locale: string) {
-  return value.toLocaleString(resolveDashboardLocale(locale));
-}
-
-function formatDashboardTime(
-  value: string | number | Date,
-  locale: string,
-  options?: Intl.DateTimeFormatOptions,
-) {
-  return new Date(value).toLocaleTimeString(resolveDashboardLocale(locale), options);
-}
-
-function formatDashboardDateTime(value: string | number | Date, locale: string) {
-  return new Date(value).toLocaleString(resolveDashboardLocale(locale));
-}
 
 function normalizeAlertTypeKey(type: string) {
   return type
@@ -596,128 +589,7 @@ function KpiOccupancy({
                 backgroundSize: '40px 40px',
               }}
             />
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartSeries} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.35} />
-                    <stop offset="60%" stopColor="hsl(var(--primary))" stopOpacity={0.08} />
-                    <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-
-                <CartesianGrid
-                  strokeDasharray="4 4"
-                  stroke="hsl(var(--border))"
-                  strokeOpacity={0.4}
-                  vertical={false}
-                />
-
-                <XAxis
-                  dataKey="ts"
-                  tick={{
-                    fill: 'hsl(var(--muted-foreground))',
-                    fontSize: 10,
-                    fontFamily: 'inherit',
-                  }}
-                  tickLine={false}
-                  axisLine={{ stroke: 'hsl(var(--border))', strokeOpacity: 0.4 }}
-                  interval="preserveStartEnd"
-                  tickFormatter={(value) => {
-                    return formatDashboardTime(value, locale, {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                      hour12: false,
-                    });
-                  }}
-                />
-
-                <YAxis
-                  tick={{
-                    fill: 'hsl(var(--muted-foreground))',
-                    fontSize: 10,
-                    fontFamily: 'inherit',
-                  }}
-                  tickLine={false}
-                  axisLine={false}
-                  width={40}
-                />
-
-                <RTooltip
-                  content={({ active, payload }) => {
-                    if (active && payload && payload.length) {
-                      const d = payload[0].payload;
-                      if (!d || d.v === null) return null;
-                      return (
-                        <div
-                          className="shadow-xl"
-                          style={{
-                            background: 'hsl(var(--card))',
-                            border: '1px solid hsl(var(--border))',
-                            borderRadius: 8,
-                            padding: '10px 14px',
-                            fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
-                            fontSize: 12,
-                            backdropFilter: 'blur(8px)',
-                          }}
-                        >
-                          <p
-                            className="text-primary"
-                            style={{ fontWeight: 700, marginBottom: 6, fontSize: 13 }}
-                          >
-                            {d.t}
-                          </p>
-                          <p className="text-foreground" style={{ margin: '2px 0' }}>
-                            {t('occupancy.average')}{' '}
-                            <span className="text-primary" style={{ fontWeight: 600 }}>
-                              {d.v}
-                            </span>
-                          </p>
-                          <p className="text-muted-foreground" style={{ margin: '2px 0' }}>
-                            {t('occupancy.minimum')}{' '}
-                            <span className="text-sky-400">{d.min ?? '-'}</span>
-                            {' - '}
-                            {t('occupancy.maximum')}{' '}
-                            <span className="text-rose-400">{d.max ?? '-'}</span>
-                          </p>
-                          <p className="text-muted-foreground" style={{ margin: '2px 0' }}>
-                            {t('occupancy.samples', { count: d.count })}
-                          </p>
-                        </div>
-                      );
-                    }
-                    return null;
-                  }}
-                  cursor={{
-                    stroke: 'hsl(var(--muted-foreground))',
-                    strokeWidth: 1,
-                    strokeDasharray: '4 4',
-                  }}
-                />
-
-                {showBars && (
-                  <Bar dataKey="v" fill="url(#areaGrad)" opacity={0.6} radius={[2, 2, 0, 0]} />
-                )}
-
-                <Area
-                  type="monotone"
-                  dataKey="v"
-                  name={t('occupancy.seriesName')}
-                  stroke="hsl(var(--primary))"
-                  strokeWidth={2}
-                  fill="url(#areaGrad)"
-                  dot={false}
-                  activeDot={{
-                    r: 4,
-                    fill: 'hsl(var(--primary))',
-                    stroke: 'hsl(var(--background))',
-                    strokeWidth: 2,
-                  }}
-                  connectNulls={false}
-                  isAnimationActive={false}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
+            <OccupancyTrendChart data={chartSeries} showBars={showBars} />
           </>
         ) : (
           <div className="text-muted-foreground flex h-full flex-col items-center justify-center gap-1 text-sm">
@@ -799,17 +671,27 @@ function CameraStatusCard({ live, total }: { live: number; total: number }) {
   );
 }
 
-function SystemAlertsCard({ criticalCount, href }: { criticalCount: number; href: string }) {
+function SystemAlertsCard({ criticalCount, href }: { criticalCount: number | null; href: string }) {
   const t = useTranslations('dashboard');
-  const isCritical = criticalCount > 0;
-  const count = isCritical ? criticalCount : 0;
-  const statusColor = isCritical
-    ? 'text-rose-500 border-rose-500/30 bg-rose-500/10'
-    : 'text-emerald-500 border-emerald-500/30 bg-emerald-500/10';
-  const label = isCritical ? t('systemAlerts.actionRequired') : t('systemAlerts.allClear');
-  const message = isCritical
-    ? t('systemAlerts.thresholdBreached')
-    : t('systemAlerts.noActiveAlerts');
+  // null means the count never arrived. A green "0 / All clear" from a failed request is the
+  // worst thing this card can say, so it withholds the number instead of inventing a calm one.
+  const unknown = criticalCount === null;
+  const isCritical = (criticalCount ?? 0) > 0;
+  const statusColor = unknown
+    ? 'text-muted-foreground border-border bg-muted/40'
+    : isCritical
+      ? 'text-rose-500 border-rose-500/30 bg-rose-500/10'
+      : 'text-emerald-500 border-emerald-500/30 bg-emerald-500/10';
+  const label = unknown
+    ? t('systemAlerts.unavailable')
+    : isCritical
+      ? t('systemAlerts.actionRequired')
+      : t('systemAlerts.allClear');
+  const message = unknown
+    ? t('systemAlerts.countUnavailable')
+    : isCritical
+      ? t('systemAlerts.thresholdBreached')
+      : t('systemAlerts.noActiveAlerts');
 
   return (
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -832,7 +714,7 @@ function SystemAlertsCard({ criticalCount, href }: { criticalCount: number; href
               <div
                 className={cn(
                   'h-1.5 w-1.5 rounded-full',
-                  isCritical ? 'bg-rose-500' : 'bg-emerald-500',
+                  unknown ? 'bg-muted-foreground' : isCritical ? 'bg-rose-500' : 'bg-emerald-500',
                 )}
               />
               {label}
@@ -845,9 +727,11 @@ function SystemAlertsCard({ criticalCount, href }: { criticalCount: number; href
             <div
               className={cn(
                 'flex items-center justify-center rounded-lg border p-3',
-                isCritical
-                  ? 'border-rose-500/20 bg-rose-500/10 text-rose-500'
-                  : 'border-emerald-500/20 bg-emerald-500/10 text-emerald-500',
+                unknown
+                  ? 'border-border bg-muted/40 text-muted-foreground'
+                  : isCritical
+                    ? 'border-rose-500/20 bg-rose-500/10 text-rose-500'
+                    : 'border-emerald-500/20 bg-emerald-500/10 text-emerald-500',
               )}
             >
               <AlertTriangle className="h-6 w-6" />
@@ -856,10 +740,14 @@ function SystemAlertsCard({ criticalCount, href }: { criticalCount: number; href
               <div
                 className={cn(
                   'text-3xl font-bold tabular-nums leading-none',
-                  isCritical ? 'text-rose-500' : 'text-emerald-500',
+                  unknown
+                    ? 'text-muted-foreground'
+                    : isCritical
+                      ? 'text-rose-500'
+                      : 'text-emerald-500',
                 )}
               >
-                {count}
+                {unknown ? '—' : (criticalCount ?? 0)}
               </div>
               <div className="text-muted-foreground mt-1.5 line-clamp-1 text-xs font-medium">
                 {message}
@@ -880,7 +768,9 @@ function FloorCard({
 }: {
   item: FloorModel;
   selected: boolean;
-  alertsCount: number;
+  // null when the alert count never arrived — a green "0 alerts" badge from a failed load reads
+  // as a quiet floor.
+  alertsCount: number | null;
   onClick: () => void;
 }) {
   const t = useTranslations('dashboard');
@@ -949,11 +839,17 @@ function FloorCard({
         <span
           className={cn(
             'inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider',
-            alertsCount > 0 ? 'bg-rose-500/10 text-rose-500' : 'bg-emerald-500/10 text-emerald-500',
+            alertsCount === null
+              ? 'bg-muted text-muted-foreground'
+              : alertsCount > 0
+                ? 'bg-rose-500/10 text-rose-500'
+                : 'bg-emerald-500/10 text-emerald-500',
           )}
         >
           <AlertTriangle className="h-3 w-3" />
-          {t('floorCard.alerts', { count: alertsCount })}
+          {alertsCount === null
+            ? t('floorCard.alertsUnavailable')
+            : t('floorCard.alerts', { count: alertsCount })}
         </span>
       </div>
     </button>
@@ -968,7 +864,8 @@ function FloorCarousel({
 }: {
   floors: FloorModel[];
   selected: string | null;
-  floorAlertCounts: Map<string, number>;
+  // null when the alert summary never arrived, so every floor reports unknown rather than zero.
+  floorAlertCounts: Map<string, number> | null;
   onSelect: (floorId: string) => void;
 }) {
   const t = useTranslations('dashboard');
@@ -983,7 +880,9 @@ function FloorCarousel({
   return (
     <div className="flex items-stretch overflow-x-auto py-2 pr-2">
       {floors.map((floor) => {
-        const floorAlerts = floorAlertCounts.get(normalizeId(floor.floorId)) ?? 0;
+        const floorAlerts = floorAlertCounts
+          ? (floorAlertCounts.get(normalizeId(floor.floorId)) ?? 0)
+          : null;
         return (
           <FloorCard
             key={floor.floorId}
@@ -1240,37 +1139,35 @@ function CameraLeaderboard({
   );
 }
 
+// Five-minute averages. Both zone and camera timelines bucket the same way.
+function bucketPeopleCountSeries(points: AlertTimelinePoint[]) {
+  const BUCKET_MS = 5 * 60 * 1000;
+  const bucketMap = new Map<number, { sum: number; count: number }>();
+
+  points.forEach((point) => {
+    const ts = point.ts ?? Date.now();
+    const bucketId = Math.floor(ts / BUCKET_MS) * BUCKET_MS;
+    const current = bucketMap.get(bucketId) ?? { sum: 0, count: 0 };
+    bucketMap.set(bucketId, { sum: current.sum + point.v, count: current.count + 1 });
+  });
+
+  return Array.from(bucketMap.entries())
+    .map(([ts, bucket]) => ({ ts, value: Math.round(bucket.sum / bucket.count) }))
+    .sort((a, b) => a.ts - b.ts);
+}
+
 function ZoneTimeline({ zone }: { zone: FloorZone | null }) {
   const t = useTranslations('dashboard');
-  const locale = useLocale();
 
-  const series = useMemo(() => {
-    if (!zone) return [];
-    const basePoints = zone.series.length > 0 ? zone.series : mergeCameraSeries(zone.cameras ?? []);
-
-    // Group into 5-minute buckets (5 * 60 * 1000 = 300,000 ms)
-    const BUCKET_MS = 5 * 60 * 1000;
-    const bucketMap = new Map<number, { sum: number; count: number }>();
-
-    basePoints.forEach((point) => {
-      const ts = point.ts ?? Date.now();
-      const bucketId = Math.floor(ts / BUCKET_MS) * BUCKET_MS;
-      const current = bucketMap.get(bucketId) ?? { sum: 0, count: 0 };
-      bucketMap.set(bucketId, {
-        sum: current.sum + point.v,
-        count: current.count + 1,
-      });
-    });
-
-    const bucketedPoints = Array.from(bucketMap.entries())
-      .map(([ts, data]) => ({
-        ts,
-        value: Math.round(data.sum / data.count),
-      }))
-      .sort((a, b) => a.ts - b.ts);
-
-    return bucketedPoints;
-  }, [zone]);
+  const series = useMemo(
+    () =>
+      zone
+        ? bucketPeopleCountSeries(
+            zone.series.length > 0 ? zone.series : mergeCameraSeries(zone.cameras ?? []),
+          )
+        : [],
+    [zone],
+  );
 
   if (!zone) {
     return (
@@ -1306,99 +1203,7 @@ function ZoneTimeline({ zone }: { zone: FloorZone | null }) {
 
   return (
     <div className="border-border/70 bg-card dark:bg-card/60 h-56 rounded-xl border">
-      <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={series} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-          <defs>
-            <linearGradient id="zoneGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.35} />
-              <stop offset="60%" stopColor="hsl(var(--primary))" stopOpacity={0.08} />
-              <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid
-            strokeDasharray="4 4"
-            stroke="hsl(var(--border))"
-            strokeOpacity={0.4}
-            vertical={false}
-          />
-          <XAxis
-            dataKey="ts"
-            tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10, fontFamily: 'inherit' }}
-            tickLine={false}
-            axisLine={{ stroke: 'hsl(var(--border))', strokeOpacity: 0.4 }}
-            tickFormatter={(value) => {
-              if (typeof value !== 'number') return String(value);
-              return formatDashboardTime(value, locale, {
-                hour: '2-digit',
-                minute: '2-digit',
-                hour12: false,
-              });
-            }}
-          />
-          <YAxis
-            tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10, fontFamily: 'inherit' }}
-            tickLine={false}
-            axisLine={false}
-            width={40}
-          />
-          <RTooltip
-            content={({ active, payload, label }) => {
-              if (active && payload && payload.length) {
-                const val = payload[0].value;
-                return (
-                  <div
-                    className="shadow-xl"
-                    style={{
-                      background: 'hsl(var(--card))',
-                      border: '1px solid hsl(var(--border))',
-                      borderRadius: 8,
-                      padding: '10px 14px',
-                      fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
-                      fontSize: 12,
-                      backdropFilter: 'blur(8px)',
-                    }}
-                  >
-                    <p
-                      className="text-primary"
-                      style={{ fontWeight: 700, marginBottom: 6, fontSize: 13 }}
-                    >
-                      {typeof label === 'number' ? formatDashboardDateTime(label, locale) : label}
-                    </p>
-                    <p className="text-foreground" style={{ margin: '2px 0' }}>
-                      {t('floorDetails.peopleCount')}{' '}
-                      <span className="text-primary" style={{ fontWeight: 600 }}>
-                        {val}
-                      </span>
-                    </p>
-                  </div>
-                );
-              }
-              return null;
-            }}
-            cursor={{
-              stroke: 'hsl(var(--muted-foreground))',
-              strokeWidth: 1,
-              strokeDasharray: '4 4',
-            }}
-          />
-          <Area
-            type="monotone"
-            dataKey="value"
-            stroke="hsl(var(--primary))"
-            strokeWidth={2}
-            fill="url(#zoneGrad)"
-            dot={false}
-            activeDot={{
-              r: 4,
-              fill: 'hsl(var(--primary))',
-              stroke: 'hsl(var(--background))',
-              strokeWidth: 2,
-            }}
-            connectNulls={false}
-            isAnimationActive={false}
-          />
-        </AreaChart>
-      </ResponsiveContainer>
+      <PeopleCountTimelineChart data={series} gradientId="zoneGrad" height="100%" />
     </div>
   );
 }
@@ -1436,130 +1241,13 @@ function CameraTimeline({
   series: AlertTimelinePoint[];
 }) {
   const t = useTranslations('dashboard');
-  const locale = useLocale();
-  const data = useMemo(() => {
-    // Group into 5-minute buckets (5 * 60 * 1000 = 300,000 ms)
-    const BUCKET_MS = 5 * 60 * 1000;
-    const bucketMap = new Map<number, { sum: number; count: number }>();
-
-    series.forEach((entry) => {
-      const ts = entry.ts ?? Date.now();
-      const bucketId = Math.floor(ts / BUCKET_MS) * BUCKET_MS;
-      const current = bucketMap.get(bucketId) ?? { sum: 0, count: 0 };
-      bucketMap.set(bucketId, {
-        sum: current.sum + entry.v,
-        count: current.count + 1,
-      });
-    });
-
-    const bucketedPoints = Array.from(bucketMap.entries())
-      .map(([ts, dataMap]) => ({
-        ts,
-        value: Math.round(dataMap.sum / dataMap.count),
-      }))
-      .sort((a, b) => a.ts - b.ts);
-
-    return bucketedPoints;
-  }, [series]);
+  const data = useMemo(() => bucketPeopleCountSeries(series), [series]);
   return (
     <div className="border-border/70 bg-card dark:bg-card/60 mt-3 h-40 rounded-xl border">
       <div className="text-muted-foreground mb-1 px-3 pt-3 text-xs">
         {t('floorDetails.cameraLiveTimeline', { cameraName, cameraId })}
       </div>
-      <ResponsiveContainer width="100%" height="85%">
-        <AreaChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-          <defs>
-            <linearGradient id="cameraGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.35} />
-              <stop offset="60%" stopColor="hsl(var(--primary))" stopOpacity={0.08} />
-              <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid
-            strokeDasharray="4 4"
-            stroke="hsl(var(--border))"
-            strokeOpacity={0.4}
-            vertical={false}
-          />
-          <XAxis
-            dataKey="ts"
-            tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10, fontFamily: 'inherit' }}
-            tickLine={false}
-            axisLine={{ stroke: 'hsl(var(--border))', strokeOpacity: 0.4 }}
-            tickFormatter={(value) => {
-              if (typeof value !== 'number') return String(value);
-              return formatDashboardTime(value, locale, {
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit',
-                hour12: false,
-              });
-            }}
-          />
-          <YAxis
-            tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10, fontFamily: 'inherit' }}
-            tickLine={false}
-            axisLine={false}
-            width={40}
-          />
-          <RTooltip
-            content={({ active, payload, label }) => {
-              if (active && payload && payload.length) {
-                const val = payload[0].value;
-                return (
-                  <div
-                    className="shadow-xl"
-                    style={{
-                      background: 'hsl(var(--card))',
-                      border: '1px solid hsl(var(--border))',
-                      borderRadius: 8,
-                      padding: '10px 14px',
-                      fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
-                      fontSize: 12,
-                      backdropFilter: 'blur(8px)',
-                    }}
-                  >
-                    <p
-                      className="text-primary"
-                      style={{ fontWeight: 700, marginBottom: 6, fontSize: 13 }}
-                    >
-                      {typeof label === 'number' ? formatDashboardDateTime(label, locale) : label}
-                    </p>
-                    <p className="text-foreground" style={{ margin: '2px 0' }}>
-                      {t('floorDetails.peopleCount')}{' '}
-                      <span className="text-primary" style={{ fontWeight: 600 }}>
-                        {val}
-                      </span>
-                    </p>
-                  </div>
-                );
-              }
-              return null;
-            }}
-            cursor={{
-              stroke: 'hsl(var(--muted-foreground))',
-              strokeWidth: 1,
-              strokeDasharray: '4 4',
-            }}
-          />
-          <Area
-            type="monotone"
-            dataKey="value"
-            stroke="hsl(var(--primary))"
-            strokeWidth={2}
-            fill="url(#cameraGrad)"
-            dot={false}
-            activeDot={{
-              r: 4,
-              fill: 'hsl(var(--primary))',
-              stroke: 'hsl(var(--background))',
-              strokeWidth: 2,
-            }}
-            connectNulls={false}
-            isAnimationActive={false}
-          />
-        </AreaChart>
-      </ResponsiveContainer>
+      <PeopleCountTimelineChart data={data} gradientId="cameraGrad" height="85%" showSeconds />
     </div>
   );
 }
@@ -2254,8 +1942,11 @@ export function HubDashboardExperience() {
     refreshingDashboard,
   ]);
 
+  // Keep polling through a failure — stopping on the first error froze the count until a full
+  // page reload, so a transient blip cost the operator the rest of their shift. A denial is the
+  // one failure that will not heal on its own, so that alone stops the poll.
   useEffect(() => {
-    if (alertStatsError) {
+    if (isForbiddenErrorMessage(alertStatsError)) {
       return;
     }
     const refetchIfVisible = () => {
@@ -2563,9 +2254,16 @@ export function HubDashboardExperience() {
   const occupancy = pct(mall.occupancy, mall.capacity);
   const offlineCameras = (mall.camerasTotal || 0) - (mall.camerasLive || 0);
   const criticalAlertsToday = alertStats.total ?? 0;
+  // A null total means no answer has arrived — either the first request is still in flight or it
+  // failed with nothing cached. A cached count is a real answer and is still worth showing; the
+  // header banner already says it is the last synchronized copy.
+  const alertCountTrusted = alertStats.total !== null;
   const floorCriticalMap = useMemo(() => {
+    if (!alertStats.byFloor) {
+      return null;
+    }
     const map = new Map<string, number>();
-    for (const row of alertStats.byFloor ?? []) {
+    for (const row of alertStats.byFloor) {
       map.set(normalizeId(row.floorId), row.count ?? 0);
     }
     return map;
@@ -2607,6 +2305,9 @@ export function HubDashboardExperience() {
     else if (occupancy >= 70) reasons.push(t('header.elevatedOccupancy'));
     return reasons.join(' | ') || t('header.systemHealthy');
   }, [alerts, criticalAlertsToday, occupancy, t]);
+  // A denial on one of these means the operator may not see the dashboard at all. The alert-stats
+  // request is deliberately not one of them: it is a single widget, and a 403 on it alone used to
+  // blank the whole page for someone who could otherwise work.
   const coreDashboardErrors = useMemo(
     () => [agentsError, inventoryError, alertsError, snapshotError, historyError],
     [agentsError, inventoryError, alertsError, snapshotError, historyError],
@@ -2615,11 +2316,14 @@ export function HubDashboardExperience() {
     () => coreDashboardErrors.some((error) => isForbiddenErrorMessage(error)),
     [coreDashboardErrors],
   );
+  // A stats failure still deserves the header banner — it is what tells the operator the count on
+  // screen is stale rather than current. The card and the floor badges say so locally as well.
   const dashboardHeaderError = useMemo(
     () =>
-      coreDashboardErrors.find((error) => Boolean(error) && !isForbiddenErrorMessage(error)) ??
-      undefined,
-    [coreDashboardErrors],
+      [...coreDashboardErrors, alertStatsError].find(
+        (error) => Boolean(error) && !isForbiddenErrorMessage(error),
+      ) ?? undefined,
+    [alertStatsError, coreDashboardErrors],
   );
 
   const openCamera = (
@@ -2777,7 +2481,7 @@ export function HubDashboardExperience() {
             <div className="flex flex-col gap-4">
               <CameraStatusCard live={mall.camerasLive} total={mall.camerasTotal} />
               <SystemAlertsCard
-                criticalCount={criticalAlertsToday}
+                criticalCount={alertCountTrusted ? criticalAlertsToday : null}
                 href={`/alerts?severity=${severityFilter.join(',')}&from=${startOfDay}&to=${nowMinute}`}
               />
             </div>

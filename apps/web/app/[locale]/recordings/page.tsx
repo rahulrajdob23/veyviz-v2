@@ -827,6 +827,15 @@ export default function RecordingsPage() {
           </div>
         </header>
 
+        {/* A failed recordings load still leaves every camera row on screen, each one showing
+            "Segments: 0". Without this banner that reads as "nothing was recorded", which is a
+            different — and much worse — answer than "we could not ask". */}
+        {error && !loading && timelineItems.length > 0 ? (
+          <div className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm text-amber-700 sm:px-6 dark:text-amber-300">
+            {t('states.loadWarning')}
+          </div>
+        ) : null}
+
         <section className="relative flex-1">
           {loading ? (
             <div className="text-muted-foreground flex h-full items-center justify-center gap-2">
