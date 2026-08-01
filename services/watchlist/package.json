@@ -29,6 +29,7 @@
     "@nestjs/microservices": "^10.4.5",
     "@nestjs/mongoose": "^10.0.5",
     "@nestjs/schedule": "^4.1.1",
+    "@veyviz/contracts": "workspace:*",
     "@veyviz/shared": "workspace:*",
     "ioredis": "^5.4.1",
     "mongoose": "^8.8.1",

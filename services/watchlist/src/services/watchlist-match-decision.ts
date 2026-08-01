@@ -3,7 +3,7 @@ import type {
   ResolvedNotificationRecipientSnapshot,
   WatchlistMatchDecisionEvidence,
   WatchlistResolvedPolicySummary,
-} from '../../../../libs/contracts/dist/customer-stabilization-v1-3';
+} from '@veyviz/contracts';
 
 export type RecipientMode = 'inherit' | 'add' | 'replace' | 'mute';
 type NotificationMap = { email?: string[]; whatsapp?: string[] };
