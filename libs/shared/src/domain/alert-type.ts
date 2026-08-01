@@ -169,6 +169,18 @@ export const DEFAULT_ALERT_TYPES: AlertTypeDefinition[] = [
     enabled: true,
   },
   {
+    key: 'cameras_offline',
+    label: 'Cameras offline',
+    category: 'operational',
+    description:
+      "More than half of a site's cameras stopped sending video for a sustained period.",
+    // Percent of the site's cameras that are offline, not a camera count.
+    thresholds: { low: 0, medium: 50, high: 75 },
+    defaultSeverity: 'high',
+    isDefault: true,
+    enabled: true,
+  },
+  {
     key: 'intrusion',
     label: 'Intrusion',
     category: 'suspicious',
