@@ -11,7 +11,8 @@ import type { HydratedDocument } from 'mongoose';
  * would never fire during the only event it exists for.
  *
  * The row is deleted, not flagged, when the group recovers — absence of a row
- * is what re-arms the rule for the next episode.
+ * is what re-arms the rule for the next episode. Recovery is not the only way a
+ * group stops being evaluated, so the row also expires on age; see `updatedAt`.
  */
 @Schema({ collection: 'camera_offline_episodes', versionKey: false })
 export class CameraOfflineEpisodeEntity {
@@ -33,6 +34,14 @@ export class CameraOfflineEpisodeEntity {
   @Prop()
   alertedAt?: number;
 
+  /**
+   * Epoch ms this group was last observed still breaching. It is the liveness
+   * stamp the evaluator sweeps on: a group that stops appearing at all — cameras
+   * re-sited, a camera cache that warms up, a tenant that briefly reports no
+   * live state — never reaches the recovery path, and an alerted row left behind
+   * would silence that site permanently. Rows older than
+   * `CAMERA_OFFLINE_ALERT_EPISODE_TTL_MS` are deleted so the rule re-arms.
+   */
   @Prop({ default: 0 })
   updatedAt!: number;
 }

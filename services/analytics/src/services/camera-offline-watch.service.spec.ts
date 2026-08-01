@@ -4,6 +4,8 @@ import { CameraOfflineWatchService } from './camera-offline-watch.service';
 
 const DWELL_MS = 3600000;
 const STALE_MS = 300000;
+const ABANDON_MS = 604800000;
+const EPISODE_TTL_MS = 86400000;
 const T0 = 1_800_000_000_000;
 
 function query<T>(value: T) {
@@ -29,9 +31,10 @@ function camera(id: string, siteId: string, tenantId = 'tenant-a') {
 
 /**
  * Stands in for the Mongo collection with a real Map, because "fires once per
- * episode" and "re-arms after the condition clears" are claims about state that
- * survives between polls — a mock that always returns the same canned document
- * would pass those tests without the rule working.
+ * episode", "re-arms after the condition clears" and "expires when the group
+ * stops appearing" are claims about state that survives between polls — a mock
+ * that always returns the same canned document would pass those tests without
+ * the rule working.
  */
 function makeEpisodeModel() {
   const docs = new Map<string, any>();
@@ -57,11 +60,22 @@ function makeEpisodeModel() {
       if (doc && update.$unset) {
         for (const field of Object.keys(update.$unset)) delete doc[field];
       }
+      if (doc) Object.assign(doc, update.$set ?? {});
       return query({ acknowledged: true });
     }),
     deleteOne: jest.fn((filter: any) => {
       docs.delete(keyOf(filter));
       return query({ deletedCount: 1 });
+    }),
+    deleteMany: jest.fn((filter: any) => {
+      let deletedCount = 0;
+      for (const [key, doc] of [...docs]) {
+        if (doc.tenantId !== filter.tenantId) continue;
+        if (Number(doc.updatedAt ?? 0) >= Number(filter.updatedAt.$lt)) continue;
+        docs.delete(key);
+        deletedCount += 1;
+      }
+      return query({ deletedCount });
     }),
   };
 }
@@ -71,6 +85,8 @@ const MANAGED_ENV_KEYS = [
   'CAMERA_OFFLINE_ALERT_ENABLED',
   'CAMERA_OFFLINE_ALERT_DWELL_MS',
   'CAMERA_OFFLINE_ALERT_STALE_MS',
+  'CAMERA_OFFLINE_ALERT_ABANDON_MS',
+  'CAMERA_OFFLINE_ALERT_EPISODE_TTL_MS',
   'CAMERA_OFFLINE_ALERT_MIN_CAMERAS',
 ] as const;
 
@@ -84,6 +100,8 @@ describe('CameraOfflineWatchService', () => {
     process.env.CAMERA_OFFLINE_ALERT_ENABLED = 'true';
     process.env.CAMERA_OFFLINE_ALERT_DWELL_MS = String(DWELL_MS);
     process.env.CAMERA_OFFLINE_ALERT_STALE_MS = String(STALE_MS);
+    process.env.CAMERA_OFFLINE_ALERT_ABANDON_MS = String(ABANDON_MS);
+    process.env.CAMERA_OFFLINE_ALERT_EPISODE_TTL_MS = String(EPISODE_TTL_MS);
     process.env.CAMERA_OFFLINE_ALERT_MIN_CAMERAS = '2';
   });
 
@@ -134,7 +152,7 @@ describe('CameraOfflineWatchService', () => {
     const send = jest.fn((pattern: any) =>
       pattern.cmd === 'alert-types.list'
         ? of(alertType ? [alertType] : [])
-        : of({ acknowledged: true }),
+        : of({ id: 'created-alert' }),
     );
     const service = new CameraOfflineWatchService(
       liveStateModel as never,
@@ -149,15 +167,121 @@ describe('CameraOfflineWatchService', () => {
     return { service, run, send, liveStateModel, cameraModel, episodeModel };
   }
 
-  const notifyCalls = (send: any) =>
-    (send.mock.calls as any[][]).filter(([pattern]) => pattern.cmd === 'alerts.notify');
+  /**
+   * `alerts.create` and not `alerts.notify`: notify never writes the alert down,
+   * so an alert raised that way cannot be listed or acknowledged. Asserting on
+   * the command is the only thing that keeps that from silently coming back.
+   */
+  const createCalls = (send: any) =>
+    (send.mock.calls as any[][]).filter(([pattern]) => pattern.cmd === 'alerts.create');
 
-  it('fires at exactly the threshold, but only after the dwell period has elapsed', async () => {
+  it('fires above the threshold, but only after the dwell period has elapsed', async () => {
     const { run, send } = fixture({
       states: {
         'tenant-a': [
           liveState({ cameraId: 'agent-1-cam-1', status: 'offline' }),
-          liveState({ cameraId: 'agent-1-cam-2', status: 'online' }),
+          liveState({ cameraId: 'agent-1-cam-2', status: 'offline' }),
+          liveState({ cameraId: 'agent-1-cam-3', status: 'online' }),
+        ],
+      },
+      cameras: {
+        'tenant-a': [
+          camera('agent-1-cam-1', 'site-1'),
+          camera('agent-1-cam-2', 'site-1'),
+          camera('agent-1-cam-3', 'site-1'),
+        ],
+      },
+    });
+
+    await run(T0);
+    expect(createCalls(send)).toHaveLength(0);
+
+    await run(T0 + DWELL_MS);
+
+    const [[, message]] = createCalls(send);
+    expect(message).toEqual(
+      expect.objectContaining({ tenantId: 'tenant-a', internalToken: 'test-token' }),
+    );
+    expect(message.body).toEqual(
+      expect.objectContaining({
+        id: `cameras-offline:site-1:${T0}`,
+        cameraId: 'agent-1-cam-1',
+        ts: T0 + DWELL_MS,
+        type: 'cameras_offline',
+        category: 'operational',
+        severity: 'high',
+      }),
+    );
+    // Neither is sent on purpose. `alerts.create` fills both from its own camera
+    // document, and cross-checks any we send against it — a site whose cameras
+    // sit on two connectors would disagree, be rejected, and never alert at all.
+    expect(message.body.siteId).toBeUndefined();
+    expect(message.body.agentId).toBeUndefined();
+    // Recipients are resolved by the alerts service from the tenant's taxonomy;
+    // shipping them on the wire would be a second, drifting copy of the list.
+    expect(message.body.notifications).toBeUndefined();
+    // The sentence has to be in the payload or the alerts service synthesises a
+    // JSON blob and sends that to WhatsApp instead.
+    expect(message.body.payload.message).toBe('2 of 3 cameras have sent no video for over 1 hour.');
+    expect(message.body.payload.camerasOffline).toEqual(
+      expect.objectContaining({
+        siteId: 'site-1',
+        offlineCameras: 2,
+        totalCameras: 3,
+        offlinePercent: 67,
+        thresholdPercent: 50,
+      }),
+    );
+  });
+
+  it('sends no connector id for a site whose cameras are split across two connectors', async () => {
+    // The regression this guards: the alert took its agent from the first camera
+    // in the group and its camera from the first OFFLINE one. On a split site
+    // those are different connectors, `alerts.create` rejects the mismatch, the
+    // episode un-claims itself, and the site retries forever without ever
+    // alerting. Nothing about the failure is visible except one warn line.
+    const { run, send } = fixture({
+      states: {
+        'tenant-a': [
+          liveState({ cameraId: 'agent-1-cam-1', agentId: 'agent-1', status: 'online' }),
+          liveState({ cameraId: 'agent-2-cam-1', agentId: 'agent-2', status: 'offline' }),
+          liveState({ cameraId: 'agent-2-cam-2', agentId: 'agent-2', status: 'offline' }),
+        ],
+      },
+      cameras: {
+        'tenant-a': [
+          { ...camera('agent-1-cam-1', 'site-1'), agentId: 'agent-1' },
+          { ...camera('agent-2-cam-1', 'site-1'), agentId: 'agent-2' },
+          { ...camera('agent-2-cam-2', 'site-1'), agentId: 'agent-2' },
+        ],
+      },
+    });
+
+    await run(T0);
+    await run(T0 + DWELL_MS);
+
+    const [[, message]] = createCalls(send);
+    expect(message.body.cameraId).toBe('agent-2-cam-1');
+    expect(message.body.agentId).toBeUndefined();
+    expect(message.body.siteId).toBeUndefined();
+  });
+
+  it('fires at one hundred per cent when the operator asks for every camera', async () => {
+    // `> threshold` is what "more than half" means, but at 100 there is nothing
+    // above it — read literally, "tell me when every camera is dark" would be
+    // permanent silence.
+    const { run, send } = fixture({
+      alertType: {
+        key: 'cameras_offline',
+        category: 'operational',
+        defaultSeverity: 'high',
+        thresholds: { low: 0, medium: 100, high: 100 },
+        enabled: true,
+      },
+      states: {
+        'tenant-a': [
+          liveState({ cameraId: 'agent-1-cam-1', status: 'offline' }),
+          liveState({ cameraId: 'agent-1-cam-2', status: 'offline' }),
         ],
       },
       cameras: {
@@ -166,40 +290,27 @@ describe('CameraOfflineWatchService', () => {
     });
 
     await run(T0);
-    expect(notifyCalls(send)).toHaveLength(0);
-
     await run(T0 + DWELL_MS);
 
-    const [[, message]] = notifyCalls(send);
-    expect(message).toEqual(
-      expect.objectContaining({
-        tenantId: 'tenant-a',
-        type: 'cameras_offline',
-        category: 'operational',
-        severity: 'high',
-        internalToken: 'test-token',
-        message: '1 of 2 cameras have sent no video for over 1 hour.',
-        notifications: { whatsapp: ['+919876543210'] },
-      }),
-    );
-    expect(message.payload).toEqual({
-      camerasOffline: expect.objectContaining({
-        siteId: 'site-1',
-        offlineCameras: 1,
-        totalCameras: 2,
-        offlinePercent: 50,
-        thresholdPercent: 50,
-      }),
-    });
+    expect(createCalls(send)).toHaveLength(1);
   });
 
-  it('does not fire below the threshold', async () => {
-    const { run, send, episodeModel } = fixture({
+  it('fires on a single dark camera when the operator sets the threshold to zero', async () => {
+    // Zero is a real request - "as soon as anything goes dark" - and was being
+    // silently rejected as if it were unset, which turned it back into half.
+    const { run, send } = fixture({
+      alertType: {
+        key: 'cameras_offline',
+        category: 'operational',
+        defaultSeverity: 'high',
+        thresholds: { low: 0, medium: 0, high: 50 },
+        enabled: true,
+      },
       states: {
         'tenant-a': [
           liveState({ cameraId: 'agent-1-cam-1', status: 'offline' }),
-          liveState({ cameraId: 'agent-1-cam-2' }),
-          liveState({ cameraId: 'agent-1-cam-3' }),
+          liveState({ cameraId: 'agent-1-cam-2', status: 'online' }),
+          liveState({ cameraId: 'agent-1-cam-3', status: 'online' }),
         ],
       },
       cameras: {
@@ -214,7 +325,29 @@ describe('CameraOfflineWatchService', () => {
     await run(T0);
     await run(T0 + DWELL_MS);
 
-    expect(notifyCalls(send)).toHaveLength(0);
+    const [[, message]] = createCalls(send);
+    expect(message.body.payload.camerasOffline).toEqual(
+      expect.objectContaining({ offlineCameras: 1, totalCameras: 3, thresholdPercent: 0 }),
+    );
+  });
+
+  it('does not fire at exactly the threshold: half a site dark is not more than half', async () => {
+    const { run, send, episodeModel } = fixture({
+      states: {
+        'tenant-a': [
+          liveState({ cameraId: 'agent-1-cam-1', status: 'offline' }),
+          liveState({ cameraId: 'agent-1-cam-2' }),
+        ],
+      },
+      cameras: {
+        'tenant-a': [camera('agent-1-cam-1', 'site-1'), camera('agent-1-cam-2', 'site-1')],
+      },
+    });
+
+    await run(T0);
+    await run(T0 + DWELL_MS);
+
+    expect(createCalls(send)).toHaveLength(0);
     expect(episodeModel.docs.size).toBe(0);
   });
 
@@ -227,7 +360,7 @@ describe('CameraOfflineWatchService', () => {
     await run(T0);
     await run(T0 + DWELL_MS);
 
-    expect(notifyCalls(send)).toHaveLength(0);
+    expect(createCalls(send)).toHaveLength(0);
   });
 
   it('stays silent until the dwell has fully elapsed, then fires exactly once per episode', async () => {
@@ -245,16 +378,16 @@ describe('CameraOfflineWatchService', () => {
 
     await run(T0);
     await run(T0 + DWELL_MS - 1);
-    expect(notifyCalls(send)).toHaveLength(0);
+    expect(createCalls(send)).toHaveLength(0);
 
     await run(T0 + DWELL_MS);
-    expect(notifyCalls(send)).toHaveLength(1);
+    expect(createCalls(send)).toHaveLength(1);
 
     // Three more polls across a still-broken site must stay silent.
     await run(T0 + DWELL_MS + 300000);
     await run(T0 + DWELL_MS + 600000);
     await run(T0 + DWELL_MS + 900000);
-    expect(notifyCalls(send)).toHaveLength(1);
+    expect(createCalls(send)).toHaveLength(1);
   });
 
   it('re-arms only after the condition clears', async () => {
@@ -273,7 +406,7 @@ describe('CameraOfflineWatchService', () => {
 
     await run(T0);
     await run(T0 + DWELL_MS);
-    expect(notifyCalls(send)).toHaveLength(1);
+    expect(createCalls(send)).toHaveLength(1);
 
     // Cameras recover: the episode is closed, so the rule is armed again.
     const recoveredAt = T0 + DWELL_MS + 300000;
@@ -290,10 +423,48 @@ describe('CameraOfflineWatchService', () => {
       liveState({ cameraId: 'agent-1-cam-2', status: 'offline' }),
     ];
     await run(secondOutageAt);
-    expect(notifyCalls(send)).toHaveLength(1);
+    expect(createCalls(send)).toHaveLength(1);
 
     await run(secondOutageAt + DWELL_MS);
-    expect(notifyCalls(send)).toHaveLength(2);
+    expect(createCalls(send)).toHaveLength(2);
+  });
+
+  it('expires an episode whose group stops appearing, so a later outage is not silenced forever', async () => {
+    const states: Record<string, any[]> = {
+      'tenant-a': [
+        liveState({ cameraId: 'agent-1-cam-1', status: 'offline' }),
+        liveState({ cameraId: 'agent-1-cam-2', status: 'offline' }),
+      ],
+    };
+    const cameras: Record<string, any[]> = {
+      'tenant-a': [camera('agent-1-cam-1', 'site-1'), camera('agent-1-cam-2', 'site-1')],
+    };
+    const { run, send, episodeModel } = fixture({ states, cameras });
+
+    await run(T0);
+    await run(T0 + DWELL_MS);
+    expect(createCalls(send)).toHaveLength(1);
+
+    // The site-1 group stops being produced at all — its cameras were replaced
+    // by a healthy pair on another site. Nothing ever clears the site-1 episode.
+    states['tenant-a'] = [
+      liveState({ cameraId: 'agent-1-cam-3' }),
+      liveState({ cameraId: 'agent-1-cam-4' }),
+    ];
+    cameras['tenant-a'] = [camera('agent-1-cam-3', 'site-2'), camera('agent-1-cam-4', 'site-2')];
+    const afterTtl = T0 + DWELL_MS + EPISODE_TTL_MS + 1;
+    await run(afterTtl);
+    expect(episodeModel.docs.size).toBe(0);
+
+    // Site 1 comes back, and comes back dark.
+    states['tenant-a'] = [
+      liveState({ cameraId: 'agent-1-cam-1', status: 'offline' }),
+      liveState({ cameraId: 'agent-1-cam-2', status: 'offline' }),
+    ];
+    cameras['tenant-a'] = [camera('agent-1-cam-1', 'site-1'), camera('agent-1-cam-2', 'site-1')];
+    await run(afterTtl + 1);
+    await run(afterTtl + 1 + DWELL_MS);
+    expect(createCalls(send)).toHaveLength(2);
   });
 
   it('counts a stale row as offline even while it still claims to be online', async () => {
@@ -312,8 +483,8 @@ describe('CameraOfflineWatchService', () => {
     await run(T0);
     await run(T0 + DWELL_MS);
 
-    const [[, message]] = notifyCalls(send);
-    expect(message.message).toBe('2 of 2 cameras have sent no video for over 1 hour.');
+    const [[, message]] = createCalls(send);
+    expect(message.body.payload.message).toBe('2 of 2 cameras have sent no video for over 1 hour.');
   });
 
   it('treats a registered camera with no live state as unknown, not offline', async () => {
@@ -339,7 +510,121 @@ describe('CameraOfflineWatchService', () => {
     await run(T0);
     await run(T0 + DWELL_MS);
 
-    expect(notifyCalls(send)).toHaveLength(0);
+    expect(createCalls(send)).toHaveLength(0);
+  });
+
+  it('drops abandoned rows from both the offline count and the total', async () => {
+    // Two rows nobody has written for over a week are decommissioned cameras.
+    // Counted as offline they would be 2/3 = 67 % and hold this site in an alert
+    // that can never clear; dropped, one live camera is below the minimum and
+    // the site stays quiet.
+    const { run, send, episodeModel } = fixture({
+      states: {
+        'tenant-a': [
+          liveState({
+            cameraId: 'agent-1-cam-1',
+            status: 'online',
+            updatedAt: T0 - ABANDON_MS - 1,
+          }),
+          liveState({
+            cameraId: 'agent-1-cam-2',
+            status: 'online',
+            updatedAt: T0 - ABANDON_MS - 1,
+          }),
+          liveState({ cameraId: 'agent-1-cam-3', status: 'online' }),
+        ],
+      },
+      cameras: {
+        'tenant-a': [
+          camera('agent-1-cam-1', 'site-1'),
+          camera('agent-1-cam-2', 'site-1'),
+          camera('agent-1-cam-3', 'site-1'),
+        ],
+      },
+    });
+
+    await run(T0);
+    await run(T0 + DWELL_MS);
+
+    expect(createCalls(send)).toHaveLength(0);
+    expect(episodeModel.docs.size).toBe(0);
+  });
+
+  it('groups site-less cameras by their connector, so one dead site is not diluted by the others', async () => {
+    // No camera rows at all: the registry cache is cold, which is exactly when
+    // pooling everything tenant-wide would read 3 of 6 and stay silent.
+    const { run, send } = fixture({
+      states: {
+        'tenant-a': [
+          liveState({ cameraId: 'cam-1', agentId: 'agent-1', status: 'offline' }),
+          liveState({ cameraId: 'cam-2', agentId: 'agent-1', status: 'offline' }),
+          liveState({ cameraId: 'cam-3', agentId: 'agent-1', status: 'offline' }),
+          liveState({ cameraId: 'cam-4', agentId: 'agent-2' }),
+          liveState({ cameraId: 'cam-5', agentId: 'agent-2' }),
+          liveState({ cameraId: 'cam-6', agentId: 'agent-2' }),
+        ],
+      },
+      cameras: {},
+    });
+
+    await run(T0);
+    await run(T0 + DWELL_MS);
+
+    const created = createCalls(send);
+    expect(created).toHaveLength(1);
+    expect(created[0][1].body).toEqual(expect.objectContaining({ cameraId: 'cam-1' }));
+    expect(created[0][1].body).not.toHaveProperty('agentId');
+    expect(created[0][1].body).not.toHaveProperty('siteId');
+    expect(created[0][1].body.payload.message).toBe(
+      '3 of 3 cameras have sent no video for over 1 hour.',
+    );
+  });
+
+  it('falls back to one tenant-wide group when a camera has neither site nor connector', async () => {
+    const { run, send } = fixture({
+      states: {
+        'tenant-a': [
+          liveState({ cameraId: 'cam-1', agentId: '', status: 'offline' }),
+          liveState({ cameraId: 'cam-2', agentId: '', status: 'offline' }),
+        ],
+      },
+      cameras: {},
+    });
+
+    await run(T0);
+    await run(T0 + DWELL_MS);
+
+    const created = createCalls(send);
+    expect(created).toHaveLength(1);
+    expect(created[0][1].body).toEqual(
+      expect.objectContaining({ id: `cameras-offline:__unassigned__:${T0}` }),
+    );
+    expect(created[0][1].body).not.toHaveProperty('siteId');
+    expect(created[0][1].body).not.toHaveProperty('agentId');
+  });
+
+  it('restarts the dwell when the clock steps backwards instead of delaying by the whole skew', async () => {
+    const { run, send } = fixture({
+      states: {
+        'tenant-a': [
+          liveState({ cameraId: 'agent-1-cam-1', status: 'offline' }),
+          liveState({ cameraId: 'agent-1-cam-2', status: 'offline' }),
+        ],
+      },
+      cameras: {
+        'tenant-a': [camera('agent-1-cam-1', 'site-1'), camera('agent-1-cam-2', 'site-1')],
+      },
+    });
+
+    await run(T0);
+    const steppedBackTo = T0 - 600000;
+    await run(steppedBackTo);
+
+    await run(steppedBackTo + DWELL_MS - 1);
+    expect(createCalls(send)).toHaveLength(0);
+
+    await run(steppedBackTo + DWELL_MS);
+    expect(createCalls(send)).toHaveLength(1);
   });
 
   it('sends nothing for a tenant whose alert type is switched off', async () => {
@@ -365,7 +650,40 @@ describe('CameraOfflineWatchService', () => {
     await run(T0);
     await run(T0 + DWELL_MS);
 
-    expect(notifyCalls(send)).toHaveLength(0);
+    expect(createCalls(send)).toHaveLength(0);
+  });
+
+  it('still raises the alert for a tenant that has never configured this alert type', async () => {
+    // Live tenants were provisioned before the taxonomy entry existed, so the
+    // rule would ship dead on all of them if a missing row meant silence.
+    const { run, send } = fixture({
+      alertType: null,
+      states: {
+        'tenant-a': [
+          liveState({ cameraId: 'agent-1-cam-1', status: 'offline' }),
+          liveState({ cameraId: 'agent-1-cam-2', status: 'offline' }),
+        ],
+      },
+      cameras: {
+        'tenant-a': [camera('agent-1-cam-1', 'site-1'), camera('agent-1-cam-2', 'site-1')],
+      },
+    });
+
+    await run(T0);
+    await run(T0 + DWELL_MS);
+
+    const created = createCalls(send);
+    expect(created).toHaveLength(1);
+    expect(created[0][1].body).toEqual(
+      expect.objectContaining({
+        type: 'cameras_offline',
+        category: 'operational',
+        severity: 'high',
+      }),
+    );
+    expect(created[0][1].body.payload.camerasOffline).toEqual(
+      expect.objectContaining({ thresholdPercent: 50 }),
+    );
   });
 
   it('never mixes two tenants into one group', async () => {
@@ -394,13 +712,11 @@ describe('CameraOfflineWatchService', () => {
 
     expect(liveStateModel.find).toHaveBeenCalledWith({ tenantId: 'tenant-a' });
     expect(liveStateModel.find).toHaveBeenCalledWith({ tenantId: 'tenant-b' });
-    const notified = notifyCalls(send);
-    expect(notified).toHaveLength(1);
-    expect(notified[0][1]).toEqual(
-      expect.objectContaining({
-        tenantId: 'tenant-a',
-        message: '2 of 2 cameras have sent no video for over 1 hour.',
-      }),
+    const created = createCalls(send);
+    expect(created).toHaveLength(1);
+    expect(created[0][1]).toEqual(expect.objectContaining({ tenantId: 'tenant-a' }));
+    expect(created[0][1].body.payload.message).toBe(
+      '2 of 2 cameras have sent no video for over 1 hour.',
     );
   });
 });

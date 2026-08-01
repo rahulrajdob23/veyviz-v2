@@ -3,27 +3,34 @@ import type { ClientProxy } from '@nestjs/microservices';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
 import { firstValueFrom } from 'rxjs';
+// Deep path, not the `@veyviz/shared` barrel: the barrel is CommonJS `export *`,
+// so importing one array from it loads all 46 modules into this pod.
+import { DEFAULT_ALERT_TYPES } from '@veyviz/shared/dist/domain/alert-type';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { CameraEntity } from '../models/camera.model';
 import { CameraOfflineEpisodeEntity } from '../models/camera-offline-episode.model';
 import { LiveStateEntity } from '../models/live-state.model';
 
-/**
- * Referred to by string, not by a symbol from `@veyviz/shared`: the taxonomy
- * entry for this key is being added on the alerts side, and this service only
- * ever compares the key it receives back over RPC.
- */
 const ALERT_TYPE_KEY = 'cameras_offline';
 
 /** Percent of a group offline that fires the alert when the type carries no threshold. */
 const DEFAULT_OFFLINE_PERCENT_THRESHOLD = 50;
 
 /**
- * Cameras the registry has not placed on a site are pooled into one tenant-level
- * group rather than dropped — a tenant that has never filled in sites still has
- * cameras that can all go dark at once.
+ * A camera with no site and no reporting connector is pooled into one
+ * tenant-level group rather than dropped — a tenant that has never filled in
+ * sites still has cameras that can all go dark at once.
  */
 const UNASSIGNED_SITE_GROUP_KEY = '__unassigned__';
+
+/**
+ * Grouping fallback when the registry has no site for a camera. Sharing one
+ * tenant-wide bucket lets a cold or empty camera cache collapse every site into
+ * one group, where a single dead site out of three dilutes to 33 % and never
+ * fires — which is the exact event this rule exists for. One connector serves
+ * one site in practice, so the connector id is a sound proxy for the site.
+ */
+const agentGroupKey = (agentId: string) => `__agent__:${agentId}`;
 
 /**
  * Tenant discovery, not a cross-tenant read: this yields the list of tenant ids
@@ -38,27 +45,32 @@ type AlertTypeDefinitionLike = {
   defaultSeverity?: string;
   enabled?: boolean;
   thresholds?: { low?: number; medium?: number; high?: number };
-  notifications?: {
-    whatsapp?: string[];
-    email?: string[];
-  };
 };
 
-type AlertNotifyMessage = {
+/**
+ * The definition this rule falls back to when a tenant has no `cameras_offline`
+ * row of its own. Live tenants were provisioned before the entry existed and
+ * defaults are not backfilled, so without this the rule would ship dead on every
+ * one of them. The fallback carries no recipients, which is the point: the alert
+ * shows up on the Live and Alerts surfaces immediately, and only WhatsApp and
+ * email wait on the operator configuring them.
+ */
+const SHIPPED_DEFAULT_ALERT_TYPE: AlertTypeDefinitionLike =
+  DEFAULT_ALERT_TYPES.find((entry) => entry.key === ALERT_TYPE_KEY) ?? {};
+
+type AlertCreateMessage = {
   tenantId: string;
   internalToken?: string;
-  id: string;
-  deviceId: string;
-  type: string;
-  category: 'operational' | 'suspicious';
-  severity: 'low' | 'medium' | 'high' | 'critical';
-  level?: 'info' | 'warning' | 'critical';
-  message: string;
-  createdAt: string;
-  payload: Record<string, unknown>;
-  notifications?: {
-    whatsapp?: string[];
-    email?: string[];
+  body: {
+    id: string;
+    cameraId: string;
+    ts: number;
+    type: string;
+    category: 'operational' | 'suspicious';
+    severity: 'low' | 'medium' | 'high' | 'critical';
+    siteId?: string;
+    agentId?: string;
+    payload: Record<string, unknown>;
   };
 };
 
@@ -91,7 +103,13 @@ function describeDuration(ms: number) {
  * It runs here because analytics owns `live_states` — the authority on whether a
  * camera is online — and already holds an internal client to the alerts service.
  * No new cross-service command is introduced: `alert-types.list` and
- * `alerts.notify` are both already governed and already called from this service.
+ * `alerts.create` are both already governed and already called from this service.
+ *
+ * Ceiling worth naming: recovery is only seen at poll boundaries, so an outage
+ * that clears inside one interval leaves the episode marked alerted and the next
+ * outage arrives silent until the episode ages out. That is inherent to polling
+ * and acceptable for a rule whose dwell is an hour — it is a decision, not an
+ * oversight, and it is not worth an event stream to remove.
  */
 @Injectable()
 export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy {
@@ -157,11 +175,32 @@ export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy 
   }
 
   private async evaluateTenant(tenantId: string, now: number) {
+    // Episodes expire on age, not only on recovery. `clearEpisode` reaches only
+    // the groups this tick produced, so a group that stops being produced at all
+    // — cameras re-sited, a camera cache that warms up and moves rows out of the
+    // unassigned bucket, a tenant that briefly reports no live state — leaves an
+    // alerted row behind that silences that site for good. This sweep is the
+    // only other re-arm path, so it runs before anything can return early.
+    await this.episodeModel
+      .deleteMany({
+        tenantId,
+        updatedAt: { $lt: now - envNumber('CAMERA_OFFLINE_ALERT_EPISODE_TTL_MS', 86400000) },
+      })
+      .exec();
+
     const alertType = await this.loadAlertType(tenantId);
     if (!alertType) return;
 
     const threshold = this.resolveThreshold(alertType);
+    // Deliberately not `CAMERA_ONLINE_THRESHOLD_MS`, which is the 15 s window the
+    // Live screen paints a camera offline with. That is the right setting for a
+    // picture that redraws every few seconds and far too twitchy for an hour-long
+    // outage rule, so the two must not be wired together.
     const staleMs = envNumber('CAMERA_OFFLINE_ALERT_STALE_MS', 300000);
+    // A live-state row is never deleted by anything in the product, so a
+    // decommissioned camera leaves one that reads offline forever and never
+    // recovers. Past this horizon the row is a removed camera, not an outage.
+    const abandonMs = envNumber('CAMERA_OFFLINE_ALERT_ABANDON_MS', 604800000);
     const minCameras = envNumber('CAMERA_OFFLINE_ALERT_MIN_CAMERAS', 2);
     const dwellMs = envNumber('CAMERA_OFFLINE_ALERT_DWELL_MS', 3600000);
 
@@ -174,12 +213,24 @@ export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy 
 
     const groups = new Map<string, GroupTally>();
     for (const state of states) {
+      // An abandoned row leaves both the numerator and the denominator: counted
+      // as offline, two ghosts alone would hold a site in a standing alert that
+      // can never clear, reading "3 of 3 cameras offline" while every camera on
+      // the Live screen — which iterates the registry, not live_states — is
+      // green.
+      if (this.isAbandoned(state, now, abandonMs)) continue;
       // Only cameras that have a live-state row are counted. A registered camera
       // that has never reported is unknown, not offline; counting it as offline
       // would let paperwork alone push a healthy site over the threshold.
       const siteId = siteByCameraId.get(state.cameraId) ?? '';
-      const groupKey = siteId || UNASSIGNED_SITE_GROUP_KEY;
-      const tally = groups.get(groupKey) ?? { siteId, offline: 0, total: 0, sampleCameraId: '' };
+      const agentId = (state.agentId ?? '').trim();
+      const groupKey = siteId || (agentId ? agentGroupKey(agentId) : UNASSIGNED_SITE_GROUP_KEY);
+      const tally = groups.get(groupKey) ?? {
+        siteId,
+        offline: 0,
+        total: 0,
+        sampleCameraId: '',
+      };
       tally.total += 1;
       if (this.isOffline(state, now, staleMs)) {
         tally.offline += 1;
@@ -189,10 +240,17 @@ export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy 
     }
 
     for (const [groupKey, tally] of groups) {
-      // 0/0 is not 100 %, and a one-camera site is 100 % down the instant its
-      // single camera blinks — both are noise, so they clear instead of firing.
+      // Strictly greater than the threshold: at the shipped 50 % this rule is
+      // "more than half the site is dark", so one camera of two blinking out is
+      // not an outage. 0/0 is not 100 %, and a one-camera site is 100 % down the
+      // instant its single camera blinks — both are noise, so they clear.
+      // At 100 there is nothing above the threshold, so an operator who sets it
+      // there meaning "tell me when every camera is dark" would get permanent
+      // silence. That one setting reads as at-or-above.
+      const offlinePercent = (tally.offline / tally.total) * 100;
       const breached =
-        tally.total >= minCameras && (tally.offline / tally.total) * 100 >= threshold;
+        tally.total >= minCameras &&
+        (threshold >= 100 ? offlinePercent >= 100 : offlinePercent > threshold);
       if (!breached) {
         await this.clearEpisode(tenantId, groupKey);
         continue;
@@ -220,6 +278,15 @@ export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy 
       .exec();
     if (!episode) return;
     if (episode.alertedAt) return;
+    // `breachedAt` is written once and never corrected, so an NTP step backwards
+    // would sit in the future and delay the alert by the whole skew, silently.
+    // Pull it back to the current clock and start the dwell again from here.
+    if (Number(episode.breachedAt) > now) {
+      await this.episodeModel
+        .updateOne({ tenantId, groupKey }, { $set: { breachedAt: now, updatedAt: now } })
+        .exec();
+      return;
+    }
     if (now - Number(episode.breachedAt) < dwellMs) return;
 
     // Claim before sending, conditional on the claim still being free, so two
@@ -236,6 +303,7 @@ export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy 
     try {
       await this.sendAlert({
         tenantId,
+        groupKey,
         tally,
         alertType,
         dwellMs,
@@ -254,58 +322,66 @@ export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy 
 
   private async sendAlert(input: {
     tenantId: string;
+    groupKey: string;
     tally: GroupTally;
     alertType: AlertTypeDefinitionLike;
     dwellMs: number;
     now: number;
     breachedAt: number;
   }) {
-    const { tenantId, tally, alertType, dwellMs, now, breachedAt } = input;
+    const { tenantId, groupKey, tally, alertType, dwellMs, now, breachedAt } = input;
     const severity =
       alertType.defaultSeverity === 'low' ||
       alertType.defaultSeverity === 'medium' ||
       alertType.defaultSeverity === 'critical'
         ? alertType.defaultSeverity
         : 'high';
-    // Lifting the configured recipients off the alert type and passing them on
-    // the message is what makes WhatsApp and email actually send; without it the
-    // alert only reaches the realtime channel.
-    const notifications =
-      alertType.notifications &&
-      (Array.isArray(alertType.notifications.email) ||
-        Array.isArray(alertType.notifications.whatsapp))
-        ? alertType.notifications
-        : undefined;
-
+    // `alerts.create`, not `alerts.notify`: notify only sends, so an alert raised
+    // that way reaches WhatsApp but is never written down — it is missing from
+    // the Alerts list and from the stats, and it cannot be acknowledged. `create`
+    // persists and then notifies through the same call. Recipients are not passed
+    // here on purpose: `create` resolves them from the tenant's own taxonomy,
+    // which is the same list this rule used to lift by hand.
     await firstValueFrom(
       this.alertsClient.send(
-        { cmd: 'alerts.notify' },
+        { cmd: 'alerts.create' },
         this.withInternalToken({
           tenantId,
-          // Keyed on the episode start, so a retry after a failed send reuses the
-          // same id rather than reading as a second outage.
-          id: `cameras-offline:${tally.siteId || UNASSIGNED_SITE_GROUP_KEY}:${breachedAt}`,
-          deviceId: tally.sampleCameraId || tally.siteId || tenantId,
-          type: ALERT_TYPE_KEY,
-          category: alertType.category === 'suspicious' ? 'suspicious' : 'operational',
-          severity,
-          level: severity === 'high' || severity === 'critical' ? 'critical' : 'warning',
-          // The site is named by id only in the payload: the message text is read
-          // by people, and an internal key means nothing to them.
-          message: `${tally.offline} of ${tally.total} cameras have sent no video for over ${describeDuration(dwellMs)}.`,
-          createdAt: new Date(now).toISOString(),
-          payload: {
-            camerasOffline: {
-              siteId: tally.siteId || undefined,
-              offlineCameras: tally.offline,
-              totalCameras: tally.total,
-              offlinePercent: Math.round((tally.offline / tally.total) * 100),
-              thresholdPercent: this.resolveThreshold(alertType),
-              breachedAt: new Date(breachedAt).toISOString(),
+          body: {
+            // Keyed on the episode start, so a retry after a failed send reuses
+            // the same id rather than reading as a second outage.
+            id: `cameras-offline:${groupKey}:${breachedAt}`,
+            cameraId: tally.sampleCameraId,
+            ts: now,
+            type: ALERT_TYPE_KEY,
+            category: alertType.category === 'suspicious' ? 'suspicious' : 'operational',
+            severity,
+            // `siteId` and `agentId` are deliberately NOT sent. `create` fills
+            // both from its own camera document, and if we send them it first
+            // checks they agree with that document — three ways to be rejected
+            // for nothing. One of them is not hypothetical: a site whose cameras
+            // are split across two connectors takes `agentId` from one camera and
+            // `cameraId` from another, so the two disagree, `create` throws, the
+            // episode un-claims itself and the site never alerts at all.
+            payload: {
+              // The sentence rides in the payload because `create` synthesises
+              // its own message by stringifying the payload, and the notifier
+              // prefers `payload.message` over that — a sentence passed any other
+              // way reaches WhatsApp as a JSON blob. The site is named by id only
+              // alongside it: the text is read by people, and an internal key
+              // means nothing to them.
+              message: `${tally.offline} of ${tally.total} cameras have sent no video for over ${describeDuration(dwellMs)}.`,
+              camerasOffline: {
+                siteId: tally.siteId || undefined,
+                offlineCameras: tally.offline,
+                totalCameras: tally.total,
+                offlinePercent: Math.round((tally.offline / tally.total) * 100),
+                thresholdPercent: this.resolveThreshold(alertType),
+                breachedAt: new Date(breachedAt).toISOString(),
+              },
             },
           },
-          notifications,
-        }) as AlertNotifyMessage,
+        }) as AlertCreateMessage,
       ),
     );
   }
@@ -324,6 +400,19 @@ export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy 
     return state.status === 'offline';
   }
 
+  /**
+   * A row nobody has written for a week is a camera that was taken out, not a
+   * camera that is down: no outage lasts that long without the row being
+   * rewritten, and nothing in the product ever deletes the row itself. A row
+   * with no usable timestamp at all is left to `isOffline`, which counts it as
+   * offline — that is a broken writer, not an abandoned camera.
+   */
+  private isAbandoned(state: LiveStateEntity, now: number, abandonMs: number) {
+    const updatedAt = Number(state.updatedAt);
+    if (!Number.isFinite(updatedAt) || updatedAt <= 0) return false;
+    return now - updatedAt > abandonMs;
+  }
+
   private async clearEpisode(tenantId: string, groupKey: string) {
     await this.episodeModel.deleteOne({ tenantId, groupKey }).exec();
   }
@@ -332,23 +421,28 @@ export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy 
     const alertTypes = await firstValueFrom(
       this.alertsClient.send({ cmd: 'alert-types.list' }, this.withInternalToken({ tenantId })),
     );
-    if (!Array.isArray(alertTypes)) return undefined;
-    const definition = (alertTypes as AlertTypeDefinitionLike[]).find(
-      (entry) => entry?.key === ALERT_TYPE_KEY,
-    );
+    const definition = Array.isArray(alertTypes)
+      ? (alertTypes as AlertTypeDefinitionLike[]).find((entry) => entry?.key === ALERT_TYPE_KEY)
+      : undefined;
     // `enabled: false` is how an operator switches this rule off for their own
-    // tenant, so a missing or disabled type means send nothing — not fall back
-    // to defaults and alert anyway.
-    return definition && definition.enabled !== false ? definition : undefined;
+    // tenant, and that is the only thing that silences it. A tenant with no row
+    // at all has not switched anything off — it was provisioned before this
+    // taxonomy entry existed — so it gets the shipped default rather than
+    // nothing.
+    if (definition) return definition.enabled === false ? undefined : definition;
+    return SHIPPED_DEFAULT_ALERT_TYPE;
   }
 
   private resolveThreshold(alertType: AlertTypeDefinitionLike) {
     // `thresholds.medium` is the fire point; low/high stay available for the
     // operator to read the scale against, as the other taxonomy entries do.
+    // Zero is a real setting, not a missing one: it means "tell me as soon as any
+    // camera is dark", and with a strictly-greater test that is what it does.
+    // Rejecting it would silently turn that request into "half".
     const configured = alertType.thresholds?.medium;
     return typeof configured === 'number' &&
       Number.isFinite(configured) &&
-      configured > 0 &&
+      configured >= 0 &&
       configured <= 100
       ? configured
       : DEFAULT_OFFLINE_PERCENT_THRESHOLD;
