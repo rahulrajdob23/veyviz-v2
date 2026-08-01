@@ -1,7 +1,9 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload, RpcException } from '@nestjs/microservices';
 import { timingSafeEqual } from 'node:crypto';
-import { DELIVERY_JOB_STATUSES } from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
+import { DELIVERY_JOB_STATUSES } from '@veyviz/shared/dist/domain/delivery-outbox';
 import { DeliveryOutboxService } from '../services/delivery-outbox.service';
 
 export const REPORTS_DELIVERY_METRICS_COMMAND = 'reports.observability.metrics';

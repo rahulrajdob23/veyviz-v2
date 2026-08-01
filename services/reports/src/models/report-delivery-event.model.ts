@@ -1,5 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import type { HydratedDocument } from 'mongoose';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
 import {
   DELIVERY_CHANNELS,
   DELIVERY_PROVIDERS,
@@ -7,7 +9,7 @@ import {
   type DeliveryChannel,
   type DeliveryProvider,
   type DeliverySourceDomain,
-} from '@veyviz/shared';
+} from '@veyviz/shared/dist/domain/delivery-outbox';
 
 export const REPORT_DELIVERY_EVENT_TYPES = [
   'reports.delivery.accepted.v1',

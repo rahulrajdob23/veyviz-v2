@@ -4,7 +4,12 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
-import { startAdaptivePoller, type AdaptivePoller } from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
+import {
+  startAdaptivePoller,
+  type AdaptivePoller,
+} from '@veyviz/shared/dist/domain/adaptive-poller';
 import {
   AlertsOutboxStore,
   type ClaimedAlertCreatedWorkflowEvent,

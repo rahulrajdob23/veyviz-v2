@@ -1,15 +1,14 @@
 import { z } from 'zod';
-import {
-  AlertSchema,
-  AgentSchema,
-  CameraHealthSchema,
-  CameraSchema,
-  HeartbeatSchema,
-  IdSchema,
-  PageMeta,
-  SiteSchema,
-  ZoneBoundsSchema,
-} from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~36 modules — about 4 MB resident per pod the gateway never uses.
+import { AgentSchema } from '@veyviz/shared/dist/domain/agent';
+import { AlertSchema } from '@veyviz/shared/dist/domain/alert';
+import { CameraHealthSchema, CameraSchema } from '@veyviz/shared/dist/domain/camera';
+import { ZoneBoundsSchema } from '@veyviz/shared/dist/domain/dashboard';
+import { HeartbeatSchema } from '@veyviz/shared/dist/domain/heartbeat';
+import { IdSchema } from '@veyviz/shared/dist/domain/ids';
+import type { PageMeta } from '@veyviz/shared/dist/domain/pagination';
+import { SiteSchema } from '@veyviz/shared/dist/domain/site';
 
 export const PaginationQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),

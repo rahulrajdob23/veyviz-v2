@@ -2,7 +2,10 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { ClientProxy } from '@nestjs/microservices';
 import type { MallOccupancySnapshot } from '@veyviz/shared';
-import { resolveTenantWorkspaceName, timelineConfig } from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
+import { resolveTenantWorkspaceName } from '@veyviz/shared/dist/domain/tenant-workspace-catalog';
+import { timelineConfig } from '@veyviz/shared/dist/config/timeline';
 import type { Model } from 'mongoose';
 import { firstValueFrom, interval, startWith, switchMap } from 'rxjs';
 import { createInternalTcpClient } from '../common/internal-tcp-client';

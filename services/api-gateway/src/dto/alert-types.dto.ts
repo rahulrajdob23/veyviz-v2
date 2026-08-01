@@ -1,10 +1,12 @@
 import { z } from 'zod';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~36 modules — about 4 MB resident per pod the gateway never uses.
 import {
   AlertTypeDefinitionSchema,
-  AlertThresholdsSchema,
   AlertTypeScopeSchema,
-} from '@veyviz/shared';
-import { IdSchema } from '@veyviz/shared';
+} from '@veyviz/shared/dist/domain/alert-type';
+import { AlertThresholdsSchema } from '@veyviz/shared/dist/domain/enums';
+import { IdSchema } from '@veyviz/shared/dist/domain/ids';
 
 const PartialScopeSchema = AlertTypeScopeSchema.optional();
 

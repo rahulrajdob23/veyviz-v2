@@ -1,5 +1,7 @@
 import type { CameraSample, DashboardHistory } from '@veyviz/shared';
-import { timelineConfig } from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
+import { timelineConfig } from '@veyviz/shared/dist/config/timeline';
 
 export type DashboardHistoryEvent = {
   cameraId: string;

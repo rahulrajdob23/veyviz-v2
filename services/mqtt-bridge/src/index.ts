@@ -8,7 +8,10 @@ import Redis from 'ioredis';
 import { randomUUID } from 'crypto';
 import { readFileSync } from 'node:fs';
 import { SignJWT, jwtVerify } from 'jose';
-import { resolveSecretEnvValue } from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 13 MB resident per pod that this service never uses.
+// The `.js` is required: this service emits ESM, and Node's ESM resolver adds no extension.
+import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env.js';
 import {
   RedisFallbackDemandStore,
   type FallbackDemandPayload,

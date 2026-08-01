@@ -9,6 +9,8 @@ import { createHash, randomBytes } from 'crypto';
 import { readFile } from 'fs/promises';
 import Redis from 'ioredis';
 import type { Model } from 'mongoose';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
 import {
   REDIS_PUBLISHER_ALLOWED_STREAMS,
   REDIS_PUBLISHER_DEFAULT_COMMANDS,
@@ -25,7 +27,7 @@ import {
   RedisPublisherRuntimeStatusCollection,
   RedisPublisherRotatePasswordResponse,
   RedisPublisherRuntimeRegistry,
-} from '@veyviz/shared';
+} from '@veyviz/shared/dist/domain/redis-publisher';
 import { RedisPublisherAccessEntity } from '../models/redis-publisher-access.model';
 import { PolicyAuditClient } from './policy-audit.client';
 

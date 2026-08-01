@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { IdSchema, RecordingSchema, createPageSchema } from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
+import { IdSchema } from '@veyviz/shared/dist/domain/ids';
+import { RecordingSchema } from '@veyviz/shared/dist/domain/recording';
+import { createPageSchema } from '@veyviz/shared/dist/domain/pagination';
 
 export const RecordingListItemSchema = RecordingSchema.omit({
   signedUrlExp: true,

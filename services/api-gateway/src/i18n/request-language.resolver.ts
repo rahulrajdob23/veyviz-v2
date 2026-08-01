@@ -1,7 +1,9 @@
 import { Injectable, type ExecutionContext } from '@nestjs/common';
 import type { Request } from 'express';
 import type { I18nResolver } from 'nestjs-i18n';
-import { normalizeLocale, type AppLocale } from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~36 modules — about 4 MB resident per pod the gateway never uses.
+import { normalizeLocale, type AppLocale } from '@veyviz/shared/dist/i18n';
 
 function extractHeaderValue(value: string | string[] | undefined): string {
   if (Array.isArray(value)) {

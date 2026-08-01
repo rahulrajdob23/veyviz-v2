@@ -19,7 +19,12 @@ import {
   requireMobileNotificationSubscriber,
   type InternalMessage,
 } from '../internal-auth';
-import { createReportRunId, type ReportRunContext } from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
+import {
+  createReportRunId,
+  type ReportRunContext,
+} from '@veyviz/shared/dist/domain/report-run-context';
 import { createReportsNatsTenantContextFromAuthenticatedTenant } from '../../events/reports-nats-publisher';
 
 type LocaleMessage = {

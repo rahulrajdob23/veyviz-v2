@@ -1,6 +1,8 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
-import { IdSchema } from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~36 modules — about 4 MB resident per pod the gateway never uses.
+import { IdSchema } from '@veyviz/shared/dist/domain/ids';
 import type {
   ForensicsCallbackPayload,
   ForensicsSearchRequest,

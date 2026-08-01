@@ -13,17 +13,18 @@ import { FilterQuery, Model, Types, isValidObjectId } from 'mongoose';
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { firstValueFrom } from 'rxjs';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
+import { alertEventSchema, type AlertEvent } from '@veyviz/shared/dist/schemas/alert';
 import {
-  AlertEvent,
   DEFAULT_ALERT_TYPES,
-  alertEventSchema,
-  resolveSecretEnvValue,
   type AlertPolicySchedule,
   type AlertTypeNotifications,
   type AlertTypeScope,
-  type WatchlistPerson,
-  type WatchlistPersonAlertPolicy,
-} from '@veyviz/shared';
+} from '@veyviz/shared/dist/domain/alert-type';
+import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
+// Type-only, so it is erased at emit and costs nothing at runtime.
+import type { WatchlistPerson, WatchlistPersonAlertPolicy } from '@veyviz/shared';
 import { NotificationService } from './notification.service';
 import { StorageService } from './services/storage.service';
 import {

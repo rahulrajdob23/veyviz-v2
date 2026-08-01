@@ -3,7 +3,9 @@ import type { Request } from 'express';
 import { I18nContext, I18nService } from 'nestjs-i18n';
 import type { ValidationError } from '@nestjs/common';
 import type { ZodIssue } from 'zod';
-import { DEFAULT_LOCALE, resolveLocale, type AppLocale } from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~36 modules — about 4 MB resident per pod the gateway never uses.
+import { DEFAULT_LOCALE, resolveLocale, type AppLocale } from '@veyviz/shared/dist/i18n';
 
 type TranslationValues = Record<
   string,

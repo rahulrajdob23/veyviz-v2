@@ -1,7 +1,9 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
 
-import { AlertCategory } from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
+import type { AlertCategory } from '@veyviz/shared/dist/domain/enums';
 
 @Schema({ collection: 'alerts', versionKey: false })
 export class AlertEntity {

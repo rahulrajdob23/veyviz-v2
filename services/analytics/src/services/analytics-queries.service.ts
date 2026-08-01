@@ -13,7 +13,9 @@ import { LprVehiclePolicyEntity } from '../models/lpr-vehicle-policy.model';
 import { LprVisitSessionEntity } from '../models/lpr-visit-session.model';
 import { AnalyticsService } from './analytics.service';
 import { normalizeId } from '../utils/normalize';
-import { normalizePlateText } from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
+import { normalizePlateText } from '@veyviz/shared/dist/domain/plate-text';
 
 // ─── Helpers ────────────────────────────────────────────────────────────
 const STALE_THRESHOLD_MS = 5 * 60 * 1000; // 5 minutes

@@ -2,7 +2,9 @@
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { ZodValidationPipe } from '../../common/zod.pipe';
-import { HeartbeatSchema } from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~36 modules — about 4 MB resident per pod the gateway never uses.
+import { HeartbeatSchema } from '@veyviz/shared/dist/domain/heartbeat';
 import { LiveTranscoderInternalGuard } from '../../auth/live-transcoder-internal.guard';
 import { Tenant } from '../../auth/tenant.decorator';
 import { HeartbeatsService } from './heartbeats.service';

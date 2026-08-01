@@ -1,10 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import {
-  AlertCategory,
-  DEFAULT_ALERT_TYPES,
-} from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
+import { DEFAULT_ALERT_TYPES } from '@veyviz/shared/dist/domain/alert-type';
+// Type-only, so it is erased at emit and costs nothing at runtime.
+import type { AlertCategory } from '@veyviz/shared';
 
 import { AlertDocument, AlertEntity } from '../models/alert.model';
 import { AlertTypeDocument, AlertTypeEntity } from '../models/alert-type.model';

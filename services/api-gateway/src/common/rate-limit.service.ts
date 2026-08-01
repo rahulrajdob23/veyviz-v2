@@ -1,7 +1,9 @@
 import { createHash, createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import Redis from 'ioredis';
-import { resolveSecretEnvValue } from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~36 modules — about 4 MB resident per pod the gateway never uses.
+import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 
 type RedisLike = {
   set(

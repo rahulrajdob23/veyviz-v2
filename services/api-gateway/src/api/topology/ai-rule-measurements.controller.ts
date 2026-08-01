@@ -1,9 +1,11 @@
 import { Body, Controller, Post, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~36 modules — about 4 MB resident per pod the gateway never uses.
 import {
   AiRuleMeasurementEventSchema,
   type AiRuleMeasurementEvent,
-} from '@veyviz/shared';
+} from '@veyviz/shared/dist/domain/ai-rule-measurements';
 import { InternalOrServiceClientMediaIngestGuard } from '../../auth/internal-or-service-client-media-ingest.guard';
 import { Tenant } from '../../auth/tenant.decorator';
 import { ZodValidationPipe } from '../../common/zod.pipe';

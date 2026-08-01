@@ -1,12 +1,14 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
 import {
   buildDeliveryIdempotencyKey,
   DeliveryProviderError,
-  type AlertEvent,
   type DeliveryMessagePayload,
   type DeliveryProviderAdapter,
-} from '@veyviz/shared';
+} from '@veyviz/shared/dist/domain/delivery-outbox';
+import type { AlertEvent } from '@veyviz/shared/dist/schemas/alert';
 import { type Twilio } from 'twilio';
 import type nodemailer from 'nodemailer';
 import { lookup } from 'node:dns/promises';

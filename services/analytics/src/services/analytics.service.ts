@@ -11,13 +11,15 @@ import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
 import { ClientProxy } from '@nestjs/microservices';
 import Redis from 'ioredis';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
 import {
   AiRuleMeasurementEventSchema,
-  normalizePlateText,
-  resolveSecretEnvValue,
-  type AiRuleCriteria,
   type AiRuleMeasurementEvent,
-} from '@veyviz/shared';
+} from '@veyviz/shared/dist/domain/ai-rule-measurements';
+import { normalizePlateText } from '@veyviz/shared/dist/domain/plate-text';
+import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
+import type { AiRuleCriteria } from '@veyviz/shared/dist/domain/ai-rule-criteria';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { firstValueFrom } from 'rxjs';

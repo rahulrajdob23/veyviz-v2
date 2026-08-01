@@ -1,14 +1,21 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { createHash } from 'crypto';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
 import {
   AiRuleCriteriaSchema,
-  AiRuleMeasurementEventSchema,
   type AiRuleCriteria,
-  type AiRuleMeasurementEvent,
   type AiRuleSchedule,
-  type CameraCalibrationEntranceLine,
-  type CameraCalibrationPerimeterPolygon,
+} from '@veyviz/shared/dist/domain/ai-rule-criteria';
+import {
+  AiRuleMeasurementEventSchema,
+  type AiRuleMeasurementEvent,
+} from '@veyviz/shared/dist/domain/ai-rule-measurements';
+// Type-only, so they are erased at emit and cost the pod nothing — left on the barrel.
+import type {
+  CameraCalibrationEntranceLine,
+  CameraCalibrationPerimeterPolygon,
 } from '@veyviz/shared';
 import type { Model } from 'mongoose';
 import { AiRuleCriteriaEntity } from '../models/ai-rule-criteria.model';

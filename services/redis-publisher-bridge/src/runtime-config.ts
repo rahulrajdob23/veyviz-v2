@@ -1,4 +1,9 @@
-import { REDIS_PUBLISHER_ALLOWED_STREAMS, type RedisPublisherAllowedStream } from '@veyviz/shared';
+// Deep path on purpose: '@veyviz/shared' is an `export *` barrel, so importing
+// one constant loads all ~45 modules (~9.3 MB RSS, ~60 ms) into every pod.
+import {
+  REDIS_PUBLISHER_ALLOWED_STREAMS,
+  type RedisPublisherAllowedStream,
+} from '@veyviz/shared/dist/domain/redis-publisher';
 import { readFileSync } from 'node:fs';
 import type { RegisteredRedisPublisher } from './redis-publisher-bridge';
 

@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { CANONICAL_PERMISSION_CATALOG } from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~36 modules — about 4 MB resident per pod the gateway never uses.
+import { CANONICAL_PERMISSION_CATALOG } from '@veyviz/shared/dist/domain/permission-catalog';
 
 const PermissionIdPartSchema = z
   .string()

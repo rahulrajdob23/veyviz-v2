@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { REDIS_PUBLISHER_ALLOWED_STREAMS } from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~36 modules — about 4 MB resident per pod the gateway never uses.
+import { REDIS_PUBLISHER_ALLOWED_STREAMS } from '@veyviz/shared/dist/domain/redis-publisher';
 
 const REDIS_PUBLISHER_ALLOWED_STREAM_VALUES = [
   ...REDIS_PUBLISHER_ALLOWED_STREAMS,

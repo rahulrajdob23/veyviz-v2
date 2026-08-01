@@ -1,15 +1,21 @@
 import { z } from 'zod';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
 import {
   AlertTypeNotificationsSchema,
   AlertPolicyScheduleSchema,
-  AlertCategorySchema,
   AlertTagsSchema,
   AlertTypeScopeSchema,
+} from '@veyviz/shared/dist/domain/alert-type';
+import {
+  AlertCategorySchema,
   AlertThresholdsSchema,
   AlertTypeSchema,
   SeveritySchema,
-  type WatchlistPerson,
-} from '@veyviz/shared';
+} from '@veyviz/shared/dist/domain/enums';
+// Type-only, so this one is erased at emit and loads nothing at runtime. Keep it `import type`
+// rather than an inline `type` binding: that stays erased even if `verbatimModuleSyntax` is enabled.
+import type { WatchlistPerson } from '@veyviz/shared';
 
 export const WatchlistFaceSchema = z.object({
   id: z.string().optional(),

@@ -9,6 +9,8 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { createHash, randomUUID } from 'node:crypto';
 import type { Model } from 'mongoose';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
 import {
   buildDeliveryAttemptRecord,
   classifyDeliveryProviderStatus,
@@ -18,10 +20,8 @@ import {
   isRetryableDeliveryError,
   maskDeliveryRecipient,
   sanitizeDeliveryProofText,
-  startAdaptivePoller,
   summarizeDeliveryPayload,
   toCustomerDeliveryState,
-  type AdaptivePoller,
   DELIVERY_JOB_STATUSES,
   DELIVERY_RESEND_STATUSES,
   DELIVERY_RETRY_MUTATION_STATUSES,
@@ -31,7 +31,11 @@ import {
   type DeliveryProvider,
   type DeliveryProviderAdapter,
   type DeliverySourceDomain,
-} from '@veyviz/shared';
+} from '@veyviz/shared/dist/domain/delivery-outbox';
+import {
+  startAdaptivePoller,
+  type AdaptivePoller,
+} from '@veyviz/shared/dist/domain/adaptive-poller';
 // Server-only, so it is not on the `@veyviz/shared` barrel: that barrel is bundled into the
 // browser and re-exporting a module that reaches Node `crypto` drags the polyfill in with it.
 import { hashDeliveryRecipient } from '@veyviz/shared/dist/domain/delivery-outbox-hash';

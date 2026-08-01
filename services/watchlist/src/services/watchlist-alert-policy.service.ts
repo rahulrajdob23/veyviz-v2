@@ -6,14 +6,18 @@ import {
   type OnModuleInit,
 } from '@nestjs/common';
 import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
-import {
-  DEFAULT_ALERT_TYPES,
-  normalizeRecipientContact,
-  startAdaptivePoller,
-  type AdaptivePoller,
-  type AlertTypeDefinition,
-  type AlertTypeNotifications,
-  type WatchlistAlertPolicy,
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
+import { DEFAULT_ALERT_TYPES } from '@veyviz/shared/dist/domain/alert-type';
+import { normalizeRecipientContact } from '@veyviz/shared/dist/domain/notification-recipient';
+import { startAdaptivePoller } from '@veyviz/shared/dist/domain/adaptive-poller';
+// Type-only, so this one is erased at emit and loads nothing at runtime. Keep it `import type`
+// rather than inline `type` bindings: that stays erased even if `verbatimModuleSyntax` is enabled.
+import type {
+  AdaptivePoller,
+  AlertTypeDefinition,
+  AlertTypeNotifications,
+  WatchlistAlertPolicy,
 } from '@veyviz/shared';
 import { firstValueFrom, timeout } from 'rxjs';
 import {

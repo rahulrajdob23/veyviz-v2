@@ -8,7 +8,9 @@ import Redis from 'ioredis';
 import { SignJWT, jwtVerify } from 'jose';
 import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { resolveSecretEnvValue } from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 13 MB resident per pod that this service never uses.
+import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 import { isAllowedOrigin, parseAllowedOrigins, validateWsOriginHeader } from './ws-origin-policy';
 import {
   createWsMessagePolicyState,

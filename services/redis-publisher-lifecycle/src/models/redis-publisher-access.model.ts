@@ -1,12 +1,14 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
 import {
   REDIS_PUBLISHER_ALLOWED_STREAMS,
   REDIS_PUBLISHER_DEFAULT_COMMANDS,
   RedisPublisherAllowedCommand,
   RedisPublisherAllowedStream,
   RedisPublisherStatus,
-} from '@veyviz/shared';
+} from '@veyviz/shared/dist/domain/redis-publisher';
 
 @Schema({
   collection: 'redis_publisher_access',

@@ -7,13 +7,15 @@ import { readFileSync } from 'node:fs';
 // when a report is actually emailed, so it is loaded on the send path instead of
 // at boot. Every reports pod used to carry it whether or not it ever sent mail.
 import type { SendMailOptions } from 'nodemailer';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
 import {
   buildDeliveryIdempotencyKey,
   DeliveryProviderError,
   maskDeliveryRecipient,
   type DeliveryMessagePayload,
   type DeliveryProviderAdapter,
-} from '@veyviz/shared';
+} from '@veyviz/shared/dist/domain/delivery-outbox';
 import { renderReportAttachmentEmail, renderReportDeliveryEmail } from './report-email-renderer';
 import { buildReportCharts } from './report-charts';
 import { renderEnterpriseReportHtml } from './report-html.renderer';

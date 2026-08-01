@@ -12,18 +12,22 @@ import type { Model } from 'mongoose';
 import Redis from 'ioredis';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import {
-  resolveSecretEnvValue,
-  type WatchlistMatch,
-  type WatchlistAlertPolicy,
-  type WatchlistPerson,
-  type WatchlistStorageReference,
-  type WatchlistSummary,
-  type WatchlistSyncChange,
-  type WatchlistSyncChangesResponse,
-  type WatchlistSyncSnapshot,
-  type WatchlistSyncWebhookConfig,
-  type WhatsappSubscriber,
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
+import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
+// Type-only, so this one is erased at emit and loads nothing at runtime. Keep it `import type`
+// rather than inline `type` bindings: that stays erased even if `verbatimModuleSyntax` is enabled.
+import type {
+  WatchlistMatch,
+  WatchlistAlertPolicy,
+  WatchlistPerson,
+  WatchlistStorageReference,
+  WatchlistSummary,
+  WatchlistSyncChange,
+  WatchlistSyncChangesResponse,
+  WatchlistSyncSnapshot,
+  WatchlistSyncWebhookConfig,
+  WhatsappSubscriber,
 } from '@veyviz/shared';
 import type { WatchlistCreateInput, WatchlistUpdateInput } from '../dto/watchlist.dto';
 import { isAlertsDomainEnabled } from '../domains/runtime-domain';

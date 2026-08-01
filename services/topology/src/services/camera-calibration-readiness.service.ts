@@ -1,10 +1,12 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
 import {
   CameraCalibrationReadinessIngestSchema,
   type CameraCalibrationReadiness,
   type CameraCalibrationReadinessIngestInput,
-} from '@veyviz/shared';
+} from '@veyviz/shared/dist/domain/camera-calibration';
 import type { Model } from 'mongoose';
 import { CameraCalibrationEntity } from '../models/camera-calibration.model';
 import { CameraCalibrationReadinessEntity } from '../models/camera-calibration-readiness.model';

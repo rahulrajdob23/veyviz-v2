@@ -5,7 +5,9 @@ import {
   Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { normalizeRecipientContact } from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
+import { normalizeRecipientContact } from '@veyviz/shared/dist/domain/notification-recipient';
 import { AppService } from '../../app.service';
 import { AlertIngestInput } from '../../dto/media.dto';
 import {

@@ -9,10 +9,12 @@ import {
   Req,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~36 modules — about 4 MB resident per pod the gateway never uses.
 import {
   CameraCalibrationDraftInputSchema,
   type CameraCalibrationDraftInput,
-} from '@veyviz/shared';
+} from '@veyviz/shared/dist/domain/camera-calibration';
 import type { Request } from 'express';
 import { RequirePermission } from '../../auth/permissions.decorator';
 import { Roles } from '../../auth/roles.decorator';

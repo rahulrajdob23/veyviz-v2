@@ -3,7 +3,9 @@ import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { I18nJsonLoader, I18nModule } from 'nestjs-i18n';
-import { DEFAULT_LOCALE } from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~36 modules — about 4 MB resident per pod the gateway never uses.
+import { DEFAULT_LOCALE } from '@veyviz/shared/dist/i18n';
 import { ApiDomainModule } from './api-domain.module';
 import { GatewayHealthModule } from './health/gateway-health.module';
 import { OidcGuard } from './auth/oidc.guard';
