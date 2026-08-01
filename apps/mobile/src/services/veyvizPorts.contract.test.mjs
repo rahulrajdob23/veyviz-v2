@@ -48,7 +48,7 @@ function createHarness({ handler } = {}) {
   const calls = [];
   const { createMobileVeyvizApi } = loadTypeScriptModule(path.join(currentDir, 'veyvizPorts.ts'));
   const api = createMobileVeyvizApi({
-    baseUrl: 'https://app.veyviz.com',
+    baseUrl: 'https://hub.veyviz.com',
     fetchImpl: async (input, init = {}) => {
       const url = new URL(String(input));
       const body = init.body ? JSON.parse(String(init.body)) : undefined;
@@ -70,7 +70,7 @@ function responseFor(url, body) {
       return json({
         data: {
           tenantId: 'tenant-a',
-          issuer: 'https://app.veyviz.com/keycloak/realms/tenant-a',
+          issuer: 'https://hub.veyviz.com/keycloak/realms/tenant-a',
           clientId: 'hub-mobile',
           redirectUri: 'veyviz://auth/callback',
           scopes: ['openid', 'profile', 'email', 'offline_access'],
@@ -504,7 +504,7 @@ test('maps adaptable capabilities to the mobile BFF with bounded queries', async
   assert.equal(visit.ok && visit.data.id, 'visit-1');
   assert.equal(audit.ok && audit.data[0].id, 'audit-1');
 
-  assert.ok(calls.every((call) => call.url.startsWith('https://app.veyviz.com/api/')));
+  assert.ok(calls.every((call) => call.url.startsWith('https://hub.veyviz.com/api/')));
   assert.ok(calls.every((call) => call.headers.authorization === 'Bearer access-token-1'));
   assert.ok(calls.some((call) => call.url.includes('/api/mobile/v1')));
   assert.ok(calls.every((call) => !call.url.includes('/web-api/')));
@@ -606,7 +606,7 @@ test('passes site scope to one bounded owner page without a client-side camera j
     assert.equal(result.ok, true);
     assert.equal(calls.length, 1);
     if (capability === 'getLnprVisits') {
-      assert.equal(calls[0].url, 'https://app.veyviz.com/api/mobile/v1/lpr/visits/search');
+      assert.equal(calls[0].url, 'https://hub.veyviz.com/api/mobile/v1/lpr/visits/search');
       assert.equal(calls[0].method, 'POST');
       assert.equal(calls[0].body.siteId, 'site-1');
       assert.equal(calls[0].body.limit, 50);
@@ -907,7 +907,7 @@ test('requests an SD-only WHEP descriptor through the mobile gateway', async () 
   assert.equal(result.data.variant, 'sd');
   assert.deepEqual(JSON.parse(JSON.stringify(calls)), [
     {
-      url: 'https://app.veyviz.com/api/mobile/v1/live/sessions',
+      url: 'https://hub.veyviz.com/api/mobile/v1/live/sessions',
       method: 'POST',
       headers: {
         accept: 'application/json',
@@ -939,7 +939,7 @@ test('requests an authorized SD preview ticket through the mobile live boundary'
   assert.equal(result.ok && result.data.ticket, 'bounded-preview-ticket');
   assert.deepEqual(JSON.parse(JSON.stringify(calls)), [
     {
-      url: 'https://app.veyviz.com/api/mobile/v1/live/preview-tickets',
+      url: 'https://hub.veyviz.com/api/mobile/v1/live/preview-tickets',
       method: 'POST',
       headers: {
         accept: 'application/json',
@@ -958,7 +958,7 @@ test('lets the authenticated server derive preference authority when local tenan
 
   assert.equal(result.ok, true);
   assert.equal(result.ok && result.data.revision, 0);
-  assert.equal(calls[0].url, 'https://app.veyviz.com/api/mobile/v1/preferences');
+  assert.equal(calls[0].url, 'https://hub.veyviz.com/api/mobile/v1/preferences');
 });
 
 const defaultPreferences = {

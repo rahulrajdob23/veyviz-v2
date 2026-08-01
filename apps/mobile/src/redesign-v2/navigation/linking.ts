@@ -34,7 +34,7 @@ export function resolveNotificationRoute(target: {
 
 export function buildLinkingConfig() {
   return {
-    prefixes: ['veyviz://', 'https://app.veyviz.com'],
+    prefixes: ['veyviz://', 'https://hub.veyviz.com'],
     config: {
       screens: {
         Tabs: {

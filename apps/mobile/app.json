@@ -30,7 +30,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "ai.veyviz.mobile.v1",
       "icon": "./assets/branding/app-icon.png",
-      "associatedDomains": ["applinks:app.veyviz.com"]
+      "associatedDomains": ["applinks:hub.veyviz.com"]
     },
     "android": {
       "package": "ai.veyviz.mobile.v1",
@@ -46,7 +46,7 @@
           "data": [
             {
               "scheme": "https",
-              "host": "app.veyviz.com",
+              "host": "hub.veyviz.com",
               "pathPrefix": "/mobile/notifications"
             }
           ],

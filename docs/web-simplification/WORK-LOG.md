@@ -19,10 +19,19 @@ resources, or pushes an image without explicit authorisation. All GCP work below
 >
 > **Root cause, and it is structural:** 16 cameras, 32 always-on transcode jobs, and a **video
 > round trip**. The edge uploads to Mumbai and pulls the same frames back, paying NAT-in, NAT-out
-> and internet egress on a single trip. That is **≈$26.70 per camera per month, linear** —
-> ≈$1,335/mo at 50 cameras. Cost here scales with sales.
+> and internet egress on a single trip.
+>
+> **Per-camera figures retracted 2026-08-01.** This paragraph originally put that round trip at
+> ≈$26.70 per camera per month and ≈$1,335/mo at 50 cameras. That number was the Cloud NAT meter
+> divided by the camera count — an allocation that assumes the very thing it was quoted to prove.
+> What is measured is **$427.57/month** of network charges (Cloud NAT $251.34 + internet egress
+> $176.23); which workload opens those connections is unknown, and the media relay is a serious
+> rival to the AI feed. One hour of flow logging settles it. The scaling concern stands on its own
+> — the round trip is per camera whatever it costs — but no dollar figure should be quoted until
+> that runs. See `docs/web-simplification/cost-validation-2026-07-31.md`.
 >
 > Three specific corrections to figures stated below and to the Product Owner:
+>
 > - The 4 LB forwarding rules are **two bundle minimums**; consolidating saves **$0.00**, not ~$30.
 > - Managed Prometheus is **$35.36**, not $13.59 — same truncated-window error. The $14-vs-$35
 >   disagreement recorded further down is resolved in favour of $35.36.

@@ -41,7 +41,7 @@ test('native WHEP negotiates only through the authenticated mobile gateway proxy
     },
   };
   const runtime = new module.NativeMobileWhepSessionRuntime({
-    baseUrl: 'https://app.veyviz.com',
+    baseUrl: 'https://hub.veyviz.com',
     createPeerConnection: (iceServers) => {
       receivedIceServers = iceServers;
       return peer;
@@ -79,7 +79,7 @@ test('native WHEP negotiates only through the authenticated mobile gateway proxy
   const result = await runtime.startLiveSession({ session, cameraId: 'camera-1', stream });
   assert.equal(result.ok, true);
   assert.equal(localDescription.sdp, 'v=0\r\n');
-  assert.equal(calls[0].url, 'https://app.veyviz.com/signaling/ice');
+  assert.equal(calls[0].url, 'https://hub.veyviz.com/signaling/ice');
   assert.equal(calls[0].init.headers.authorization, 'Bearer access-secret');
   assert.deepEqual(JSON.parse(JSON.stringify(receivedIceServers)), [
     {
@@ -95,7 +95,7 @@ test('native WHEP negotiates only through the authenticated mobile gateway proxy
     transport: 'whep',
   });
   assert.deepEqual(attached, [{ id: 'remote-stream' }]);
-  assert.equal(calls[1].url, `https://app.veyviz.com${stream.whepEndpoint}`);
+  assert.equal(calls[1].url, `https://hub.veyviz.com${stream.whepEndpoint}`);
   assert.equal(calls[1].init.headers.authorization, 'Bearer access-secret');
   assert.equal(calls[1].init.headers['x-veyviz-stream-token'], 'short-lived-ticket');
   assert.match(calls[1].init.body, /candidate:gathered/);
@@ -111,7 +111,7 @@ test('native WHEP rejects a non-gateway endpoint without peer or network activit
   let fetches = 0;
   let peers = 0;
   const runtime = new module.NativeMobileWhepSessionRuntime({
-    baseUrl: 'https://app.veyviz.com',
+    baseUrl: 'https://hub.veyviz.com',
     fetchImpl: async () => {
       fetches += 1;
       throw new Error('must not fetch');
@@ -153,7 +153,7 @@ test('native WHEP fails closed when track attachment has no renderable media evi
     },
   };
   const runtime = new module.NativeMobileWhepSessionRuntime({
-    baseUrl: 'https://app.veyviz.com',
+    baseUrl: 'https://hub.veyviz.com',
     createPeerConnection: () => peer,
     videoPlayback: {
       attachRemoteStream: async () => {},
@@ -206,7 +206,7 @@ test('native WHEP tears down an active session when the peer disconnects', async
     },
   };
   const runtime = new module.NativeMobileWhepSessionRuntime({
-    baseUrl: 'https://app.veyviz.com',
+    baseUrl: 'https://hub.veyviz.com',
     createPeerConnection: () => peer,
     videoPlayback: {
       attachRemoteStream: async () => {},
@@ -272,7 +272,7 @@ test('native WHEP aborts and cleans up startup on failed peer state', async () =
     },
   };
   const runtime = new module.NativeMobileWhepSessionRuntime({
-    baseUrl: 'https://app.veyviz.com',
+    baseUrl: 'https://hub.veyviz.com',
     startupTimeoutMs: 2_000,
     createPeerConnection: () => peer,
     videoPlayback: {
@@ -302,7 +302,7 @@ test('native WHEP aborts and cleans up startup on failed peer state', async () =
 test('native WHEP fails closed before peer creation when authenticated ICE is unavailable', async () => {
   let peers = 0;
   const runtime = new module.NativeMobileWhepSessionRuntime({
-    baseUrl: 'https://app.veyviz.com',
+    baseUrl: 'https://hub.veyviz.com',
     fetchImpl: async () => new Response('', { status: 503 }),
     createPeerConnection: () => {
       peers += 1;
@@ -319,7 +319,7 @@ test('native WHEP rejects an insecure API base before sending bearer credentials
   let fetches = 0;
   let peers = 0;
   const runtime = new module.NativeMobileWhepSessionRuntime({
-    baseUrl: 'http://app.veyviz.com',
+    baseUrl: 'http://hub.veyviz.com',
     fetchImpl: async () => {
       fetches += 1;
       throw new Error('must not fetch');
@@ -345,7 +345,7 @@ test('pending WHEP startup is cancelled before it can attach after navigation', 
   let fetchStarted = false;
   let peerCreated = false;
   const runtime = new module.NativeMobileWhepSessionRuntime({
-    baseUrl: 'https://app.veyviz.com',
+    baseUrl: 'https://hub.veyviz.com',
     startupTimeoutMs: 2_000,
     fetchImpl: async (_url, init) => {
       fetchStarted = true;
@@ -412,7 +412,7 @@ test('native WHEP accepts H264 compatibility playback and releases its lease on 
     close: async () => {},
   };
   const runtime = new module.NativeMobileWhepSessionRuntime({
-    baseUrl: 'https://app.veyviz.com',
+    baseUrl: 'https://hub.veyviz.com',
     createPeerConnection: () => peer,
     videoPlayback: {
       attachRemoteStream: async () => {},
@@ -490,7 +490,7 @@ test('native WHEP renews an H264 lease on the current token and survives a dropp
     close: async () => {},
   };
   const runtime = new module.NativeMobileWhepSessionRuntime({
-    baseUrl: 'https://app.veyviz.com',
+    baseUrl: 'https://hub.veyviz.com',
     resolveAccessToken: () => accessToken,
     createPeerConnection: () => peer,
     videoPlayback: {
@@ -599,7 +599,7 @@ test('native WHEP stops at once when the server refuses a lease outright', async
       close: async () => {},
     };
     const runtime = new module.NativeMobileWhepSessionRuntime({
-      baseUrl: 'https://app.veyviz.com',
+      baseUrl: 'https://hub.veyviz.com',
       createPeerConnection: () => peer,
       videoPlayback: {
         attachRemoteStream: async () => {},
@@ -656,7 +656,7 @@ test('native WHEP releases an unused H264 lease without creating a peer', async 
     },
   };
   const runtime = new module.NativeMobileWhepSessionRuntime({
-    baseUrl: 'https://app.veyviz.com',
+    baseUrl: 'https://hub.veyviz.com',
     createPeerConnection: () => {
       peers += 1;
       return null;
@@ -698,7 +698,7 @@ test('native WHEP closes local media before bounded remote cleanup completes', a
     close: async () => events.push('peer-close'),
   };
   const runtime = new module.NativeMobileWhepSessionRuntime({
-    baseUrl: 'https://app.veyviz.com',
+    baseUrl: 'https://hub.veyviz.com',
     cleanupTimeoutMs: 20,
     createPeerConnection: () => peer,
     videoPlayback: {
@@ -746,7 +746,7 @@ test('native WHEP releases compatibility demand when ICE or WebRTC startup fails
     },
   };
   const runtime = new module.NativeMobileWhepSessionRuntime({
-    baseUrl: 'https://app.veyviz.com',
+    baseUrl: 'https://hub.veyviz.com',
     createPeerConnection: () => null,
     fetchImpl: async (url, init) => {
       calls.push({ url: String(url), init });

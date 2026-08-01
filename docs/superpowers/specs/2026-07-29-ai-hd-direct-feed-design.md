@@ -3,8 +3,17 @@
 Date: 2026-07-29. Decision (Product Owner, 2026-07-28): the registered AI service client
 receives `hd_ai` **directly from the connector over the Tailscale tailnet**, not through
 cloud MediaMTX — while the product remains the sole controller. This is T3.1 in the cost
-plan: **≈$191/month** and the only change that removes the ≈$26.70/camera/month scaling
-trap (the video round trip through Mumbai).
+plan, and the only change that removes the per-camera scaling trap (the video round trip
+through Mumbai).
+
+> **Figures retracted 2026-08-01.** This section carried ≈$191/month and ≈$26.70 per camera
+> per month. Both were allocations, not measurements: they were produced by dividing the
+> Cloud NAT meter by the camera count, which assumes the answer to the question they were
+> quoted to settle. What is measured is $427.57/month of network charges across Cloud NAT
+> and internet egress; how much of it this design removes is not established, and the media
+> relay is a serious rival claim on the same meter. One hour of flow logging settles it. Do
+> not plan a connector release around a dollar figure until it runs. See
+> `docs/web-simplification/cost-validation-2026-07-31.md`.
 
 Today: connector publishes `hd_ai` to cloud MediaMTX; the AI runtime (already a tailnet
 node, e.g. `pukalakkatt-ai-runtime-prod-v2`) pulls the same frames back down. The cloud
@@ -39,8 +48,8 @@ Additive fields on the retained policy payload (same topic, same `version` guard
   service-client registration surface admins already use. The connector serves the direct
   feed **only** to these peers.
 - Kill switch unchanged: `aiHdEnabled: false` stops the feed in both modes.
-- **No automatic fallback to cloud on direct failure** — silent fallback would silently
-  re-add $191/mo. Direct failure surfaces on the connector state topic
+- **No automatic fallback to cloud on direct failure** — silent fallback would put the
+  round trip back without anyone noticing. Direct failure surfaces on the connector state topic
   (`streamRuntime.lastError`) and in inventory; an operator flips `aiHdDelivery` back.
 
 ## Connector data plane

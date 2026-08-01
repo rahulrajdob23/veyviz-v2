@@ -150,22 +150,29 @@ The bill is **$811/month**. Here is where every remaining dollar is, ranked. "In
 means the change exists in the code or configuration right now and only needs to be
 deployed. "Needs the new project" means it cannot be done to the running system at all.
 
-| Rank | Change                                                               | $/month        | Status                                              |
-| ---- | -------------------------------------------------------------------- | -------------- | --------------------------------------------------- |
-| 1    | Stop sending AI video on a round trip through Mumbai                 | **~$242**      | Half in source, needs a key and a per-camera switch |
-| 2    | Give the machines public addresses and delete the network translator | **~$184 more** | Plumbed, switched off, needs the new project        |
-| 3    | Build the cluster in one zone instead of three                       | **$73.00**     | Plumbed, set nowhere, needs the new project         |
-| 4    | Commit to a year of machine usage up front                           | **$65.22**     | Product Owner only — a financial commitment         |
-| 5    | Drop the second, standby machine pool                                | **~$62**       | Already absent from the new project's plan          |
-| 6    | Move the managed Redis in-house                                      | **$45.99**     | **In source**, needs a rebuild                      |
-| 7    | Collect only system metrics, not everything                          | **$35.36**     | **In source**, needs a deploy                       |
-| 8    | Smaller, cheaper machine disks                                       | **$6.00**      | **In source** (new project's plan)                  |
-| 9    | Stop writing a log line for every healthy request                    | **$3.65**      | **In source** since 2026-07-26, never deployed      |
+| Rank | Change                                                               | $/month    | Status                                              |
+| ---- | -------------------------------------------------------------------- | ---------- | --------------------------------------------------- |
+| 1    | Stop sending AI video on a round trip through Mumbai                 | see note   | Half in source, needs a key and a per-camera switch |
+| 2    | Give the machines public addresses and delete the network translator | see note   | Plumbed, switched off, needs the new project        |
+| 3    | Build the cluster in one zone instead of three                       | **$73.00** | Plumbed, set nowhere, needs the new project         |
+| 4    | Commit to a year of machine usage up front                           | **$65.22** | Product Owner only — a financial commitment         |
+| 5    | Drop the second, standby machine pool                                | **~$62**   | Already absent from the new project's plan          |
+| 6    | Move the managed Redis in-house                                      | **$45.99** | **In source**, needs a rebuild                      |
+| 7    | Collect only system metrics, not everything                          | **$35.36** | **In source**, needs a deploy                       |
+| 8    | Smaller, cheaper machine disks                                       | **$6.00**  | **In source** (new project's plan)                  |
+| 9    | Stop writing a log line for every healthy request                    | **$3.65**  | **In source** since 2026-07-26, never deployed      |
+
+**Note on ranks 1 and 2.** Together they are one measured amount: **$427.57/month** of
+network charges (Cloud NAT $251.34 + internet egress $176.23). Splitting it between the two
+levers has been done before, and the split was arrived at by assuming which workload the
+traffic belongs to rather than by observing it — see the network section below. The pair is
+the largest thing on this bill by a wide margin; how much of it each lever takes is not
+established, and no figure should be quoted for either one until flow logging runs.
 
 **In source and merely undeployed: $91.00/month.** That is the cheapest money in the
 building and it is sitting still because there is a deployment freeze.
 
-**Needing the new project: about $561/month.**
+**Needing the new project: about $561/month**, of which $427.57 is the network pair above.
 
 **Needing only the Product Owner's signature: $65.22/month.**
 
@@ -182,44 +189,46 @@ find them.
 Cloud NAT is a translator we pay for _because the machines have no public addresses of
 their own_. `enable_private_nodes` defaults to `true`
 (`deploy/terraform/modules/gke-foundation/variables.tf:24`) and no committed configuration
-turns it off. The consequence is that **every byte in and every byte out is metered at
-4.5 cents per gigabyte** — including the cameras uploading video, which would otherwise be
-free. There is also a `create_cloud_nat` switch sitting right beside it, described in its
-own text as "the NAT gateway is otherwise billed for nothing", also defaulting to on.
+turns it off. There is also a `create_cloud_nat` switch sitting right beside it, described
+in its own text as "the NAT gateway is otherwise billed for nothing", also defaulting to on.
+
+One thing a reader will assume is on this meter and is not: **talking to Google's own
+services.** `private_ip_google_access` is on
+(`deploy/terraform/modules/gke-foundation/main.tf:220`), so image pulls, Cloud Storage
+uploads, Secret Manager reads and log writes reach Google over the private path without
+touching the translator.
 
 There is a trap recorded in the plan and still present: the cluster definition tells
 Terraform to ignore changes to the private-networking block, so flipping this switch does
 nothing at all until that line is removed first.
 
-### Does the direct-feed work remove billable traffic? Partly — and the $26.70 figure needs correcting
+### Does the direct-feed work remove billable traffic? Nobody can say yet, and the per-camera figure should not be quoted
 
-The arithmetic behind $26.70 per camera per month checks out exactly:
+What is measured and billed is one number: **4,116.7 GiB inbound and 1,468.6 GiB outbound
+per month on Cloud NAT**, from three sampled days scaled to 30.44 days
+(`artifacts/web-simplification/cost-reduction-plan.md:33`). That is the whole of the
+evidence.
 
-- 8.45 GiB/day arriving per camera × 30.44 days × $0.045 = **$11.57** (translator, inbound)
-- 3.02 GiB/day leaving per camera × 30.44 days × $0.045 = **$4.13** (translator, outbound)
-- the same 3.02 GiB/day × 30.44 × $0.12 = **$11.02** (leaving Google's network)
-- **Total $26.72.**
+The $26.70-per-camera figure quoted elsewhere is that same number divided by the camera
+count — 4,116.7 ÷ 30.44 ÷ 16 gives the 8.45 GiB/day/camera that the inbound half is built
+from. **It is an allocation, not a measurement**, and it cannot be used to argue about
+which workload the traffic belongs to, because it was derived by assuming the answer.
+Splitting it into a "direct feed removes this much, public nodes remove that much" pair
+repeats the same mistake one level down. Treat every per-camera dollar figure in this
+programme's documents as unattributed until the check below runs.
 
-**But $26.70 is the figure for doing _two_ things, not one.** Direct feed only removes the
-video coming back _down_ — the AI system pulling frames it could have read from the box in
-its own building. That is $4.13 + $11.02 = **$15.15 per camera per month.** The other
-$11.57 is the camera uploading in the first place, which does not stop unless the machines
-get public addresses (rank 2 above), at which point inbound becomes free permanently.
+**What is genuinely unknown: which workload opens these connections.** The AI feed pulling
+frames back down is one candidate. The media relay is a serious rival — it carries every
+live stream to every phone and browser, it sits inside the cluster, and it opens its
+connections outward, so all of it is on this meter. Production RTSP ingest is a third path
+again, arriving on the Tailscale machine-ingress load balancer
+(`veyviz-product-machine-ingress.tail4507f4.ts.net`, `mqtt_server_additional_dns_names` in
+the approved tfvars) into a ClusterIP-only MediaMTX, and no reading of the source settles
+how much of the NAT meter that accounts for.
 
-At today's 16 cameras: **direct feed alone ≈ $242/month.** Both together ≈ $427/month, and
-it grows with every camera sold — $1,335/month at 50 cameras, $2,670 at 100. That growth is
-the single most important fact in this document.
-
-**Two honest caveats a sceptic should insist on.**
-
-First, the per-camera number was produced by dividing _all_ translator traffic by the
-camera count. Some of that traffic is certainly not camera video — logging, container
-image pulls, tailnet control traffic, ordinary API calls. **$26.70 is an upper bound, not a
-measurement.** The claim that essentially all of the outbound gigabytes are AI video is an
-inference from four pieces of circumstantial evidence, not from traffic records. The way to
-settle it costs almost nothing: turn on flow logging for the cluster's network for one
-hour and read it. That should happen before anyone plans a connector release around this
-number.
+**The one next step, and it costs almost nothing:** turn on flow logging for the cluster's
+network for one hour and read it. Until that runs, no dollar amount should be attributed to
+the direct-feed work, and no connector release should be planned around one.
 
 Second, **direct feed is off everywhere and cannot be switched on today.** The verification
 key that makes it work (`streamTicket.publicKeyPem`) is empty in the chart default and
@@ -289,7 +298,7 @@ someone restores one and counts the records. That is a survival issue, not a bud
 **Neither, and blocked on someone else:**
 
 - Direct AI feed enablement — needs a key generated and delivered, then per-camera
-  switching (~$242)
+  switching (share of the $427.57 network pair, not yet established)
 - A one-year machine commitment — a financial decision only the Product Owner can take
   ($65.22)
 
@@ -300,9 +309,10 @@ the stated target. **None of it comes from the seven lanes reviewed here.**
 
 ## What to do next, in order
 
-1. **Turn on flow logging for one hour and read it.** It costs almost nothing and it either
-   confirms or destroys the $242/month direct-feed case before anyone builds a release
-   around it.
+1. **Turn on flow logging for one hour and read it.** It costs almost nothing, and it is the
+   only thing that establishes which workload is opening the connections behind $427.57/month
+   of network charges. Until it runs, the direct-feed case has no size, and nobody should
+   build a connector release around one.
 2. **Deploy the $91/month that is already written.** It needs a deployment window, not a
    decision.
 3. **Put the three network switches into the new project's settings on day one.** Building

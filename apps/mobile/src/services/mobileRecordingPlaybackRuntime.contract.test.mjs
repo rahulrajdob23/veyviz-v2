@@ -8,7 +8,7 @@ const module = loadServiceModule('mobileRecordingPlaybackRuntime.ts');
 test('creates an ephemeral authenticated progressive source without putting bearer material in the URL', async () => {
   const sources = [];
   const runtime = new module.ExpoRecordingPlaybackRuntime({
-    apiBaseUrl: 'https://app.veyviz.com/api',
+    apiBaseUrl: 'https://hub.veyviz.com/api',
     onSource: (source) => sources.push(source),
   });
   const result = await runtime.startPlayback({
@@ -19,7 +19,7 @@ test('creates an ephemeral authenticated progressive source without putting bear
   assert.equal(result.ok, true);
   assert.equal(
     sources[0].uri,
-    'https://app.veyviz.com/api/mobile/v1/recordings/recording%3A1/clip',
+    'https://hub.veyviz.com/api/mobile/v1/recordings/recording%3A1/clip',
   );
   assert.equal(sources[0].headers.authorization, 'Bearer access-secret');
   assert.equal(sources[0].contentType, 'progressive');
@@ -34,7 +34,7 @@ test('creates an ephemeral authenticated progressive source without putting bear
 test('rejects insecure API roots and unsafe recording identifiers before exposing a source', async () => {
   const sources = [];
   const insecure = new module.ExpoRecordingPlaybackRuntime({
-    apiBaseUrl: 'http://app.veyviz.com',
+    apiBaseUrl: 'http://hub.veyviz.com',
     onSource: (source) => sources.push(source),
   });
   const result = await insecure.startPlayback({

@@ -669,6 +669,66 @@ Record the resolved records and, for portable targets, Terraform-owned zone name
 servers from `dns-handoff.json` in the change ticket. Parent-zone delegation remains
 an external domain-owner responsibility when it is not already in place.
 
+## First sign-in
+
+A completed deploy leaves nobody able to log in until the operator fetches the
+generated bootstrap password. Nothing earlier in this runbook hands it out, and
+it is never printed by the orchestrator.
+
+The Keycloak bootstrap job creates one administrator per realm. The usernames
+are the `keycloakBootstrap.adminUsername` values in the Helm values file
+(`kgf-studio-admin@veyviz.com` for the primary realm on the approved target,
+plus one per `extraRealms` entry). The passwords are Terraform-generated and
+stored in Secret Manager, one secret per realm:
+
+- primary realm: `<secret_prefix>-keycloak-bootstrap-admin-password`
+- an extra realm that has its own entry in `keycloak_realm_bootstrap_credentials`
+  in the tenant tfvars: the `admin_password_secret_name` declared there
+- an extra realm with no such entry: **the primary secret above**. There is no
+  per-realm secret to look for, and looking for one wastes an operator's time.
+
+Most extra realms fall into that last case. On the approved target the values
+file declares three extra realms — `sparemate`, `bhive-workspace` and
+`pukalakkatt-builders` — and the tfvars declares dedicated credentials for
+`sparemate` only, so the other two share the primary bootstrap password.
+
+`<secret_prefix>` is the `secret_prefix` input in the same tfvars — for the
+approved target, `veyviz-product-premium-cell`. Read the primary one with:
+
+```bash
+gcloud secrets versions access latest \
+  --project veyviz-product \
+  --secret veyviz-product-premium-cell-keycloak-bootstrap-admin-password
+```
+
+Then sign in at `https://hub.veyviz.com/login`. The viewer account used by the
+authenticated route-matrix proof follows the same pattern under
+`<secret_prefix>-keycloak-bootstrap-viewer-password`; both are needed before
+`prod-matrix.spec.ts` can run, and neither is stored in this repository.
+
+A generated password read out of Secret Manager is a bootstrap credential, not an
+operator account: it is shared by everyone who can read that secret.
+
+**Changing it in Keycloak alone does not retire it, and you get no warning.** The
+bootstrap job is a Helm `post-install,post-upgrade` hook
+(`deploy/helm/veyviz-hub/templates/keycloak-prod-bootstrap.yaml`), so it runs
+again on every chart upgrade, and each run unconditionally resets that account's
+password back to the Secret Manager value. An operator who rotates in the admin
+console and believes the shared credential is gone will find it working again
+after the next deploy.
+
+Disabling or deleting the account in Keycloak does not hold either: the same job
+recreates it, and its update payload carries `enabled: true`. A rotation that
+holds is one of these two:
+
+- add a new version to the Secret Manager secret, then run a Helm upgrade so the
+  bootstrap job resets the account to the new value; or
+- once real named operator accounts exist, set `keycloakBootstrap.enabled=false`
+  in the values file so the job stops running, and then disable the bootstrap
+  accounts. Nothing recreates them after that. Do this only once another
+  administrator can sign in, because it is also what creates the realms, clients
+  and roles on a fresh install.
+
 ## Failure and rollback
 
 - State bootstrap failure: correct project/API/permission prerequisites and
