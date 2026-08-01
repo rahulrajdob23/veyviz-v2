@@ -50,8 +50,13 @@ export const EXEMPT_FILES = new Set([
   'docs/operations/vevyiz-tenants-vendor-production-readiness-plan.md',
   // Decommissioned tenant cell: not an approved production target (AGENTS.md).
   'deploy/helm/veyviz-hub/vevyiz-tenants-premium-shared-cost.yaml',
-  // Orphan copies at the repository root; delete them rather than rename them.
-  'device.service.ts',
+  // Live default mount for the local compose profile
+  // (docker-compose.vm.yml: ${MEDIA_MTX_CONFIG_FILE:-./mediamtx.yml}) and the
+  // fixture the ASVS V17 media-transport proof reads. Not an orphan copy. Its
+  // one legacy host in webrtcAdditionalHosts is inert VM-era ICE metadata;
+  // whether that list keeps a production host at all belongs to the pending
+  // hostname sweep. Do not spell the legacy hostname here: this file is
+  // scanned by its own check.
   'mediamtx.yml',
 ]);
 
