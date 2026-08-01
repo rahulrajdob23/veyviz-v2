@@ -3,10 +3,7 @@
 // its neutral fallback from mobileReportDeliveryPresentation.ts rather than its
 // own title/message. The wire has no handoff outcome field, so the shared
 // presenter withholds that outcome instead of deriving it from severity.
-import {
-  reportDeliveryPresentation,
-  type MobileReportDeliveryLifecycle,
-} from '../../services/mobileReportDeliveryPresentation';
+import { reportDeliveryPresentation } from '../../services/mobileReportDeliveryPresentation';
 import type { MobileNotification } from '../../services/veyvizPorts';
 import { resolveNotificationRoute, type NotificationDestination } from '../navigation/linking';
 import type { ServiceNameMaps } from '../state/ServicesContext';
@@ -29,8 +26,6 @@ export type NotificationListItem = {
   occurredAt: string | null;
   read: boolean;
   isReportDelivery: boolean;
-  /** How far the report handoff got, or null when the row is not a report. */
-  reportLifecycle: MobileReportDeliveryLifecycle | null;
   destination: NotificationDestination | null;
 };
 
@@ -70,16 +65,21 @@ export function projectNotification(
   names: ServiceNameMaps,
 ): NotificationListItem {
   const presentation = reportDeliveryPresentation(notification);
+  const isReportDelivery = isReportDeliveryResource(notification);
   return {
     id: notification.id,
     title: presentation?.title ?? notification.title,
     message: presentation?.message ?? notification.message,
     where: resolveWhere(names, notification.scope),
-    tone: notificationTone(notification.severity),
+    // A report delivery's severity is the mail handoff's outcome in disguise -
+    // the owner service maps accepted to info, retrying to warning and failed
+    // to critical (alert-fact-consumer.service.ts:240). Colouring the row from
+    // it would say "failed" in red while the row's own copy says the outcome is
+    // unknown, so a report is always neutral. Alerts keep their severity.
+    tone: isReportDelivery ? 'neutral' : notificationTone(notification.severity),
     occurredAt: notification.occurredAt ?? null,
     read: notification.read,
-    isReportDelivery: isReportDeliveryResource(notification),
-    reportLifecycle: presentation?.lifecycle ?? null,
+    isReportDelivery,
     // report-delivery has no NOTIFICATION_ROUTES entry, so this resolves to
     // null for it - there is nowhere for a report-delivery tap to go, only
     // the lifecycle copy above.
@@ -95,23 +95,6 @@ export function projectNotifications(
   names: ServiceNameMaps,
 ): NotificationListItem[] {
   return rows.map((row) => projectNotification(row, names));
-}
-
-// The design ends a report row with a status pill reading Delivered / Generating
-// / Submitted (prototype 946). The wire carries no report lifecycle today, so
-// projectNotification keeps reportLifecycle null and ReportRow omits the pill.
-// This mapper is reserved for a future real outcome field; severity never calls it.
-export function reportDeliveryStatus(lifecycle: MobileReportDeliveryLifecycle): {
-  tone: 'healthy' | 'warning' | 'danger';
-  icon: string;
-  label: string;
-} {
-  // Failed and Delayed share the `attention` shape and separate on tone. There
-  // is no clock in the design's icon set, and a delayed handoff is the same
-  // question as a failed one - go and look - only less urgent.
-  if (lifecycle === 'failed') return { tone: 'danger', icon: 'attention', label: 'Failed' };
-  if (lifecycle === 'retrying') return { tone: 'warning', icon: 'attention', label: 'Delayed' };
-  return { tone: 'healthy', icon: 'all-clear', label: 'Accepted' };
 }
 
 // The Notifications row on the More hub carries an unread badge (prototype

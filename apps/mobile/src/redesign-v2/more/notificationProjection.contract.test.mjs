@@ -56,8 +56,34 @@ test('a report-delivery notification gets neutral copy when no outcome was provi
   );
   assert.equal(item.title, 'Report handoff status unknown');
   assert.ok(item.message.includes('No delivery outcome was provided'));
-  assert.equal(item.reportLifecycle, null);
   assert.equal(item.isReportDelivery, true);
+});
+
+test('reports are read-only: no delivery outcome is produced, in words or in colour', () => {
+  // Reports are set up and sent on the website. The phone neither requests one
+  // nor sends one, so it has no standing to say what became of it. These are
+  // the only three severities a report delivery can arrive with: the owner
+  // service maps accepted to info, retrying to warning and failed to critical
+  // (alert-fact-consumer.service.ts:240), so severity IS the outcome in
+  // disguise and the dot must not repaint what the copy withholds.
+  for (const severity of ['info', 'warning', 'critical']) {
+    const item = m.projectNotification(
+      baseNotification({
+        resource: { resourceType: 'report-delivery', resourceId: 'report-1' },
+        severity,
+      }),
+      NAMES,
+    );
+    assert.equal(item.title, 'Report handoff status unknown');
+    assert.equal(item.tone, 'neutral');
+    assert.ok(!/accepted|delivered|sent|failed|retry/i.test(item.title + item.message));
+  }
+  // An alert at the same severity still colours, so the rule above is about
+  // reports rather than a flattened palette.
+  assert.equal(
+    m.projectNotification(baseNotification({ severity: 'critical' }), NAMES).tone,
+    'danger',
+  );
 });
 
 test('a report-delivery notification has no destination, since nothing registers a report-delivery screen', () => {

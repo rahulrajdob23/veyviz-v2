@@ -36,7 +36,9 @@ export function NotificationRow({
   // A report delivery is excluded even when it arrives at critical severity: its
   // severity describes a mail handoff, not the premises, and the row already
   // carries the lifecycle sentence that says so in words. Marking it would put
-  // the alert queue's gravest signal on a row about an email.
+  // the alert queue's gravest signal on a row about an email. projectNotification
+  // now flattens a report's tone to neutral for the same reason, so this guard
+  // only catches a hand-built row - it is kept, not redundant.
   const marked = notification.tone === 'danger' && !notification.isReportDelivery;
   // The second line answers "which camera do I go and look at". Only a report
   // delivery, which carries no camera scope, falls back to its lifecycle

@@ -83,6 +83,23 @@ describe('the Reports screen', () => {
     await waitFor(() => expect(view.queryByLabelText('Look further back')).toBeNull());
   });
 
+  it('draws no outcome on the row, whatever severity the handoff arrived at', async () => {
+    // A failed handoff reaches the phone as critical severity
+    // (alert-fact-consumer.service.ts:240). The row must not say "Failed" -
+    // in a word, a pill, or a colour - while its own copy says the outcome is
+    // unknown. Rendered through the real projection so no fixture can encode
+    // an outcome the wire cannot carry.
+    const view = wrap({
+      listNotifications: jest.fn(async () => ({
+        ok: true,
+        data: [{ ...notification('n1', 'report-delivery'), severity: 'critical' }],
+        meta: {},
+      })),
+    });
+    await waitFor(() => expect(view.getByText('Report handoff status unknown')).toBeTruthy());
+    expect(view.queryByText(/delivered|failed|accepted|retry|submitted|generating/i)).toBeNull();
+  });
+
   it('does not report a count of notifications as if it were a count of reports', async () => {
     const view = wrap({
       listNotifications: jest.fn(async () => ({

@@ -101,13 +101,18 @@ describe('NotificationRow', () => {
   it('is not pressable when there is no destination to open', () => {
     const view = render(
       withTheme(
+        // Exactly what projectNotification builds for a report delivery,
+        // including one that arrived at critical severity because the handoff
+        // failed: no outcome in the copy and none in the colour. A fixture
+        // saying "Report delivery failed" in danger red would have normalised
+        // on screen the one row shape the projection exists to prevent.
         <NotificationRow
           notification={{
             id: 'note-1',
-            title: 'Report delivery failed',
-            message: 'The provider handoff failed.',
+            title: 'Report handoff status unknown',
+            message: 'No delivery outcome was provided for the report.',
             where: null,
-            tone: 'danger',
+            tone: 'neutral',
             occurredAt: null,
             read: false,
             isReportDelivery: true,
@@ -116,12 +121,17 @@ describe('NotificationRow', () => {
         />,
       ),
     );
-    expect(view.getByLabelText(/Report delivery failed/).props.accessibilityState.disabled).toBe(
-      true,
-    );
-    // No place resolves for a report delivery, so its lifecycle message is the
-    // second line - that copy is the whole reason the row exists.
-    expect(view.getByText('The provider handoff failed.')).toBeTruthy();
+    expect(
+      view.getByLabelText(/Report handoff status unknown/).props.accessibilityState.disabled,
+    ).toBe(true);
+    // No place resolves for a report delivery, so its own copy is the second
+    // line - that sentence is the whole reason the row exists.
+    expect(view.getByText('No delivery outcome was provided for the report.')).toBeTruthy();
+    // Neither the drawn mark nor the spoken word claims an outcome.
+    expect(view.queryByTestId('notification-severity-mark')).toBeNull();
+    expect(
+      view.getByLabelText(/Report handoff status unknown/).props.accessibilityLabel,
+    ).not.toMatch(/Critical/);
   });
 
   it('shows where it happened, not the message, when the scope resolved to names', () => {
@@ -167,7 +177,6 @@ describe('NotificationRow', () => {
               occurredAt: null,
               read: false,
               isReportDelivery: false,
-              reportLifecycle: null,
               destination: null,
             }}
           />,

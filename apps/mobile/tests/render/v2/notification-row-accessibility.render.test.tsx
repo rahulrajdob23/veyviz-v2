@@ -24,7 +24,6 @@ const base: NotificationListItem = {
   occurredAt: '2026-07-31T10:00:00.000Z',
   read: false,
   isReportDelivery: false,
-  reportLifecycle: null,
   destination: null,
 };
 
