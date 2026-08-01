@@ -7,6 +7,8 @@ import {
 } from '@nestjs/common';
 import { createHash, randomUUID } from 'crypto';
 import { InjectModel } from '@nestjs/mongoose';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 5 MB resident per pod that this service never uses.
 import {
   OperationsRulePackIdSchema,
   normalizeOperationsLedgerEventContract,
@@ -15,7 +17,7 @@ import {
   type OperationsLedgerEventContractEnvelope,
   type OperationsLedgerEventContractType,
   type OperationsRulePackId,
-} from '@veyviz/shared';
+} from '@veyviz/shared/dist/domain/operations-ledger';
 import type { Model } from 'mongoose';
 import { assertOperationsLedgerEnabled } from './operations-ledger-module-gate';
 import { computeOperationsEvidenceHealth } from './operations-ledger-evidence';

@@ -2,7 +2,9 @@ import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { createHash } from 'node:crypto';
 import type { Model } from 'mongoose';
-import { normalizePlateText } from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
+import { normalizePlateText } from '@veyviz/shared/dist/domain/plate-text';
 import {
   LNPR_EVENT_MODEL,
   LPR_VEHICLE_POLICY_MODEL,

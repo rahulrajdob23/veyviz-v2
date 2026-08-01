@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
-import { resolveServiceMongoAuthority } from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 5 MB resident per pod that this service never uses.
+import { resolveServiceMongoAuthority } from '@veyviz/shared/dist/config/service-mongo';
 import { readFileSync } from 'node:fs';
 import { OPERATIONS_LEDGER_PRIVATE_DB_TARGET } from '../contracts/operations-ledger-command-contracts';
 import { OPERATIONS_LEDGER_MODEL_DEFINITIONS } from '../models';

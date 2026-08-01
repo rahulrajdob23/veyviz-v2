@@ -8,7 +8,9 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { createHash, randomUUID } from 'crypto';
 import type { ClientSession, Model } from 'mongoose';
-import { CANONICAL_PERMISSION_CATALOG } from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
+import { CANONICAL_PERMISSION_CATALOG } from '@veyviz/shared/dist/domain/permission-catalog';
 import type { IamDemoAccessBootstrapInput } from '@veyviz/contracts';
 import { IamPermissionEntity } from '../models/iam-permission.model';
 import { IamRoleEntity } from '../models/iam-role.model';
@@ -1107,9 +1109,9 @@ export class IamService implements OnModuleInit {
           { permissionId: 1, _id: 0 },
         );
         if (session) previousLookup.session(session);
-        previousPermissionIds = ((await previousLookup.lean().exec()) as Array<{ permissionId: string }>).map(
-          (entry) => entry.permissionId,
-        );
+        previousPermissionIds = (
+          (await previousLookup.lean().exec()) as Array<{ permissionId: string }>
+        ).map((entry) => entry.permissionId);
         const bindingLookup = this.bindingModel.find({ tenantId, roleId: id });
         if (session) bindingLookup.session(session);
         affectedBindings = (await bindingLookup.lean().exec()) as IamPrincipalBindingEntity[];
@@ -1150,7 +1152,10 @@ export class IamService implements OnModuleInit {
         );
         if (authorizationChange) {
           await this.appendPrincipalInvalidations(
-            session, affectedBindings, 'role_permissions_changed', authorizationChange,
+            session,
+            affectedBindings,
+            'role_permissions_changed',
+            authorizationChange,
           );
         }
       }
@@ -1196,14 +1201,19 @@ export class IamService implements OnModuleInit {
         { permissionId: 1, _id: 0 },
       );
       if (session) permissionLookup.session(session);
-      const rolePermissions = ((await permissionLookup.lean().exec()) as Array<{ permissionId: string }>).map(
-        (entry) => entry.permissionId,
-      );
+      const rolePermissions = (
+        (await permissionLookup.lean().exec()) as Array<{ permissionId: string }>
+      ).map((entry) => entry.permissionId);
       await this.rolePermissionModel.deleteMany({ tenantId, roleId: id }, { session }).exec();
       await this.bindingModel.deleteMany({ tenantId, roleId: id }, { session }).exec();
       await this.roleModel.deleteOne({ tenantId, id }, { session }).exec();
       if (allowsLiveReader(rolePermissions)) {
-        await this.appendPrincipalInvalidations(session, affectedBindings, 'role_deleted', 'reduction');
+        await this.appendPrincipalInvalidations(
+          session,
+          affectedBindings,
+          'role_deleted',
+          'reduction',
+        );
       }
     };
     await this.withAuthorizationMutation('role_deleted', runDelete);
@@ -1411,16 +1421,30 @@ export class IamService implements OnModuleInit {
             const delta = bindingCameraDelta(previousBinding, payload);
             if (delta?.change) {
               await this.appendPrincipalInvalidations(
-                session, [previousBinding], 'binding_changed', delta.change, delta.cameraIds,
+                session,
+                [previousBinding],
+                'binding_changed',
+                delta.change,
+                delta.cameraIds,
               );
             }
           } else {
-            if (previousLive) await this.appendPrincipalInvalidations(
-              session, [previousBinding], 'binding_changed', 'reduction', bindingCameraIds(previousBinding),
-            );
-            if (nextLive) await this.appendPrincipalInvalidations(
-              session, [payload], 'binding_changed', 'expansion', bindingCameraIds(payload),
-            );
+            if (previousLive)
+              await this.appendPrincipalInvalidations(
+                session,
+                [previousBinding],
+                'binding_changed',
+                'reduction',
+                bindingCameraIds(previousBinding),
+              );
+            if (nextLive)
+              await this.appendPrincipalInvalidations(
+                session,
+                [payload],
+                'binding_changed',
+                'expansion',
+                bindingCameraIds(payload),
+              );
           }
         }
         return { binding, id, payload };
@@ -2609,9 +2633,7 @@ export class IamService implements OnModuleInit {
 }
 
 function isLiveReaderPermission(value: string | { key?: string }) {
-  const permission = (typeof value === 'string' ? value : value.key ?? '')
-    .trim()
-    .toLowerCase();
+  const permission = (typeof value === 'string' ? value : (value.key ?? '')).trim().toLowerCase();
   return permission === '*' || permission === 'camera.streams.read' || permission === 'camera.view';
 }
 
@@ -2636,7 +2658,9 @@ function bindingCameraIds(
   const constraints = binding.constraints as { scope?: { cameraIds?: unknown } } | undefined;
   const values = constraints?.scope?.cameraIds;
   if (!Array.isArray(values)) return undefined;
-  const cameraIds = [...new Set(values.map((value) => String(value).trim()).filter(Boolean))].sort();
+  const cameraIds = [
+    ...new Set(values.map((value) => String(value).trim()).filter(Boolean)),
+  ].sort();
   return cameraIds.length ? cameraIds : undefined;
 }
 

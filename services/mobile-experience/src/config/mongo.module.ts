@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
-import { resolveServiceMongoAuthority } from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
+import { resolveServiceMongoAuthority } from '@veyviz/shared/dist/config/service-mongo';
 import { readFileSync } from 'node:fs';
 
 export function resolveMobileExperienceMongoConnection(configService: ConfigService) {

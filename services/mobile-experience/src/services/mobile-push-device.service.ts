@@ -2,15 +2,16 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { resolveSecretEnvValue } from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
+import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 import type { Model } from 'mongoose';
 import {
   MobilePushDeviceDocument,
   MobilePushDeviceEntity,
 } from '../models/mobile-push-device.model';
 
-const PUSH_TOKEN_PATTERN =
-  /^(?:Expo|Exponent)PushToken\[[A-Za-z0-9_-]{16,256}\]$/;
+const PUSH_TOKEN_PATTERN = /^(?:Expo|Exponent)PushToken\[[A-Za-z0-9_-]{16,256}\]$/;
 const MAX_DEVICE_LIST = 50;
 const MAX_CAMERA_SCOPE = 2_000;
 
@@ -125,11 +126,7 @@ export class MobilePushDeviceService {
     return { unregistered: Number(result.modifiedCount ?? 0) > 0 };
   }
 
-  async recipientsForAlert(
-    tenantId: string,
-    cameraId: string,
-    now = new Date(),
-  ) {
+  async recipientsForAlert(tenantId: string, cameraId: string, now = new Date()) {
     const limit = positiveEnv('MOBILE_PUSH_MAX_FANOUT', 1_000, 5_000);
     const rows = await this.model
       .find({
@@ -177,10 +174,7 @@ export class MobilePushDeviceService {
     }
   }
 
-  async revokeRegistration(
-    input: { tenantId: string; registrationId: string },
-    now = new Date(),
-  ) {
+  async revokeRegistration(input: { tenantId: string; registrationId: string }, now = new Date()) {
     await this.model.updateOne(
       {
         tenantId: required(input.tenantId, 'tenantId', 100),
@@ -198,7 +192,14 @@ export class MobilePushDeviceService {
     input: { tenantId: string; principalId: string; sessionIds: string[] },
     now = new Date(),
   ) {
-    const sessionIdHashes = [...new Set(input.sessionIds.map((value) => value.trim()).filter(Boolean).map(hash))];
+    const sessionIdHashes = [
+      ...new Set(
+        input.sessionIds
+          .map((value) => value.trim())
+          .filter(Boolean)
+          .map(hash),
+      ),
+    ];
     if (!sessionIdHashes.length) return { revoked: 0 };
     const result = await this.model.updateMany(
       {
@@ -222,10 +223,7 @@ function publicDevice(value: unknown) {
       ? (value as { toObject(): Record<string, unknown> }).toObject()
       : (value as Record<string, unknown> | null);
   return {
-    deviceId:
-      typeof row?.deviceIdMasked === 'string'
-        ? row.deviceIdMasked
-        : 'device-***',
+    deviceId: typeof row?.deviceIdMasked === 'string' ? row.deviceIdMasked : 'device-***',
     platform: row?.platform,
     appVersion: row?.appVersion,
     osVersion: row?.osVersion,
@@ -245,8 +243,7 @@ function maskDeviceId(value: string) {
 
 function required(value: unknown, field: string, max: number) {
   const normalized = typeof value === 'string' ? value.trim() : '';
-  if (!normalized || normalized.length > max)
-    throw new BadRequestException(`${field} is required`);
+  if (!normalized || normalized.length > max) throw new BadRequestException(`${field} is required`);
   return normalized;
 }
 
@@ -266,19 +263,14 @@ function boundedExpiry(value: string | undefined, now: Date) {
   const parsed = value ? Date.parse(value) : Number.NaN;
   const fallback = now.getTime() + 60 * 60 * 1000;
   const maximum = now.getTime() + 30 * 24 * 60 * 60 * 1000;
-  const timestamp = Number.isFinite(parsed)
-    ? Math.min(parsed, maximum)
-    : fallback;
-  if (timestamp <= now.getTime())
-    throw new BadRequestException('session is expired');
+  const timestamp = Number.isFinite(parsed) ? Math.min(parsed, maximum) : fallback;
+  if (timestamp <= now.getTime()) throw new BadRequestException('session is expired');
   return new Date(timestamp);
 }
 
 function positiveEnv(name: string, fallback: number, maximum: number) {
   const parsed = Number(process.env[name] ?? fallback);
-  return Number.isFinite(parsed) && parsed > 0
-    ? Math.min(maximum, Math.floor(parsed))
-    : fallback;
+  return Number.isFinite(parsed) && parsed > 0 ? Math.min(maximum, Math.floor(parsed)) : fallback;
 }
 
 function pushEncryptionKey() {
@@ -289,7 +281,8 @@ function pushEncryptionKey() {
   });
   if (!encoded) throw new BadRequestException('mobile push token encryption is not configured');
   const key = Buffer.from(encoded.trim(), 'base64');
-  if (key.length !== 32) throw new BadRequestException('mobile push token encryption key is invalid');
+  if (key.length !== 32)
+    throw new BadRequestException('mobile push token encryption key is invalid');
   return key;
 }
 
@@ -307,9 +300,11 @@ function encryptPushToken(value: string) {
 
 function decryptPushToken(value: string, keyVersion?: string) {
   const expectedVersion = process.env.MOBILE_PUSH_TOKEN_ENCRYPTION_KEY_VERSION?.trim() || 'v1';
-  if ((keyVersion?.trim() || 'v1') !== expectedVersion) throw new Error('unsupported push token key version');
+  if ((keyVersion?.trim() || 'v1') !== expectedVersion)
+    throw new Error('unsupported push token key version');
   const parts = value.split('.').map((part) => Buffer.from(part, 'base64url'));
-  if (parts.length !== 3 || parts[0].length !== 12 || parts[1].length !== 16) throw new Error('invalid push token ciphertext');
+  if (parts.length !== 3 || parts[0].length !== 12 || parts[1].length !== 16)
+    throw new Error('invalid push token ciphertext');
   const decipher = createDecipheriv('aes-256-gcm', pushEncryptionKey(), parts[0]);
   decipher.setAuthTag(parts[1]);
   return Buffer.concat([decipher.update(parts[2]), decipher.final()]).toString('utf8');

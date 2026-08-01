@@ -10,7 +10,9 @@ import type { ClientProxy } from '@nestjs/microservices';
 import type { Model } from 'mongoose';
 import { createHash, randomUUID } from 'node:crypto';
 import { defaultIfEmpty, firstValueFrom } from 'rxjs';
-import { normalizePlateText } from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
+import { normalizePlateText } from '@veyviz/shared/dist/domain/plate-text';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import {
   LPR_PURPOSE_MODEL,

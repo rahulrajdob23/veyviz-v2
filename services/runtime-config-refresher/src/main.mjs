@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import Docker from 'dockerode';
 import mongoose from 'mongoose';
 import {
   clean,
@@ -63,7 +62,18 @@ const mqttServiceName = process.env.RUNTIME_CONFIG_MQTT_SERVICE || 'mqtt';
 const processorServiceName = process.env.RUNTIME_CONFIG_PROCESSOR_SERVICE || 'cloud-processor';
 const transcoderServiceName = process.env.RUNTIME_CONFIG_TRANSCODER_SERVICE || 'live-transcoder';
 
-const docker = new Docker({ socketPath: dockerSocketPath });
+// dockerode costs ~26 MB resident and ~1.4 s to load (measured), and is only reached
+// when a rendered file actually changed and a compose service has to be restarted.
+// Loaded and constructed on first use, so a refresher that restarts nothing pays nothing.
+let dockerClient = null;
+async function getDocker() {
+  if (!dockerClient) {
+    const { default: Docker } = await import('dockerode');
+    dockerClient = new Docker({ socketPath: dockerSocketPath });
+  }
+  return dockerClient;
+}
+
 let composeProjectName = clean(process.env.COMPOSE_PROJECT_NAME);
 let lastFullReconcileAt = 0;
 
@@ -301,6 +311,9 @@ async function resolveComposeProjectName() {
     return '';
   }
 
+  // Resolved outside the try so a failed dockerode load propagates instead of being
+  // swallowed as "no compose project", exactly as a failed static import would have.
+  const docker = await getDocker();
   try {
     const inspect = await docker.getContainer(selfId).inspect();
     composeProjectName = clean(inspect?.Config?.Labels?.['com.docker.compose.project']);
@@ -319,6 +332,7 @@ async function restartService(serviceName) {
     labels.push(`com.docker.compose.project=${project}`);
   }
 
+  const docker = await getDocker();
   const containers = await docker.listContainers({
     all: true,
     filters: { label: labels },

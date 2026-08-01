@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import Redis from 'ioredis';
-import { resolveSecretEnvValue } from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
+import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 import type { LiveReaderSecurityEvent } from '../domain/live-reader-security-event';
 import type { LiveReaderSecurityEventTransport } from '../domain/live-reader-security-outbox.dispatcher';
 import {
@@ -113,7 +115,11 @@ function resolveAllowedSignalingBaseUrl(env: NodeJS.ProcessEnv): string | null {
   } catch {
     return null;
   }
-  if (!['http:', 'https:'].includes(candidate.protocol) || candidate.username || candidate.password) {
+  if (
+    !['http:', 'https:'].includes(candidate.protocol) ||
+    candidate.username ||
+    candidate.password
+  ) {
     return null;
   }
   const allowed = (env.SIGNALING_INTERNAL_ALLOWED_BASE_URLS ?? configured)

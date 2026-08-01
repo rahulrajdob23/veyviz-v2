@@ -3,13 +3,12 @@ import { InjectModel } from '@nestjs/mongoose';
 import Redis from 'ioredis';
 import type { ClientSession, Model } from 'mongoose';
 import { readFileSync } from 'node:fs';
-import { resolveSecretEnvValue } from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
+import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 import { SessionRevocationEntity } from '../models/session-revocation.model';
 import { LiveReaderSecurityOutboxService } from './live-reader-security-outbox.service';
-import {
-  opaqueSecurityHash,
-  type LiveReaderSecurityEvent,
-} from './live-reader-security-event';
+import { opaqueSecurityHash, type LiveReaderSecurityEvent } from './live-reader-security-event';
 
 const resolveIamRedisUrl = () =>
   resolveSecretEnvValue({
@@ -61,9 +60,8 @@ export class SessionRevocationsService implements OnModuleInit, OnModuleDestroy 
     if (!sid && !jti) {
       throw new Error('sid or jti is required');
     }
-    const result = await this.securityOutbox.withSecurityTransaction(
-      'session_revoked',
-      (session) => this.persistRevocation(session, { ...input, sid, jti }),
+    const result = await this.securityOutbox.withSecurityTransaction('session_revoked', (session) =>
+      this.persistRevocation(session, { ...input, sid, jti }),
     );
     await this.publishAccelerationHint(result.event);
     return result.doc;
@@ -119,11 +117,7 @@ export class SessionRevocationsService implements OnModuleInit, OnModuleDestroy 
       .findOne({
         tenantId: normalizedTenant,
         sidHash: normalizedHash,
-        $or: [
-          { expiresAt: { $exists: false } },
-          { expiresAt: null },
-          { expiresAt: { $gt: now } },
-        ],
+        $or: [{ expiresAt: { $exists: false } }, { expiresAt: null }, { expiresAt: { $gt: now } }],
       })
       .select('_id')
       .lean();

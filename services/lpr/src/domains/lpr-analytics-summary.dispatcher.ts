@@ -1,6 +1,11 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import type { ClientProxy } from '@nestjs/microservices';
-import { startAdaptivePoller, type AdaptivePoller } from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
+import {
+  startAdaptivePoller,
+  type AdaptivePoller,
+} from '@veyviz/shared/dist/domain/adaptive-poller';
 import { readFileSync } from 'node:fs';
 import { firstValueFrom, timeout } from 'rxjs';
 import { createInternalTcpClient } from '../common/internal-tcp-client';

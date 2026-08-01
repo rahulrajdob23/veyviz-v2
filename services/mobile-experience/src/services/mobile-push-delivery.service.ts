@@ -1,10 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
 import {
   buildDeliveryIdempotencyKey,
   DeliveryProviderError,
   type DeliveryProviderAdapter,
-} from '@veyviz/shared';
+} from '@veyviz/shared/dist/domain/delivery-outbox';
 import { DeliveryOutboxService } from './delivery-outbox.service';
 import { MobilePushDeviceService } from './mobile-push-device.service';
 import { IamRevocationClient } from './iam-revocation.client';

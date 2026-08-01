@@ -1,6 +1,11 @@
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { MobileNotificationSourceEventSchema } from '@veyviz/contracts';
-import { startAdaptivePoller, type AdaptivePoller } from '@veyviz/shared';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
+import {
+  startAdaptivePoller,
+  type AdaptivePoller,
+} from '@veyviz/shared/dist/domain/adaptive-poller';
 import { hasMobileNotificationSubscriberToken, MobileOwnerClients } from '../internal-tcp-client';
 import { MobileNotificationInboxService } from './mobile-notification-inbox.service';
 import { MobilePushDeliveryService } from './mobile-push-delivery.service';
