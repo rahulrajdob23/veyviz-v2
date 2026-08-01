@@ -86,7 +86,7 @@
       "label": "forensics-service",
       "imageName": "forensics-service",
       "dockerfile": "services/forensics/Dockerfile",
-      "baselineBytes": 53943738,
+      "baselineBytes": 53992107,
       "measured": true,
       "note": "placeholder — no image of this service has been built and measured in this repo yet",
       "measuredAt": "2026-08-01T14:47:30.130Z"
