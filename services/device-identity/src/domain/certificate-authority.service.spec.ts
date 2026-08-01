@@ -5,7 +5,7 @@ import Module, { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
 import * as forge from 'node-forge';
 import type {
   DeviceIdentityStore,
@@ -37,9 +37,14 @@ function tempCaDir() {
   return dir;
 }
 
+// What the service logged about an unusable authority. The detail belongs here
+// and nowhere near the HTTP body, so the tests assert both halves of that.
+const caLog: string[] = [];
+
 beforeEach(() => {
   process.env = { ...originalEnv };
   for (const key of CA_ENV_KEYS) delete process.env[key];
+  caLog.length = 0;
 });
 
 afterEach(() => {
@@ -146,6 +151,17 @@ function subjectKeys() {
   return subjectKeysCache;
 }
 
+// A second, genuinely different subject keypair. Reusing the shared one for both
+// CSRs would let a service that carried the first CSR's key into every
+// certificate pass the key-confusion test, so this one is worth its keygen.
+let secondSubjectKeysCache: forge.pki.rsa.KeyPair | undefined;
+function secondSubjectKeys() {
+  if (!secondSubjectKeysCache) {
+    secondSubjectKeysCache = forge.pki.rsa.generateKeyPair({ bits: 2048, e: 0x10001 });
+  }
+  return secondSubjectKeysCache;
+}
+
 type GeneratedCa = {
   bundle: { issuer: string; caCertificatePem: string; caCertificateFingerprint: string };
   put: PutInput;
@@ -198,7 +214,7 @@ async function serviceWithConfiguredDeviceCa() {
   process.env.DEVICE_CA_CERT_PEM = ca.bundle.caCertificatePem;
   process.env.DEVICE_CA_KEY_PEM = ca.put.keyPem;
   const { store, calls } = fakeStore();
-  return { service: new CertificateAuthorityService(store), calls, ca };
+  return { service: caService(store), calls, ca };
 }
 
 // A hand-built authority certificate, so a test can produce material that is
@@ -232,6 +248,35 @@ function isBadRequest(pattern: RegExp) {
   return (error: unknown) => {
     assert.ok(error instanceof BadRequestException, `expected BadRequestException, got ${error}`);
     assert.match((error as Error).message, pattern);
+    return true;
+  };
+}
+
+// A service whose log can be read back. Every CA-fault test needs it, because the
+// reason no longer travels on the exception.
+function caService(store: DeviceIdentityStore = fakeStore().store) {
+  const service = new CertificateAuthorityService(store);
+  Reflect.set(service, 'logger', { error: (line: string) => caLog.push(line) });
+  return service;
+}
+
+// A broken CA is the server's fault: 503, one sentence on the wire, the reason in
+// the log. Asserting all three together is what stops the detail drifting back
+// into the response body, and stops a 400 telling a caller its CSR was wrong.
+function isCaUnavailable(pattern: RegExp) {
+  return (error: unknown) => {
+    assert.ok(
+      error instanceof ServiceUnavailableException,
+      `expected ServiceUnavailableException, got ${error}`,
+    );
+    assert.equal(error.getStatus(), 503);
+    assert.equal(error.message, 'certificate authority is unavailable');
+    const body = JSON.stringify(error.getResponse());
+    assert.doesNotMatch(body, pattern, `the response body leaked CA detail: ${body}`);
+    assert.ok(
+      caLog.some((line) => pattern.test(line)),
+      `nothing logged matched ${pattern}; log was: ${caLog.join(' | ') || '(empty)'}`,
+    );
     return true;
   };
 }
@@ -413,16 +458,16 @@ test('half-configured, missing, or unusable CA material fails closed', async () 
 
   process.env.DEVICE_CA_CERT_PEM = ca.bundle.caCertificatePem;
   await assert.rejects(
-    new CertificateAuthorityService(fakeStore().store).bundle('tenant-a', 'device'),
-    isBadRequest(/DEVICE_CA_CERT_PEM and DEVICE_CA_KEY_PEM must both be set/),
+    caService().bundle('tenant-a', 'device'),
+    isCaUnavailable(/DEVICE_CA_CERT_PEM and DEVICE_CA_KEY_PEM must both be set/),
   );
   delete process.env.DEVICE_CA_CERT_PEM;
 
   process.env.DEVICE_CA_CERT_PATH = join(tmpdir(), 'veyviz-ca-does-not-exist.crt');
   process.env.DEVICE_CA_KEY_PATH = join(tmpdir(), 'veyviz-ca-does-not-exist.key');
   await assert.rejects(
-    new CertificateAuthorityService(fakeStore().store).bundle('tenant-a', 'device'),
-    isBadRequest(/DEVICE_CA_CERT_PATH and DEVICE_CA_KEY_PATH must exist/),
+    caService().bundle('tenant-a', 'device'),
+    isCaUnavailable(/DEVICE_CA_CERT_PATH and DEVICE_CA_KEY_PATH must exist/),
   );
   delete process.env.DEVICE_CA_CERT_PATH;
   delete process.env.DEVICE_CA_KEY_PATH;
@@ -438,8 +483,8 @@ test('half-configured, missing, or unusable CA material fails closed', async () 
   process.env.DEVICE_CA_CERT_PATH = unusableCertPath;
   process.env.DEVICE_CA_KEY_PATH = unusableKeyPath;
   await assert.rejects(
-    new CertificateAuthorityService(fakeStore().store).bundle('tenant-a', 'device'),
-    isBadRequest(/invalid certificate authority material/),
+    caService().bundle('tenant-a', 'device'),
+    isCaUnavailable(/invalid certificate authority material/),
   );
   delete process.env.DEVICE_CA_CERT_PATH;
   delete process.env.DEVICE_CA_KEY_PATH;
@@ -448,8 +493,8 @@ test('half-configured, missing, or unusable CA material fails closed', async () 
     '-----BEGIN CERTIFICATE-----\nbm90LWEtY2VydA==\n-----END CERTIFICATE-----';
   process.env.DEVICE_CA_KEY_PEM = ca.put.keyPem;
   await assert.rejects(
-    new CertificateAuthorityService(fakeStore().store).bundle('tenant-a', 'device'),
-    isBadRequest(/invalid certificate authority material/),
+    caService().bundle('tenant-a', 'device'),
+    isCaUnavailable(/invalid certificate authority material/),
   );
 });
 
@@ -635,7 +680,7 @@ test('the kind chooses the signing CA: device and service-client are not interch
 });
 
 test('validity days come from the environment and are clamped', async () => {
-  const { service } = await serviceWithConfiguredDeviceCa();
+  const { service, ca } = await serviceWithConfiguredDeviceCa();
   const csrPem = buildCsrPem(subjectKeys(), 'device-77');
   const lifetimeDays = async () =>
     signedLifetimeDays(await service.issue('tenant-a', 'device', 'device-77', csrPem));
@@ -643,8 +688,19 @@ test('validity days come from the environment and are clamped', async () => {
   process.env.DEVICE_CERT_VALIDITY_DAYS = '30';
   assert.equal(await lifetimeDays(), 30);
 
+  // The 3650-day ceiling and the issuer's own expiry both apply, and here the
+  // issuer is the tighter of the two: this CA was minted moments ago for 3650
+  // days, so a leaf asking for more stops exactly at the CA's notAfter rather
+  // than a few seconds past it.
   process.env.DEVICE_CERT_VALIDITY_DAYS = '99999';
-  assert.equal(await lifetimeDays(), 3650);
+  const ceiling = await service.issue('tenant-a', 'device', 'device-77', csrPem);
+  const caNotAfter = forge.pki.certificateFromPem(ca.bundle.caCertificatePem).validity.notAfter;
+  assert.equal(
+    forge.pki.certificateFromPem(ceiling.certificatePem).validity.notAfter.getTime(),
+    caNotAfter.getTime(),
+  );
+  assert.equal(Date.parse(ceiling.validTo), caNotAfter.getTime());
+  assert.ok(signedLifetimeDays(ceiling) <= 3650);
 
   process.env.DEVICE_CERT_VALIDITY_DAYS = '0';
   assert.equal(await lifetimeDays(), 1);
@@ -673,7 +729,10 @@ test('service-client validity days come from their own environment variable', as
   assert.equal(await lifetimeDays(), 90);
 
   process.env.SERVICE_CLIENT_CERT_VALIDITY_DAYS = '99999';
-  assert.equal(await lifetimeDays(), 3650);
+  const ceiling = await service.issue('tenant-a', 'service_client', 'processor-a', csrPem);
+  const caNotAfter = forge.pki.certificateFromPem(ca.bundle.caCertificatePem).validity.notAfter;
+  assert.equal(Date.parse(ceiling.validTo), caNotAfter.getTime());
+  assert.ok(signedLifetimeDays(ceiling) <= 3650);
 
   process.env.SERVICE_CLIENT_CERT_VALIDITY_DAYS = '0';
   assert.equal(await lifetimeDays(), 1);
@@ -683,6 +742,85 @@ test('service-client validity days come from their own environment variable', as
 
   delete process.env.SERVICE_CLIENT_CERT_VALIDITY_DAYS;
   assert.equal(await lifetimeDays(), 365);
+});
+
+test('a certificate never outlives the CA that signed it', async () => {
+  // A CA with a week left, and the default 365-day device validity. Without the
+  // bound the service hands the device a certificate good for a year, the device
+  // stops rotating because its own copy still looks valid, and in seven days
+  // every peer rejects it — with nothing having failed at issuance to explain it.
+  const caNotAfter = new Date(Date.now() + 7 * 86_400_000);
+  process.env.DEVICE_CA_CERT_PEM = buildCaCertPem(subjectKeys(), { notAfter: caNotAfter });
+  process.env.DEVICE_CA_KEY_PEM = forge.pki.privateKeyToPem(subjectKeys().privateKey);
+  const service = caService();
+
+  const issued = await service.issue(
+    'tenant-a',
+    'device',
+    'device-77',
+    buildCsrPem(subjectKeys(), 'device-77'),
+  );
+
+  // Second-precision, because that is what X.509 stores.
+  const bound = Math.floor(caNotAfter.getTime() / 1000) * 1000;
+  const cert = forge.pki.certificateFromPem(issued.certificatePem);
+  assert.equal(cert.validity.notAfter.getTime(), bound);
+  assert.equal(Date.parse(issued.validTo), bound);
+  // And the response is not quietly promising a year the signature does not back.
+  assert.ok(
+    signedLifetimeDays(issued) < 8,
+    `leaf lived ${signedLifetimeDays(issued)} days off a CA with 7 left`,
+  );
+});
+
+test('each certificate carries the key from its own CSR, not the previous one', async () => {
+  // Two genuinely different subject keypairs. A service that reused the first
+  // CSR's public key — a cached parse, a misplaced field — would still produce a
+  // certificate that verifies against the CA and names the right subject, and the
+  // second device would hold a certificate it cannot use the private half of.
+  // Only distinct key material makes that visible.
+  const { service } = await serviceWithConfiguredDeviceCa();
+
+  const first = await service.issue(
+    'tenant-a',
+    'device',
+    'device-77',
+    buildCsrPem(subjectKeys(), 'device-77'),
+  );
+  const second = await service.issue(
+    'tenant-a',
+    'device',
+    'device-88',
+    buildCsrPem(secondSubjectKeys(), 'device-88'),
+  );
+
+  const firstModulus = subjectKeys().publicKey.n.toString(16);
+  const secondModulus = secondSubjectKeys().publicKey.n.toString(16);
+  assert.notEqual(firstModulus, secondModulus, 'the two test keypairs must differ');
+
+  assert.equal(
+    (
+      forge.pki.certificateFromPem(first.certificatePem).publicKey as forge.pki.rsa.PublicKey
+    ).n.toString(16),
+    firstModulus,
+  );
+  assert.equal(
+    (
+      forge.pki.certificateFromPem(second.certificatePem).publicKey as forge.pki.rsa.PublicKey
+    ).n.toString(16),
+    secondModulus,
+  );
+  // The reported fingerprint has to follow the certificate, not the other CSR.
+  assert.notEqual(first.publicKeyFingerprint, second.publicKeyFingerprint);
+  assert.equal(
+    second.publicKeyFingerprint,
+    sha256Hex(
+      Buffer.from(
+        forge.asn1.toDer(forge.pki.publicKeyToAsn1(secondSubjectKeys().publicKey)).getBytes(),
+        'binary',
+      ),
+    ),
+  );
 });
 
 test('a CSR that is not a certificate request PEM is rejected', async () => {
@@ -811,17 +949,17 @@ test('a certificate and a private key from different CAs are refused, not used',
 
   process.env.DEVICE_CA_CERT_PEM = deviceCa.bundle.caCertificatePem;
   process.env.DEVICE_CA_KEY_PEM = serviceClientCa.put.keyPem;
-  const configured = new CertificateAuthorityService(fakeStore().store);
+  const configured = caService();
   await assert.rejects(
     configured.bundle('tenant-a', 'device'),
-    isBadRequest(
+    isCaUnavailable(
       /certificate authority private key from DEVICE_CA_CERT_PEM and DEVICE_CA_KEY_PEM does not match its certificate: the certificate and the key are from different CAs/,
     ),
   );
   // And nothing is issued off it either.
   await assert.rejects(
     configured.issue('tenant-a', 'device', 'device-77', buildCsrPem(subjectKeys(), 'device-77')),
-    isBadRequest(/does not match its certificate/),
+    isCaUnavailable(/does not match its certificate/),
   );
   delete process.env.DEVICE_CA_CERT_PEM;
   delete process.env.DEVICE_CA_KEY_PEM;
@@ -834,9 +972,88 @@ test('a certificate and a private key from different CAs are refused, not used',
     issuer_common_name: 'ignored-by-the-parser',
   });
   await assert.rejects(
-    new CertificateAuthorityService(store).bundle('tenant-a', 'device'),
-    isBadRequest(
+    caService(store).bundle('tenant-a', 'device'),
+    isCaUnavailable(
       /certificate authority private key from the stored device certificate authority for tenant tenant-a does not match its certificate/,
+    ),
+  );
+});
+
+test('a key with the right modulus that cannot sign for its certificate is refused', async () => {
+  // The narrower version of the mis-mounted secret, and the one a modulus
+  // comparison cannot see: the same CA key with its CRT parameters damaged — a
+  // truncated restore, a hand-patched PEM. It parses. It reports the same modulus
+  // and the same public exponent as the certificate. It still produces
+  // signatures. They just do not verify, so every certificate signed with it is
+  // refused by every peer, and nothing says so until the fleet stops connecting.
+  const ca = await generatedDeviceCa();
+  const good = forge.pki.privateKeyFromPem(ca.put.keyPem) as forge.pki.rsa.PrivateKey;
+  const damaged = forge.pki.setRsaPrivateKey(
+    good.n,
+    good.e,
+    good.d,
+    good.p,
+    good.q,
+    // dP and dQ swapped: still a well-formed key structure, still the same
+    // modulus, and CRT signing with it produces garbage.
+    good.dQ,
+    good.dP,
+    good.qInv,
+  );
+  const damagedPem = forge.pki.privateKeyToPem(damaged);
+
+  // The premise of the test, stated rather than assumed: this really is the same
+  // key by every number the old check compared.
+  const parsedDamaged = forge.pki.privateKeyFromPem(damagedPem) as forge.pki.rsa.PrivateKey;
+  const certPublicKey = forge.pki.certificateFromPem(ca.bundle.caCertificatePem)
+    .publicKey as forge.pki.rsa.PublicKey;
+  assert.equal(parsedDamaged.n.toString(16), certPublicKey.n.toString(16));
+  assert.equal(parsedDamaged.e.toString(16), certPublicKey.e.toString(16));
+
+  process.env.DEVICE_CA_CERT_PEM = ca.bundle.caCertificatePem;
+  process.env.DEVICE_CA_KEY_PEM = damagedPem;
+  const service = caService();
+
+  await assert.rejects(
+    service.bundle('tenant-a', 'device'),
+    isCaUnavailable(
+      /certificate authority private key from DEVICE_CA_CERT_PEM and DEVICE_CA_KEY_PEM cannot produce a signature its own certificate verifies/,
+    ),
+  );
+  await assert.rejects(
+    service.issue('tenant-a', 'device', 'device-77', buildCsrPem(subjectKeys(), 'device-77')),
+    isCaUnavailable(/cannot produce a signature its own certificate verifies/),
+  );
+});
+
+test('a CA whose validity has not started yet is refused', async () => {
+  // Clock skew on the minting host, or a pre-staged rotation mounted a day early.
+  // Peers reject it for exactly as long as it is future-dated, so anything signed
+  // with it now is dead on arrival — the same argument as the expiry check, in
+  // the other direction.
+  const notYet = new Date(Date.now() + 86_400_000);
+  const cert = forge.pki.createCertificate();
+  cert.publicKey = subjectKeys().publicKey;
+  cert.serialNumber = '01';
+  cert.validity.notBefore = notYet;
+  cert.validity.notAfter = new Date(Date.now() + 30 * 86_400_000);
+  const subject = [{ name: 'commonName', value: 'Not Yet CA' }];
+  cert.setSubject(subject);
+  cert.setIssuer(subject);
+  cert.setExtensions([{ name: 'basicConstraints', cA: true }]);
+  cert.sign(subjectKeys().privateKey, forge.md.sha256.create());
+
+  process.env.DEVICE_CA_CERT_PEM = forge.pki.certificateToPem(cert);
+  process.env.DEVICE_CA_KEY_PEM = forge.pki.privateKeyToPem(subjectKeys().privateKey);
+
+  await assert.rejects(
+    caService().bundle('tenant-a', 'device'),
+    isCaUnavailable(
+      new RegExp(
+        `certificate authority certificate from DEVICE_CA_CERT_PEM and DEVICE_CA_KEY_PEM is not valid until ${new Date(
+          Math.floor(notYet.getTime() / 1000) * 1000,
+        ).toISOString()} and cannot sign yet`,
+      ),
     ),
   );
 });
@@ -848,8 +1065,8 @@ test('a matched pair that is not a CA certificate is refused', async () => {
   process.env.DEVICE_CA_KEY_PEM = forge.pki.privateKeyToPem(subjectKeys().privateKey);
 
   await assert.rejects(
-    new CertificateAuthorityService(fakeStore().store).bundle('tenant-a', 'device'),
-    isBadRequest(
+    caService().bundle('tenant-a', 'device'),
+    isCaUnavailable(
       /certificate authority certificate from DEVICE_CA_CERT_PEM and DEVICE_CA_KEY_PEM is not a CA certificate: basicConstraints cA is not true/,
     ),
   );
@@ -861,8 +1078,8 @@ test('an expired CA is refused and the message says when it expired', async () =
   process.env.DEVICE_CA_KEY_PEM = forge.pki.privateKeyToPem(subjectKeys().privateKey);
 
   await assert.rejects(
-    new CertificateAuthorityService(fakeStore().store).bundle('tenant-a', 'device'),
-    isBadRequest(
+    caService().bundle('tenant-a', 'device'),
+    isCaUnavailable(
       // Second-precision, because X.509 validity is stored to the second.
       new RegExp(
         `certificate authority certificate from DEVICE_CA_CERT_PEM and DEVICE_CA_KEY_PEM expired on ${new Date(
@@ -879,8 +1096,8 @@ test('a CA weaker than RSA 2048 is refused by the same rule that guards CSRs', a
   process.env.DEVICE_CA_KEY_PEM = forge.pki.privateKeyToPem(weakKeys.privateKey);
 
   await assert.rejects(
-    new CertificateAuthorityService(fakeStore().store).bundle('tenant-a', 'device'),
-    isBadRequest(
+    caService().bundle('tenant-a', 'device'),
+    isCaUnavailable(
       /certificate authority key from DEVICE_CA_CERT_PEM and DEVICE_CA_KEY_PEM must be at least RSA 2048/,
     ),
   );

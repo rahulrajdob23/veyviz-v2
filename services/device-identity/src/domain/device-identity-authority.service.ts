@@ -336,8 +336,7 @@ export class DeviceIdentityAuthorityService {
     this.assertDeviceSelfIdentity(deviceId, actorId);
     await this.store.requireDevice(tenantId, deviceId);
     const paths = (await this.listRtspPublishPaths(tenantId, deviceId)).data.paths;
-    await this.revokeIfActive(tenantId, 'device', deviceId, actorId, 'rotated');
-    const result = await this.issueCertificate(tenantId, 'device', deviceId, body, actorId);
+    const result = await this.issueCertificate(tenantId, 'device', deviceId, body, actorId, true);
     await this.kickPublishersBestEffort(tenantId, deviceId, paths);
     return result;
   }
@@ -453,8 +452,7 @@ export class DeviceIdentityAuthorityService {
       );
     }
     await this.store.requireServiceClient(tenantId, clientId);
-    await this.revokeIfActive(tenantId, 'service_client', clientId, actorId, 'rotated');
-    return this.issueCertificate(tenantId, 'service_client', clientId, body, actorId);
+    return this.issueCertificate(tenantId, 'service_client', clientId, body, actorId, true);
   }
 
   serviceClientCertificates(tenantId: string, clientId: string, includeRevoked: boolean) {
@@ -476,6 +474,12 @@ export class DeviceIdentityAuthorityService {
     const ttlMinutes = this.ttl(ttlRaw);
     const bootstrapToken = randomBytes(32).toString('base64url');
     const expiresAt = new Date(Date.now() + ttlMinutes * 60_000);
+    // Read the authority first. Storing the token deletes whatever unused token
+    // the subject already had, so doing it before the CA is known good destroys a
+    // token an operator may still be holding and leaves an undisclosed hash in
+    // its place — the caller never sees the replacement, because the CA read is
+    // what fails.
+    const authority = await this.ca.bundle(tenantId, kind);
     await this.store.putBootstrapToken({
       tenantId,
       kind,
@@ -483,7 +487,6 @@ export class DeviceIdentityAuthorityService {
       tokenHash: this.hash(bootstrapToken),
       expiresAt,
     });
-    const authority = await this.ca.bundle(tenantId, kind);
     return {
       data: {
         [kind === 'device' ? 'deviceId' : 'clientId']: subjectId,
@@ -549,22 +552,40 @@ export class DeviceIdentityAuthorityService {
     return Number.isFinite(count) && count >= 0 ? Math.trunc(count) : 0;
   }
 
+  /**
+   * `replaceActive` is rotation. The replacement is signed first — that is where an
+   * unusable certificate authority is caught — and only then does the old
+   * certificate get revoked, in the same transaction that records the new one. A
+   * device with a working identity keeps it when a rotation fails; before this,
+   * a mismatched or expired CA revoked the device and then failed to replace it,
+   * leaving a healthy device unable to connect and unable to rotate its way back.
+   */
   private async issueCertificate(
     tenantId: string,
     kind: IdentitySubjectKind,
     subjectId: string,
     body: JsonRecord,
     actorId: string,
+    replaceActive = false,
   ) {
     const csr = this.required(body.csr, 'csr');
     const issued = await this.ca.issue(tenantId, kind, subjectId, csr);
-    await this.store.insertCertificate({
+    const record = {
       tenantId,
       kind,
       subjectId,
       serial: issued.serial,
       document: { ...issued, tenantId, [kind === 'device' ? 'deviceId' : 'clientId']: subjectId },
-    });
+    };
+    if (replaceActive) {
+      await this.store.revokeActiveAndInsertCertificate({
+        ...record,
+        actorId,
+        reason: 'rotated',
+      });
+    } else {
+      await this.store.insertCertificate(record);
+    }
     if (kind !== 'device') {
       return { data: { ...issued, clientId: subjectId } };
     }
@@ -651,18 +672,6 @@ export class DeviceIdentityAuthorityService {
         revokedAt: revoked['revokedAt'],
       },
     };
-  }
-
-  private async revokeIfActive(
-    tenantId: string,
-    kind: IdentitySubjectKind,
-    subjectId: string,
-    actorId: string,
-    reason: string,
-  ) {
-    const active = await this.store.getActiveCertificate(tenantId, kind, subjectId);
-    if (!active) return;
-    await this.store.revokeActiveCertificate({ tenantId, kind, subjectId, actorId, reason });
   }
 
   private async requireActiveCertificate(

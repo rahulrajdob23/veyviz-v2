@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 import { test } from 'node:test';
+import { ServiceUnavailableException } from '@nestjs/common';
 import { streamTicketJwk } from '@veyviz/contracts/dist/direct-feed-ticket';
 import { DeviceIdentityAuthorityService } from './device-identity-authority.service';
 
@@ -101,11 +102,14 @@ test('reconciles device runtime IAM before issuing a one-time enrollment token',
     putBootstrapToken: async () => void calls.push('token'),
   };
   const ca = {
-    bundle: async () => ({
-      caCertificatePem: 'certificate',
-      caCertificateFingerprint: 'fingerprint',
-      issuer: 'issuer',
-    }),
+    bundle: async () => {
+      calls.push('ca');
+      return {
+        caCertificatePem: 'certificate',
+        caCertificateFingerprint: 'fingerprint',
+        issuer: 'issuer',
+      };
+    },
   };
   const topology = {
     validateMappings: async () => void calls.push('topology'),
@@ -127,7 +131,56 @@ test('reconciles device runtime IAM before issuing a one-time enrollment token',
     'admin-a',
   );
 
-  assert.deepEqual(calls, ['topology', 'iam', 'token']);
+  // The CA is read before the token is stored, because storing deletes whatever
+  // unused token the device already had.
+  assert.deepEqual(calls, ['topology', 'iam', 'ca', 'token']);
+});
+
+test('a bootstrap token is not minted, and the old one not destroyed, when the CA is unusable', async () => {
+  // putBootstrapToken deletes the subject's unused token before inserting the new
+  // one. Running it before the CA is known good destroyed a token an operator may
+  // still have been holding, and left an undisclosed hash in its place — the
+  // caller never sees the replacement, because the CA read is what fails.
+  for (const kind of ['device', 'service_client'] as const) {
+    const writes: string[] = [];
+    const store = {
+      requireDevice: async () => ({
+        deviceId: 'device-a',
+        status: 'active',
+        agents: ['agent-a'],
+        cameras: [{ cameraId: 'cam-a', agentId: 'agent-a' }],
+      }),
+      requireServiceClient: async () => ({
+        clientId: 'client-a',
+        requestedPurposes: ['runtime'],
+      }),
+      getActiveCertificate: async () => null,
+      putBootstrapToken: async () => void writes.push('putBootstrapToken'),
+      updateServiceClient: async () => void writes.push('updateServiceClient'),
+    };
+    const service = new DeviceIdentityAuthorityService(
+      store as never,
+      {
+        bundle: async () => {
+          throw new ServiceUnavailableException('certificate authority is unavailable');
+        },
+      } as never,
+      { validateMappings: async () => ({}) } as never,
+      {} as never,
+      { reconcile: async () => ({}) } as never,
+    );
+
+    const call =
+      kind === 'device'
+        ? service.issueDeviceBootstrapToken('tenant-a', { deviceId: 'device-a' }, 'admin-a')
+        : service.issueServiceClientBootstrapToken('tenant-a', { clientId: 'client-a' }, 'admin-a');
+
+    await assert.rejects(call, (error: unknown) => {
+      assert.ok(error instanceof ServiceUnavailableException, `${kind} threw ${error}`);
+      return true;
+    });
+    assert.deepEqual(writes, [], `${kind} wrote bootstrap state after the CA failed`);
+  }
 });
 
 test('restores the consumed enrollment token when IAM reconciliation fails closed', async () => {
@@ -433,29 +486,38 @@ test('revoke requests publisher teardown owner-side and tolerates control failur
   });
 });
 
-test('certificate rotation requests publisher teardown after issuing the replacement', async () => {
+test('certificate rotation signs before it revokes, and revokes and records together', async () => {
+  // The replacement is signed first, so an unusable CA fails the rotation without
+  // taking the device's working certificate with it, and the revoke of the old
+  // certificate is the same store call that records the new one — there is no
+  // point in between where the device has neither.
   const calls: string[] = [];
   const store = {
     requireDevice: async () => ({
       deviceId: 'device-a',
       cameras: [{ cameraId: 'cam-a', agentId: 'agent-a' }],
     }),
-    getActiveCertificate: async () => ({ serial: 'old-cert' }),
     revokeActiveCertificate: async () => {
-      calls.push('revoke');
+      calls.push('revoke-alone');
       return {};
     },
     insertCertificate: async () => {
-      calls.push('issue');
+      calls.push('insert-alone');
+    },
+    revokeActiveAndInsertCertificate: async (input: Record<string, unknown>) => {
+      calls.push(`revoke+insert:${String(input.serial)}:${String(input.reason)}`);
     },
     upsertDevice: async () => ({}),
   };
   const ca = {
-    issue: async () => ({
-      serial: 'new-cert',
-      publicKeyFingerprint: 'fingerprint',
-      certificatePem: 'certificate',
-    }),
+    issue: async () => {
+      calls.push('sign');
+      return {
+        serial: 'new-cert',
+        publicKeyFingerprint: 'fingerprint',
+        certificatePem: 'certificate',
+      };
+    },
   };
   const service = new DeviceIdentityAuthorityService(
     store as never,
@@ -479,7 +541,54 @@ test('certificate rotation requests publisher teardown after issuing the replace
     { deviceId: 'device-a', csr: 'csr' },
     'device-a',
   );
-  assert.deepEqual(calls, ['revoke', 'issue', 'signaling']);
+  assert.deepEqual(calls, ['sign', 'revoke+insert:new-cert:rotated', 'signaling']);
+});
+
+test('a rotation the CA refuses leaves the working certificate alone', async () => {
+  // The defect this replaced: revoke ran first, so a mismatched, weak, expired or
+  // future-dated authority took a healthy device off the network and then failed
+  // to give it anything back. The device could not connect and could not rotate
+  // its way out, because rotating is what broke it.
+  for (const method of ['rotateDeviceCertificate', 'rotateServiceClientCertificate'] as const) {
+    const destructive: string[] = [];
+    const store = {
+      requireDevice: async () => ({ deviceId: 'device-a', cameras: [] }),
+      requireServiceClient: async () => ({ clientId: 'device-a' }),
+      revokeActiveCertificate: async () => void destructive.push('revokeActiveCertificate'),
+      revokeActiveAndInsertCertificate: async () =>
+        void destructive.push('revokeActiveAndInsertCertificate'),
+      insertCertificate: async () => void destructive.push('insertCertificate'),
+      upsertDevice: async () => ({}),
+    };
+    const service = new DeviceIdentityAuthorityService(
+      store as never,
+      {
+        issue: async () => {
+          throw new ServiceUnavailableException('certificate authority is unavailable');
+        },
+      } as never,
+      {} as never,
+      {} as never,
+      {
+        reconcile: async () => ({}),
+        delete: async () => ({ data: { deletedBindings: 1 } }),
+      } as never,
+    );
+    setPublisherControl(service, { kickPublishers: async () => ({ ok: true }) });
+
+    await assert.rejects(
+      service[method](
+        'tenant-a',
+        { deviceId: 'device-a', clientId: 'device-a', csr: 'csr' },
+        'device-a',
+      ),
+      (error: unknown) => {
+        assert.ok(error instanceof ServiceUnavailableException, `${method} threw ${error}`);
+        return true;
+      },
+    );
+    assert.deepEqual(destructive, [], `${method} touched stored certificates after a CA failure`);
+  }
 });
 
 /**
@@ -620,6 +729,7 @@ function certificateAuthority(deviceId: string) {
     requireDevice: async (_tenantId: string, id: string) => documents.get(id) ?? {},
     getActiveCertificate: async () => null,
     insertCertificate: async () => undefined,
+    revokeActiveAndInsertCertificate: async () => undefined,
     upsertDevice: async () => undefined,
   };
   const ca = {

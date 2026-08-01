@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import type { QueryResultRow } from 'pg';
+import type { PoolClient, QueryResultRow } from 'pg';
 import { DeviceIdentityPostgresService } from './device-identity-postgres.service';
 
 export type IdentitySubjectKind = 'device' | 'service_client';
@@ -12,6 +12,14 @@ type AuthorityRow = QueryResultRow & {
   cert_pem: string;
   key_pem: string;
   issuer_common_name: string;
+};
+
+type CertificateInsert = {
+  tenantId: string;
+  kind: IdentitySubjectKind;
+  subjectId: string;
+  serial: string;
+  document: JsonRecord;
 };
 
 export type RuntimeProjectionEvent = {
@@ -338,20 +346,24 @@ export class DeviceIdentityStore {
     );
   }
 
-  async insertCertificate(input: {
-    tenantId: string;
-    kind: IdentitySubjectKind;
-    subjectId: string;
-    serial: string;
-    document: JsonRecord;
-  }) {
-    const table = this.certificateTable(input.kind);
-    const subjectColumn = this.subjectColumn(input.kind);
-    await this.db.query(
-      `insert into ${table} (tenant_id, ${subjectColumn}, serial, document)
-       values ($1, $2, $3, $4::jsonb)`,
-      [input.tenantId, input.subjectId, input.serial, JSON.stringify(input.document)],
-    );
+  async insertCertificate(input: CertificateInsert) {
+    await this.insertCertificateWith(this.db, input);
+  }
+
+  /**
+   * Rotation, as one transaction. Revoking the old certificate and recording the
+   * new one are the same event: half of it leaves a device with no usable
+   * identity and no way back, so they commit together or not at all. Revoke runs
+   * first inside the transaction because "the active certificate" is the newest
+   * unrevoked row — insert first and it would revoke the replacement.
+   */
+  async revokeActiveAndInsertCertificate(
+    input: CertificateInsert & { actorId: string; reason: string },
+  ) {
+    await this.db.transaction(async (client) => {
+      await this.revokeActiveWithin(client, input);
+      await this.insertCertificateWith(client, input);
+    });
   }
 
   async listCertificates(
@@ -387,34 +399,62 @@ export class DeviceIdentityStore {
     actorId: string;
     reason: string;
   }): Promise<JsonRecord> {
+    return this.db.transaction(async (client) => {
+      const revoked = await this.revokeActiveWithin(client, input);
+      if (!revoked) throw new NotFoundException('active certificate not found');
+      return revoked;
+    });
+  }
+
+  private async insertCertificateWith(
+    runner: { query: (text: string, values: unknown[]) => Promise<unknown> },
+    input: CertificateInsert,
+  ) {
     const table = this.certificateTable(input.kind);
     const subjectColumn = this.subjectColumn(input.kind);
-    return this.db.transaction(async (client) => {
-      const active = await client.query<CertificateRow & { serial: string }>(
-        `select serial, document, revoked_at from ${table}
-         where tenant_id = $1 and ${subjectColumn} = $2 and revoked_at is null
-           and coalesce(
-             nullif(document->>'validTo', ''),
-             nullif(document->>'expiresAt', '')
-           )::timestamptz > now()
-         order by created_at desc limit 1 for update`,
-        [input.tenantId, input.subjectId],
-      );
-      const row = active.rows[0];
-      if (!row) throw new NotFoundException('active certificate not found');
-      await client.query(
-        `update ${table} set revoked_at = now() where tenant_id = $1 and serial = $2`,
-        [input.tenantId, row.serial],
-      );
-      await client.query(
-        `insert into device_identity_revocations
-         (tenant_id, subject_kind, subject_id, serial, reason, actor_id)
-         values ($1, $2, $3, $4, $5, $6)
-         on conflict (tenant_id, subject_kind, serial) do nothing`,
-        [input.tenantId, input.kind, input.subjectId, row.serial, input.reason, input.actorId],
-      );
-      return { ...row.document, revokedAt: new Date().toISOString() } as JsonRecord;
-    });
+    await runner.query(
+      `insert into ${table} (tenant_id, ${subjectColumn}, serial, document)
+       values ($1, $2, $3, $4::jsonb)`,
+      [input.tenantId, input.subjectId, input.serial, JSON.stringify(input.document)],
+    );
+  }
+
+  private async revokeActiveWithin(
+    client: PoolClient,
+    input: {
+      tenantId: string;
+      kind: IdentitySubjectKind;
+      subjectId: string;
+      actorId: string;
+      reason: string;
+    },
+  ): Promise<JsonRecord | null> {
+    const table = this.certificateTable(input.kind);
+    const subjectColumn = this.subjectColumn(input.kind);
+    const active = await client.query<CertificateRow & { serial: string }>(
+      `select serial, document, revoked_at from ${table}
+       where tenant_id = $1 and ${subjectColumn} = $2 and revoked_at is null
+         and coalesce(
+           nullif(document->>'validTo', ''),
+           nullif(document->>'expiresAt', '')
+         )::timestamptz > now()
+       order by created_at desc limit 1 for update`,
+      [input.tenantId, input.subjectId],
+    );
+    const row = active.rows[0];
+    if (!row) return null;
+    await client.query(
+      `update ${table} set revoked_at = now() where tenant_id = $1 and serial = $2`,
+      [input.tenantId, row.serial],
+    );
+    await client.query(
+      `insert into device_identity_revocations
+       (tenant_id, subject_kind, subject_id, serial, reason, actor_id)
+       values ($1, $2, $3, $4, $5, $6)
+       on conflict (tenant_id, subject_kind, serial) do nothing`,
+      [input.tenantId, input.kind, input.subjectId, row.serial, input.reason, input.actorId],
+    );
+    return { ...row.document, revokedAt: new Date().toISOString() } as JsonRecord;
   }
 
   async getAuthority(tenantId: string, kind: IdentitySubjectKind) {

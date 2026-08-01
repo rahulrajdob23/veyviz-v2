@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
   OnModuleDestroy,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
@@ -151,6 +152,14 @@ export class DeviceService implements OnModuleDestroy {
     if (statusCode === 404) {
       throw new NotFoundException(message ?? 'not found');
     }
+    // Device Identity answers 503 when its certificate authority is unusable - a
+    // mismatched, expired or non-CA signing pair. That is a server fault and must
+    // not reach the operator as 400. Without this branch the heuristic below
+    // matches the word "certificate" in "certificate authority is unavailable"
+    // and reports the caller's own request as invalid.
+    if (statusCode === 503) {
+      throw new ServiceUnavailableException(message ?? 'service unavailable');
+    }
     if (message && /device not enrolled/i.test(message)) {
       throw new NotFoundException(message);
     }
@@ -282,10 +291,7 @@ export class DeviceService implements OnModuleDestroy {
       id: deviceId,
     }) as DeviceCommandMessage;
     try {
-      return await this.rawSendTopology(
-        'device.certificate.active',
-        payload,
-      );
+      return await this.rawSendTopology('device.certificate.active', payload);
     } catch (error) {
       // Some owner transports collapse a missing active certificate into a
       // generic RPC error. Confirm absence through the authoritative
@@ -499,5 +505,4 @@ export class DeviceService implements OnModuleDestroy {
     }) as DeviceCommandMessage;
     return this.sendTopology('device.delete', payload);
   }
-
 }

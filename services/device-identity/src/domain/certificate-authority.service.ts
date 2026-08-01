@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import type * as forge from 'node-forge';
@@ -22,6 +27,7 @@ type VerifiedCsr = forge.pki.CertificateSigningRequest & {
 @Injectable()
 export class CertificateAuthorityService {
   private forgeModule: typeof forge | null = null;
+  private readonly logger = new Logger(CertificateAuthorityService.name);
 
   constructor(private readonly store: DeviceIdentityStore) {}
 
@@ -50,7 +56,16 @@ export class CertificateAuthorityService {
     this.assertStrongKey(csr.publicKey);
     const authority = await this.authority(tenantId, kind);
     const now = new Date();
-    const validTo = new Date(now.getTime() + this.validityDays(kind) * 86_400_000);
+    // A leaf cannot outlive its issuer. Every peer that walks the chain rejects a
+    // certificate once the CA above it has expired, so an authority with a week
+    // left must not hand out a year-long certificate: the device would trust it
+    // and the fleet would refuse it, with no error at issuance time to explain it.
+    const validTo = new Date(
+      Math.min(
+        now.getTime() + this.validityDays(kind) * 86_400_000,
+        authority.cert.validity.notAfter.getTime(),
+      ),
+    );
     const serial = this.serial();
     const cert = this.forge.pki.createCertificate();
     cert.publicKey = csr.publicKey;
@@ -123,7 +138,10 @@ export class CertificateAuthorityService {
     const keyPath = process.env[`${prefix}_KEY_PATH`]?.trim();
     if (certPath || keyPath) {
       if (!certPath || !keyPath || !existsSync(certPath) || !existsSync(keyPath)) {
-        throw new BadRequestException(`${prefix}_CERT_PATH and ${prefix}_KEY_PATH must exist`);
+        this.caUnavailable(
+          `${prefix}_CERT_PATH and ${prefix}_KEY_PATH`,
+          `${prefix}_CERT_PATH and ${prefix}_KEY_PATH must exist`,
+        );
       }
       return this.parseAuthority(
         readFileSync(certPath, 'utf8'),
@@ -135,7 +153,10 @@ export class CertificateAuthorityService {
     const keyPem = process.env[`${prefix}_KEY_PEM`]?.trim();
     if (!certPem && !keyPem) return null;
     if (!certPem || !keyPem) {
-      throw new BadRequestException(`${prefix}_CERT_PEM and ${prefix}_KEY_PEM must both be set`);
+      this.caUnavailable(
+        `${prefix}_CERT_PEM and ${prefix}_KEY_PEM`,
+        `${prefix}_CERT_PEM and ${prefix}_KEY_PEM must both be set`,
+      );
     }
     return this.parseAuthority(
       certPem.replace(/\\n/g, '\n'),
@@ -182,7 +203,7 @@ export class CertificateAuthorityService {
         privateKey: this.forge.pki.privateKeyFromPem(keyPem) as forge.pki.rsa.PrivateKey,
       };
     } catch {
-      throw new BadRequestException(`invalid certificate authority material from ${source}`);
+      this.caUnavailable(source, `invalid certificate authority material from ${source}`);
     }
     // Deliberately outside the try: these checks throw the message that tells an
     // operator which one failed, and a catch here would flatten all of them back
@@ -195,6 +216,16 @@ export class CertificateAuthorityService {
       keyPem,
       issuerCommonName: this.commonName(parsed.cert.subject) ?? 'Veyviz Identity CA',
     };
+  }
+
+  // A broken, missing, or mismatched certificate authority is this deployment's
+  // fault, never the caller's. Answering 400 sends an operator hunting through a
+  // CSR that was fine, and repeats the detail of how the CA is mounted to anyone
+  // who can reach the endpoint. The reason stays in the log; the wire gets 503
+  // and one sentence.
+  private caUnavailable(source: string, detail: string): never {
+    this.logger.error(JSON.stringify({ event: 'certificate_authority_unusable', source, detail }));
+    throw new ServiceUnavailableException('certificate authority is unavailable');
   }
 
   // A certificate and a private key parse independently of each other, so a
@@ -210,19 +241,44 @@ export class CertificateAuthorityService {
   ) {
     const publicKey = cert.publicKey as forge.pki.rsa.PublicKey | undefined;
     if (!publicKey?.n || !privateKey?.n) {
-      throw new BadRequestException(
+      this.caUnavailable(
+        source,
         `certificate authority material from ${source} must be an RSA certificate with an RSA private key`,
       );
     }
-    if (publicKey.n.compareTo(privateKey.n) !== 0) {
-      throw new BadRequestException(
+    if (
+      publicKey.n.compareTo(privateKey.n) !== 0 ||
+      !publicKey.e ||
+      !privateKey.e ||
+      publicKey.e.compareTo(privateKey.e) !== 0
+    ) {
+      this.caUnavailable(
+        source,
         `certificate authority private key from ${source} does not match its certificate: the certificate and the key are from different CAs`,
       );
     }
-    this.assertStrongKey(publicKey, `certificate authority key from ${source}`);
+    // Matching modulus and exponent is not possession. A key whose CRT parameters
+    // are damaged — a truncated restore, a hand-patched PEM — still parses, still
+    // reports the same modulus, and still signs; the signatures simply do not
+    // verify against the certificate. Comparing numbers passes that key. Signing
+    // a challenge and checking it against the certificate is the only test that
+    // fails it, and it is the same operation every issuance depends on.
+    if (!this.provesPossession(publicKey, privateKey)) {
+      this.caUnavailable(
+        source,
+        `certificate authority private key from ${source} cannot produce a signature its own certificate verifies: the key material is damaged`,
+      );
+    }
+    if (publicKey.n.bitLength() < 2048) {
+      this.caUnavailable(
+        source,
+        `certificate authority key from ${source} must be at least RSA 2048`,
+      );
+    }
     const basicConstraints = cert.getExtension('basicConstraints') as { cA?: boolean } | undefined;
     if (!basicConstraints?.cA) {
-      throw new BadRequestException(
+      this.caUnavailable(
+        source,
         `certificate authority certificate from ${source} is not a CA certificate: basicConstraints cA is not true`,
       );
     }
@@ -230,9 +286,39 @@ export class CertificateAuthorityService {
     // rejected by every peer that checks the chain, so continuing to issue them
     // would keep reporting success while the fleet cannot connect.
     if (cert.validity.notAfter.getTime() < Date.now()) {
-      throw new BadRequestException(
+      this.caUnavailable(
+        source,
         `certificate authority certificate from ${source} expired on ${cert.validity.notAfter.toISOString()} and must be replaced`,
       );
+    }
+    // The same argument in the other direction: a CA whose validity has not begun
+    // — a clock-skewed mint, a pre-staged rotation mounted early — is rejected by
+    // those same peers today, so anything it signs now is dead on arrival too.
+    if (cert.validity.notBefore.getTime() > Date.now()) {
+      this.caUnavailable(
+        source,
+        `certificate authority certificate from ${source} is not valid until ${cert.validity.notBefore.toISOString()} and cannot sign yet`,
+      );
+    }
+  }
+
+  // Sign a fresh random challenge with the private key and check it with the key
+  // inside the certificate. Fresh because a fixed challenge would let a cached
+  // signature stand in for the key.
+  private provesPossession(
+    publicKey: forge.pki.rsa.PublicKey,
+    privateKey: forge.pki.rsa.PrivateKey,
+  ) {
+    const challenge = randomBytes(32).toString('hex');
+    try {
+      const toSign = this.forge.md.sha256.create();
+      toSign.update(challenge, 'utf8');
+      const signature = privateKey.sign(toSign);
+      const toVerify = this.forge.md.sha256.create();
+      toVerify.update(challenge, 'utf8');
+      return publicKey.verify(toVerify.digest().getBytes(), signature);
+    } catch {
+      return false;
     }
   }
 
@@ -259,10 +345,10 @@ export class CertificateAuthorityService {
     }
   }
 
-  private assertStrongKey(publicKey: forge.pki.PublicKey, label = 'CSR public key') {
+  private assertStrongKey(publicKey: forge.pki.PublicKey) {
     const modulus = (publicKey as forge.pki.rsa.PublicKey).n;
     if (modulus && modulus.bitLength() < 2048) {
-      throw new BadRequestException(`${label} must be at least RSA 2048`);
+      throw new BadRequestException('CSR public key must be at least RSA 2048');
     }
   }
 
