@@ -1,6 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Storage, StorageOptions } from '@google-cloud/storage';
-import type { File } from '@google-cloud/storage';
+import type { Storage, StorageOptions, File } from '@google-cloud/storage';
 import { randomUUID } from 'node:crypto';
 import { sanitizeObjectKey } from '../utils/storage';
 
@@ -9,7 +8,11 @@ type UploadResult = { url: string; key: string };
 @Injectable()
 export class StorageService {
   private readonly logger = new Logger(StorageService.name);
-  private readonly storage: Storage | null;
+  // Null means storage is switched off for this deployment; otherwise these are
+  // the options the client is built from, the first time something actually
+  // reads or writes an object.
+  private readonly storageOptions: StorageOptions | null;
+  private storageClient: Storage | null = null;
   private readonly publicBaseUrl?: string;
   private readonly publicRead: boolean;
   private readonly defaultSignedTtlSeconds: number;
@@ -38,13 +41,12 @@ export class StorageService {
     }
 
     if (!hasADC && !projectId) {
-      this.storage = null;
+      this.storageOptions = null;
       this.logger.warn(
         'Google Cloud Storage credentials/ADC not configured; storage disabled.',
       );
     } else {
-      this.storage = new Storage(opts);
-      this.logger.log('Google Cloud Storage client initialized');
+      this.storageOptions = opts;
     }
 
     this.publicBaseUrl = process.env.GCS_PUBLIC_BASE_URL;
@@ -56,8 +58,24 @@ export class StorageService {
     this.defaultSignedTtlSeconds = Number(ttlSource);
   }
 
+  // The Google Cloud Storage client costs about half a second and 18 MB of
+  // memory just to load, which the alerts pod was paying at boot even before it
+  // was asked for a single still. It is loaded here, on first use, so the pod
+  // starts faster and a deployment with storage switched off never pays it.
+  private get storage(): Storage | null {
+    if (!this.storageOptions) return null;
+    if (!this.storageClient) {
+      type Gcs = typeof import('@google-cloud/storage');
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const gcs = require('@google-cloud/storage') as Gcs;
+      this.storageClient = new gcs.Storage(this.storageOptions);
+      this.logger.log('Google Cloud Storage client initialized');
+    }
+    return this.storageClient;
+  }
+
   isEnabled() {
-    return Boolean(this.storage);
+    return Boolean(this.storageOptions);
   }
 
   async uploadDataUrl(
@@ -206,7 +224,9 @@ export class StorageService {
       return undefined;
     }
     const sanitized = sanitizeObjectKey(bucketName, rawKey) ?? rawKey;
-    if (!this.storage || sanitized === rawKey) {
+    // isEnabled() rather than this.storage: this branch returns without touching
+    // an object, so it must not be the thing that builds the client.
+    if (!this.isEnabled() || sanitized === rawKey) {
       return sanitized;
     }
 

@@ -41,7 +41,6 @@
     "jose": "^5.9.6",
     "mongodb": "^6.9.0",
     "mongoose": "^8.8.1",
-    "mqtt": "^5.10.0",
     "nestjs-i18n": "^10.5.1",
     "nestjs-zod": "^3.0.0",
     "prom-client": "^15.1.2",

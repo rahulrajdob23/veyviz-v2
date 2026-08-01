@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import * as forge from 'node-forge';
+import type * as forge from 'node-forge';
 import {
   DeviceIdentityStore,
   type IdentitySubjectKind,
@@ -21,7 +21,22 @@ type VerifiedCsr = forge.pki.CertificateSigningRequest & {
 
 @Injectable()
 export class CertificateAuthorityService {
+  private forgeModule: typeof forge | null = null;
+
   constructor(private readonly store: DeviceIdentityStore) {}
+
+  // node-forge is a whole crypto stack in JavaScript — roughly a megabyte of
+  // source pulled in as one barrel — and the pod was loading it at boot even
+  // though most of what this service does (device registration, bootstrap
+  // tokens, policy reads) never signs a certificate. It is loaded here, on the
+  // first certificate operation, so a pod that never issues one never pays it.
+  private get forge(): typeof forge {
+    if (!this.forgeModule) {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      this.forgeModule = require('node-forge') as typeof forge;
+    }
+    return this.forgeModule;
+  }
 
   async issue(tenantId: string, kind: IdentitySubjectKind, subjectId: string, csrPemRaw: string) {
     const csrPem = this.normalizeCsr(csrPemRaw);
@@ -37,7 +52,7 @@ export class CertificateAuthorityService {
     const now = new Date();
     const validTo = new Date(now.getTime() + this.validityDays(kind) * 86_400_000);
     const serial = this.serial();
-    const cert = forge.pki.createCertificate();
+    const cert = this.forge.pki.createCertificate();
     cert.publicKey = csr.publicKey;
     cert.serialNumber = serial;
     cert.validity.notBefore = now;
@@ -60,8 +75,8 @@ export class CertificateAuthorityService {
       { name: 'subjectKeyIdentifier' },
       { name: 'authorityKeyIdentifier', keyIdentifier: true },
     ]);
-    cert.sign(authority.privateKey, forge.md.sha256.create());
-    const certificatePem = forge.pki.certificateToPem(cert);
+    cert.sign(authority.privateKey, this.forge.md.sha256.create());
+    const certificatePem = this.forge.pki.certificateToPem(cert);
     return {
       serial,
       issuer: authority.issuerCommonName,
@@ -121,8 +136,8 @@ export class CertificateAuthorityService {
   }
 
   private generateAuthority(tenantId: string, kind: IdentitySubjectKind): Authority {
-    const keyPair = forge.pki.rsa.generateKeyPair({ bits: 2048, e: 0x10001 });
-    const cert = forge.pki.createCertificate();
+    const keyPair = this.forge.pki.rsa.generateKeyPair({ bits: 2048, e: 0x10001 });
+    const cert = this.forge.pki.createCertificate();
     cert.publicKey = keyPair.publicKey;
     cert.serialNumber = this.serial();
     cert.validity.notBefore = new Date();
@@ -138,12 +153,12 @@ export class CertificateAuthorityService {
       { name: 'keyUsage', keyCertSign: true, cRLSign: true, digitalSignature: true },
       { name: 'subjectKeyIdentifier' },
     ]);
-    cert.sign(keyPair.privateKey, forge.md.sha256.create());
+    cert.sign(keyPair.privateKey, this.forge.md.sha256.create());
     return {
       cert,
       privateKey: keyPair.privateKey,
-      certPem: forge.pki.certificateToPem(cert),
-      keyPem: forge.pki.privateKeyToPem(keyPair.privateKey),
+      certPem: this.forge.pki.certificateToPem(cert),
+      keyPem: this.forge.pki.privateKeyToPem(keyPair.privateKey),
       issuerCommonName: this.commonName(cert.subject) ?? label,
     };
   }
@@ -152,8 +167,8 @@ export class CertificateAuthorityService {
     try {
       const certPem = `${certPemRaw.replace(/\\n/g, '\n').trim()}\n`;
       const keyPem = `${keyPemRaw.replace(/\\n/g, '\n').trim()}\n`;
-      const cert = forge.pki.certificateFromPem(certPem);
-      const privateKey = forge.pki.privateKeyFromPem(keyPem) as forge.pki.rsa.PrivateKey;
+      const cert = this.forge.pki.certificateFromPem(certPem);
+      const privateKey = this.forge.pki.privateKeyFromPem(keyPem) as forge.pki.rsa.PrivateKey;
       return {
         cert,
         privateKey,
@@ -179,7 +194,7 @@ export class CertificateAuthorityService {
 
   private parseCsr(value: string): VerifiedCsr {
     try {
-      const csr = forge.pki.certificationRequestFromPem(value);
+      const csr = this.forge.pki.certificationRequestFromPem(value);
       if (!csr.publicKey) throw new BadRequestException('CSR public key is missing');
       if (!csr.verify()) throw new BadRequestException('CSR signature verification failed');
       return csr as VerifiedCsr;
@@ -219,12 +234,12 @@ export class CertificateAuthorityService {
   }
 
   private certFingerprint(cert: forge.pki.Certificate) {
-    const der = forge.asn1.toDer(forge.pki.certificateToAsn1(cert)).getBytes();
+    const der = this.forge.asn1.toDer(this.forge.pki.certificateToAsn1(cert)).getBytes();
     return this.sha256(Buffer.from(der, 'binary'));
   }
 
   private publicKeyFingerprint(publicKey: forge.pki.PublicKey) {
-    const der = forge.asn1.toDer(forge.pki.publicKeyToAsn1(publicKey)).getBytes();
+    const der = this.forge.asn1.toDer(this.forge.pki.publicKeyToAsn1(publicKey)).getBytes();
     return this.sha256(Buffer.from(der, 'binary'));
   }
 }
