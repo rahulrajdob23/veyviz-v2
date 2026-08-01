@@ -11,9 +11,7 @@ import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
 const m = loadServiceModule('../redesign-v2/home/attentionRanking.ts');
-// ponytail: buildNameMaps lives in the local home/records.ts substitute for the missing
-// state/nameResolution.ts - see attentionRanking.ts's own header comment.
-const { buildNameMaps } = loadServiceModule('../redesign-v2/home/records.ts');
+const { buildNameMaps } = loadServiceModule('../redesign-v2/state/records.ts');
 
 // Fixtures below are the shapes the API really returns, not the shapes a projection
 // would like to receive. Sites: veyvizPorts.contract.test.mjs sites route.

@@ -12,9 +12,7 @@ import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
 const { projectHome } = loadServiceModule('../redesign-v2/home/homeProjection.ts');
-// ponytail: buildNameMaps lives in the local home/records.ts substitute for the missing
-// state/nameResolution.ts - see attentionRanking.ts's own header comment.
-const { buildNameMaps } = loadServiceModule('../redesign-v2/home/records.ts');
+const { buildNameMaps } = loadServiceModule('../redesign-v2/state/records.ts');
 
 // Every fixture below is the shape the API really returns:
 //   sites    { id: 'site-1', name: 'HQ' }                            (sites route)

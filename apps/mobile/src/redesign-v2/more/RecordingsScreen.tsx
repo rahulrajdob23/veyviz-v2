@@ -5,6 +5,7 @@ import type {
   NativeStackScreenProps,
 } from '@react-navigation/native-stack';
 
+import { LoadMoreFooter } from '../design-system/components/LoadMoreFooter';
 import { ResourceBoundary } from '../design-system/components/ResourceBoundary';
 import { SecondaryButton } from '../design-system/components/SecondaryButton';
 import { useTheme } from '../design-system/theme';
@@ -87,40 +88,27 @@ export function RecordingsScreen({
             refreshControl={refreshControl}
             contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.xs }}
             data={recordings}
-            ItemSeparatorComponent={() => <View style={{ height: theme.spacing.xs }} />}
+            // No ItemSeparatorComponent: `contentContainerStyle`'s `gap` above
+            // already spaces every row by the design's 8px, and a separator on
+            // top of it doubled that - the same leftover Notifications removed
+            // (more-notifications-paging.render.test.tsx pins it there).
             // Reaching the end of a full page used to be a dead end - the
             // banner above said more existed with nothing pressable to reach
             // it. Same control, same wording, as Notifications' sibling list.
             ListFooterComponent={
-              state.hasMore || state.moreFailed ? (
-                <View style={{ gap: theme.spacing.sm, paddingTop: theme.spacing.md }}>
-                  {/* The older page did not arrive. Said beside the control that
-                      asked for it, and worded for what actually happened:
-                      nothing on screen went out of date, an older page is
-                      simply missing. Pressing "Show older" again re-asks for
-                      that same page. */}
-                  {state.moreFailed ? (
-                    <Text
-                      accessibilityLiveRegion="polite"
-                      style={{
-                        color: theme.color.warning,
-                        fontFamily: theme.fontFamily.regular,
-                        fontSize: theme.fontSize.body,
-                      }}
-                    >
-                      Could not load older recordings. The ones already here are still shown.
-                    </Text>
-                  ) : null}
-                  {state.hasMore ? (
-                    <SecondaryButton
-                      disabled={state.refreshing}
-                      disabledHint="Still loading"
-                      label="Show older"
-                      onPress={state.loadMore}
-                    />
-                  ) : null}
-                </View>
-              ) : null
+              <LoadMoreFooter
+                // The older page did not arrive. Said beside the control that
+                // asked for it, and worded for what actually happened: nothing
+                // on screen went out of date, an older page is simply missing.
+                // Pressing "Show older" again re-asks for that same page.
+                failureMessage="Could not load older recordings. The ones already here are still shown."
+                hasMore={state.hasMore}
+                label="Show older"
+                loading={state.refreshing}
+                moreFailed={state.moreFailed}
+                onPress={state.loadMore}
+                style={{ paddingTop: theme.spacing.md }}
+              />
             }
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => (

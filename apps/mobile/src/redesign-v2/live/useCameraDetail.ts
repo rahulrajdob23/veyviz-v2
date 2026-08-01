@@ -9,7 +9,7 @@ import { projectRecordings } from '../more/recordingProjection';
 import { PAGE_LIMIT, useResource, type LoaderResult } from '../state/useResource';
 import { useServices } from '../state/ServicesContext';
 import { projectCameraDetail, type CameraDetailModel } from './cameraDetailProjection';
-import { buildNameMaps, readString, type CameraHealth } from './records';
+import { buildNameMaps, readString, type CameraHealth } from '../state/records';
 
 export function useCameraDetail(
   cameraId: string,

@@ -15,7 +15,7 @@ import type { AttentionItem, AttentionTarget } from './attentionRanking';
 import { BusinessOverviewScreen } from './BusinessOverviewScreen';
 import { projectHome, type HomeModel, type SiteSummary } from './homeProjection';
 import { PortfolioHomeScreen } from './PortfolioHomeScreen';
-import { buildNameMaps } from './records';
+import { buildNameMaps } from '../state/records';
 import { SiteOverviewScreen } from './SiteOverviewScreen';
 
 // This tab's own pushed-screen param list, matching the pattern every other

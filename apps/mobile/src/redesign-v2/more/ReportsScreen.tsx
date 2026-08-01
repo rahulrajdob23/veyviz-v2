@@ -3,8 +3,8 @@ import { FlatList, Text, View } from 'react-native';
 
 import { EmptyState } from '../design-system/components/EmptyState';
 import { LoadingSkeleton } from '../design-system/components/LoadingSkeleton';
+import { LoadMoreFooter } from '../design-system/components/LoadMoreFooter';
 import { ResourceBoundary } from '../design-system/components/ResourceBoundary';
-import { SecondaryButton } from '../design-system/components/SecondaryButton';
 import { useTheme } from '../design-system/theme';
 import { ReportRow } from './components';
 import { useNotifications } from './useNotifications';
@@ -43,20 +43,19 @@ export function ReportsScreen() {
   // the point of keeping them - but keeping them and saying nothing made the press look
   // as though it had done nothing at all. Nothing on screen went out of date; a page of
   // notifications is simply missing, and pressing again re-asks for that same page.
-  // Written once because this screen offers the control twice: once under an empty
-  // result, once at the foot of a list.
-  const olderPageFailed = state.moreFailed ? (
-    <Text
-      accessibilityLiveRegion="polite"
-      style={{
-        color: theme.color.warning,
-        fontFamily: theme.fontFamily.regular,
-        fontSize: theme.fontSize.body,
-      }}
-    >
-      Could not look further back. The reports already here are still shown.
-    </Text>
-  ) : null;
+  //
+  // This screen offers the control twice - once under an empty result, once at the foot
+  // of a list - so both are the one shared footer with the same props. "Look further
+  // back" rather than "Show older" because this list pages through notifications to find
+  // reports, not through reports themselves.
+  const lookFurtherBack = {
+    failureMessage: 'Could not look further back. The reports already here are still shown.',
+    hasMore: state.hasMore,
+    label: 'Look further back',
+    loading: state.refreshing,
+    moreFailed: state.moreFailed,
+    onPress: state.loadMore,
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
@@ -86,15 +85,7 @@ export function ReportsScreen() {
                   icon="reports"
                   title={state.hasMore ? 'No reports found yet' : 'No reports'}
                 />
-                {olderPageFailed}
-                {state.hasMore ? (
-                  <SecondaryButton
-                    disabled={state.refreshing}
-                    disabledHint="Still loading"
-                    label="Look further back"
-                    onPress={state.loadMore}
-                  />
-                ) : null}
+                <LoadMoreFooter {...lookFurtherBack} />
               </View>
             );
           }
@@ -127,21 +118,12 @@ export function ReportsScreen() {
               // an automatic trigger would walk the whole notification history
               // page after page without the owner asking for any of it.
               ListFooterComponent={
-                state.hasMore || state.moreFailed ? (
-                  <View style={{ gap: theme.spacing.sm, paddingTop: theme.spacing.md }}>
-                    {olderPageFailed}
-                    {state.hasMore ? (
-                      <SecondaryButton
-                        disabled={state.refreshing}
-                        disabledHint="Still loading"
-                        label="Look further back"
-                        onPress={state.loadMore}
-                      />
-                    ) : null}
-                  </View>
-                ) : null
+                <LoadMoreFooter {...lookFurtherBack} style={{ paddingTop: theme.spacing.md }} />
               }
-              ItemSeparatorComponent={() => <View style={{ height: theme.spacing.xs }} />}
+              // No ItemSeparatorComponent: `contentContainerStyle`'s `gap` above
+              // already spaces every row by the design's 8px, and a separator on
+              // top of it doubled that - the same leftover Notifications removed
+              // (more-notifications-paging.render.test.tsx pins it there).
               keyExtractor={(item) => item.id}
               renderItem={({ item }) => <ReportRow report={item} />}
             />

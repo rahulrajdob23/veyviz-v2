@@ -1,5 +1,5 @@
 // apps/mobile/src/redesign-v2/design-system/components/ScopeSelector.tsx
-import React, { useContext, useState } from 'react';
+import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { useModalAnimationType } from '../../state/ReduceMotionContext';

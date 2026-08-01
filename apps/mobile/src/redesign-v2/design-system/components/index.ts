@@ -14,6 +14,7 @@ export { EmptyState } from './EmptyState';
 export { ErrorState } from './ErrorState';
 export { LoadingSkeleton } from './LoadingSkeleton';
 export { ResourceBoundary, StaleNotice } from './ResourceBoundary';
+export { LoadMoreFooter } from './LoadMoreFooter';
 export { TopBar } from './TopBar';
 export { ScopeSelector } from './ScopeSelector';
 export { AppShell } from './AppShell';

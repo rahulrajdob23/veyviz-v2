@@ -13,8 +13,9 @@
 // read here. `typeKey` is the only machine-readable type; watchlist detection is
 // `typeKey === 'watchlist_match'`. The biometric match score is deliberately
 // withheld end to end - it is never displayed, inferred or approximated.
-import { readBoolean, readString, resolveCameraName, resolveLocation } from './records';
-import type { NameMaps } from './records';
+import { age } from '../state/freshness';
+import { readBoolean, readString, resolveCameraName, resolveLocation } from '../state/records';
+import type { NameMaps } from '../state/records';
 
 export type ProjectedAlert = {
   id: string;
@@ -140,10 +141,6 @@ export function formatOccurredAt(value: string | null): string {
   return Number.isNaN(parsed.getTime()) ? 'Time unknown' : parsed.toLocaleString();
 }
 
-const MINUTE = 60_000;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
-
 // The design's card carries age as a compact tabular token on the pill row -
 // `34m`, `1h`, `2d` (markup 407, sample data 1249-1257). It answers one question
 // while scrolling: is this still happening. `formatOccurredAt`'s full
@@ -153,18 +150,15 @@ const DAY = 24 * HOUR;
 //
 // Home's `formatIncidentAge` says "4 min ago" and is deliberately not reused - it
 // is prose for a card that has room for prose. This one has 30px.
+//
+// The ladder itself is `state/freshness.ts`'s `age()` - the same thresholds and
+// the same tokens were written out a second time here, which is exactly how two
+// screens end up disagreeing about what "2h" means. All that is left local is the
+// unknown token: a card with 30px of pill row shows an em dash where a list row
+// has room for the words "Time unknown".
 export function formatAlertAge(occurredAt: string | null, now: Date = new Date()): string {
-  if (!occurredAt) return '—';
-  const occurred = Date.parse(occurredAt);
-  if (Number.isNaN(occurred)) return '—';
-
-  // A clock skewed ahead of the server must not print "-3m", which reads as a
-  // future alert. Anything not yet a minute old is "now".
-  const elapsed = now.getTime() - occurred;
-  if (elapsed < MINUTE) return 'now';
-  if (elapsed < HOUR) return `${Math.floor(elapsed / MINUTE)}m`;
-  if (elapsed < DAY) return `${Math.floor(elapsed / HOUR)}h`;
-  return `${Math.floor(elapsed / DAY)}d`;
+  if (!occurredAt || Number.isNaN(Date.parse(occurredAt))) return '—';
+  return age(occurredAt, now);
 }
 
 export type AlertEvidenceState = 'clip' | 'still' | 'preparing';

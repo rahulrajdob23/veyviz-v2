@@ -3,19 +3,15 @@
 // Turns loaded API payloads into one view model without inventing anything, and carries
 // forward which sources could not be read.
 //
-// ponytail: the plan names this module's imports as `../state/cameraHealth`,
-// `../state/nameResolution` and `../state/records` (foundation revision R1/R2). Those
-// files do not exist in this repository yet, so this reads from the local `./records`
-// module built for Task 1 instead - see attentionRanking.ts's header comment.
 import {
   attentionFromAlert,
   attentionFromCameraFault,
-  attentionTone,
   rankAttention,
   summariseAttention,
   type AttentionItem,
 } from './attentionRanking';
-import { readCameraHealth, readString, type CameraHealth, type NameMaps } from './records';
+import { readString, type CameraHealth, type NameMaps } from '../state/records';
+import { readCameraHealth } from './records';
 
 export type SiteTone = 'healthy' | 'warning' | 'danger' | 'unknown';
 

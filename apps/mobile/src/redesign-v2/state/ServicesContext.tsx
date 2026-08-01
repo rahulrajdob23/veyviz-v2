@@ -9,12 +9,13 @@ import type { NativeMobileSessionRuntime } from '../../services/mobileSessionRun
 import type { AuthSession, VeyvizApiPorts } from '../../services/veyvizPorts';
 import type { BiometricSessionStore } from '../auth/biometricStore';
 import type { ResolvedAccess } from './accessResolution';
+import type { NameMaps } from './records';
 
-export type ServiceNameMaps = {
-  camera: ReadonlyMap<string, string>;
-  site: ReadonlyMap<string, string>;
-  zone: ReadonlyMap<string, string>;
-};
+// The same three maps every projection reads, under the name the services
+// context has always called them. Declared as an alias rather than a sixth
+// hand-written copy of the shape: `buildNameMaps` produces exactly this, and a
+// separate declaration is how the two would eventually be allowed to disagree.
+export type ServiceNameMaps = NameMaps;
 
 export type Services = {
   api: VeyvizApiPorts;

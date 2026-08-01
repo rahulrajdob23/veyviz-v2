@@ -2,28 +2,21 @@
 //
 // Decides what the owner is shown first. Pure logic, contract-tested.
 //
-// ponytail: the plan names this module's imports as `../state/cameraHealth`,
-// `../state/nameResolution` and `../state/records` (foundation revision R1/R2). Those
-// files do not exist in this repository yet, so this reads from the local `./records`
-// module built for this task instead - see the task report for the full reasoning.
 import {
   readBoolean,
-  readCameraHealth,
   readString,
   resolveCameraName,
   resolveLocation,
   type NameMaps,
-} from './records';
+} from '../state/records';
+// Home's own health rule, which prefers the fresher `sourceStatus` over `status`.
+// It is the one reader that is not shared - see home/records.ts.
+import { readCameraHealth } from './records';
 // Imported from the Alerts module rather than reimplemented, because both rules were
 // already solved correctly there and the third copy is what broke Home: on the device
 // Home printed `crowd_threshold_exceeded` as a card title and `cam-03` as a camera name
 // while the Alerts tab, reading the same rows through these two functions, printed
 // "Crowd threshold exceeded" and no identifier at all.
-//
-// ponytail: home/records.ts, live/records.ts and alerts/records.ts are three near-identical
-// copies, and every fix to one has had to be repeated in the others - readCameraHealth was
-// wrong in two of them at once. Merging them into one module is the real fix; until then,
-// import across rather than copy again.
 import { humanizeAlertTitle, resolveDisplayCameraName } from '../alerts/alertProjection';
 
 export type AttentionKind =

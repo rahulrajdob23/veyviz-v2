@@ -147,7 +147,17 @@ export function BusinessOverviewScreen({
                   </View>
                 ) : null}
 
-                <View style={{ flexDirection: 'row', gap: theme.spacing.xs }}>
+                <View
+                  style={{
+                    // The whole point of the threshold above, which was computed
+                    // here and then never used: at a large system font size the
+                    // three tiles kept competing for one row's width and clipped
+                    // "Cameras online" and its number, on the one screen whose
+                    // sibling (Portfolio Home) already stacked them.
+                    flexDirection: stackMetrics ? 'column' : 'row',
+                    gap: theme.spacing.xs,
+                  }}
+                >
                   {/* Every site the business has, not just the ones listed below.
                       `model.sites` drops any site the app could not put a name to, so
                       counting it told a six-site business it had four - and the caveat

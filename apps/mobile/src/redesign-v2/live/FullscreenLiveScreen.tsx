@@ -1,5 +1,5 @@
 // apps/mobile/src/redesign-v2/live/FullscreenLiveScreen.tsx
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useScreenInsets } from '../design-system/safeArea';

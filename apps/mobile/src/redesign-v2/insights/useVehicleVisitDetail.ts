@@ -18,7 +18,7 @@ import {
   type ProjectedVehicleVisit,
   type VehicleVisitDetailFacts,
 } from './lnprProjection';
-import { buildNameMaps, readString } from './records';
+import { buildNameMaps, readString } from '../state/records';
 
 export type VehicleVisitDetailModel = ProjectedVehicleVisit &
   VehicleVisitDetailFacts & {

@@ -1,13 +1,7 @@
 // apps/mobile/src/redesign-v2/live/liveProjection.ts
-import {
-  readCameraHealth,
-  readString,
-  resolveCameraName,
-  resolveFloorName,
-  resolveLocation,
-  resolveSiteName,
-} from './records';
-import type { CameraHealth, NameMaps } from './records';
+import { readString, resolveCameraName, resolveLocation } from '../state/records';
+import type { CameraHealth, NameMaps } from '../state/records';
+import { readCameraHealth, resolveFloorName, resolveSiteName } from './records';
 
 export type LiveCamera = {
   id: string;

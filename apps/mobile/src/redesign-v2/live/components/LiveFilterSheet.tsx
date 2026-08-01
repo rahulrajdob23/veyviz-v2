@@ -10,7 +10,7 @@
 // rather than a group of identifiers. Floor is that case on every tenant today
 // (records.ts: there is no floors endpoint to resolve a floorId against), so the
 // Floor group simply does not appear until the row carries a real floor label.
-import React, { useContext, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useScreenInsets } from '../../design-system/safeArea';
 

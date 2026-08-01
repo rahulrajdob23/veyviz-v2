@@ -19,8 +19,8 @@ import type { CanonicalLprVisit } from '../../services/canonicalModels';
 import { lnprEvidenceMessage, mapNativeLnprMedia } from '../../services/mobileLnprPresentation';
 import { formatAlertAge } from '../alerts/alertProjection';
 import type { StatusTone } from '../design-system/components';
-import { readRecord, readString, resolveCameraName, resolveLocation } from './records';
-import type { NameMaps } from './records';
+import { readRecord, readString, resolveCameraName, resolveLocation } from '../state/records';
+import type { NameMaps } from '../state/records';
 
 // F5's own filter vocabulary (design-copy spec "F5 LNPR list": All / Watchlist /
 // Unknown / Known). `null` is a real, distinct state - a disposition string that

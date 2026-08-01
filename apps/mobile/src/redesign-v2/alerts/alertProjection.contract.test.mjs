@@ -11,7 +11,7 @@ import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
 const m = loadServiceModule('../redesign-v2/alerts/alertProjection.ts');
-const { buildNameMaps } = loadServiceModule('../redesign-v2/alerts/records.ts');
+const { buildNameMaps } = loadServiceModule('../redesign-v2/state/records.ts');
 
 // The real getAlerts row as projectedAlertSchema (contracts.ts:307-323) emits it,
 // .strict(): exactly fifteen fields, and cameraName arrives directly.

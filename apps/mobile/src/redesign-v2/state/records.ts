@@ -1,21 +1,26 @@
-// Local reader and name-resolution primitives for the Insights tab.
+// Reader and name-resolution primitives, shared by every tab.
 //
-// The plan for this tab specifies these as shared modules at `state/records.ts` and
-// `state/nameResolution.ts` (foundation-revision R1). As of this task neither file
-// exists in the committed foundation. `home/records.ts` already hit this same gap and
-// documents the same rationale: building a local copy here, scoped to `insights/`,
-// keeps every sibling tab plan free to land its own copy (or a shared one, later)
-// without a five-way collision on `state/`, which is off-limits to a feature plan.
-// Behaviour matches the payload ground truth spec exactly; only the file location
-// differs from the plan text. `readNumber`, `readBoolean`, `readRecord` and `readRows`
-// are added here because this tab's projections need them and `home/records.ts` does
-// not yet export them.
+// This is the `state/records.ts` the foundation-revision plan (R1/R2) always
+// specified. Until now it did not exist, so five tabs each landed their own
+// scoped copy - `alerts/`, `home/`, `insights/`, `live/` and `more/` - and each
+// of those files carried a header apologising for being the second, third,
+// fourth and fifth copy. The cost was not the duplication itself but the drift:
+// `readCameraHealth` was wrong in two copies at once, and every fix to one had
+// to be found and repeated in the others by hand.
+//
+// What stayed behind in a tab's own directory is only what genuinely differs
+// there: `home/records.ts` and `live/records.ts` each keep a `readCameraHealth`
+// that reads a different field precedence on purpose, and `live/records.ts`
+// keeps the Live tree's site and floor resolution.
 
 export type NameMaps = {
   camera: ReadonlyMap<string, string>;
   site: ReadonlyMap<string, string>;
   zone: ReadonlyMap<string, string>;
 };
+
+// Camera health is a three-value string enum (contracts.ts:303), never a boolean.
+export type CameraHealth = 'online' | 'offline' | 'degraded';
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : null;
@@ -27,8 +32,8 @@ function asPlainObject(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
-// Unknown is never zero and never false: a row that is not an object, or a key that is
-// missing or not a non-empty string, returns null rather than a fabricated default.
+// Unknown is never fabricated: a row that is not an object, or a key that is
+// missing or not a non-empty string, returns null rather than a default.
 export function readString(record: unknown, ...keys: string[]): string | null {
   const row = asRecord(record);
   if (!row) return null;
@@ -39,6 +44,7 @@ export function readString(record: unknown, ...keys: string[]): string | null {
   return null;
 }
 
+// Unknown is never zero: a missing or non-finite value returns null, never 0.
 export function readNumber(record: unknown, ...keys: string[]): number | null {
   const row = asRecord(record);
   if (!row) return null;
@@ -49,6 +55,9 @@ export function readNumber(record: unknown, ...keys: string[]): number | null {
   return null;
 }
 
+// Unknown is never false: a missing or non-boolean value returns null, never false.
+// `hasPreview`/`hasClip` are required on projectedAlertSchema, so null here means the
+// row arrived off-contract - which the caller must say, not paper over.
 export function readBoolean(record: unknown, ...keys: string[]): boolean | null {
   const row = asRecord(record);
   if (!row) return null;

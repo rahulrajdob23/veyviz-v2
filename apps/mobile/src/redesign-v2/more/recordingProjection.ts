@@ -5,7 +5,7 @@
 // zoneId, recordingId, startTime, createdAt or duration - the plan's Task 1
 // table listed those, but the strict schema it also cites is the higher
 // authority (see this task's report) and it does not send them.
-import { readBoolean, readNumber, readString } from './records';
+import { readBoolean, readNumber, readString } from '../state/records';
 import { whenExact } from '../state/freshness';
 
 export type RecordingListItem = {

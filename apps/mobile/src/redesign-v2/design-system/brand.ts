@@ -14,11 +14,12 @@ const MARK = {
   dark: require('./brand/logo-mark-on-dark.png'),
 } as const;
 
-// Source artwork is 640x205 and 512x512. Metro treats the base file as 1x, so
-// callers must always set an explicit size; these ratios exist so they can set
-// one dimension and derive the other instead of guessing and squashing the mark.
-export const HORIZONTAL_ASPECT_RATIO = 640 / 205;
-export const MARK_ASPECT_RATIO = 1;
+// Source artwork is 640x205. Metro treats the base file as 1x, so callers must
+// always set an explicit size; this ratio exists so they can set one dimension
+// and derive the other instead of guessing and squashing the wordmark. The mark
+// is square (512x512) and needs no ratio - the constant that said so was never
+// read by anything.
+const HORIZONTAL_ASPECT_RATIO = 640 / 205;
 
 export function horizontalLogo(scheme: ThemeScheme) {
   return HORIZONTAL[scheme];

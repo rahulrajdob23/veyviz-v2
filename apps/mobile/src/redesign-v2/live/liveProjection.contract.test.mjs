@@ -11,9 +11,7 @@ import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
 const m = loadServiceModule('../redesign-v2/live/liveProjection.ts');
-// ponytail: buildNameMaps lives in the local live/records.ts substitute for the missing
-// state/nameResolution.ts - see liveProjection.ts's own header comment.
-const { buildNameMaps } = loadServiceModule('../redesign-v2/live/records.ts');
+const { buildNameMaps } = loadServiceModule('../redesign-v2/state/records.ts');
 
 // The live-cameras row as mobile-live.service.ts:92-111 builds it: it DOES carry name,
 // it carries zoneLabel (not zoneName), health is the string status, and there is no

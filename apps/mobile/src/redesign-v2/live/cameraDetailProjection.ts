@@ -8,7 +8,8 @@
 // turned into a floor name. Both gaps are reported by the screen, not hidden.
 import type { StatusTone } from '../design-system/components';
 import type { RecordingListItem } from '../more/recordingProjection';
-import { readCameraHealth, readString, type CameraHealth, type NameMaps } from './records';
+import { readString, type CameraHealth, type NameMaps } from '../state/records';
+import { readCameraHealth } from './records';
 
 export type CameraAlertTone = 'Urgent' | 'High priority' | 'Attention' | 'Needs review';
 
