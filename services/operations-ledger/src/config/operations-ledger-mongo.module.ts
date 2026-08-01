@@ -1,7 +1,8 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
-// symbol off it loads all ~30 modules — about 5 MB resident per pod that this service never uses.
+// symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
+// barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import { resolveServiceMongoAuthority } from '@veyviz/shared/dist/config/service-mongo';
 import { readFileSync } from 'node:fs';
 import { OPERATIONS_LEDGER_PRIVATE_DB_TARGET } from '../contracts/operations-ledger-command-contracts';

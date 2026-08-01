@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { type AppLocale, type WatchlistAlertPolicy } from '@veyviz/shared';
+// Type-only, so this one is erased at emit and loads nothing at runtime. Keep it `import type`
+// rather than an inline `type` binding: that stays erased even if `verbatimModuleSyntax` is enabled.
+import type { AppLocale, WatchlistAlertPolicy } from '@veyviz/shared';
 import { firstValueFrom } from 'rxjs';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import type {

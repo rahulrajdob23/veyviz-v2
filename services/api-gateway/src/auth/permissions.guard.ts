@@ -105,7 +105,7 @@ export class PermissionsGuard implements CanActivate {
           principalId,
           permissionContext,
           requestAudit.requestId,
-          ...(cacheIdentity ? [cacheIdentity] as const : []),
+          ...(cacheIdentity ? ([cacheIdentity] as const) : []),
         ),
       ),
     );
@@ -136,7 +136,7 @@ export class PermissionsGuard implements CanActivate {
             required,
             sourceIp,
             requestAudit.requestId,
-            ...(cacheIdentity ? [cacheIdentity] as const : []),
+            ...(cacheIdentity ? ([cacheIdentity] as const) : []),
           ),
         ),
       );
@@ -202,7 +202,9 @@ export class PermissionsGuard implements CanActivate {
     path: string,
   ): AuthorizationCacheIdentity | undefined {
     const normalizedMethod = method?.toUpperCase();
-    const operation: AuthorizationCacheIdentity['operation'] = this.isIamRoute(path)
+    const operation: AuthorizationCacheIdentity['operation'] = this.isIamRoute(
+      path,
+    )
       ? 'admin'
       : normalizedMethod === 'GET' || normalizedMethod === 'HEAD'
         ? 'read'
@@ -212,7 +214,8 @@ export class PermissionsGuard implements CanActivate {
       : user.jti?.trim()
         ? 'jti'
         : undefined;
-    const sessionId = sessionKind === 'sid' ? user.sid?.trim() : user.jti?.trim();
+    const sessionId =
+      sessionKind === 'sid' ? user.sid?.trim() : user.jti?.trim();
     const raw = user.raw as Record<string, unknown>;
     const sessionVersion = [raw.session_version, raw.auth_time, raw.iat].find(
       (value): value is number =>

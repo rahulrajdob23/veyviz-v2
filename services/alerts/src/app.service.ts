@@ -14,8 +14,12 @@ import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { firstValueFrom } from 'rxjs';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
-// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
-import { alertEventSchema, type AlertEvent } from '@veyviz/shared/dist/schemas/alert';
+// symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
+// barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
+import {
+  alertEventSchema,
+  type AlertEvent,
+} from '@veyviz/shared/dist/schemas/alert';
 import {
   DEFAULT_ALERT_TYPES,
   type AlertPolicySchedule,
@@ -24,7 +28,10 @@ import {
 } from '@veyviz/shared/dist/domain/alert-type';
 import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 // Type-only, so it is erased at emit and costs nothing at runtime.
-import type { WatchlistPerson, WatchlistPersonAlertPolicy } from '@veyviz/shared';
+import type {
+  WatchlistPerson,
+  WatchlistPersonAlertPolicy,
+} from '@veyviz/shared';
 import { NotificationService } from './notification.service';
 import { StorageService } from './services/storage.service';
 import {

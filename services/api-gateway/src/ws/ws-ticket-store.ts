@@ -3,7 +3,8 @@ import Redis from 'ioredis';
 import { SignJWT, jwtVerify } from 'jose';
 import { readFileSync } from 'node:fs';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
-// symbol off it loads all ~36 modules — about 4 MB resident per pod the gateway never uses.
+// symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
+// barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 import type { RequestUser } from '../auth/types';
 
@@ -48,9 +49,7 @@ const WS_TICKET_SECRET = resolveSecretEnvValue({
 });
 
 if (!WS_TICKET_SECRET) {
-  throw new Error(
-    'WS_TICKET_SECRET is required for websocket ticket signing.',
-  );
+  throw new Error('WS_TICKET_SECRET is required for websocket ticket signing.');
 }
 
 const WS_TICKET_KEY = new TextEncoder().encode(WS_TICKET_SECRET);

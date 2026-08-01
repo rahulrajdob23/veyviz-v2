@@ -10,9 +10,13 @@ import { z } from 'zod';
 import { ZodValidationPipe } from '../../common/zod.pipe';
 import { LiveStateService } from './live-state.service';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
-// symbol off it loads all ~36 modules — about 4 MB resident per pod the gateway never uses.
+// symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
+// barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import { IdSchema } from '@veyviz/shared/dist/domain/ids';
-import { LiveStatusSchema, type LiveStatus } from '@veyviz/shared/dist/domain/enums';
+import {
+  LiveStatusSchema,
+  type LiveStatus,
+} from '@veyviz/shared/dist/domain/enums';
 import { LiveTranscoderInternalGuard } from '../../auth/live-transcoder-internal.guard';
 import { Tenant } from '../../auth/tenant.decorator';
 

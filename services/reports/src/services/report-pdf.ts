@@ -57,11 +57,7 @@ export function getReportPdfFilename(reportId: string) {
   return `Veyviz_Report_${reportId}.pdf`;
 }
 
-export function formatReportNumber(
-  value?: number | null,
-  fallback = EMPTY_VALUE,
-  locale = 'en',
-) {
+export function formatReportNumber(value?: number | null, fallback = EMPTY_VALUE, locale = 'en') {
   if (value === undefined || value === null || Number.isNaN(value)) {
     return fallback;
   }
@@ -133,7 +129,9 @@ export function stabilizeReportPdfData(data: ReportPdfData): ReportPdfData {
     alerts: {
       ...data.alerts,
       byCategory: stableSort(data.alerts.byCategory, (left, right) => {
-        return compareNumberDesc(left.count, right.count) || compareText(left.category, right.category);
+        return (
+          compareNumberDesc(left.count, right.count) || compareText(left.category, right.category)
+        );
       }),
       byType: stableSort(data.alerts.byType, (left, right) => {
         return compareNumberDesc(left.count, right.count) || compareText(left.type, right.type);
@@ -147,7 +145,9 @@ export function stabilizeReportPdfData(data: ReportPdfData): ReportPdfData {
       }),
       byFloor: data.alerts.byFloor
         ? stableSort(data.alerts.byFloor, (left, right) => {
-            return compareNumberDesc(left.count, right.count) || compareText(left.floor, right.floor);
+            return (
+              compareNumberDesc(left.count, right.count) || compareText(left.floor, right.floor)
+            );
           })
         : undefined,
     },
@@ -197,13 +197,19 @@ export function stabilizeReportPdfData(data: ReportPdfData): ReportPdfData {
       leaderboards: data.analytics.leaderboards
         ? {
             byVolume: stableSort(data.analytics.leaderboards.byVolume, (left, right) => {
-              return compareNumberDesc(left.entries, right.entries) || compareText(left.name, right.name);
+              return (
+                compareNumberDesc(left.entries, right.entries) || compareText(left.name, right.name)
+              );
             }),
             byDensity: stableSort(data.analytics.leaderboards.byDensity, (left, right) => {
-              return compareNumberDesc(left.count, right.count) || compareText(left.name, right.name);
+              return (
+                compareNumberDesc(left.count, right.count) || compareText(left.name, right.name)
+              );
             }),
             byDwellTime: stableSort(data.analytics.leaderboards.byDwellTime, (left, right) => {
-              return compareNumberDesc(left.minutes, right.minutes) || compareText(left.name, right.name);
+              return (
+                compareNumberDesc(left.minutes, right.minutes) || compareText(left.name, right.name)
+              );
             }),
           }
         : undefined,

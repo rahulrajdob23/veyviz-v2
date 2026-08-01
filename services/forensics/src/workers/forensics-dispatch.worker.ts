@@ -1,7 +1,11 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
-// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
-import { startAdaptivePoller, type AdaptivePoller } from '@veyviz/shared/dist/domain/adaptive-poller';
+// symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
+// barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
+import {
+  startAdaptivePoller,
+  type AdaptivePoller,
+} from '@veyviz/shared/dist/domain/adaptive-poller';
 import { aggregateForensicsStatus } from '../services/forensics.store';
 import {
   isTimeoutEligibleInternalTaskStatus,

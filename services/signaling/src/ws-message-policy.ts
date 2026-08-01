@@ -28,11 +28,7 @@ export type WsMessagePolicyResult =
     }
   | {
       ok: false;
-      reason:
-        | 'message_too_large'
-        | 'rate_limited'
-        | 'invalid_json'
-        | 'invalid_envelope';
+      reason: 'message_too_large' | 'rate_limited' | 'invalid_json' | 'invalid_envelope';
       detail: string;
       state: WsMessagePolicyState;
     };
@@ -72,10 +68,7 @@ export function enforceWsMessagePolicy(
   now = Date.now(),
 ): WsMessagePolicyResult {
   const normalized = normalizeRawData(raw);
-  const size =
-    typeof normalized === 'string'
-      ? Buffer.byteLength(normalized)
-      : normalized.length;
+  const size = typeof normalized === 'string' ? Buffer.byteLength(normalized) : normalized.length;
   if (size > config.maxMessageBytes) {
     return {
       ok: false,
@@ -102,11 +95,7 @@ export function enforceWsMessagePolicy(
 
   let parsed: unknown;
   try {
-    parsed = JSON.parse(
-      typeof normalized === 'string'
-        ? normalized
-        : normalized.toString('utf8'),
-    );
+    parsed = JSON.parse(typeof normalized === 'string' ? normalized : normalized.toString('utf8'));
   } catch {
     return {
       ok: false,
@@ -148,9 +137,7 @@ function normalizeRawData(raw: RawData): Buffer | string {
 
 function validateEnvelope(
   parsed: unknown,
-):
-  | { ok: true; envelope: WsMessageEnvelope }
-  | { ok: false; detail: string } {
+): { ok: true; envelope: WsMessageEnvelope } | { ok: false; detail: string } {
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     return {
       ok: false,

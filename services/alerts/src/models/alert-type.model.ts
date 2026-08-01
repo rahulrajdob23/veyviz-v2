@@ -1,7 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
 
-import { AlertThresholds } from '@veyviz/shared';
+import type { AlertThresholds } from '@veyviz/shared';
 
 export type AlertTypeScope = {
   siteIds?: string[];

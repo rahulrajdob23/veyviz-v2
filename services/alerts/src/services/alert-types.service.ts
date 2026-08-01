@@ -7,7 +7,8 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
-// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
+// symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
+// barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import { DEFAULT_ALERT_TYPES } from '@veyviz/shared/dist/domain/alert-type';
 // Type-only, so it is erased at emit and costs nothing at runtime.
 import type {

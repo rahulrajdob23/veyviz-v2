@@ -2,7 +2,8 @@ import { Injectable, type ExecutionContext } from '@nestjs/common';
 import type { Request } from 'express';
 import type { I18nResolver } from 'nestjs-i18n';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
-// symbol off it loads all ~36 modules — about 4 MB resident per pod the gateway never uses.
+// symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
+// barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import { normalizeLocale, type AppLocale } from '@veyviz/shared/dist/i18n';
 
 function extractHeaderValue(value: string | string[] | undefined): string {
@@ -19,7 +20,9 @@ function parseAcceptLanguage(header: string): AppLocale | undefined {
     .map((entry) => entry.trim())
     .filter(Boolean)
     .map((entry) => {
-      const [languagePart, ...params] = entry.split(';').map((item) => item.trim());
+      const [languagePart, ...params] = entry
+        .split(';')
+        .map((item) => item.trim());
       const q = params.find((item) => item.startsWith('q='));
       const weight = q ? Number.parseFloat(q.slice(2)) : 1;
       return {
@@ -27,7 +30,9 @@ function parseAcceptLanguage(header: string): AppLocale | undefined {
         weight: Number.isFinite(weight) ? weight : 0,
       };
     })
-    .filter((entry): entry is { locale: AppLocale; weight: number } => Boolean(entry.locale))
+    .filter((entry): entry is { locale: AppLocale; weight: number } =>
+      Boolean(entry.locale),
+    )
     .sort((left, right) => right.weight - left.weight);
 
   return candidates[0]?.locale;
@@ -37,7 +42,9 @@ function parseAcceptLanguage(header: string): AppLocale | undefined {
 export class RequestLanguageResolver implements I18nResolver {
   resolve(context: ExecutionContext): string | Promise<string> {
     const request = context.switchToHttp().getRequest<Request>();
-    const acceptLanguage = extractHeaderValue(request.headers['accept-language']);
+    const acceptLanguage = extractHeaderValue(
+      request.headers['accept-language'],
+    );
     return parseAcceptLanguage(acceptLanguage) ?? 'en';
   }
 }

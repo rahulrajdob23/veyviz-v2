@@ -1,5 +1,6 @@
 // Deep path on purpose: '@veyviz/shared' is an `export *` barrel, so importing
-// one constant loads all ~45 modules (~9.3 MB RSS, ~60 ms) into every pod.
+// one constant loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
+// barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import {
   REDIS_PUBLISHER_ALLOWED_STREAMS,
   type RedisPublisherAllowedStream,

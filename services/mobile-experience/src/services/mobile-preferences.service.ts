@@ -35,9 +35,7 @@ export class MobilePreferencesService {
 
   async get(scope: PreferenceScope) {
     const authority = normalizedScope(scope);
-    const row = await exec<PreferenceRecord | null>(
-      this.preferences.findOne(authority).lean(),
-    );
+    const row = await exec<PreferenceRecord | null>(this.preferences.findOne(authority).lean());
     return project(row);
   }
 
@@ -48,28 +46,20 @@ export class MobilePreferencesService {
 
   update(scope: PreferenceScope, input: MobileV1PreferencesUpdateInput) {
     const prefs = input.notificationPrefs;
-    return this.mutate(
-      scope,
-      input.mutationId,
-      input.expectedRevision,
-      {
-        criticalAlerts: prefs.criticalAlerts,
-        systemUpdates: prefs.systemUpdates,
-        lnprHits: prefs.lnprHits,
-        backgroundPush: prefs.backgroundPush,
-        defaultCameraQuality: prefs.defaultCameraQuality,
-        autoStartLive: prefs.autoStartLive,
-      },
-    );
+    return this.mutate(scope, input.mutationId, input.expectedRevision, {
+      criticalAlerts: prefs.criticalAlerts,
+      systemUpdates: prefs.systemUpdates,
+      lnprHits: prefs.lnprHits,
+      backgroundPush: prefs.backgroundPush,
+      defaultCameraQuality: prefs.defaultCameraQuality,
+      autoStartLive: prefs.autoStartLive,
+    });
   }
 
   selectSite(scope: PreferenceScope, input: MobileV1SelectedSiteUpdateInput) {
-    return this.mutate(
-      scope,
-      input.mutationId,
-      input.expectedRevision,
-      { selectedSiteId: required(input.siteId, 'siteId') },
-    );
+    return this.mutate(scope, input.mutationId, input.expectedRevision, {
+      selectedSiteId: required(input.siteId, 'siteId'),
+    });
   }
 
   private async mutate(
@@ -194,7 +184,8 @@ function normalizedScope(scope: PreferenceScope): PreferenceScope {
 
 function required(value: string, field: string) {
   const normalized = value?.trim();
-  if (!normalized) throw new RpcException({ statusCode: 400, code: 'MOBILE_VALIDATION_FAILED', field });
+  if (!normalized)
+    throw new RpcException({ statusCode: 400, code: 'MOBILE_VALIDATION_FAILED', field });
   return normalized;
 }
 
@@ -211,10 +202,15 @@ function unavailable() {
 }
 
 function duplicateKey(error: unknown) {
-  return Boolean(error && typeof error === 'object' && 'code' in error && (error as { code?: unknown }).code === 11000);
+  return Boolean(
+    error &&
+      typeof error === 'object' &&
+      'code' in error &&
+      (error as { code?: unknown }).code === 11000,
+  );
 }
 
 async function exec<T>(value: unknown): Promise<T> {
   const candidate = value as { exec?: () => Promise<T> };
-  return candidate?.exec ? candidate.exec() : (await value as T);
+  return candidate?.exec ? candidate.exec() : ((await value) as T);
 }

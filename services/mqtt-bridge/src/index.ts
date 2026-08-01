@@ -9,7 +9,8 @@ import { randomUUID } from 'crypto';
 import { readFileSync } from 'node:fs';
 import { SignJWT, jwtVerify } from 'jose';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
-// symbol off it loads all ~30 modules — about 13 MB resident per pod that this service never uses.
+// symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
+// barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 // The `.js` is required: this service emits ESM, and Node's ESM resolver adds no extension.
 import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env.js';
 import {

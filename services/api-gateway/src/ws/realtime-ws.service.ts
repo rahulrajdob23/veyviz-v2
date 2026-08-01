@@ -7,7 +7,8 @@ import {
 import Redis from 'ioredis';
 import { readFileSync } from 'node:fs';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
-// symbol off it loads all ~36 modules — about 4 MB resident per pod the gateway never uses.
+// symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
+// barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 import { WebSocket, WebSocketServer } from 'ws';
 import type { WsTicketScope } from './ws-ticket-store';

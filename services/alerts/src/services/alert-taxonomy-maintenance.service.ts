@@ -2,7 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
-// symbol off it loads all ~30 modules — about 9 MB resident per pod that this service never uses.
+// symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
+// barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import { DEFAULT_ALERT_TYPES } from '@veyviz/shared/dist/domain/alert-type';
 // Type-only, so it is erased at emit and costs nothing at runtime.
 import type { AlertCategory } from '@veyviz/shared';
@@ -68,7 +69,10 @@ export class AlertTaxonomyMaintenanceService {
 
   async backfillTenant(tenantId: string, options: BackfillOptions = {}) {
     const dryRun = options.dryRun ?? true;
-    const defaultsLoaded = await this.bootstrapMissingDefaults(tenantId, dryRun);
+    const defaultsLoaded = await this.bootstrapMissingDefaults(
+      tenantId,
+      dryRun,
+    );
     const starterCategoryByKey = new Map(
       DEFAULT_ALERT_TYPES.map((entry) => [entry.key, entry.category]),
     );
@@ -120,7 +124,8 @@ export class AlertTaxonomyMaintenanceService {
         unresolvedAlertTypes.add(alert.type);
       }
 
-      const currentCategory = this.normalizeCategory(alert.category) ?? 'operational';
+      const currentCategory =
+        this.normalizeCategory(alert.category) ?? 'operational';
       if (currentCategory !== targetCategory) {
         alertsUpdated += 1;
         if (!dryRun) {
@@ -186,7 +191,11 @@ export class AlertTaxonomyMaintenanceService {
     ]);
 
     return Array.from(
-      new Set([...typeTenants, ...alertTenants].map((tenantId) => String(tenantId).trim()).filter(Boolean)),
+      new Set(
+        [...typeTenants, ...alertTenants]
+          .map((tenantId) => String(tenantId).trim())
+          .filter(Boolean),
+      ),
     );
   }
 
@@ -261,9 +270,9 @@ export class AlertTaxonomyMaintenanceService {
 
   private async bootstrapMissingDefaults(tenantId: string, dryRun: boolean) {
     const existingKeys = new Set(
-      (
-        await this.alertTypeModel.find({ tenantId }).select('key').lean()
-      ).map((row) => String(row.key)),
+      (await this.alertTypeModel.find({ tenantId }).select('key').lean()).map(
+        (row) => String(row.key),
+      ),
     );
     const missingDefaults = DEFAULT_ALERT_TYPES.filter(
       (entry) => !existingKeys.has(entry.key),
