@@ -27,10 +27,16 @@ const UNASSIGNED_SITE_GROUP_KEY = '__unassigned__';
  * Grouping fallback when the registry has no site for a camera. Sharing one
  * tenant-wide bucket lets a cold or empty camera cache collapse every site into
  * one group, where a single dead site out of three dilutes to 33 % and never
- * fires — which is the exact event this rule exists for. One connector serves
- * one site in practice, so the connector id is a sound proxy for the site.
+ * fires — which is the exact event this rule exists for.
+ *
+ * Keyed on `deviceId`, the connector. NOT on `agentId`: despite the name that
+ * field is the floor, stated outright by the camera model's own validator
+ * ("agentId (floorId) is required"). Grouping by floor splits a site into one
+ * group per floor, and a two-floor site with one camera each becomes two
+ * one-camera groups that both fall under the minimum and stay silent through a
+ * total outage.
  */
-const agentGroupKey = (agentId: string) => `__agent__:${agentId}`;
+const connectorGroupKey = (deviceId: string) => `__connector__:${deviceId}`;
 
 /**
  * Tenant discovery, not a cross-tenant read: this yields the list of tenant ids
@@ -223,8 +229,12 @@ export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy 
       // that has never reported is unknown, not offline; counting it as offline
       // would let paperwork alone push a healthy site over the threshold.
       const siteId = siteByCameraId.get(state.cameraId) ?? '';
-      const agentId = (state.agentId ?? '').trim();
-      const groupKey = siteId || (agentId ? agentGroupKey(agentId) : UNASSIGNED_SITE_GROUP_KEY);
+      const deviceId = (state.deviceId ?? '').trim();
+      const groupKey = siteId
+        ? siteId
+        : deviceId
+          ? connectorGroupKey(deviceId)
+          : UNASSIGNED_SITE_GROUP_KEY;
       const tally = groups.get(groupKey) ?? {
         siteId,
         offline: 0,

@@ -19,7 +19,11 @@ function query<T>(value: T) {
 function liveState(overrides: Record<string, unknown>) {
   return {
     tenantId: 'tenant-a',
-    agentId: 'agent-1',
+    // `agentId` is the floor, not the connector — the camera model's own
+    // validator says so. `deviceId` is the connector, and is what the grouping
+    // fallback keys on.
+    agentId: 'floor-1',
+    deviceId: 'device-1',
     status: 'online',
     ...overrides,
   };
@@ -243,16 +247,16 @@ describe('CameraOfflineWatchService', () => {
     const { run, send } = fixture({
       states: {
         'tenant-a': [
-          liveState({ cameraId: 'agent-1-cam-1', agentId: 'agent-1', status: 'online' }),
-          liveState({ cameraId: 'agent-2-cam-1', agentId: 'agent-2', status: 'offline' }),
-          liveState({ cameraId: 'agent-2-cam-2', agentId: 'agent-2', status: 'offline' }),
+          liveState({ cameraId: 'conn-1-cam-1', deviceId: 'device-1', status: 'online' }),
+          liveState({ cameraId: 'conn-2-cam-1', deviceId: 'device-2', status: 'offline' }),
+          liveState({ cameraId: 'conn-2-cam-2', deviceId: 'device-2', status: 'offline' }),
         ],
       },
       cameras: {
         'tenant-a': [
-          { ...camera('agent-1-cam-1', 'site-1'), agentId: 'agent-1' },
-          { ...camera('agent-2-cam-1', 'site-1'), agentId: 'agent-2' },
-          { ...camera('agent-2-cam-2', 'site-1'), agentId: 'agent-2' },
+          { ...camera('conn-1-cam-1', 'site-1'), agentId: 'floor-1' },
+          { ...camera('conn-2-cam-1', 'site-1'), agentId: 'floor-2' },
+          { ...camera('conn-2-cam-2', 'site-1'), agentId: 'floor-2' },
         ],
       },
     });
@@ -261,7 +265,7 @@ describe('CameraOfflineWatchService', () => {
     await run(T0 + DWELL_MS);
 
     const [[, message]] = createCalls(send);
-    expect(message.body.cameraId).toBe('agent-2-cam-1');
+    expect(message.body.cameraId).toBe('conn-2-cam-1');
     expect(message.body.agentId).toBeUndefined();
     expect(message.body.siteId).toBeUndefined();
   });
@@ -556,12 +560,12 @@ describe('CameraOfflineWatchService', () => {
     const { run, send } = fixture({
       states: {
         'tenant-a': [
-          liveState({ cameraId: 'cam-1', agentId: 'agent-1', status: 'offline' }),
-          liveState({ cameraId: 'cam-2', agentId: 'agent-1', status: 'offline' }),
-          liveState({ cameraId: 'cam-3', agentId: 'agent-1', status: 'offline' }),
-          liveState({ cameraId: 'cam-4', agentId: 'agent-2' }),
-          liveState({ cameraId: 'cam-5', agentId: 'agent-2' }),
-          liveState({ cameraId: 'cam-6', agentId: 'agent-2' }),
+          liveState({ cameraId: 'cam-1', deviceId: 'device-1', status: 'offline' }),
+          liveState({ cameraId: 'cam-2', deviceId: 'device-1', status: 'offline' }),
+          liveState({ cameraId: 'cam-3', deviceId: 'device-1', status: 'offline' }),
+          liveState({ cameraId: 'cam-4', deviceId: 'device-2' }),
+          liveState({ cameraId: 'cam-5', deviceId: 'device-2' }),
+          liveState({ cameraId: 'cam-6', deviceId: 'device-2' }),
         ],
       },
       cameras: {},
@@ -584,8 +588,8 @@ describe('CameraOfflineWatchService', () => {
     const { run, send } = fixture({
       states: {
         'tenant-a': [
-          liveState({ cameraId: 'cam-1', agentId: '', status: 'offline' }),
-          liveState({ cameraId: 'cam-2', agentId: '', status: 'offline' }),
+          liveState({ cameraId: 'cam-1', agentId: '', deviceId: '', status: 'offline' }),
+          liveState({ cameraId: 'cam-2', agentId: '', deviceId: '', status: 'offline' }),
         ],
       },
       cameras: {},
