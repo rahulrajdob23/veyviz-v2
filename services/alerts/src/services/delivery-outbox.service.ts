@@ -15,7 +15,6 @@ import {
   deliveryExpiresAt,
   deliveryFailureReason,
   deliveryRetryAfter,
-  hashDeliveryRecipient,
   isRetryableDeliveryError,
   maskDeliveryRecipient,
   sanitizeDeliveryProofText,
@@ -33,6 +32,9 @@ import {
   type DeliveryProviderAdapter,
   type DeliverySourceDomain,
 } from '@veyviz/shared';
+// Server-only, so it is not on the `@veyviz/shared` barrel: that barrel is bundled into the
+// browser and re-exporting a module that reaches Node `crypto` drags the polyfill in with it.
+import { hashDeliveryRecipient } from '@veyviz/shared/dist/domain/delivery-outbox-hash';
 import { DeliveryAttemptEntity } from '../models/delivery-attempt.model';
 import { DeliveryJobEntity } from '../models/delivery-job.model';
 

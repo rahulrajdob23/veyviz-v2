@@ -72,6 +72,42 @@ export function measureEntry(entry, { env = process.env, root = process.cwd() } 
   throw new Error(`Unknown artifact kind "${entry.kind}" for ${entry.id}`);
 }
 
+// The observations file is written by a different Cloud Build step, so everything in it
+// is untrusted input. Anything wrong in it must stop the build loudly: a rejected value
+// that fell through to null would read downstream as "this image was not built here",
+// which is a PASS, and that is exactly how a size gate becomes theatre.
+export function readObservations(supplied, baseline) {
+  if (supplied === null || typeof supplied !== 'object' || Array.isArray(supplied)) {
+    throw new Error('--observations must hold a JSON object of {"<artifact id>": <bytes>}');
+  }
+
+  const byId = new Map(baseline.artifacts.map((entry) => [entry.id, entry]));
+  const observations = {};
+  for (const [id, bytes] of Object.entries(supplied)) {
+    const entry = byId.get(id);
+    if (!entry) {
+      throw new Error(
+        `--observations names "${id}", which is not an artifact id in the baseline. ` +
+          'Ids are prefixed, e.g. "image:alerts-service".',
+      );
+    }
+    if (entry.kind !== 'image') {
+      throw new Error(
+        `--observations may only supply image sizes; "${id}" is a ${entry.kind} and is ` +
+          'measured on this host, so a supplied number could silently override a real one.',
+      );
+    }
+    if (!Number.isSafeInteger(bytes) || bytes <= 0) {
+      throw new Error(
+        `--observations gives "${id}" the size ${JSON.stringify(bytes)}; ` +
+          'expected a positive whole number of bytes.',
+      );
+    }
+    observations[id] = bytes;
+  }
+  return observations;
+}
+
 export function evaluate(baseline, observations) {
   const tolerance = Number.isFinite(baseline.tolerancePercent)
     ? baseline.tolerancePercent
@@ -151,11 +187,15 @@ export function parseArgs(argv) {
     baselinePath: DEFAULT_BASELINE_PATH,
     update: false,
     strict: false,
+    partialObservations: false,
   };
   for (const arg of argv) {
     if (arg === '--update-baseline') options.update = true;
     else if (arg === '--strict') options.strict = true;
     else if (arg.startsWith('--baseline=')) options.baselinePath = arg.slice('--baseline='.length);
+    else if (arg === '--partial-observations') options.partialObservations = true;
+    else if (arg.startsWith('--observations='))
+      options.observationsPath = arg.slice('--observations='.length);
   }
   return options;
 }
@@ -173,10 +213,49 @@ export function runCheck(
     observations[entry.id] = measureEntry(entry, { env, root });
   }
 
+  // The only host that holds all 25 images at once is the Cloud Build worker that
+  // just built them, and no Cloud Build step image ships both node and the docker
+  // CLI. So a docker step writes {"<artifact id>": <bytes>} to a file and a node
+  // step reads it here. Supplied numbers win over anything measured locally.
+  if (options.observationsPath !== undefined) {
+    if (options.observationsPath === '') {
+      throw new Error('--observations= was given no path');
+    }
+    const supplied = JSON.parse(
+      fs.readFileSync(path.resolve(root, options.observationsPath), 'utf8'),
+    );
+    Object.assign(observations, readObservations(supplied, baseline));
+
+    // That Cloud Build run builds every image, so an id missing from the file means a
+    // step failed to report its size, not that the image does not exist. Reporting the
+    // gap as "not built here" would pass the build with images unbudgeted.
+    if (!options.partialObservations) {
+      const missing = baseline.artifacts
+        .filter((entry) => entry.kind === 'image' && observations[entry.id] == null)
+        .map((entry) => entry.id);
+      if (missing.length > 0) {
+        throw new Error(
+          `--observations is missing ${missing.length} image(s): ${missing.join(', ')}. ` +
+            'Pass --partial-observations if a deliberately partial run is intended.',
+        );
+      }
+    }
+  }
+
   const result = evaluate(baseline, observations);
 
   for (const row of result.rows) {
     log.log(`[${row.status.toUpperCase()}] ${row.id}: ${row.message}`);
+  }
+
+  // Checked before the update write, so --strict --update-baseline still refuses to
+  // record a run that measured nothing rather than rewriting the file with no numbers.
+  if (options.strict && result.measured.length === 0) {
+    log.error(
+      'size-budget-check FAILED: --strict was requested but nothing was measurable. ' +
+        'Build the images/bundles first, or drop --strict.',
+    );
+    return 1;
   }
 
   if (options.update) {
@@ -193,14 +272,6 @@ export function runCheck(
 
   if (result.failures.length > 0) {
     log.error(`size-budget-check FAILED: ${result.failures.length} artifact(s) over budget.`);
-    return 1;
-  }
-
-  if (options.strict && result.measured.length === 0) {
-    log.error(
-      'size-budget-check FAILED: --strict was requested but nothing was measurable. ' +
-        'Build the images/bundles first, or drop --strict.',
-    );
     return 1;
   }
 

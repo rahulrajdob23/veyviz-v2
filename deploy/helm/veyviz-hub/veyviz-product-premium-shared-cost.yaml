@@ -447,6 +447,19 @@ mongodb:
       - veyviz_prod_topology
       - veyviz_prod_watchlist
     restoreSmokeSuffix: restore_smoke
+    # Takes a fresh dump straight off the live database server, restores it into a
+    # throwaway copy of each database, and compares collection counts. It is off because
+    # it runs as a release hook that fails the whole deploy if any listed database has no
+    # collections - which is exactly the state of a brand new project on day one, and of
+    # any database a customer has not used yet.
+    #
+    # It never opens last night's archive in the bucket, so a green run only says the
+    # server can be dumped and reloaded. It proves nothing about the nightly backups.
+    # THE veyviz-product NIGHTLY ARCHIVES HAVE NEVER BEEN PROVEN RESTORABLE, and each one
+    # is about 5 KB and has barely grown while the product took in gigabytes, so they very
+    # likely hold no customer data. Proving that is a manual job and this switch is not it:
+    # download the newest object from the bucket, restore it into a scratch MongoDB, and
+    # check its manifest hash and document counts against what the product should hold.
     proofJob:
       enabled: false
       runId: ''
@@ -723,6 +736,19 @@ runtimePlaceholders:
   report-summary-llm-enabled: 'false'
   report-summary-llm-model: gpt-4o-mini
   report-summary-llm-provider: openai
+  # EVERY WAY OF REACHING A CUSTOMER AWAY FROM THE APP IS SWITCHED OFF HERE. Scheduled
+  # report email (report-email-enabled, below), alert email (alerts-email-enabled), phone
+  # push (mobileApi.pushEnabled: false with pushProviderMode: no-send, above, and
+  # alerts-notification-provider-mode: no-send here) and WhatsApp (alerts-aisensy-dry-run:
+  # 'true', which records the job as a simulated test-mode send that no provider ever
+  # accepted, and delivers nothing). The one route left open is the in-app inbox:
+  # mobileApi.alertFactConsumerEnabled is true, so as committed an alert reaches a
+  # customer only if they open the app and look.
+  #
+  # Turning the outbound channels on is a go-live decision AND needs credentials first:
+  # Brevo SMTP password for the two email switches, AiSensy for WhatsApp, an Expo project
+  # and FCM/APNs identity for push. Email switched on without an SMTP password fails
+  # loudly on every delivery actually routed to email.
   report-email-enabled: 'false'
   provider-delivery-callback-v1-enabled: 'false'
   provider-delivery-callback-v1-key-id: veyviz-provider-delivery-v1

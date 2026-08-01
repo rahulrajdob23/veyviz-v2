@@ -190,7 +190,7 @@ function validInputs() {
           ),
         },
       },
-      machineIngress: { tailscale: { gateway: { replicas: 1 } } },
+      machineIngress: { tailscale: { gateway: { replicas: 2 } } },
       global: {
         gcpProjectId: PROJECT_ID,
         imageRegistry: `asia-south1-docker.pkg.dev/${PROJECT_ID}/veyviz`,
@@ -251,6 +251,19 @@ test('accepts a strict inert greenfield base profile', () => {
   const result = validate(validInputs());
   assert.equal(result.valid, true, issueText(result));
   assert.deepEqual(result.issues, []);
+});
+
+test('rejects a single machine-ingress replica, which its disruption budget can never drain', () => {
+  const inputs = validInputs();
+  inputs.helm.machineIngress.tailscale.gateway.replicas = 1;
+  const result = validate(inputs);
+  assert.equal(result.valid, false);
+  assert.ok(
+    result.issues.some((issue) =>
+      issue.includes('helm.machineIngress.tailscale.gateway.replicas must equal 2'),
+    ),
+    issueText(result),
+  );
 });
 
 test('rejects wrong project identity and legacy project, resource, IP, nonce, and CA state', () => {
@@ -467,9 +480,12 @@ test('requires Terraform-owned public edge without a competing GKE ingress', () 
 
 test('rejects an app DNS address without a matching Terraform browser edge', () => {
   const inputs = validInputs();
+  // These two must be a domain the edge is NOT expected to serve. The hostname rename
+  // rewrote them to the expected one, which quietly turned both domain assertions into
+  // tautologies; do not "tidy" them back to hub.veyviz.com.
   inputs.tfvars.edge_enable_browser_admin_edge = false;
-  inputs.tfvars.edge_browser_admin_domains = ['hub.veyviz.com'];
-  inputs.tfvars.edge_hub_domains = ['hub.veyviz.com'];
+  inputs.tfvars.edge_browser_admin_domains = ['stale-edge.veyviz.com'];
+  inputs.tfvars.edge_hub_domains = ['stale-edge.veyviz.com'];
 
   const result = validate(inputs);
   assert.equal(result.valid, false);

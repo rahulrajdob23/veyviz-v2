@@ -13,8 +13,6 @@ COPY libs/contracts/package.json libs/contracts/package.json
 COPY libs/internal-rpc/package.json libs/internal-rpc/package.json
 COPY libs/shared/package.json libs/shared/package.json
 COPY tsconfig.base.json ./tsconfig.base.json
-COPY docker/prune-node-runtime.sh /usr/local/bin/prune-node-runtime
-RUN chmod +x /usr/local/bin/prune-node-runtime
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
   pnpm install --frozen-lockfile \
     --filter @veyviz/contracts... \
@@ -29,8 +27,9 @@ RUN pnpm --filter @veyviz/contracts build \
   && pnpm --filter @veyviz/internal-rpc build \
   && pnpm --filter @veyviz/shared build \
   && pnpm --filter @veyviz/api-gateway build
-RUN pnpm --filter @veyviz/api-gateway deploy --prod /out \
-  && sh /usr/local/bin/prune-node-runtime /out
+RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-runtime.sh \
+  pnpm --filter @veyviz/api-gateway deploy --prod /out \
+  && sh /prune-node-runtime.sh /out
 
 FROM node@sha256:16e22a550f3863206a3f701448c45f7912c6896a62de43add43bb9c86130c3e2 AS runner
 WORKDIR /app

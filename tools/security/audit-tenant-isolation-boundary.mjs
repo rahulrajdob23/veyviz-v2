@@ -4,6 +4,11 @@ import { resolve } from 'node:path';
 
 import yaml from 'js-yaml';
 
+import {
+  LPR_READ_SERVICE_PATH,
+  describeLprReadTenantScopeFailure,
+} from './lpr-read-tenant-scope.mjs';
+
 const root = process.cwd();
 const failures = [];
 const warnings = [];
@@ -197,6 +202,39 @@ function selfTest() {
     }),
     /every tenantCatalog entry must declare a non-empty realm/,
   );
+
+  // The LPR read rule is shared with the source gate. What matters is that it catches a read
+  // that forgot the tenant, which the fixed occurrence count it replaced could not do.
+  const scopedEntrypoint = (name) =>
+    `  async ${name}(payload: Msg) {\n    const tenantId = this.requireTenant(payload);\n    return this.model.find({ tenantId });\n  }\n`;
+  const scopedService = scopedEntrypoint('getThings') + scopedEntrypoint('listThings');
+  assert.equal(describeLprReadTenantScopeFailure(scopedService), null);
+
+  // A new read that forgets the tenant, added beside reads that remember it.
+  assert.match(
+    describeLprReadTenantScopeFailure(
+      `${scopedService}  async searchThings(payload: Msg) {\n    return this.model.find({});\n  }\n`,
+    ),
+    /unscoped: searchThings/,
+  );
+
+  // A private helper working on an already-normalised tenant is not an entrypoint, and must
+  // not be reported — but it also must not lend its tenant check to the method above it.
+  assert.equal(
+    describeLprReadTenantScopeFailure(
+      `${scopedService}  private async decorate(row: Row) {\n    return row;\n  }\n`,
+    ),
+    null,
+  );
+  assert.match(
+    describeLprReadTenantScopeFailure(
+      `  async searchThings(payload: Msg) {\n    return this.model.find({});\n  }\n  private async decorate(row: Row) {\n    const tenantId = this.requireTenant(payload);\n    return row;\n  }\n`,
+    ),
+    /unscoped: searchThings/,
+  );
+
+  // A file this rule can no longer find anything in is a broken gate, not a passing one.
+  assert.match(describeLprReadTenantScopeFailure(''), /no async read entrypoints found/);
 }
 
 if (process.argv.includes('--self-test')) {
@@ -714,7 +752,11 @@ requireContains(
 );
 requireContains(
   liveService,
-  /if \(!allowed\) \{[\s\S]*throw new ForbiddenException\('camera access denied'\)/,
+  // The allowed set is built from the tenant-resolved camera ids and the camera must be a
+  // member of it, either by its own id or by its agent-qualified form. Written against the
+  // membership test rather than a bare `!allowed`, which is the shape this had before the
+  // check was tightened from a boolean to a set.
+  /const allowed = new Set\(\s*allowedCameraIds[\s\S]*if \(!allowed\.has\([\s\S]*throw new ForbiddenException\('camera access denied'\)/,
   'stream authorization must deny cameras outside the tenant-visible camera set',
 );
 requireContains(
@@ -1067,12 +1109,12 @@ requireContains(
   /private requireTenant\(payload: \{ tenantId\?: string \| null \}\)[\s\S]*const tenantId = payload\?\.tenantId\?\.trim\(\);[\s\S]*throw new BadRequestException\('tenantId is required'\)[\s\S]*return tenantId;/,
   'LPR native read service must trim and reject blank tenantId before DB reads',
 );
-requireMatchCount(
-  'services/lpr/src/domains/lpr-read.service.ts',
-  /const tenantId = this\.requireTenant\(payload\);/g,
-  7,
-  'every LPR native read method must normalize tenantId through the shared helper',
-);
+{
+  const lprReadFailure = describeLprReadTenantScopeFailure(read(LPR_READ_SERVICE_PATH));
+  if (lprReadFailure) {
+    failures.push(`${LPR_READ_SERVICE_PATH}: ${lprReadFailure}`);
+  }
+}
 requireContains(
   'services/lpr/src/domains/lpr-read.service.spec.ts',
   'rejects blank tenant ids before querying native LPR read models',

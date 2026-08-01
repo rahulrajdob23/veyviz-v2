@@ -11,8 +11,6 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY tsconfig.base.json ./tsconfig.base.json
 COPY libs/runtime-config/package.json libs/runtime-config/package.json
 COPY services/runtime-config-controller/package.json services/runtime-config-controller/package.json
-COPY docker/prune-node-runtime.sh /usr/local/bin/prune-node-runtime
-RUN chmod +x /usr/local/bin/prune-node-runtime
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
   pnpm install --frozen-lockfile --filter @veyviz/runtime-config... --filter @veyviz/runtime-config-controller...
 
@@ -20,8 +18,9 @@ COPY libs/runtime-config ./libs/runtime-config
 COPY services/runtime-config-controller ./services/runtime-config-controller
 RUN pnpm --filter @veyviz/runtime-config build \
   && pnpm --filter @veyviz/runtime-config-controller build
-RUN pnpm --filter @veyviz/runtime-config-controller deploy --prod --no-optional /out \
-  && /usr/local/bin/prune-node-runtime /out
+RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-runtime.sh \
+  pnpm --filter @veyviz/runtime-config-controller deploy --prod --no-optional /out \
+  && sh /prune-node-runtime.sh /out
 
 FROM node@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS runner
 WORKDIR /app

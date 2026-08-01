@@ -32,6 +32,31 @@ function tempRoot(bundleBytes, baselineBytes) {
   return root;
 }
 
+// A baseline mixing a locally measurable bundle with two images no host here can reach,
+// which is the shape the Cloud Build recipe feeds --observations.
+function observationsRoot() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'size-budget-obs-'));
+  fs.writeFileSync(
+    path.join(root, 'baseline.json'),
+    JSON.stringify({
+      unit: 'bytes',
+      tolerancePercent: 5,
+      artifacts: [
+        { id: 'bundle:demo', kind: 'bundle', label: 'demo', path: 'dist', baselineBytes: null },
+        {
+          id: 'image:alerts-service',
+          kind: 'image',
+          label: 'a',
+          imageName: 'a',
+          baselineBytes: null,
+        },
+        { id: 'image:api-gateway', kind: 'image', label: 'b', imageName: 'b', baselineBytes: null },
+      ],
+    }),
+  );
+  return root;
+}
+
 test('a planted bundle regression fails and names service, baseline, new value and percent over', () => {
   const root = tempRoot(13_000, 10_000);
   const messages = [];
@@ -99,6 +124,116 @@ test('--update-baseline rewrites the committed file so the increase is reviewabl
   assert.equal(updated.artifacts[0].measured, true);
   assert.match(updated.artifacts[0].measuredAt, /^\d{4}-\d{2}-\d{2}T/);
   assert.equal(runCheck(['--baseline=baseline.json'], { root, log: silent }), 0);
+});
+
+test('--observations supplies image sizes measured on a host this process cannot reach', () => {
+  const root = tempRoot(10_000, 10_000);
+  fs.writeFileSync(
+    path.join(root, 'baseline.json'),
+    JSON.stringify({
+      unit: 'bytes',
+      tolerancePercent: 5,
+      artifacts: [
+        {
+          id: 'image:alerts-service',
+          kind: 'image',
+          label: 'a',
+          imageName: 'a',
+          baselineBytes: null,
+        },
+        { id: 'image:api-gateway', kind: 'image', label: 'b', imageName: 'b', baselineBytes: null },
+      ],
+    }),
+  );
+  fs.writeFileSync(
+    path.join(root, 'sizes.json'),
+    JSON.stringify({ 'image:alerts-service': 120_000_000 }),
+  );
+
+  const messages = [];
+  const exitCode = runCheck(
+    [
+      '--baseline=baseline.json',
+      '--observations=sizes.json',
+      '--partial-observations',
+      '--update-baseline',
+    ],
+    { root, log: { log: (m) => messages.push(m), error: (m) => messages.push(m) } },
+  );
+
+  assert.equal(exitCode, 0);
+  const updated = JSON.parse(fs.readFileSync(path.join(root, 'baseline.json'), 'utf8'));
+  assert.equal(updated.artifacts[0].baselineBytes, 120_000_000);
+  assert.equal(updated.artifacts[0].measured, true);
+  // An image absent from the observations file stays unrecorded rather than
+  // inheriting a number from a sibling.
+  assert.equal(updated.artifacts[1].baselineBytes, null);
+  assert.ok(messages.some((m) => m.startsWith('[SKIPPED] image:api-gateway')));
+});
+
+// Every one of these used to fall through to null, which evaluate() reports as
+// "not built in this checkout" — a PASS. A bad observations file must stop the build.
+test('a malformed observations file stops the build instead of reading as "not built"', () => {
+  const cases = [
+    ['not an object', '42', /must hold a JSON object/],
+    ['an array', '[120000000]', /must hold a JSON object/],
+    ['null', 'null', /must hold a JSON object/],
+    ['an unknown id', '{"alerts-service":120000000}', /not an artifact id in the baseline/],
+    ['a bundle id', '{"bundle:demo":9000}', /may only supply image sizes/],
+    ['zero bytes', '{"image:alerts-service":0}', /expected a positive whole number/],
+    ['negative bytes', '{"image:alerts-service":-1}', /expected a positive whole number/],
+    ['a string', '{"image:alerts-service":"120000000"}', /expected a positive whole number/],
+    ['a boolean', '{"image:alerts-service":true}', /expected a positive whole number/],
+    ['null bytes', '{"image:alerts-service":null}', /expected a positive whole number/],
+    ['a fraction', '{"image:alerts-service":1.5}', /expected a positive whole number/],
+    ['infinity', '{"image:alerts-service":1e999}', /expected a positive whole number/],
+  ];
+
+  for (const [label, body, expected] of cases) {
+    const root = observationsRoot();
+    fs.writeFileSync(path.join(root, 'sizes.json'), body);
+    assert.throws(
+      () =>
+        runCheck(['--baseline=baseline.json', '--observations=sizes.json'], { root, log: silent }),
+      expected,
+      `${label} was accepted`,
+    );
+  }
+});
+
+test('an image missing from the observations file fails unless a partial run is asked for', () => {
+  const root = observationsRoot();
+  fs.writeFileSync(
+    path.join(root, 'sizes.json'),
+    JSON.stringify({ 'image:alerts-service': 1_000 }),
+  );
+  const args = ['--baseline=baseline.json', '--observations=sizes.json'];
+
+  assert.throws(
+    () => runCheck(args, { root, log: silent }),
+    /missing 1 image\(s\): image:api-gateway/,
+  );
+  assert.equal(runCheck([...args, '--partial-observations'], { root, log: silent }), 0);
+});
+
+test('--observations= with no path is rejected rather than silently ignored', () => {
+  const root = observationsRoot();
+  assert.throws(
+    () => runCheck(['--baseline=baseline.json', '--observations='], { root, log: silent }),
+    /--observations= was given no path/,
+  );
+});
+
+test('--strict --update-baseline refuses to record a run that measured nothing', () => {
+  const root = tempRoot(10_000, 10_000);
+  fs.rmSync(path.join(root, 'dist'), { recursive: true });
+  const before = fs.readFileSync(path.join(root, 'baseline.json'), 'utf8');
+
+  assert.equal(
+    runCheck(['--baseline=baseline.json', '--strict', '--update-baseline'], { root, log: silent }),
+    1,
+  );
+  assert.equal(fs.readFileSync(path.join(root, 'baseline.json'), 'utf8'), before);
 });
 
 test('applyBaselineUpdate leaves an unmeasured artifact untouched', () => {

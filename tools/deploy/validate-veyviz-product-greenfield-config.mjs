@@ -301,9 +301,14 @@ function validateHelm(helm, issues) {
       issues,
     );
   }
+  // The machine ingress is the only door cameras and MQTT clients come in through, so it
+  // keeps a spare: with two, one can restart without cutting every site off. Its disruption
+  // budget insists one stays up, so at a single replica the node can never be drained at
+  // all. Two is the chart default and what production ships; dropping back to one is a
+  // silent outage risk, not a saving.
   requireEqual(
     helm?.machineIngress?.tailscale?.gateway?.replicas,
-    1,
+    2,
     'helm.machineIngress.tailscale.gateway.replicas',
     issues,
   );

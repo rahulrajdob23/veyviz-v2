@@ -11,8 +11,6 @@ COPY services/operations-ledger/package.json services/operations-ledger/package.
 COPY libs/contracts/package.json libs/contracts/package.json
 COPY libs/shared/package.json libs/shared/package.json
 COPY tsconfig.base.json ./tsconfig.base.json
-COPY docker/prune-node-runtime.sh /usr/local/bin/prune-node-runtime
-RUN chmod +x /usr/local/bin/prune-node-runtime
 ARG PNPM_INSTALL_OPTIONS=--no-frozen-lockfile
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
   pnpm install ${PNPM_INSTALL_OPTIONS} \
@@ -25,8 +23,9 @@ COPY services/operations-ledger ./services/operations-ledger
 RUN pnpm --filter @veyviz/contracts build \
   && pnpm --filter @veyviz/shared build \
   && pnpm --filter @veyviz/operations-ledger build
-RUN pnpm --filter @veyviz/operations-ledger deploy --prod /out \
-  && /usr/local/bin/prune-node-runtime /out
+RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-runtime.sh \
+  pnpm --filter @veyviz/operations-ledger deploy --prod /out \
+  && sh /prune-node-runtime.sh /out
 
 FROM node@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS runner
 WORKDIR /app

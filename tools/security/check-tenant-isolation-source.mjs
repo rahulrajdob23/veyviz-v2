@@ -1,6 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+import {
+  LPR_READ_SERVICE_PATH,
+  describeLprReadTenantScopeFailure,
+} from './lpr-read-tenant-scope.mjs';
+
 const root = process.cwd();
 const issues = [];
 
@@ -517,7 +522,11 @@ requireContains(
 );
 requireContains(
   'deploy/terraform/envs/prod/main.tf',
-  'ingest_edge_proof                         = module.tenant_cell.ingest_edge_proof',
+  // Whitespace-insensitive on the `=` column, because terraform fmt realigns it whenever a
+  // longer argument name is added to this module block and that must not read as a lost
+  // proof. Anchored to the start of a line so a comment or a differently-named argument
+  // (`legacy_ingest_edge_proof = ...`) cannot satisfy it.
+  /^[ \t]*ingest_edge_proof[ \t]*=[ \t]*module\.tenant_cell\.ingest_edge_proof/m,
   'prod Terraform must pass the tenant-cell generated ingest proof into the global ingest edge',
 );
 requireContains(
@@ -612,7 +621,7 @@ requireContains(
 );
 requireContains(
   'services/reports/src/domains/reports/reports.service.spec.ts',
-  'does not fall back to global report recipients when tenant settings are empty',
+  'rejects email delivery when tenant settings have no configured recipients',
   'reports tests must prove empty tenant recipients do not use global fallback',
 );
 requireContains(
@@ -810,12 +819,12 @@ requireContains(
   /private requireTenant\(payload: \{ tenantId\?: string \| null \}\)[\s\S]*const tenantId = payload\?\.tenantId\?\.trim\(\);[\s\S]*throw new BadRequestException\('tenantId is required'\)[\s\S]*return tenantId;/,
   'LPR native read service must trim and reject blank tenantId before DB reads',
 );
-requireMatchCount(
-  'services/lpr/src/domains/lpr-read.service.ts',
-  /const tenantId = this\.requireTenant\(payload\);/g,
-  7,
-  'every LPR native read method must normalize tenantId through the shared helper',
-);
+{
+  const lprReadFailure = describeLprReadTenantScopeFailure(read(LPR_READ_SERVICE_PATH));
+  if (lprReadFailure) {
+    issues.push(`${LPR_READ_SERVICE_PATH}: ${lprReadFailure}`);
+  }
+}
 requireContains(
   'services/lpr/src/domains/lpr-read.service.spec.ts',
   'rejects blank tenant ids before querying native LPR read models',
@@ -851,9 +860,14 @@ requireContains(
   'requeues failed LPR workflow events with tenant-qualified identity',
   'LPR tests must cover tenant-qualified fail transitions',
 );
-requireContains(
+// Both transitions must be tenant-qualified. The filter is allowed to carry more
+// than the three required keys — alerts additionally fences on claimToken, which
+// is strictly stronger — so the assertion ends at `'claimed'` followed by either
+// the closing brace or a further key.
+requireMatchCount(
   'services/alerts/src/workflow/alerts-outbox.store.ts',
-  /\{\s*_id:\s*event\._id,\s*tenantId,\s*status:\s*'claimed'\s*\}/,
+  /\{\s*_id:\s*event\._id,\s*tenantId,\s*status:\s*'claimed'\s*[,}]/g,
+  2,
   'alerts outbox publish/fail transitions must be tenant-qualified',
 );
 requireContains(
@@ -983,12 +997,13 @@ requireContains(
 );
 requireContains(
   'services/iam/src/domain/iam.service.ts',
-  /deleteMany\(\{\s*tenantId,\s*_id:\s*\{\s*\$in:\s*ids\s*\}\s*\}\)/,
+  /deleteMany\(\{\s*tenantId,\s*_id:\s*\{\s*\$in:\s*ids\s*\},?\s*\}\)/,
   'IAM duplicate object-id cleanup must repeat tenantId in final delete filters',
 );
 requireContains(
   'services/iam/src/domain/iam.service.ts',
-  /deleteMany\(\{\s*tenantId:\s*binding\.tenantId,\s*_id:\s*\{\s*\$in:\s*objectIds\s*\}\s*\}\)/,
+  // Trailing comma optional: prettier adds one as soon as the filter wraps onto its own lines.
+  /deleteMany\(\{\s*tenantId:\s*binding\.tenantId,\s*_id:\s*\{\s*\$in:\s*objectIds\s*\},?\s*\}\)/,
   'IAM equivalent binding delete must repeat tenantId in final object-id delete filter',
 );
 requireContains(
