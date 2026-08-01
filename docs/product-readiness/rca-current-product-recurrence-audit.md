@@ -1,6 +1,128 @@
 # RCA Current Product Recurrence Audit
 
 Date: 2026-07-15
+
+## 2026-08-01 Four Recurring Classes Found Across The Simplification And Cost Programs
+
+This entry covers 2026-07-26 to 2026-08-01. Each item below recurred in more than
+one service or screen, written by more than one author, which is what makes it a
+class rather than a defect.
+
+### Class 1 — A heavy client built at module scope or in a constructor
+
+- Symptom: every pod of a service pays a library's memory and startup cost for
+  the whole life of the process, whether or not it ever performs that work. It
+  never surfaces as a failure, only as a bill and a slower rollout.
+- Instances closed: `services/reports` built `pdfkit` at import (~24 MB resident,
+  ~0.8 s startup) for a format production never renders, and `nodemailer` (~13 MB)
+  whether or not it ever sent mail; reports also loaded playwright/chromium the
+  same way. `services/recordings` and `services/watchlist` each constructed the
+  Google Cloud Storage client in the constructor (~0.5 s, ~18 MB per pod).
+  `services/runtime-config-refresher` built `dockerode` at module scope
+  (25.7 MB / 1461 ms in isolation, ~14-17 MB marginal inside its own boot graph)
+  although it is reached only when a rendered file actually changed.
+- Root cause: an import is the cheapest thing to write and its cost is invisible
+  at the call site. Nothing in the build, the tests or the gates prices it, so
+  the default is always eager and the correction only ever happens deliberately.
+- Repair pattern: `import type` for the types so typing is unchanged, and a
+  private getter or an `await import(...)` at the call site for the value. Where
+  a `null` client already meant "this feature is switched off", the lazy form
+  must still return `null` and must not throw, so a deployment with the feature
+  off pays nothing at all.
+- Counter-examples that must NOT be converted, established while sweeping: a
+  metrics registry whose default collector samples continuously from boot
+  (deferring it silently changes what the metric means, not when it loads); the
+  broker, websocket and Redis clients of a service whose whole job is holding
+  that connection; and anything already behind `lazyConnect`. Several services
+  were found already correct; "nothing to do here" was a frequent and valid
+  answer.
+- Residual: the sweep covered the service tree. `apps/web` and `apps/mobile` have
+  not been examined for this class.
+
+### Class 2 — A failure rendered as a successful empty result
+
+- Symptom: the product states something false with full confidence. This is the
+  most damaging class in this audit because the operator has no signal that
+  anything went wrong.
+- Instances: the web Recordings page rendered every camera as "Segments: 0" when
+  the recordings request failed but the camera list succeeded, with no error
+  anywhere — and a real 502 on that endpoint has already occurred in production,
+  so an operator has very likely already been told there is no footage when there
+  was. The hub dashboard showed "System healthy" and a zero critical-alerts card
+  built from a _failed_ alert-stats fetch, excluded that error from the header
+  error surface, and permanently stopped its polling loop, so it sat reporting
+  health forever and could never self-recover. The API Gateway treated a storage
+  403 and a 404 identically, so a permission refusal on alert stills rendered as
+  "No still evidence is available." A mobile report row took its colour from a
+  severity field that the owner service overloads with the mail-handoff outcome,
+  so a report whose email failed drew a red bar indistinguishable from a critical
+  security event.
+- Root cause: a `catch` that returns a default, or a code path that cannot tell
+  "none" from "could not ask". Both read as defensive programming in review.
+- Repair: distinguish absent from refused from unreachable at the point of
+  origin, and give each its own user-visible sentence. An empty state must be
+  reachable only from a successful request.
+- Standing rule this produced: no silent fallbacks, and no catch that converts a
+  failure into a value the UI cannot distinguish from real data.
+
+### Class 3 — A gate that fails open
+
+- Symptom: a check reports green while the property it exists to protect is
+  unprotected. Worse than no gate, because it is trusted.
+- Instances: the LPR tenant-isolation rule asserts a _count_ of scoped reads, so
+  a newly added unscoped read leaves the count unchanged and passes — a count is
+  not a scope check. All 25 container image baselines were `null`, which the
+  size-budget checker reports as SKIPPED, and SKIPPED counts as a pass, so no
+  image was guarded at all; an image could have doubled silently. `check:tenant-isolation`
+  was red for two weeks, which meant a genuine sixth failure would have been
+  invisible among five stale ones.
+- Root cause, established by examining all five stale tenant-isolation findings:
+  every one was a rule matched against a _code shape_ — a literal, a call
+  arrangement, a file path — and every one broke on auto-formatting, a trailing
+  comma, a security hardening that changed the matched shape, or a test file
+  moving. None was an isolation hole.
+- Repair: `files: ["dist"]` and the image-budget workflow now give the size gate
+  something real to measure; the image baselines are being recorded from measured
+  builds so the gate stops reporting SKIPPED-as-pass. The stale tenant-isolation
+  rules were corrected against source.
+- Unrepaired: the LPR rule is still a count. It should assert that every read is
+  scoped, not how many are.
+
+### Class 4 — A configuration surface that changes nothing
+
+- Symptom: an operator sets a value, the product accepts it, and no behaviour
+  follows. The setting looks like control and is a decoy.
+- Instances: `aiHdAllowedPeers`/`aiHdDirectAddress` were a full web admin surface
+  that the connector never consults, since it authorizes by hub-signed ticket.
+  Watchlist `notification_routing` recipients are display labels only. The
+  WhatsApp path ships with `AISENSY_DRY_RUN` still `true` in the committed
+  production values, so it would report success while sending nothing.
+  `EXPO_PUBLIC_MOBILE_DESIGN_VERSION` survived until only one answer was
+  possible. `streamTicket.publicKeyPem` is empty in the chart default and absent
+  from production values, so direct feed is fail-closed off and worth nothing
+  until an operator generates that key.
+- Root cause: a surface outlives the mechanism behind it, or ships ahead of it,
+  and nothing fails when the two disagree.
+- Repair: the peer-address surface was removed and the admin UI re-pointed at the
+  ticket model rather than deleted, so the operator kept their only way to grant
+  that permission. `EXPO_PUBLIC_MOBILE_DESIGN_VERSION` was deleted outright.
+- Unrepaired and owner-facing: every notification channel is off in the committed
+  production values (report email, alert email, WhatsApp dry-run, and both push
+  env vars absent from all three build profiles). The product would generate
+  alerts that reach nobody.
+
+### Process recurrence worth recording
+
+- Three separate sessions were ended while a workflow was still running, each
+  leaving completed but unreported work on disk (40, 51 and 91 files). All of it
+  was salvaged by hand rather than discarded, but only because `git status` was
+  checked before relaunching. Commit at short intervals; check the working tree
+  before starting anything.
+- `context/CURRENT_TASK.md` is `@`-imported by `CLAUDE.md` and therefore loads
+  into every agent spawned in this repo. At 1303 lines it consumed roughly 70k
+  tokens of a subagent's window before it read a single source file. Keep it
+  trimmed; the archive is the place for settled history.
+
 ## 2026-07-22 Source-To-Generated And Greenfield Portability Drift
 
 - Symptom: the checked-in Helm runtime bundles contained production wiring that
