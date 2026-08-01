@@ -201,6 +201,33 @@ async function serviceWithConfiguredDeviceCa() {
   return { service: new CertificateAuthorityService(store), calls, ca };
 }
 
+// A hand-built authority certificate, so a test can produce material that is
+// perfectly valid PEM and wrong in exactly one way. It reuses the shared subject
+// keypair by default because a fresh RSA-2048 keygen per test would dominate the
+// suite.
+function buildCaCertPem(
+  keys: forge.pki.rsa.KeyPair = subjectKeys(),
+  options: { commonName?: string | null; cA?: boolean; notAfter?: Date } = {},
+) {
+  const cert = forge.pki.createCertificate();
+  cert.publicKey = keys.publicKey;
+  cert.serialNumber = '01';
+  cert.validity.notBefore = new Date(Date.now() - 86_400_000);
+  cert.validity.notAfter = options.notAfter ?? new Date(Date.now() + 86_400_000);
+  const subject =
+    options.commonName === null
+      ? [{ name: 'organizationName', value: 'Veyviz' }]
+      : [
+          { name: 'commonName', value: options.commonName ?? 'Hand Built CA' },
+          { name: 'organizationName', value: 'Veyviz' },
+        ];
+  cert.setSubject(subject);
+  cert.setIssuer(subject);
+  cert.setExtensions([{ name: 'basicConstraints', cA: options.cA ?? true }]);
+  cert.sign(keys.privateKey, forge.md.sha256.create());
+  return forge.pki.certificateToPem(cert);
+}
+
 function isBadRequest(pattern: RegExp) {
   return (error: unknown) => {
     assert.ok(error instanceof BadRequestException, `expected BadRequestException, got ${error}`);
@@ -772,4 +799,148 @@ test('node-forge loads on first certificate work only: not at import, not in the
   } finally {
     moduleInternals._load = realLoad;
   }
+});
+
+test('a certificate and a private key from different CAs are refused, not used', async () => {
+  // The mis-mounted secret: both halves are real, both parse, and neither one is
+  // corrupt. Before this check the service signed the whole fleet with a key that
+  // does not belong to the certificate it advertises, and the first symptom was
+  // devices failing mTLS in the field.
+  const deviceCa = await generatedDeviceCa();
+  const serviceClientCa = await generatedServiceClientCa();
+
+  process.env.DEVICE_CA_CERT_PEM = deviceCa.bundle.caCertificatePem;
+  process.env.DEVICE_CA_KEY_PEM = serviceClientCa.put.keyPem;
+  const configured = new CertificateAuthorityService(fakeStore().store);
+  await assert.rejects(
+    configured.bundle('tenant-a', 'device'),
+    isBadRequest(
+      /certificate authority private key from DEVICE_CA_CERT_PEM and DEVICE_CA_KEY_PEM does not match its certificate: the certificate and the key are from different CAs/,
+    ),
+  );
+  // And nothing is issued off it either.
+  await assert.rejects(
+    configured.issue('tenant-a', 'device', 'device-77', buildCsrPem(subjectKeys(), 'device-77')),
+    isBadRequest(/does not match its certificate/),
+  );
+  delete process.env.DEVICE_CA_CERT_PEM;
+  delete process.env.DEVICE_CA_KEY_PEM;
+
+  // The same mismatch arriving from the store, where a half-restored backup or a
+  // hand-patched row would put it.
+  const { store } = fakeStore({
+    cert_pem: deviceCa.bundle.caCertificatePem,
+    key_pem: serviceClientCa.put.keyPem,
+    issuer_common_name: 'ignored-by-the-parser',
+  });
+  await assert.rejects(
+    new CertificateAuthorityService(store).bundle('tenant-a', 'device'),
+    isBadRequest(
+      /certificate authority private key from the stored device certificate authority for tenant tenant-a does not match its certificate/,
+    ),
+  );
+});
+
+test('a matched pair that is not a CA certificate is refused', async () => {
+  // Certificate and key agree, so the pairing check passes; this is the next way
+  // a wrong secret gets mounted — a leaf certificate where the CA belongs.
+  process.env.DEVICE_CA_CERT_PEM = buildCaCertPem(subjectKeys(), { cA: false });
+  process.env.DEVICE_CA_KEY_PEM = forge.pki.privateKeyToPem(subjectKeys().privateKey);
+
+  await assert.rejects(
+    new CertificateAuthorityService(fakeStore().store).bundle('tenant-a', 'device'),
+    isBadRequest(
+      /certificate authority certificate from DEVICE_CA_CERT_PEM and DEVICE_CA_KEY_PEM is not a CA certificate: basicConstraints cA is not true/,
+    ),
+  );
+});
+
+test('an expired CA is refused and the message says when it expired', async () => {
+  const expiredAt = new Date(Date.now() - 86_400_000);
+  process.env.DEVICE_CA_CERT_PEM = buildCaCertPem(subjectKeys(), { notAfter: expiredAt });
+  process.env.DEVICE_CA_KEY_PEM = forge.pki.privateKeyToPem(subjectKeys().privateKey);
+
+  await assert.rejects(
+    new CertificateAuthorityService(fakeStore().store).bundle('tenant-a', 'device'),
+    isBadRequest(
+      // Second-precision, because X.509 validity is stored to the second.
+      new RegExp(
+        `certificate authority certificate from DEVICE_CA_CERT_PEM and DEVICE_CA_KEY_PEM expired on ${new Date(
+          Math.floor(expiredAt.getTime() / 1000) * 1000,
+        ).toISOString()} and must be replaced`,
+      ),
+    ),
+  );
+});
+
+test('a CA weaker than RSA 2048 is refused by the same rule that guards CSRs', async () => {
+  const weakKeys = forge.pki.rsa.generateKeyPair({ bits: 1024, e: 0x10001 });
+  process.env.DEVICE_CA_CERT_PEM = buildCaCertPem(weakKeys);
+  process.env.DEVICE_CA_KEY_PEM = forge.pki.privateKeyToPem(weakKeys.privateKey);
+
+  await assert.rejects(
+    new CertificateAuthorityService(fakeStore().store).bundle('tenant-a', 'device'),
+    isBadRequest(
+      /certificate authority key from DEVICE_CA_CERT_PEM and DEVICE_CA_KEY_PEM must be at least RSA 2048/,
+    ),
+  );
+});
+
+test('a usable CA with no common name still issues, under a fallback issuer name', async () => {
+  // The fallback exists for CAs minted outside this service, which are not
+  // required to carry a CN. It must stay a fallback, not a refusal.
+  process.env.DEVICE_CA_CERT_PEM = buildCaCertPem(subjectKeys(), { commonName: null });
+  process.env.DEVICE_CA_KEY_PEM = forge.pki.privateKeyToPem(subjectKeys().privateKey);
+  const service = new CertificateAuthorityService(fakeStore().store);
+
+  const bundle = await service.bundle('tenant-a', 'device');
+  assert.equal(bundle.issuer, 'Veyviz Identity CA');
+
+  const issued = await service.issue(
+    'tenant-a',
+    'device',
+    'device-77',
+    buildCsrPem(subjectKeys(), 'device-77'),
+  );
+  assert.equal(issued.issuer, 'Veyviz Identity CA');
+  const caCert = forge.pki.certificateFromPem(bundle.caCertificatePem);
+  assert.equal(verifiesAgainst(caCert, forge.pki.certificateFromPem(issued.certificatePem)), true);
+});
+
+test('a service-client CSR names the wrong subject and is told which id it must match', async () => {
+  // The device wording is asserted elsewhere; this is the other half of the same
+  // branch, so a message that always said "deviceId" would be visible.
+  const ca = await generatedServiceClientCa();
+  process.env.SERVICE_CLIENT_CA_CERT_PEM = ca.bundle.caCertificatePem;
+  process.env.SERVICE_CLIENT_CA_KEY_PEM = ca.put.keyPem;
+
+  await assert.rejects(
+    new CertificateAuthorityService(fakeStore().store).issue(
+      'tenant-a',
+      'service_client',
+      'processor-a',
+      buildCsrPem(subjectKeys(), 'processor-b'),
+    ),
+    isBadRequest(/CSR commonName \(processor-b\) must match clientId \(processor-a\)/),
+  );
+});
+
+test('a CSR that arrives with a BOM and escaped newlines is normalised, not rejected', async () => {
+  // How a CSR looks after a round trip through JSON and a shell: the newlines are
+  // two characters each, and some clients prepend a byte order mark.
+  const { service } = await serviceWithConfiguredDeviceCa();
+  const csrPem = buildCsrPem(subjectKeys(), 'device-77');
+  const overTheWire = `\uFEFF${csrPem.replace(/\r?\n/g, '\\n')}`;
+
+  const issued = await service.issue('tenant-a', 'device', 'device-77', overTheWire);
+
+  const cert = forge.pki.certificateFromPem(issued.certificatePem);
+  assert.equal(cert.subject.getField('CN').value, 'device-77');
+  // Fingerprinted over the normalised text: BOM gone, every escape turned back
+  // into one newline, so the escaped form and the plain form of the same CSR are
+  // recorded under the same fingerprint.
+  const normalised = `${csrPem.replace(/\r\n/g, '\n').trim()}\n`;
+  assert.equal(issued.csrFingerprint, sha256Hex(Buffer.from(normalised, 'utf8')));
+  const plain = await service.issue('tenant-a', 'device', 'device-77', normalised);
+  assert.equal(plain.csrFingerprint, issued.csrFingerprint);
 });

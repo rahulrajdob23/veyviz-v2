@@ -102,8 +102,9 @@ export class CertificateAuthorityService {
   private async authority(tenantId: string, kind: IdentitySubjectKind): Promise<Authority> {
     const configured = this.readConfiguredAuthority(kind);
     if (configured) return configured;
+    const storedSource = `the stored ${kind} certificate authority for tenant ${tenantId}`;
     const stored = await this.store.getAuthority(tenantId, kind);
-    if (stored) return this.parseAuthority(stored.cert_pem, stored.key_pem);
+    if (stored) return this.parseAuthority(stored.cert_pem, stored.key_pem, storedSource);
     const generated = this.generateAuthority(tenantId, kind);
     const persisted = await this.store.putAuthority({
       tenantId,
@@ -113,7 +114,7 @@ export class CertificateAuthorityService {
       issuerCommonName: generated.issuerCommonName,
     });
     if (!persisted) throw new Error('certificate authority persistence failed');
-    return this.parseAuthority(persisted.cert_pem, persisted.key_pem);
+    return this.parseAuthority(persisted.cert_pem, persisted.key_pem, storedSource);
   }
 
   private readConfiguredAuthority(kind: IdentitySubjectKind): Authority | null {
@@ -124,7 +125,11 @@ export class CertificateAuthorityService {
       if (!certPath || !keyPath || !existsSync(certPath) || !existsSync(keyPath)) {
         throw new BadRequestException(`${prefix}_CERT_PATH and ${prefix}_KEY_PATH must exist`);
       }
-      return this.parseAuthority(readFileSync(certPath, 'utf8'), readFileSync(keyPath, 'utf8'));
+      return this.parseAuthority(
+        readFileSync(certPath, 'utf8'),
+        readFileSync(keyPath, 'utf8'),
+        `${prefix}_CERT_PATH and ${prefix}_KEY_PATH`,
+      );
     }
     const certPem = process.env[`${prefix}_CERT_PEM`]?.trim();
     const keyPem = process.env[`${prefix}_KEY_PEM`]?.trim();
@@ -132,7 +137,11 @@ export class CertificateAuthorityService {
     if (!certPem || !keyPem) {
       throw new BadRequestException(`${prefix}_CERT_PEM and ${prefix}_KEY_PEM must both be set`);
     }
-    return this.parseAuthority(certPem.replace(/\\n/g, '\n'), keyPem.replace(/\\n/g, '\n'));
+    return this.parseAuthority(
+      certPem.replace(/\\n/g, '\n'),
+      keyPem.replace(/\\n/g, '\n'),
+      `${prefix}_CERT_PEM and ${prefix}_KEY_PEM`,
+    );
   }
 
   private generateAuthority(tenantId: string, kind: IdentitySubjectKind): Authority {
@@ -163,21 +172,67 @@ export class CertificateAuthorityService {
     };
   }
 
-  private parseAuthority(certPemRaw: string, keyPemRaw: string): Authority {
+  private parseAuthority(certPemRaw: string, keyPemRaw: string, source: string): Authority {
+    let parsed: { cert: forge.pki.Certificate; privateKey: forge.pki.rsa.PrivateKey };
+    const certPem = `${certPemRaw.replace(/\\n/g, '\n').trim()}\n`;
+    const keyPem = `${keyPemRaw.replace(/\\n/g, '\n').trim()}\n`;
     try {
-      const certPem = `${certPemRaw.replace(/\\n/g, '\n').trim()}\n`;
-      const keyPem = `${keyPemRaw.replace(/\\n/g, '\n').trim()}\n`;
-      const cert = this.forge.pki.certificateFromPem(certPem);
-      const privateKey = this.forge.pki.privateKeyFromPem(keyPem) as forge.pki.rsa.PrivateKey;
-      return {
-        cert,
-        privateKey,
-        certPem,
-        keyPem,
-        issuerCommonName: this.commonName(cert.subject) ?? 'Veyviz Identity CA',
+      parsed = {
+        cert: this.forge.pki.certificateFromPem(certPem),
+        privateKey: this.forge.pki.privateKeyFromPem(keyPem) as forge.pki.rsa.PrivateKey,
       };
     } catch {
-      throw new BadRequestException('invalid certificate authority material');
+      throw new BadRequestException(`invalid certificate authority material from ${source}`);
+    }
+    // Deliberately outside the try: these checks throw the message that tells an
+    // operator which one failed, and a catch here would flatten all of them back
+    // into 'invalid certificate authority material'.
+    this.assertAuthorityUsable(parsed.cert, parsed.privateKey, source);
+    return {
+      cert: parsed.cert,
+      privateKey: parsed.privateKey,
+      certPem,
+      keyPem,
+      issuerCommonName: this.commonName(parsed.cert.subject) ?? 'Veyviz Identity CA',
+    };
+  }
+
+  // A certificate and a private key parse independently of each other, so a
+  // mis-mounted secret — certificate from one Secret Manager entry, key from
+  // another — parses cleanly and then signs a whole fleet of mTLS identities that
+  // no peer can verify. Nothing errors at boot and nothing errors at issuance;
+  // the first symptom is devices failing to connect. Same for a CA that is not a
+  // CA, or one that expired: every certificate it signs is dead on arrival.
+  private assertAuthorityUsable(
+    cert: forge.pki.Certificate,
+    privateKey: forge.pki.rsa.PrivateKey,
+    source: string,
+  ) {
+    const publicKey = cert.publicKey as forge.pki.rsa.PublicKey | undefined;
+    if (!publicKey?.n || !privateKey?.n) {
+      throw new BadRequestException(
+        `certificate authority material from ${source} must be an RSA certificate with an RSA private key`,
+      );
+    }
+    if (publicKey.n.compareTo(privateKey.n) !== 0) {
+      throw new BadRequestException(
+        `certificate authority private key from ${source} does not match its certificate: the certificate and the key are from different CAs`,
+      );
+    }
+    this.assertStrongKey(publicKey, `certificate authority key from ${source}`);
+    const basicConstraints = cert.getExtension('basicConstraints') as { cA?: boolean } | undefined;
+    if (!basicConstraints?.cA) {
+      throw new BadRequestException(
+        `certificate authority certificate from ${source} is not a CA certificate: basicConstraints cA is not true`,
+      );
+    }
+    // Refused rather than warned: certificates signed by an expired CA are
+    // rejected by every peer that checks the chain, so continuing to issue them
+    // would keep reporting success while the fleet cannot connect.
+    if (cert.validity.notAfter.getTime() < Date.now()) {
+      throw new BadRequestException(
+        `certificate authority certificate from ${source} expired on ${cert.validity.notAfter.toISOString()} and must be replaced`,
+      );
     }
   }
 
@@ -204,10 +259,10 @@ export class CertificateAuthorityService {
     }
   }
 
-  private assertStrongKey(publicKey: forge.pki.PublicKey) {
+  private assertStrongKey(publicKey: forge.pki.PublicKey, label = 'CSR public key') {
     const modulus = (publicKey as forge.pki.rsa.PublicKey).n;
     if (modulus && modulus.bitLength() < 2048) {
-      throw new BadRequestException('CSR public key must be at least RSA 2048');
+      throw new BadRequestException(`${label} must be at least RSA 2048`);
     }
   }
 
