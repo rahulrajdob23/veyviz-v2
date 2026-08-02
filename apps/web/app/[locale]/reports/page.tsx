@@ -11,7 +11,7 @@ import { Link } from '@/i18n/navigation';
 import {
   customerRecipientLabel,
   formatCustomerDeliveryTruth,
-  type CustomerDeliveryTruth,
+  type DeliveryProof,
 } from '@/lib/delivery-truth';
 import {
   formatReportJobState,
@@ -33,22 +33,6 @@ type ReportPayload = {
   site?: string;
   email?: boolean;
   idempotencyKey?: string;
-};
-
-type DeliveryProof = CustomerDeliveryTruth & {
-  id?: string;
-  channel?: string;
-  provider?: string;
-  status?: string;
-  recipient?: {
-    label?: string;
-    maskedDestination?: string;
-  };
-  recipientMasked?: string;
-  providerMessageId?: string;
-  acceptedAt?: string;
-  failedAt?: string;
-  failureReason?: string;
 };
 
 function toJson(value: unknown) {

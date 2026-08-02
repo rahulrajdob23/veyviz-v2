@@ -1,4 +1,5 @@
 import { CAPABILITY_NAMES, type CapabilityName } from './capability';
+import { readRows } from './records';
 
 export type ResolvedAccess = {
   granted: CapabilityName[];
@@ -44,16 +45,12 @@ const WILDCARD = '*';
 const ACKNOWLEDGE_PERMISSION = 'alerts.alerts.write';
 const TRIAGE_PERMISSION = 'lpr.visits.annotate';
 
-// ponytail: reads permissions/scopedPermissions locally instead of importing the
-// shared state/records.ts reader (foundation-revision Task R1, not yet built in this
-// worktree). Swap for readRows(access, 'permissions') once R1 lands so both modules
-// share one defensive-read implementation.
+// R1 has landed, so this now uses the shared defensive reader instead of a local copy
+// with its own `as Record<string, unknown>` on an unvalidated value. `readRows` returns
+// `unknown[]` and the predicate below is what makes them strings - the assertion this
+// replaced named the whole session object a record before anything had checked it.
 function stringRows(source: unknown, key: string): string[] {
-  if (!source || typeof source !== 'object') return [];
-  const value = (source as Record<string, unknown>)[key];
-  return Array.isArray(value)
-    ? value.filter((entry): entry is string => typeof entry === 'string')
-    : [];
+  return readRows(source, key).filter((entry): entry is string => typeof entry === 'string');
 }
 
 function held(access: unknown): Set<string> {

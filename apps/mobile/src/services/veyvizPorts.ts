@@ -1101,7 +1101,7 @@ function parseAnalyticsMetric(value: unknown): MobileAnalyticsMetric | undefined
   if (!key || (typeof metricValue !== 'string' && !finiteNumber(metricValue))) return undefined;
   if (typeof metricValue === 'string' && !boundedString(metricValue, 160)) return undefined;
   if (row?.unit !== undefined && !unit) return undefined;
-  return { key, value: metricValue as number | string, ...(unit ? { unit } : {}) };
+  return { key, value: metricValue, ...(unit ? { unit } : {}) };
 }
 
 function parseAnalyticsPoint(value: unknown): MobileAnalyticsPoint | undefined {
@@ -1120,10 +1120,15 @@ function parseAnalyticsPoint(value: unknown): MobileAnalyticsPoint | undefined {
 function parseAnalyticsBucket(value: unknown): MobileAnalyticsBucket | undefined {
   const row = objectRecord(value);
   const key = boundedString(row?.key, 160);
+  const bucketValue = row?.value;
   const category = row?.category === undefined ? undefined : boundedString(row.category, 80);
-  if (!key || !finiteNumber(row?.value) || (row?.category !== undefined && !category))
+  // Read into a local so the `finiteNumber` predicate narrows the value the return
+  // statement uses. Guarding `row?.value` and then returning `row.value as number` was
+  // checking one expression and asserting about a different one; the assertion would
+  // have survived the guard being deleted.
+  if (!key || !finiteNumber(bucketValue) || (row?.category !== undefined && !category))
     return undefined;
-  return { key, value: row.value as number, ...(category ? { category } : {}) };
+  return { key, value: bucketValue, ...(category ? { category } : {}) };
 }
 
 function parseAnalyticsCamera(value: unknown): MobileAnalyticsCamera | undefined {

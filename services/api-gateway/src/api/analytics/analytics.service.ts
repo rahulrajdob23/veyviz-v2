@@ -5,15 +5,13 @@ import type { Observable } from 'rxjs';
 import { defaultIfEmpty, firstValueFrom } from 'rxjs';
 import type { RequestUser } from '../../auth/types';
 import { PermissionsResolverService } from '../../auth/permissions-resolver.service';
+import { API_GATEWAY_INTERNAL_COMMANDS } from '@veyviz/contracts';
 import {
-  API_GATEWAY_INTERNAL_COMMANDS,
-  type InternalCommandName,
-  parseApiGatewayCommandPayload,
-} from '@veyviz/contracts';
-
-type InternalMessage = {
-  internalToken?: string;
-};
+  withInternalToken,
+  withContractPayload,
+} from '../../common/internal-payload';
+import { resolvePrincipalCameraScope } from '../../common/request-principal';
+import type { InternalMessage } from '../../common/internal-payload';
 
 type AnalyticsListPerimetersMessage = InternalMessage & {
   tenantId: string;
@@ -211,29 +209,6 @@ export class AnalyticsService {
     });
   }
 
-  private withInternalToken<T extends Record<string, unknown>>(payload: T) {
-    const token = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!token) {
-      throw new Error(
-        'INTERNAL_SERVICE_TOKEN is required for internal service calls.',
-      );
-    }
-    return {
-      ...payload,
-      internalToken: token,
-    } as T;
-  }
-
-  private withContractPayload<T extends Record<string, unknown>>(
-    command: InternalCommandName,
-    payload: T,
-  ): T {
-    return parseApiGatewayCommandPayload(
-      command,
-      this.withInternalToken(payload),
-    ) as T;
-  }
-
   listPerimeters(
     tenantId: string,
     type?: string,
@@ -248,9 +223,9 @@ export class AnalyticsService {
       user,
       sourceIp,
       (allowedCameraIds) =>
-        this.alertsClient.send(
+        this.alertsClient.send<unknown>(
           { cmd: 'analytics.perimeters' },
-          this.withInternalToken({
+          withInternalToken({
             tenantId,
             query: {
               type,
@@ -278,9 +253,9 @@ export class AnalyticsService {
       user,
       sourceIp,
       (allowedCameraIds) =>
-        this.alertsClient.send(
+        this.alertsClient.send<unknown>(
           { cmd: 'analytics.history' },
-          this.withInternalToken({
+          withInternalToken({
             tenantId,
             perimeterId,
             from,
@@ -338,9 +313,9 @@ export class AnalyticsService {
       user,
       sourceIp,
       (allowedCameraIds) =>
-        this.alertsClient.send(
+        this.alertsClient.send<unknown>(
           { cmd: 'analytics.unit_history' },
-          this.withInternalToken({
+          withInternalToken({
             tenantId,
             unitId,
             range,
@@ -363,9 +338,9 @@ export class AnalyticsService {
       user,
       sourceIp,
       (allowedCameraIds) =>
-        this.alertsClient.send(
+        this.alertsClient.send<unknown>(
           { cmd: 'analytics.camera_analytics' },
-          this.withInternalToken({
+          withInternalToken({
             tenantId,
             cameraId,
             allowedCameraIds,
@@ -389,9 +364,9 @@ export class AnalyticsService {
       user,
       sourceIp,
       (allowedCameraIds) =>
-        this.alertsClient.send(
+        this.alertsClient.send<unknown>(
           { cmd: 'analytics.trends' },
-          this.withInternalToken({
+          withInternalToken({
             tenantId,
             range: effectiveRange,
             perimeterId,
@@ -430,7 +405,7 @@ export class AnalyticsService {
             this.alertsClient
               .send(
                 { cmd: 'analytics.infrastructure' },
-                this.withInternalToken({
+                withInternalToken({
                   tenantId,
                   agentId,
                   allowedCameraIds,
@@ -442,7 +417,7 @@ export class AnalyticsService {
             this.alertsAuthorityClient
               .send(
                 { cmd: 'alerts.stats' },
-                this.withInternalToken({
+                withInternalToken({
                   tenantId,
                   agentId,
                   cameraIds: allowedCameraIds,
@@ -469,9 +444,9 @@ export class AnalyticsService {
       user,
       sourceIp,
       (allowedCameraIds) =>
-        this.alertsClient.send(
+        this.alertsClient.send<unknown>(
           { cmd: API_GATEWAY_INTERNAL_COMMANDS.analytics.queueBreaches },
-          this.withContractPayload(
+          withContractPayload(
             API_GATEWAY_INTERNAL_COMMANDS.analytics.queueBreaches,
             {
               tenantId,
@@ -531,9 +506,9 @@ export class AnalyticsService {
       user,
       sourceIp,
       (allowedCameraIds) =>
-        this.alertsClient.send(
+        this.alertsClient.send<unknown>(
           { cmd: 'analytics.conversion' },
-          this.withInternalToken({
+          withInternalToken({
             tenantId,
             sourceId,
             targetId,
@@ -577,9 +552,9 @@ export class AnalyticsService {
       user,
       sourceIp,
       (allowedCameraIds) =>
-        this.alertsClient.send(
+        this.alertsClient.send<unknown>(
           { cmd: API_GATEWAY_INTERNAL_COMMANDS.analytics.lnprEvents },
-          this.withContractPayload(
+          withContractPayload(
             API_GATEWAY_INTERNAL_COMMANDS.analytics.lnprEvents,
             {
               tenantId,
@@ -611,9 +586,9 @@ export class AnalyticsService {
       user,
       sourceIp,
       (allowedCameraIds) =>
-        this.alertsClient.send(
+        this.alertsClient.send<unknown>(
           { cmd: API_GATEWAY_INTERNAL_COMMANDS.analytics.lnprStats },
-          this.withContractPayload(
+          withContractPayload(
             API_GATEWAY_INTERNAL_COMMANDS.analytics.lnprStats,
             {
               tenantId,
@@ -646,9 +621,9 @@ export class AnalyticsService {
       user,
       sourceIp,
       (allowedCameraIds) =>
-        this.alertsClient.send(
+        this.alertsClient.send<unknown>(
           { cmd: API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVisitSessions },
-          this.withContractPayload(
+          withContractPayload(
             API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVisitSessions,
             {
               tenantId,
@@ -678,9 +653,9 @@ export class AnalyticsService {
       user,
       sourceIp,
       (allowedCameraIds) =>
-        this.alertsClient.send(
+        this.alertsClient.send<unknown>(
           { cmd: API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVisitSession },
-          this.withContractPayload(
+          withContractPayload(
             API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVisitSession,
             {
               tenantId,
@@ -707,9 +682,9 @@ export class AnalyticsService {
       user,
       sourceIp,
       (allowedCameraIds) =>
-        this.alertsClient.send(
+        this.alertsClient.send<unknown>(
           { cmd: API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVisitSummary },
-          this.withContractPayload(
+          withContractPayload(
             API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVisitSummary,
             {
               tenantId,
@@ -735,7 +710,7 @@ export class AnalyticsService {
             cmd: API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVehiclePolicies
               .list,
           },
-          this.withContractPayload(
+          withContractPayload(
             API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVehiclePolicies.list,
             {
               tenantId,
@@ -755,7 +730,7 @@ export class AnalyticsService {
             cmd: API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVehiclePolicies
               .upsert,
           },
-          this.withContractPayload(
+          withContractPayload(
             API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVehiclePolicies.upsert,
             {
               tenantId,
@@ -775,7 +750,7 @@ export class AnalyticsService {
             cmd: API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVehiclePolicies
               .delete,
           },
-          this.withContractPayload(
+          withContractPayload(
             API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVehiclePolicies.delete,
             {
               tenantId,
@@ -792,7 +767,7 @@ export class AnalyticsService {
       this.alertsClient
         .send(
           { cmd: API_GATEWAY_INTERNAL_COMMANDS.analytics.lprPurposes.list },
-          this.withContractPayload(
+          withContractPayload(
             API_GATEWAY_INTERNAL_COMMANDS.analytics.lprPurposes.list,
             { tenantId },
           ),
@@ -806,7 +781,7 @@ export class AnalyticsService {
       this.alertsClient
         .send(
           { cmd: API_GATEWAY_INTERNAL_COMMANDS.analytics.lprPurposes.replace },
-          this.withContractPayload(
+          withContractPayload(
             API_GATEWAY_INTERNAL_COMMANDS.analytics.lprPurposes.replace,
             {
               tenantId,
@@ -831,12 +806,12 @@ export class AnalyticsService {
       user,
       sourceIp,
       (allowedCameraIds) =>
-        this.alertsClient.send(
+        this.alertsClient.send<unknown>(
           {
             cmd: API_GATEWAY_INTERNAL_COMMANDS.analytics
               .lprVisitSessionsVisitorLog,
           },
-          this.withContractPayload(
+          withContractPayload(
             API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVisitSessionsVisitorLog,
             {
               tenantId,
@@ -862,12 +837,12 @@ export class AnalyticsService {
       user,
       sourceIp,
       (allowedCameraIds) =>
-        this.alertsClient.send(
+        this.alertsClient.send<unknown>(
           {
             cmd: API_GATEWAY_INTERNAL_COMMANDS.analytics
               .lprVisitSessionsDecision,
           },
-          this.withContractPayload(
+          withContractPayload(
             API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVisitSessionsDecision,
             {
               tenantId,
@@ -893,12 +868,12 @@ export class AnalyticsService {
       user,
       sourceIp,
       (allowedCameraIds) =>
-        this.alertsClient.send(
+        this.alertsClient.send<unknown>(
           {
             cmd: API_GATEWAY_INTERNAL_COMMANDS.analytics
               .lprVisitSessionsAuthorityFlag,
           },
-          this.withContractPayload(
+          withContractPayload(
             API_GATEWAY_INTERNAL_COMMANDS.analytics
               .lprVisitSessionsAuthorityFlag,
             {
@@ -919,7 +894,7 @@ export class AnalyticsService {
           {
             cmd: API_GATEWAY_INTERNAL_COMMANDS.analytics.lprRecognitionsIngest,
           },
-          this.withContractPayload(
+          withContractPayload(
             API_GATEWAY_INTERNAL_COMMANDS.analytics.lprRecognitionsIngest,
             {
               tenantId,
@@ -939,7 +914,7 @@ export class AnalyticsService {
             cmd: API_GATEWAY_INTERNAL_COMMANDS.analytics
               .lprVisitSessionsRebuild,
           },
-          this.withContractPayload(
+          withContractPayload(
             API_GATEWAY_INTERNAL_COMMANDS.analytics.lprVisitSessionsRebuild,
             {
               tenantId,
@@ -963,9 +938,9 @@ export class AnalyticsService {
       user,
       sourceIp,
       (allowedCameraIds) =>
-        this.alertsClient.send(
+        this.alertsClient.send<unknown>(
           { cmd: 'analytics.delete_perimeter' },
-          this.withInternalToken({
+          withInternalToken({
             tenantId,
             id,
             allowedCameraIds,
@@ -986,9 +961,9 @@ export class AnalyticsService {
       user,
       sourceIp,
       (allowedCameraIds) =>
-        this.alertsClient.send(
+        this.alertsClient.send<unknown>(
           { cmd: 'analytics.reset_camera' },
-          this.withInternalToken({
+          withInternalToken({
             tenantId,
             id: cameraId,
             allowedCameraIds,
@@ -1011,9 +986,9 @@ export class AnalyticsService {
       user,
       sourceIp,
       (allowedCameraIds) =>
-        this.alertsClient.send(
+        this.alertsClient.send<unknown>(
           { cmd: command },
-          this.withInternalToken({
+          withInternalToken({
             tenantId,
             agentId,
             allowedCameraIds,
@@ -1052,27 +1027,12 @@ export class AnalyticsService {
     user?: RequestUser,
     sourceIp?: string,
   ): Promise<string[] | undefined> {
-    const principalIds = this.getPrincipalIds(user);
-    if (!user || principalIds.length === 0) {
-      return undefined;
-    }
-    return this.permissionsResolver.resolveAllowedCameraIds(
+    return resolvePrincipalCameraScope(
+      this.permissionsResolver,
       tenantId.trim(),
-      user.principalType ?? 'user',
-      principalIds,
       permissionId,
-      sourceIp?.trim() || undefined,
-    );
-  }
-
-  private getPrincipalIds(user?: RequestUser): string[] {
-    if (!user) return [];
-    return Array.from(
-      new Set(
-        [user.sub, ...(user.principalIds ?? [])]
-          .map((value) => value?.trim())
-          .filter((value): value is string => Boolean(value)),
-      ),
+      user,
+      sourceIp,
     );
   }
 

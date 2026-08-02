@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import type { HydratedDocument } from 'mongoose';
 
 export type PublishTicketOutcome = 'granted' | 'refused' | 'denied';
 
@@ -57,7 +56,6 @@ export class PublishTicketStateEntity {
   refusedSince?: number;
 }
 
-export type PublishTicketStateDocument = HydratedDocument<PublishTicketStateEntity>;
 export const PublishTicketStateSchema = SchemaFactory.createForClass(PublishTicketStateEntity);
 
 PublishTicketStateSchema.index(

@@ -129,11 +129,17 @@ export class SessionRevocationsService implements OnModuleInit, OnModuleDestroy 
     const now = new Date();
     const conditions: Array<{ sid?: string; jti?: string }> = [];
     if (sid?.trim()) {
-      conditions.push({ sidHash: opaqueHash(sid.trim()) } as { sid?: string; jti?: string });
+      conditions.push({ sidHash: opaqueSecurityHash(sid.trim()) } as {
+        sid?: string;
+        jti?: string;
+      });
       conditions.push({ sid: sid.trim() });
     }
     if (jti?.trim()) {
-      conditions.push({ jtiHash: opaqueHash(jti.trim()) } as { sid?: string; jti?: string });
+      conditions.push({ jtiHash: opaqueSecurityHash(jti.trim()) } as {
+        sid?: string;
+        jti?: string;
+      });
       conditions.push({ jti: jti.trim() });
     }
     if (!conditions.length) return false;
@@ -180,8 +186,8 @@ export class SessionRevocationsService implements OnModuleInit, OnModuleDestroy 
   ) {
     const tenantId = input.tenantId.trim();
     if (!tenantId) throw new Error('tenantId is required');
-    const sidHash = input.sid ? opaqueHash(input.sid) : undefined;
-    const jtiHash = input.jti ? opaqueHash(input.jti) : undefined;
+    const sidHash = input.sid ? opaqueSecurityHash(input.sid) : undefined;
+    const jtiHash = input.jti ? opaqueSecurityHash(input.jti) : undefined;
     const query = {
       tenantId,
       ...(sidHash ? { sidHash } : {}),
@@ -227,10 +233,6 @@ export class SessionRevocationsService implements OnModuleInit, OnModuleDestroy 
       );
     }
   }
-}
-
-function opaqueHash(value: string) {
-  return opaqueSecurityHash(value);
 }
 
 function normalizeReason(value: string | undefined, fallback: string) {

@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument } from 'mongoose';
 
 export const IAM_BINDING_NO_CONSTRAINTS_HASH =
   '74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b';
@@ -35,7 +34,6 @@ export class IamPrincipalBindingEntity {
   roleId!: string;
 }
 
-export type IamPrincipalBindingDocument = HydratedDocument<IamPrincipalBindingEntity>;
 
 export const IamPrincipalBindingSchema = SchemaFactory.createForClass(IamPrincipalBindingEntity);
 

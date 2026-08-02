@@ -64,7 +64,6 @@ export type RenewViewerSessionInput = {
   readerId: string;
 };
 
-export type CloseViewerSessionInput = RenewViewerSessionInput;
 export type ViewerSessionSelector =
   | { kind: 'sid'; tenantId: string; hash: string }
   | { kind: 'jti'; tenantId: string; hash: string }

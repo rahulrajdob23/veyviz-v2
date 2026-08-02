@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument } from 'mongoose';
 import {
   IAM_LIVE_READER_SECURITY_EVENT_TYPES,
   IAM_LIVE_READER_SECURITY_EVENT_VERSION,
@@ -79,7 +78,6 @@ export class LiveReaderSecurityOutboxEntity {
   acknowledgedAt?: Date;
 }
 
-export type LiveReaderSecurityOutboxDocument = HydratedDocument<LiveReaderSecurityOutboxEntity>;
 export const LiveReaderSecurityOutboxSchema = SchemaFactory.createForClass(
   LiveReaderSecurityOutboxEntity,
 );

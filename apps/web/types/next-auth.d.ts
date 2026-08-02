@@ -1,6 +1,7 @@
 import 'next-auth';
-
-type AuthMode = 'local-e2e' | 'oidc';
+// Single source of truth: the session store owns the AuthMode union. This file used to keep its
+// own copy, which had already drifted (it was missing 'credentials').
+import type { AuthMode } from '@/lib/auth/session-store';
 
 declare module 'next-auth' {
   interface Session {

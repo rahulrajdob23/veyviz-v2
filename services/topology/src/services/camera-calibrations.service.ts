@@ -8,8 +8,6 @@ import {
   type CameraCalibrationDraftInput,
   type CameraCalibrationTombstone,
 } from '@veyviz/shared/dist/domain/camera-calibration';
-// Type-only, so it is erased at emit and costs the pod nothing — left on the barrel.
-import type { TopologySyncCameraCalibration } from '@veyviz/shared';
 import type { ClientSession, Model } from 'mongoose';
 import { CameraCalibrationEntity } from '../models/camera-calibration.model';
 import { CameraEntity } from '../models/camera.model';
@@ -44,12 +42,6 @@ export class CameraCalibrationsService {
         published: published ? toTopologySyncCameraCalibration(published) : null,
       },
     };
-  }
-
-  async getDraft(tenantId: string, registryId: string) {
-    const camera = await this.resolveCamera(tenantId, registryId);
-    const draft = await this.findDraft(tenantId, camera.id);
-    return { data: draft ? toTopologySyncCameraCalibration(draft) : null };
   }
 
   async saveDraft(tenantId: string, registryId: string, input: unknown, actor: Actor = {}) {
@@ -134,27 +126,6 @@ export class CameraCalibrationsService {
         return { data: toTopologySyncCameraCalibration(published) };
       },
     );
-  }
-
-  async getPublishedForCamera(tenantId: string, registryId: string) {
-    const camera = await this.resolveCamera(tenantId, registryId);
-    const published = await this.findLatestPublished(tenantId, camera.id);
-    return { data: published ? toTopologySyncCameraCalibration(published) : null };
-  }
-
-  async listPublishedForTenant(tenantId: string): Promise<TopologySyncCameraCalibration[]> {
-    const rows = await this.calibrationModel
-      .find({ tenantId, status: 'published' })
-      .sort({ registryId: 1, calibrationVersion: -1 })
-      .lean<CameraCalibrationEntity[]>()
-      .exec();
-    const latestByCamera = new Map<string, CameraCalibrationEntity>();
-    for (const row of rows) {
-      if (!latestByCamera.has(row.registryId)) {
-        latestByCamera.set(row.registryId, row);
-      }
-    }
-    return Array.from(latestByCamera.values()).map((row) => toTopologySyncCameraCalibration(row));
   }
 
   async deletePublished(tenantId: string, registryId: string, actor: Actor = {}) {

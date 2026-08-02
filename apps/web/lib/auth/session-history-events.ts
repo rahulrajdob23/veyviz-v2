@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readInternalServiceToken } from '@/lib/auth/secret-env';
 import { resolveCoreApiBase } from '@/lib/server/upstream-policy';
 
 type AuthSessionEventInput = {
@@ -12,10 +12,8 @@ type AuthSessionEventInput = {
   userAgent?: string;
 };
 
-const INTERNAL_TOKEN_FILE_KEYS = ['INTERNAL_SERVICE_TOKEN_FILE', 'SESSION_HISTORY_INTERNAL_TOKEN_FILE'];
-
 export async function recordAuthSessionEvent(input: AuthSessionEventInput): Promise<void> {
-  const token = readInternalToken();
+  const token = readInternalServiceToken(['SESSION_HISTORY_INTERNAL_TOKEN_FILE']);
   if (!token) {
     return;
   }
@@ -52,20 +50,3 @@ export async function recordAuthSessionEvent(input: AuthSessionEventInput): Prom
   }
 }
 
-function readInternalToken() {
-  const direct = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-  if (direct) {
-    return direct;
-  }
-  for (const key of INTERNAL_TOKEN_FILE_KEYS) {
-    const filePath = process.env[key]?.trim();
-    if (!filePath || !existsSync(filePath)) {
-      continue;
-    }
-    const value = readFileSync(filePath, 'utf8').trim();
-    if (value) {
-      return value;
-    }
-  }
-  return undefined;
-}

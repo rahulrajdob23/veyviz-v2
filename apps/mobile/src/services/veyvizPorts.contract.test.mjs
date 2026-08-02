@@ -1,52 +1,16 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
 import test from 'node:test';
-import ts from 'typescript';
-import vm from 'node:vm';
-import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
 
-const currentDir = path.dirname(fileURLToPath(import.meta.url));
-const nodeRequire = createRequire(import.meta.url);
+import { loadServiceModule } from './mobileMediaTestLoader.mjs';
 
-function loadTypeScriptModule(sourcePath, cache = new Map()) {
-  const resolvedPath = path.resolve(sourcePath);
-  if (cache.has(resolvedPath)) return cache.get(resolvedPath).exports;
-  const source = fs.readFileSync(resolvedPath, 'utf8');
-  const compiled = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-    fileName: resolvedPath,
-  }).outputText;
-  const module = { exports: {} };
-  cache.set(resolvedPath, module);
-  const localRequire = (specifier) => {
-    if (!specifier.startsWith('.')) return nodeRequire(specifier);
-    const candidate = path.resolve(path.dirname(resolvedPath), specifier);
-    return loadTypeScriptModule(fs.existsSync(candidate) ? candidate : `${candidate}.ts`, cache);
-  };
-  const context = vm.createContext({
-    module,
-    exports: module.exports,
-    require: localRequire,
-    Response,
-    URL,
-    fetch,
-    AbortController,
-    setTimeout,
-    clearTimeout,
-    process: { env: {} },
-  });
-  vm.runInContext(compiled, context, { filename: resolvedPath });
-  return module.exports;
-}
+const loadPorts = () => loadServiceModule('veyvizPorts.ts');
 
 // `handler` lets one test stand a differently-behaved server in front of the shared one,
 // for the cases where the defect being guarded against is the server misbehaving. Returning
 // undefined from it falls through to the normal fixture.
 function createHarness({ handler } = {}) {
   const calls = [];
-  const { createMobileVeyvizApi } = loadTypeScriptModule(path.join(currentDir, 'veyvizPorts.ts'));
+  const { createMobileVeyvizApi } = loadPorts();
   const api = createMobileVeyvizApi({
     baseUrl: 'https://hub.veyviz.com',
     fetchImpl: async (input, init = {}) => {
@@ -1014,9 +978,7 @@ test('refuses to name a camera when the server answered without applying the fil
 });
 
 test('rejects malformed analytics owner data instead of rendering unvalidated values', () => {
-  const { parseMobileAnalyticsResponse } = loadTypeScriptModule(
-    path.join(currentDir, 'veyvizPorts.ts'),
-  );
+  const { parseMobileAnalyticsResponse } = loadPorts();
   const parsed = parseMobileAnalyticsResponse({
     generatedAt: 'not-a-date',
     scope: {},
@@ -1030,9 +992,7 @@ test('a camera with no reported health keeps the whole camera section readable',
   // captured production tenant sends for every camera it has. Rejecting it made
   // parseAnalyticsSection drop the entire section, so the Insights Camera card
   // read "could not load" for an answer the server had sent in full.
-  const { parseMobileAnalyticsResponse } = loadTypeScriptModule(
-    path.join(currentDir, 'veyvizPorts.ts'),
-  );
+  const { parseMobileAnalyticsResponse } = loadPorts();
   const section = (cameras) => ({
     status: 'available',
     metrics: [],
@@ -1088,9 +1048,7 @@ test('a camera with no reported health keeps the whole camera section readable',
 });
 
 test('one unreadable analytics section no longer blanks the other four', () => {
-  const { parseMobileAnalyticsResponse } = loadTypeScriptModule(
-    path.join(currentDir, 'veyvizPorts.ts'),
-  );
+  const { parseMobileAnalyticsResponse } = loadPorts();
   const goodSection = {
     status: 'available',
     metrics: [{ key: 'total', value: 3 }],

@@ -1,4 +1,13 @@
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import type { Request } from 'express';
+import type { RequestUser } from '../../auth/types';
+
+/**
+ * The request shape every mobile controller reads: express plus the request id
+ * the tracing interceptor stamps on and the principal the auth guard resolves.
+ * Three controllers each carried an identical private copy.
+ */
+export type MobileRequest = Request & { id?: string; user?: RequestUser };
 
 export type MobileMeta = {
   requestId?: string;
@@ -24,53 +33,28 @@ export function mobileEnvelope<T>(
   };
 }
 
-export function responseData(value: unknown): unknown {
-  const record = asRecord(value);
-  return record && 'data' in record ? record.data : value;
+export function requestIp(req: Request) {
+  return req.ip ?? req.socket?.remoteAddress;
 }
 
-export function responseRows(value: unknown): Record<string, unknown>[] {
-  const data = responseData(value);
-  if (Array.isArray(data)) return data.map(asRecord).filter(isRecord);
-  const record = asRecord(data);
-  const rows = record?.items ?? record?.rows ?? record?.results;
-  return Array.isArray(rows) ? rows.map(asRecord).filter(isRecord) : [];
+/** Trimmed, de-duplicated, empty entries dropped. Order of first appearance. */
+export function unique(values: string[]) {
+  return [...new Set(values.map((value) => value.trim()).filter(Boolean))];
 }
 
-export function responseMeta(value: unknown): Record<string, unknown> {
-  return asRecord(asRecord(value)?.meta) ?? {};
-}
-
-export function asRecord(value: unknown): Record<string, unknown> | undefined {
-  return value && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : undefined;
-}
-
-function isRecord(
-  value: Record<string, unknown> | undefined,
-): value is Record<string, unknown> {
-  return Boolean(value);
-}
-
-export function stringField(
-  record: Record<string, unknown>,
-  ...keys: string[]
+/**
+ * Fails closed on the mobile tenant boundary: no principal (or no tenant in
+ * scope) is 401, a principal whose token names a different tenant is 403.
+ */
+export function requireMobileUser(
+  tenantId: string | undefined,
+  user?: RequestUser,
 ) {
-  for (const key of keys) {
-    const value = record[key];
-    if (typeof value === 'string' && value.trim()) return value.trim();
+  if (!user?.sub || !tenantId) {
+    throw new UnauthorizedException('Authenticated mobile principal required');
   }
-  return undefined;
-}
-
-export function numberField(
-  record: Record<string, unknown>,
-  ...keys: string[]
-) {
-  for (const key of keys) {
-    const value = record[key];
-    if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (user.tenantId.trim().toLowerCase() !== tenantId.trim().toLowerCase()) {
+    throw new ForbiddenException('Mobile tenant context mismatch');
   }
-  return undefined;
+  return user;
 }

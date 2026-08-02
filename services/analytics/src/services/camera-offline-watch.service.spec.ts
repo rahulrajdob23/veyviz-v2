@@ -1,8 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Observable, of } from 'rxjs';
+// By path, as the service imports it: the `@veyviz/shared` barrel is CommonJS
+// `export *`, so one symbol off it loads all 46 modules.
+import { DEFAULT_ALERT_TYPES } from '@veyviz/shared/dist/domain/alert-type';
 import { CameraOfflineWatchService } from './camera-offline-watch.service';
 
 const DWELL_MS = 3600000;
+const RENOTIFY_MS = 86400000;
 const STALE_MS = 300000;
 const ABANDON_MS = 604800000;
 const EPISODE_TTL_MS = 86400000;
@@ -114,6 +118,8 @@ const MANAGED_ENV_KEYS = [
   'INTERNAL_SERVICE_TOKEN',
   'CAMERA_OFFLINE_ALERT_ENABLED',
   'CAMERA_OFFLINE_ALERT_DWELL_MS',
+  'CAMERA_OFFLINE_ALERT_INTERVAL_MS',
+  'CAMERA_OFFLINE_ALERT_RENOTIFY_MS',
   'CAMERA_OFFLINE_ALERT_STALE_MS',
   'CAMERA_OFFLINE_ALERT_ABANDON_MS',
   'CAMERA_OFFLINE_ALERT_EPISODE_TTL_MS',
@@ -132,11 +138,13 @@ describe('CameraOfflineWatchService', () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
     process.env.CAMERA_OFFLINE_ALERT_ENABLED = 'true';
     process.env.CAMERA_OFFLINE_ALERT_DWELL_MS = String(DWELL_MS);
+    process.env.CAMERA_OFFLINE_ALERT_RENOTIFY_MS = String(RENOTIFY_MS);
     process.env.CAMERA_OFFLINE_ALERT_STALE_MS = String(STALE_MS);
     process.env.CAMERA_OFFLINE_ALERT_ABANDON_MS = String(ABANDON_MS);
     process.env.CAMERA_OFFLINE_ALERT_EPISODE_TTL_MS = String(EPISODE_TTL_MS);
     process.env.CAMERA_OFFLINE_ALERT_MIN_CAMERAS = '2';
     process.env.CAMERA_OFFLINE_ALERT_CLAIM_LEASE_MS = String(LEASE_MS);
+    delete process.env.CAMERA_OFFLINE_ALERT_INTERVAL_MS;
     delete process.env.CAMERA_OFFLINE_ALERT_TENANT_TIMEOUT_MS;
     delete process.env.CAMERA_OFFLINE_ALERT_TENANT_CONCURRENCY;
   });
@@ -186,7 +194,12 @@ describe('CameraOfflineWatchService', () => {
             defaultSeverity: 'high',
             thresholds: { low: 0, medium: 50, high: 75 },
             enabled: true,
-            notifications: { whatsapp: ['+919876543210'] },
+            // As shipped: recipients, and a severity policy that leaves `low`
+            // out. That policy is the only thing keeping the quiet band quiet.
+            notifications: {
+              whatsapp: ['+919876543210'],
+              notifyOnSeverities: ['high', 'critical'],
+            },
           }
         : options.alertType;
     const listed = options.alertTypes ?? (alertType ? [alertType] : []);
@@ -245,7 +258,9 @@ describe('CameraOfflineWatchService', () => {
     );
     expect(message.body).toEqual(
       expect.objectContaining({
-        id: `cameras-offline:site-1:${T0}`,
+        // Band and previous-send in the id, so a daily repeat and an escalation
+        // each become their own row while a retry of one send does not.
+        id: `cameras-offline:site-1:${T0}:notify:0`,
         cameraId: 'agent-1-cam-1',
         ts: T0 + DWELL_MS,
         type: 'cameras_offline',
@@ -266,6 +281,8 @@ describe('CameraOfflineWatchService', () => {
     expect(message.body.payload.message).toBe('2 of 3 cameras have sent no video for over 1 hour.');
     expect(message.body.payload.camerasOffline).toEqual(
       expect.objectContaining({
+        group: 'site',
+        band: 'notify',
         siteId: 'site-1',
         offlineCameras: 2,
         totalCameras: 3,
@@ -372,8 +389,12 @@ describe('CameraOfflineWatchService', () => {
     );
   });
 
-  it('does not fire at exactly the threshold: half a site dark is not more than half', async () => {
-    const { run, send, episodeModel } = fixture({
+  it('notifies nobody at exactly the threshold, but still raises the alert', async () => {
+    // The two-camera shop with one camera down. Half is not more than half, so
+    // this must not reach a phone — and it must not vanish either: it is raised
+    // at `low`, which the shipped alert type leaves out of `notifyOnSeverities`,
+    // so the alerts service writes it down and stops before the notifier.
+    const { run, send } = fixture({
       states: {
         'tenant-a': [
           liveState({ cameraId: 'agent-1-cam-1', status: 'offline' }),
@@ -386,10 +407,119 @@ describe('CameraOfflineWatchService', () => {
     });
 
     await run(T0);
+    expect(createCalls(send)).toHaveLength(0);
     await run(T0 + DWELL_MS);
 
-    expect(createCalls(send)).toHaveLength(0);
-    expect(episodeModel.docs.size).toBe(0);
+    const [[, message]] = createCalls(send);
+    expect(message.body.severity).toBe('low');
+    expect(message.body.payload.camerasOffline).toEqual(
+      expect.objectContaining({ band: 'visible', offlinePercent: 50, thresholdPercent: 50 }),
+    );
+  });
+
+  it('raises the quiet alert for a single dark camera, and only once', async () => {
+    // The owner's floor under the rule: one camera dark anywhere has to be
+    // visible. It is the quiet band, so it is raised once per outage and not
+    // repeated - repeating an alert nobody is sent would only fill the list.
+    const { run, send } = fixture({
+      states: {
+        'tenant-a': [
+          liveState({ cameraId: 'agent-1-cam-1', status: 'offline' }),
+          liveState({ cameraId: 'agent-1-cam-2' }),
+          liveState({ cameraId: 'agent-1-cam-3' }),
+          liveState({ cameraId: 'agent-1-cam-4' }),
+        ],
+      },
+      cameras: {
+        'tenant-a': [
+          camera('agent-1-cam-1', 'site-1'),
+          camera('agent-1-cam-2', 'site-1'),
+          camera('agent-1-cam-3', 'site-1'),
+          camera('agent-1-cam-4', 'site-1'),
+        ],
+      },
+    });
+
+    await run(T0);
+    await run(T0 + DWELL_MS);
+    expect(createCalls(send)).toHaveLength(1);
+    expect(createCalls(send)[0][1].body.severity).toBe('low');
+
+    await run(T0 + DWELL_MS + RENOTIFY_MS);
+    expect(createCalls(send)).toHaveLength(1);
+  });
+
+  it('escalates to the notifying band at once when a quiet outage spreads', async () => {
+    // Without this, a site that starts with one dark camera and then goes fully
+    // dark would have raised its quiet alert and said nothing more until the
+    // next daily repeat - a day of silence over the exact event the notifying
+    // band exists for.
+    const states = [
+      liveState({ cameraId: 'agent-1-cam-1', status: 'offline' }),
+      liveState({ cameraId: 'agent-1-cam-2' }),
+      liveState({ cameraId: 'agent-1-cam-3' }),
+    ];
+    const { run, send } = fixture({
+      states: { 'tenant-a': states },
+      cameras: {
+        'tenant-a': [
+          camera('agent-1-cam-1', 'site-1'),
+          camera('agent-1-cam-2', 'site-1'),
+          camera('agent-1-cam-3', 'site-1'),
+        ],
+      },
+    });
+
+    await run(T0);
+    await run(T0 + DWELL_MS);
+    expect(createCalls(send).map(([, m]) => m.body.severity)).toEqual(['low']);
+
+    states[1].status = 'offline';
+    await run(T0 + DWELL_MS + 60000);
+
+    const severities = createCalls(send).map(([, m]) => m.body.severity);
+    expect(severities).toEqual(['low', 'high']);
+    // A new row in the alerts list, not a duplicate of the quiet one: without
+    // the band in the id, `alerts.create` would dedupe the escalation away.
+    const ids = createCalls(send).map(([, m]) => m.body.id);
+    expect(new Set(ids).size).toBe(2);
+  });
+
+  it('repeats a notifying alert daily while the outage lasts, and stops when it clears', async () => {
+    const states = [
+      liveState({ cameraId: 'agent-1-cam-1', status: 'offline' }),
+      liveState({ cameraId: 'agent-1-cam-2', status: 'offline' }),
+      liveState({ cameraId: 'agent-1-cam-3', status: 'offline' }),
+    ];
+    const { run, send } = fixture({
+      states: { 'tenant-a': states },
+      cameras: {
+        'tenant-a': [
+          camera('agent-1-cam-1', 'site-1'),
+          camera('agent-1-cam-2', 'site-1'),
+          camera('agent-1-cam-3', 'site-1'),
+        ],
+      },
+    });
+
+    await run(T0);
+    await run(T0 + DWELL_MS);
+    expect(createCalls(send)).toHaveLength(1);
+
+    // Still dark, but not yet a day later: nothing further.
+    await run(T0 + DWELL_MS + RENOTIFY_MS - 1000);
+    expect(createCalls(send)).toHaveLength(1);
+
+    await run(T0 + DWELL_MS + RENOTIFY_MS);
+    expect(createCalls(send)).toHaveLength(2);
+    // The repeat says how long it has really been dark - an hour of dwell plus a
+    // day of outage - not how long the rule waits before speaking. Saying "for
+    // over 1 hour" three days in is true and useless.
+    expect(createCalls(send)[1][1].body.payload.message).toContain('25 hours');
+
+    for (const state of states) state.status = 'online';
+    await run(T0 + DWELL_MS + RENOTIFY_MS * 2);
+    expect(createCalls(send)).toHaveLength(2);
   });
 
   it('does not fire for a group with nothing reporting, and never reads 0 of 0 as 100 per cent', async () => {
@@ -761,13 +891,21 @@ describe('CameraOfflineWatchService', () => {
     await run(T0 + DWELL_MS);
 
     const created = createCalls(send);
-    // 2 of 3 is 67 %: over the site's own 50 % and under the tenant's 90 %, so
-    // only the site with its own row fires, and it fires at its own severity.
-    expect(created).toHaveLength(1);
-    expect(created[0][1].body.severity).toBe('critical');
-    expect(created[0][1].body.payload.camerasOffline).toMatchObject({
-      siteId: 'site-a',
-      thresholdPercent: 50,
+    const bySite = new Map(
+      created.map(([, message]) => [message.body.payload.camerasOffline.siteId, message.body]),
+    );
+    // 2 of 3 is 67 %: over site-a's own 50 %, so that site notifies at its own
+    // severity. site-b's row puts the notifying line at 90 %, so the same 67 %
+    // there is raised quietly instead - the per-site row still decides, it now
+    // decides which of the two bands rather than whether anything happens.
+    expect(created).toHaveLength(2);
+    expect(bySite.get('site-a')).toMatchObject({
+      severity: 'critical',
+      payload: { camerasOffline: { band: 'notify', thresholdPercent: 50 } },
+    });
+    expect(bySite.get('site-b')).toMatchObject({
+      severity: 'low',
+      payload: { camerasOffline: { band: 'visible', thresholdPercent: 90 } },
     });
   });
 
@@ -860,10 +998,121 @@ describe('CameraOfflineWatchService', () => {
     const created = createCalls(send);
     expect(created).toHaveLength(1);
     expect(created[0][1].body).toEqual(
-      expect.objectContaining({ id: `cameras-offline:__unassigned__:${T0}` }),
+      expect.objectContaining({ id: `cameras-offline:__unassigned__:${T0}:notify:0` }),
     );
     expect(created[0][1].body).not.toHaveProperty('siteId');
     expect(created[0][1].body).not.toHaveProperty('agentId');
+  });
+
+  it('alerts on a floor that goes dark inside a site that has not', async () => {
+    // A premise is partitioned into floors, and one unwatched floor matters like
+    // an unwatched site. Two of ten cameras is 20 % of the site, under any sane
+    // site threshold, so with sites as the only grouping this outage would have
+    // been reported as one quiet line about the site - or not at all.
+    const states = [
+      liveState({ cameraId: 'cam-1', agentId: 'floor-2', status: 'offline' }),
+      liveState({ cameraId: 'cam-2', agentId: 'floor-2', status: 'offline' }),
+    ];
+    for (let i = 3; i <= 10; i += 1) {
+      states.push(liveState({ cameraId: `cam-${i}`, agentId: 'floor-1' }));
+    }
+    const { run, send } = fixture({
+      states: { 'tenant-a': states },
+      cameras: {
+        'tenant-a': states.map((state: Record<string, unknown>) => ({
+          ...camera(String(state.cameraId), 'site-1'),
+          floorLabel: state.agentId === 'floor-2' ? 'Second floor' : 'Ground floor',
+        })),
+      },
+    });
+
+    await run(T0);
+    await run(T0 + DWELL_MS);
+
+    const created = createCalls(send);
+    // One alert, not two: the site is quiet about the same cameras, and the
+    // floor has the louder and truer thing to say, so only the floor speaks.
+    expect(created).toHaveLength(1);
+    expect(created[0][1].body.severity).toBe('high');
+    expect(created[0][1].body.payload.camerasOffline).toEqual(
+      expect.objectContaining({ group: 'floor', floorId: 'floor-2', band: 'notify' }),
+    );
+    // Named by its label, never by its id - a machine key means nothing to the
+    // person reading the message.
+    expect(created[0][1].body.payload.message).toBe(
+      '2 of 2 cameras on Second floor have sent no video for over 1 hour.',
+    );
+  });
+
+  it('describes a floor with no label without falling back to its internal id', async () => {
+    const { run, send } = fixture({
+      states: {
+        'tenant-a': [
+          liveState({ cameraId: 'cam-1', agentId: 'floor-2', status: 'offline' }),
+          liveState({ cameraId: 'cam-2', agentId: 'floor-2', status: 'offline' }),
+          liveState({ cameraId: 'cam-3', agentId: 'floor-1' }),
+          liveState({ cameraId: 'cam-4', agentId: 'floor-1' }),
+          liveState({ cameraId: 'cam-5', agentId: 'floor-1' }),
+          liveState({ cameraId: 'cam-6', agentId: 'floor-1' }),
+        ],
+      },
+      cameras: {
+        'tenant-a': [
+          camera('cam-1', 'site-1'),
+          camera('cam-2', 'site-1'),
+          camera('cam-3', 'site-1'),
+          camera('cam-4', 'site-1'),
+          camera('cam-5', 'site-1'),
+          camera('cam-6', 'site-1'),
+        ],
+      },
+    });
+
+    await run(T0);
+    await run(T0 + DWELL_MS);
+
+    const [[, message]] = createCalls(send);
+    expect(message.body.payload.message).toBe(
+      '2 of 2 cameras on one floor have sent no video for over 1 hour.',
+    );
+    expect(message.body.payload.message).not.toContain('floor-2');
+  });
+
+  it('sends one site alert, not one per floor, when the whole site goes dark', async () => {
+    // Every floor breaches when the site does, so firing the most specific group
+    // would have sent one alert per floor about a single outage - and each of
+    // them would have understated it as a floor problem.
+    const { run, send } = fixture({
+      states: {
+        'tenant-a': [
+          liveState({ cameraId: 'cam-1', agentId: 'floor-1', status: 'offline' }),
+          liveState({ cameraId: 'cam-2', agentId: 'floor-1', status: 'offline' }),
+          liveState({ cameraId: 'cam-3', agentId: 'floor-2', status: 'offline' }),
+          liveState({ cameraId: 'cam-4', agentId: 'floor-2', status: 'offline' }),
+          liveState({ cameraId: 'cam-5', agentId: 'floor-3', status: 'offline' }),
+          liveState({ cameraId: 'cam-6', agentId: 'floor-3', status: 'offline' }),
+        ],
+      },
+      cameras: {
+        'tenant-a': [
+          camera('cam-1', 'site-1'),
+          camera('cam-2', 'site-1'),
+          camera('cam-3', 'site-1'),
+          camera('cam-4', 'site-1'),
+          camera('cam-5', 'site-1'),
+          camera('cam-6', 'site-1'),
+        ],
+      },
+    });
+
+    await run(T0);
+    await run(T0 + DWELL_MS);
+
+    const created = createCalls(send);
+    expect(created).toHaveLength(1);
+    expect(created[0][1].body.payload.camerasOffline).toEqual(
+      expect.objectContaining({ group: 'site', siteId: 'site-1', offlineCameras: 6 }),
+    );
   });
 
   it('restarts the dwell when the clock steps backwards instead of delaying by the whole skew', async () => {
@@ -981,5 +1230,32 @@ describe('CameraOfflineWatchService', () => {
     expect(created[0][1].body.payload.message).toBe(
       '2 of 2 cameras have sent no video for over 1 hour.',
     );
+  });
+
+  it('polls at most every half dwell, so a five minute wait really is five minutes', () => {
+    // The interval used to equal the dwell, which made the advertised wait
+    // anything between one and two dwells with no way to tell which.
+    process.env.CAMERA_OFFLINE_ALERT_DWELL_MS = '300000';
+    process.env.CAMERA_OFFLINE_ALERT_INTERVAL_MS = '600000';
+    const spy = jest.spyOn(global, 'setInterval').mockReturnValue(0 as never);
+    const service = new CameraOfflineWatchService({} as never, {} as never, {} as never);
+    service.onModuleInit();
+    service.onModuleDestroy();
+    expect(spy).toHaveBeenCalledWith(expect.any(Function), 150000);
+    spy.mockRestore();
+  });
+
+  it('ships an alert type whose severity policy is what keeps the quiet band quiet', () => {
+    // This lives in `libs/shared` and is the only thing standing between a
+    // single dark camera and somebody's phone: `alerts.create` takes the
+    // notification policy from the stored row and ignores anything the watcher
+    // sends, so if `low` ever appears in this list every one-camera blink is a
+    // WhatsApp message.
+    const shipped = DEFAULT_ALERT_TYPES.find((entry) => entry.key === 'cameras_offline');
+    expect(shipped?.notifications?.notifyOnSeverities).toEqual(['high', 'critical']);
+    // `low` is the quiet band's floor - zero means one dark camera is enough -
+    // and `medium` is the line above which someone is told.
+    expect(shipped?.thresholds).toEqual({ low: 0, medium: 50, high: 75 });
+    expect(shipped?.defaultSeverity).toBe('high');
   });
 });

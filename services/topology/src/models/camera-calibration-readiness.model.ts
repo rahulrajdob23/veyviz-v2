@@ -4,7 +4,6 @@ import type {
   CameraCalibrationRuleReadiness,
   CameraCalibrationReadinessStatus,
 } from '@veyviz/shared';
-import type { HydratedDocument } from 'mongoose';
 
 @Schema({
   collection: 'camera_calibration_readiness',
@@ -72,8 +71,6 @@ export class CameraCalibrationReadinessEntity {
   @Prop()
   modelVersion?: string;
 }
-
-export type CameraCalibrationReadinessDocument = HydratedDocument<CameraCalibrationReadinessEntity>;
 
 export const CameraCalibrationReadinessSchema = SchemaFactory.createForClass(
   CameraCalibrationReadinessEntity,

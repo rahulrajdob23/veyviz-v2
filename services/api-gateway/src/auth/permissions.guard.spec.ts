@@ -650,33 +650,45 @@ describe('PermissionsGuard', () => {
     );
     const user = baseUser({ sid: 'sid-a', raw: { auth_time: 42 } });
 
-    await guard.canActivate(createHttpContext({
-      user,
-      method: 'GET',
-      url: '/api/alerts',
-    }));
-    expect((resolver.resolvePermissions as jest.Mock).mock.calls[0][5]).toEqual({
-      operation: 'read',
-      sessionId: 'sid-a',
-      sessionKind: 'sid',
-      sessionVersion: 42,
-    });
+    await guard.canActivate(
+      createHttpContext({
+        user,
+        method: 'GET',
+        url: '/api/alerts',
+      }),
+    );
+    expect((resolver.resolvePermissions as jest.Mock).mock.calls[0][5]).toEqual(
+      {
+        operation: 'read',
+        sessionId: 'sid-a',
+        sessionKind: 'sid',
+        sessionVersion: 42,
+      },
+    );
 
-    await guard.canActivate(createHttpContext({
-      user,
-      method: 'POST',
-      url: '/api/alerts',
-    }));
-    expect((resolver.resolvePermissions as jest.Mock).mock.calls[1][5]).toMatchObject({
+    await guard.canActivate(
+      createHttpContext({
+        user,
+        method: 'POST',
+        url: '/api/alerts',
+      }),
+    );
+    expect(
+      (resolver.resolvePermissions as jest.Mock).mock.calls[1][5],
+    ).toMatchObject({
       operation: 'mutation',
     });
 
-    await guard.canActivate(createHttpContext({
-      user,
-      method: 'GET',
-      url: '/api/iam/roles',
-    }));
-    expect((resolver.resolvePermissions as jest.Mock).mock.calls[2][5]).toMatchObject({
+    await guard.canActivate(
+      createHttpContext({
+        user,
+        method: 'GET',
+        url: '/api/iam/roles',
+      }),
+    );
+    expect(
+      (resolver.resolvePermissions as jest.Mock).mock.calls[2][5],
+    ).toMatchObject({
       operation: 'admin',
     });
   });

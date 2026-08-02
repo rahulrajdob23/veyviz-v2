@@ -48,6 +48,7 @@ import {
   canFetchProtectedFrontendData,
   hasAccess,
 } from '@/lib/access-control';
+import { downloadTextFile } from '@/lib/download-file';
 import {
   buildBootstrapBundleFilename,
   formatAdminStatus,
@@ -74,10 +75,10 @@ import {
   type ServiceClientWatchlistSync,
   type WebhookPolicyStatus,
 } from '@/lib/service-clients';
+import { requestJson } from '@/lib/ops-console-request';
 import { cn } from '@/lib/utils';
 
 const DEFAULT_BOOTSTRAP_TTL_MINUTES = 10;
-const JSON_HEADERS = { Accept: 'application/json' };
 const PLATFORM_DISPATCHER_SIGNING_SECRET_REF = 'env:DISPATCHER_SIGNING_SECRET';
 
 type ServiceClientFormState = {
@@ -147,36 +148,6 @@ function syncFormFromConfig(
     signingSecretRef: '',
     clearSigningSecret: false,
   };
-}
-
-function normalizeErrorMessage(payload: unknown, fallback: string): string {
-  if (payload && typeof payload === 'object' && !Array.isArray(payload)) {
-    const error = (payload as { error?: unknown }).error;
-    if (typeof error === 'string' && error.trim()) {
-      return error.trim();
-    }
-  }
-  if (typeof payload === 'string' && payload.trim()) {
-    return payload.trim();
-  }
-  return fallback;
-}
-
-async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(path, {
-    ...init,
-    cache: 'no-store',
-    headers: {
-      ...JSON_HEADERS,
-      ...(init.headers ?? {}),
-    },
-  });
-  const raw = await response.text();
-  const payload = raw ? JSON.parse(raw) : null;
-  if (!response.ok) {
-    throw new Error(normalizeErrorMessage(payload, `Request failed (${response.status})`));
-  }
-  return payload as T;
 }
 
 function renderPills(values: string[], emptyLabel: string) {
@@ -1743,13 +1714,11 @@ function BootstrapDialog({
 }) {
   const downloadBundle = () => {
     if (!bundle || typeof window === 'undefined') return;
-    const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
-    const url = window.URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = buildBootstrapBundleFilename(bundle.clientId);
-    anchor.click();
-    window.URL.revokeObjectURL(url);
+    downloadTextFile(
+      buildBootstrapBundleFilename(bundle.clientId),
+      JSON.stringify(bundle, null, 2),
+      'application/json',
+    );
   };
 
   return (

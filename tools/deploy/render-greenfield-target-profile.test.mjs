@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import yaml from 'js-yaml';
 import {
+  normalizeEnvironmentInput,
+  processEnvironment,
+  renderEnvironmentProfile,
   renderGreenfieldTargetProfile,
   validateGreenfieldTargetProfile,
 } from './render-greenfield-target-profile.mjs';
@@ -247,6 +251,169 @@ test('validation rejects a re-hashed profile that restores the regional two-pool
       /public nodes with no Cloud NAT/u,
     );
   });
+});
+
+/* -------------------------------------------------------------------------- *
+ * Committed environment mode
+ * -------------------------------------------------------------------------- */
+
+const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const BASE_FILES = [
+  'deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json',
+  'deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml',
+];
+const environmentInput = {
+  environment: 'staging',
+  gcpProjectId: 'veyviz-staging',
+  region: 'asia-south1',
+  zone: 'asia-south1-a',
+  hubDomain: 'staging.veyviz.com',
+  ingestDomain: 'ingest-staging.veyviz.com',
+  displayName: 'Veyviz Staging',
+  tailnetDomain: 'tail4507f4.ts.net',
+};
+
+async function environmentSandbox() {
+  const root = await mkdtemp(resolve(tmpdir(), 'veyviz-env-profile-'));
+  for (const file of BASE_FILES) {
+    await mkdir(resolve(root, dirname(file)), { recursive: true });
+    await cp(resolve(repositoryRoot, file), resolve(root, file));
+  }
+  await mkdir(resolve(root, 'deploy/config/environments'), { recursive: true });
+  await writeFile(
+    resolve(root, 'deploy/config/environments/veyviz-staging.json'),
+    `${JSON.stringify(environmentInput, null, 2)}\n`,
+    'utf8',
+  );
+  return root;
+}
+
+test('an environment is the production profile with its own names', async () => {
+  const { files } = await renderEnvironmentProfile(environmentInput);
+  const tfvars = JSON.parse(
+    files['deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json'],
+  );
+
+  assert.equal(tfvars.cluster_name, 'veyviz-staging-gke-asia-south1');
+  assert.equal(tfvars.network_name, 'veyviz-staging-vpc');
+  assert.equal(tfvars.subnet_name, 'veyviz-staging-gke-subnet');
+  assert.equal(tfvars.pods_secondary_range_name, 'veyviz-staging-gke-pods');
+  assert.equal(tfvars.services_secondary_range_name, 'veyviz-staging-gke-services');
+  assert.equal(tfvars.private_service_access_name, 'google-managed-services-veyviz-staging');
+  assert.equal(tfvars.node_service_account_id, 'veyviz-staging-gke-node');
+  assert.equal(tfvars.turn_static_ip_name, 'veyviz-veyviz-staging-turn-ip');
+  assert.equal(tfvars.secret_prefix, 'veyviz-staging-premium-cell');
+  assert.equal(tfvars.tenant_id, 'veyviz-staging');
+  assert.equal(tfvars.kubernetes_namespace, 'veyviz-staging');
+  assert.deepEqual(tfvars.edge_hub_domains, ['staging.veyviz.com']);
+  assert.equal(tfvars.edge_backend_neg_names.web, 'veyviz-staging-web');
+  assert.ok(tfvars.bucket_names.includes('veyviz-staging-recordings'));
+  assert.ok(tfvars.secret_names.every((name) => name.startsWith('veyviz-staging-premium-cell-')));
+
+  // Nothing the base profile declares may be dropped on the way through.
+  const base = JSON.parse(await readFile(resolve(repositoryRoot, BASE_FILES[0]), 'utf8'));
+  for (const key of Object.keys(base)) assert.ok(key in tfvars, `${key} missing`);
+
+  const backend = files['deploy/terraform/envs/prod/backend-veyviz-staging.hcl'];
+  assert.equal(
+    backend,
+    'bucket = "veyviz-tfstate-veyviz-staging"\nprefix = "premium-shared-cost"\n',
+  );
+
+  const helm = files['deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml'];
+  assert.match(helm, /^ {2}environment: staging$/mu);
+  assert.match(helm, /imageRegistry: asia-south1-docker\.pkg\.dev\/veyviz-staging\/veyviz/u);
+  assert.doesNotMatch(helm, /veyviz-product/u);
+  // Production third-party account identities must not ride along.
+  assert.match(helm, /^ {2}alerts-smtp-user: ''$/mu);
+  assert.match(helm, /^ {2}forensics-processor-base-url: ''$/mu);
+  assert.doesNotMatch(helm, /kgfaiservices\.veyviz\.com/u);
+  assert.doesNotMatch(helm, /smtp-brevo\.com/u);
+  assert.doesNotMatch(helm, /product\.services@veyviz\.com/u);
+});
+
+test('an environment keeps the production cluster, SQL and Redis shape', async () => {
+  const { files } = await renderEnvironmentProfile(environmentInput);
+  const tfvars = JSON.parse(
+    files['deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json'],
+  );
+  const base = JSON.parse(await readFile(resolve(repositoryRoot, BASE_FILES[0]), 'utf8'));
+
+  // Same machines, same pools, same zones as veyviz-product: this is not a
+  // cheaper cut-down cell, it is the production shape on another project.
+  assert.deepEqual(tfvars.node_pools, base.node_pools);
+  assert.equal(tfvars.cluster_location, undefined, 'regional cluster, like production');
+  assert.equal(tfvars.cloud_sql_instance_topology, base.cloud_sql_instance_topology);
+  assert.equal(tfvars.cloud_sql_tier, base.cloud_sql_tier);
+  assert.equal(tfvars.cloud_sql_availability_type, base.cloud_sql_availability_type);
+  assert.equal(tfvars.redis_mode, base.redis_mode);
+  assert.equal(tfvars.redis_instance_topology, base.redis_instance_topology);
+  assert.equal(tfvars.mongo_mode, base.mongo_mode);
+
+  // NEG zones follow the pools rather than the single input zone.
+  assert.deepEqual(tfvars.edge_backend_neg_zones, ['asia-south1-a', 'asia-south1-b']);
+
+  // The two things a copy must not inherit: undeletable resources, and a Cloud
+  // NAT gateway measured at ~$251/month.
+  assert.equal(tfvars.cluster_deletion_protection, false);
+  assert.equal(tfvars.cloud_sql_deletion_protection, false);
+  assert.equal(tfvars.enable_private_nodes, false);
+  assert.equal(tfvars.create_cloud_nat, false);
+});
+
+test('--check detects a hand edit to a generated environment file', async () => {
+  const root = await environmentSandbox();
+  try {
+    const rendered = await processEnvironment('veyviz-staging.json', { root });
+    assert.deepEqual(rendered.problems, []);
+    assert.deepEqual(await processEnvironment('veyviz-staging.json', { root, check: true }), {
+      environment: 'veyviz-staging',
+      files: rendered.files,
+      problems: [],
+    });
+
+    const edited = resolve(
+      root,
+      'deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json',
+    );
+    const text = await readFile(edited, 'utf8');
+    await writeFile(edited, text.replace('"veyviz-staging-vpc"', '"hand-edited-vpc"'), 'utf8');
+    const drifted = await processEnvironment('veyviz-staging.json', { root, check: true });
+    assert.equal(drifted.problems.length, 1);
+    assert.match(
+      drifted.problems[0],
+      /veyviz-staging\.premium-shared-cost\.tfvars\.json: differs/u,
+    );
+    assert.match(drifted.problems[0], /hand-edited-vpc/u);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('environment input is rejected before it can render a half profile', () => {
+  assert.throws(
+    () => normalizeEnvironmentInput({ ...environmentInput, password: 'nope' }),
+    /unsupported fields: password/u,
+  );
+  assert.throws(
+    () => normalizeEnvironmentInput({ ...environmentInput, gcpProjectId: 'veyviz-product' }),
+    /refusing to regenerate/u,
+  );
+  assert.throws(
+    () => normalizeEnvironmentInput({ ...environmentInput, hubDomain: 'hub.veyviz.com' }),
+    /must differ from the production hostnames/u,
+  );
+  const { ingestDomain, ...incomplete } = environmentInput;
+  assert.equal(ingestDomain, 'ingest-staging.veyviz.com');
+  assert.throws(() => normalizeEnvironmentInput(incomplete), /ingestDomain/u);
+});
+
+test('the committed veyviz-staging profile is in sync with its input', async () => {
+  const result = await processEnvironment('veyviz-staging.json', {
+    root: repositoryRoot,
+    check: true,
+  });
+  assert.deepEqual(result.problems, []);
 });
 
 test('validation rejects bootstrap semantics even when an artifact hash is recomputed', async () => {

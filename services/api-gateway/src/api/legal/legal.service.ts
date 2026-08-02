@@ -1,13 +1,12 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
+import { withInternalToken } from '../../common/internal-payload';
+import {
+  OWNER_VALIDATION_MESSAGE_PATTERN,
+  throwRpcHttpException,
+} from '../../common/rpc-http-error';
 
 type PrincipalType = 'user' | 'client' | 'device';
 
@@ -110,74 +109,17 @@ export class LegalService {
     });
   }
 
-  private withInternalToken(payload: LegalCommandMessage) {
-    const token = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!token) {
-      throw new Error(
-        'INTERNAL_SERVICE_TOKEN is required for internal service calls.',
-      );
-    }
-    return {
-      ...payload,
-      internalToken: token,
-    };
-  }
-
   private async sendLegal(cmd: string, payload: LegalCommandMessage) {
     try {
       return await firstValueFrom(
-        this.legalClient.send({ cmd }, this.withInternalToken(payload)),
+        this.legalClient.send<unknown>({ cmd }, withInternalToken(payload)),
       );
     } catch (error) {
-      this.mapRpcError(error);
+      // Shared with the Operations Ledger owner route: the two carried
+      // byte-identical private copies of this translation.
+      throwRpcHttpException(error, {
+        badRequestMessagePattern: OWNER_VALIDATION_MESSAGE_PATTERN,
+      });
     }
-  }
-
-  private mapRpcError(error: unknown): never {
-    const statusCode = this.extractRpcStatusCode(error);
-    const message = this.extractRpcErrorMessage(error);
-    if (statusCode === 400)
-      throw new BadRequestException(message ?? 'invalid request');
-    if (statusCode === 401)
-      throw new UnauthorizedException(message ?? 'unauthorized');
-    if (statusCode === 403)
-      throw new ForbiddenException(message ?? 'forbidden');
-    if (statusCode === 404) throw new NotFoundException(message ?? 'not found');
-    if (message && /(required|invalid|unknown|not found)/i.test(message)) {
-      throw new BadRequestException(message);
-    }
-    if (error instanceof Error) {
-      throw error;
-    }
-    throw new Error(message ?? 'internal service call failed');
-  }
-
-  private extractRpcStatusCode(error: unknown): number | undefined {
-    if (!error || typeof error !== 'object') return undefined;
-    const status = (error as { status?: unknown }).status;
-    if (typeof status === 'number') return status;
-    const statusCode = (error as { statusCode?: unknown }).statusCode;
-    if (typeof statusCode === 'number') return statusCode;
-    const response = (error as { response?: unknown }).response;
-    if (response && typeof response === 'object') {
-      const responseStatus = (response as { statusCode?: unknown }).statusCode;
-      if (typeof responseStatus === 'number') return responseStatus;
-    }
-    return undefined;
-  }
-
-  private extractRpcErrorMessage(error: unknown): string | undefined {
-    if (!error || typeof error !== 'object') return undefined;
-    const direct = (error as { message?: unknown }).message;
-    if (typeof direct === 'string' && direct.trim()) return direct.trim();
-    const response = (error as { response?: unknown }).response;
-    if (response && typeof response === 'object') {
-      const message = (response as { message?: unknown }).message;
-      if (typeof message === 'string' && message.trim()) return message.trim();
-      const responseError = (response as { error?: unknown }).error;
-      if (typeof responseError === 'string' && responseError.trim())
-        return responseError.trim();
-    }
-    return undefined;
   }
 }

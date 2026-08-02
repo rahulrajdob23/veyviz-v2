@@ -141,7 +141,7 @@ export class ForensicsService {
   ): Promise<ForensicsSearchStatus> {
     const validated = parseApiGatewayCommandPayload(command, payload);
     const response = (await firstValueFrom(
-      this.client.send({ cmd: command }, validated),
+      this.client.send<unknown>({ cmd: command }, validated),
     )) as { data?: ForensicsSearchStatus | null };
     if (!response.data) {
       throw new NotFoundException('Forensics search record not found');

@@ -93,8 +93,6 @@ export const LprPurposeItemSchema = z.object({
   sortOrder: z.coerce.number().int().optional(),
 });
 
-export type LprPurposeItem = z.infer<typeof LprPurposeItemSchema>;
-
 export const LprPurposeReplaceSchema = z.object({
   items: z.array(LprPurposeItemSchema).default([]),
 });

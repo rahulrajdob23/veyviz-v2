@@ -1,14 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
-import {
-  ClientProxy,
-  ClientProxyFactory,
-  Transport,
-} from '@nestjs/microservices';
-
-type InternalMessage = {
-  internalToken?: string;
-};
+import { ClientProxy } from '@nestjs/microservices';
+import { withInternalToken } from '../../common/internal-payload';
+import type { InternalMessage } from '../../common/internal-payload';
 
 type PolygonListMessage = InternalMessage & {
   tenantId: string;
@@ -44,51 +38,41 @@ export class PolygonsService {
     });
   }
 
-  private withInternalToken<T extends Record<string, unknown>>(payload: T) {
-    const token = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!token) {
-      throw new Error(
-        'INTERNAL_SERVICE_TOKEN is required for internal service calls.',
-      );
-    }
-    return {
-      ...payload,
-      internalToken: token,
-    } as T;
-  }
-
   list(tenantId: string, cameraId: string) {
-    const payload: PolygonListMessage = this.withInternalToken({
+    const payload: PolygonListMessage = withInternalToken({
       tenantId,
       cameraId,
     });
-    return this.alertsClient.send({ cmd: 'polygons.list' }, payload);
+    return this.alertsClient.send<unknown>({ cmd: 'polygons.list' }, payload);
   }
 
   replace(tenantId: string, cameraId: string, rois: unknown[]) {
-    const payload: PolygonReplaceMessage = this.withInternalToken({
+    const payload: PolygonReplaceMessage = withInternalToken({
       tenantId,
       cameraId,
       rois,
     });
-    return this.alertsClient.send({ cmd: 'polygons.replace' }, payload);
+    return this.alertsClient.send<unknown>(
+      { cmd: 'polygons.replace' },
+      payload,
+    );
   }
 
   saveOne(tenantId: string, cameraId: string, body: Record<string, unknown>) {
-    const payload: PolygonUpsertMessage = this.withInternalToken({
+    const payload: PolygonUpsertMessage = withInternalToken({
       tenantId,
       cameraId,
       payload: body,
     });
-    return this.alertsClient.send({ cmd: 'polygons.upsert' }, payload);
+    return this.alertsClient.send<unknown>({ cmd: 'polygons.upsert' }, payload);
   }
 
   remove(tenantId: string, cameraId: string, id?: string) {
-    const payload: PolygonDeleteMessage = this.withInternalToken({
+    const payload: PolygonDeleteMessage = withInternalToken({
       tenantId,
       cameraId,
       id,
     });
-    return this.alertsClient.send({ cmd: 'polygons.delete' }, payload);
+    return this.alertsClient.send<unknown>({ cmd: 'polygons.delete' }, payload);
   }
 }

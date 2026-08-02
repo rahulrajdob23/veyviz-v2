@@ -13,6 +13,14 @@ export type RpcHttpErrorOptions = {
   fallbackMessage?: string;
 };
 
+/**
+ * Legacy owner services answer validation failures as a plain message with no
+ * status code. Legal and Operations Ledger both carried this exact pattern as
+ * their own private copy.
+ */
+export const OWNER_VALIDATION_MESSAGE_PATTERN =
+  /(required|invalid|unknown|not found)/i;
+
 type RpcErrorRecord = Record<string, unknown>;
 
 function isRecord(value: unknown): value is RpcErrorRecord {

@@ -1,3 +1,4 @@
+import { normalizeTargets } from './constants';
 import { parseRuntimeConfigRequestConfigMap } from './models/configmap-model';
 import { planRuntimeConfigRender } from './reconcile';
 import { buildDegradedStatus, buildStatusConfigMap } from './status';
@@ -284,11 +285,6 @@ function isLegacyAuthorityBootstrap(request: RuntimeConfigRequest): boolean {
     request.requestedByActions.length === 1 &&
     request.requestedByActions[0] === AUTHORITY_BOOTSTRAP_ACTION
   );
-}
-
-function normalizeTargets(targets: RuntimeConfigTarget[]): RuntimeConfigTarget[] {
-  const valid = new Set<RuntimeConfigTarget>(['acl', 'processor', 'transcoder']);
-  return Array.from(new Set(targets.filter((target) => valid.has(target))));
 }
 
 function normalizeActions(actions: string[]): string[] {

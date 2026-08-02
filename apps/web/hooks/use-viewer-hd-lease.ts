@@ -2,6 +2,8 @@
 
 import * as React from 'react';
 
+import { createTabId, leaseErrorMessage, readJson } from '@/lib/live/lease-client';
+
 type ViewerHdLeaseTarget = {
   agentId?: string | null;
   cameraId?: string | null;
@@ -67,40 +69,10 @@ function targetKey(target: NormalizedViewerHdLeaseTarget) {
   return `${target.agentId}:${target.cameraId}`;
 }
 
-function createTabId() {
-  const fallback = `tab-${Math.random().toString(36).slice(2)}`;
-  if (typeof window === 'undefined') {
-    return fallback;
-  }
-  try {
-    const existing = window.sessionStorage.getItem('veyviz-live-tab-id')?.trim();
-    if (existing) {
-      return existing;
-    }
-    const next =
-      typeof window.crypto?.randomUUID === 'function'
-        ? `tab-${window.crypto.randomUUID()}`
-        : fallback;
-    window.sessionStorage.setItem('veyviz-live-tab-id', next);
-    return next;
-  } catch {
-    return fallback;
-  }
-}
+const HD_FALLBACK_ERROR = 'HD is unavailable while the backend prepares the stream.';
 
-async function readJson(response: Response): Promise<Record<string, unknown>> {
-  try {
-    return (await response.json()) as Record<string, unknown>;
-  } catch {
-    return {};
-  }
-}
-
-function controlledHdError(payload: Record<string, unknown>) {
-  return typeof payload.error === 'string' && payload.error.trim()
-    ? payload.error.trim()
-    : 'HD is unavailable while the backend prepares the stream.';
-}
+const controlledHdError = (payload: Record<string, unknown>) =>
+  leaseErrorMessage(payload, HD_FALLBACK_ERROR);
 
 async function createViewerHdLease(
   target: NormalizedViewerHdLeaseTarget,
@@ -166,10 +138,7 @@ async function releaseViewerHdLease(
     typeof navigator !== 'undefined' &&
     typeof navigator.sendBeacon === 'function'
   ) {
-    const accepted = navigator.sendBeacon(
-      url,
-      new Blob([payload], { type: 'application/json' }),
-    );
+    const accepted = navigator.sendBeacon(url, new Blob([payload], { type: 'application/json' }));
     if (accepted) {
       return;
     }
@@ -205,10 +174,7 @@ async function releaseViewerHdLeasesBatch(
     typeof navigator !== 'undefined' &&
     typeof navigator.sendBeacon === 'function'
   ) {
-    const accepted = navigator.sendBeacon(
-      url,
-      new Blob([payload], { type: 'application/json' }),
-    );
+    const accepted = navigator.sendBeacon(url, new Blob([payload], { type: 'application/json' }));
     if (accepted) {
       return;
     }
@@ -239,7 +205,7 @@ export function useViewerHdLease(options?: ViewerHdLeaseOptions) {
     onLeaseLostRef.current = options?.onLeaseLost;
   }, [options?.onLeaseLost]);
 
-  const enqueue = React.useCallback(<T,>(task: () => Promise<T>) => {
+  const enqueue = React.useCallback(<T>(task: () => Promise<T>) => {
     const run = commandQueueRef.current.then(task, task);
     commandQueueRef.current = run.catch(() => undefined);
     return run;
@@ -252,82 +218,79 @@ export function useViewerHdLease(options?: ViewerHdLeaseOptions) {
     }
   }, []);
 
-  const ensureRenewTimer = React.useCallback(
-    () => {
+  const ensureRenewTimer = React.useCallback(() => {
+    if (disposedRef.current) {
+      return;
+    }
+    if (renewTimerRef.current) {
+      return;
+    }
+    clearRenewTimer();
+    renewTimerRef.current = setInterval(() => {
       if (disposedRef.current) {
+        clearRenewTimer();
         return;
       }
-      if (renewTimerRef.current) {
+      const activeLeases = Array.from(activeLeasesRef.current.values());
+      if (activeLeases.length === 0) {
+        clearRenewTimer();
         return;
       }
-      clearRenewTimer();
-      renewTimerRef.current = setInterval(() => {
+      void enqueue(async () => {
         if (disposedRef.current) {
-          clearRenewTimer();
           return;
         }
-        const activeLeases = Array.from(activeLeasesRef.current.values());
-        if (activeLeases.length === 0) {
-          clearRenewTimer();
-          return;
-        }
-        void enqueue(async () => {
-          if (disposedRef.current) {
-            return;
+        for (const lease of activeLeases) {
+          const active = activeLeasesRef.current.get(targetKey(lease.target));
+          if (
+            !active ||
+            active.leaseId !== lease.leaseId ||
+            !sameTarget(active.target, lease.target)
+          ) {
+            continue;
           }
-          for (const lease of activeLeases) {
-            const active = activeLeasesRef.current.get(targetKey(lease.target));
-            if (
-              !active ||
-              active.leaseId !== lease.leaseId ||
-              !sameTarget(active.target, lease.target)
-            ) {
+          try {
+            await renewViewerHdLease(lease.leaseId);
+          } catch {
+            if (activeLeasesRef.current.get(targetKey(lease.target))?.leaseId === lease.leaseId) {
+              activeLeasesRef.current.delete(targetKey(lease.target));
+            }
+            await releaseViewerHdLease(lease.leaseId, 'lease_owner_replaced').catch(
+              () => undefined,
+            );
+            if (disposedRef.current) {
               continue;
             }
+            if (!tabIdRef.current) {
+              tabIdRef.current = createTabId();
+            }
             try {
-              await renewViewerHdLease(lease.leaseId);
-            } catch {
-              if (activeLeasesRef.current.get(targetKey(lease.target))?.leaseId === lease.leaseId) {
-                activeLeasesRef.current.delete(targetKey(lease.target));
-              }
-              await releaseViewerHdLease(lease.leaseId, 'lease_owner_replaced').catch(
-                () => undefined,
+              const replacementLeaseId = await createViewerHdLease(
+                lease.target,
+                'viewer_hd_recover',
+                tabIdRef.current,
               );
-              if (disposedRef.current) {
-                continue;
-              }
-              if (!tabIdRef.current) {
-                tabIdRef.current = createTabId();
-              }
-              try {
-                const replacementLeaseId = await createViewerHdLease(
-                  lease.target,
-                  'viewer_hd_recover',
-                  tabIdRef.current,
+              if (!disposedRef.current) {
+                activeLeasesRef.current.set(targetKey(lease.target), {
+                  leaseId: replacementLeaseId,
+                  target: lease.target,
+                });
+              } else {
+                await releaseViewerHdLease(replacementLeaseId, 'route_changed').catch(
+                  () => undefined,
                 );
-                if (!disposedRef.current) {
-                  activeLeasesRef.current.set(targetKey(lease.target), {
-                    leaseId: replacementLeaseId,
-                    target: lease.target,
-                  });
-                } else {
-                  await releaseViewerHdLease(replacementLeaseId, 'route_changed').catch(
-                    () => undefined,
-                  );
-                }
-              } catch {
-                onLeaseLostRef.current?.({ ...lease.target, reason: 'renew_failed' });
               }
+            } catch {
+              onLeaseLostRef.current?.({ ...lease.target, reason: 'renew_failed' });
             }
           }
-          if (activeLeasesRef.current.size === 0) {
-            clearRenewTimer();
-          }
-        });
-      }, HD_LEASE_RENEW_INTERVAL_MS);
-    },
-    [clearRenewTimer, enqueue],
-  );
+        }
+        if (activeLeasesRef.current.size === 0) {
+          clearRenewTimer();
+        }
+      });
+    }, HD_LEASE_RENEW_INTERVAL_MS);
+  }, [clearRenewTimer, enqueue]);
 
   const start = React.useCallback(
     async (target: ViewerHdLeaseTarget, reason: ViewerHdStartReason = 'user_selected_hd') => {

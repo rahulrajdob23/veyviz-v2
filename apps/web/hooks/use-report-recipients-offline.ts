@@ -5,6 +5,7 @@ import {
   flushReportRecipientsQueue,
   getReportRecipientsQueueCount,
   getReportRecipientsSnapshot,
+  normalizeEmails,
   PWA_QUEUE_EVENT,
   queueReportRecipientsUpdate,
   setReportRecipientsSnapshot,
@@ -14,23 +15,6 @@ type LoadError = {
   kind: 'access' | 'offline' | 'transient';
   message: string;
 };
-
-function normalizeEmails(value: unknown): string[] {
-  if (Array.isArray(value)) {
-    return value
-      .map((entry) => (typeof entry === 'string' ? entry.trim().toLowerCase() : ''))
-      .filter((entry): entry is string => Boolean(entry));
-  }
-
-  if (value && typeof value === 'object') {
-    const maybeObject = value as { emails?: unknown; items?: unknown; data?: unknown };
-    if (Array.isArray(maybeObject.emails)) return normalizeEmails(maybeObject.emails);
-    if (Array.isArray(maybeObject.items)) return normalizeEmails(maybeObject.items);
-    if (Array.isArray(maybeObject.data)) return normalizeEmails(maybeObject.data);
-  }
-
-  return [];
-}
 
 function isTransientError(error: unknown) {
   if (!error || typeof error !== 'object') return false;

@@ -62,6 +62,16 @@ type DataLoaderOptions<T> = {
   transformForCache?: (payload: T) => T;
 };
 
+/**
+ * `fetchJson` throws a `FetchError`, but a `catch` binding is `unknown` and anything at all can
+ * be thrown. Reading the status through the declared type keeps the four call sites agreeing on
+ * one shape instead of each re-inventing an anonymous `{ status?: unknown }`.
+ */
+function fetchErrorStatus(error: unknown): number | undefined {
+  const status = (error as FetchError | null | undefined)?.status;
+  return typeof status === 'number' ? status : undefined;
+}
+
 const normalizeArray = <T>(value: unknown): T[] => {
   if (Array.isArray(value)) return value as T[];
   if (value && typeof value === 'object') {
@@ -164,10 +174,7 @@ function readMemoryCache<T>(cacheKey: string | null): T | null {
 
 function isRecoverableDataError(error: unknown) {
   if (!error || typeof error !== 'object') return true;
-  const status =
-    typeof (error as { status?: unknown }).status === 'number'
-      ? (error as { status: number }).status
-      : undefined;
+  const status = fetchErrorStatus(error);
   if (typeof status === 'number') {
     return status >= 500;
   }
@@ -182,10 +189,7 @@ function isRecoverableDataError(error: unknown) {
 
 function shouldFallbackToLegacyCameraInventory(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
-  const status =
-    typeof (error as { status?: unknown }).status === 'number'
-      ? (error as { status: number }).status
-      : undefined;
+  const status = fetchErrorStatus(error);
   return status === 404 || status === 405 || status === 501;
 }
 
@@ -785,10 +789,7 @@ export function useAgents(options?: { enabled?: boolean }) {
       });
       return { items };
     } catch (error) {
-      const status =
-        typeof (error as { status?: unknown })?.status === 'number'
-          ? (error as { status: number }).status
-          : undefined;
+      const status = fetchErrorStatus(error);
       if (status === 403) {
         return { items: [] as InventoryAgent[] };
       }
@@ -998,10 +999,7 @@ export function useSites(options?: { enabled?: boolean }) {
         })),
       };
     } catch (error) {
-      const status =
-        typeof (error as { status?: unknown })?.status === 'number'
-          ? (error as { status: number }).status
-          : undefined;
+      const status = fetchErrorStatus(error);
       if (status === 403) {
         return { items: [] as SiteNode[] };
       }

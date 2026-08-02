@@ -2,66 +2,21 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import ts from 'typescript';
-import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
+
+import { loadServiceModule } from './mobileMediaTestLoader.mjs';
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
-const nodeRequire = createRequire(import.meta.url);
-
-function loadTypeScriptModule(sourcePath, cache = new Map()) {
-  const resolvedPath = path.resolve(sourcePath);
-  if (cache.has(resolvedPath)) {
-    return cache.get(resolvedPath).exports;
-  }
-
-  const source = fs.readFileSync(resolvedPath, 'utf8');
-  const compiled = ts.transpileModule(source, {
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2022,
-    },
-    fileName: resolvedPath,
-  }).outputText;
-  const module = { exports: {} };
-  cache.set(resolvedPath, module);
-
-  const localRequire = (specifier) => {
-    if (!specifier.startsWith('.')) {
-      return nodeRequire(specifier);
-    }
-
-    const candidate = path.resolve(path.dirname(resolvedPath), specifier);
-    const candidatePath = fs.existsSync(candidate) ? candidate : `${candidate}.ts`;
-    return loadTypeScriptModule(candidatePath, cache);
-  };
-
-  const context = vm.createContext({
-    module,
-    exports: module.exports,
-    require: localRequire,
-    Response,
-    fetch,
-    setTimeout,
-    clearTimeout,
-    URL,
-    process: {
-      env: {
-        EXPO_PUBLIC_MOBILE_OIDC_ISSUER: 'https://auth.veyviz.example/realms/mobile',
-        EXPO_PUBLIC_MOBILE_OIDC_CLIENT_ID: 'veyviz-mobile',
-        EXPO_PUBLIC_MOBILE_AUTH_REDIRECT_URI: 'veyviz://auth/callback',
-        EXPO_PUBLIC_MOBILE_TENANT_ID: 'tenant-a',
-      },
-    },
-    console,
-  });
-  vm.runInContext(compiled, context, { filename: resolvedPath });
-  return module.exports;
-}
 
 function loadRuntime() {
-  return loadTypeScriptModule(path.join(currentDir, 'mobilePkceAuthRuntime.ts'));
+  return loadServiceModule('mobilePkceAuthRuntime.ts', {
+    env: {
+      EXPO_PUBLIC_MOBILE_OIDC_ISSUER: 'https://auth.veyviz.example/realms/mobile',
+      EXPO_PUBLIC_MOBILE_OIDC_CLIENT_ID: 'veyviz-mobile',
+      EXPO_PUBLIC_MOBILE_AUTH_REDIRECT_URI: 'veyviz://auth/callback',
+      EXPO_PUBLIC_MOBILE_TENANT_ID: 'tenant-a',
+    },
+  });
 }
 
 const session = {

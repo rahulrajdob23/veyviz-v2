@@ -1,3 +1,9 @@
+// STALE FORK - the shipping copy of this file is `src/services/veyvizPorts.ts` inside the
+// `@veyviz/mobile` Expo app, and the two have drifted by ~90 unique code lines on each side.
+// This copy's sign-in port is still `loginWithNativeCredential` (the shipping app renamed it
+// `signIn`), its live-camera `status` union is missing 'unknown' - the only status the
+// captured production tenant reports - and it has no `AuthSessionRefreshContext`. Read the
+// header of `./index.ts` before changing anything here.
 import {
   MobileDashboardResponseSchema,
   MobileLiveTargetSchema,

@@ -10,10 +10,7 @@ import { timelineConfig } from '@veyviz/shared/dist/config/timeline';
 import type { Model } from 'mongoose';
 import { firstValueFrom, interval, startWith, switchMap } from 'rxjs';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
-import type {
-  DashboardAuthContext,
-  DashboardReadModelMessage,
-} from './dashboard-read-model.service';
+import type { InternalMessage } from '../domains/internal-auth';
 import { AgentEntity } from '../models/agent.model';
 import { CameraEntity } from '../models/camera.model';
 import { HeartbeatEntity } from '../models/heartbeat.model';
@@ -55,6 +52,21 @@ type AgentReference = {
   version?: string;
   capacity?: number;
   lastSeen?: number;
+};
+
+// Declared here rather than in dashboard-read-model.service.ts, which is a thin delegator onto
+// this file: this service is where every dashboard payload is actually read. Keeping them here
+// leaves one dependency direction (delegator -> this service) instead of a two-way import.
+export type DashboardAuthContext = {
+  principalType: 'user' | 'client' | 'device';
+  principalIds: string[];
+  permissionId: string;
+  sourceIp?: string;
+};
+
+export type DashboardReadModelMessage = InternalMessage & {
+  tenantId: string;
+  authContext?: DashboardAuthContext;
 };
 
 type OperationalMessage = {

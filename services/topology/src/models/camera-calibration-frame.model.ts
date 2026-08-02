@@ -4,7 +4,6 @@ import type {
   CameraCalibrationFrameStatus,
   CameraCalibrationLetterbox,
 } from '@veyviz/shared';
-import type { HydratedDocument } from 'mongoose';
 
 @Schema({ collection: 'camera_calibration_frames', versionKey: false })
 export class CameraCalibrationFrameEntity {
@@ -79,8 +78,6 @@ export class CameraCalibrationFrameEntity {
   })
   status!: CameraCalibrationFrameStatus;
 }
-
-export type CameraCalibrationFrameDocument = HydratedDocument<CameraCalibrationFrameEntity>;
 
 export const CameraCalibrationFrameSchema = SchemaFactory.createForClass(
   CameraCalibrationFrameEntity,

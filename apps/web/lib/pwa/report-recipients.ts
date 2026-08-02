@@ -36,7 +36,12 @@ function notifyQueueChanged(scope?: string) {
   window.dispatchEvent(new CustomEvent(PWA_QUEUE_EVENT, { detail: { scope } }));
 }
 
-function normalizeEmails(value: unknown): string[] {
+/**
+ * Accepts either a bare array or any of the envelope shapes the recipients endpoint has used.
+ * Shape-normalising only — the server route runs its own stricter address validation, and this
+ * must not be mistaken for it.
+ */
+export function normalizeEmails(value: unknown): string[] {
   if (Array.isArray(value)) {
     return value
       .map((entry) => (typeof entry === 'string' ? entry.trim().toLowerCase() : ''))

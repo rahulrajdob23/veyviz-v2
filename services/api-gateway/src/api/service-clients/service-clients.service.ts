@@ -14,16 +14,17 @@ import {
 } from '../../common/internal-rpc-client';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { requireOwnerInternalToken } from '../../common/owner-internal-token';
-
-type InternalMessage = {
-  internalToken?: string;
-};
+import type { InternalMessage } from '../../common/internal-payload';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all 46 modules. This one is `import type`, so it is erased at build time,
+// but the path form is kept so a later value import off the same line cannot smuggle the barrel in.
+import type { IntegrationSyncDomain } from '@veyviz/shared/dist/types';
 
 type ServiceClientCommandMessage = InternalMessage & {
   tenantId?: string;
   actorId?: string;
   clientId?: string;
-  domain?: 'watchlist' | 'topology' | 'forensics';
+  domain?: IntegrationSyncDomain;
   body?: Record<string, unknown>;
 };
 
@@ -36,8 +37,6 @@ type ServiceClientPrincipalOption = {
   adminStatus?: string;
   onboardingState?: string;
 };
-
-type IntegrationSyncDomain = 'watchlist' | 'topology' | 'forensics';
 
 @Injectable()
 export class ServiceClientsService implements OnModuleDestroy {
@@ -267,7 +266,9 @@ export class ServiceClientsService implements OnModuleDestroy {
     );
   }
 
-  private withInternalToken<T extends Record<string, unknown>>(payload: T) {
+  private withInternalToken<T extends Record<string, unknown>>(
+    payload: T,
+  ): T & { internalToken: string } {
     const token = requireOwnerInternalToken(
       'Device Identity',
       'DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN',
@@ -276,7 +277,7 @@ export class ServiceClientsService implements OnModuleDestroy {
     return {
       ...payload,
       internalToken: token,
-    } as T;
+    };
   }
 
   private async sendIdentity<TResponse>(

@@ -5,8 +5,8 @@ import {
   IAM_DEVICE_RUNTIME_RECONCILE_COMMAND,
 } from '@veyviz/contracts';
 import { existsSync, readFileSync } from 'node:fs';
-import type { ConnectionOptions } from 'node:tls';
 import { firstValueFrom, timeout } from 'rxjs';
+import { internalClientTlsOptions } from './internal-client-tls';
 
 @Injectable()
 export class IamDeviceRuntimeClient implements OnModuleDestroy {
@@ -45,7 +45,11 @@ export class IamDeviceRuntimeClient implements OnModuleDestroy {
   private createClient() {
     return ClientProxyFactory.create({
       transport: Transport.TCP,
-      options: { host: this.host, port: this.port, tlsOptions: this.tlsOptions(this.host) },
+      options: {
+        host: this.host,
+        port: this.port,
+        tlsOptions: internalClientTlsOptions(this.host, 'IAM_SERVICE_TLS_ENABLED'),
+      },
     });
   }
 
@@ -66,30 +70,6 @@ export class IamDeviceRuntimeClient implements OnModuleDestroy {
     return firstValueFrom(
       this.client.send({ cmd: command }, message).pipe(timeout(this.rpcTimeoutMs)),
     );
-  }
-
-  private tlsOptions(servername: string): ConnectionOptions | undefined {
-    const enabled = (
-      process.env.IAM_SERVICE_TLS_ENABLED ??
-      process.env.INTERNAL_SERVICE_TLS_ENABLED ??
-      'true'
-    )
-      .trim()
-      .toLowerCase();
-    if (['false', '0', 'off'].includes(enabled)) return undefined;
-    const caPath =
-      process.env.INTERNAL_SERVICE_CA_CERT_FILE?.trim() ||
-      '/run/internal-http-pki/internal-http-ca.crt';
-    if (!existsSync(caPath)) {
-      if (process.env.NODE_ENV === 'test') return undefined;
-      throw new Error(`INTERNAL_SERVICE_CA_CERT_FILE is missing: ${caPath}`);
-    }
-    return {
-      ca: [readFileSync(caPath)],
-      minVersion: 'TLSv1.2',
-      rejectUnauthorized: true,
-      servername,
-    };
   }
 }
 

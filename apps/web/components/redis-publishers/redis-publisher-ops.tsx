@@ -22,6 +22,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { toast } from '@/hooks/use-toast';
 import { canManageRedisPublishers } from '@/lib/access-control';
+import { downloadTextFile } from '@/lib/download-file';
 import {
   REDIS_ALLOWED_STREAM_OPTIONS,
   buildRedisPublisherHandoffText,
@@ -45,9 +46,8 @@ import {
   type RedisPublisherRuntimeStatus,
   type RedisPublisherSummary,
 } from '@/lib/redis-publishers';
+import { requestJson } from '@/lib/ops-console-request';
 import { cn } from '@/lib/utils';
-
-const JSON_HEADERS = { Accept: 'application/json' };
 
 type RedisPublisherFormState = {
   publisherId: string;
@@ -80,46 +80,6 @@ function emptyForm(): RedisPublisherFormState {
     redisDb: '0',
     expiresAt: '',
   };
-}
-
-function normalizeErrorMessage(payload: unknown, fallback: string): string {
-  if (payload && typeof payload === 'object' && !Array.isArray(payload)) {
-    const error = (payload as { error?: unknown }).error;
-    const message = (payload as { message?: unknown }).message;
-    if (typeof error === 'string' && error.trim()) return error.trim();
-    if (typeof message === 'string' && message.trim()) return message.trim();
-  }
-  if (typeof payload === 'string' && payload.trim()) return payload.trim();
-  return fallback;
-}
-
-async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(path, {
-    ...init,
-    cache: 'no-store',
-    headers: {
-      ...JSON_HEADERS,
-      ...(init.headers ?? {}),
-    },
-  });
-  const raw = await response.text();
-  const payload = raw ? JSON.parse(raw) : null;
-  if (!response.ok) {
-    throw new Error(normalizeErrorMessage(payload, `Request failed (${response.status})`));
-  }
-  return payload as T;
-}
-
-function downloadTextFile(filename: string, text: string, contentType: string) {
-  const blob = new Blob([text], { type: contentType });
-  const url = window.URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.URL.revokeObjectURL(url);
 }
 
 function statusTone(status?: string) {

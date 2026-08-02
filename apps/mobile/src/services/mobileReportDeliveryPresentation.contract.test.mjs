@@ -1,23 +1,10 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
 import test from 'node:test';
-import ts from 'typescript';
-import vm from 'node:vm';
-import { fileURLToPath } from 'node:url';
 
-const currentDir = path.dirname(fileURLToPath(import.meta.url));
+import { loadServiceModule } from './mobileMediaTestLoader.mjs';
 
 function loadMapper() {
-  const sourcePath = path.join(currentDir, 'mobileReportDeliveryPresentation.ts');
-  const source = fs.readFileSync(sourcePath, 'utf8');
-  const compiled = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-    fileName: sourcePath,
-  }).outputText;
-  const module = { exports: {} };
-  vm.runInNewContext(compiled, { module, exports: module.exports, require: () => ({}) });
-  return module.exports.reportDeliveryPresentation;
+  return loadServiceModule('mobileReportDeliveryPresentation.ts').reportDeliveryPresentation;
 }
 
 function notification(severity) {

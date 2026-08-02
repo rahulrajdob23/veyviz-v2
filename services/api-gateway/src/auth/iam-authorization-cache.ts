@@ -430,7 +430,9 @@ export function canonicalAuthorizationRevocation(
     tenantId: event.tenantId,
     issuedAt: event.issuedAt,
     authzVersion: event.authzVersion,
-    ...(event.authorizationChange ? { authorizationChange: event.authorizationChange } : {}),
+    ...(event.authorizationChange
+      ? { authorizationChange: event.authorizationChange }
+      : {}),
     ...(event.cameraIds ? { cameraIds: [...event.cameraIds].sort() } : {}),
     ...(event.sidHash ? { sidHash: event.sidHash } : {}),
     ...(event.jtiHash ? { jtiHash: event.jtiHash } : {}),
@@ -465,12 +467,14 @@ function parseRevocation(value: unknown): SignedAuthorizationRevocation | null {
     (event.sidHash !== undefined && !HASH_RE.test(event.sidHash)) ||
     (event.jtiHash !== undefined && !HASH_RE.test(event.jtiHash)) ||
     (event.principalIdHash !== undefined &&
-      !HASH_RE.test(event.principalIdHash))
-    || (event.authorizationChange !== undefined &&
-      !['reduction', 'expansion'].includes(event.authorizationChange))
-    || (event.cameraIds !== undefined &&
+      !HASH_RE.test(event.principalIdHash)) ||
+    (event.authorizationChange !== undefined &&
+      !['reduction', 'expansion'].includes(event.authorizationChange)) ||
+    (event.cameraIds !== undefined &&
       (!Array.isArray(event.cameraIds) ||
-        event.cameraIds.some((cameraId) => typeof cameraId !== 'string' || !cameraId.trim())))
+        event.cameraIds.some(
+          (cameraId) => typeof cameraId !== 'string' || !cameraId.trim(),
+        )))
   ) {
     return null;
   }

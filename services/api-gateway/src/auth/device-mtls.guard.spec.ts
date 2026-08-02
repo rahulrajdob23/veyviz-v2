@@ -1,7 +1,4 @@
-import {
-  ForbiddenException,
-  type ExecutionContext,
-} from '@nestjs/common';
+import { ForbiddenException, type ExecutionContext } from '@nestjs/common';
 import { DeviceMtlsGuard } from './device-mtls.guard';
 import type { PermissionsResolverService } from './permissions-resolver.service';
 

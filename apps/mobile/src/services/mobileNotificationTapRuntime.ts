@@ -13,7 +13,16 @@ import type {
   MobileNotificationTarget,
   VeyvizApiPorts,
 } from './veyvizPorts';
-import type { ScreenId } from '../stitch/types';
+
+// The four destinations a tapped notification can land on. These names come from
+// the retired Stitch screen catalogue; they survive only as routing keys, and the
+// v2 app maps them onto its own screens. Nothing else needs the rest of that
+// catalogue, so it is no longer carried as a separate module.
+export type ScreenId =
+  | 'e03-alert-detail-investigation'
+  | 'd05-camera-detail'
+  | 'g01-recordings-browser'
+  | 'f04-plate-visit-detail-standard';
 
 export type NativeNotificationTap = { notificationId: string };
 

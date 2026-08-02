@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
@@ -6,7 +6,7 @@ import { AlertCreateInput, AlertsListQuery } from '../../dto/common';
 import type { RequestUser } from '../../auth/types';
 import { PermissionsResolverService } from '../../auth/permissions-resolver.service';
 import { AppI18nService } from '../../i18n/app-i18n.service';
-import type { AlertTaxonomyEntry, AppLocale } from '@veyviz/shared';
+import type { AlertTaxonomyEntry } from '@veyviz/shared';
 import type {
   DeliveryChannel,
   DeliveryJobStatus,
@@ -16,10 +16,17 @@ import { AlertTypesService } from '../../services/alert-types.service';
 import {
   ALERTS_OBJECT_INTERNAL_COMMANDS,
   API_GATEWAY_INTERNAL_COMMANDS,
-  type InternalCommandName,
-  parseApiGatewayCommandPayload,
 } from '@veyviz/contracts';
 import { sanitizeDeliveryProofResponse } from '../../common/delivery-proof-sanitization';
+import {
+  withInternalToken,
+  withContractPayload,
+} from '../../common/internal-payload';
+import {
+  requireTenant,
+  resolvePrincipalCameraScope,
+} from '../../common/request-principal';
+import type { ProviderCallbackEnvelope } from '../../common/provider-callback-transport';
 
 export type NotificationRoutingRecipient = {
   id: string;
@@ -30,19 +37,6 @@ export type NotificationRoutingRecipient = {
 
 export type NotificationRoutingSettings = {
   recipients: NotificationRoutingRecipient[];
-};
-
-type InternalMessage = {
-  tenantId: string;
-  internalToken?: string;
-  locale?: AppLocale;
-  [key: string]: unknown;
-};
-
-type ProviderCallbackEnvelope = {
-  rawBody: string;
-  signature: string;
-  timestamp: string;
 };
 
 @Injectable()
@@ -62,19 +56,19 @@ export class AlertsService {
 
   ingestProviderDeliveryCallback(input: ProviderCallbackEnvelope) {
     return firstValueFrom(
-      this.alertsClient.send(
+      this.alertsClient.send<unknown>(
         { cmd: 'alerts.notification-deliveries.callback.ingest.v1' },
-        this.withInternalToken(input),
+        withInternalToken(input),
       ),
     );
   }
 
   async create(dto: AlertCreateInput, tenantId: string) {
     return firstValueFrom(
-      this.alertsClient.send(
+      this.alertsClient.send<unknown>(
         { cmd: API_GATEWAY_INTERNAL_COMMANDS.alerts.create },
-        this.withContractPayload(API_GATEWAY_INTERNAL_COMMANDS.alerts.create, {
-          tenantId: this.requireTenant(tenantId),
+        withContractPayload(API_GATEWAY_INTERNAL_COMMANDS.alerts.create, {
+          tenantId: requireTenant(tenantId),
           body: dto as unknown as Record<string, unknown>,
           locale: this.appI18n.currentLocale(),
         }),
@@ -108,10 +102,10 @@ export class AlertsService {
       }
     }
     const response = await firstValueFrom(
-      this.alertsClient.send(
+      this.alertsClient.send<unknown>(
         { cmd: 'alerts.list' },
-        this.withInternalToken({
-          tenantId: this.requireTenant(tenantId),
+        withInternalToken({
+          tenantId: requireTenant(tenantId),
           query: {
             ...query,
             cameraIds: allowedCameraIds,
@@ -136,10 +130,10 @@ export class AlertsService {
       sourceIp,
     );
     return firstValueFrom(
-      this.alertsClient.send(
+      this.alertsClient.send<unknown>(
         { cmd: ALERTS_OBJECT_INTERNAL_COMMANDS.detail },
-        this.withContractPayload(ALERTS_OBJECT_INTERNAL_COMMANDS.detail, {
-          tenantId: this.requireTenant(tenantId),
+        withContractPayload(ALERTS_OBJECT_INTERNAL_COMMANDS.detail, {
+          tenantId: requireTenant(tenantId),
           id,
           permissionId: 'alerts.alerts.read',
           allowedCameraIds: allowedCameraIds ?? [],
@@ -162,10 +156,10 @@ export class AlertsService {
       context?.sourceIp,
     );
     return firstValueFrom(
-      this.alertsClient.send(
+      this.alertsClient.send<unknown>(
         { cmd: ALERTS_OBJECT_INTERNAL_COMMANDS.acknowledge },
-        this.withContractPayload(ALERTS_OBJECT_INTERNAL_COMMANDS.acknowledge, {
-          tenantId: this.requireTenant(tenantId),
+        withContractPayload(ALERTS_OBJECT_INTERNAL_COMMANDS.acknowledge, {
+          tenantId: requireTenant(tenantId),
           id,
           permissionId: 'alerts.alerts.write',
           allowedCameraIds: allowedCameraIds ?? [],
@@ -204,10 +198,10 @@ export class AlertsService {
       sourceIp,
     );
     return firstValueFrom(
-      this.alertsClient.send(
+      this.alertsClient.send<unknown>(
         { cmd: 'alerts.stats' },
-        this.withInternalToken({
-          tenantId: this.requireTenant(tenantId),
+        withInternalToken({
+          tenantId: requireTenant(tenantId),
           from: this.parseNumber(from),
           to: this.parseNumber(to),
           severity,
@@ -219,9 +213,7 @@ export class AlertsService {
   }
 
   async taxonomy(tenantId: string): Promise<AlertTaxonomyEntry[]> {
-    const entries = await this.alertTypesService.list(
-      this.requireTenant(tenantId),
-    );
+    const entries = await this.alertTypesService.list(requireTenant(tenantId));
     return entries.map((entry) => ({
       key: entry.key,
       label: entry.label,
@@ -234,11 +226,13 @@ export class AlertsService {
   async getNotificationRouting(
     tenantId: string,
   ): Promise<NotificationRoutingSettings> {
-    const resolvedTenantId = this.requireTenant(tenantId);
+    const resolvedTenantId = requireTenant(tenantId);
     return firstValueFrom(
-      this.alertsClient.send(
+      // Asserted, not validated: alerts owns this shape and the gateway forwards
+      // it untouched. Every other response on this client is `unknown`.
+      this.alertsClient.send<NotificationRoutingSettings>(
         { cmd: 'notification-routing.get' },
-        this.withInternalToken({
+        withInternalToken({
           tenantId: resolvedTenantId,
         }),
       ),
@@ -249,11 +243,11 @@ export class AlertsService {
     tenantId: string,
     body: NotificationRoutingSettings,
   ): Promise<NotificationRoutingSettings> {
-    const resolvedTenantId = this.requireTenant(tenantId);
+    const resolvedTenantId = requireTenant(tenantId);
     return firstValueFrom(
-      this.alertsClient.send(
+      this.alertsClient.send<NotificationRoutingSettings>(
         { cmd: 'notification-routing.set' },
-        this.withInternalToken({
+        withInternalToken({
           tenantId: resolvedTenantId,
           body,
         }),
@@ -271,12 +265,12 @@ export class AlertsService {
     },
   ) {
     const response = await firstValueFrom(
-      this.alertsClient.send(
+      this.alertsClient.send<unknown>(
         { cmd: API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.list },
-        this.withContractPayload(
+        withContractPayload(
           API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.list,
           {
-            tenantId: this.requireTenant(tenantId),
+            tenantId: requireTenant(tenantId),
             sourceDomain: 'alerts',
             sourceId: input.sourceId,
             channel: input.channel,
@@ -287,40 +281,6 @@ export class AlertsService {
       ),
     );
     return sanitizeDeliveryProofResponse(response);
-  }
-
-  private withInternalToken<
-    T extends InternalMessage | Record<string, unknown>,
-  >(payload: T) {
-    const internalToken = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!internalToken) {
-      throw new Error(
-        'INTERNAL_SERVICE_TOKEN is required for internal service calls.',
-      );
-    }
-
-    return {
-      ...(payload as InternalMessage),
-      internalToken,
-    };
-  }
-
-  private withContractPayload<T extends Record<string, unknown>>(
-    command: InternalCommandName,
-    payload: T,
-  ): T {
-    return parseApiGatewayCommandPayload(
-      command,
-      this.withInternalToken(payload),
-    ) as T;
-  }
-
-  private requireTenant(tenantId: string) {
-    const resolvedTenantId = tenantId?.trim();
-    if (!resolvedTenantId) {
-      throw new UnauthorizedException('tenantId is required');
-    }
-    return resolvedTenantId;
   }
 
   private parseNumber(value?: number | string) {
@@ -336,27 +296,12 @@ export class AlertsService {
     user?: RequestUser,
     sourceIp?: string,
   ): Promise<string[] | undefined> {
-    const principalIds = this.getPrincipalIds(user);
-    if (!user || principalIds.length === 0) {
-      return undefined;
-    }
-    return this.permissionsResolver.resolveAllowedCameraIds(
-      this.requireTenant(tenantId),
-      user.principalType ?? 'user',
-      principalIds,
+    return resolvePrincipalCameraScope(
+      this.permissionsResolver,
+      requireTenant(tenantId),
       permissionId,
-      sourceIp?.trim() || undefined,
-    );
-  }
-
-  private getPrincipalIds(user?: RequestUser): string[] {
-    if (!user) return [];
-    return Array.from(
-      new Set(
-        [user.sub, ...(user.principalIds ?? [])]
-          .map((value) => value?.trim())
-          .filter((value): value is string => Boolean(value)),
-      ),
+      user,
+      sourceIp,
     );
   }
 

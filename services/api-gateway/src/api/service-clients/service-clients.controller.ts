@@ -16,6 +16,7 @@ import { Roles } from '../../auth/roles.decorator';
 import { ServiceClientPrincipalGuard } from '../../auth/service-client-principal.guard';
 import { Tenant } from '../../auth/tenant.decorator';
 import type { RequestUser } from '../../auth/types';
+import { readBootstrapEnrolmentContext } from '../../common/request-audit';
 import { ZodValidationPipe } from '../../common/zod.pipe';
 import {
   ServiceClientBootstrapCertInput,
@@ -111,15 +112,7 @@ export class ServiceClientsController {
     body: ServiceClientBootstrapCertInput,
     @Req() req: Request & { user?: RequestUser },
   ) {
-    const forwardedFor = req.headers['x-forwarded-for'];
-    const sourceIp =
-      typeof forwardedFor === 'string'
-        ? forwardedFor.split(',')[0]?.trim()
-        : req.ip;
-    const userAgent =
-      typeof req.headers['user-agent'] === 'string'
-        ? req.headers['user-agent'].trim()
-        : undefined;
+    const { sourceIp, userAgent } = readBootstrapEnrolmentContext(req);
     return this.serviceClientsService.bootstrapCert(
       {
         ...body,

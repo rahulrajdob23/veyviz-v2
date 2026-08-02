@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 // Type-only, so this one is erased at emit and loads nothing at runtime. Keep it `import type`
 // rather than an inline `type` binding: that stays erased even if `verbatimModuleSyntax` is enabled.
-import type { AppLocale, WatchlistAlertPolicy } from '@veyviz/shared';
+import type { WatchlistAlertPolicy } from '@veyviz/shared';
 import { firstValueFrom } from 'rxjs';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import type {
@@ -11,6 +11,7 @@ import type {
   WatchlistUpdateInput,
 } from '../../dto/watchlist.dto';
 import { AppI18nService } from '../../i18n/app-i18n.service';
+import { withInternalToken } from '../../common/internal-payload';
 
 /**
  * Watchlist reports what it stored plus whether the alerts sender has actually picked it up.
@@ -31,13 +32,6 @@ export type WatchlistAlertPolicyResponse = {
   recipientReferences?: {
     missing: Array<{ channel: 'whatsapp' | 'email'; contact: string }>;
   };
-};
-
-type InternalPayload = {
-  tenantId: string;
-  locale?: AppLocale;
-  internalToken?: string;
-  [key: string]: unknown;
 };
 
 @Injectable()
@@ -76,23 +70,10 @@ export class WatchlistService {
     }
   }
 
-  private withInternalToken<T extends InternalPayload>(payload: T) {
-    const token = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!token) {
-      throw new Error(
-        'INTERNAL_SERVICE_TOKEN is required for internal service calls.',
-      );
-    }
-    return {
-      ...payload,
-      internalToken: token,
-    } as T;
-  }
-
   list(tenantId: string) {
     return this.sendWatchlist(
       'watchlist.list',
-      this.withInternalToken({
+      withInternalToken({
         tenantId,
         locale: this.appI18n.currentLocale(),
       }),
@@ -102,7 +83,7 @@ export class WatchlistService {
   create(tenantId: string, input: WatchlistCreateInput) {
     return this.sendWatchlist(
       'watchlist.create',
-      this.withInternalToken({
+      withInternalToken({
         tenantId,
         body: input,
         locale: this.appI18n.currentLocale(),
@@ -113,7 +94,7 @@ export class WatchlistService {
   getById(tenantId: string, id: string) {
     return this.sendWatchlist(
       'watchlist.get',
-      this.withInternalToken({
+      withInternalToken({
         tenantId,
         id,
         locale: this.appI18n.currentLocale(),
@@ -124,7 +105,7 @@ export class WatchlistService {
   delete(tenantId: string, id: string) {
     return this.sendWatchlist(
       'watchlist.delete',
-      this.withInternalToken({
+      withInternalToken({
         tenantId,
         id,
         locale: this.appI18n.currentLocale(),
@@ -135,7 +116,7 @@ export class WatchlistService {
   update(tenantId: string, id: string, input: WatchlistUpdateInput) {
     return this.sendWatchlist(
       'watchlist.update',
-      this.withInternalToken({
+      withInternalToken({
         tenantId,
         id,
         body: input,
@@ -147,7 +128,7 @@ export class WatchlistService {
   getSnapshot(tenantId: string) {
     return this.sendWatchlist(
       'watchlist.snapshot',
-      this.withInternalToken({
+      withInternalToken({
         tenantId,
         locale: this.appI18n.currentLocale(),
       }),
@@ -157,7 +138,7 @@ export class WatchlistService {
   listChanges(tenantId: string, after?: string, limit?: number) {
     return this.sendWatchlist(
       'watchlist.changes',
-      this.withInternalToken({
+      withInternalToken({
         tenantId,
         after,
         limit,
@@ -169,7 +150,7 @@ export class WatchlistService {
   getSyncConfig(tenantId: string, clientId: string) {
     return this.sendWatchlist(
       'watchlist.sync-config.get',
-      this.withInternalToken({
+      withInternalToken({
         tenantId,
         clientId,
       }),
@@ -183,7 +164,7 @@ export class WatchlistService {
   ) {
     return this.sendWatchlist(
       'watchlist.sync-config.upsert',
-      this.withInternalToken({
+      withInternalToken({
         tenantId,
         clientId,
         body: input,
@@ -196,7 +177,7 @@ export class WatchlistService {
   ): Promise<WatchlistAlertPolicyResponse> {
     return this.sendWatchlist(
       'watchlist.policy.get',
-      this.withInternalToken({
+      withInternalToken({
         tenantId,
         locale: this.appI18n.currentLocale(),
       }),
@@ -209,7 +190,7 @@ export class WatchlistService {
   ): Promise<WatchlistAlertPolicyResponse> {
     return this.sendWatchlist(
       'watchlist.policy.update',
-      this.withInternalToken({
+      withInternalToken({
         tenantId,
         body: input,
         locale: this.appI18n.currentLocale(),

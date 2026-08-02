@@ -97,6 +97,7 @@ import {
   type LnprTableSortKey,
   type LnprTableSortState,
 } from '@/lib/lnpr-table-sort';
+import { downloadTextFile } from '@/lib/download-file';
 import { isRtlLocale } from '@/lib/i18n';
 import { normalizeId } from '@/lib/normalize-id';
 import { useAlertsStream } from '@/store/alertsStream';
@@ -216,6 +217,18 @@ function formatConfidence(value?: number) {
   return typeof value === 'number' ? `${Math.round(value * 100)}%` : '--';
 }
 
+/** The three words `formatDuration` needs. Three components on this screen ask for the same set. */
+function useDurationLabels(t: TranslationFn): DurationLabels {
+  return React.useMemo(
+    () => ({
+      unavailable: t('ledger.unavailable'),
+      hoursShort: t('status.duration.hoursShort'),
+      minutesShort: t('status.duration.minutesShort'),
+    }),
+    [t],
+  );
+}
+
 function formatDuration(seconds: number | undefined, locale: string, labels: DurationLabels) {
   if (!seconds || seconds <= 0) return labels.unavailable;
   const formatter = new Intl.NumberFormat(locale);
@@ -250,16 +263,6 @@ function visitSnapshot(entry: LnprVisitLedgerEntry) {
 function latestPassengerCount(entry: LnprVisitLedgerEntry) {
   const latestLog = entry.visitorLog[entry.visitorLog.length - 1];
   return latestLog?.passengerCount ?? 0;
-}
-
-function downloadTextFile(filename: string, text: string, type = 'text/plain;charset=utf-8') {
-  const blob = new Blob([text], { type });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.click();
-  URL.revokeObjectURL(url);
 }
 
 function exportLprVisitsCsv(
@@ -1831,14 +1834,7 @@ function LprMetricCards({
 }) {
   const locale = useLocale();
   const t = useTranslations('lnpr') as TranslationFn;
-  const durationLabels = React.useMemo(
-    () => ({
-      unavailable: t('ledger.unavailable'),
-      hoursShort: t('status.duration.hoursShort'),
-      minutesShort: t('status.duration.minutesShort'),
-    }),
-    [t],
-  );
+  const durationLabels = useDurationLabels(t);
   const monitoredCount = visibleEvents.filter((entry) => entry.policyStatus === 'monitor').length;
   const allowedCount = visibleEvents.filter((entry) => entry.policyStatus === 'auto_allow').length;
   const restrictedCount = visibleEvents.filter((entry) => entry.policyStatus === 'restrict').length;
@@ -2025,14 +2021,7 @@ function LprVisitLedgerTable({
   const locale = useLocale();
   const isRtl = isRtlLocale(locale);
   const t = useTranslations('lnpr') as TranslationFn;
-  const durationLabels = React.useMemo(
-    () => ({
-      unavailable: t('ledger.unavailable'),
-      hoursShort: t('status.duration.hoursShort'),
-      minutesShort: t('status.duration.minutesShort'),
-    }),
-    [t],
-  );
+  const durationLabels = useDurationLabels(t);
   const sortLabels = React.useMemo(
     () => ({
       plate: t('ledger.columns.plate'),
@@ -2435,14 +2424,7 @@ function LprVisitInspector({
   const locale = useLocale();
   const isRtl = isRtlLocale(locale);
   const t = useTranslations('lnpr') as TranslationFn;
-  const durationLabels = React.useMemo(
-    () => ({
-      unavailable: t('ledger.unavailable'),
-      hoursShort: t('status.duration.hoursShort'),
-      minutesShort: t('status.duration.minutesShort'),
-    }),
-    [t],
-  );
+  const durationLabels = useDurationLabels(t);
   const snapshots = selectedVisit
     ? selectedVisit.snapshots.length
       ? selectedVisit.snapshots

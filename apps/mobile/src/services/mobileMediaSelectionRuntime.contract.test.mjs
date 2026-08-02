@@ -1,24 +1,10 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import ts from 'typescript';
-import vm from 'node:vm';
-import { fileURLToPath } from 'node:url';
 
-const currentDir = path.dirname(fileURLToPath(import.meta.url));
+import { loadServiceModule } from './mobileMediaTestLoader.mjs';
 
 function loadRuntime() {
-  const sourcePath = path.join(currentDir, 'mobileMediaSelectionRuntime.ts');
-  const compiled = ts.transpileModule(fs.readFileSync(sourcePath, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-    fileName: sourcePath,
-  }).outputText;
-  const module = { exports: {} };
-  vm.runInContext(compiled, vm.createContext({ module, exports: module.exports, require: () => ({}) }), {
-    filename: sourcePath,
-  });
-  return module.exports.NativeMediaSelectionRuntime;
+  return loadServiceModule('mobileMediaSelectionRuntime.ts').NativeMediaSelectionRuntime;
 }
 
 test('binds an opaque selection handle to ordered native-held BFF state', async () => {

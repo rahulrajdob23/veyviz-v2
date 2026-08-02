@@ -14,6 +14,7 @@ import {
   nextTheme,
   NOTIFICATION_DELIVERY_NOTE,
   NOTIFICATION_PREF_ROWS,
+  isUnlockDelayOption,
   THEME_KEY,
   themeToggleLabel,
   UNLOCK_DELAY_KEY,
@@ -92,9 +93,7 @@ export function SettingsScreen() {
     void flagStorage
       .getItemAsync(UNLOCK_DELAY_KEY)
       .then((value) => {
-        if (UNLOCK_DELAY_OPTIONS.includes(value as UnlockDelayOption)) {
-          setUnlockDelay(value as UnlockDelayOption);
-        }
+        if (isUnlockDelayOption(value)) setUnlockDelay(value);
       })
       .catch(() => undefined);
   }, [services.biometric, flagStorage]);

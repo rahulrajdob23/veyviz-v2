@@ -28,12 +28,15 @@ jest.mock('@react-native-community/netinfo', () => ({
 
 import { AlertsListScreen } from '../../../src/redesign-v2/alerts/AlertsListScreen';
 import { useAlerts } from '../../../src/redesign-v2/alerts/useAlerts';
-import type { AlertChip } from '../../../src/redesign-v2/alerts/alertFilters';
+import type {
+  AlertChip,
+  AlertSeverityFilterKey,
+} from '../../../src/redesign-v2/alerts/alertFilters';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
 
-const CHIPS: AlertChip[] = [
+const CHIPS: AlertChip<AlertSeverityFilterKey>[] = [
   { key: null, label: 'All', count: null, selected: true, tone: 'neutral' },
 ];
 

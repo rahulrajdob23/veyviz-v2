@@ -46,6 +46,7 @@ import {
   frameRecordToCalibrationFrame,
   resolveCalibrationRegistryId,
   roisToCameraCalibrationDraft,
+  stablePrefixedId,
   type CalibrationLineEnterFrom,
   type CalibrationLineType,
   type CalibrationRuleIntent,
@@ -957,23 +958,6 @@ function operationalBadgeClasses(tone: OperationalTone) {
   if (tone === 'stale') return 'bg-amber-500/15 text-amber-200';
   if (tone === 'waiting') return 'bg-blue-500/15 text-blue-200';
   return 'bg-slate-700/80 text-slate-200';
-}
-
-function stableSuffix(value: string | undefined, fallback: string) {
-  const raw = value?.trim() || fallback;
-  return (
-    raw
-      .toLowerCase()
-      .replace(/[^a-z0-9_-]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 96) || fallback
-  );
-}
-
-function stablePrefixedId(prefix: string, value: string | undefined, fallback: string) {
-  const suffix = stableSuffix(value, fallback);
-  const expectedPrefix = `${prefix}_`;
-  return suffix.startsWith(expectedPrefix) ? suffix : `${expectedPrefix}${suffix}`;
 }
 
 function geometryIdForRoi(roi: ROI) {

@@ -1,47 +1,5 @@
 import { z } from 'zod';
-
-function isPemCsr(value: string): boolean {
-  const normalized = value
-    .replace(/^\uFEFF/, '')
-    .replace(/\\r\\n|\\n|\\r/g, '\n')
-    .replace(/\r/g, '')
-    .trim();
-  if (!normalized) {
-    return false;
-  }
-  const lines = normalized
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean);
-  if (lines.length < 3) {
-    return false;
-  }
-  const begin = lines[0];
-  const end = lines[lines.length - 1];
-  const validBegin =
-    begin === '-----BEGIN CERTIFICATE REQUEST-----' ||
-    begin === '-----BEGIN NEW CERTIFICATE REQUEST-----';
-  const validEnd =
-    end === '-----END CERTIFICATE REQUEST-----' ||
-    end === '-----END NEW CERTIFICATE REQUEST-----';
-  if (!validBegin || !validEnd) {
-    return false;
-  }
-  if (
-    begin.includes('NEW CERTIFICATE REQUEST') !==
-    end.includes('NEW CERTIFICATE REQUEST')
-  ) {
-    return false;
-  }
-  if (lines.some((line) => line.length > 4096)) {
-    return false;
-  }
-  const body = lines.slice(1, -1).join('');
-  if (!body || !/^[A-Za-z0-9+/=]+$/.test(body)) {
-    return false;
-  }
-  return body.length % 4 === 0;
-}
+import { isPemCsr } from './pem-csr';
 
 export const ServiceClientBootstrapTokenIssueSchema = z.object({
   clientId: z.string().trim().min(1),
@@ -92,18 +50,10 @@ export const ServiceClientRequestedPurposeSchema = z.enum([
   'self_cert_rotation',
 ]);
 
-export type ServiceClientRequestedPurpose = z.infer<
-  typeof ServiceClientRequestedPurposeSchema
->;
-
 export const ServiceClientAdminStatusSchema = z.enum([
   'active',
   'bootstrap_blocked',
 ]);
-
-export type ServiceClientAdminStatus = z.infer<
-  typeof ServiceClientAdminStatusSchema
->;
 
 export const ServiceClientRegistryCreateSchema = z.object({
   clientId: z.string().trim().min(1),
@@ -234,35 +184,4 @@ export const ServiceClientIntegrationSyncConfigSchema = z.object({
 
 export type ServiceClientIntegrationSyncConfigInput = z.infer<
   typeof ServiceClientIntegrationSyncConfigSchema
->;
-
-export const ServiceClientCreateSchema = z.object({
-  clientId: z.string().trim().min(1),
-  displayName: z.string().trim().min(1),
-  description: z.string().trim().max(2000).optional(),
-  vendor: z.string().trim().max(255).optional(),
-  owner: z.string().trim().max(255).optional(),
-  contactEmail: z.string().trim().email().optional(),
-  environment: z.string().trim().max(64).optional(),
-  requestedPurposes: z.array(ServiceClientRequestedPurposeSchema).default([]),
-  adminStatus: ServiceClientAdminStatusSchema.default('active'),
-});
-
-export type ServiceClientCreateInput = z.infer<
-  typeof ServiceClientCreateSchema
->;
-
-export const ServiceClientUpdateSchema = z.object({
-  displayName: z.string().trim().min(1).optional(),
-  description: z.string().trim().max(2000).optional(),
-  vendor: z.string().trim().max(255).optional(),
-  owner: z.string().trim().max(255).optional(),
-  contactEmail: z.string().trim().email().optional(),
-  environment: z.string().trim().max(64).optional(),
-  requestedPurposes: z.array(ServiceClientRequestedPurposeSchema).optional(),
-  adminStatus: ServiceClientAdminStatusSchema.optional(),
-});
-
-export type ServiceClientUpdateInput = z.infer<
-  typeof ServiceClientUpdateSchema
 >;

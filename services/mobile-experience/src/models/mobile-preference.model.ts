@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import type { HydratedDocument } from 'mongoose';
 
 @Schema({ collection: 'mobile_preferences', versionKey: false, timestamps: true })
 export class MobilePreferenceEntity {
@@ -43,7 +42,6 @@ export class MobilePreferenceEntity {
   updatedAt?: Date;
 }
 
-export type MobilePreferenceDocument = HydratedDocument<MobilePreferenceEntity>;
 export const MobilePreferenceSchema = SchemaFactory.createForClass(MobilePreferenceEntity);
 
 MobilePreferenceSchema.index(

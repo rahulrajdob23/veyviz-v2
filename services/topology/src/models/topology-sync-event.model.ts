@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument } from 'mongoose';
 
 export type TopologySyncActor = {
   type: 'user' | 'client' | 'system';
@@ -79,8 +78,6 @@ export class TopologySyncEventEntity {
   @Prop({ required: true, default: Date.now })
   createdAt!: Date;
 }
-
-export type TopologySyncEventDocument = HydratedDocument<TopologySyncEventEntity>;
 
 export const TopologySyncEventSchema = SchemaFactory.createForClass(TopologySyncEventEntity);
 

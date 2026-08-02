@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { isIP } from 'node:net';
 import { existsSync, readFileSync } from 'node:fs';
 
+import { readPositiveInt } from '../common/values';
 import { aggregateForensicsStatus, flattenForensicsResults } from './forensics.store';
 import type {
   ForensicsResult,
@@ -442,14 +443,6 @@ function readDelimitedEnv(value: string | undefined): string[] {
     .split(',')
     .map((item) => item.trim())
     .filter(Boolean);
-}
-
-function readPositiveInt(value: string | undefined, fallback: number): number {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed <= 0) {
-    return fallback;
-  }
-  return Math.floor(parsed);
 }
 
 function readBooleanEnv(value: string | undefined, fallback: boolean): boolean {

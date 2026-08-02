@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import type { HydratedDocument } from 'mongoose';
 
 /**
  * One open episode per (tenantId, groupKey).
@@ -35,8 +34,14 @@ export class CameraOfflineEpisodeEntity {
   breachedAt!: number;
 
   /**
-   * Epoch ms the alert was sent. Its presence — not a counter — is what stops a
-   * second send, so a five-minute poll over a six-hour outage still sends once.
+   * Epoch ms the last alert for this episode was sent.
+   *
+   * It used to mean "this episode has spoken, never again", which is why an
+   * outage that ran for days was reported once on the first morning and never
+   * mentioned afterwards. It is now the point the re-notification interval is
+   * measured from: the cameras-offline rule repeats a notifying alert every
+   * `CAMERA_OFFLINE_ALERT_RENOTIFY_MS` for as long as the outage lasts, and the
+   * publish-ticket rule still reads it as the one-shot flag it always was.
    *
    * It is written only *after* the alert is away. Writing it before the send is
    * what the claim below replaces: a pod killed between the two left this field
@@ -45,6 +50,19 @@ export class CameraOfflineEpisodeEntity {
    */
   @Prop()
   alertedAt?: number;
+
+  /**
+   * Which band the last alert was raised at — `visible` for the quiet one that
+   * only appears in the product, `notify` for the one that reaches WhatsApp and
+   * email. Unset for rules that have only one band.
+   *
+   * It exists so an outage that grows is not held to the re-notification clock:
+   * a site that starts with one dark camera and then goes fully dark would
+   * otherwise have raised its quiet alert and said nothing more until the next
+   * day, which is the one case the notifying band exists for.
+   */
+  @Prop()
+  alertedBand?: string;
 
   /**
    * Lease held by the one replica currently sending this episode's alert, in the
@@ -79,7 +97,6 @@ export class CameraOfflineEpisodeEntity {
   updatedAt!: number;
 }
 
-export type CameraOfflineEpisodeDocument = HydratedDocument<CameraOfflineEpisodeEntity>;
 export const CameraOfflineEpisodeSchema = SchemaFactory.createForClass(CameraOfflineEpisodeEntity);
 
 CameraOfflineEpisodeSchema.index(

@@ -490,21 +490,7 @@ export class MobileExperienceService {
       from: request.query.from === undefined ? undefined : String(request.query.from),
       to: request.query.to === undefined ? undefined : String(request.query.to),
       allowedCameraIds: cameraIds,
-      allowedWatchlistCameraIds: cameraIdsForPermission(
-        request.principal,
-        'watchlist.matches.read',
-      ).filter((cameraId) => cameraIds.includes(cameraId)),
-      allowedVisitorLogCameraIds: cameraIdsForPermission(
-        request.principal,
-        'lpr.visits.annotate',
-      ).filter((cameraId) => cameraIds.includes(cameraId)),
-      allowedAlertCameraIds: cameraIdsForPermission(request.principal, 'alerts.alerts.read').filter(
-        (cameraId) => cameraIds.includes(cameraId),
-      ),
-      allowedRecordingCameraIds: cameraIdsForPermission(
-        request.principal,
-        'recording.files.read',
-      ).filter((cameraId) => cameraIds.includes(cameraId)),
+      ...lprPermissionCameraIds(request.principal, cameraIds),
     });
     return boundedOwnerPage(
       response,
@@ -524,19 +510,7 @@ export class MobileExperienceService {
         tenantId: request.tenantId,
         id: request.id,
         allowedCameraIds: scope.cameraIds,
-        allowedWatchlistCameraIds: cameraIdsForPermission(
-          request.principal,
-          'watchlist.matches.read',
-        ),
-        allowedVisitorLogCameraIds: cameraIdsForPermission(
-          request.principal,
-          'lpr.visits.annotate',
-        ),
-        allowedAlertCameraIds: cameraIdsForPermission(request.principal, 'alerts.alerts.read'),
-        allowedRecordingCameraIds: cameraIdsForPermission(
-          request.principal,
-          'recording.files.read',
-        ),
+        ...lprPermissionCameraIds(request.principal),
       }),
     );
     const row = asRecord(responseData(response)) ?? asRecord(response);
@@ -554,19 +528,7 @@ export class MobileExperienceService {
         tenantId: request.tenantId,
         id: request.id,
         allowedCameraIds: scope.cameraIds,
-        allowedWatchlistCameraIds: cameraIdsForPermission(
-          request.principal,
-          'watchlist.matches.read',
-        ),
-        allowedVisitorLogCameraIds: cameraIdsForPermission(
-          request.principal,
-          'lpr.visits.annotate',
-        ),
-        allowedAlertCameraIds: cameraIdsForPermission(request.principal, 'alerts.alerts.read'),
-        allowedRecordingCameraIds: cameraIdsForPermission(
-          request.principal,
-          'recording.files.read',
-        ),
+        ...lprPermissionCameraIds(request.principal),
       }),
     );
     const row = asRecord(responseData(detailResponse)) ?? asRecord(detailResponse);
@@ -602,13 +564,7 @@ export class MobileExperienceService {
       to: request.query.to === undefined ? undefined : String(request.query.to),
       order: request.query.order,
       allowedCameraIds,
-      allowedWatchlistCameraIds: cameraIdsForPermission(
-        request.principal,
-        'watchlist.matches.read',
-      ),
-      allowedVisitorLogCameraIds: cameraIdsForPermission(request.principal, 'lpr.visits.annotate'),
-      allowedAlertCameraIds: cameraIdsForPermission(request.principal, 'alerts.alerts.read'),
-      allowedRecordingCameraIds: cameraIdsForPermission(request.principal, 'recording.files.read'),
+      ...lprPermissionCameraIds(request.principal),
     });
     return boundedOwnerPage(response, request, (historyRow) =>
       projectLprVisit(historyRow, false, canReadFullPlate(request.principal, historyRow)),
@@ -1212,6 +1168,25 @@ function authContext(principal: MobilePrincipal, permissionId: string, sourceIp?
 
 function cameraIdsForPermission(principal: MobilePrincipal, permissionId: string) {
   return unique(principal.permissionCameraIds?.[permissionId] ?? principal.allowedCameraIds);
+}
+
+/**
+ * The four per-permission camera allowlists every LPR owner call must carry, so the owner
+ * can decide what of a visit this principal may see. `restrictTo`, when given, narrows each
+ * list to the already-resolved scope — pass it wherever the caller resolved a camera scope
+ * first, omit it where the owner is given the unnarrowed permission lists.
+ */
+function lprPermissionCameraIds(principal: MobilePrincipal, restrictTo?: string[]) {
+  const forPermission = (permissionId: string) => {
+    const ids = cameraIdsForPermission(principal, permissionId);
+    return restrictTo ? ids.filter((cameraId) => restrictTo.includes(cameraId)) : ids;
+  };
+  return {
+    allowedWatchlistCameraIds: forPermission('watchlist.matches.read'),
+    allowedVisitorLogCameraIds: forPermission('lpr.visits.annotate'),
+    allowedAlertCameraIds: forPermission('alerts.alerts.read'),
+    allowedRecordingCameraIds: forPermission('recording.files.read'),
+  };
 }
 
 function cameraIdsForPermissionInResolvedScope(

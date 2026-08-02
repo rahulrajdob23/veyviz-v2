@@ -20,6 +20,29 @@ export type CustomerDeliveryTruth = {
   };
 };
 
+/**
+ * One delivery-proof row as the alerts and reports drawers receive it. Both pages used to keep
+ * their own copy of this shape and they had already drifted apart — the alerts copy knew about
+ * `lastAttemptAt` / `lastProviderStatus` (both really on the wire) and the reports copy did not.
+ */
+export type DeliveryProof = CustomerDeliveryTruth & {
+  id?: string;
+  channel?: string;
+  provider?: string;
+  status?: string;
+  recipient?: {
+    label?: string;
+    maskedDestination?: string;
+  };
+  recipientMasked?: string;
+  providerMessageId?: string;
+  acceptedAt?: string;
+  failedAt?: string;
+  lastAttemptAt?: string;
+  lastProviderStatus?: string;
+  failureReason?: string;
+};
+
 export function customerDeliveryState(delivery: CustomerDeliveryTruth): CustomerDeliveryState {
   if (
     delivery.dryRun ||

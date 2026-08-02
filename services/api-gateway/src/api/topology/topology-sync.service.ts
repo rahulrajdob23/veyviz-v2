@@ -2,12 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
-
-type InternalPayload = {
-  tenantId: string;
-  internalToken?: string;
-  [key: string]: unknown;
-};
+import { withInternalToken } from '../../common/internal-payload';
 
 @Injectable()
 export class TopologySyncService {
@@ -23,9 +18,9 @@ export class TopologySyncService {
 
   getSnapshot(tenantId: string) {
     return firstValueFrom(
-      this.topologyClient.send(
+      this.topologyClient.send<unknown>(
         { cmd: 'topology.sync.snapshot' },
-        this.withInternalToken({ tenantId }),
+        withInternalToken({ tenantId }),
       ),
     );
   }
@@ -37,21 +32,10 @@ export class TopologySyncService {
     entityTypes?: string[],
   ) {
     return firstValueFrom(
-      this.topologyClient.send(
+      this.topologyClient.send<unknown>(
         { cmd: 'topology.sync.changes' },
-        this.withInternalToken({ tenantId, after, limit, entityTypes }),
+        withInternalToken({ tenantId, after, limit, entityTypes }),
       ),
     );
-  }
-
-  private withInternalToken<T extends InternalPayload>(payload: T) {
-    const token = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!token) {
-      throw new Error('INTERNAL_SERVICE_TOKEN is required for internal service calls.');
-    }
-    return {
-      ...payload,
-      internalToken: token,
-    } as T;
   }
 }

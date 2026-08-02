@@ -1,10 +1,9 @@
 import type { JWTPayload } from 'jose';
-import { requireInternalServiceJwt } from './internal-service-jwt';
+import { requireInternalServiceJwt, type InternalMessage } from './internal-service-jwt';
 
-export type InternalMessage = {
-  tenantId?: string;
-  internalToken?: string;
-};
+// The verifier owns the envelope shape; re-export rather than keep a second copy that can drift
+// away from what requireInternalServiceJwt actually reads.
+export type { InternalMessage };
 
 export type VerifiedInternalServiceJwt = JWTPayload & {
   purpose: string;

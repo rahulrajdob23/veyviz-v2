@@ -207,7 +207,7 @@ describe('ForensicsOwnerFacade', () => {
         tenantId: 'tenant-a',
         requestedBy: { sub: 'user-1', sid: 'sid-1' },
       } as never,
-      { id: 'search-1', status: 'queued' },
+      { id: 'search-1', status: 'queued', items: [], tasks: [], errors: [] },
     );
     expect(send).toHaveBeenCalledWith(
       'forensics.realtime.publish',
@@ -215,7 +215,7 @@ describe('ForensicsOwnerFacade', () => {
         tenantId: 'tenant-a',
         kind: 'forensics.search',
         sub: 'user-1',
-        payload: { id: 'search-1', status: 'queued' },
+        payload: { id: 'search-1', status: 'queued', items: [], tasks: [], errors: [] },
       }),
     );
   });

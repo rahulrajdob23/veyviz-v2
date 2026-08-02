@@ -49,7 +49,9 @@ export const RecordingIngestSchema = z.object({
     end: z.number().int(),
   }),
   media: MediaObjectSchema,
-  metadata: z.record(z.any()).optional(),
+  // `unknown`, not `any`: this is caller-supplied metadata the gateway only
+  // forwards. `z.any()` would let a consumer index into it with no check.
+  metadata: z.record(z.unknown()).optional(),
 });
 
 export type RecordingIngestInput = z.infer<typeof RecordingIngestSchema>;
@@ -68,7 +70,9 @@ export const AlertIngestSchema = z.object({
   snapshot: MediaObjectSchema,
   alertRecording: MediaObjectSchema.optional(),
   watchlistPerson: NamedReferenceSchema.optional(),
-  metadata: z.record(z.any()).optional(),
+  // `unknown`, not `any`: this is caller-supplied metadata the gateway only
+  // forwards. `z.any()` would let a consumer index into it with no check.
+  metadata: z.record(z.unknown()).optional(),
 });
 
 export type AlertIngestInput = z.infer<typeof AlertIngestSchema>;

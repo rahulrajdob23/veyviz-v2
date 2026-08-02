@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import type { HydratedDocument } from 'mongoose';
 
 @Schema({ collection: 'mobile_notification_receipts', versionKey: false, timestamps: true })
 export class MobileNotificationReceiptEntity {
@@ -22,8 +21,6 @@ export class MobileNotificationReceiptEntity {
   updatedAt?: Date;
 }
 
-export type MobileNotificationReceiptDocument =
-  HydratedDocument<MobileNotificationReceiptEntity>;
 export const MobileNotificationReceiptSchema = SchemaFactory.createForClass(
   MobileNotificationReceiptEntity,
 );

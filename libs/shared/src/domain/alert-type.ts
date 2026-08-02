@@ -173,10 +173,28 @@ export const DEFAULT_ALERT_TYPES: AlertTypeDefinition[] = [
     label: 'Cameras offline',
     category: 'operational',
     description:
-      "More than half of a site's cameras stopped sending video for a sustained period.",
-    // Percent of the site's cameras that are offline, not a camera count.
+      'Cameras at a site, or on one floor of it, stopped sending video. Above the medium threshold this notifies; below it the alert is still raised so the outage is visible in the product.',
+    // Percent of the group's cameras that are offline, not a camera count.
+    //
+    // `low` is the point at which an outage is worth showing in the product at
+    // all: 0 means "as soon as one camera goes dark". `medium` is the point at
+    // which it is worth interrupting someone: 50 means "more than half of this
+    // group". `high` is not read by the rule — it is the top of the scale the
+    // settings screen draws, as it is for the other entries here.
     thresholds: { low: 0, medium: 50, high: 75 },
+    // The severity of the notifying band. The quiet band is always raised as
+    // `low`, which is what the list below excludes.
     defaultSeverity: 'high',
+    // This is what makes the lower band quiet, and it has to ship with the type
+    // rather than live in the watcher: `alerts.create` takes the notification
+    // policy from the stored alert-type row and ignores anything the producer
+    // sends, so `NotificationService.notify` is the only place the decision can
+    // be made. Without this list, a tenant that adds recipients to this row
+    // would be messaged every time a single camera blinked.
+    //
+    // An operator who does want to be told about the smaller outages ticks
+    // "low" on this row in Settings; that is the supported way to change it.
+    notifications: { notifyOnSeverities: ['high', 'critical'] },
     isDefault: true,
     enabled: true,
   },

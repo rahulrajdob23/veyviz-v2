@@ -686,19 +686,6 @@ export class TopologyDomainService {
     };
   }
 
-  private async resolveAllowedCameraIds(
-    tenantId: string,
-    auth: {
-      principalType: 'user' | 'client' | 'device';
-      principalIds: string[];
-      permissionId: string;
-      sourceIp?: string;
-    },
-  ): Promise<Set<string>> {
-    const result = await this.resolveAllowedCameraScope(tenantId, auth);
-    return result.allowedCameraIds;
-  }
-
   private async resolveAllowedCameraScope(
     tenantId: string,
     auth: {

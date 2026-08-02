@@ -10,6 +10,7 @@ import { normalizeLocale } from '@/lib/i18n';
 import {
   deleteAuthSession,
   rotateAuthSession,
+  type AuthMode,
   type StoredAuthSession,
 } from '@/lib/auth/session-store';
 import { recordAuthSessionEvent } from '@/lib/auth/session-history-events';
@@ -78,7 +79,7 @@ function buildStoredAuthSession(params: {
   idToken?: string;
   accessTokenExpires: number;
   accessTokenIssuedAt: number;
-  authMode: 'oidc' | 'local-e2e';
+  authMode: AuthMode;
   tenant: string;
 }): StoredAuthSession {
   const now = Date.now();

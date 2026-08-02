@@ -50,6 +50,31 @@ export function selectAlertEvidenceMedia(input: {
   };
 }
 
+/**
+ * The same selection for callers that already hold the whole alert row. Every screen that showed
+ * evidence was re-listing the seven fields by hand, and a call site that forgets `snapshotBucket`
+ * silently loses the picture, so the list lives here once.
+ */
+export function selectAlertEvidenceMediaForAlert(alert: {
+  id?: string | null;
+  snapshotUrl?: string | null;
+  snapshotBucket?: string | null;
+  snapshotObjectKey?: string | null;
+  alertRecordingUrl?: string | null;
+  alertRecordingBucket?: string | null;
+  alertRecordingObjectKey?: string | null;
+}): AlertEvidenceMedia {
+  return selectAlertEvidenceMedia({
+    alertId: alert.id,
+    snapshotUrl: alert.snapshotUrl,
+    snapshotBucket: alert.snapshotBucket,
+    snapshotObjectKey: alert.snapshotObjectKey,
+    alertRecordingUrl: alert.alertRecordingUrl,
+    alertRecordingBucket: alert.alertRecordingBucket,
+    alertRecordingObjectKey: alert.alertRecordingObjectKey,
+  });
+}
+
 export function sanitizeAlertMediaUrl(
   url: string | undefined | null,
   alertId: string | undefined | null,
@@ -100,23 +125,6 @@ export function stripDirectSignedReadUrl(url: string | undefined | null) {
     return undefined;
   }
   return normalizeAppOwnedMediaProxyPath(url);
-}
-
-export function isDirectGcsReadUrl(url: string) {
-  try {
-    const parsed = new URL(url);
-    if (
-      parsed.hostname === 'storage.googleapis.com' ||
-      parsed.hostname.endsWith('.storage.googleapis.com')
-    ) {
-      return true;
-    }
-    return Array.from(parsed.searchParams.keys()).some((key) =>
-      /^(x-goog-|googleaccessid$|signature$|expires$)/i.test(key),
-    );
-  } catch {
-    return false;
-  }
 }
 
 function normalizeAppOwnedMediaProxyPath(url: string | undefined | null) {

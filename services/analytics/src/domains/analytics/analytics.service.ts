@@ -6,11 +6,12 @@ import {
   OperationsLedgerService,
   type OperationsListEventsInput,
 } from '../../services/operations-ledger.service';
+import { DashboardReadModelService } from '../../services/dashboard-read-model.service';
 import {
-  DashboardReadModelService,
+  OperationalTelemetryService,
   type DashboardAuthContext,
-} from '../../services/dashboard-read-model.service';
-import { OperationalTelemetryService } from '../../services/operational-telemetry.service';
+  type DashboardReadModelMessage,
+} from '../../services/operational-telemetry.service';
 import { PublishTicketWatchService } from '../../services/publish-ticket-watch.service';
 import type { PublishTicketOutcome } from '../../models/publish-ticket-state.model';
 import { requireInternalServiceToken, type InternalMessage } from '../internal-auth';
@@ -256,11 +257,6 @@ type OperationsLedgerCalibrationPublishedMessage = InternalMessage & {
   polygonIds?: string[];
   ignoreRegionIds?: string[];
   actorId?: string;
-};
-
-type DashboardReadModelMessage = InternalMessage & {
-  tenantId: string;
-  authContext?: DashboardAuthContext;
 };
 
 type OperationalTelemetryMessage = InternalMessage & {

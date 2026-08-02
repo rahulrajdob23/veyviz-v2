@@ -42,7 +42,12 @@ import { type ResourceState } from '../state/resourceState';
 import { useRefreshControl } from '../state/useRefreshControl';
 import { AlertCard } from './components/AlertCard';
 import { AlertChipRail, AlertFilterButton } from './components/AlertChipRail';
-import { formatAlertsSubtitle, type AlertChip, type AlertSeverityKey } from './alertFilters';
+import {
+  formatAlertsSubtitle,
+  type AlertChip,
+  type AlertSeverityFilterKey,
+  type AlertSeverityKey,
+} from './alertFilters';
 import type { ProjectedAlert } from './alertProjection';
 
 // Search only ever narrows the page already loaded (same rule as F5's
@@ -109,7 +114,7 @@ export function AlertsListScreen({
   // not the "may be out of date" banner and must not be worded as one.
   state: ResourceState<ProjectedAlert[]> & { refreshing?: boolean; moreFailed?: boolean };
   categoryChips: readonly AlertChip[];
-  severityChips: readonly AlertChip[];
+  severityChips: readonly AlertChip<AlertSeverityFilterKey>[];
   // The headline number, read over the whole estate the owner can see - not over
   // the loaded page and not over the chosen category, because it is the number
   // that decides whether this is a scroll or an emergency.
@@ -270,7 +275,7 @@ export function AlertsListScreen({
             <AlertChipRail
               accessibilityLabel="Filter alerts by urgency"
               chips={severityChips}
-              onSelect={(key) => onSelectSeverity((key ?? 'all') as AlertSeverityKey)}
+              onSelect={(key) => onSelectSeverity(key ?? 'all')}
               showCounts
             />
 

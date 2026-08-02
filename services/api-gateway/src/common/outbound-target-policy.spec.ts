@@ -7,12 +7,9 @@ import {
 describe('outbound-target-policy', () => {
   it('resolves an allowlisted base url', () => {
     expect(
-      resolveAllowlistedBaseUrl(
-        'bridge',
-        [],
+      resolveAllowlistedBaseUrl('bridge', [], 'https://mqtt-bridge:4443', [
         'https://mqtt-bridge:4443',
-        ['https://mqtt-bridge:4443'],
-      ),
+      ]),
     ).toBe('https://mqtt-bridge:4443');
   });
 

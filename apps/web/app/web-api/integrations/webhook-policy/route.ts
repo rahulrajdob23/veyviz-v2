@@ -1,6 +1,6 @@
 import { type NextRequest } from 'next/server';
-import { proxyServiceClientsGet } from '@/app/web-api/service-clients/_shared';
+import { proxyServiceClientsRequest } from '@/app/web-api/service-clients/_shared';
 
 export function GET(req: NextRequest) {
-  return proxyServiceClientsGet(req, 'integrations/webhook-policy');
+  return proxyServiceClientsRequest(req, 'integrations/webhook-policy');
 }

@@ -5,6 +5,17 @@ import {
   type ForensicsSearchStart,
 } from '../../services/forensics.types';
 
+/**
+ * Rows returned by the topology camera registry lookup. Declared once here — the owner facade
+ * imports it rather than keeping a second copy that can drift away from this one.
+ */
+export type CameraRegistryItem = {
+  id?: string;
+  cameraId?: string;
+  zoneId?: string;
+  site?: string;
+};
+
 type RequestedBy = {
   sub: string;
   email?: string;
@@ -28,13 +39,6 @@ type WatchlistPersonContext = {
   riskLevel?: 'low' | 'medium' | 'high';
   similarityThreshold?: number;
   attachments?: FaceAttachment[];
-};
-
-type CameraRegistryItem = {
-  id?: string;
-  cameraId?: string;
-  zoneId?: string;
-  site?: string;
 };
 
 type RecordingContext = {

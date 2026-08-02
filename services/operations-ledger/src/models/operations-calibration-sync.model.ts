@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import type { HydratedDocument } from 'mongoose';
 
 @Schema({ collection: 'operations_calibration_sync', versionKey: false, timestamps: true })
 export class OperationsCalibrationSyncEntity {
@@ -28,7 +27,6 @@ export class OperationsCalibrationSyncEntity {
   calibrationSyncStatus!: string;
 }
 
-export type OperationsCalibrationSyncDocument = HydratedDocument<OperationsCalibrationSyncEntity>;
 export const OperationsCalibrationSyncSchema = SchemaFactory.createForClass(
   OperationsCalibrationSyncEntity,
 );

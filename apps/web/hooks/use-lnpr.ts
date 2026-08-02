@@ -15,7 +15,6 @@ import {
   normalizeLnprRealtimeUpdate,
   normalizeLnprStatsResponse,
   normalizeLnprVisitLedgerResponse,
-  normalizeLnprVisitorLogResponse,
   type LnprEvent,
   type LnprInspectorResponse,
   type LnprPolicyResponse,
@@ -24,7 +23,6 @@ import {
   type LnprRealtimeUpdate,
   type LnprStats,
   type LnprVisitLedgerResponse,
-  type LnprVisitorLogResponse,
   type LprVisitSummary,
 } from '@/lib/lnpr';
 
@@ -132,10 +130,6 @@ function useLnprRequest<T>(
 export type LnprHistoryFilters = LnprQueryFilters & { enabled?: boolean };
 export type LnprInspectorFilters = { enabled?: boolean; visitId?: string };
 export type LnprPolicyFilters = { enabled?: boolean };
-
-export function useLnprEvents(filters: LnprHistoryFilters) {
-  return useLnprVisitLedger(filters);
-}
 
 export function useLnprVisitLedger(filters: LnprHistoryFilters) {
   const enabled = filters.enabled ?? true;
@@ -342,41 +336,6 @@ export function useLnprPurposes(filters?: LnprPolicyFilters) {
 
   return {
     purposes: state.data,
-    loading: state.loading,
-    error: state.error,
-    refetch: state.refetch,
-  };
-}
-
-export function useLnprVisitorLog(filters: LnprHistoryFilters) {
-  const enabled = filters.enabled ?? true;
-  const fallback = React.useMemo<LnprVisitorLogResponse>(
-    () => ({
-      data: [],
-      meta: {
-        page: filters.page ?? 1,
-        limit: filters.limit ?? 20,
-        total: 0,
-      },
-    }),
-    [filters.limit, filters.page],
-  );
-
-  const request = React.useCallback(async () => {
-    if (!filters.visitId?.trim()) {
-      return fallback;
-    }
-    const payload = await fetchJson<unknown>(
-      `/api/analytics/lpr-visit-sessions/${filters.visitId.trim()}`,
-    );
-    return normalizeLnprVisitorLogResponse(payload);
-  }, [fallback, filters.visitId]);
-
-  const state = useLnprRequest(enabled && Boolean(filters.visitId), request, fallback);
-
-  return {
-    entries: state.data.data,
-    meta: state.data.meta,
     loading: state.loading,
     error: state.error,
     refetch: state.refetch,

@@ -12,6 +12,30 @@ export function readMountedSecretFile(filePath: string): string | undefined {
   }
 }
 
+/**
+ * Resolves the internal service token: the inline env value first, then any CSI-mounted file.
+ * `extraFileKeys` lets a caller accept its own mount path as well as the shared one.
+ */
+export function readInternalServiceToken(
+  extraFileKeys: readonly string[] = [],
+): string | undefined {
+  const direct = process.env.INTERNAL_SERVICE_TOKEN?.trim();
+  if (direct) {
+    return direct;
+  }
+  for (const key of ['INTERNAL_SERVICE_TOKEN_FILE', ...extraFileKeys]) {
+    const filePath = process.env[key]?.trim();
+    if (!filePath || !existsSync(filePath)) {
+      continue;
+    }
+    const value = readFileSync(filePath, 'utf8').trim();
+    if (value) {
+      return value;
+    }
+  }
+  return undefined;
+}
+
 export function resolveNodeSecretEnvValue({
   env = process.env,
   fileKeys = [],

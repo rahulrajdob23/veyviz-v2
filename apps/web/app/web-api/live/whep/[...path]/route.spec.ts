@@ -3,6 +3,9 @@ jest.mock('@/lib/auth/request-auth', () => ({
 }));
 
 jest.mock('@/lib/stream-token', () => ({
+  // Keep the real secret resolver: these specs set LIVE_STREAM_TOKEN_SECRET and only the
+  // signature check needs stubbing.
+  ...jest.requireActual('@/lib/stream-token'),
   verifyStreamToken: jest.fn(),
 }));
 

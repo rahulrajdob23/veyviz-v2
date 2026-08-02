@@ -1,8 +1,10 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import { sendNestTcpInternalRpc } from '../common/internal-rpc-client';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
+import { withInternalToken } from '../common/internal-payload';
+import { requireTenant } from '../common/request-principal';
 
 export type ReportEmailDeliverySettingsPayload = {
   enabled: boolean;
@@ -68,22 +70,9 @@ export class ReportSettingsService {
     });
   }
 
-  private withInternalToken<T extends Record<string, unknown>>(payload: T) {
-    const token = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!token) {
-      throw new Error(
-        'INTERNAL_SERVICE_TOKEN is required for internal service calls.',
-      );
-    }
-    return {
-      ...payload,
-      internalToken: token,
-    } as T;
-  }
-
   async getSettings(tenantId: string): Promise<ReportSettingsPayload> {
-    const resolvedTenantId = this.requireTenant(tenantId);
-    const payload: InternalMessage = this.withInternalToken({
+    const resolvedTenantId = requireTenant(tenantId);
+    const payload: InternalMessage = withInternalToken({
       tenantId: resolvedTenantId,
     });
 
@@ -98,8 +87,8 @@ export class ReportSettingsService {
     tenantId: string,
     settings: ReportSettingsUpdatePayload,
   ): Promise<ReportSettingsPayload> {
-    const resolvedTenantId = this.requireTenant(tenantId);
-    const payload: InternalMessage = this.withInternalToken({
+    const resolvedTenantId = requireTenant(tenantId);
+    const payload: InternalMessage = withInternalToken({
       tenantId: resolvedTenantId,
       emails: settings.emails,
       locale: settings.locale,
@@ -109,7 +98,12 @@ export class ReportSettingsService {
       delivery: settings.delivery,
     });
     return firstValueFrom(
-      this.alertsClient.send({ cmd: 'report-settings.setEmails' }, payload),
+      // Asserted, not validated - same standing claim `getSettings` makes through
+      // `sendNestTcpInternalRpc<ReportSettingsPayload>`. Reports owns this shape.
+      this.alertsClient.send<ReportSettingsPayload>(
+        { cmd: 'report-settings.setEmails' },
+        payload,
+      ),
     );
   }
 
@@ -119,13 +113,5 @@ export class ReportSettingsService {
 
   async setEmails(tenantId: string, emails: string[]) {
     return this.setSettings(tenantId, { emails });
-  }
-
-  private requireTenant(tenantId: string) {
-    const resolvedTenantId = tenantId?.trim();
-    if (!resolvedTenantId) {
-      throw new UnauthorizedException('tenantId is required');
-    }
-    return resolvedTenantId;
   }
 }

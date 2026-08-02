@@ -2,12 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
-
-type InternalPayload = {
-  tenantId: string;
-  internalToken?: string;
-  [key: string]: unknown;
-};
+import { withInternalToken } from '../../common/internal-payload';
 
 @Injectable()
 export class CameraCalibrationReadinessService {
@@ -23,30 +18,19 @@ export class CameraCalibrationReadinessService {
 
   ingest(tenantId: string, body: Record<string, unknown>) {
     return firstValueFrom(
-      this.topologyClient.send(
+      this.topologyClient.send<unknown>(
         { cmd: 'camera-calibration-readiness.ingest' },
-        this.withInternalToken({ tenantId, body }),
+        withInternalToken({ tenantId, body }),
       ),
     );
   }
 
   get(tenantId: string, registryId: string) {
     return firstValueFrom(
-      this.topologyClient.send(
+      this.topologyClient.send<unknown>(
         { cmd: 'camera-calibration-readiness.get' },
-        this.withInternalToken({ tenantId, registryId }),
+        withInternalToken({ tenantId, registryId }),
       ),
     );
-  }
-
-  private withInternalToken<T extends InternalPayload>(payload: T) {
-    const token = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!token) {
-      throw new Error('INTERNAL_SERVICE_TOKEN is required for internal service calls.');
-    }
-    return {
-      ...payload,
-      internalToken: token,
-    } as T;
   }
 }

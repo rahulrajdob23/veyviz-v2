@@ -1,13 +1,20 @@
 import type { ReportLocaleContext } from '../i18n/report-i18n';
+import { compareNumberAsc, compareNumberDesc, compareText, stableSort } from '../utils/sort';
 import type { ReportTemplateData, ReportZoneFlowEntry } from './report-contract';
 
 export type ReportPdfData = ReportTemplateData;
 export type ZoneFlowEntry = ReportZoneFlowEntry;
 
+/**
+ * Single source of truth for the locale hint a report run carries. `timezone` is here because
+ * scheduled runs put the tenant's schedule timezone on this object and
+ * `normalizeReportRunContext` reads it; the renderers only used to see the copy without it.
+ */
 export type ReportLocaleInput = ReportLocaleContext & {
   locale?: string;
   preferredLanguage?: string;
   language?: string;
+  timezone?: string;
 };
 
 const EMPTY_VALUE = '-';
@@ -25,33 +32,6 @@ export const REPORT_PDF_BRAND = {
   purple: '#8b5cf6',
   green: '#22c55e',
 } as const;
-
-type StringLike = string | undefined | null;
-
-function compareText(left: StringLike, right: StringLike) {
-  return (left ?? '').localeCompare(right ?? '', 'en-US', {
-    numeric: true,
-    sensitivity: 'base',
-  });
-}
-
-function compareNumberDesc(left: number | undefined, right: number | undefined) {
-  return (right ?? Number.NEGATIVE_INFINITY) - (left ?? Number.NEGATIVE_INFINITY);
-}
-
-function compareNumberAsc(left: number | undefined, right: number | undefined) {
-  return (left ?? Number.POSITIVE_INFINITY) - (right ?? Number.POSITIVE_INFINITY);
-}
-
-function stableSort<T>(items: readonly T[], compare: (left: T, right: T) => number) {
-  return items
-    .map((item, index) => ({ item, index }))
-    .sort((left, right) => {
-      const result = compare(left.item, right.item);
-      return result !== 0 ? result : left.index - right.index;
-    })
-    .map(({ item }) => item);
-}
 
 export function getReportPdfFilename(reportId: string) {
   return `Veyviz_Report_${reportId}.pdf`;

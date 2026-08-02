@@ -40,6 +40,7 @@ import { useAgents, useInventoryCameras, useSites, useWatchlist } from '@/hooks/
 import {
   ALERT_CATEGORIES,
   ALERT_SEVERITIES,
+  alertCategoryLabelKey,
   countAlertCategories,
   mergeAlertTaxonomyWithDefaultEntries,
   normalizeNotificationSeverities,
@@ -184,12 +185,6 @@ const buildFallbackAlertTypes = (filterKeys?: readonly string[]): AlertTypeRow[]
     ...type,
     category: type.category,
   }));
-};
-
-const categoryLabelKey = (category: AlertCategory | 'all') => {
-  if (category === 'suspicious') return 'common.categorySuspicious';
-  if (category === 'operational') return 'common.categoryOperational';
-  return 'common.categoryAll';
 };
 
 const resolveApiUrl = (path: string) => {
@@ -1064,7 +1059,7 @@ function AlertTypesManager({
   );
   const availableCategoryKey = availableCategories.join('|');
   const rowCounts = countAlertCategories(visibleRows);
-  const activeCategoryName = tDashboard(categoryLabelKey(activeCategory));
+  const activeCategoryName = tDashboard(alertCategoryLabelKey(activeCategory));
 
   useEffect(() => {
     if (!availableCategories.length) {
@@ -1433,7 +1428,7 @@ function AlertTypesManager({
                 className="h-8 gap-2"
                 onClick={() => setActiveCategory(category)}
               >
-                {tDashboard(categoryLabelKey(category))}
+                {tDashboard(alertCategoryLabelKey(category))}
                 <Badge variant="outline" className="text-[10px] uppercase">
                   {count}
                 </Badge>
@@ -1516,7 +1511,7 @@ function AlertTypesManager({
                     </div>
                     <div className="mt-1 flex items-center gap-2 text-xs">
                       <Badge variant="secondary" className="uppercase">
-                        {tDashboard(categoryLabelKey(row.category))}
+                        {tDashboard(alertCategoryLabelKey(row.category))}
                       </Badge>
                     </div>
                     <div className="text-muted-foreground mt-2 text-xs">
@@ -1724,7 +1719,7 @@ function AlertTypeEditor({
             <SelectContent>
               {ALERT_CATEGORIES.map((category) => (
                 <SelectItem key={category} value={category}>
-                  {tDashboard(categoryLabelKey(category))}
+                  {tDashboard(alertCategoryLabelKey(category))}
                 </SelectItem>
               ))}
             </SelectContent>

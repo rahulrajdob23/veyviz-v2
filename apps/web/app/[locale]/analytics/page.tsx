@@ -72,10 +72,7 @@ import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useLnprStats, useLprVisitSummary } from '@/hooks/use-lnpr';
 import { ANALYTICS_NAV_ACCESS, hasAccess } from '@/lib/access-control';
 import { ALERT_CATEGORIES, type AlertCategory } from '@/lib/alert-taxonomy';
-import {
-  extractAnalyticsCalibrationCorrelation,
-  formatAnalyticsCalibrationCorrelation,
-} from '@/lib/analytics-calibration-correlation';
+import { CalibrationCorrelationLine } from '@/components/analytics/calibration-correlation-line';
 import { buildAnalyticsCameraUnitHistoryId } from '@/lib/dashboard-camera-identity';
 import { useTranslations } from 'next-intl';
 import type { AnalyticsCalibrationCorrelation } from '@veyviz/shared';
@@ -149,34 +146,6 @@ class HttpStatusError extends Error {
 
 function isForbiddenError(error: unknown): boolean {
   return error instanceof HttpStatusError && error.status === 403;
-}
-
-function CalibrationCorrelationLine({
-  source,
-}: {
-  source:
-    | (AnalyticsCalibrationCorrelation & {
-        calibrationCorrelation?: AnalyticsCalibrationCorrelation | null;
-      })
-    | null
-    | undefined;
-}) {
-  const labels = formatAnalyticsCalibrationCorrelation(
-    extractAnalyticsCalibrationCorrelation(source),
-  );
-  if (labels.length === 0) return null;
-  return (
-    <div className="mt-1 flex flex-wrap gap-1">
-      {labels.map((label) => (
-        <span
-          key={label}
-          className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-mono text-[10px]"
-        >
-          {label}
-        </span>
-      ))}
-    </div>
-  );
 }
 
 /* ── Types ─────────────────────────────────────────────────────────────── */

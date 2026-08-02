@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 
+import { errorMessage } from '../observability/alerts-log-safety';
 import { AlertsCoreModule } from '../modules/alerts-core.module';
 import { AlertTaxonomyMaintenanceService } from '../services/alert-taxonomy-maintenance.service';
 
@@ -56,6 +57,6 @@ function parseArgs(argv: string[]): CliArgs {
 
 main().catch((error) => {
   const logger = new Logger('AlertTaxonomyBackfillCli');
-  logger.error(`Alert taxonomy backfill failed: ${(error as Error).message}`);
+  logger.error(`Alert taxonomy backfill failed: ${errorMessage(error)}`);
   process.exitCode = 1;
 });

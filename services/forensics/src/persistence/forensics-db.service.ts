@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { existsSync, readFileSync } from 'node:fs';
 import { Pool, type PoolClient, type PoolConfig, type QueryResultRow } from 'pg';
+import { readPositiveInt } from '../common/values';
 import { FORENSICS_DB_MIGRATIONS, type ForensicsMigration } from './forensics-migrations';
 
 const MIGRATION_LOCK_ID = 420041804;
@@ -177,14 +178,6 @@ function buildSslConfig(host: string): PoolConfig['ssl'] {
     rejectUnauthorized: true,
     servername: host,
   };
-}
-
-function readPositiveInt(value: string | undefined, fallback: number): number {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed <= 0) {
-    return fallback;
-  }
-  return Math.floor(parsed);
 }
 
 export function shouldRunForensicsMigrations(

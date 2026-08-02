@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel, Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { createHash } from 'node:crypto';
-import type { HydratedDocument, Model } from 'mongoose';
+import type { Model } from 'mongoose';
 
 export const DASHBOARD_PROJECTION_MODEL = 'DashboardReadModelProjection';
 
@@ -26,9 +26,6 @@ export class DashboardReadModelProjectionEntity {
   @Prop({ required: true })
   rebuiltAt!: Date;
 }
-
-export type DashboardReadModelProjectionDocument =
-  HydratedDocument<DashboardReadModelProjectionEntity>;
 
 export const DashboardReadModelProjectionSchema = SchemaFactory.createForClass(
   DashboardReadModelProjectionEntity,

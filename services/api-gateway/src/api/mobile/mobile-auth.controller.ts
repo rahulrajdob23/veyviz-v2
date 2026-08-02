@@ -27,14 +27,10 @@ import {
   MobileV1TenantDiscoveryInput,
   MobileV1TenantDiscoverySchema,
 } from '@veyviz/contracts';
-import type { Request } from 'express';
-import type { RequestUser } from '../../auth/types';
 import { ZodValidationPipe } from '../../common/zod.pipe';
-import { mobileEnvelope } from './mobile-api-foundation';
+import { mobileEnvelope, type MobileRequest } from './mobile-api-foundation';
 import { MobileAvailabilityGuard } from './mobile-availability.guard';
 import { MobileAuthService } from './mobile-auth.service';
-
-type MobileRequest = Request & { id?: string; user?: RequestUser };
 
 const mobileDiscoveryAvailabilityGuard: CanActivate = {
   canActivate() {

@@ -2,9 +2,9 @@ import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
 import { DEVICE_IDENTITY_TOPOLOGY_DEPENDENCY_COMMANDS } from '@veyviz/contracts';
 import { existsSync, readFileSync } from 'node:fs';
-import type { ConnectionOptions } from 'node:tls';
 import { firstValueFrom, timeout } from 'rxjs';
 import type { JsonRecord } from '../persistence/device-identity.store';
+import { internalClientTlsOptions } from './internal-client-tls';
 
 @Injectable()
 export class TopologyIdentityDependenciesClient implements OnModuleDestroy {
@@ -31,7 +31,7 @@ export class TopologyIdentityDependenciesClient implements OnModuleDestroy {
       options: {
         host: this.host,
         port: this.port,
-        tlsOptions: this.tlsOptions(this.host),
+        tlsOptions: internalClientTlsOptions(this.host, 'TOPOLOGY_SERVICE_TLS_ENABLED'),
       },
     });
   }
@@ -106,29 +106,5 @@ export class TopologyIdentityDependenciesClient implements OnModuleDestroy {
         message,
       )
     );
-  }
-
-  private tlsOptions(servername: string): ConnectionOptions | undefined {
-    const raw = (
-      process.env.TOPOLOGY_SERVICE_TLS_ENABLED ??
-      process.env.INTERNAL_SERVICE_TLS_ENABLED ??
-      'true'
-    )
-      .trim()
-      .toLowerCase();
-    if (raw === 'false' || raw === '0' || raw === 'off') return undefined;
-    const caPath =
-      process.env.INTERNAL_SERVICE_CA_CERT_FILE?.trim() ||
-      '/run/internal-http-pki/internal-http-ca.crt';
-    if (!existsSync(caPath)) {
-      if (process.env.NODE_ENV === 'test') return undefined;
-      throw new Error(`INTERNAL_SERVICE_CA_CERT_FILE is missing: ${caPath}`);
-    }
-    return {
-      ca: [readFileSync(caPath)],
-      minVersion: 'TLSv1.2',
-      rejectUnauthorized: true,
-      servername,
-    };
   }
 }

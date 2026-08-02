@@ -22,7 +22,11 @@ describe('MobileRecordingExportProxyService', () => {
   beforeAll(async () => {
     ownerCalls = [];
     owner = createServer((req, res) => {
-      ownerCalls.push({ url: req.url, method: req.method, headers: req.headers });
+      ownerCalls.push({
+        url: req.url,
+        method: req.method,
+        headers: req.headers,
+      });
       if (
         req.headers['x-internal-token'] !== 'proxy-test-token' ||
         req.headers['x-veyviz-tenant-id'] !== 'tenant-a' ||
@@ -77,8 +81,13 @@ describe('MobileRecordingExportProxyService', () => {
 
   function appFor(service: MobileRecordingExportProxyService) {
     const app = express();
-    const handler = (headOnly: boolean) =>
-      (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const handler =
+      (headOnly: boolean) =>
+      (
+        req: express.Request,
+        res: express.Response,
+        next: express.NextFunction,
+      ) => {
         (req as express.Request & { id?: string }).id = 'request-1';
         void service
           .stream({
@@ -129,7 +138,9 @@ describe('MobileRecordingExportProxyService', () => {
       'request-1',
     );
     expect(ownerCalls).toHaveLength(1);
-    expect(JSON.stringify(response.headers)).not.toMatch(/x-internal-token|gs:\/\//);
+    expect(JSON.stringify(response.headers)).not.toMatch(
+      /x-internal-token|gs:\/\//,
+    );
   });
 
   it('passes one byte range and rejects multiple ranges without exposing owner data', async () => {

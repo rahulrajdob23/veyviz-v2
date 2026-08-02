@@ -52,18 +52,19 @@ import {
   MobileV1SelectedSiteUpdateInput,
   MobileV1SelectedSiteUpdateSchema,
 } from '@veyviz/contracts';
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
 import { RequirePermission } from '../../auth/permissions.decorator';
 import { Roles } from '../../auth/roles.decorator';
 import { Tenant } from '../../auth/tenant.decorator';
-import type { RequestUser } from '../../auth/types';
 import { ZodValidationPipe } from '../../common/zod.pipe';
-import { mobileEnvelope } from './mobile-api-foundation';
+import {
+  mobileEnvelope,
+  requestIp,
+  type MobileRequest,
+} from './mobile-api-foundation';
 import { MobileAvailabilityGuard } from './mobile-availability.guard';
 import { MobileReadService } from './mobile-read.service';
 import { MobileRecordingExportProxyService } from './mobile-recording-export-proxy.service';
-
-type MobileRequest = Request & { id?: string; user?: RequestUser };
 
 @ApiTags('mobile')
 @Controller('api/mobile/v1')
@@ -705,10 +706,6 @@ export class MobileReadController {
       req,
     );
   }
-}
-
-function requestIp(req: Request) {
-  return req.ip ?? req.socket?.remoteAddress;
 }
 
 function pageMeta(

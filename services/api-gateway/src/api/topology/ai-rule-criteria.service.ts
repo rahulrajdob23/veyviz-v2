@@ -2,12 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
-
-type InternalPayload = {
-  tenantId: string;
-  internalToken?: string;
-  [key: string]: unknown;
-};
+import { withInternalToken } from '../../common/internal-payload';
 
 @Injectable()
 export class AiRuleCriteriaService {
@@ -27,9 +22,9 @@ export class AiRuleCriteriaService {
     calibrationVersion?: number,
   ) {
     return firstValueFrom(
-      this.topologyClient.send(
+      this.topologyClient.send<unknown>(
         { cmd: 'ai-rule-criteria.list' },
-        this.withInternalToken({
+        withInternalToken({
           tenantId,
           registryId,
           calibrationVersion,
@@ -45,9 +40,9 @@ export class AiRuleCriteriaService {
     actorId?: string,
   ) {
     return firstValueFrom(
-      this.topologyClient.send(
+      this.topologyClient.send<unknown>(
         { cmd: 'ai-rule-criteria.activate' },
-        this.withInternalToken({ tenantId, registryId, body, actorId }),
+        withInternalToken({ tenantId, registryId, body, actorId }),
       ),
     );
   }
@@ -58,23 +53,10 @@ export class AiRuleCriteriaService {
     calibrationVersion: number,
   ) {
     return firstValueFrom(
-      this.topologyClient.send(
+      this.topologyClient.send<unknown>(
         { cmd: 'ai-rule-criteria.active-for-calibration' },
-        this.withInternalToken({ tenantId, registryId, calibrationVersion }),
+        withInternalToken({ tenantId, registryId, calibrationVersion }),
       ),
     );
-  }
-
-  private withInternalToken<T extends InternalPayload>(payload: T) {
-    const token = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!token) {
-      throw new Error(
-        'INTERNAL_SERVICE_TOKEN is required for internal service calls.',
-      );
-    }
-    return {
-      ...payload,
-      internalToken: token,
-    } as T;
   }
 }

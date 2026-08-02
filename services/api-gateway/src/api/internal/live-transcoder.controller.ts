@@ -16,7 +16,11 @@ import { LiveSdTranscodeLeaseService } from '../live/live-sd-transcode-lease.ser
 import { LiveControlClient } from '../live/live-control.client';
 
 const ClaimRefSchema = z.object({
-  targetPath: z.string().trim().min(1).regex(/\/(?:hd_hevc|sd_h264)$/),
+  targetPath: z
+    .string()
+    .trim()
+    .min(1)
+    .regex(/\/(?:hd_hevc|sd_h264)$/),
   claimId: z.string().uuid(),
 });
 
@@ -70,34 +74,51 @@ const ReadySourcesSchema = z
     message: 'ownerId is required with previousClaims',
   });
 
-const PublishTicketSchema = z.object({
-  tenantId: z.string().trim().min(1),
-  agentId: z.string().trim().min(1),
-  cameraId: z.string().trim().min(1),
-  sourcePath: z
-    .string()
-    .trim()
-    .min(1)
-    .regex(/\/(?:hd_source|sd)$/)
-    .optional(),
-  targetPath: z
-    .string()
-    .trim()
-    .min(1)
-    .regex(/\/(?:hd_hevc|sd_h264)$/)
-    .optional(),
-  ownerId: z.string().trim().min(1).max(180).regex(/^[A-Za-z0-9._-]+$/).optional(),
-  claimId: z.string().uuid().optional(),
-  fence: z.number().int().min(1).optional(),
-  takeover: z.boolean().default(false),
-}).refine(
-  (value) =>
-    [value.ownerId, value.claimId, value.fence].every((entry) => entry === undefined) ||
-    [value.ownerId, value.claimId, value.fence].every((entry) => entry !== undefined),
-  { message: 'ownerId, claimId and fence must be provided together' },
-);
+const PublishTicketSchema = z
+  .object({
+    tenantId: z.string().trim().min(1),
+    agentId: z.string().trim().min(1),
+    cameraId: z.string().trim().min(1),
+    sourcePath: z
+      .string()
+      .trim()
+      .min(1)
+      .regex(/\/(?:hd_source|sd)$/)
+      .optional(),
+    targetPath: z
+      .string()
+      .trim()
+      .min(1)
+      .regex(/\/(?:hd_hevc|sd_h264)$/)
+      .optional(),
+    ownerId: z
+      .string()
+      .trim()
+      .min(1)
+      .max(180)
+      .regex(/^[A-Za-z0-9._-]+$/)
+      .optional(),
+    claimId: z.string().uuid().optional(),
+    fence: z.number().int().min(1).optional(),
+    takeover: z.boolean().default(false),
+  })
+  .refine(
+    (value) =>
+      [value.ownerId, value.claimId, value.fence].every(
+        (entry) => entry === undefined,
+      ) ||
+      [value.ownerId, value.claimId, value.fence].every(
+        (entry) => entry !== undefined,
+      ),
+    { message: 'ownerId, claimId and fence must be provided together' },
+  );
 const ReleaseClaimsSchema = z.object({
-  ownerId: z.string().trim().min(1).max(180).regex(/^[A-Za-z0-9._-]+$/),
+  ownerId: z
+    .string()
+    .trim()
+    .min(1)
+    .max(180)
+    .regex(/^[A-Za-z0-9._-]+$/),
   claims: z.array(ClaimRefSchema).max(100),
 });
 const ReadTicketSchema = z.object({
@@ -198,7 +219,10 @@ export class LiveTranscoderInternalController {
         })
       : undefined;
     const sourceByTarget = new Map(
-      claimEntries.map((entry) => [entry.targetPath as string, entry.sourcePath]),
+      claimEntries.map((entry) => [
+        entry.targetPath as string,
+        entry.sourcePath,
+      ]),
     );
     const claims = (ownership?.claims ?? [])
       .map((claim) => ({

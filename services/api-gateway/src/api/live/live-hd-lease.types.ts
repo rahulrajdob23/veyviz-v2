@@ -19,23 +19,6 @@ export type LiveHdReleaseReason =
 
 export type LiveHdLeaseState = 'active' | 'released' | 'missing';
 
-export type LiveHdLease = {
-  leaseId: string;
-  tenantId: string;
-  agentId: string;
-  cameraId: string;
-  ownerSubject: string;
-  principalType: 'user' | 'client' | 'device';
-  surfaceId: string;
-  tabId: string;
-  idempotencyKey: string;
-  purpose: LiveHdLeasePurpose;
-  targetWarmLevel: LiveHdTargetWarmLevel;
-  expiresAt: number;
-  createdAt: number;
-  updatedAt: number;
-};
-
 export type LiveHdLeaseCreateInput = {
   agentId: string;
   cameraId: string;
@@ -55,15 +38,6 @@ export type LiveHdLeaseRenewInput = {
 
 export type LiveHdLeaseReleaseInput = {
   reason?: LiveHdReleaseReason | string;
-};
-
-export type LiveHdLeaseAggregate = {
-  activeLeaseCount: number;
-  warmLeaseCount: number;
-  connectorDesired: boolean;
-  desiredWarmLevel: LiveHdTargetWarmLevel | 'none';
-  nextLeaseExpiresAt: number | null;
-  leases: LiveHdLease[];
 };
 
 export type LiveHdLeaseResponse = {

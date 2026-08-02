@@ -62,7 +62,6 @@ export interface RuntimeConfigWorkloadRolloutWaitResult {
   message?: string;
 }
 
-export type RuntimeConfigDeploymentRolloutWaitResult = RuntimeConfigWorkloadRolloutWaitResult;
 
 export interface RuntimeConfigRolloutWaitAdapter {
   waitForWorkloadAvailable?(

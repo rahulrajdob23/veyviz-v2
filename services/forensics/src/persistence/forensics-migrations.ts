@@ -3,8 +3,6 @@ export type ForensicsMigration = {
   statements: string[];
 };
 
-export const FORENSICS_MIGRATIONS_TABLE = 'schema_migrations';
-
 export const FORENSICS_DB_MIGRATIONS: ForensicsMigration[] = [
   {
     id: '20260418_enterprise_forensics_pg_v1',

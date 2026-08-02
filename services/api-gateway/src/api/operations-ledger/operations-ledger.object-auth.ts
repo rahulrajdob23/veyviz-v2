@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PermissionsResolverService } from '../../auth/permissions-resolver.service';
 import type { RequestUser } from '../../auth/types';
 import { expandPermissionAliases } from '../../auth/permission-aliases';
+import { getPrincipalIds } from '../../common/request-principal';
 
 @Injectable()
 export class OperationsLedgerObjectAuth {
@@ -15,7 +16,7 @@ export class OperationsLedgerObjectAuth {
     user?: RequestUser;
     sourceIp?: string;
   }): Promise<string[] | undefined> {
-    const principalIds = this.getPrincipalIds(input.user);
+    const principalIds = getPrincipalIds(input.user);
     if (!input.user || principalIds.length === 0) {
       return [];
     }
@@ -50,20 +51,6 @@ export class OperationsLedgerObjectAuth {
       input.permissionId,
       input.sourceIp?.trim() || undefined,
       input.user.jti,
-    );
-  }
-
-  private getPrincipalIds(user?: RequestUser): string[] {
-    if (!user) return [];
-    return Array.from(
-      new Set(
-        [
-          user.sub,
-          ...(Array.isArray(user.principalIds) ? user.principalIds : []),
-        ]
-          .map((value) => value?.trim())
-          .filter((value): value is string => Boolean(value)),
-      ),
     );
   }
 }

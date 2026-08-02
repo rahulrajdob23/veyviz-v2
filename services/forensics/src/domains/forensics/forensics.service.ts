@@ -31,6 +31,7 @@ import {
   type ForensicsCallbackEvent,
   type ForensicsCallbackHistoryItem,
   type ForensicsSearchPerson,
+  type ForensicsSearchReadModel,
   type ForensicsSearchRecord as SearchRecord,
   type ForensicsSearchTask,
   type ForensicsTaskLifecycleStatus,
@@ -38,7 +39,11 @@ import {
 import { requireInternalServiceJwt, type InternalMessage } from '../internal-service-jwt';
 import type { InternalServiceJwtClaims } from '../internal-service-jwt';
 import { ForensicsStore } from '../../services/forensics.store';
-import { ForensicsOwnerFacade, type ForensicsPrincipalContext } from './forensics-owner.facade';
+import {
+  ForensicsOwnerFacade,
+  type ForensicsPrincipalContext,
+  type ForensicsPublicProjection,
+} from './forensics-owner.facade';
 
 type StartSearchMessage = InternalMessage & {
   body?: unknown;
@@ -83,7 +88,7 @@ export class ForensicsDomainService {
     private readonly facade: ForensicsOwnerFacade = LEGACY_TEST_FACADE,
   ) {}
 
-  async startSearch(payload: StartSearchMessage): Promise<{ data: SearchRecord }> {
+  async startSearch(payload: StartSearchMessage): Promise<{ data: ForensicsPublicProjection }> {
     const claims = await requireInternalServiceJwt(payload, {
       expectedPurpose: 'forensics.searches.start',
     });
@@ -154,7 +159,7 @@ export class ForensicsDomainService {
         this.logger.debug(`forensics realtime publish dropped searchId=${persisted.id}`),
       );
 
-    return { data: publicStatus as unknown as SearchRecord };
+    return { data: publicStatus };
   }
 
   private async prepareStartRequest(
@@ -181,7 +186,9 @@ export class ForensicsDomainService {
     return prepared;
   }
 
-  async getSearch(payload: SearchLookupMessage): Promise<{ data: SearchRecord | null }> {
+  async getSearch(
+    payload: SearchLookupMessage,
+  ): Promise<{ data: ForensicsPublicProjection | null }> {
     const claims = await requireInternalServiceJwt(payload, {
       expectedPurpose: 'forensics.searches.get',
     });
@@ -215,10 +222,10 @@ export class ForensicsDomainService {
       requestId: payload.requestId,
       context: { searchId, status: record.status },
     });
-    return { data: publicStatus as unknown as SearchRecord };
+    return { data: publicStatus };
   }
 
-  async ingestCallback(payload: CallbackMessage): Promise<{ data: SearchRecord }> {
+  async ingestCallback(payload: CallbackMessage): Promise<{ data: ForensicsPublicProjection }> {
     const claims = await requireInternalServiceJwt(payload, {
       expectedPurpose: 'forensics.callbacks.ingest',
     });
@@ -309,7 +316,7 @@ export class ForensicsDomainService {
     const alreadyApplied = this.wasCallbackAlreadyApplied(task, enrichedEvent);
     if (alreadyApplied) {
       return {
-        data: this.facade.project(current) as unknown as SearchRecord,
+        data: this.facade.project(current),
       };
     }
 
@@ -369,7 +376,7 @@ export class ForensicsDomainService {
       .catch(() =>
         this.logger.debug(`forensics realtime publish dropped searchId=${projected.id}`),
       );
-    return { data: publicStatus as unknown as SearchRecord };
+    return { data: publicStatus };
   }
 
   private buildTask(person: ForensicsSearchPerson, nowIso: string): ForensicsSearchTask {
@@ -499,6 +506,10 @@ export class ForensicsDomainService {
     );
   }
 
+  // Returns a read model on every path except the unknown-task branch below,
+  // which hands back the untouched record. SearchRecord is the honest common
+  // type; do not narrow it to ForensicsSearchReadModel without rebuilding that
+  // branch too.
   private applyCallbackEvent(current: SearchRecord, event: ForensicsCallbackEvent): SearchRecord {
     const next = cloneSearchRecord(current);
     const task = this.findCallbackTask(
@@ -578,7 +589,7 @@ export class ForensicsDomainService {
     next.readStatus = undefined;
     next.taskListVisibility = undefined;
     next.updatedAt = nowIso;
-    return buildForensicsSearchReadModel(next) as unknown as SearchRecord;
+    return buildForensicsSearchReadModel(next);
   }
 }
 
@@ -647,7 +658,7 @@ function appendCallbackHistoryToSearch(
   event: ForensicsCallbackEvent,
   outcome: 'accepted' | 'rejected',
   rejectionReason?: string,
-): SearchRecord {
+): ForensicsSearchReadModel {
   const next = cloneSearchRecord(record);
   const items = next.callbackHistory?.items ?? [];
   const updatedItems = appendHistoryItem(
@@ -658,7 +669,7 @@ function appendCallbackHistoryToSearch(
     rejectionReason,
   );
   if (updatedItems === items) {
-    return buildForensicsSearchReadModel(next) as unknown as SearchRecord;
+    return buildForensicsSearchReadModel(next);
   }
 
   next.callbackHistory = buildForensicsCallbackHistorySummary(
@@ -667,7 +678,7 @@ function appendCallbackHistoryToSearch(
     event.job_id ?? event.opId,
   );
   next.updatedAt = event.processedAt ?? event.receivedAt;
-  return buildForensicsSearchReadModel(next) as unknown as SearchRecord;
+  return buildForensicsSearchReadModel(next);
 }
 
 function appendHistoryItem(

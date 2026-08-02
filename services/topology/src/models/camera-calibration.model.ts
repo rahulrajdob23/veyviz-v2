@@ -8,7 +8,6 @@ import type {
   CameraCalibrationStatus,
   CameraCalibrationValidationError,
 } from '@veyviz/shared';
-import type { HydratedDocument } from 'mongoose';
 
 @Schema({ collection: 'camera_calibrations', versionKey: false })
 export class CameraCalibrationEntity {
@@ -104,8 +103,6 @@ export class CameraCalibrationEntity {
   @Prop()
   invalidatedReason?: string;
 }
-
-export type CameraCalibrationDocument = HydratedDocument<CameraCalibrationEntity>;
 
 export const CameraCalibrationSchema = SchemaFactory.createForClass(CameraCalibrationEntity);
 

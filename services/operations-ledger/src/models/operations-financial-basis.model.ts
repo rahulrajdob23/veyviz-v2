@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import type { HydratedDocument } from 'mongoose';
 
 @Schema({ collection: 'operations_financial_basis', versionKey: false, timestamps: true })
 export class OperationsFinancialBasisEntity {
@@ -40,7 +39,6 @@ export class OperationsFinancialBasisEntity {
   approvedAt?: Date;
 }
 
-export type OperationsFinancialBasisDocument = HydratedDocument<OperationsFinancialBasisEntity>;
 export const OperationsFinancialBasisSchema = SchemaFactory.createForClass(
   OperationsFinancialBasisEntity,
 );

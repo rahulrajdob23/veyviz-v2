@@ -1,12 +1,7 @@
-export type ReportDeliveryProof = {
-  status?: string;
-  state?: string;
-  dryRun?: boolean;
-  callbackEvidence?: {
-    authenticatedCallback?: boolean;
-    state?: string;
-  };
-};
+import type { CustomerDeliveryTruth } from '@/lib/delivery-truth';
+
+/** Same wire shape as every other delivery proof; kept as a name, not as a second copy. */
+export type ReportDeliveryProof = CustomerDeliveryTruth;
 
 export function formatReportJobState(state: string) {
   switch (state) {

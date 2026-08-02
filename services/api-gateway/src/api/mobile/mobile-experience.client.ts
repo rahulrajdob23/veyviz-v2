@@ -1,9 +1,4 @@
-import {
-  ForbiddenException,
-  Injectable,
-  UnauthorizedException,
-  type OnModuleDestroy,
-} from '@nestjs/common';
+import { Injectable, type OnModuleDestroy } from '@nestjs/common';
 import type { ClientProxy } from '@nestjs/microservices';
 import {
   MOBILE_EXPERIENCE_INTERNAL_COMMANDS,
@@ -42,6 +37,7 @@ import { firstValueFrom, timeout } from 'rxjs';
 import { PermissionsResolverService } from '../../auth/permissions-resolver.service';
 import type { RequestUser } from '../../auth/types';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
+import { requireMobileUser, unique } from './mobile-api-foundation';
 
 const MOBILE_PERMISSIONS = [
   'topology.sites.read',
@@ -140,7 +136,7 @@ export class MobileExperienceClient implements OnModuleDestroy {
   }
 
   async me(user?: RequestUser, sourceIp?: string, requestId?: string) {
-    const authenticated = this.requireUser(user?.tenantId, user);
+    const authenticated = requireMobileUser(user?.tenantId, user);
     const tenantId = authenticated.tenantId;
     const principalIds = unique(
       authenticated.principalIds?.length
@@ -712,7 +708,7 @@ export class MobileExperienceClient implements OnModuleDestroy {
     requestId?: string,
     extra: Record<string, unknown> = {},
   ) {
-    const authenticated = this.requireUser(tenantId, user);
+    const authenticated = requireMobileUser(tenantId, user);
     const principalIds = unique(
       authenticated.principalIds?.length
         ? authenticated.principalIds
@@ -787,7 +783,7 @@ export class MobileExperienceClient implements OnModuleDestroy {
     requestId?: string,
     extra: Record<string, unknown> = {},
   ) {
-    const authenticated = this.requireUser(tenantId, user);
+    const authenticated = requireMobileUser(tenantId, user);
     const principal = this.requirePrincipal(tenantId, authenticated, []);
     return this.send<T>(command, {
       tenantId,
@@ -807,7 +803,7 @@ export class MobileExperienceClient implements OnModuleDestroy {
     requestId?: string,
     extra: Record<string, unknown> = {},
   ) {
-    const authenticated = this.requireUser(tenantId, user);
+    const authenticated = requireMobileUser(tenantId, user);
     const principalIds = unique(
       authenticated.principalIds?.length
         ? authenticated.principalIds
@@ -881,18 +877,6 @@ export class MobileExperienceClient implements OnModuleDestroy {
     );
   }
 
-  private requireUser(tenantId: string | undefined, user?: RequestUser) {
-    if (!user?.sub || !tenantId) {
-      throw new UnauthorizedException(
-        'Authenticated mobile principal required',
-      );
-    }
-    if (user.tenantId.trim().toLowerCase() !== tenantId.trim().toLowerCase()) {
-      throw new ForbiddenException('Mobile tenant context mismatch');
-    }
-    return user;
-  }
-
   private requirePrincipal(
     tenantId: string | undefined,
     user: RequestUser | undefined,
@@ -904,7 +888,7 @@ export class MobileExperienceClient implements OnModuleDestroy {
       accessRevision?: string;
     },
   ) {
-    const authenticated = this.requireUser(tenantId, user);
+    const authenticated = requireMobileUser(tenantId, user);
     return {
       tenantId: authenticated.tenantId,
       sub: authenticated.sub,
@@ -976,8 +960,4 @@ function readTimeoutMs() {
 
 function accessRevisionFor(value: Record<string, unknown>) {
   return createHash('sha256').update(JSON.stringify(value)).digest('hex');
-}
-
-function unique(values: string[]) {
-  return [...new Set(values.map((value) => value.trim()).filter(Boolean))];
 }

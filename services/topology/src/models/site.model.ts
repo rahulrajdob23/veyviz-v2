@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument } from 'mongoose';
 
 @Schema({ collection: 'sites', versionKey: false })
 export class SiteEntity {
@@ -15,8 +14,6 @@ export class SiteEntity {
   @Prop({ index: true })
   groupId?: string;
 }
-
-export type SiteDocument = HydratedDocument<SiteEntity>;
 
 export const SiteSchema = SchemaFactory.createForClass(SiteEntity);
 

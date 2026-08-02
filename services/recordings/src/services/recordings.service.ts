@@ -183,9 +183,11 @@ export class RecordingsService {
   }
 
   async getSignedUrl(id: string, ttlSec?: number, tenantId?: string, allowedCameraIds?: string[]) {
-    const normalizedTenantId = this.requireTenantId(tenantId, 'recordings');
-    const record = await this.findRecording(id, normalizedTenantId);
-    this.ensureCameraAllowed(record.cameraId, allowedCameraIds);
+    const { normalizedTenantId, record } = await this.loadScopedRecording(
+      id,
+      tenantId,
+      allowedCameraIds,
+    );
     const bucket = record.storageBucket ?? process.env.GCS_RECORDINGS_BUCKET ?? undefined;
     const objectKey =
       bucket && record.vaultKey
@@ -244,9 +246,11 @@ export class RecordingsService {
   }
 
   async getMediaMetadata(id: string, tenantId?: string, allowedCameraIds?: string[]) {
-    const normalizedTenantId = this.requireTenantId(tenantId, 'recordings');
-    const record = await this.findRecording(id, normalizedTenantId);
-    this.ensureCameraAllowed(record.cameraId, allowedCameraIds);
+    const { normalizedTenantId, record } = await this.loadScopedRecording(
+      id,
+      tenantId,
+      allowedCameraIds,
+    );
     const bucket = record.storageBucket ?? process.env.GCS_RECORDINGS_BUCKET ?? undefined;
     if (!bucket) {
       throw new BadRequestException(`Recording ${record.id ?? id} does not have a storage bucket`);
@@ -279,9 +283,11 @@ export class RecordingsService {
   }
 
   async getThumbnailMetadata(id: string, tenantId?: string, allowedCameraIds?: string[]) {
-    const normalizedTenantId = this.requireTenantId(tenantId, 'recordings');
-    const record = await this.findRecording(id, normalizedTenantId);
-    this.ensureCameraAllowed(record.cameraId, allowedCameraIds);
+    const { normalizedTenantId, record } = await this.loadScopedRecording(
+      id,
+      tenantId,
+      allowedCameraIds,
+    );
     const bucket = record.storageBucket ?? process.env.GCS_RECORDINGS_BUCKET ?? undefined;
     if (!bucket) {
       throw new BadRequestException(`Recording ${record.id ?? id} does not have a storage bucket`);
@@ -353,25 +359,23 @@ export class RecordingsService {
     );
   }
   async get(id: string, tenantId?: string, allowedCameraIds?: string[]) {
-    const normalizedTenantId = this.requireTenantId(tenantId, 'recordings');
-    const record = await this.findRecording(id, normalizedTenantId);
-    this.ensureCameraAllowed(record.cameraId, allowedCameraIds);
+    const { record } = await this.loadScopedRecording(id, tenantId, allowedCameraIds);
     return {
       data: this.toListItem(record),
     };
   }
 
   async getById(id: string, tenantId?: string, allowedCameraIds?: string[]) {
-    const normalizedTenantId = this.requireTenantId(tenantId, 'recordings');
-    const record = await this.findRecording(id, normalizedTenantId);
-    this.ensureCameraAllowed(record.cameraId, allowedCameraIds);
+    const { record } = await this.loadScopedRecording(id, tenantId, allowedCameraIds);
     return this.toListItem(record);
   }
 
   async delete(id: string, tenantId?: string, allowedCameraIds?: string[]) {
-    const normalizedTenantId = this.requireTenantId(tenantId, 'recordings');
-    const record = await this.findRecording(id, normalizedTenantId);
-    this.ensureCameraAllowed(record.cameraId, allowedCameraIds);
+    const { normalizedTenantId, record } = await this.loadScopedRecording(
+      id,
+      tenantId,
+      allowedCameraIds,
+    );
     const bucket = record.storageBucket ?? process.env.GCS_RECORDINGS_BUCKET ?? undefined;
     const objectKey =
       bucket && record.vaultKey
@@ -397,6 +401,15 @@ export class RecordingsService {
       : { tenantId: normalizedTenantId, _id: record._id };
     await this.recordingModel.deleteOne(filter);
     return { deleted: true };
+  }
+
+  // The tenant + camera gate every single-recording entrypoint must pass. Kept in one
+  // place so a new entrypoint cannot ship having forgotten one of the two checks.
+  private async loadScopedRecording(id: string, tenantId?: string, allowedCameraIds?: string[]) {
+    const normalizedTenantId = this.requireTenantId(tenantId, 'recordings');
+    const record = await this.findRecording(id, normalizedTenantId);
+    this.ensureCameraAllowed(record.cameraId, allowedCameraIds);
+    return { normalizedTenantId, record };
   }
 
   private async findRecording(id: string, tenantId?: string) {

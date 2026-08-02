@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import type { HydratedDocument } from 'mongoose';
 
 class LprVisitSnapshot {
   @Prop({ required: true, enum: ['entry', 'exit', 'pass'] })
@@ -285,8 +284,6 @@ export class LprVisitSessionEntity {
   @Prop()
   pairingReason?: string;
 }
-
-export type LprVisitSessionDocument = HydratedDocument<LprVisitSessionEntity>;
 
 export const LprVisitSessionSchema = SchemaFactory.createForClass(LprVisitSessionEntity);
 

@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument } from 'mongoose';
 
 @Schema({ collection: 'iam_roles', versionKey: false, timestamps: true })
 export class IamRoleEntity {
@@ -22,7 +21,6 @@ export class IamRoleEntity {
   status?: string;
 }
 
-export type IamRoleDocument = HydratedDocument<IamRoleEntity>;
 
 export const IamRoleSchema = SchemaFactory.createForClass(IamRoleEntity);
 

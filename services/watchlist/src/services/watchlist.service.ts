@@ -14,11 +14,11 @@ import type {
   WatchlistUpdateInput,
 } from '../dto/watchlist.dto';
 import { StorageService } from './storage.service';
-import { WatchlistStore } from './watchlist.store';
-
-type StoredSyncConfig = WatchlistSyncWebhookConfig & {
-  signingSecret?: string;
-};
+import {
+  WatchlistStore,
+  type StoredSyncConfig,
+  type WatchlistAlertMatchIngest,
+} from './watchlist.store';
 
 /**
  * Watchlist photos written by older versions of this service put the object key
@@ -110,22 +110,7 @@ export class WatchlistService {
     const alertIds = await this.store.listProjectedAlertIds(tenantId, limit);
     return { alertIds };
   }
-  async ingestAlertMatch(
-    tenantId: string,
-    params: {
-      alertId: string;
-      watchlistPersonId: string;
-      cameraResourceId: string;
-      occurredAt: string;
-      matchScore: number | null;
-      thresholdApplied: number | null;
-      thresholdSource: 'person' | 'global' | 'vendor' | 'unknown';
-      decision: 'matched' | 'below_threshold' | 'indeterminate';
-      profileRevision?: number;
-      matcherVersion?: string;
-      evidenceState: 'none' | 'still' | 'clip' | 'still_and_clip';
-    },
-  ) {
+  async ingestAlertMatch(tenantId: string, params: WatchlistAlertMatchIngest) {
     const projectionStatus = await this.store.ingestAlertMatch(tenantId, params);
     if (
       projectionStatus === 'target_unavailable' ||

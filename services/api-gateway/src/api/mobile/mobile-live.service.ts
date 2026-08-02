@@ -15,30 +15,7 @@ import { resolveAllowlistedBaseUrl } from '../../common/outbound-target-policy';
 import { LiveService } from '../live/live.service';
 import { RtspAuthService } from '../../services/rtsp-auth.service';
 import { LiveSdTranscodeLeaseService } from '../live/live-sd-transcode-lease.service';
-
-type LiveCameraRow = {
-  id?: string;
-  agentId?: string;
-  cameraId?: string;
-  name?: string;
-  site?: string;
-  siteId?: string;
-  siteName?: string;
-  floorId?: string;
-  floorLabel?: string;
-  floorName?: string;
-  zoneId?: string;
-  zoneLabel?: string;
-  zoneName?: string;
-  displayOrder?: number;
-  status?: string;
-  fps?: number;
-  alertCount?: number;
-  lnprEnabled?: boolean;
-  streamCapabilities?: {
-    sd?: { codec?: string };
-  };
-};
+import type { LiveCameraRow } from '../live/live-camera-row';
 
 type MobileVideoCodec = 'h265' | 'h264' | 'vp9' | 'vp8' | 'av1';
 type MobilePlaybackCapabilities = {

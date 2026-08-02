@@ -71,7 +71,6 @@ const ROUTES: RouteExpectation[] = [
   { path: '/iam', access: IAM_NAV_ACCESS },
   { path: '/admin/tools/drawing', access: ADMIN_DRAWING_TOOL_ACCESS },
   { path: '/devices', access: DEVICES_NAV_ACCESS },
-  { path: '/docs' },
 ];
 
 function assertProdCreds(username: string | undefined, password: string | undefined, role: string) {

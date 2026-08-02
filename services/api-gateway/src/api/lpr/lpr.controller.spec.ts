@@ -117,19 +117,15 @@ describe('LprController rebuild route', () => {
       },
     } as never;
 
-    await controller.getVisitSessions(
-      'tenant-a',
-      req,
-      {
-        cameraId: 'cam-1',
-        agentId: 'floor-a',
-        plateText: 'MH12',
-        from: 1_776_384_000_000,
-        to: 1_776_387_600_000,
-        page: '1',
-        limit: '20',
-      } as never,
-    );
+    await controller.getVisitSessions('tenant-a', req, {
+      cameraId: 'cam-1',
+      agentId: 'floor-a',
+      plateText: 'MH12',
+      from: 1_776_384_000_000,
+      to: 1_776_387_600_000,
+      page: '1',
+      limit: '20',
+    } as never);
     await controller.getVisitSession('tenant-a', 'session-1', req);
     await controller.getVisitSummary('tenant-a', req, {
       cameraId: 'cam-1',

@@ -9,17 +9,13 @@ import {
   CameraSchema,
 } from '@veyviz/shared/dist/domain/camera';
 import { ZoneBoundsSchema } from '@veyviz/shared/dist/domain/dashboard';
-import { HeartbeatSchema } from '@veyviz/shared/dist/domain/heartbeat';
 import { IdSchema } from '@veyviz/shared/dist/domain/ids';
-import type { PageMeta } from '@veyviz/shared/dist/domain/pagination';
 import { SiteSchema } from '@veyviz/shared/dist/domain/site';
 
 export const PaginationQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });
-
-export type PaginationQuery = z.infer<typeof PaginationQuerySchema>;
 
 const TimeRangeObjectSchema = z.object({
   from: z.coerce.number().int().optional(),
@@ -37,12 +33,6 @@ const withTimeRangeRefinement = <Schema extends z.ZodTypeAny>(schema: Schema) =>
       });
     }
   });
-
-export const TimeRangeQuerySchema = withTimeRangeRefinement(
-  TimeRangeObjectSchema,
-);
-
-export type TimeRangeQuery = z.infer<typeof TimeRangeQuerySchema>;
 
 export const AgentListQuerySchema = PaginationQuerySchema.extend({
   siteId: IdSchema.optional(),
@@ -103,9 +93,6 @@ export const AlertCreateSchema = AlertSchema;
 
 export type AlertCreateInput = z.infer<typeof AlertCreateSchema>;
 
-export const HeartbeatCreateSchema = HeartbeatSchema;
-export type HeartbeatCreateInput = z.infer<typeof HeartbeatCreateSchema>;
-
 export const SiteUpsertSchema = SiteSchema.extend({
   id: IdSchema.optional(),
 }).pick({
@@ -149,16 +136,3 @@ export const ZoneUpsertSchema = z.object({
 });
 
 export type ZoneUpsertInput = z.infer<typeof ZoneUpsertSchema>;
-
-export const HeartbeatListQuerySchema = withTimeRangeRefinement(
-  PaginationQuerySchema.extend({
-    agentId: IdSchema.optional(),
-  }).merge(TimeRangeObjectSchema),
-);
-
-export type HeartbeatListQuery = z.infer<typeof HeartbeatListQuerySchema>;
-
-export type PaginatedResponse<T> = {
-  data: T[];
-  meta: PageMeta;
-};

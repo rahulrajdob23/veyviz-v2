@@ -4,7 +4,7 @@ import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useScreenInsets } from '../design-system/safeArea';
 
-import { StatusPill, type StatusTone } from '../design-system/components';
+import { StatusPill } from '../design-system/components';
 import { ThemeProvider, useTheme, type Theme } from '../design-system/theme';
 import { previewStatusLabel, type PreviewDecision, type PreviewFeedStatus } from './previewPolicy';
 
@@ -213,7 +213,7 @@ function FullscreenLiveChrome({
               <StatusPill
                 icon={status.icon}
                 label={status.label}
-                tone={status.tone as StatusTone}
+                tone={status.tone}
               />
             )}
           </View>

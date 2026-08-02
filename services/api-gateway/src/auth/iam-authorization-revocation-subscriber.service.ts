@@ -71,9 +71,10 @@ export class IamAuthorizationRevocationSubscriber
               continue;
             }
             try {
-              const accepted = this.permissions.applySignedAuthorizationRevocation(
-                JSON.parse(fields[eventIndex + 1]),
-              );
+              const accepted =
+                this.permissions.applySignedAuthorizationRevocation(
+                  JSON.parse(fields[eventIndex + 1]),
+                );
               this.setHealthy(accepted);
             } catch {
               this.setHealthy(false);

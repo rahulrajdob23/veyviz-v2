@@ -1,5 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { verifyStreamToken, type StreamTokenClaims } from '@/lib/stream-token';
+import {
+  streamTokenSecret,
+  verifyStreamToken,
+  type StreamTokenClaims,
+} from '@/lib/stream-token';
 import {
   queryStringFromSearchParams,
   stripSensitiveQueryParams,
@@ -33,15 +37,6 @@ export type WhepRouteContext = {
 };
 
 export type WhepTarget = { tenantId: string; agentId: string; cameraId: string };
-
-function streamTokenSecret(): string {
-  const secret =
-    process.env.LIVE_STREAM_TOKEN_SECRET?.trim() || process.env.NEXTAUTH_SECRET?.trim() || '';
-  if (!secret) {
-    throw new Error('LIVE_STREAM_TOKEN_SECRET or NEXTAUTH_SECRET is required');
-  }
-  return secret;
-}
 
 /**
  * A DELETE is a session teardown, so an expired token still has to be honoured — otherwise a

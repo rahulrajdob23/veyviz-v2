@@ -69,9 +69,6 @@ export const SERVICE_CLIENT_PERMISSION_MODEL_OPTIONS = [
   },
 ] as const;
 
-export type ServiceClientPurpose = (typeof SERVICE_CLIENT_PURPOSE_OPTIONS)[number]['value'];
-export type ServiceClientPermissionModel =
-  (typeof SERVICE_CLIENT_PERMISSION_MODEL_OPTIONS)[number]['value'];
 const SERVICE_CLIENT_LEGACY_RUNTIME_PERMISSIONS = SERVICE_CLIENT_PURPOSE_OPTIONS.map(
   (option) => option.capability,
 );

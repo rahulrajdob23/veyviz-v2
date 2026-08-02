@@ -52,7 +52,9 @@ type StoredFace = {
   uploadedAt: string;
 };
 
-type StoredSyncConfig = WatchlistSyncWebhookConfig & {
+// The store owns the persisted shape (it is the only thing that reads/writes the row), so the
+// signing secret lives here and callers import it rather than re-declaring their own copy.
+export type StoredSyncConfig = WatchlistSyncWebhookConfig & {
   signingSecret?: string;
 };
 
@@ -69,6 +71,20 @@ export type WatchlistPolicyProjectionState = {
   projectionAttemptCount: number;
   projectionRequestedAt?: Date;
   projectionLastError?: string;
+};
+
+export type WatchlistAlertMatchIngest = {
+  alertId: string;
+  watchlistPersonId: string;
+  cameraResourceId: string;
+  occurredAt: string;
+  matchScore: number | null;
+  thresholdApplied: number | null;
+  thresholdSource: 'person' | 'global' | 'vendor' | 'unknown';
+  decision: 'matched' | 'below_threshold' | 'indeterminate';
+  profileRevision?: number;
+  matcherVersion?: string;
+  evidenceState: 'none' | 'still' | 'clip' | 'still_and_clip';
 };
 
 export type WatchlistProjectionBacklog = {
@@ -668,19 +684,7 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
 
   async ingestAlertMatch(
     tenantId: string,
-    params: {
-      alertId: string;
-      watchlistPersonId: string;
-      cameraResourceId: string;
-      occurredAt: string;
-      matchScore: number | null;
-      thresholdApplied: number | null;
-      thresholdSource: 'person' | 'global' | 'vendor' | 'unknown';
-      decision: 'matched' | 'below_threshold' | 'indeterminate';
-      profileRevision?: number;
-      matcherVersion?: string;
-      evidenceState: 'none' | 'still' | 'clip' | 'still_and_clip';
-    },
+    params: WatchlistAlertMatchIngest,
   ): Promise<
     | 'projected'
     | 'already_projected'

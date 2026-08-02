@@ -2,10 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { z } from 'zod';
+import { asIsoString, readPositiveInt } from '../common/values';
 import { ForensicsDbService } from '../persistence/forensics-db.service';
 import { ForensicsStore } from '../services/forensics.store';
 import {
+  ForensicsSearchPersonSchema,
   ForensicsSearchRecordSchema,
+  ForensicsSearchSourceSchema,
   type ForensicsSearchPerson,
   type ForensicsSearchRecord,
   type ForensicsSearchSource,
@@ -49,8 +52,8 @@ const DispatchRequestSchema = z
     searchId: z.string().trim().min(1),
     taskId: z.string().trim().min(1),
     tenantId: z.string().trim().min(1),
-    source: z.any(),
-    person: z.any(),
+    source: ForensicsSearchSourceSchema,
+    person: ForensicsSearchPersonSchema,
     callbackUrl: z.string().trim().min(1),
     requestId: z.string().trim().min(1).optional(),
   })
@@ -80,6 +83,27 @@ const DispatchRecordSchema = z
   .passthrough();
 
 export type ForensicsDispatchRecord = z.infer<typeof DispatchRecordSchema>;
+
+// Every mutation returns the full row so mapRowToDispatchRecord can rebuild the record.
+// Keep in step with DispatchRow.
+const DISPATCH_RETURNING_COLUMNS = `outbox_id,
+          tenant_id,
+          search_id,
+          task_id,
+          person_id,
+          status,
+          attempt_count,
+          max_attempts,
+          created_at,
+          updated_at,
+          next_attempt_at,
+          lease_until,
+          last_attempt_at,
+          accepted_at,
+          completed_at,
+          external_job_id,
+          last_error,
+          request_json`;
 
 @Injectable()
 export class ForensicsDispatchOutboxStore {
@@ -205,24 +229,7 @@ export class ForensicsDispatchOutboxStore {
           AND search_id = $4
           AND task_id = $5
         RETURNING
-          outbox_id,
-          tenant_id,
-          search_id,
-          task_id,
-          person_id,
-          status,
-          attempt_count,
-          max_attempts,
-          created_at,
-          updated_at,
-          next_attempt_at,
-          lease_until,
-          last_attempt_at,
-          accepted_at,
-          completed_at,
-          external_job_id,
-          last_error,
-          request_json
+          ${DISPATCH_RETURNING_COLUMNS}
       `,
       [record.id, externalJobId ?? null, record.tenantId, record.searchId, record.taskId],
     );
@@ -250,24 +257,7 @@ export class ForensicsDispatchOutboxStore {
           AND search_id = $5
           AND task_id = $6
         RETURNING
-          outbox_id,
-          tenant_id,
-          search_id,
-          task_id,
-          person_id,
-          status,
-          attempt_count,
-          max_attempts,
-          created_at,
-          updated_at,
-          next_attempt_at,
-          lease_until,
-          last_attempt_at,
-          accepted_at,
-          completed_at,
-          external_job_id,
-          last_error,
-          request_json
+          ${DISPATCH_RETURNING_COLUMNS}
       `,
       [
         record.id,
@@ -300,24 +290,7 @@ export class ForensicsDispatchOutboxStore {
           AND search_id = $4
           AND task_id = $5
         RETURNING
-          outbox_id,
-          tenant_id,
-          search_id,
-          task_id,
-          person_id,
-          status,
-          attempt_count,
-          max_attempts,
-          created_at,
-          updated_at,
-          next_attempt_at,
-          lease_until,
-          last_attempt_at,
-          accepted_at,
-          completed_at,
-          external_job_id,
-          last_error,
-          request_json
+          ${DISPATCH_RETURNING_COLUMNS}
       `,
       [record.id, errorMessage, record.tenantId, record.searchId, record.taskId],
     );
@@ -425,19 +398,6 @@ export class ForensicsDispatchOutboxStore {
     const raw = this.initialBackoffMs * 2 ** exponent;
     return Math.min(raw, this.maxBackoffMs);
   }
-}
-
-function readPositiveInt(value: string | undefined, fallback: number): number {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed <= 0) {
-    return fallback;
-  }
-  return Math.floor(parsed);
-}
-
-function asIsoString(value: Date | string): string {
-  const parsed = value instanceof Date ? value : new Date(value);
-  return Number.isNaN(parsed.getTime()) ? new Date().toISOString() : parsed.toISOString();
 }
 
 function asMillis(value: Date | string): number {

@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { Storage, StorageOptions, File } from '@google-cloud/storage';
 import { randomUUID } from 'node:crypto';
+import { errorMessage } from '../observability/alerts-log-safety';
 import { sanitizeObjectKey } from '../utils/storage';
 
 type UploadResult = { url: string; key: string };
@@ -214,7 +215,7 @@ export class StorageService {
         .delete({ ignoreNotFound: true });
     } catch (error) {
       this.logger.warn(
-        `Failed to delete gs://${bucketName}/${objectKey}: ${(error as Error).message}`,
+        `Failed to delete gs://${bucketName}/${objectKey}: ${errorMessage(error)}`,
       );
     }
   }
@@ -262,7 +263,7 @@ export class StorageService {
       return exists;
     } catch (error) {
       this.logger.warn(
-        `Failed to verify gs://${bucketName}/${key}: ${(error as Error).message}`,
+        `Failed to verify gs://${bucketName}/${key}: ${errorMessage(error)}`,
       );
       return false;
     }

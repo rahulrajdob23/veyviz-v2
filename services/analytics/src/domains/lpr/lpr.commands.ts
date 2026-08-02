@@ -17,5 +17,3 @@ export const LPR_COMMANDS = {
 } as const;
 
 export const LPR_COMPATIBILITY_COMMANDS = Object.values(LPR_COMMANDS);
-
-export type LprCompatibilityCommand = (typeof LPR_COMPATIBILITY_COMMANDS)[number];

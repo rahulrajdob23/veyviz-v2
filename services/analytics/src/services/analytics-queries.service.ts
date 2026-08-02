@@ -2135,27 +2135,20 @@ export class AnalyticsQueriesService {
     if (!updated) {
       throw new NotFoundException(`LPR visit session "${sessionId}" not found`);
     }
-    const decisionNotifier = (
-      this.analyticsService as unknown as {
-        notifyLprVisitDecision?: (input: Record<string, unknown>) => Promise<unknown>;
-      }
-    ).notifyLprVisitDecision;
-    if (decisionNotifier) {
-      await decisionNotifier.call(this.analyticsService, {
-        tenantId,
-        session: updated,
-        decision,
-        decisionLabel: formatLprVisitDecisionLabel(decision),
-        actionId: actionEntry.id,
-        createdAt: actionEntry.createdAt,
-        approvedByName: actionEntry.approvedByName,
-        approvedByRole: actionEntry.approvedByRole,
-        approvalNote: actionEntry.approvalNote,
-        notes: actionEntry.notes,
-        actorId: actionEntry.createdBySubject,
-        actorDisplayName: actionEntry.createdBy,
-      });
-    }
+    await this.analyticsService.notifyLprVisitDecision({
+      tenantId,
+      session: updated,
+      decision,
+      decisionLabel: formatLprVisitDecisionLabel(decision),
+      actionId: actionEntry.id,
+      createdAt: actionEntry.createdAt,
+      approvedByName: actionEntry.approvedByName,
+      approvedByRole: actionEntry.approvedByRole,
+      approvalNote: actionEntry.approvalNote,
+      notes: actionEntry.notes,
+      actorId: actionEntry.createdBySubject,
+      actorDisplayName: actionEntry.createdBy,
+    });
     return this.serializeVisitSession(updated);
   }
 

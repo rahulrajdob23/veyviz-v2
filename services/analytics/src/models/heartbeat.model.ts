@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import type { HydratedDocument } from 'mongoose';
 
 type HeartbeatLiveState = {
   camerasOnline?: number;
@@ -40,7 +39,6 @@ export class HeartbeatEntity {
   live?: HeartbeatLiveState;
 }
 
-export type HeartbeatDocument = HydratedDocument<HeartbeatEntity>;
 export const HeartbeatSchema = SchemaFactory.createForClass(HeartbeatEntity);
 
 HeartbeatSchema.index({ tsDate: 1 }, { expireAfterSeconds: 172800 });

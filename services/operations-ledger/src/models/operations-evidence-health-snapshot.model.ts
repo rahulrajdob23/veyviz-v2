@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import type { HydratedDocument } from 'mongoose';
 
 @Schema({
   collection: 'operations_evidence_health_snapshots',
@@ -29,8 +28,6 @@ export class OperationsEvidenceHealthSnapshotEntity {
   eventIncidentLocked!: boolean;
 }
 
-export type OperationsEvidenceHealthSnapshotDocument =
-  HydratedDocument<OperationsEvidenceHealthSnapshotEntity>;
 export const OperationsEvidenceHealthSnapshotSchema = SchemaFactory.createForClass(
   OperationsEvidenceHealthSnapshotEntity,
 );

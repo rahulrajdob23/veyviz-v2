@@ -24,20 +24,16 @@ import {
   parseApiGatewayCommandPayload,
 } from '@veyviz/contracts';
 import { LiveControlClient } from './live-control.client';
-
-type InternalMessage = {
-  internalToken?: string;
-};
+import { withInternalToken } from '../../common/internal-payload';
+import { getPrincipalIds, requireTenant } from '../../common/request-principal';
+import type { InternalMessage } from '../../common/internal-payload';
+import type { InternalAuthContext } from '../../common/request-principal';
+import type { LiveCameraRow } from './live-camera-row';
 
 type LiveCamerasMessage = InternalMessage & {
   tenantId: string;
   siteId?: string;
-  authContext?: {
-    principalType: 'user' | 'client' | 'device';
-    principalIds: string[];
-    permissionId: string;
-    sourceIp?: string;
-  };
+  authContext?: InternalAuthContext;
 };
 
 type LiveCameraFilters = {
@@ -52,46 +48,24 @@ type PtzCommand = {
   duration?: number;
 };
 
-type LiveCameraRow = {
-  id?: string;
-  cameraId?: string;
-  agentId?: string;
-  status?: 'online' | 'offline' | 'error';
-  streams?: {
-    sd?: string;
-    sdH264?: string;
-    hd?: string;
-  };
-  streamCapabilities?: Record<string, unknown>;
-  streamRuntime?: {
-    directFeed?: {
-      active?: boolean;
-      running?: boolean;
-      bindHost?: string;
-      rtspPort?: number;
-      lastError?: string;
-      lastErrorDetail?: string;
-      appliedClients?: string[];
-      lastTicketAcceptedAt?: number;
-      lastDenyReason?: string;
-      authHeartbeatAt?: number;
-      authSessions?: number;
-      kickedTotal?: number;
-      controlPlaneAgeSec?: number;
-      jwksKid?: string;
-    };
-  };
-};
-
 type StreamAccessTarget = {
   agentId: string;
   cameraId: string;
 };
 
-type StreamVariant = 'sd' | 'sd_h264' | 'hd_hevc' | 'hd_ai';
+/**
+ * The variants a *reader* may be authorized onto. Deliberately not the same
+ * set as `MediaMtxStreamVariant` in `rtsp-auth.service.ts` (which adds the
+ * publish-only `hd_source`) and deliberately not `StreamVariant` from
+ * `@veyviz/shared`, whose members are a different set again. Renamed off the
+ * shared name so importing that one here cannot be mistaken for this one; the
+ * allowlist is kept literal on purpose, because deriving it would silently
+ * admit any variant added elsewhere.
+ */
+type LiveReadStreamVariant = 'sd' | 'sd_h264' | 'hd_hevc' | 'hd_ai';
 
 type RtspReadAccessTarget = StreamAccessTarget & {
-  variant: StreamVariant;
+  variant: LiveReadStreamVariant;
   protocol: 'rtsp' | 'webrtc';
   clientSurface?: 'web' | 'mobile' | 'machine';
 };
@@ -123,26 +97,13 @@ export class LiveService {
     });
   }
 
-  private withInternalToken<T extends Record<string, unknown>>(payload: T) {
-    const token = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!token) {
-      throw new Error(
-        'INTERNAL_SERVICE_TOKEN is required for internal service calls.',
-      );
-    }
-    return {
-      ...payload,
-      internalToken: token,
-    } as T;
-  }
-
   async listCameras(
     tenantId: string,
     user?: RequestUser,
     sourceIp?: string,
     filters?: LiveCameraFilters,
   ) {
-    const resolvedTenantId = this.requireTenant(tenantId);
+    const resolvedTenantId = requireTenant(tenantId);
     const cameras = await this.listAuthorizedCameras(
       resolvedTenantId,
       user,
@@ -168,10 +129,10 @@ export class LiveService {
     sourceIp?: string,
     filters?: LiveCameraFilters,
   ) {
-    const resolvedTenantId = this.requireTenant(tenantId);
-    const principalIds = this.getPrincipalIds(user);
+    const resolvedTenantId = requireTenant(tenantId);
+    const principalIds = getPrincipalIds(user);
     const siteId = this.normalizeValue(filters?.siteId) || undefined;
-    const payload: LiveCamerasMessage = this.withInternalToken({
+    const payload: LiveCamerasMessage = withInternalToken({
       tenantId: resolvedTenantId,
       ...(siteId ? { siteId } : {}),
       authContext:
@@ -185,7 +146,7 @@ export class LiveService {
           : undefined,
     }) as LiveCamerasMessage;
     return (await firstValueFrom(
-      this.alertsClient.send(
+      this.alertsClient.send<unknown>(
         { cmd: API_GATEWAY_INTERNAL_COMMANDS.live.cameras },
         parseApiGatewayCommandPayload(
           API_GATEWAY_INTERNAL_COMMANDS.live.cameras,
@@ -201,8 +162,8 @@ export class LiveService {
     sourceIp?: string,
     target?: StreamAccessTarget,
   ): Promise<AuthorizedStreamAccess> {
-    const resolvedTenantId = this.requireTenant(tenantId);
-    const principalIds = this.getPrincipalIds(user);
+    const resolvedTenantId = requireTenant(tenantId);
+    const principalIds = getPrincipalIds(user);
     const access: AuthorizedStreamAccess = {
       subject: this.resolveAuthorizedSubject(user, principalIds),
       tenantId: resolvedTenantId,
@@ -245,7 +206,7 @@ export class LiveService {
   ) {
     const agentId = this.requireNonEmpty(target.agentId, 'agentId');
     const cameraId = this.requireNonEmpty(target.cameraId, 'cameraId');
-    const variant = this.requireStreamVariant(target.variant);
+    const variant = this.requireLiveReadStreamVariant(target.variant);
     const access = await this.authorizeStreamAccess(tenantId, user, sourceIp, {
       agentId,
       cameraId,
@@ -427,10 +388,10 @@ export class LiveService {
     target: StreamAccessTarget,
     permissionId: string,
   ) {
-    const resolvedTenantId = this.requireTenant(tenantId);
+    const resolvedTenantId = requireTenant(tenantId);
     const agentId = this.requireNonEmpty(target.agentId, 'agentId');
     const cameraId = this.requireNonEmpty(target.cameraId, 'cameraId');
-    const principalIds = this.getPrincipalIds(user);
+    const principalIds = getPrincipalIds(user);
     if (!principalIds.length) {
       throw new UnauthorizedException('user context is required');
     }
@@ -462,14 +423,6 @@ export class LiveService {
     };
   }
 
-  private requireTenant(tenantId: string) {
-    const resolvedTenantId = tenantId?.trim();
-    if (!resolvedTenantId) {
-      throw new UnauthorizedException('tenantId is required');
-    }
-    return resolvedTenantId;
-  }
-
   private requireNonEmpty(value: string, field: string) {
     const trimmed = value?.trim();
     if (!trimmed) {
@@ -482,20 +435,9 @@ export class LiveService {
     tenantId: string,
     agentId: string,
     cameraId: string,
-    variant: StreamVariant,
+    variant: LiveReadStreamVariant,
   ) {
     return `tenants/${tenantId}/agents/${agentId}/${cameraId}/${variant}`;
-  }
-
-  private getPrincipalIds(user?: RequestUser): string[] {
-    if (!user) return [];
-    return Array.from(
-      new Set(
-        [user.sub, ...(user.principalIds ?? [])]
-          .map((value) => value?.trim())
-          .filter((value): value is string => Boolean(value)),
-      ),
-    );
   }
 
   private resolveAuthorizedSubject(
@@ -547,7 +489,7 @@ export class LiveService {
     return value?.trim() ?? '';
   }
 
-  private requireStreamVariant(value: string): StreamVariant {
+  private requireLiveReadStreamVariant(value: string): LiveReadStreamVariant {
     if (
       value === 'sd' ||
       value === 'sd_h264' ||

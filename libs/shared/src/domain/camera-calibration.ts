@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { IanaTimezoneSchema } from './timezone';
+
 const NormalizedCoordinateSchema = z.number().finite().min(0).max(1);
 
 export const CameraCalibrationPointSchema = z
@@ -115,17 +117,9 @@ export const CameraCalibrationRuleCountBehaviorSchema = z.enum([
 
 const CameraCalibrationLocalTimeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const CameraCalibrationDayOfWeekSchema = z.enum(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']);
-const CameraCalibrationTimezoneSchema = z
-  .string()
-  .min(1)
-  .refine((timezone) => {
-    try {
-      new Intl.DateTimeFormat('en-US', { timeZone: timezone });
-      return true;
-    } catch {
-      return false;
-    }
-  }, 'Invalid IANA timezone');
+// A calibration rule's timezone is an IANA timezone like every other one in the
+// workspace - same validator, so they cannot drift apart.
+const CameraCalibrationTimezoneSchema = IanaTimezoneSchema;
 export const CameraCalibrationLineRuleScheduleSchema = z.union([
   z
     .object({

@@ -2,6 +2,8 @@
 
 import * as React from 'react';
 
+import { createTabId, leaseErrorMessage, readJson } from '@/lib/live/lease-client';
+
 type SdH264LeaseTarget = {
   agentId?: string | null;
   cameraId?: string | null;
@@ -63,40 +65,10 @@ function targetKey(target: NormalizedSdH264LeaseTarget) {
   return `${target.agentId}:${target.cameraId}:${target.surfaceId}`;
 }
 
-function createTabId() {
-  const fallback = `tab-${Math.random().toString(36).slice(2)}`;
-  if (typeof window === 'undefined') {
-    return fallback;
-  }
-  try {
-    const existing = window.sessionStorage.getItem('veyviz-live-tab-id')?.trim();
-    if (existing) {
-      return existing;
-    }
-    const next =
-      typeof window.crypto?.randomUUID === 'function'
-        ? `tab-${window.crypto.randomUUID()}`
-        : fallback;
-    window.sessionStorage.setItem('veyviz-live-tab-id', next);
-    return next;
-  } catch {
-    return fallback;
-  }
-}
+const SD_H264_FALLBACK_ERROR = 'Compatible stream is unavailable while the backend prepares video.';
 
-async function readJson(response: Response): Promise<Record<string, unknown>> {
-  try {
-    return (await response.json()) as Record<string, unknown>;
-  } catch {
-    return {};
-  }
-}
-
-function controlledError(payload: Record<string, unknown>) {
-  return typeof payload.error === 'string' && payload.error.trim()
-    ? payload.error.trim()
-    : 'Compatible stream is unavailable while the backend prepares video.';
-}
+const controlledError = (payload: Record<string, unknown>) =>
+  leaseErrorMessage(payload, SD_H264_FALLBACK_ERROR);
 
 async function createSdH264Lease(
   target: NormalizedSdH264LeaseTarget,

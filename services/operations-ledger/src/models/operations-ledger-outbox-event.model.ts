@@ -1,12 +1,11 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import type { HydratedDocument } from 'mongoose';
+// The outbox status vocabulary is owned by the shared operations-ledger contract; this model used
+// to keep a hand-written copy of the same five values, which could silently disagree with it.
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all 46 modules.
+import type { OperationsLedgerOutboxStatus } from '@veyviz/shared/dist/domain/operations-ledger';
 
-export type OperationsLedgerOutboxStatus =
-  | 'pending'
-  | 'processing'
-  | 'processed'
-  | 'failed'
-  | 'dead_lettered';
+export type { OperationsLedgerOutboxStatus };
 
 @Schema({ collection: 'operations_ledger_outbox_events', versionKey: false, timestamps: true })
 export class OperationsLedgerOutboxEventEntity {
@@ -62,8 +61,6 @@ export class OperationsLedgerOutboxEventEntity {
   lastErrorMessage?: string;
 }
 
-export type OperationsLedgerOutboxEventDocument =
-  HydratedDocument<OperationsLedgerOutboxEventEntity>;
 
 export const OperationsLedgerOutboxEventSchema = SchemaFactory.createForClass(
   OperationsLedgerOutboxEventEntity,

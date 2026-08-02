@@ -1,6 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import type { AiRuleCriteria } from '@veyviz/shared';
-import type { HydratedDocument } from 'mongoose';
 
 @Schema({ collection: 'ai_rule_criteria', versionKey: false, timestamps: true })
 export class AiRuleCriteriaEntity {
@@ -60,8 +59,6 @@ export class AiRuleCriteriaEntity {
   @Prop()
   updatedBy?: string;
 }
-
-export type AiRuleCriteriaDocument = HydratedDocument<AiRuleCriteriaEntity>;
 
 export const AiRuleCriteriaSchema = SchemaFactory.createForClass(AiRuleCriteriaEntity);
 

@@ -42,6 +42,7 @@ import { CameraEntity } from './models/camera.model';
 import { ZoneEntity } from './models/zone.model';
 import { AgentEntity } from './models/agent.model';
 import { AlertAcknowledgementAudit, AlertEntity } from './models/alert.model';
+import { errorMessage } from './observability/alerts-log-safety';
 import { normalizeId } from './utils/normalize';
 import { parseGcsUrl, sanitizeObjectKey } from './utils/storage';
 import { WatchlistEventsService } from './services/watchlist-events.service';
@@ -141,6 +142,33 @@ type AlertRealtimePayload = {
 type CameraLookupResult = {
   source: 'local' | 'topology';
   camera: CameraEntity & Record<string, unknown>;
+};
+
+/**
+ * The shape the `$facet` in `stats()` actually returns: one document whose keys
+ * are the facet names, each holding the rows of its own `$group` stage. Every
+ * branch groups into an `_id` object plus a `count`, so this is not guesswork —
+ * it is the pipeline written out. The optional markers cover a facet that
+ * matched nothing, which Mongo returns as an empty array.
+ */
+type AlertStatsGroupRow<Id> = { _id?: Id; count?: number };
+type AlertStatsFacet = {
+  total?: Array<{ total?: number }>;
+  byFloor?: Array<AlertStatsGroupRow<{ floorId?: string; floorName?: string }>>;
+  byCategory?: Array<AlertStatsGroupRow<{ category?: string }>>;
+  byFloorCategory?: Array<
+    AlertStatsGroupRow<{
+      floorId?: string;
+      floorName?: string;
+      category?: string;
+    }>
+  >;
+  byZoneCategory?: Array<
+    AlertStatsGroupRow<{ zoneId?: string; zoneName?: string; category?: string }>
+  >;
+  byType?: Array<AlertStatsGroupRow<{ type?: string }>>;
+  byStatus?: Array<AlertStatsGroupRow<{ status?: string }>>;
+  bySeverity?: Array<AlertStatsGroupRow<{ severity?: string }>>;
 };
 
 const AI_RULE_ALERT_TYPES = new Set([
@@ -612,7 +640,7 @@ export class AppService {
           payload.snapshotUrl = url;
         } catch (error) {
           this.logger.warn(
-            `Failed to upload alert snapshot to GCS: ${(error as Error).message}`,
+            `Failed to upload alert snapshot to GCS: ${errorMessage(error)}`,
           );
         }
       }
@@ -783,7 +811,7 @@ export class AppService {
     const signedSnapshotUrl = await this.resolveSnapshotUrl(alert).catch(
       (error) => {
         this.logger.warn(
-          `Failed to resolve snapshot for alert ${alertId}: ${(error as Error).message}`,
+          `Failed to resolve snapshot for alert ${alertId}: ${errorMessage(error)}`,
         );
         return undefined;
       },
@@ -791,7 +819,7 @@ export class AppService {
     const alertRecordingUrl = await this.resolveAlertRecordingUrl(alert).catch(
       (error) => {
         this.logger.warn(
-          `Failed to resolve recording for alert ${alertId}: ${(error as Error).message}`,
+          `Failed to resolve recording for alert ${alertId}: ${errorMessage(error)}`,
         );
         return undefined;
       },
@@ -1431,7 +1459,7 @@ export class AppService {
     }
     if (andClauses.length > 0) match.$and = andClauses;
 
-    const [facet = {}] = await this.alertModel.aggregate<Record<string, any[]>>(
+    const [facet = {}] = await this.alertModel.aggregate<AlertStatsFacet>(
       [
         { $match: match },
         {
@@ -1534,36 +1562,36 @@ export class AppService {
     return {
       tenantId: params.tenantId,
       total: totalResult[0]?.total ?? 0,
-      byFloor: byFloor.map((row: any) => ({
+      byFloor: byFloor.map((row) => ({
         floorId: row?._id?.floorId ?? 'unknown',
         floorName: row?._id?.floorName ?? row?._id?.floorId ?? 'Unknown',
         count: row?.count ?? 0,
       })),
-      byCategory: byCategory.map((row: any) => ({
+      byCategory: byCategory.map((row) => ({
         category: row?._id?.category ?? 'operational',
         count: row?.count ?? 0,
       })),
-      byFloorCategory: byFloorCategory.map((row: any) => ({
+      byFloorCategory: byFloorCategory.map((row) => ({
         floorId: row?._id?.floorId ?? 'unknown',
         floorName: row?._id?.floorName ?? row?._id?.floorId ?? 'Unknown',
         category: row?._id?.category ?? 'operational',
         count: row?.count ?? 0,
       })),
-      byZoneCategory: byZoneCategory.map((row: any) => ({
+      byZoneCategory: byZoneCategory.map((row) => ({
         zoneId: row?._id?.zoneId ?? 'unknown',
         zoneName: row?._id?.zoneName ?? row?._id?.zoneId ?? 'Unknown',
         category: row?._id?.category ?? 'operational',
         count: row?.count ?? 0,
       })),
-      byType: byType.map((row: any) => ({
+      byType: byType.map((row) => ({
         type: row?._id?.type ?? 'unknown',
         count: row?.count ?? 0,
       })),
-      byStatus: byStatus.map((row: any) => ({
+      byStatus: byStatus.map((row) => ({
         status: row?._id?.status ?? 'open',
         count: row?.count ?? 0,
       })),
-      bySeverity: bySeverity.map((row: any) => ({
+      bySeverity: bySeverity.map((row) => ({
         severity: row?._id?.severity ?? 'unknown',
         count: row?.count ?? 0,
       })),
@@ -1631,7 +1659,7 @@ export class AppService {
 
     await this.notifier.notify(alertEvent).catch((error) => {
       this.logger.warn(
-        `Notification dispatch failed for alert ${event.id}: ${(error as Error).message}`,
+        `Notification dispatch failed for alert ${event.id}: ${errorMessage(error)}`,
       );
     });
 
@@ -1685,7 +1713,7 @@ export class AppService {
     } catch (error) {
       this.logger.warn(
         `Failed to publish alert realtime event for ${payload.id}: ${
-          (error as Error).message
+          errorMessage(error)
         }`,
       );
     }
@@ -2079,7 +2107,7 @@ export class AppService {
         return url;
       } catch (error) {
         this.logger.warn(
-          `Failed to sign snapshot for alert ${alert.id}: ${(error as Error).message}`,
+          `Failed to sign snapshot for alert ${alert.id}: ${errorMessage(error)}`,
         );
       }
     }
@@ -2139,7 +2167,7 @@ export class AppService {
         return url;
       } catch (error) {
         this.logger.warn(
-          `Failed to sign alert recording for alert ${alert.id}: ${(error as Error).message}`,
+          `Failed to sign alert recording for alert ${alert.id}: ${errorMessage(error)}`,
         );
       }
     }
@@ -2186,14 +2214,15 @@ export class AppService {
   ): AlertTypeContext {
     return {
       cameraId: dto.cameraId,
-      agentId: dto.agentId ?? (camera as any)?.agentId,
-      siteId: dto.siteId ?? (camera as any)?.siteId,
-      zoneId: dto.zoneId ?? payload.zoneId ?? (camera as any)?.zoneId,
+      agentId: dto.agentId ?? camera?.agentId,
+      siteId: dto.siteId ?? camera?.siteId,
+      zoneId:
+        dto.zoneId ?? this.toOptionalString(payload.zoneId) ?? camera?.zoneId,
       floorId:
         dto.floorId ??
-        (payload.floorId as string | undefined) ??
-        (camera as any)?.floorLabel ??
-        (camera as any)?.agentId,
+        this.toOptionalString(payload.floorId) ??
+        camera?.floorLabel ??
+        camera?.agentId,
     };
   }
 

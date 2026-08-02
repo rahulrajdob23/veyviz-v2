@@ -12,6 +12,16 @@ export type AlertTypeDefinitionLike = {
   enabled?: boolean;
   thresholds?: { low?: number; medium?: number; high?: number };
   scope?: AlertTypeScopeSelector;
+  /**
+   * Read, not sent: a rule never puts recipients on the wire — `alerts.create`
+   * resolves them from this same row. It is here so a rule can tell whether the
+   * severity it is about to raise would reach a phone.
+   */
+  notifications?: {
+    whatsapp?: string[];
+    email?: string[];
+    notifyOnSeverities?: string[];
+  };
 };
 
 /**

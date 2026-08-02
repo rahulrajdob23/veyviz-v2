@@ -41,6 +41,17 @@ export function summarizeSnapshotUrl(value: string | undefined) {
   }
 }
 
+/**
+ * `catch` hands back `unknown`, and not everything thrown is an `Error`: a
+ * string, a plain object, or `null` all reach here. The `(error as Error)` cast
+ * this replaces reads `undefined` off the first two — logging "failed:
+ * undefined" — and throws a second TypeError on `null`, inside the handler that
+ * was meant to contain the first failure.
+ */
+export function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : String(error);
+}
+
 export function sanitizeLogError(error: unknown) {
   const name = error instanceof Error ? error.name : typeof error;
   return `errorType=${name || 'unknown'}`;

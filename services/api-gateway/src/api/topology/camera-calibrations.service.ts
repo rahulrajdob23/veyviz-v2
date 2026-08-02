@@ -10,12 +10,7 @@ import {
   API_GATEWAY_INTERNAL_COMMANDS,
   parseApiGatewayCommandPayload,
 } from '@veyviz/contracts';
-
-type InternalPayload = {
-  tenantId: string;
-  internalToken?: string;
-  [key: string]: unknown;
-};
+import { withInternalToken } from '../../common/internal-payload';
 
 @Injectable()
 export class CameraCalibrationsService {
@@ -48,7 +43,7 @@ export class CameraCalibrationsService {
   }
 
   get(tenantId: string, registryId: string) {
-    const payload = this.withInternalToken({ tenantId, registryId });
+    const payload = withInternalToken({ tenantId, registryId });
     return sendNestTcpInternalRpc(
       this.topologyClient,
       {
@@ -66,7 +61,7 @@ export class CameraCalibrationsService {
     body: Record<string, unknown>,
     actorId?: string,
   ) {
-    const payload = this.withInternalToken({
+    const payload = withInternalToken({
       tenantId,
       registryId,
       body,
@@ -84,7 +79,7 @@ export class CameraCalibrationsService {
   }
 
   async publish(tenantId: string, registryId: string, actorId?: string) {
-    const payload = this.withInternalToken({ tenantId, registryId, actorId });
+    const payload = withInternalToken({ tenantId, registryId, actorId });
     const result = await sendNestTcpInternalRpc(
       this.topologyClient,
       {
@@ -99,7 +94,7 @@ export class CameraCalibrationsService {
   }
 
   remove(tenantId: string, registryId: string, actorId?: string) {
-    const payload = this.withInternalToken({ tenantId, registryId, actorId });
+    const payload = withInternalToken({ tenantId, registryId, actorId });
     return sendNestTcpInternalRpc(
       this.topologyClient,
       {
@@ -109,19 +104,6 @@ export class CameraCalibrationsService {
       },
       SINGLE_TRANSIENT_TCP_RETRY,
     );
-  }
-
-  private withInternalToken<T extends InternalPayload>(payload: T) {
-    const token = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!token) {
-      throw new Error(
-        'INTERNAL_SERVICE_TOKEN is required for internal service calls.',
-      );
-    }
-    return {
-      ...payload,
-      internalToken: token,
-    } as T;
   }
 
   private async forwardPublishedCalibrationToLedger(
@@ -140,11 +122,11 @@ export class CameraCalibrationsService {
       const command =
         API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.calibrationPublished;
       await firstValueFrom(
-        this.operationsLedgerClient.send(
+        this.operationsLedgerClient.send<unknown>(
           { cmd: command },
           parseApiGatewayCommandPayload(
             command,
-            this.withInternalToken({
+            withInternalToken({
               tenantId,
               registryId,
               cameraId,

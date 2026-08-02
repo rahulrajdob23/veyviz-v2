@@ -1,19 +1,54 @@
 #!/usr/bin/env node
+/**
+ * Renders the approved veyviz-product profile onto another GCP project.
+ *
+ * ONE generator, two output modes. They were two files (this one and
+ * render-environment-profile.mjs) for exactly one day, which was long enough to
+ * disagree about the Terraform state bucket name and the hostname convention.
+ * The substitution engine, the input validation and the base-profile paths are
+ * shared here on purpose.
+ *
+ *   --environments [--check] [--env <name>]
+ *     Committed environments (veyviz-staging, ...). Reads the ~10-line input at
+ *     deploy/config/environments/<name>.json and writes three repo-tracked files:
+ *       deploy/terraform/envs/prod/backend-<project>.hcl
+ *       deploy/config/tenants/<project>.<profile>.tfvars.json
+ *       deploy/helm/veyviz-hub/<project>-<profile>.yaml
+ *     --check turns a later hand edit into a gate failure instead of drift.
+ *
+ *   --config <json> --output <dir-outside-repo>   /   --validate-profile <path>
+ *     Portable, hash-sealed handoff pack for a brand-new GCP account. Deliberately
+ *     refuses to write inside the repository. This is the mode
+ *     tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1 validates, and the
+ *     one the new-GCP-account runbook drives.
+ */
 
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname, isAbsolute, relative, resolve } from 'node:path';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { basename, dirname, isAbsolute, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import yaml from 'js-yaml';
 
 const toolDirectory = dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = resolve(toolDirectory, '..', '..');
+
+/** Everything the approved base profile says about itself, so substitution is explicit. */
+const BASE = {
+  tfvarsPath: 'deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json',
+  helmPath: 'deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml',
+  project: 'veyviz-product',
+  environment: 'prod',
+  region: 'asia-south1',
+  repository: 'veyviz',
+  hubDomain: 'hub.veyviz.com',
+  ingestDomain: 'hubingest.veyviz.com',
+  tailnetDomain: 'tail4507f4.ts.net',
+  secretPrefix: 'veyviz-product-premium-cell',
+};
+
 const sources = {
-  tfvars: resolve(
-    repositoryRoot,
-    'deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json',
-  ),
-  helm: resolve(repositoryRoot, 'deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml'),
+  tfvars: resolve(repositoryRoot, BASE.tfvarsPath),
+  helm: resolve(repositoryRoot, BASE.helmPath),
 };
 const allowedKeys = new Set([
   'projectId',
@@ -34,7 +69,7 @@ const allowedKeys = new Set([
 
 function requireMatch(name, value, expression, expected) {
   if (typeof value !== 'string' || !expression.test(value)) {
-    throw new Error(`${name} must match ${expected}`);
+    throw new Error(`${name} must match ${expected} (got ${JSON.stringify(value)})`);
   }
 }
 
@@ -168,9 +203,9 @@ function normalizeConfig(input) {
 // plus a permanently warm second pool. A new account starts as one zonal
 // e2-standard-2 pool autoscaling 1->3 with public nodes and no NAT; the 1->3 range
 // IS the rollout surge, which is what the separate rollout-e2 pool used to provide.
-export const DAY_ONE_MACHINE_TYPES = ['e2-standard-2', 'e2-highmem-2'];
+const DAY_ONE_MACHINE_TYPES = ['e2-standard-2', 'e2-highmem-2'];
 
-export function dayOneClusterShape(zone) {
+function dayOneClusterShape(zone) {
   return {
     cluster_location: zone,
     enable_private_nodes: false,
@@ -538,6 +573,367 @@ export async function validateGreenfieldTargetProfile(profilePath) {
   return { ok: true, project: descriptor.project, artifactCount: entries.length };
 }
 
+/* -------------------------------------------------------------------------- *
+ * Committed environment mode
+ * -------------------------------------------------------------------------- */
+
+export const ENVIRONMENTS_DIRECTORY = 'deploy/config/environments';
+
+/**
+ * Production values that name a third-party account or a customer's own system:
+ * the Brevo SMTP login, the Veyviz sender address, and the customer-owned
+ * kgfaiservices.veyviz.com AI endpoints. A copied environment must never call
+ * these, so they are emitted empty and the operator has to supply them
+ * deliberately. Each already sits behind a feature switch that is 'false' in the
+ * base, so empty is fail-closed rather than broken.
+ */
+const SCRUBBED_PLACEHOLDERS = [
+  'alerts-smtp-user',
+  'smtp-from-address',
+  'forensics-processor-base-url',
+  'forensics-approved-processor-base-urls',
+  'integration-sync-allowed-webhook-base-urls',
+  'topology-sync-allowed-webhook-base-urls',
+  'watchlist-sync-allowed-webhook-base-urls',
+];
+
+const REQUIRED_FIELDS = [
+  'environment',
+  'gcpProjectId',
+  'region',
+  'hubDomain',
+  'ingestDomain',
+  'tailnetDomain',
+];
+const OPTIONAL_FIELDS = [
+  'zone',
+  'displayName',
+  'isolationTier',
+  'artifactRegistryRepository',
+  'profile',
+  'statePrefix',
+  'operatorIamMember',
+];
+
+export function normalizeEnvironmentInput(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw new Error('environment input must be a JSON object');
+  }
+  const known = new Set([...REQUIRED_FIELDS, ...OPTIONAL_FIELDS]);
+  const unknown = Object.keys(input)
+    .filter((key) => !known.has(key))
+    .sort();
+  if (unknown.length) {
+    throw new Error(`environment input has unsupported fields: ${unknown.join(', ')}`);
+  }
+  const missing = REQUIRED_FIELDS.filter(
+    (key) => typeof input[key] !== 'string' || input[key].trim() === '',
+  );
+  if (missing.length) {
+    throw new Error(`environment input is missing required fields: ${missing.join(', ')}`);
+  }
+
+  requireMatch('environment', input.environment, /^[a-z][a-z0-9-]{1,20}$/u, 'a lowercase env name');
+  requireMatch(
+    'gcpProjectId',
+    input.gcpProjectId,
+    /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/u,
+    'a GCP project id',
+  );
+  requireMatch('region', input.region, /^[a-z]+-[a-z]+[0-9]$/u, 'a GCP region');
+  const zone = input.zone ?? `${input.region}-a`;
+  requireMatch('zone', zone, new RegExp(`^${input.region}-[a-z]$`, 'u'), 'a zone in the region');
+  const dns = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/u;
+  requireMatch('hubDomain', input.hubDomain, dns, 'a lowercase DNS name');
+  requireMatch('ingestDomain', input.ingestDomain, dns, 'a lowercase DNS name');
+  requireMatch(
+    'tailnetDomain',
+    input.tailnetDomain,
+    /^tail[a-z0-9-]+\.ts\.net$/u,
+    'a tailnet DNS domain',
+  );
+  if (input.operatorIamMember != null) {
+    requireMatch(
+      'operatorIamMember',
+      input.operatorIamMember,
+      /^(?:user|group|serviceAccount|domain):\S+$/u,
+      'an IAM member',
+    );
+  }
+  if (input.gcpProjectId === BASE.project) {
+    throw new Error(`refusing to regenerate the ${BASE.project} base profile`);
+  }
+  if (input.hubDomain === BASE.hubDomain || input.ingestDomain === BASE.ingestDomain) {
+    throw new Error('hubDomain and ingestDomain must differ from the production hostnames');
+  }
+
+  const project = input.gcpProjectId;
+  const isolationTier = input.isolationTier ?? 'premium-cell';
+  const profile = input.profile ?? 'premium-shared-cost';
+  return {
+    environment: input.environment,
+    project,
+    region: input.region,
+    zone,
+    hubDomain: input.hubDomain,
+    ingestDomain: input.ingestDomain,
+    tailnetDomain: input.tailnetDomain,
+    displayName: input.displayName ?? project,
+    isolationTier,
+    repository: input.artifactRegistryRepository ?? BASE.repository,
+    profile,
+    statePrefix: input.statePrefix ?? profile,
+    operatorIamMember: input.operatorIamMember ?? null,
+    // Derived names. Read off veyviz-product and veyviz-qa, which agree on all of these.
+    tenantId: project,
+    namespace: project,
+    cluster: `${project}-gke-${input.region}`,
+    network: `${project}-vpc`,
+    subnet: `${project}-gke-subnet`,
+    podsRange: `${project}-gke-pods`,
+    servicesRange: `${project}-gke-services`,
+    privateServiceAccess: `google-managed-services-${project}`,
+    nodeServiceAccountId: `${project}-gke-node`,
+    turnStaticIpName: `veyviz-${project}-turn-ip`,
+    secretPrefix: `${project}-${isolationTier}`,
+    stateBucket: `veyviz-tfstate-${project}`,
+    registry: `${input.region}-docker.pkg.dev/${project}/${input.artifactRegistryRepository ?? BASE.repository}`,
+    outputs: {
+      backend: `deploy/terraform/envs/prod/backend-${project}.hcl`,
+      tfvars: `deploy/config/tenants/${project}.${profile}.tfvars.json`,
+      helm: `deploy/helm/veyviz-hub/${project}-${profile}.yaml`,
+    },
+  };
+}
+
+/**
+ * Anchored line edit that fails loudly if the base file changes shape, so a
+ * silently-skipped substitution can never ship as a half-rendered environment.
+ */
+function replaceLines(text, pattern, replacement, label, expected = 1) {
+  let count = 0;
+  const next = text.replace(pattern, () => {
+    count += 1;
+    return replacement;
+  });
+  if (count !== expected) {
+    throw new Error(
+      `base Helm values changed shape: expected ${expected} "${label}" line(s), found ${count}`,
+    );
+  }
+  return next;
+}
+
+async function formatWith(source, filepath) {
+  // Loaded here, not at module scope: the portable/validate paths never format,
+  // and the greenfield deploy script calls --validate-profile on every run.
+  const prettier = (await import('prettier')).default;
+  const config = (await prettier.resolveConfig(filepath)) ?? {};
+  // The Tailwind plugin only sorts class strings; loading it for JSON/YAML is noise.
+  delete config.plugins;
+  return prettier.format(source, { ...config, filepath });
+}
+
+export async function renderEnvironmentProfile(input, { root = repositoryRoot } = {}) {
+  const config = normalizeEnvironmentInput(input);
+  const [baseTfvarsText, baseHelmText] = await Promise.all([
+    readFile(resolve(root, BASE.tfvarsPath), 'utf8'),
+    readFile(resolve(root, BASE.helmPath), 'utf8'),
+  ]);
+
+  // Longest / most specific first: the registry line contains both the base region
+  // and the base project, and the secret prefix contains the base project.
+  const replacements = [
+    [`${BASE.region}-docker.pkg.dev/${BASE.project}/${BASE.repository}`, config.registry],
+    [BASE.secretPrefix, config.secretPrefix],
+    [BASE.ingestDomain, config.ingestDomain],
+    [BASE.hubDomain, config.hubDomain],
+    [`veyviz_${BASE.environment}_`, `veyviz_${config.environment}_`],
+    [
+      `tag:veyviz-machine-ingress-${BASE.environment}`,
+      `tag:veyviz-machine-ingress-${config.environment}`,
+    ],
+    [
+      `tag:veyviz-redis-publisher-${BASE.environment}`,
+      `tag:veyviz-redis-publisher-${config.environment}`,
+    ],
+    [`tag:veyviz-k8s-${BASE.environment}-proxy`, `tag:veyviz-k8s-${config.environment}-proxy`],
+    [BASE.tailnetDomain, config.tailnetDomain],
+    [BASE.project, config.project],
+    [BASE.region, config.region],
+  ];
+
+  const tfvars = substitute(JSON.parse(baseTfvarsText), replacements);
+  // The load balancer looks for GKE NEGs in the zones the app pool actually runs
+  // in. Read them off the inherited pools rather than assuming a single zone —
+  // the production shape spans two.
+  const nodeZones = [
+    ...new Set(Object.values(tfvars.node_pools ?? {}).flatMap((pool) => pool.node_locations ?? [])),
+  ].sort();
+  Object.assign(tfvars, {
+    environment: config.environment,
+    gcp_project_id: config.project,
+    region: config.region,
+    artifact_registry_location: config.region,
+    artifact_registry_repository: config.repository,
+    cluster_name: config.cluster,
+    kubernetes_namespace: config.namespace,
+    tenant_id: config.tenantId,
+    tenant_isolation_tier: config.isolationTier,
+    network_name: config.network,
+    subnet_name: config.subnet,
+    pods_secondary_range_name: config.podsRange,
+    services_secondary_range_name: config.servicesRange,
+    private_service_access_name: config.privateServiceAccess,
+    node_service_account_id: config.nodeServiceAccountId,
+    turn_static_ip_name: config.turnStaticIpName,
+    secret_prefix: config.secretPrefix,
+    edge_browser_admin_domains: [config.hubDomain],
+    edge_hub_domains: [config.hubDomain],
+    edge_backend_neg_zones: nodeZones.length ? nodeZones : [config.zone],
+    edge_idp_admin_iap_members: config.operatorIamMember ? [config.operatorIamMember] : [],
+    cloud_sql_zone: config.zone,
+    redis_location_id: config.zone,
+    mqtt_server_additional_dns_names: [`${config.project}-machine-ingress.${config.tailnetDomain}`],
+    release_signing_key_ring_name: `${config.project}-release-signing`,
+    cloud_build_release_service_account_id: `${config.project}-release-build`,
+    cloud_build_release_source_bucket_name: `${config.project}-cloudbuild-release-source`,
+    // A copied environment keeps the production node pools, cluster topology,
+    // Cloud SQL topology and in-cluster Redis. Two things it must not inherit:
+    // it has to be destroyable when it is not in use, and it must not pay for a
+    // Cloud NAT gateway (measured at ~$251/month on the live account). Public
+    // nodes are the day-one shape this tool already renders for a new account;
+    // the custom-mode VPC ships no allow-ingress rule, so node IPs stay
+    // ingress-denied. Flip both to true here to put staging behind NAT again.
+    cluster_deletion_protection: false,
+    cloud_sql_deletion_protection: false,
+    enable_private_nodes: false,
+    create_cloud_nat: false,
+  });
+
+  let helm = baseHelmText.replace(/\r\n?/gu, '\n');
+  helm = replacements.reduce((text, [from, to]) => text.split(from).join(to), helm);
+  helm = replaceLines(
+    helm,
+    /^ {2}environment: prod$/gmu,
+    `  environment: ${config.environment}`,
+    'global.environment',
+  );
+  helm = replaceLines(
+    helm,
+    /^ {2}env: prod$/gmu,
+    `  env: ${config.environment}`,
+    'runtimePlaceholders.env',
+  );
+  helm = replaceLines(
+    helm,
+    /^ {2}displayName: .+$/gmu,
+    `  displayName: ${config.displayName}`,
+    'tenant.displayName',
+  );
+  for (const key of SCRUBBED_PLACEHOLDERS) {
+    helm = replaceLines(
+      helm,
+      new RegExp(`^ {2}${key}: .*$`, 'gmu'),
+      `  ${key}: ''`,
+      `runtimePlaceholders.${key}`,
+    );
+  }
+  if (!helm.endsWith('\n')) helm += '\n';
+  yaml.load(helm); // parse proof: never write a file Helm cannot read
+
+  const backend = `bucket = "${config.stateBucket}"\nprefix = "${config.statePrefix}"\n`;
+  const files = {
+    [config.outputs.backend]: backend,
+    [config.outputs.tfvars]: await formatWith(
+      JSON.stringify(tfvars, null, 2),
+      resolve(root, config.outputs.tfvars),
+    ),
+    [config.outputs.helm]: await formatWith(helm, resolve(root, config.outputs.helm)),
+  };
+
+  const residue = Object.entries(files).filter(([, text]) => text.includes(BASE.project));
+  if (residue.length) {
+    throw new Error(`rendered ${residue[0][0]} still contains ${BASE.project}`);
+  }
+  return { config, files };
+}
+
+function firstDifference(expected, actual) {
+  const a = expected.split('\n');
+  const b = actual.split('\n');
+  const lines = [];
+  for (let index = 0; index < Math.max(a.length, b.length) && lines.length < 20; index += 1) {
+    if (a[index] !== b[index]) {
+      lines.push(`  line ${index + 1}:\n    expected: ${a[index] ?? '<eof>'}`);
+      lines.push(`    on disk:  ${b[index] ?? '<eof>'}`);
+    }
+  }
+  return lines.join('\n');
+}
+
+export async function listEnvironmentInputs(root = repositoryRoot) {
+  const directory = resolve(root, ENVIRONMENTS_DIRECTORY);
+  const entries = await readdir(directory).catch(() => []);
+  return entries.filter((name) => name.endsWith('.json')).sort();
+}
+
+export async function processEnvironment(fileName, { root = repositoryRoot, check = false } = {}) {
+  const inputPath = resolve(root, ENVIRONMENTS_DIRECTORY, fileName);
+  const input = JSON.parse(await readFile(inputPath, 'utf8'));
+  const { files } = await renderEnvironmentProfile(input, { root });
+  const problems = [];
+  for (const [relativePath, expected] of Object.entries(files)) {
+    const absolute = resolve(root, relativePath);
+    if (check) {
+      const actual = await readFile(absolute, 'utf8').catch(() => null);
+      if (actual === null) {
+        problems.push(`${relativePath}: missing — run pnpm run deploy:profile:render`);
+      } else if (actual.replace(/\r\n?/gu, '\n') !== expected) {
+        problems.push(
+          `${relativePath}: differs from the generated profile\n${firstDifference(expected, actual.replace(/\r\n?/gu, '\n'))}`,
+        );
+      }
+    } else {
+      await mkdir(dirname(absolute), { recursive: true });
+      await writeFile(absolute, expected, 'utf8');
+    }
+  }
+  return { environment: basename(fileName, '.json'), files: Object.keys(files), problems };
+}
+
+async function runEnvironments() {
+  const check = process.argv.includes('--check');
+  const only = process.argv.includes('--env')
+    ? process.argv[process.argv.indexOf('--env') + 1]
+    : null;
+  const inputs = only
+    ? [only.endsWith('.json') ? only : `${only}.json`]
+    : await listEnvironmentInputs();
+  if (!inputs.length) {
+    console.error(`no environment inputs found in ${ENVIRONMENTS_DIRECTORY}`);
+    process.exit(2);
+  }
+  let failed = false;
+  for (const fileName of inputs) {
+    try {
+      const result = await processEnvironment(fileName, { root: repositoryRoot, check });
+      if (result.problems.length) {
+        failed = true;
+        console.error(`${result.environment}: DRIFT`);
+        for (const problem of result.problems) console.error(`  ${problem}`);
+      } else {
+        console.log(`${result.environment}: ${check ? 'up to date' : 'rendered'}`);
+        if (!check) for (const file of result.files) console.log(`  ${file}`);
+      }
+    } catch (error) {
+      failed = true;
+      console.error(`${fileName}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  if (failed) process.exit(1);
+}
+
 function flag(name) {
   const index = process.argv.indexOf(name);
   return index < 0 ? undefined : process.argv[index + 1];
@@ -545,7 +941,9 @@ function flag(name) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const validationPath = flag('--validate-profile');
-  if (validationPath) {
+  if (process.argv.includes('--environments')) {
+    await runEnvironments();
+  } else if (validationPath) {
     try {
       console.log(JSON.stringify(await validateGreenfieldTargetProfile(validationPath)));
     } catch (error) {

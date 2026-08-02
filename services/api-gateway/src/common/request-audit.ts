@@ -49,7 +49,9 @@ function firstHeaderIp(value: HeaderValue): string | undefined {
   return normalizeIp(raw.split(',')[0]);
 }
 
-function firstNonEmptyString(...values: Array<string | undefined>): string | undefined {
+function firstNonEmptyString(
+  ...values: Array<string | undefined>
+): string | undefined {
   for (const value of values) {
     const trimmed = value?.trim();
     if (trimmed) return trimmed;
@@ -113,10 +115,7 @@ function ipv4ToInt(ip: string): number | undefined {
     return undefined;
   }
   return (
-    ((octets[0] << 24) >>> 0) +
-    (octets[1] << 16) +
-    (octets[2] << 8) +
-    octets[3]
+    ((octets[0] << 24) >>> 0) + (octets[1] << 16) + (octets[2] << 8) + octets[3]
   );
 }
 
@@ -210,7 +209,9 @@ export function resolveRequestSourceIp(
   const directIp = normalizeIp(
     firstNonEmptyString(req.ip, req.socket?.remoteAddress),
   );
-  const forwardedFor = firstHeaderIp(req.headers?.['x-forwarded-for'] as HeaderValue);
+  const forwardedFor = firstHeaderIp(
+    req.headers?.['x-forwarded-for'] as HeaderValue,
+  );
   const realIp = firstHeaderIp(req.headers?.['x-real-ip'] as HeaderValue);
 
   if (mode === 'auth') {
@@ -247,6 +248,31 @@ export function getRequestPath(req: RequestAuditCarrier): string {
   const rawPath = req.originalUrl ?? req.url ?? '';
   const path = rawPath.split('?')[0]?.trim();
   return path || '/';
+}
+
+/**
+ * Provenance recorded against a one-time bootstrap enrolment (device CSR and
+ * service-client CSR). Both controllers carried an identical private copy.
+ *
+ * NOTE, deliberately preserved rather than silently changed: unlike
+ * `resolveRequestSourceIp` this trusts `x-forwarded-for` unconditionally, with
+ * no `API_TRUSTED_PROXY_CIDRS` check. Moving it onto the trusted-proxy rules
+ * would change the IP written into every enrolment audit record, so it is an
+ * owner decision, not a refactor.
+ */
+export function readBootstrapEnrolmentContext(req: RequestAuditCarrier): {
+  sourceIp?: string;
+  userAgent?: string;
+} {
+  const forwardedFor = req.headers?.['x-forwarded-for'];
+  const userAgent = req.headers?.['user-agent'];
+  return {
+    sourceIp:
+      typeof forwardedFor === 'string'
+        ? forwardedFor.split(',')[0]?.trim()
+        : req.ip,
+    userAgent: typeof userAgent === 'string' ? userAgent.trim() : undefined,
+  };
 }
 
 export function getRequestAuditMetadata(

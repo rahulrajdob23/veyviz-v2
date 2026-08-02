@@ -22,6 +22,25 @@ type CertificateInsert = {
   document: JsonRecord;
 };
 
+// Params: $1 tenant_id, $2 event_id, $3 action. One tenant has at most one pending
+// projection row; re-scheduling resets the whole failure/lease state.
+const RUNTIME_PROJECTION_UPSERT_SQL = `insert into device_identity_runtime_projection_outbox
+         (tenant_id, event_id, action, status, attempts, next_attempt_at, lease_until,
+          last_attempt_at, last_failure_at, last_failure_reason, delivered_at)
+       values ($1, $2, $3, 'pending', 0, now(), null, null, null, null, null)
+       on conflict (tenant_id) do update
+       set event_id = excluded.event_id,
+           action = excluded.action,
+           status = 'pending',
+           attempts = 0,
+           next_attempt_at = now(),
+           lease_until = null,
+           last_attempt_at = null,
+           last_failure_at = null,
+           last_failure_reason = null,
+           delivered_at = null,
+           updated_at = now()`;
+
 export type RuntimeProjectionEvent = {
   tenantId: string;
   eventId: string;
@@ -503,47 +522,11 @@ export class DeviceIdentityStore {
     tenantId: string,
     action: string,
   ) {
-    await client.query(
-      `insert into device_identity_runtime_projection_outbox
-         (tenant_id, event_id, action, status, attempts, next_attempt_at, lease_until,
-          last_attempt_at, last_failure_at, last_failure_reason, delivered_at)
-       values ($1, $2, $3, 'pending', 0, now(), null, null, null, null, null)
-       on conflict (tenant_id) do update
-       set event_id = excluded.event_id,
-           action = excluded.action,
-           status = 'pending',
-           attempts = 0,
-           next_attempt_at = now(),
-           lease_until = null,
-           last_attempt_at = null,
-           last_failure_at = null,
-           last_failure_reason = null,
-           delivered_at = null,
-           updated_at = now()`,
-      [tenantId, this.newId(), action],
-    );
+    await client.query(RUNTIME_PROJECTION_UPSERT_SQL, [tenantId, this.newId(), action]);
   }
 
   private async scheduleRuntimeProjectionForTenant(tenantId: string, action: string) {
-    await this.db.query(
-      `insert into device_identity_runtime_projection_outbox
-         (tenant_id, event_id, action, status, attempts, next_attempt_at, lease_until,
-          last_attempt_at, last_failure_at, last_failure_reason, delivered_at)
-       values ($1, $2, $3, 'pending', 0, now(), null, null, null, null, null)
-       on conflict (tenant_id) do update
-       set event_id = excluded.event_id,
-           action = excluded.action,
-           status = 'pending',
-           attempts = 0,
-           next_attempt_at = now(),
-           lease_until = null,
-           last_attempt_at = null,
-           last_failure_at = null,
-           last_failure_reason = null,
-           delivered_at = null,
-           updated_at = now()`,
-      [tenantId, this.newId(), action],
-    );
+    await this.db.query(RUNTIME_PROJECTION_UPSERT_SQL, [tenantId, this.newId(), action]);
   }
 }
 

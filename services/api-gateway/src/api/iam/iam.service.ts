@@ -34,7 +34,12 @@ type UserDisplayNameHints = {
   familyName?: string;
 };
 
-type TenantDiscoveryCandidate = { realm: string; displayName: string };
+/**
+ * One realm the IAM owner is asked to check an email against. Exported because
+ * `MobileAuthService` builds this list and hands it straight to
+ * `discoverTenantsByEmail`; it previously kept a second, separate declaration.
+ */
+export type TenantDiscoveryCandidate = { realm: string; displayName: string };
 
 @Injectable()
 export class IamService {

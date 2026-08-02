@@ -1,64 +1,10 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
 import test from 'node:test';
-import ts from 'typescript';
-import vm from 'node:vm';
-import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
 
-const currentDir = path.dirname(fileURLToPath(import.meta.url));
-const nodeRequire = createRequire(import.meta.url);
+import { loadServiceModule } from './mobileMediaTestLoader.mjs';
 
-function loadTypeScriptModule(sourcePath, cache = new Map(), externalModules = {}) {
-  const resolvedPath = path.resolve(sourcePath);
-  if (cache.has(resolvedPath)) {
-    return cache.get(resolvedPath).exports;
-  }
-
-  const source = fs.readFileSync(resolvedPath, 'utf8');
-  const compiled = ts.transpileModule(source, {
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2022,
-    },
-    fileName: resolvedPath,
-  }).outputText;
-  const module = { exports: {} };
-  cache.set(resolvedPath, module);
-
-  const localRequire = (specifier) => {
-    if (!specifier.startsWith('.')) {
-      if (Object.prototype.hasOwnProperty.call(externalModules, specifier)) {
-        return externalModules[specifier];
-      }
-      return nodeRequire(specifier);
-    }
-
-    const candidate = path.resolve(path.dirname(resolvedPath), specifier);
-    const candidatePath = fs.existsSync(candidate) ? candidate : `${candidate}.ts`;
-    return loadTypeScriptModule(candidatePath, cache, externalModules);
-  };
-
-  const context = vm.createContext({
-    module,
-    exports: module.exports,
-    require: localRequire,
-    Response,
-    fetch,
-    process: { env: {} },
-    console,
-  });
-  vm.runInContext(compiled, context, { filename: resolvedPath });
-  return module.exports;
-}
-
-function loadRuntime(externalModules = {}) {
-  return loadTypeScriptModule(
-    path.join(currentDir, 'mobileSessionRuntime.ts'),
-    new Map(),
-    externalModules,
-  );
+function loadRuntime(requireOverrides = {}) {
+  return loadServiceModule('mobileSessionRuntime.ts', { requireOverrides });
 }
 
 function createSecureStorage() {

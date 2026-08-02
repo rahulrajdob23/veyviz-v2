@@ -11,6 +11,7 @@ import { ForensicsDependencyClient } from '../../dependencies/forensics-dependen
 import type { ForensicsSearchRecord, ForensicsSearchStart } from '../../services/forensics.types';
 import {
   prepareForensicsSearchRequest,
+  type CameraRegistryItem,
   type ForensicsFacadeStartInput,
 } from './forensics-request.facade';
 
@@ -42,13 +43,6 @@ const TenantForensicsFeatureMapSchema = z.record(
     })
     .passthrough(),
 );
-
-type CameraRegistryItem = {
-  id?: string;
-  cameraId?: string;
-  zoneId?: string;
-  site?: string;
-};
 
 export type ForensicsPublicProjection = Record<string, unknown> & {
   items: Array<Record<string, unknown> & { id: string }>;
@@ -320,7 +314,7 @@ export class ForensicsOwnerFacade {
     );
   }
 
-  async publishSearch(record: ForensicsSearchRecord, payload: Record<string, unknown>) {
+  async publishSearch(record: ForensicsSearchRecord, payload: ForensicsPublicProjection) {
     if (!record.requestedBy?.sub && !record.requestedBy?.sid && !record.requestedBy?.jti) return;
     await this.send('forensics.realtime.publish', {
       kind: 'forensics.search',

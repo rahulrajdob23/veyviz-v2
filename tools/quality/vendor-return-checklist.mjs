@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-const DEFAULT_EXPECTED = {
+// Exported so vendor-return-correction-report.mjs quotes the same hosts this gate
+// checks. They drifted apart once already, at the app.veyviz.com -> hub.veyviz.com rename.
+export const DEFAULT_EXPECTED = {
   tenantId: 'kgf-studio',
   appBaseUrl: 'https://hub.veyviz.com',
   ingestBaseUrl: 'https://hubingest.veyviz.com',

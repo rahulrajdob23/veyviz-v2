@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument } from 'mongoose';
 
 @Schema({ collection: 'iam_role_permissions', versionKey: false, timestamps: true })
 export class IamRolePermissionEntity {
@@ -13,7 +12,6 @@ export class IamRolePermissionEntity {
   permissionId!: string;
 }
 
-export type IamRolePermissionDocument = HydratedDocument<IamRolePermissionEntity>;
 
 export const IamRolePermissionSchema = SchemaFactory.createForClass(IamRolePermissionEntity);
 

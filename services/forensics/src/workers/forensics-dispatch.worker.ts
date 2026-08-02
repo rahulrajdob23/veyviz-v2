@@ -6,6 +6,7 @@ import {
   startAdaptivePoller,
   type AdaptivePoller,
 } from '@veyviz/shared/dist/domain/adaptive-poller';
+import { readPositiveInt } from '../common/values';
 import { aggregateForensicsStatus } from '../services/forensics.store';
 import {
   isTimeoutEligibleInternalTaskStatus,
@@ -107,7 +108,7 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
         record.tenantId,
       );
       result = await this.processor.submitSearchTask({
-        ...(record.request as Parameters<ForensicsProcessorAdapterService['submitSearchTask']>[0]),
+        ...record.request,
         processorEndpointUrl,
       });
     } catch (error) {
@@ -267,12 +268,4 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
     next.updatedAt = nowIso;
     return next;
   }
-}
-
-function readPositiveInt(value: string | undefined, fallback: number): number {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed <= 0) {
-    return fallback;
-  }
-  return Math.floor(parsed);
 }

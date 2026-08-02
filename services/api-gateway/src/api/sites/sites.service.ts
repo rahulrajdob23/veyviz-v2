@@ -1,16 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
-import {
-  ClientProxy,
-  ClientProxyFactory,
-  Transport,
-} from '@nestjs/microservices';
+import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import type { RequestUser } from '../../auth/types';
-
-type InternalMessage = {
-  internalToken?: string;
-};
+import { withInternalToken } from '../../common/internal-payload';
+import { getPrincipalIds } from '../../common/request-principal';
+import type { InternalMessage } from '../../common/internal-payload';
+import type { InternalAuthContext } from '../../common/request-principal';
 
 type SitesCommandMessage = InternalMessage & {
   tenantId: string;
@@ -20,12 +16,7 @@ type SitesCommandMessage = InternalMessage & {
 
 type SitesListMessage = InternalMessage & {
   tenantId: string;
-  authContext?: {
-    principalType: 'user' | 'client' | 'device';
-    principalIds: string[];
-    permissionId: string;
-    sourceIp?: string;
-  };
+  authContext?: InternalAuthContext;
 };
 
 @Injectable()
@@ -39,22 +30,9 @@ export class SitesService {
     });
   }
 
-  private withInternalToken<T extends Record<string, unknown>>(payload: T) {
-    const token = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!token) {
-      throw new Error(
-        'INTERNAL_SERVICE_TOKEN is required for internal service calls.',
-      );
-    }
-    return {
-      ...payload,
-      internalToken: token,
-    } as T;
-  }
-
   async list(tenantId: string, user?: RequestUser, sourceIp?: string) {
-    const principalIds = this.getPrincipalIds(user);
-    const payload: SitesListMessage = this.withInternalToken({
+    const principalIds = getPrincipalIds(user);
+    const payload: SitesListMessage = withInternalToken({
       tenantId,
       authContext:
         principalIds.length > 0
@@ -67,39 +45,28 @@ export class SitesService {
           : undefined,
     }) as SitesListMessage;
     return firstValueFrom(
-      this.alertsClient.send({ cmd: 'sites.list' }, payload),
+      this.alertsClient.send<unknown>({ cmd: 'sites.list' }, payload),
     );
   }
 
   async upsert(body: Record<string, unknown>, tenantId: string, id?: string) {
-    const payload: SitesCommandMessage = this.withInternalToken({
+    const payload: SitesCommandMessage = withInternalToken({
       tenantId,
       id,
       body,
     }) as SitesCommandMessage;
     return firstValueFrom(
-      this.alertsClient.send({ cmd: 'sites.upsert' }, payload),
+      this.alertsClient.send<unknown>({ cmd: 'sites.upsert' }, payload),
     );
   }
 
   async remove(id: string, tenantId: string) {
-    const payload: SitesCommandMessage = this.withInternalToken({
+    const payload: SitesCommandMessage = withInternalToken({
       tenantId,
       id,
     }) as SitesCommandMessage;
     return firstValueFrom(
-      this.alertsClient.send({ cmd: 'sites.delete' }, payload),
-    );
-  }
-
-  private getPrincipalIds(user?: RequestUser): string[] {
-    if (!user) return [];
-    return Array.from(
-      new Set(
-        [user.sub, ...(user.principalIds ?? [])]
-          .map((value) => value?.trim())
-          .filter((value): value is string => Boolean(value)),
-      ),
+      this.alertsClient.send<unknown>({ cmd: 'sites.delete' }, payload),
     );
   }
 }

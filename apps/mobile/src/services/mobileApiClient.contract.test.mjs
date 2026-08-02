@@ -1,38 +1,10 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
 import test from 'node:test';
-import ts from 'typescript';
-import vm from 'node:vm';
-import { fileURLToPath } from 'node:url';
 
-const currentDir = path.dirname(fileURLToPath(import.meta.url));
+import { loadServiceModule } from './mobileMediaTestLoader.mjs';
 
 function loadMobileApiClient() {
-  const sourcePath = path.join(currentDir, 'mobileApiClient.ts');
-  const source = fs.readFileSync(sourcePath, 'utf8');
-  const compiled = ts.transpileModule(source, {
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2022,
-    },
-    fileName: sourcePath,
-  }).outputText;
-  const module = { exports: {} };
-  const context = vm.createContext({
-    module,
-    exports: module.exports,
-    AbortController,
-    DOMException,
-    Response,
-    URL,
-    fetch,
-    clearTimeout,
-    setTimeout,
-    console,
-  });
-  vm.runInContext(compiled, context, { filename: sourcePath });
-  return module.exports.MobileApiClient;
+  return loadServiceModule('mobileApiClient.ts').MobileApiClient;
 }
 
 test('calls only approved canonical /api roots and preserves bearer auth', async () => {

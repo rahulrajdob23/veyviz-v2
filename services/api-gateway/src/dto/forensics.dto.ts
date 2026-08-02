@@ -4,11 +4,6 @@ import { z } from 'zod';
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import { IdSchema } from '@veyviz/shared/dist/domain/ids';
-import type {
-  ForensicsCallbackPayload,
-  ForensicsSearchRequest,
-  ForensicsSearchStatus,
-} from '@veyviz/shared';
 
 const ForensicsSearchSourceRecordingSchema = z
   .object({
@@ -50,10 +45,6 @@ export const ForensicsSearchRequestSchema = z
 export type ForensicsSearchRequestInput = z.infer<
   typeof ForensicsSearchRequestSchema
 >;
-
-export class ForensicsSearchRequestDto extends createZodDto(
-  ForensicsSearchRequestSchema,
-) {}
 
 export const ForensicsSearchParamsSchema = z
   .object({
@@ -307,10 +298,6 @@ export const ForensicsSearchStatusSchema = z
   })
   .strict();
 
-export type ForensicsSearchStatusDtoInput = z.infer<
-  typeof ForensicsSearchStatusSchema
->;
-
 export class ForensicsSearchStatusDto extends createZodDto(
   ForensicsSearchStatusSchema,
 ) {}
@@ -351,11 +338,3 @@ export const ForensicsCallbackSchema = z
   );
 
 export type ForensicsCallbackInput = z.infer<typeof ForensicsCallbackSchema>;
-
-export class ForensicsCallbackDto extends createZodDto(
-  ForensicsCallbackSchema,
-) {}
-
-export type ForensicsSearchRequestBody = ForensicsSearchRequest;
-export type ForensicsSearchStatusBody = ForensicsSearchStatus;
-export type ForensicsCallbackBody = ForensicsCallbackPayload;

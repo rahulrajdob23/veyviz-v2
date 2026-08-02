@@ -1,75 +1,25 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { withLocaleHeaders } from '@/app/web-api/locale';
-import { requireRequestAuth } from '@/lib/auth/request-auth';
 import { guardMutationRequest } from '@/app/web-api/request-guards';
 import { resolveCoreApiBase } from '@/lib/server/upstream-policy';
-import { requestId } from '@/app/web-api/_shared';
+import {
+  recordPwaReplayAudit,
+  requireTenantScopedCaller as ensureAuthenticated,
+} from '@/app/web-api/pwa-replay-audit';
 
 const API_BASE = resolveCoreApiBase();
 
-async function ensureAuthenticated(req: NextRequest) {
-  const auth = await requireRequestAuth(req);
-  if (auth instanceof NextResponse) {
-    return auth;
-  }
-  if (!auth.tenant) {
-    return NextResponse.json({ error: 'tenantId is required' }, { status: 403 });
-  }
-  return {
-    accessToken: auth.accessToken,
-    tenantId: auth.tenant,
-    actorId: auth.subject || 'anonymous',
-  };
-}
-
-function sourceIp(req: NextRequest): string | undefined {
-  const forwardedFor = req.headers.get('x-forwarded-for')?.trim();
-  if (forwardedFor) {
-    const candidate = forwardedFor.split(',')[0]?.trim();
-    if (candidate) return candidate;
-  }
-  return req.headers.get('x-real-ip')?.trim() || undefined;
-}
-
-async function recordReplayAudit(
+function recordReplayAudit(
   req: NextRequest,
   input: { tenantId: string; actorId: string; cameraId: string; roiCount: number },
 ) {
-  const internalToken = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-  if (!internalToken || req.headers.get('x-pwa-replay') !== '1') return;
-
-  const rid = requestId(req);
-
-  try {
-    await fetch(`${API_BASE}/api/internal/audit`, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'x-internal-token': internalToken,
-        'x-request-id': rid,
-      },
-      body: JSON.stringify({
-        tenantId: input.tenantId,
-        actorId: input.actorId,
-        action: 'web.pwa.queue.replay',
-        decision: 'allow',
-        reason: 'polygons_replayed_from_offline_queue',
-        requestId: rid,
-        sourceIp: sourceIp(req),
-        userAgent: req.headers.get('user-agent') ?? undefined,
-        writeSource: 'web-pwa',
-        context: {
-          cameraId: input.cameraId,
-          path: req.nextUrl.pathname,
-          roiCount: input.roiCount,
-        },
-      }),
-      cache: 'no-store',
-    });
-  } catch {
-    // keep replay best-effort
-  }
+  return recordPwaReplayAudit(req, {
+    tenantId: input.tenantId,
+    actorId: input.actorId,
+    reason: 'polygons_replayed_from_offline_queue',
+    context: { cameraId: input.cameraId, roiCount: input.roiCount },
+  });
 }
 
 // GET - load all ROIs for a camera

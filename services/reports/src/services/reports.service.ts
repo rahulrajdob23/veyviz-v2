@@ -23,7 +23,7 @@ import { renderEnterpriseReportHtml } from './report-html.renderer';
 import { renderReportPdf } from './report-pdf.renderer';
 import { buildReportEvidence } from './report-evidence';
 import { buildReportTemplateData } from './report-template.builder';
-import { stabilizeReportPdfData, type ZoneFlowEntry } from './report-pdf';
+import { stabilizeReportPdfData, type ReportLocaleInput } from './report-pdf';
 import {
   buildWindowScopedAnalyticsMetrics,
   buildWindowScopedOccupancyMetrics,
@@ -39,7 +39,8 @@ import { RecordingEntity } from '../models/recording.model';
 import { AgentEntity } from '../models/agent.model';
 import { PerimeterEntity } from '../models/perimeter.model';
 import { PerimeterEventEntity } from '../models/perimeter-event.model';
-import { createReportI18n, type ReportLocale, type ReportLocaleContext } from '../i18n/report-i18n';
+import { createReportI18n } from '../i18n/report-i18n';
+import type { ReportTemplateData } from './report-contract';
 import {
   normalizeReportRunContext,
   toReportLocaleContext,
@@ -112,165 +113,15 @@ function normalizeReportIdentityField(value: unknown) {
   return normalized.slice(0, REPORT_IDENTITY_FIELD_MAX_LENGTH);
 }
 
-type TemplateData = {
-  meta: {
-    reportId: string;
-    siteName: string;
-    siteLocation?: string;
-    preparedFor?: string;
-    generatedAt: string;
-    dateFrom?: string;
-    dateTo?: string;
-    classification: string;
-    window: string;
-    locale: ReportLocale;
-    direction: 'ltr' | 'rtl';
-    runContext?: ReportRunContext;
-  };
-  summary: { status: string; text: string };
-  dataQuality: {
-    label: string;
-    description: string;
-    coveragePct: number;
-    tone: 'good' | 'warn' | 'bad';
-  };
-  kpis: {
-    totalOccupancy?: number;
-    peakOccupancy?: number;
-    peakTime?: string;
-    avgDwellTime?: string;
-    cameraHealth?: number;
-    cameraTotal?: number;
-    cameraOffline?: number;
-    totalEntries?: number;
-    floorsMonitored?: number;
-    activeZones?: number;
-  };
-  demographics: {
-    male?: number;
-    female?: number;
-    distribution: Array<{ age: string; pct: number }>;
-  };
-  timeAnalysis: {
-    hourly: Array<{ time: string; count: number }>;
-    segments: Array<{ label: string; avgOccupancy: number; trend: string }>;
-  };
-  floorPerformance: Array<{
-    floor: string;
-    totalCount: number;
-    peakCount: number;
-    peakPeriod: string;
-    segments: { morning: number; afternoon: number; evening: number };
-    topZone?: string;
-    lowZone?: string;
-    alertCount?: number;
-  }>;
-  alerts: {
-    total: number;
-    byCategory: Array<{ category: string; count: number }>;
-    byType: Array<{ type: string; count: number }>;
-    byZone: Array<{ zone: string; floor?: string; count: number }>;
-    byFloor?: Array<{ floor: string; count: number }>;
-    queueBreaches?: QueueBreachReportEntry[];
-  };
-  analytics: {
-    footfall: {
-      totalIn: number;
-      totalOut: number;
-      netTally: number;
-      peakHour?: string;
-      entries: Array<{
-        location: string;
-        cameraId: string;
-        totalIn: number;
-        totalOut: number;
-        netTally: number;
-        busiestHour?: string;
-      }>;
-    };
-    perimeters: Array<{
-      zone: string;
-      cameraId: string;
-      avgOccupancy: number;
-      maxOccupancy: number;
-      utilizationPct?: number;
-    }>;
-    hourlyFootfall: Array<{ hour: string; count: number }>;
-    occupancyCurve: Array<{ hour: string; count: number }>;
-    anomalies: Array<{
-      message: string;
-      time: string;
-      severity: string;
-    }>;
-    hotColdZones?: { hot: ZoneFlowEntry[]; cold: ZoneFlowEntry[] };
-    conversionFunnel?: Array<{
-      storeName: string;
-      captureRate: number;
-      fromPassage: string;
-      storeEntries: number;
-      passageTraffic: number;
-    }>;
-    leaderboards?: {
-      byVolume: Array<{ name: string; entries: number }>;
-      byDensity: Array<{ name: string; count: number }>;
-      byDwellTime: Array<{ name: string; minutes: number }>;
-    };
-    offlineCameras?: Array<{
-      cameraId: string;
-      location: string;
-      lastHeartbeat: string;
-    }>;
-    systemUptimePct?: number;
-    avgCaptureRate?: number;
-    topConversionStore?: { name: string; rate: number; passage: string };
-    hourlyFootfallHasData: boolean;
-    occupancyCurveHasData: boolean;
-    anomaliesHasData: boolean;
-    offlineCamerasHasData: boolean;
-  };
-  topRisks: Array<{ title: string; detail: string }>;
-  recommendedActions: Array<{ action: string; owner: string; priority: string }>;
-  topAlertCategory?: { name: string; count: number };
-  topEntryLocation?: { name: string; totalIn: number };
-  trafficInsight: string;
-  occupancyInsight: string;
-  infrastructureNarrative: string;
-  alertTotals: { operational: number; suspicious: number; unclassified: number };
-  alertTone: 'good' | 'warn' | 'bad';
-  cameraHealthBreakdown: { online: number; offline: number };
-  zonePerformanceRows: Array<{
-    name: string;
-    status: string;
-    flow: number;
-    peakPeriod?: string;
-    insight: string;
-  }>;
-  charts: {
-    hourlyFootfall?: string;
-    occupancyCurve?: string;
-  };
-  visibility: {
-    topRisks: boolean;
-    recommendedActions: boolean;
-    zonePerformance: boolean;
-    alerts: {
-      anomalies: boolean;
-      offlineCameras: boolean;
-    };
-    charts: {
-      hourlyFootfall: boolean;
-      occupancyCurve: boolean;
-    };
-  };
-  evidence?: import('./report-contract').ReportEvidenceBundle;
-};
-
-type ReportLocaleInput = ReportLocaleContext & {
-  locale?: string;
-  preferredLanguage?: string;
-  language?: string;
-  timezone?: string;
-};
+/**
+ * The report template payload is defined once, by the shared report contract. This used to be a
+ * ~150-line hand-written copy of that contract reconciled with an `as TemplateData` cast, and the
+ * copy had already drifted: it declared `analytics.hourlyFootfallHasData`,
+ * `occupancyCurveHasData`, `anomaliesHasData` and `offlineCamerasHasData` as required booleans
+ * while the contract has always had them optional, so the cast was quietly asserting a guarantee
+ * the contract does not make.
+ */
+type TemplateData = ReportTemplateData;
 
 @Injectable()
 export class ReportsService {
@@ -2001,10 +1852,6 @@ export class ReportsService {
     executionContext?: ReportRunContext,
   ) {
     const asBuffer = this.toBuffer(pdfBuffer);
-    const host = process.env.SMTP_HOST;
-    const user = this.resolveSecretEnv(['SMTP_USER'], ['SMTP_USER_FILE']);
-    const pass = this.resolveSecretEnv(['SMTP_PASS'], ['SMTP_PASS_FILE']);
-    const from = process.env.SMTP_FROM;
     const to = this.resolveRecipients(recipients, {
       allowFallback: recipients === undefined,
     });
@@ -2020,19 +1867,62 @@ export class ReportsService {
       context: executionContext ?? data.meta.runContext,
     });
 
+    return (
+      (await this.deliverPdfEmail({
+        to,
+        filename,
+        pdf: asBuffer,
+        emailContent,
+        reportArtifact: {
+          filename,
+          url: link ?? undefined,
+          contentType: 'application/pdf',
+        },
+        sourceId:
+          executionContext?.reportRunId ?? data.meta.runContext?.reportRunId ?? data.meta.reportId,
+        tenantId: executionContext?.tenantId ?? data.meta.runContext?.tenantId,
+        requester: executionContext?.requestedBy,
+        flow: 'generated_report',
+        failureCorrelationId: executionContext?.reportRunId ?? data.meta.reportId,
+        failureTenantId: executionContext?.tenantId,
+        skipWarning: 'Email report skipped: SMTP env incomplete',
+      })) ?? []
+    );
+  }
+
+  /**
+   * The one path a report PDF takes to an inbox. Durable outbox when the tenant is known,
+   * a direct SMTP send outside production, never a silent success: an unavailable outbox in
+   * production is a retryable error, not an empty result.
+   *
+   * Returns undefined only when SMTP configuration is incomplete outside production —
+   * callers decide whether that reads as `[]` or as nothing.
+   */
+  private async deliverPdfEmail(params: {
+    to: string[];
+    filename: string;
+    pdf: Buffer;
+    emailContent: { subject: string; html: string; text: string };
+    reportArtifact: { filename: string; url?: string; contentType: string };
+    sourceId: string;
+    tenantId?: string;
+    requester?: string;
+    flow: 'generated_report' | 'attachment_only';
+    failureCorrelationId?: string;
+    failureTenantId?: string;
+    skipWarning: string;
+  }) {
+    const { to, filename, pdf, emailContent, reportArtifact, sourceId, tenantId } = params;
+    const host = process.env.SMTP_HOST;
+    const user = this.resolveSecretEnv(['SMTP_USER'], ['SMTP_USER_FILE']);
+    const pass = this.resolveSecretEnv(['SMTP_PASS'], ['SMTP_PASS_FILE']);
+    const from = process.env.SMTP_FROM;
+
     const attachment = {
       filename,
-      contentBase64: asBuffer.toString('base64'),
+      contentBase64: pdf.toString('base64'),
       contentType: 'application/pdf',
     };
-    const reportArtifact = {
-      filename,
-      url: link ?? undefined,
-      contentType: 'application/pdf',
-    };
-    const sourceId =
-      executionContext?.reportRunId ?? data.meta.runContext?.reportRunId ?? data.meta.reportId;
-    const tenantId = executionContext?.tenantId ?? data.meta.runContext?.tenantId;
     const adapter = this.createReportEmailAdapter({ host, user, pass, from });
 
     if (this.deliveryOutbox && tenantId) {
@@ -2055,7 +1945,7 @@ export class ReportsService {
                 recipient,
               }),
               correlationId: sourceId,
-              requester: executionContext?.requestedBy,
+              requester: params.requester,
               payload: {
                 from,
                 to: recipient,
@@ -2079,8 +1969,8 @@ export class ReportsService {
     }
 
     if (!host || !user || !pass || !from) {
-      this.logger.warn('Email report skipped: SMTP env incomplete');
-      return [];
+      this.logger.warn(params.skipWarning);
+      return undefined;
     }
 
     const { default: nodemailer } = await import('nodemailer');
@@ -2097,7 +1987,7 @@ export class ReportsService {
       subject: emailContent.subject,
       html: emailContent.html,
       text: emailContent.text,
-      attachments: [{ filename, content: asBuffer, contentType: 'application/pdf' }],
+      attachments: [{ filename, content: pdf, contentType: 'application/pdf' }],
     };
 
     try {
@@ -2113,11 +2003,11 @@ export class ReportsService {
         JSON.stringify(
           createReportDeliveryFailureMetric({
             channel: 'email',
-            flow: 'generated_report',
+            flow: params.flow,
             recipientCount: to.length,
             error,
-            correlationId: executionContext?.reportRunId ?? data.meta.reportId,
-            tenantId: executionContext?.tenantId,
+            correlationId: params.failureCorrelationId,
+            tenantId: params.failureTenantId,
           }),
         ),
       );
@@ -2136,10 +2026,6 @@ export class ReportsService {
     const asBuffer = this.toBuffer(pdfBuffer);
     const i18n = createReportI18n(localeInput ?? executionContext ?? { locale: 'en' });
 
-    const host = process.env.SMTP_HOST;
-    const user = this.resolveSecretEnv(['SMTP_USER'], ['SMTP_USER_FILE']);
-    const pass = this.resolveSecretEnv(['SMTP_PASS'], ['SMTP_PASS_FILE']);
-    const from = process.env.SMTP_FROM;
     const to = this.resolveRecipients(recipients, {
       allowFallback: recipients === undefined,
     });
@@ -2155,107 +2041,23 @@ export class ReportsService {
       context: executionContext,
     });
 
-    const sourceId = executionContext?.reportRunId ?? filename;
-    const tenantId = executionContext?.tenantId;
-    const attachment = {
-      filename,
-      contentBase64: asBuffer.toString('base64'),
-      contentType: 'application/pdf',
-    };
-    const reportArtifact = {
-      filename,
-      contentType: 'application/pdf',
-    };
-    const adapter = this.createReportEmailAdapter({ host, user, pass, from });
-
-    if (this.deliveryOutbox && tenantId) {
-      return Promise.all(
-        to.map((recipient) =>
-          this.deliveryOutbox!.enqueueAndSend(
-            {
-              tenantId,
-              sourceDomain: 'reports',
-              sourceId,
-              recipient,
-              recipientLabel: 'Report email recipient',
-              channel: 'email',
-              provider: 'smtp',
-              idempotencyKey: buildDeliveryIdempotencyKey({
-                tenantId,
-                sourceDomain: 'reports',
-                sourceId,
-                channel: 'email',
-                recipient,
-              }),
-              correlationId: sourceId,
-              requester: executionContext?.requestedBy,
-              payload: {
-                from,
-                to: recipient,
-                subject: emailContent.subject,
-                html: emailContent.html,
-                text: emailContent.text,
-                reportArtifact,
-                attachments: [attachment],
-              },
-            },
-            adapter,
-          ),
-        ),
-      );
-    }
-
-    if (this.isProductionRuntime()) {
-      throw new DeliveryProviderError('Durable report delivery outbox unavailable', {
-        retryable: true,
-      });
-    }
-
-    if (!host || !user || !pass || !from) {
-      this.logger.warn('Email attachment skipped: SMTP env incomplete');
-      return;
-    }
-
-    const { default: nodemailer } = await import('nodemailer');
-    const transporter = nodemailer.createTransport({
-      host,
-      port: Number(process.env.SMTP_PORT ?? '587'),
-      secure: /^true$/i.test(process.env.SMTP_SECURE ?? 'false'),
-      auth: { user, pass },
-    });
-
-    const mailOptions: SendMailOptions = {
-      from,
+    return this.deliverPdfEmail({
       to,
-      subject: emailContent.subject,
-      html: emailContent.html,
-      text: emailContent.text,
-      attachments: [{ filename, content: asBuffer, contentType: 'application/pdf' }],
-    };
-
-    try {
-      await transporter.sendMail(mailOptions);
-      return to.map((recipient) => ({
-        _id: '',
-        recipientMasked: maskDeliveryRecipient(recipient),
-        status: 'sent',
-        providerAcceptanceState: 'accepted',
-      }));
-    } catch (error) {
-      this.logger.warn(
-        JSON.stringify(
-          createReportDeliveryFailureMetric({
-            channel: 'email',
-            flow: 'attachment_only',
-            recipientCount: to.length,
-            error,
-            correlationId: executionContext?.reportRunId,
-            tenantId: executionContext?.tenantId,
-          }),
-        ),
-      );
-      throw error;
-    }
+      filename,
+      pdf: asBuffer,
+      emailContent,
+      reportArtifact: {
+        filename,
+        contentType: 'application/pdf',
+      },
+      sourceId: executionContext?.reportRunId ?? filename,
+      tenantId: executionContext?.tenantId,
+      requester: executionContext?.requestedBy,
+      flow: 'attachment_only',
+      failureCorrelationId: executionContext?.reportRunId,
+      failureTenantId: executionContext?.tenantId,
+      skipWarning: 'Email attachment skipped: SMTP env incomplete',
+    });
   }
 
   private createReportEmailAdapter(config: {

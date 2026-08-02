@@ -1,4 +1,7 @@
-import { assertAllowedOutboundUrl, type OutboundUrlPolicy } from './outbound-target-policy';
+import {
+  assertAllowedOutboundUrl,
+  type OutboundUrlPolicy,
+} from './outbound-target-policy';
 
 type RetryableRequestInit = RequestInit & {
   timeoutMs?: number;

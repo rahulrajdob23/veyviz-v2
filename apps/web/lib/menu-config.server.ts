@@ -101,5 +101,3 @@ export function resolveTenantMenuConfig(
   const configMap = env === runtimeEnv ? runtimeConfigMap : parseTenantMenuConfigMap(env);
   return mergeTenantMenuConfig(tenant, configMap.default, configMap[tenant]);
 }
-
-export const tenantMenuConfigMap = runtimeConfigMap;

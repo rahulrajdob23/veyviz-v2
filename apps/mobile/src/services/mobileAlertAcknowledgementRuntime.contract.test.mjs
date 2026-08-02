@@ -2,38 +2,15 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import ts from 'typescript';
-import vm from 'node:vm';
-import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
+import { loadServiceModule } from './mobileMediaTestLoader.mjs';
+
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
-const nodeRequire = createRequire(import.meta.url);
 
-function loadRuntime() {
-  const sourcePath = path.join(currentDir, 'mobileAlertAcknowledgementRuntime.ts');
-  const compiled = ts.transpileModule(fs.readFileSync(sourcePath, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-    fileName: sourcePath,
-  }).outputText;
-  const module = { exports: {} };
-  vm.runInContext(compiled, vm.createContext({
-    module,
-    exports: module.exports,
-    require: nodeRequire,
-    Date,
-    Map,
-    Set,
-    Uint8Array,
-    Object,
-    JSON,
-    Number,
-    RegExp,
-  }), { filename: sourcePath });
-  return module.exports.NativeMobileAlertAcknowledgementRuntime;
-}
-
-const Runtime = loadRuntime();
+const Runtime = loadServiceModule(
+  'mobileAlertAcknowledgementRuntime.ts',
+).NativeMobileAlertAcknowledgementRuntime;
 const sessionA = {
   accessToken: 'secret-a', tenantId: 'tenant-a', principalId: 'principal-a', sessionId: 'session-a',
 };

@@ -17,7 +17,6 @@ import {
   expandPermissionAliases,
   hasDirectPermission,
 } from './permission-aliases';
-import { isIP } from 'node:net';
 import {
   getRequestAuditMetadata,
   resolveRequestSourceIp,
@@ -420,166 +419,6 @@ export class PermissionsGuard implements CanActivate {
     return undefined;
   }
 
-  private shouldTrustForwardedHeaders(directIp: string): boolean {
-    const trustedCidrsRaw = process.env.API_TRUSTED_PROXY_CIDRS?.trim();
-    if (!trustedCidrsRaw) {
-      return false;
-    }
-    const trustedCidrs = trustedCidrsRaw
-      .split(',')
-      .map((entry) => entry.trim())
-      .filter(Boolean);
-    return trustedCidrs.some((entry) =>
-      this.ipMatchesCidrOrAddress(directIp, entry),
-    );
-  }
-
-  private normalizeIp(value?: string): string | undefined {
-    if (!value) return undefined;
-    const trimmed = value.trim();
-    if (!trimmed) return undefined;
-    if (trimmed.startsWith('::ffff:')) {
-      return trimmed.slice(7);
-    }
-    return trimmed;
-  }
-
-  private ipMatchesCidrOrAddress(ip: string, entry: string): boolean {
-    if (!entry.includes('/')) {
-      return this.normalizeIp(entry) === ip;
-    }
-    const [network, bitsRaw] = entry.split('/');
-    const normalizedNetwork = this.normalizeIp(network);
-    const bits = Number(bitsRaw);
-    if (!normalizedNetwork || !Number.isInteger(bits)) {
-      return false;
-    }
-
-    if (isIP(ip) === 4 && isIP(normalizedNetwork) === 4) {
-      return this.ipv4InCidr(ip, normalizedNetwork, bits);
-    }
-    if (isIP(ip) === 6 && isIP(normalizedNetwork) === 6) {
-      return this.ipv6InCidr(ip, normalizedNetwork, bits);
-    }
-    return false;
-  }
-
-  private ipv4InCidr(ip: string, network: string, bits: number): boolean {
-    if (bits < 0 || bits > 32) return false;
-    const ipInt = this.ipv4ToInt(ip);
-    const networkInt = this.ipv4ToInt(network);
-    if (ipInt === undefined || networkInt === undefined) return false;
-    const mask = bits === 0 ? 0 : ~((1 << (32 - bits)) - 1) >>> 0;
-    return (ipInt & mask) === (networkInt & mask);
-  }
-
-  private ipv4ToInt(ip: string): number | undefined {
-    const octets = ip.split('.').map((segment) => Number(segment));
-    if (
-      octets.length !== 4 ||
-      octets.some(
-        (octet) => !Number.isInteger(octet) || octet < 0 || octet > 255,
-      )
-    ) {
-      return undefined;
-    }
-    return (
-      ((octets[0] << 24) >>> 0) +
-      (octets[1] << 16) +
-      (octets[2] << 8) +
-      octets[3]
-    );
-  }
-
-  private ipv6InCidr(ip: string, network: string, bits: number): boolean {
-    if (bits < 0 || bits > 128) return false;
-    const ipBytes = this.ipv6ToBytes(ip);
-    const networkBytes = this.ipv6ToBytes(network);
-    if (!ipBytes || !networkBytes) return false;
-
-    const fullBytes = Math.floor(bits / 8);
-    const remainderBits = bits % 8;
-    for (let index = 0; index < fullBytes; index += 1) {
-      if (ipBytes[index] !== networkBytes[index]) {
-        return false;
-      }
-    }
-    if (remainderBits === 0) {
-      return true;
-    }
-    const mask = (0xff << (8 - remainderBits)) & 0xff;
-    return (ipBytes[fullBytes] & mask) === (networkBytes[fullBytes] & mask);
-  }
-
-  private ipv6ToBytes(ip: string): Uint8Array | undefined {
-    const segments = this.expandIpv6(ip);
-    if (!segments) return undefined;
-    const bytes = new Uint8Array(16);
-    segments.forEach((segment, index) => {
-      bytes[index * 2] = (segment >> 8) & 0xff;
-      bytes[index * 2 + 1] = segment & 0xff;
-    });
-    return bytes;
-  }
-
-  private expandIpv6(ip: string): number[] | undefined {
-    if (isIP(ip) !== 6) return undefined;
-    const [head, tail] = ip.split('::');
-    const headParts = head ? head.split(':').filter(Boolean) : [];
-    const tailParts = tail ? tail.split(':').filter(Boolean) : [];
-
-    let tailSegments = tailParts;
-    if (
-      tailParts.length > 0 &&
-      tailParts[tailParts.length - 1]?.includes('.')
-    ) {
-      const ipv4Tail = this.expandIpv4EmbeddedIpv6(
-        tailParts[tailParts.length - 1] as string,
-      );
-      if (!ipv4Tail) return undefined;
-      tailSegments = [...tailParts.slice(0, -1), ...ipv4Tail];
-    }
-    if (
-      headParts.length > 0 &&
-      headParts[headParts.length - 1]?.includes('.')
-    ) {
-      const ipv4Head = this.expandIpv4EmbeddedIpv6(
-        headParts[headParts.length - 1] as string,
-      );
-      if (!ipv4Head) return undefined;
-      headParts.splice(headParts.length - 1, 1, ...ipv4Head);
-    }
-
-    const missingSegments = 8 - (headParts.length + tailSegments.length);
-    if (missingSegments < 0) return undefined;
-
-    const expanded = [
-      ...headParts,
-      ...Array(missingSegments).fill('0'),
-      ...tailSegments,
-    ];
-    if (expanded.length !== 8) return undefined;
-
-    const numbers = expanded.map((segment) => Number.parseInt(segment, 16));
-    if (
-      numbers.some(
-        (segment) => Number.isNaN(segment) || segment < 0 || segment > 0xffff,
-      )
-    ) {
-      return undefined;
-    }
-    return numbers;
-  }
-
-  private expandIpv4EmbeddedIpv6(ipv4: string): string[] | undefined {
-    const value = this.ipv4ToInt(ipv4);
-    if (value === undefined) return undefined;
-    return [
-      ((value >>> 16) & 0xffff).toString(16),
-      (value & 0xffff).toString(16),
-    ];
-  }
-
   private firstNonEmptyString(...values: unknown[]): string | undefined {
     for (const value of values) {
       if (typeof value === 'string' && value.trim()) {
@@ -594,16 +433,5 @@ export class PermissionsGuard implements CanActivate {
       return undefined;
     }
     return value as Record<string, unknown>;
-  }
-
-  private firstHeaderIp(
-    value: string | string[] | undefined,
-  ): string | undefined {
-    if (Array.isArray(value)) {
-      return this.firstHeaderIp(value[0]);
-    }
-    if (typeof value !== 'string') return undefined;
-    const first = value.split(',')[0]?.trim();
-    return first || undefined;
   }
 }

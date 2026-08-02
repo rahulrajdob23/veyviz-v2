@@ -182,7 +182,6 @@ export const mobilePushDeviceUnregisterRequestSchema = z
 
 export type MobilePrincipal = z.infer<typeof mobilePrincipalSchema>;
 export type MobileListQuery = z.infer<typeof mobileListQuerySchema>;
-export type MobileLprQuery = z.infer<typeof mobileLprQuerySchema>;
 export type MobileBaseRequest = z.infer<typeof mobileBaseRequestSchema>;
 export type MobileListRequest = z.infer<typeof mobileListRequestSchema>;
 export type MobileAlertsRequest = z.infer<typeof mobileAlertsRequestSchema>;

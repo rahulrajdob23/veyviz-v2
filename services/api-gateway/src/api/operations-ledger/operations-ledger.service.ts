@@ -1,8 +1,6 @@
 import {
-  BadRequestException,
   ForbiddenException,
   Injectable,
-  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
@@ -27,11 +25,23 @@ import type {
   OperationsLedgerRuleInstanceBody,
   OperationsLedgerScopeQuery,
 } from './operations-ledger.schemas';
+import { withInternalToken } from '../../common/internal-payload';
+import {
+  OWNER_VALIDATION_MESSAGE_PATTERN,
+  throwRpcHttpException,
+} from '../../common/rpc-http-error';
 
 type InternalMessage = {
   tenantId: string;
   internalToken?: string;
   [key: string]: unknown;
+};
+
+/** Every operator-facing call carries the same tenant + principal + audit trio. */
+type ScopedInput = {
+  tenantId: string;
+  user?: RequestUser;
+  sourceIp?: string;
 };
 
 @Injectable()
@@ -57,19 +67,15 @@ export class OperationsLedgerService {
     });
   }
 
-  async listEvents(input: {
-    tenantId: string;
-    query: OperationsLedgerListEventsQuery;
-    user?: RequestUser;
-    sourceIp?: string;
-  }) {
-    const tenantId = this.requireTenant(input.tenantId);
-    const allowedCameraIds = await this.resolveCameraScope({
-      tenantId,
-      permissionId: 'operations.ledger.read',
-      user: input.user,
-      sourceIp: input.sourceIp,
-    });
+  async listEvents(
+    input: ScopedInput & {
+      query: OperationsLedgerListEventsQuery;
+    },
+  ) {
+    const { tenantId, allowedCameraIds } = await this.scope(
+      input,
+      'operations.ledger.read',
+    );
     return this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.events, {
       tenantId,
       ...input.query,
@@ -77,28 +83,23 @@ export class OperationsLedgerService {
     });
   }
 
-  async listExceptions(input: {
-    tenantId: string;
-    query: OperationsLedgerListEventsQuery;
-    user?: RequestUser;
-    sourceIp?: string;
-  }) {
+  async listExceptions(
+    input: ScopedInput & {
+      query: OperationsLedgerListEventsQuery;
+    },
+  ) {
     return this.listEvents(input);
   }
 
-  async getException(input: {
-    tenantId: string;
-    exceptionId: string;
-    user?: RequestUser;
-    sourceIp?: string;
-  }) {
-    const tenantId = this.requireTenant(input.tenantId);
-    const allowedCameraIds = await this.resolveCameraScope({
-      tenantId,
-      permissionId: 'operations.ledger.read',
-      user: input.user,
-      sourceIp: input.sourceIp,
-    });
+  async getException(
+    input: ScopedInput & {
+      exceptionId: string;
+    },
+  ) {
+    const { tenantId, allowedCameraIds } = await this.scope(
+      input,
+      'operations.ledger.read',
+    );
     return this.send('operations.ledger.exceptions.get', {
       tenantId,
       exceptionId: input.exceptionId,
@@ -106,20 +107,16 @@ export class OperationsLedgerService {
     });
   }
 
-  async reviewEvent(input: {
-    tenantId: string;
-    eventId: string;
-    body: OperationsLedgerReviewBody;
-    user?: RequestUser;
-    sourceIp?: string;
-  }) {
-    const tenantId = this.requireTenant(input.tenantId);
-    const allowedCameraIds = await this.resolveCameraScope({
-      tenantId,
-      permissionId: 'operations.events.review',
-      user: input.user,
-      sourceIp: input.sourceIp,
-    });
+  async reviewEvent(
+    input: ScopedInput & {
+      eventId: string;
+      body: OperationsLedgerReviewBody;
+    },
+  ) {
+    const { tenantId, allowedCameraIds } = await this.scope(
+      input,
+      'operations.events.review',
+    );
     return this.send(
       API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.eventsReview,
       {
@@ -128,29 +125,23 @@ export class OperationsLedgerService {
         allowedCameraIds,
         body: {
           ...input.body,
-          actorId: input.user?.sub ?? 'unknown',
-          actorRole: input.user?.roles?.[0] ?? 'unknown',
-          requestId: input.user?.jti,
+          ...this.actor(input.user),
         },
         sourceIp: input.sourceIp,
       },
     );
   }
 
-  async decideException(input: {
-    tenantId: string;
-    exceptionId: string;
-    body: OperationsLedgerDecisionBody;
-    user?: RequestUser;
-    sourceIp?: string;
-  }) {
-    const tenantId = this.requireTenant(input.tenantId);
-    const allowedCameraIds = await this.resolveCameraScope({
-      tenantId,
-      permissionId: 'operations.events.review',
-      user: input.user,
-      sourceIp: input.sourceIp,
-    });
+  async decideException(
+    input: ScopedInput & {
+      exceptionId: string;
+      body: OperationsLedgerDecisionBody;
+    },
+  ) {
+    const { tenantId, allowedCameraIds } = await this.scope(
+      input,
+      'operations.events.review',
+    );
     return this.send(
       API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.exceptionsDecision,
       {
@@ -159,28 +150,22 @@ export class OperationsLedgerService {
         allowedCameraIds,
         body: {
           ...input.body,
-          actorId: input.user?.sub ?? 'unknown',
-          actorRole: input.user?.roles?.[0] ?? 'unknown',
-          requestId: input.user?.jti,
+          ...this.actor(input.user),
         },
         sourceIp: input.sourceIp,
       },
     );
   }
 
-  async listAreas(input: {
-    tenantId: string;
-    query: OperationsLedgerScopeQuery;
-    user?: RequestUser;
-    sourceIp?: string;
-  }) {
-    const tenantId = this.requireTenant(input.tenantId);
-    const allowedCameraIds = await this.resolveCameraScope({
-      tenantId,
-      permissionId: 'operations.ledger.read',
-      user: input.user,
-      sourceIp: input.sourceIp,
-    });
+  async listAreas(
+    input: ScopedInput & {
+      query: OperationsLedgerScopeQuery;
+    },
+  ) {
+    const { tenantId, allowedCameraIds } = await this.scope(
+      input,
+      'operations.ledger.read',
+    );
     return this.send('operations.ledger.areas', {
       tenantId,
       siteId: input.query.siteId,
@@ -188,45 +173,35 @@ export class OperationsLedgerService {
     });
   }
 
-  async upsertArea(input: {
-    tenantId: string;
-    body: OperationsLedgerAreaBody;
-    user?: RequestUser;
-    sourceIp?: string;
-  }) {
-    const tenantId = this.requireTenant(input.tenantId);
-    const allowedCameraIds = await this.resolveCameraScope({
-      tenantId,
-      permissionId: 'operations.context.write',
-      user: input.user,
-      sourceIp: input.sourceIp,
-    });
+  async upsertArea(
+    input: ScopedInput & {
+      body: OperationsLedgerAreaBody;
+    },
+  ) {
+    const { tenantId, allowedCameraIds } = await this.scope(
+      input,
+      'operations.context.write',
+    );
     return this.send('operations.ledger.areas.upsert', {
       tenantId,
       allowedCameraIds,
       body: {
         ...input.body,
-        actorId: input.user?.sub ?? 'unknown',
-        actorRole: input.user?.roles?.[0] ?? 'unknown',
-        requestId: input.user?.jti,
+        ...this.actor(input.user),
       },
       sourceIp: input.sourceIp,
     });
   }
 
-  async listRules(input: {
-    tenantId: string;
-    query: OperationsLedgerScopeQuery;
-    user?: RequestUser;
-    sourceIp?: string;
-  }) {
-    const tenantId = this.requireTenant(input.tenantId);
-    const allowedCameraIds = await this.resolveCameraScope({
-      tenantId,
-      permissionId: 'operations.rules.read',
-      user: input.user,
-      sourceIp: input.sourceIp,
-    });
+  async listRules(
+    input: ScopedInput & {
+      query: OperationsLedgerScopeQuery;
+    },
+  ) {
+    const { tenantId, allowedCameraIds } = await this.scope(
+      input,
+      'operations.rules.read',
+    );
     return this.send('operations.ledger.rules', {
       tenantId,
       siteId: input.query.siteId,
@@ -241,82 +216,65 @@ export class OperationsLedgerService {
     });
   }
 
-  listRuleInstances(input: {
-    tenantId: string;
-    query: OperationsLedgerScopeQuery;
-    user?: RequestUser;
-    sourceIp?: string;
-  }) {
+  listRuleInstances(
+    input: ScopedInput & {
+      query: OperationsLedgerScopeQuery;
+    },
+  ) {
     return this.listRules(input);
   }
 
-  async createRuleInstance(input: {
-    tenantId: string;
-    body: OperationsLedgerRuleInstanceBody;
-    user?: RequestUser;
-    sourceIp?: string;
-  }) {
-    const tenantId = this.requireTenant(input.tenantId);
-    const allowedCameraIds = await this.resolveCameraScope({
-      tenantId,
-      permissionId: 'operations.rules.write',
-      user: input.user,
-      sourceIp: input.sourceIp,
-    });
+  async createRuleInstance(
+    input: ScopedInput & {
+      body: OperationsLedgerRuleInstanceBody;
+    },
+  ) {
+    const { tenantId, allowedCameraIds } = await this.scope(
+      input,
+      'operations.rules.write',
+    );
     return this.send('operations.ledger.rule_instances.create', {
       tenantId,
       allowedCameraIds,
       body: {
         ...input.body,
-        actorId: input.user?.sub ?? 'unknown',
-        actorRole: input.user?.roles?.[0] ?? 'unknown',
-        requestId: input.user?.jti,
+        ...this.actor(input.user),
       },
       sourceIp: input.sourceIp,
     });
   }
 
-  async updateRuleInstance(input: {
-    tenantId: string;
-    ruleId: string;
-    body: OperationsLedgerRuleInstanceBody;
-    user?: RequestUser;
-    sourceIp?: string;
-  }) {
-    const tenantId = this.requireTenant(input.tenantId);
-    const allowedCameraIds = await this.resolveCameraScope({
-      tenantId,
-      permissionId: 'operations.rules.write',
-      user: input.user,
-      sourceIp: input.sourceIp,
-    });
+  async updateRuleInstance(
+    input: ScopedInput & {
+      ruleId: string;
+      body: OperationsLedgerRuleInstanceBody;
+    },
+  ) {
+    const { tenantId, allowedCameraIds } = await this.scope(
+      input,
+      'operations.rules.write',
+    );
     return this.send('operations.ledger.rule_instances.update', {
       tenantId,
       ruleId: input.ruleId,
       allowedCameraIds,
       body: {
         ...input.body,
-        actorId: input.user?.sub ?? 'unknown',
-        actorRole: input.user?.roles?.[0] ?? 'unknown',
-        requestId: input.user?.jti,
+        ...this.actor(input.user),
       },
       sourceIp: input.sourceIp,
     });
   }
 
-  async listContexts(input: {
-    tenantId: string;
-    query: OperationsLedgerScopeQuery;
-    user?: RequestUser;
-    sourceIp?: string;
-  }) {
-    const tenantId = this.requireTenant(input.tenantId);
-    const allowedCameraIds = await this.resolveCameraScope({
-      tenantId,
-      permissionId: 'operations.context.read',
-      user: input.user,
-      sourceIp: input.sourceIp,
-    });
+  async listContexts(
+    input: ScopedInput & {
+      query: OperationsLedgerScopeQuery;
+    },
+  ) {
+    const { tenantId, allowedCameraIds } = await this.scope(
+      input,
+      'operations.context.read',
+    );
     return this.send('operations.ledger.contexts', {
       tenantId,
       siteId: input.query.siteId,
@@ -325,73 +283,57 @@ export class OperationsLedgerService {
     });
   }
 
-  async createContext(input: {
-    tenantId: string;
-    body: OperationsLedgerContextBody;
-    user?: RequestUser;
-    sourceIp?: string;
-  }) {
-    const tenantId = this.requireTenant(input.tenantId);
-    const allowedCameraIds = await this.resolveCameraScope({
-      tenantId,
-      permissionId: 'operations.context.write',
-      user: input.user,
-      sourceIp: input.sourceIp,
-    });
+  async createContext(
+    input: ScopedInput & {
+      body: OperationsLedgerContextBody;
+    },
+  ) {
+    const { tenantId, allowedCameraIds } = await this.scope(
+      input,
+      'operations.context.write',
+    );
     return this.send('operations.ledger.contexts.create', {
       tenantId,
       allowedCameraIds,
       body: {
         ...input.body,
-        actorId: input.user?.sub ?? 'unknown',
-        actorRole: input.user?.roles?.[0] ?? 'unknown',
-        requestId: input.user?.jti,
+        ...this.actor(input.user),
       },
       sourceIp: input.sourceIp,
     });
   }
 
-  async updateContext(input: {
-    tenantId: string;
-    contextId: string;
-    body: OperationsLedgerContextBody;
-    user?: RequestUser;
-    sourceIp?: string;
-  }) {
-    const tenantId = this.requireTenant(input.tenantId);
-    const allowedCameraIds = await this.resolveCameraScope({
-      tenantId,
-      permissionId: 'operations.context.write',
-      user: input.user,
-      sourceIp: input.sourceIp,
-    });
+  async updateContext(
+    input: ScopedInput & {
+      contextId: string;
+      body: OperationsLedgerContextBody;
+    },
+  ) {
+    const { tenantId, allowedCameraIds } = await this.scope(
+      input,
+      'operations.context.write',
+    );
     return this.send('operations.ledger.contexts.update', {
       tenantId,
       contextId: input.contextId,
       allowedCameraIds,
       body: {
         ...input.body,
-        actorId: input.user?.sub ?? 'unknown',
-        actorRole: input.user?.roles?.[0] ?? 'unknown',
-        requestId: input.user?.jti,
+        ...this.actor(input.user),
       },
       sourceIp: input.sourceIp,
     });
   }
 
-  async listCameraCapabilities(input: {
-    tenantId: string;
-    query: OperationsLedgerScopeQuery;
-    user?: RequestUser;
-    sourceIp?: string;
-  }) {
-    const tenantId = this.requireTenant(input.tenantId);
-    const allowedCameraIds = await this.resolveCameraScope({
-      tenantId,
-      permissionId: 'operations.camera_capability.read',
-      user: input.user,
-      sourceIp: input.sourceIp,
-    });
+  async listCameraCapabilities(
+    input: ScopedInput & {
+      query: OperationsLedgerScopeQuery;
+    },
+  ) {
+    const { tenantId, allowedCameraIds } = await this.scope(
+      input,
+      'operations.camera_capability.read',
+    );
     return this.send('operations.ledger.camera_capabilities', {
       tenantId,
       siteId: input.query.siteId,
@@ -399,19 +341,15 @@ export class OperationsLedgerService {
     });
   }
 
-  async evidenceHealth(input: {
-    tenantId: string;
-    query: OperationsLedgerScopeQuery;
-    user?: RequestUser;
-    sourceIp?: string;
-  }) {
-    const tenantId = this.requireTenant(input.tenantId);
-    const allowedCameraIds = await this.resolveCameraScope({
-      tenantId,
-      permissionId: 'operations.ledger.read',
-      user: input.user,
-      sourceIp: input.sourceIp,
-    });
+  async evidenceHealth(
+    input: ScopedInput & {
+      query: OperationsLedgerScopeQuery;
+    },
+  ) {
+    const { tenantId, allowedCameraIds } = await this.scope(
+      input,
+      'operations.ledger.read',
+    );
     return this.send('operations.ledger.evidence_health', {
       tenantId,
       siteId: input.query.siteId,
@@ -420,47 +358,37 @@ export class OperationsLedgerService {
     });
   }
 
-  async updateCameraCapability(input: {
-    tenantId: string;
-    cameraId: string;
-    body: OperationsLedgerCameraCapabilityBody;
-    user?: RequestUser;
-    sourceIp?: string;
-  }) {
-    const tenantId = this.requireTenant(input.tenantId);
-    const allowedCameraIds = await this.resolveCameraScope({
-      tenantId,
-      permissionId: 'operations.camera_capability.write',
-      user: input.user,
-      sourceIp: input.sourceIp,
-    });
+  async updateCameraCapability(
+    input: ScopedInput & {
+      cameraId: string;
+      body: OperationsLedgerCameraCapabilityBody;
+    },
+  ) {
+    const { tenantId, allowedCameraIds } = await this.scope(
+      input,
+      'operations.camera_capability.write',
+    );
     return this.send('operations.ledger.camera_capabilities.update', {
       tenantId,
       cameraId: input.cameraId,
       allowedCameraIds,
       body: {
         ...input.body,
-        actorId: input.user?.sub ?? 'unknown',
-        actorRole: input.user?.roles?.[0] ?? 'unknown',
-        requestId: input.user?.jti,
+        ...this.actor(input.user),
       },
       sourceIp: input.sourceIp,
     });
   }
 
-  async listAreaCameraMappings(input: {
-    tenantId: string;
-    query: OperationsLedgerScopeQuery;
-    user?: RequestUser;
-    sourceIp?: string;
-  }) {
-    const tenantId = this.requireTenant(input.tenantId);
-    const allowedCameraIds = await this.resolveCameraScope({
-      tenantId,
-      permissionId: 'operations.context.read',
-      user: input.user,
-      sourceIp: input.sourceIp,
-    });
+  async listAreaCameraMappings(
+    input: ScopedInput & {
+      query: OperationsLedgerScopeQuery;
+    },
+  ) {
+    const { tenantId, allowedCameraIds } = await this.scope(
+      input,
+      'operations.context.read',
+    );
     return this.send('operations.ledger.area_camera_mappings', {
       tenantId,
       siteId: input.query.siteId,
@@ -469,19 +397,15 @@ export class OperationsLedgerService {
     });
   }
 
-  async reportData(input: {
-    tenantId: string;
-    query: OperationsLedgerScopeQuery;
-    user?: RequestUser;
-    sourceIp?: string;
-  }) {
-    const tenantId = this.requireTenant(input.tenantId);
-    const allowedCameraIds = await this.resolveCameraScope({
-      tenantId,
-      permissionId: 'operations.reports.run',
-      user: input.user,
-      sourceIp: input.sourceIp,
-    });
+  async reportData(
+    input: ScopedInput & {
+      query: OperationsLedgerScopeQuery;
+    },
+  ) {
+    const { tenantId, allowedCameraIds } = await this.scope(
+      input,
+      'operations.reports.run',
+    );
     return this.send('operations.ledger.report_data', {
       tenantId,
       siteId: input.query.siteId,
@@ -490,45 +414,35 @@ export class OperationsLedgerService {
     });
   }
 
-  async createReport(input: {
-    tenantId: string;
-    body: OperationsLedgerReportBody;
-    user?: RequestUser;
-    sourceIp?: string;
-  }) {
-    const tenantId = this.requireTenant(input.tenantId);
-    const allowedCameraIds = await this.resolveCameraScope({
-      tenantId,
-      permissionId: 'operations.reports.run',
-      user: input.user,
-      sourceIp: input.sourceIp,
-    });
+  async createReport(
+    input: ScopedInput & {
+      body: OperationsLedgerReportBody;
+    },
+  ) {
+    const { tenantId, allowedCameraIds } = await this.scope(
+      input,
+      'operations.reports.run',
+    );
     return this.send('operations.ledger.reports.create', {
       tenantId,
       allowedCameraIds,
       body: {
         ...input.body,
-        actorId: input.user?.sub ?? 'unknown',
-        actorRole: input.user?.roles?.[0] ?? 'unknown',
-        requestId: input.user?.jti,
+        ...this.actor(input.user),
       },
       sourceIp: input.sourceIp,
     });
   }
 
-  async getReport(input: {
-    tenantId: string;
-    reportId: string;
-    user?: RequestUser;
-    sourceIp?: string;
-  }) {
-    const tenantId = this.requireTenant(input.tenantId);
-    const allowedCameraIds = await this.resolveCameraScope({
-      tenantId,
-      permissionId: 'operations.reports.run',
-      user: input.user,
-      sourceIp: input.sourceIp,
-    });
+  async getReport(
+    input: ScopedInput & {
+      reportId: string;
+    },
+  ) {
+    const { tenantId, allowedCameraIds } = await this.scope(
+      input,
+      'operations.reports.run',
+    );
     return this.send('operations.ledger.reports.get', {
       tenantId,
       reportId: input.reportId,
@@ -536,30 +450,45 @@ export class OperationsLedgerService {
     });
   }
 
+  /**
+   * The preamble every route repeats: assert the tenant is present and the
+   * module is enabled for it, then resolve the caller's camera scope.
+   */
+  private async scope(input: ScopedInput, permissionId: string) {
+    const tenantId = this.requireTenant(input.tenantId);
+    const allowedCameraIds = await this.resolveCameraScope({
+      tenantId,
+      permissionId,
+      user: input.user,
+      sourceIp: input.sourceIp,
+    });
+    return { tenantId, allowedCameraIds };
+  }
+
+  /** Actor provenance stamped onto every mutating owner command. */
+  private actor(user?: RequestUser) {
+    return {
+      actorId: user?.sub ?? 'unknown',
+      actorRole: user?.roles?.[0] ?? 'unknown',
+      requestId: user?.jti,
+    };
+  }
+
   private async send(cmd: InternalCommandName, payload: InternalMessage) {
     try {
       return await firstValueFrom(
-        this.analyticsClient.send(
+        this.analyticsClient.send<unknown>(
           { cmd },
-          parseApiGatewayCommandPayload(cmd, this.withInternalToken(payload)),
+          parseApiGatewayCommandPayload(cmd, withInternalToken(payload)),
         ),
       );
     } catch (error) {
-      this.mapRpcError(error);
+      // Same translation the Legal owner route uses: shared so the two cannot
+      // drift, and so an owner 409 stops being reported as a 500.
+      throwRpcHttpException(error, {
+        badRequestMessagePattern: OWNER_VALIDATION_MESSAGE_PATTERN,
+      });
     }
-  }
-
-  private withInternalToken<T extends InternalMessage>(payload: T) {
-    const internalToken = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!internalToken) {
-      throw new Error(
-        'INTERNAL_SERVICE_TOKEN is required for internal service calls.',
-      );
-    }
-    return {
-      ...payload,
-      internalToken,
-    };
   }
 
   private requireTenant(tenantId: string) {
@@ -578,64 +507,11 @@ export class OperationsLedgerService {
     return resolvedTenantId;
   }
 
-  private resolveCameraScope(input: {
-    tenantId: string;
-    permissionId: string;
-    user?: RequestUser;
-    sourceIp?: string;
-  }) {
+  private resolveCameraScope(
+    input: ScopedInput & {
+      permissionId: string;
+    },
+  ) {
     return this.objectAuth.resolveAllowedCameraIds(input);
-  }
-
-  private mapRpcError(error: unknown): never {
-    const statusCode = this.extractRpcStatusCode(error);
-    const message = this.extractRpcErrorMessage(error);
-    if (statusCode === 400) {
-      throw new BadRequestException(message ?? 'invalid request');
-    }
-    if (statusCode === 401) {
-      throw new UnauthorizedException(message ?? 'unauthorized');
-    }
-    if (statusCode === 403) {
-      throw new ForbiddenException(message ?? 'forbidden');
-    }
-    if (statusCode === 404) throw new NotFoundException(message ?? 'not found');
-    if (message && /(required|invalid|unknown|not found)/i.test(message)) {
-      throw new BadRequestException(message);
-    }
-    if (error instanceof Error) {
-      throw error;
-    }
-    throw new Error(message ?? 'internal service call failed');
-  }
-
-  private extractRpcStatusCode(error: unknown): number | undefined {
-    if (!error || typeof error !== 'object') return undefined;
-    const status = (error as { status?: unknown }).status;
-    if (typeof status === 'number') return status;
-    const statusCode = (error as { statusCode?: unknown }).statusCode;
-    if (typeof statusCode === 'number') return statusCode;
-    const response = (error as { response?: unknown }).response;
-    if (response && typeof response === 'object') {
-      const responseStatus = (response as { statusCode?: unknown }).statusCode;
-      if (typeof responseStatus === 'number') return responseStatus;
-    }
-    return undefined;
-  }
-
-  private extractRpcErrorMessage(error: unknown): string | undefined {
-    if (!error || typeof error !== 'object') return undefined;
-    const direct = (error as { message?: unknown }).message;
-    if (typeof direct === 'string' && direct.trim()) return direct.trim();
-    const response = (error as { response?: unknown }).response;
-    if (response && typeof response === 'object') {
-      const message = (response as { message?: unknown }).message;
-      if (typeof message === 'string' && message.trim()) return message.trim();
-      const responseError = (response as { error?: unknown }).error;
-      if (typeof responseError === 'string' && responseError.trim()) {
-        return responseError.trim();
-      }
-    }
-    return undefined;
   }
 }

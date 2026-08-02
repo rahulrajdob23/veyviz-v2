@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { firstValueFrom } from 'rxjs';
 import type { RequestUser } from '../../auth/types';
@@ -9,10 +9,9 @@ import {
   type InternalCommandName,
   parseApiGatewayCommandPayload,
 } from '@veyviz/contracts';
-
-type InternalMessage = {
-  internalToken?: string;
-};
+import { withInternalToken } from '../../common/internal-payload';
+import { getPrincipalIds, requireTenant } from '../../common/request-principal';
+import type { InternalMessage } from '../../common/internal-payload';
 
 type RecordingsListQuery = {
   page: number;
@@ -78,19 +77,6 @@ export class RecordingsService {
     }
   }
 
-  private withInternalToken<T extends Record<string, unknown>>(payload: T) {
-    const token = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!token) {
-      throw new Error(
-        'INTERNAL_SERVICE_TOKEN is required for internal service calls.',
-      );
-    }
-    return {
-      ...payload,
-      internalToken: token,
-    } as T;
-  }
-
   async list(
     query: RecordingsListQuery,
     tenantId: string,
@@ -116,8 +102,8 @@ export class RecordingsService {
         };
       }
     }
-    const payload: RecordingsListMessage = this.withInternalToken({
-      tenantId: this.requireTenant(tenantId),
+    const payload: RecordingsListMessage = withInternalToken({
+      tenantId: requireTenant(tenantId),
       query: {
         ...query,
         cameraIds: allowedCameraIds,
@@ -142,8 +128,8 @@ export class RecordingsService {
       user,
       sourceIp,
     );
-    const payload: RecordingSignedUrlMessage = this.withInternalToken({
-      tenantId: this.requireTenant(tenantId),
+    const payload: RecordingSignedUrlMessage = withInternalToken({
+      tenantId: requireTenant(tenantId),
       id,
       ttl,
       allowedCameraIds,
@@ -166,8 +152,8 @@ export class RecordingsService {
       user,
       sourceIp,
     );
-    const payload: RecordingGetMessage = this.withInternalToken({
-      tenantId: this.requireTenant(tenantId),
+    const payload: RecordingGetMessage = withInternalToken({
+      tenantId: requireTenant(tenantId),
       id,
       allowedCameraIds,
     });
@@ -190,8 +176,8 @@ export class RecordingsService {
       user,
       sourceIp,
     );
-    const payload: RecordingSignedUrlMessage = this.withInternalToken({
-      tenantId: this.requireTenant(tenantId),
+    const payload: RecordingSignedUrlMessage = withInternalToken({
+      tenantId: requireTenant(tenantId),
       id,
       ttl,
       allowedCameraIds,
@@ -214,8 +200,8 @@ export class RecordingsService {
       user,
       sourceIp,
     );
-    const payload: RecordingDeleteMessage = this.withInternalToken({
-      tenantId: this.requireTenant(tenantId),
+    const payload: RecordingDeleteMessage = withInternalToken({
+      tenantId: requireTenant(tenantId),
       id,
       allowedCameraIds,
     });
@@ -240,8 +226,8 @@ export class RecordingsService {
     );
     return this.sendRecordings(
       RECORDING_EXPORT_INTERNAL_COMMANDS.request,
-      this.withInternalToken({
-        tenantId: this.requireTenant(tenantId),
+      withInternalToken({
+        tenantId: requireTenant(tenantId),
         principalId: user?.sub ?? '',
         recordingId,
         idempotencyKey,
@@ -264,21 +250,13 @@ export class RecordingsService {
     );
     return this.sendRecordings(
       RECORDING_EXPORT_INTERNAL_COMMANDS.read,
-      this.withInternalToken({
-        tenantId: this.requireTenant(tenantId),
+      withInternalToken({
+        tenantId: requireTenant(tenantId),
         principalId: user?.sub ?? '',
         jobId,
         allowedCameraIds: allowedCameraIds ?? [],
       }),
     );
-  }
-
-  private requireTenant(tenantId: string) {
-    const resolvedTenantId = tenantId?.trim();
-    if (!resolvedTenantId) {
-      throw new UnauthorizedException('tenantId is required');
-    }
-    return resolvedTenantId;
   }
 
   private async resolveAllowedCameraIds(
@@ -287,7 +265,7 @@ export class RecordingsService {
     user?: RequestUser,
     sourceIp?: string,
   ): Promise<string[] | undefined> {
-    const principalIds = this.getPrincipalIds(user);
+    const principalIds = getPrincipalIds(user);
     if (!user) {
       return undefined;
     }
@@ -295,22 +273,11 @@ export class RecordingsService {
       return [];
     }
     return this.permissionsResolver.resolveAllowedCameraIds(
-      this.requireTenant(tenantId),
+      requireTenant(tenantId),
       user.principalType ?? 'user',
       principalIds,
       permissionId,
       sourceIp?.trim() || undefined,
-    );
-  }
-
-  private getPrincipalIds(user?: RequestUser): string[] {
-    if (!user) return [];
-    return Array.from(
-      new Set(
-        [user.sub, ...(user.principalIds ?? [])]
-          .map((value) => value?.trim())
-          .filter((value): value is string => Boolean(value)),
-      ),
     );
   }
 }

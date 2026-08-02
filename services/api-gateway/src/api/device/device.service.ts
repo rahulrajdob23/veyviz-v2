@@ -13,10 +13,7 @@ import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom, timeout } from 'rxjs';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { requireOwnerInternalToken } from '../../common/owner-internal-token';
-
-type InternalMessage = {
-  internalToken?: string;
-};
+import type { InternalMessage } from '../../common/internal-payload';
 
 type DeviceCommandMessage = InternalMessage & {
   tenantId?: string;
@@ -67,7 +64,9 @@ export class DeviceService implements OnModuleDestroy {
     await this.analyticsClient.close();
   }
 
-  private withInternalToken<T extends Record<string, unknown>>(payload: T) {
+  private withInternalToken<T extends Record<string, unknown>>(
+    payload: T,
+  ): T & { internalToken: string } {
     const token = requireOwnerInternalToken(
       'Device Identity',
       'DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN',
@@ -76,7 +75,7 @@ export class DeviceService implements OnModuleDestroy {
     return {
       ...payload,
       internalToken: token,
-    } as T;
+    };
   }
 
   private extractRpcErrorMessage(error: unknown): string | undefined {
@@ -211,7 +210,9 @@ export class DeviceService implements OnModuleDestroy {
     cmd: string,
     payload: DeviceCommandMessage,
   ): Promise<TResponse> {
-    return firstValueFrom(this.identityClient.send({ cmd }, payload));
+    return firstValueFrom(
+      this.identityClient.send<TResponse>({ cmd }, payload),
+    );
   }
 
   async enroll(

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { AccessDeniedState } from '@/components/access-denied-state';
 import { DEVICES_NAV_ACCESS, hasAccess } from '@/lib/access-control';
+import { downloadTextFile } from '@/lib/download-file';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useTranslations } from 'next-intl';
 
@@ -453,22 +454,6 @@ function AuthorizedDevicesPage() {
         .getElementById('device-enrollment-package')
         ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
-  };
-
-  const downloadTextFile = (
-    filename: string,
-    content: string,
-    mime = 'text/plain;charset=utf-8',
-  ) => {
-    const blob = new Blob([content], { type: mime });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
   };
 
   const onDownloadActiveCert = async (deviceId: string) => {

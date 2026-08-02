@@ -23,6 +23,8 @@ import {
   isInternalCommandName,
   parseApiGatewayCommandPayload,
 } from '@veyviz/contracts';
+import { withInternalToken } from '../../common/internal-payload';
+import { getPrincipalIds } from '../../common/request-principal';
 
 type AlertMediaKind = 'preview' | 'clip' | 'download';
 type LprSnapshotKind = 'entry' | 'exit';
@@ -91,26 +93,11 @@ export class MediaService {
     });
   }
 
-  private withInternalToken<T extends Record<string, unknown>>(payload: T) {
-    const token = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!token) {
-      throw new Error(
-        'INTERNAL_SERVICE_TOKEN is required for internal service calls.',
-      );
-    }
-
-    return {
-      ...payload,
-      internalToken: token,
-    } as T;
-  }
-
   ingestRecording(dto: RecordingIngestInput, tenantId: string) {
-    const payload: InternalMessage<RecordingIngestInput> =
-      this.withInternalToken({
-        tenantId,
-        body: dto,
-      });
+    const payload: InternalMessage<RecordingIngestInput> = withInternalToken({
+      tenantId,
+      body: dto,
+    });
     return this.sendMediaIngest(this.recordingsClient, {
       command: API_GATEWAY_INTERNAL_COMMANDS.recordings.ingest,
       tenantId,
@@ -119,7 +106,7 @@ export class MediaService {
   }
 
   ingestAlert(dto: AlertIngestInput, tenantId: string) {
-    const payload: InternalMessage<AlertIngestInput> = this.withInternalToken({
+    const payload: InternalMessage<AlertIngestInput> = withInternalToken({
       tenantId,
       body: dto,
     });
@@ -169,7 +156,7 @@ export class MediaService {
       {
         command: API_GATEWAY_INTERNAL_COMMANDS.alerts.mediaMetadata,
         tenantId,
-        payload: this.withInternalToken({
+        payload: withInternalToken({
           tenantId,
           id: alertId,
           kind: mediaKind,
@@ -208,7 +195,7 @@ export class MediaService {
         command:
           API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.visitSnapshotMediaMetadata,
         tenantId,
-        payload: this.withInternalToken({
+        payload: withInternalToken({
           tenantId,
           id: visitId,
           kind: input.kind,
@@ -241,7 +228,7 @@ export class MediaService {
       {
         command: API_GATEWAY_INTERNAL_COMMANDS.recordings.mediaMetadata,
         tenantId,
-        payload: this.withInternalToken({
+        payload: withInternalToken({
           tenantId,
           id: recordingId,
           allowedCameraIds,
@@ -276,7 +263,7 @@ export class MediaService {
       {
         command: API_GATEWAY_INTERNAL_COMMANDS.recordings.thumbnailMetadata,
         tenantId,
-        payload: this.withInternalToken({
+        payload: withInternalToken({
           tenantId,
           id: recordingId,
           allowedCameraIds,
@@ -356,7 +343,7 @@ export class MediaService {
       body: AlertMediaUploadUrlInput | RecordingMediaUploadUrlInput;
     },
   ): Promise<TResponse> {
-    const payload = this.withInternalToken({
+    const payload = withInternalToken({
       tenantId: request.tenantId,
       body: request.body,
     });
@@ -489,7 +476,7 @@ export class MediaService {
     if (!user) {
       throw new NotFoundException('media not found');
     }
-    const principalIds = this.getPrincipalIds(user);
+    const principalIds = getPrincipalIds(user);
     if (principalIds.length === 0) {
       return [];
     }
@@ -499,17 +486,6 @@ export class MediaService {
       principalIds,
       permissionId,
       sourceIp?.trim() || undefined,
-    );
-  }
-
-  private getPrincipalIds(user?: RequestUser): string[] {
-    if (!user) return [];
-    return Array.from(
-      new Set(
-        [user.sub, ...(user.principalIds ?? [])]
-          .map((value) => value?.trim())
-          .filter((value): value is string => Boolean(value)),
-      ),
     );
   }
 

@@ -15,6 +15,7 @@ import {
   AlertWatchlistMatchRequestedV2Schema,
   type AlertWatchlistMatchRequestedV2,
 } from '../workflow/watchlist-match-projection.event';
+import { errorMessage } from '../observability/alerts-log-safety';
 import type { ConnectionOptions } from 'node:tls';
 import { firstValueFrom, timeout } from 'rxjs';
 
@@ -174,7 +175,7 @@ export class WatchlistEventsService implements OnModuleInit, OnModuleDestroy {
       return person && typeof person === 'object' ? person : null;
     } catch (error) {
       this.logger.warn(
-        `watchlist person policy lookup failed: ${(error as Error).message}`,
+        `watchlist person policy lookup failed: ${errorMessage(error)}`,
       );
       return null;
     }

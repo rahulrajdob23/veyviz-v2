@@ -1,11 +1,11 @@
 import type { ReportRunContext } from '@veyviz/shared';
 import { createReportI18n } from '../i18n/report-i18n';
+import { escapeHtml } from '../utils/html';
+import { compareText } from '../utils/sort';
 import { stabilizeReportPdfData } from './report-pdf';
 import type { ReportsService } from './reports.service';
 
-export type CanonicalReportEmailData = Awaited<
-  ReturnType<ReportsService['buildTemplateData']>
->;
+export type CanonicalReportEmailData = Awaited<ReturnType<ReportsService['buildTemplateData']>>;
 
 export type RenderedReportEmail = {
   subject: string;
@@ -57,7 +57,15 @@ const EMAIL_COLORS = {
   accentDark: '#06203f',
 } as const;
 
-const PLACEHOLDER_TEXT = new Set(['-', '\u2014', '\u2013', 'n/a', 'na', 'unknown', 'not available']);
+const PLACEHOLDER_TEXT = new Set([
+  '-',
+  '\u2014',
+  '\u2013',
+  'n/a',
+  'na',
+  'unknown',
+  'not available',
+]);
 
 const ANOMALY_SEVERITY_RANK: Record<string, number> = {
   critical: 0,
@@ -66,12 +74,10 @@ const ANOMALY_SEVERITY_RANK: Record<string, number> = {
   low: 3,
 };
 
-export function renderReportDeliveryEmail(
-  input: ReportDeliveryEmailInput,
-): RenderedReportEmail {
-  const report = (input.reportIsStabilized
-    ? input.report
-    : stabilizeReportPdfData(input.report)) as CanonicalReportEmailData;
+export function renderReportDeliveryEmail(input: ReportDeliveryEmailInput): RenderedReportEmail {
+  const report = (
+    input.reportIsStabilized ? input.report : stabilizeReportPdfData(input.report)
+  ) as CanonicalReportEmailData;
   const meta = report.meta as CanonicalReportMeta;
   const i18n = createReportI18n(input.context ?? meta.runContext ?? meta);
   const title = i18n.strings;
@@ -82,9 +88,7 @@ export function renderReportDeliveryEmail(
     normalizeDisplayText(meta.preparedFor) ??
     title.preparedForFallback;
   const dateRange = formatDateRange(meta, longDate) ?? longDate(meta.generatedAt);
-  const subjectDate = normalizedDisplayValue(
-    i18n.formatDate(meta.dateFrom ?? meta.generatedAt),
-  );
+  const subjectDate = normalizedDisplayValue(i18n.formatDate(meta.dateFrom ?? meta.generatedAt));
   const subject = subjectDate
     ? i18n.formatMessage(title.email.subject, { date: subjectDate })
     : title.title;
@@ -131,7 +135,10 @@ export function renderReportDeliveryEmail(
         summaryText,
         siteName,
         qualityStats: [
-          buildMetric(title.kpi.cameraHeartbeatHealth, formatPercent(report.kpis.cameraHealth, i18n)),
+          buildMetric(
+            title.kpi.cameraHeartbeatHealth,
+            formatPercent(report.kpis.cameraHealth, i18n),
+          ),
           buildMetric(title.kpi.camerasOnline, formatCamerasOnline(report, i18n)),
           buildMetric(title.kpi.floorsMonitored, formatCount(report.kpis.floorsMonitored, i18n)),
           buildMetric(title.kpi.activeZones, formatCount(report.kpis.activeZones, i18n)),
@@ -220,10 +227,12 @@ export function renderReportAttachmentEmail(
         summaryHeading: undefined,
         summaryText: undefined,
       }),
-      renderMetadataStrip([
-        buildRow(title.email.siteLabel, siteName),
-        buildRow(title.email.dateRangeLabel, normalizedDisplayValue(i18n.formatDate(sentAtIso))),
-      ].filter((row): row is EmailRow => Boolean(row))),
+      renderMetadataStrip(
+        [
+          buildRow(title.email.siteLabel, siteName),
+          buildRow(title.email.dateRangeLabel, normalizedDisplayValue(i18n.formatDate(sentAtIso))),
+        ].filter((row): row is EmailRow => Boolean(row)),
+      ),
       renderLinkSection({
         href: null,
         reviewText: title.email.reviewPdf,
@@ -257,22 +266,10 @@ function buildMetrics(
   const title = i18n.strings;
   const metrics: EmailMetric[] = [];
 
-  pushMetric(
-    metrics,
-    title.kpi.totalFacilityEntries,
-    formatCount(report.kpis.totalEntries, i18n),
-  );
-  pushMetric(
-    metrics,
-    title.kpi.avgTrueOccupancy,
-    formatCount(report.kpis.totalOccupancy, i18n),
-  );
+  pushMetric(metrics, title.kpi.totalFacilityEntries, formatCount(report.kpis.totalEntries, i18n));
+  pushMetric(metrics, title.kpi.avgTrueOccupancy, formatCount(report.kpis.totalOccupancy, i18n));
   pushMetric(metrics, title.kpi.peakHourlyFlow, formatPeakFlowValue(report, i18n));
-  pushMetric(
-    metrics,
-    title.kpi.floorsMonitored,
-    formatCount(report.kpis.floorsMonitored, i18n),
-  );
+  pushMetric(metrics, title.kpi.floorsMonitored, formatCount(report.kpis.floorsMonitored, i18n));
   pushMetric(metrics, title.kpi.activeZones, formatCount(report.kpis.activeZones, i18n));
   pushMetric(metrics, title.kpi.camerasOnline, formatCamerasOnline(report, i18n));
   pushMetric(
@@ -303,8 +300,7 @@ function buildTopRiskItems(
     items.push(
       i18n.formatMessage(title.email.riskAnomaly, {
         section: title.section.anomaliesAndNotableEvents,
-        severity:
-          normalizeDisplayText(anomaly.severity)?.toUpperCase() ?? title.table.severity,
+        severity: normalizeDisplayText(anomaly.severity)?.toUpperCase() ?? title.table.severity,
         time: normalizeDisplayText(anomaly.time) ?? title.table.time,
         message: normalizeDisplayText(anomaly.message) ?? '',
       }),
@@ -376,20 +372,26 @@ function buildAlertRows(
   ];
 
   const categories = report.alerts.byCategory ?? [];
-  categories.filter((entry) => entry.count > 0).slice(0, 5).forEach((entry) => {
-    rows.push({
-      label: humanizeLabel(entry.category) ?? title.table.alertCategory,
-      value: i18n.formatCount(entry.count, '0'),
-    });
-  });
-
-  if (!rows.length || categories.every((entry) => entry.count === 0)) {
-    (report.alerts.byType ?? []).filter((entry) => entry.count > 0).slice(0, 5).forEach((entry) => {
+  categories
+    .filter((entry) => entry.count > 0)
+    .slice(0, 5)
+    .forEach((entry) => {
       rows.push({
-        label: humanizeLabel(entry.type) ?? title.table.alertType,
+        label: humanizeLabel(entry.category) ?? title.table.alertCategory,
         value: i18n.formatCount(entry.count, '0'),
       });
     });
+
+  if (!rows.length || categories.every((entry) => entry.count === 0)) {
+    (report.alerts.byType ?? [])
+      .filter((entry) => entry.count > 0)
+      .slice(0, 5)
+      .forEach((entry) => {
+        rows.push({
+          label: humanizeLabel(entry.type) ?? title.table.alertType,
+          value: i18n.formatCount(entry.count, '0'),
+        });
+      });
   }
 
   return rows;
@@ -412,10 +414,9 @@ function buildOfflineCameraRows(
       ].filter((row): row is EmailRow => Boolean(row));
 
       return {
-        label: locationLabel ?? humanizeLabel(entry.cameraId) ?? cameraLabel ?? title.table.cameraId,
-        value: details
-          .map((row) => `${row.label}: ${row.value}`)
-          .join(' | '),
+        label:
+          locationLabel ?? humanizeLabel(entry.cameraId) ?? cameraLabel ?? title.table.cameraId,
+        value: details.map((row) => `${row.label}: ${row.value}`).join(' | '),
       };
     })
     .filter((row) => row.value);
@@ -471,11 +472,7 @@ function buildTextEmail(input: {
 }): string {
   const sections: string[] = [input.salutation, '', input.intro];
 
-  appendTextSection(
-    sections,
-    input.summaryHeading,
-    input.summaryText ? [input.summaryText] : [],
-  );
+  appendTextSection(sections, input.summaryHeading, input.summaryText ? [input.summaryText] : []);
   appendTextSection(
     sections,
     undefined,
@@ -486,11 +483,7 @@ function buildTextEmail(input: {
     input.metricsHeading,
     (input.metrics ?? []).map((metric) => `${metric.label}: ${metric.value}`),
   );
-  appendTextSection(
-    sections,
-    input.topRisksHeading,
-    prefixBulletLines(input.topRisks ?? []),
-  );
+  appendTextSection(sections, input.topRisksHeading, prefixBulletLines(input.topRisks ?? []));
   appendTextSection(
     sections,
     input.recommendedActionsHeading,
@@ -524,11 +517,7 @@ function buildTextEmail(input: {
   return collapseBlankLines(sections.join('\n'));
 }
 
-function appendTextSection(
-  target: string[],
-  heading?: string | null,
-  lines: string[] = [],
-) {
+function appendTextSection(target: string[], heading?: string | null, lines: string[] = []) {
   const filtered = lines
     .map((line) => normalizeMultilineText(line))
     .filter((line): line is string => Boolean(line));
@@ -597,7 +586,9 @@ function renderHeaderBlock(input: {
       input.eyebrow,
     )}</div>`,
     `<div style="margin-top:10px;font-size:34px;line-height:1.08;font-weight:900;letter-spacing:-0.02em;color:#fff;">${escapeHtml(
-      input.siteName ? `${input.siteName} Operations, Security & Infrastructure Report` : input.title,
+      input.siteName
+        ? `${input.siteName} Operations, Security & Infrastructure Report`
+        : input.title,
     )}</div>`,
     input.subtitle
       ? `<div style="margin-top:10px;font-size:15px;line-height:1.65;color:#cbd5e1;max-width:720px;">${escapeHtml(
@@ -663,8 +654,7 @@ function renderMetricsSection(title: string, metrics: EmailMetric[]) {
             )}</div></div></td>`,
         )
         .join('');
-      const filler =
-        pair.length === 1 ? '<td style="width:50%;padding:0 8px 14px 0;"></td>' : '';
+      const filler = pair.length === 1 ? '<td style="width:50%;padding:0 8px 14px 0;"></td>' : '';
       return `<tr>${cells}${filler}</tr>`;
     })
     .join('');
@@ -844,10 +834,7 @@ function formatCamerasOnline(
     return null;
   }
   const online = Math.max(0, report.kpis.cameraTotal - report.kpis.cameraOffline);
-  return `${i18n.formatCount(online, '0')} / ${i18n.formatCount(
-    report.kpis.cameraTotal,
-    '0',
-  )}`;
+  return `${i18n.formatCount(online, '0')} / ${i18n.formatCount(report.kpis.cameraTotal, '0')}`;
 }
 
 function formatPeakFlowValue(
@@ -904,12 +891,8 @@ function formatCountLabel(
   count: number,
   singularLabel: string,
 ) {
-  const pluralLabel = singularLabel.endsWith('s')
-    ? singularLabel
-    : `${singularLabel}s`;
-  return `${i18n.formatCount(count, '0')} ${
-    count === 1 ? singularLabel : pluralLabel
-  }`;
+  const pluralLabel = singularLabel.endsWith('s') ? singularLabel : `${singularLabel}s`;
+  return `${i18n.formatCount(count, '0')} ${count === 1 ? singularLabel : pluralLabel}`;
 }
 
 function buildAttachmentIntro(
@@ -948,14 +931,11 @@ function selectTopAlert(
   report: CanonicalReportEmailData,
   title: ReturnType<typeof createReportI18n>['strings'],
 ) {
-  const categoryEntry = [...(report.alerts.byCategory ?? [])].find(
-    (entry) => entry.count > 0,
-  );
+  const categoryEntry = [...(report.alerts.byCategory ?? [])].find((entry) => entry.count > 0);
   if (categoryEntry) {
     return {
       count: categoryEntry.count,
-      label:
-        humanizeLabel(categoryEntry.category) ?? title.table.alertCategory.toLowerCase(),
+      label: humanizeLabel(categoryEntry.category) ?? title.table.alertCategory.toLowerCase(),
     };
   }
 
@@ -982,7 +962,8 @@ function buildOfflineRiskItem(
 
   const firstCamera = offlineCameras[0];
   const location = normalizeDisplayText(firstCamera.location);
-  const cameraId = humanizeLabel(firstCamera.cameraId) ?? normalizeDisplayText(firstCamera.cameraId);
+  const cameraId =
+    humanizeLabel(firstCamera.cameraId) ?? normalizeDisplayText(firstCamera.cameraId);
   const asset = location ?? cameraId;
 
   return i18n.formatMessage(title.email.riskOfflineCameras, {
@@ -1022,13 +1003,6 @@ function getDisplayableOfflineCameras(report: CanonicalReportEmailData) {
         normalizeDisplayText(entry.location) ||
         normalizeDisplayText(entry.lastHeartbeat),
     );
-  });
-}
-
-function compareText(left: string | undefined, right: string | undefined) {
-  return (left ?? '').localeCompare(right ?? '', 'en-US', {
-    numeric: true,
-    sensitivity: 'base',
   });
 }
 
@@ -1116,25 +1090,6 @@ function humanizeLabel(value: unknown) {
 
 function escapeMultilineHtml(value: string) {
   return escapeHtml(value).replace(/\n/g, '<br />');
-}
-
-function escapeHtml(value: unknown) {
-  return String(value).replace(/[&<>"']/g, (character) => {
-    switch (character) {
-      case '&':
-        return '&amp;';
-      case '<':
-        return '&lt;';
-      case '>':
-        return '&gt;';
-      case '"':
-        return '&quot;';
-      case "'":
-        return '&#39;';
-      default:
-        return character;
-    }
-  });
 }
 
 function escapeAttribute(value: string) {

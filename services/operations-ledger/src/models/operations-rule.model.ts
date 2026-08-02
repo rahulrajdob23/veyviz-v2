@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import type { HydratedDocument } from 'mongoose';
 
 @Schema({ collection: 'operations_rules', versionKey: false, timestamps: true })
 export class OperationsRuleEntity {
@@ -34,7 +33,6 @@ export class OperationsRuleEntity {
   parameters!: Record<string, unknown>;
 }
 
-export type OperationsRuleDocument = HydratedDocument<OperationsRuleEntity>;
 export const OperationsRuleSchema = SchemaFactory.createForClass(OperationsRuleEntity);
 OperationsRuleSchema.index({ tenantId: 1, id: 1 }, { unique: true });
 OperationsRuleSchema.index({ tenantId: 1, siteId: 1, areaId: 1, enabled: 1 });

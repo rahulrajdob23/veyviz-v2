@@ -49,7 +49,11 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
     subscriber.on('message', (channel, message) => {
       if (channel !== this.alertEventChannel) return;
       this.handleRealtimeEvent(message).catch((error) => {
-        this.logger.warn(`Failed to handle realtime event: ${(error as Error).message}`);
+        // A rejection is not guaranteed to be an `Error`; the cast this replaces
+        // logged `undefined` for a thrown string and threw again on `null`.
+        this.logger.warn(
+          `Failed to handle realtime event: ${error instanceof Error ? error.message : String(error)}`,
+        );
       });
     });
     this.subscriber = subscriber;

@@ -19,6 +19,15 @@ import { SettingsScreen } from './SettingsScreen';
 // This tab's own pushed-screen param list. routes.ts's REGISTERED_ROUTES.More
 // names every one of these screens; it is the only thing linking.ts is
 // allowed to point a notification destination at.
+//
+// Four of the screens this file mounts import this name back (MoreHubScreen,
+// NotificationsScreen, RecordingsScreen, RecordingPlayerScreen), which madge
+// reports as four circular dependencies. They are erased at build: every one
+// of those imports is `import type`, so nothing survives into the bundle and
+// the runtime module graph has no cycle (`madge --circular` with
+// skipTypeImports over apps/mobile finds none). Keep them `import type`. A
+// value import from a screen back to this file would make the cycle real, and
+// Metro would evaluate a half-initialised MoreNavigator on the way in.
 export type MoreStackParamList = {
   MoreHub: undefined;
   // Opened from a camera, the list holds that camera's recordings. Opened from

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { normalizeTargets } from './constants';
 import type { Db, Document } from 'mongodb';
 import type {
   RuntimeConfigMode,
@@ -722,11 +723,6 @@ function toRequest(state: RefreshStateDocument): RuntimeConfigRequest {
 
 function finiteGeneration(value: unknown) {
   return Number.isInteger(value) && Number(value) >= 0 ? Number(value) : 0;
-}
-
-function normalizeTargets(targets: RuntimeConfigTarget[]) {
-  const valid = new Set<RuntimeConfigTarget>(['acl', 'processor', 'transcoder']);
-  return Array.from(new Set(targets.filter((target) => valid.has(target))));
 }
 
 function normalizeActions(actions: string[]) {

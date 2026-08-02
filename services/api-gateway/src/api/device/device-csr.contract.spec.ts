@@ -12,8 +12,7 @@ describe('Device CSR contract', () => {
 
   beforeEach(() => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
-    process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN =
-      'test-internal-token';
+    process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN = 'test-internal-token';
   });
 
   afterAll(() => {

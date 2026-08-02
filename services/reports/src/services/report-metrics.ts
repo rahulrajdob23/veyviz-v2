@@ -1,3 +1,5 @@
+import { compareNumberAsc, compareNumberDesc, compareText, stableSort } from '../utils/sort';
+
 const HOUR_MS = 60 * 60 * 1000;
 
 export type ReportMetricWindow = {
@@ -375,24 +377,23 @@ export function buildWindowScopedAnalyticsMetrics(
   return report;
 }
 
+type FloorAggregate = {
+  floorId: string;
+  sum: number;
+  sampleCount: number;
+  peakCount: number;
+  peakTs?: number;
+  peakObservation?: { count: number; ts: number };
+  latestByCamera: Map<string, { count: number; ts: number }>;
+  hourlyBuckets: Map<number, BucketStat>;
+  segmentStats: Record<ReportSegmentKey, BucketStat>;
+};
+
 type OccupancyObservationSet = {
   hourlyRows: HourSeriesRow[];
   latestByCamera: Map<string, { count: number; ts: number; floorId: string }>;
   zoneStatsByFloor: Map<string, Map<string, BucketStat>>;
-  floorStats: Map<
-    string,
-    {
-      floorId: string;
-      sum: number;
-      sampleCount: number;
-      peakCount: number;
-      peakTs?: number;
-      peakObservation?: { count: number; ts: number };
-      latestByCamera: Map<string, { count: number; ts: number }>;
-      hourlyBuckets: Map<number, BucketStat>;
-      segmentStats: Record<ReportSegmentKey, BucketStat>;
-    }
-  >;
+  floorStats: Map<string, FloorAggregate>;
   totalSum: number;
   totalSamples: number;
   peakObservation?: { count: number; ts: number };
@@ -406,20 +407,7 @@ function aggregateOccupancy(
   const hourlyRows = new Map<number, HourSeriesRow>();
   const latestByCamera = new Map<string, { count: number; ts: number; floorId: string }>();
   const zoneStatsByFloor = new Map<string, Map<string, BucketStat>>();
-  const floorStats = new Map<
-    string,
-    {
-      floorId: string;
-      sum: number;
-      sampleCount: number;
-      peakCount: number;
-      peakTs?: number;
-      peakObservation?: { count: number; ts: number };
-      latestByCamera: Map<string, { count: number; ts: number }>;
-      hourlyBuckets: Map<number, BucketStat>;
-      segmentStats: Record<ReportSegmentKey, BucketStat>;
-    }
-  >();
+  const floorStats = new Map<string, FloorAggregate>();
   let totalSum = 0;
   let totalSamples = 0;
   let peakObservation: { count: number; ts: number } | undefined;
@@ -1213,23 +1201,7 @@ function getOrCreateHourRow(rows: Map<number, HourSeriesRow>, bucketStart: numbe
   return created;
 }
 
-function getOrCreateFloorAggregate(
-  floorStats: Map<
-    string,
-    {
-      floorId: string;
-      sum: number;
-      sampleCount: number;
-      peakCount: number;
-      peakTs?: number;
-      peakObservation?: { count: number; ts: number };
-      latestByCamera: Map<string, { count: number; ts: number }>;
-      hourlyBuckets: Map<number, BucketStat>;
-      segmentStats: Record<ReportSegmentKey, BucketStat>;
-    }
-  >,
-  floorId: string,
-) {
+function getOrCreateFloorAggregate(floorStats: Map<string, FloorAggregate>, floorId: string) {
   const existing = floorStats.get(floorId);
   if (existing) {
     return existing;
@@ -1383,28 +1355,6 @@ function toFiniteNumber(value: unknown) {
 
 function isWithinWindow(ts: number, window: ReportMetricWindow) {
   return ts >= window.from && ts < window.to;
-}
-
-function compareText(left: string | undefined, right: string | undefined) {
-  return (left ?? '').localeCompare(right ?? '', 'en-US', { numeric: true, sensitivity: 'base' });
-}
-
-function compareNumberDesc(left: number | undefined, right: number | undefined) {
-  return (right ?? Number.NEGATIVE_INFINITY) - (left ?? Number.NEGATIVE_INFINITY);
-}
-
-function compareNumberAsc(left: number | undefined, right: number | undefined) {
-  return (left ?? Number.POSITIVE_INFINITY) - (right ?? Number.POSITIVE_INFINITY);
-}
-
-function stableSort<T>(items: readonly T[], compare: (left: T, right: T) => number) {
-  return items
-    .map((item, index) => ({ item, index }))
-    .sort((left, right) => {
-      const result = compare(left.item, right.item);
-      return result !== 0 ? result : left.index - right.index;
-    })
-    .map(({ item }) => item);
 }
 
 function roundTo(value: number, digits: number) {

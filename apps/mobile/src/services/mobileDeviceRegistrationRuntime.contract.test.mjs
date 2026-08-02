@@ -2,64 +2,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import ts from 'typescript';
-import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
+import vm from 'node:vm';
+
+import { loadServiceModule } from './mobileMediaTestLoader.mjs';
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
-const nodeRequire = createRequire(import.meta.url);
 
-function loadTypeScriptModule(
-  sourcePath,
-  cache = new Map(),
-  requireOverrides = {},
-  processEnv = {},
-) {
-  const resolvedPath = path.resolve(sourcePath);
-  if (cache.has(resolvedPath)) {
-    return cache.get(resolvedPath).exports;
-  }
-
-  const source = fs.readFileSync(resolvedPath, 'utf8');
-  const compiled = ts.transpileModule(source, {
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2022,
-    },
-    fileName: resolvedPath,
-  }).outputText;
-  const module = { exports: {} };
-  cache.set(resolvedPath, module);
-
-  const localRequire = (specifier) => {
-    if (!specifier.startsWith('.')) {
-      if (specifier in requireOverrides) return requireOverrides[specifier];
-      if (specifier === 'expo-crypto') {
-        return {
-          getRandomBytesAsync: async (byteCount) => new Uint8Array(byteCount).fill(0xab),
-        };
-      }
-      return nodeRequire(specifier);
-    }
-
-    const candidate = path.resolve(path.dirname(resolvedPath), specifier);
-    const candidatePath = fs.existsSync(candidate) ? candidate : `${candidate}.ts`;
-    return loadTypeScriptModule(candidatePath, cache, requireOverrides, processEnv);
-  };
-
-  const context = vm.createContext({
-    module,
-    exports: module.exports,
-    require: localRequire,
-    console,
-    process: { env: processEnv },
-  });
-  vm.runInContext(compiled, context, { filename: resolvedPath });
-  return module.exports;
-}
-
-function loadRuntime(requireOverrides = {}, processEnv = {}) {
+function loadRuntime(requireOverrides = {}, env = {}) {
   const unavailableNotifications = {
     AndroidImportance: { DEFAULT: 3 },
     setNotificationChannelAsync: async () => {
@@ -75,16 +25,17 @@ function loadRuntime(requireOverrides = {}, processEnv = {}) {
       throw new Error('notifications unavailable');
     },
   };
-  return loadTypeScriptModule(
-    path.join(currentDir, 'mobileDeviceRegistrationRuntime.ts'),
-    new Map(),
-    {
+  return loadServiceModule('mobileDeviceRegistrationRuntime.ts', {
+    requireOverrides: {
       'expo-notifications': unavailableNotifications,
       'react-native': { Platform: { OS: 'ios' } },
+      'expo-crypto': {
+        getRandomBytesAsync: async (byteCount) => new Uint8Array(byteCount).fill(0xab),
+      },
       ...requireOverrides,
     },
-    processEnv,
-  );
+    env,
+  });
 }
 
 function applyAndroidSecurityPlugin(processEnv, initialPermissions) {

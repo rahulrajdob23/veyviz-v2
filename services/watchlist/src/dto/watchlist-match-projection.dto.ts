@@ -43,4 +43,3 @@ export const WatchlistAlertMatchProjectionSchema = z
       });
     }
   });
-export type WatchlistAlertMatchProjection = z.infer<typeof WatchlistAlertMatchProjectionSchema>;

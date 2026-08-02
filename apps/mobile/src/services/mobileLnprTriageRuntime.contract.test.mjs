@@ -2,32 +2,20 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import ts from 'typescript';
-import vm from 'node:vm';
-import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
+import { loadServiceModule } from './mobileMediaTestLoader.mjs';
+
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
-const nodeRequire = createRequire(import.meta.url);
 
-function loadRuntime() {
-  const sourcePath = path.join(currentDir, 'mobileLnprTriageRuntime.ts');
-  const compiled = ts.transpileModule(fs.readFileSync(sourcePath, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-    fileName: sourcePath,
-  }).outputText;
-  const module = { exports: {} };
-  const require = (id) => id === 'expo-crypto'
-    ? { getRandomBytesAsync: async (length) => new Uint8Array(length) }
-    : nodeRequire(id);
-  vm.runInContext(compiled, vm.createContext({
-    module, exports: module.exports, require, Date, Map, Set, Uint8Array,
-    Object, JSON, Number, RegExp,
-  }), { filename: sourcePath });
-  return module.exports.NativeMobileLnprTriageRuntime;
-}
-
-const Runtime = loadRuntime();
+const Runtime = loadServiceModule('mobileLnprTriageRuntime.ts', {
+  requireOverrides: {
+    'expo-crypto': { getRandomBytesAsync: async (length) => new Uint8Array(length) },
+  },
+  // The runtime checks `instanceof Uint8Array` on the bytes the fakes below hand it.
+  // Those are built out here, so the module has to see this realm's Uint8Array.
+  globals: { Uint8Array },
+}).NativeMobileLnprTriageRuntime;
 const session = {
   accessToken: 'redacted', tenantId: 'tenant-a', principalId: 'operator-a', sessionId: 'session-a',
 };

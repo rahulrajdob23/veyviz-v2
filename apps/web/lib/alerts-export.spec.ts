@@ -15,10 +15,12 @@ describe('alerts export media URL redaction', () => {
     });
     URL.revokeObjectURL = jest.fn();
     (global as unknown as { document: Document }).document = {
+      body: { appendChild: jest.fn() },
       createElement: jest.fn(() => ({
         href: '',
         download: '',
         click: jest.fn(),
+        remove: jest.fn(),
       })),
     } as unknown as Document;
   });

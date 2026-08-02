@@ -40,6 +40,17 @@ export const UNLOCK_DELAY_OPTIONS: readonly UnlockDelayOption[] = [
   'fifteenMinutes',
 ];
 
+// The stored value arrives from secure storage as `string | null`, so it has to be
+// proved to be one of the four before it can be applied. `UNLOCK_DELAY_OPTIONS.includes(
+// value as UnlockDelayOption)` was doing the runtime check but the cast made the
+// compiler stop checking with it: the same line compiled for a value of any type at
+// all, and the `setState(value as UnlockDelayOption)` beside it was an unchecked
+// promise. A predicate makes the narrowing real, the way isThemeScheme above already
+// does for the theme written to the same store.
+export function isUnlockDelayOption(value: unknown): value is UnlockDelayOption {
+  return UNLOCK_DELAY_OPTIONS.some((option) => option === value);
+}
+
 // Four labels sit side by side in one 38dp-high chip row (prototype 977-982),
 // so they are the design's own short forms - "After 15 minutes" does not fit a
 // quarter-width chip on a 360dp phone. The row's own heading, "Require unlock
@@ -102,7 +113,13 @@ export const NOTIFICATION_DELIVERY_NOTE =
 export function readNotificationPreferences(
   value: unknown,
 ): Partial<Record<NotificationPrefKey, boolean>> {
-  const source = (value ?? {}) as Record<string, unknown>;
+  // Only a real object is indexed. The cast this replaced named a string, a number
+  // and an array all `Record<string, unknown>`, which is a claim about the wire the
+  // wire never made - harmless here only because the boolean check below catches it.
+  const source: Record<string, unknown> =
+    value !== null && typeof value === 'object' && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : {};
   const prefs: Partial<Record<NotificationPrefKey, boolean>> = {};
   for (const row of NOTIFICATION_PREF_ROWS) {
     const current = source[row.key];

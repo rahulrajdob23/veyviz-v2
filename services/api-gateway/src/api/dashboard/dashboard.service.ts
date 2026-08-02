@@ -4,19 +4,14 @@ import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import { map } from 'rxjs/operators';
 import type { RequestUser } from '../../auth/types';
-
-type InternalMessage = {
-  internalToken?: string;
-};
+import { withInternalToken } from '../../common/internal-payload';
+import { getPrincipalIds } from '../../common/request-principal';
+import type { InternalMessage } from '../../common/internal-payload';
+import type { InternalAuthContext } from '../../common/request-principal';
 
 type DashboardMessage = InternalMessage & {
   tenantId: string;
-  authContext?: {
-    principalType: 'user' | 'client' | 'device';
-    principalIds: string[];
-    permissionId: string;
-    sourceIp?: string;
-  };
+  authContext?: InternalAuthContext;
 };
 
 @Injectable()
@@ -30,25 +25,12 @@ export class DashboardService {
     });
   }
 
-  private withInternalToken<T extends Record<string, unknown>>(payload: T) {
-    const token = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!token) {
-      throw new Error(
-        'INTERNAL_SERVICE_TOKEN is required for internal service calls.',
-      );
-    }
-    return {
-      ...payload,
-      internalToken: token,
-    } as T;
-  }
-
   async getSnapshot(tenantId: string, user?: RequestUser, sourceIp?: string) {
-    const principalIds = this.getPrincipalIds(user);
+    const principalIds = getPrincipalIds(user);
     const data = await firstValueFrom(
-      this.dashboardClient.send(
+      this.dashboardClient.send<unknown>(
         { cmd: 'dashboard.snapshot' },
-        this.withInternalToken({
+        withInternalToken({
           tenantId,
           authContext:
             principalIds.length > 0
@@ -66,11 +48,11 @@ export class DashboardService {
   }
 
   async getHistory(tenantId: string, user?: RequestUser, sourceIp?: string) {
-    const principalIds = this.getPrincipalIds(user);
+    const principalIds = getPrincipalIds(user);
     const data = await firstValueFrom(
-      this.dashboardClient.send(
+      this.dashboardClient.send<unknown>(
         { cmd: 'dashboard.history' },
-        this.withInternalToken({
+        withInternalToken({
           tenantId,
           authContext:
             principalIds.length > 0
@@ -88,8 +70,8 @@ export class DashboardService {
   }
 
   snapshotStream(tenantId: string, user?: RequestUser, sourceIp?: string) {
-    const principalIds = this.getPrincipalIds(user);
-    const payload: DashboardMessage = this.withInternalToken({
+    const principalIds = getPrincipalIds(user);
+    const payload: DashboardMessage = withInternalToken({
       tenantId,
       authContext:
         principalIds.length > 0
@@ -104,16 +86,5 @@ export class DashboardService {
     return this.dashboardClient
       .send({ cmd: 'dashboard.events' }, payload)
       .pipe(map((snapshot) => ({ data: snapshot }) as MessageEvent));
-  }
-
-  private getPrincipalIds(user?: RequestUser): string[] {
-    if (!user) return [];
-    return Array.from(
-      new Set(
-        [user.sub, ...(user.principalIds ?? [])]
-          .map((value) => value?.trim())
-          .filter((value): value is string => Boolean(value)),
-      ),
-    );
   }
 }

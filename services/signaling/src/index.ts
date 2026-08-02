@@ -1249,8 +1249,12 @@ function rejectUpgrade(socket: import('stream').Duplex, code: number, reason: st
   log('warn', 'ws_upgrade_reject', { code, reason });
 }
 
-async function validateEventsUpgrade(
+// One gate for every ticket-scoped websocket upgrade: origin, no-token-in-query,
+// ticket-kind auth, then the scope check. Adding a new WS route means passing its
+// scope here, not copying the checks.
+async function validateTicketUpgrade(
   req: IncomingMessage,
+  scope: 'signaling-events' | 'alerts',
 ): Promise<{ ok: true; tenantId: string } | { ok: false; code: number; reason: string }> {
   const originValidation = validateWsOriginHeader(req.headers.origin, corsAllowedOrigins);
   if (!originValidation.ok) {
@@ -1267,32 +1271,7 @@ async function validateEventsUpgrade(
     return { ok: false, code: 401, reason: 'ticket_required' };
   }
   try {
-    const verified = await verifySignalingWsTicketScope(auth.value, 'signaling-events');
-    return { ok: true, tenantId: verified.tenantId };
-  } catch {
-    return { ok: false, code: 401, reason: 'invalid_ticket' };
-  }
-}
-
-async function validateAlertsUpgrade(
-  req: IncomingMessage,
-): Promise<{ ok: true; tenantId: string } | { ok: false; code: number; reason: string }> {
-  const originValidation = validateWsOriginHeader(req.headers.origin, corsAllowedOrigins);
-  if (!originValidation.ok) {
-    return originValidation;
-  }
-  if (hasTokenInQuery(req.url)) {
-    return { ok: false, code: 400, reason: 'query_token' };
-  }
-  const auth = extractWsAuth(req);
-  if (!auth) {
-    return { ok: false, code: 401, reason: 'missing_auth' };
-  }
-  if (auth.kind !== 'ticket') {
-    return { ok: false, code: 401, reason: 'ticket_required' };
-  }
-  try {
-    const verified = await verifySignalingWsTicketScope(auth.value, 'alerts');
+    const verified = await verifySignalingWsTicketScope(auth.value, scope);
     return { ok: true, tenantId: verified.tenantId };
   } catch {
     return { ok: false, code: 401, reason: 'invalid_ticket' };
@@ -1308,7 +1287,7 @@ server.on('upgrade', (req, socket, head) => {
 
   if (pathname === '/signaling/events') {
     void (async () => {
-      const validation = await validateEventsUpgrade(req);
+      const validation = await validateTicketUpgrade(req, 'signaling-events');
       if (!validation.ok) {
         rejectUpgrade(socket, validation.code, `events_${validation.reason}`);
         return;
@@ -1325,7 +1304,7 @@ server.on('upgrade', (req, socket, head) => {
 
   if (pathname === '/ws/alerts') {
     void (async () => {
-      const validation = await validateAlertsUpgrade(req);
+      const validation = await validateTicketUpgrade(req, 'alerts');
       if (!validation.ok) {
         log('warn', 'alerts_ws_reject', { reason: validation.reason });
         rejectUpgrade(socket, validation.code, `alerts_${validation.reason}`);

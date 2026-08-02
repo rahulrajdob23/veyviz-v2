@@ -25,11 +25,24 @@ describe('CameraCalibrationFramesController', () => {
       response as any,
     );
 
-    expect(frames.image).toHaveBeenCalledWith('tenant-a', 'agent-1-camera-1', 'frame-1');
-    expect(response.setHeader).toHaveBeenCalledWith('content-type', 'image/png');
+    expect(frames.image).toHaveBeenCalledWith(
+      'tenant-a',
+      'agent-1-camera-1',
+      'frame-1',
+    );
+    expect(response.setHeader).toHaveBeenCalledWith(
+      'content-type',
+      'image/png',
+    );
     expect(response.setHeader).toHaveBeenCalledWith('content-length', '9');
-    expect(response.setHeader).toHaveBeenCalledWith('cache-control', 'no-store');
-    expect(response.setHeader).toHaveBeenCalledWith('x-calibration-frame-id', 'frame-1');
+    expect(response.setHeader).toHaveBeenCalledWith(
+      'cache-control',
+      'no-store',
+    );
+    expect(response.setHeader).toHaveBeenCalledWith(
+      'x-calibration-frame-id',
+      'frame-1',
+    );
     expect(Buffer.isBuffer(result)).toBe(true);
     expect(result.toString('utf8')).toBe('png-bytes');
     expect(JSON.stringify(result)).not.toContain(imageBase64);

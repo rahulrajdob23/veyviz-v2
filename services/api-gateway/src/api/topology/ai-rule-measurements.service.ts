@@ -46,7 +46,7 @@ export class AiRuleMeasurementsService {
 
   async ingest(tenantId: string, body: Record<string, unknown>) {
     const validation = await firstValueFrom(
-      this.topologyClient.send(
+      this.topologyClient.send<unknown>(
         { cmd: 'ai-rule-measurements.validate' },
         this.withInternalToken({ tenantId, body }),
       ),
@@ -79,7 +79,9 @@ export class AiRuleMeasurementsService {
     };
   }
 
-  private withInternalToken<T extends InternalPayload>(payload: T) {
+  private withInternalToken<T extends InternalPayload>(
+    payload: T,
+  ): T & { internalToken: string } {
     const token = this.resolveInternalServiceToken();
     if (!token) {
       throw new Error(
@@ -89,7 +91,7 @@ export class AiRuleMeasurementsService {
     return {
       ...payload,
       internalToken: token,
-    } as T;
+    };
   }
 
   private resolveInternalServiceToken() {

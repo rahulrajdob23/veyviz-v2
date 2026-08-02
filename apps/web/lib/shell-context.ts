@@ -45,10 +45,3 @@ export function getRouteContext(pathname: string | null | undefined): ContextPan
     }
     return 'none';
 }
-
-/**
- * Returns true if a context panel should be rendered for the given pathname.
- */
-export function hasContextPanel(pathname: string | null | undefined): boolean {
-    return getRouteContext(pathname) !== 'none';
-}

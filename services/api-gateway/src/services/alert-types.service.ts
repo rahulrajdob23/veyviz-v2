@@ -1,8 +1,4 @@
-import {
-  HttpException,
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { HttpException, Injectable } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import type { AlertTaxonomyEntry } from '@veyviz/shared';
 import {
@@ -15,6 +11,8 @@ import {
 import { sendNestTcpInternalRpc } from '../common/internal-rpc-client';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import type { AlertTypesGatewayOptions } from '../api/alert-types/alert-types.service-contract';
+import { withInternalToken } from '../common/internal-payload';
+import { requireTenant } from '../common/request-principal';
 
 type InternalMessage = {
   tenantId: string;
@@ -39,11 +37,11 @@ export class AlertTypesService {
     tenantId: string,
     options?: AlertTypesGatewayOptions,
   ): Promise<AlertTaxonomyEntry[]> {
-    const resolvedTenantId = this.requireTenant(tenantId);
+    const resolvedTenantId = requireTenant(tenantId);
     return this.sendAlertTypesRpc<AlertTaxonomyEntry[]>(
       'alert-types.list',
       resolvedTenantId,
-      this.withInternalToken({
+      withInternalToken({
         tenantId: resolvedTenantId,
       }),
       options?.trace,
@@ -55,11 +53,11 @@ export class AlertTypesService {
     tenantId: string,
     options?: AlertTypesGatewayOptions,
   ) {
-    const resolvedTenantId = this.requireTenant(tenantId);
+    const resolvedTenantId = requireTenant(tenantId);
     return this.sendAlertTypesRpc(
       'alert-types.create',
       resolvedTenantId,
-      this.withInternalToken({
+      withInternalToken({
         tenantId: resolvedTenantId,
         body: input,
       }),
@@ -72,11 +70,11 @@ export class AlertTypesService {
     tenantId: string,
     options?: AlertTypesGatewayOptions,
   ) {
-    const resolvedTenantId = this.requireTenant(tenantId);
+    const resolvedTenantId = requireTenant(tenantId);
     return this.sendAlertTypesRpc(
       'alert-types.load-defaults',
       resolvedTenantId,
-      this.withInternalToken({
+      withInternalToken({
         tenantId: resolvedTenantId,
         body: input,
       }),
@@ -90,11 +88,11 @@ export class AlertTypesService {
     tenantId: string,
     options?: AlertTypesGatewayOptions,
   ) {
-    const resolvedTenantId = this.requireTenant(tenantId);
+    const resolvedTenantId = requireTenant(tenantId);
     return this.sendAlertTypesRpc(
       'alert-types.update',
       resolvedTenantId,
-      this.withInternalToken({
+      withInternalToken({
         tenantId: resolvedTenantId,
         id,
         body: patch,
@@ -108,11 +106,11 @@ export class AlertTypesService {
     tenantId: string,
     options?: AlertTypesGatewayOptions,
   ) {
-    const resolvedTenantId = this.requireTenant(tenantId);
+    const resolvedTenantId = requireTenant(tenantId);
     return this.sendAlertTypesRpc(
       'alert-types.delete',
       resolvedTenantId,
-      this.withInternalToken({
+      withInternalToken({
         tenantId: resolvedTenantId,
         id,
       }),
@@ -182,28 +180,5 @@ export class AlertTypesService {
     const raw = process.env[name]?.trim();
     const parsed = raw ? Number.parseInt(raw, 10) : fallback;
     return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
-  }
-
-  private withInternalToken<
-    T extends InternalMessage | Record<string, unknown>,
-  >(payload: T) {
-    const internalToken = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!internalToken) {
-      throw new Error(
-        'INTERNAL_SERVICE_TOKEN is required for internal service calls.',
-      );
-    }
-    return {
-      ...(payload as Record<string, unknown>),
-      internalToken,
-    } as T;
-  }
-
-  private requireTenant(tenantId: string) {
-    const resolvedTenantId = tenantId?.trim();
-    if (!resolvedTenantId) {
-      throw new UnauthorizedException('tenantId is required');
-    }
-    return resolvedTenantId;
   }
 }

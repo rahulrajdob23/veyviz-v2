@@ -26,7 +26,6 @@
 
 import * as React from 'react';
 import { useLocale } from 'next-intl';
-import { X } from 'lucide-react';
 import { isRtlLocale } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { ContextPanelType } from '@/lib/shell-context';
@@ -193,29 +192,5 @@ function ContextPanelInner({ title, content }: { title: string; content: React.R
       )}
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">{content}</div>
     </div>
-  );
-}
-
-// ─── Close Button ─────────────────────────────────────────────────────────────
-
-export function ContextPanelCloseButton({
-  onClick,
-  className,
-}: {
-  onClick: () => void;
-  className?: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label="Close panel"
-      className={cn(
-        'border-border text-muted-foreground hover:text-foreground inline-flex h-8 w-8 items-center justify-center rounded-md border transition',
-        className,
-      )}
-    >
-      <X className="h-4 w-4" />
-    </button>
   );
 }

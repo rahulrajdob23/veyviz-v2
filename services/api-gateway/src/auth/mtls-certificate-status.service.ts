@@ -36,10 +36,146 @@ type ServiceClientRegistryRow = {
   grantedRuntimePermissions?: unknown;
 };
 
+type CheckType = 'device' | 'service-client';
+
+type StatusContext = {
+  checkType: CheckType;
+  tenantId: string;
+  subjectId: string;
+  fingerprint: string;
+};
+
+/**
+ * A confirmed-good certificate status. Only positive results are stored --
+ * see NEGATIVE RESULTS below.
+ *
+ * `verifiedAt` is the last moment Device Identity actually confirmed this
+ * certificate. Every freshness and grace bound in this file is measured from
+ * that instant, never from "when the entry was last read", so a busy caller
+ * cannot keep a stale entry alive by using it.
+ */
+type StatusCacheEntry = {
+  permissions: string[];
+  verifiedAt: number;
+  /** Do not call the authority again before this instant (outage backoff). */
+  retryAfter: number;
+};
+
+const DEFAULT_TTL_MS = 30_000;
+const HARD_MAX_TTL_MS = 300_000;
+const DEFAULT_GRACE_MS = 600_000;
+const HARD_MAX_GRACE_MS = 900_000;
+const DEFAULT_MAX_ENTRIES = 5_000;
+const HARD_MAX_ENTRIES = 100_000;
+
+/**
+ * Certificate status caching for the mTLS admission path.
+ *
+ * WHY THIS EXISTS (production incident, 2026-07-28)
+ * -------------------------------------------------
+ * device-identity-service lost its Postgres connection at 10:12:13 and was
+ * back at 10:17:29 -- five minutes. During exactly that window the gateway
+ * returned ~500 x 503 "mTLS certificate authority unavailable" across every
+ * tenant, because this service asked Device Identity about every single
+ * request (twice, for service clients) and had nowhere to fall back to. A
+ * five-minute database blip became a total certificate-backed outage.
+ *
+ * CACHE SEMANTICS
+ * ---------------
+ * Key: (checkType, tenantId, subjectId, normalized fingerprint). The
+ * fingerprint is normalized first, so the hex and base64 spellings of the same
+ * certificate share one entry, and a different certificate is always a
+ * different key -- a rotated or re-issued certificate can never ride on the
+ * predecessor's cached result.
+ *
+ * POSITIVE RESULTS are cached for MTLS_CERT_STATUS_CACHE_TTL_MS (default 30s,
+ * hard maximum 300s). Setting the TTL to 0 disables caching entirely and
+ * restores the pre-incident behaviour; it is the escape hatch, not a mode we
+ * expect to use.
+ *
+ * NEGATIVE RESULTS ARE NOT CACHED AT ALL. This is deliberate. A revoked,
+ * expired, unknown or mismatched certificate is re-checked on its very next
+ * request, so revocation is never masked by a negative cache. Caching
+ * negatives would also create the mirror image of the bug being fixed here: a
+ * certificate re-issued or un-revoked at second 1 would keep being refused for
+ * the rest of its TTL. Rejections are the rare path on a healthy estate, so
+ * paying one RPC for each costs nothing worth having. Any cached positive for
+ * a key is dropped the moment that key produces a rejection.
+ *
+ * SERVE-STALE ON AUTHORITY OUTAGE, BOUNDED. If Device Identity is unreachable
+ * (only ServiceUnavailable -- never a rejection) and we hold a positive result
+ * confirmed within MTLS_CERT_STATUS_CACHE_GRACE_MS (default 600s, hard maximum
+ * 900s), the request is admitted on cached trust and logged at WARN as
+ * `mtls_certificate_status_stale_served`. Past the grace window the entry is
+ * dropped, `mtls_certificate_status_grace_expired` is logged at ERROR, and the
+ * request fails closed with the same 503 as before. A blip must not be an
+ * outage; an authority that is genuinely gone must still stop admitting
+ * traffic. The default grace exceeds the 5m16s observed outage on purpose -- a
+ * 5-minute grace would have expired 16 seconds before recovery.
+ *
+ * While inside the grace window, a failed upstream call also sets a backoff of
+ * one TTL on that key, so a sustained outage costs one probe per key per TTL
+ * instead of one per request. The original incident's stampede plausibly
+ * lengthened the database recovery.
+ *
+ * MAXIMUM REVOCATION DELAY (the figure a security reviewer will ask for)
+ * ---------------------------------------------------------------------
+ * Measured from the moment a certificate is revoked in Device Identity to the
+ * moment this gateway refuses it:
+ *
+ *   Device Identity reachable: <= TTL             -- 30s with defaults.
+ *   Device Identity unreachable: <= GRACE         -- 600s with defaults,
+ *                                                    900s at the hard cap,
+ *     measured from the last successful confirmation, not from the outage.
+ *
+ * Absolute worst case = max(TTL, GRACE) = GRACE = 10 minutes on defaults.
+ * Note that while Device Identity is unreachable no new revocation can be
+ * recorded either, so the exposed window is a revocation that landed in the
+ * final moments before the authority went down.
+ *
+ * The service-client runtime permission list is cached alongside the status,
+ * so a permission grant or removal is subject to the same delay.
+ *
+ * MULTI-REPLICA: this cache is PER PROCESS, PER REPLICA. It is a plain Map in
+ * heap memory; nothing is shared between gateway pods. That is intentional --
+ * a shared cache (Redis) would add a dependency on exactly the kind of
+ * availability this exists to survive. The consequence is that N replicas each
+ * hold their own entries and each pay their own cold miss. It does NOT widen
+ * the revocation delay above: every replica is independently bounded by the
+ * same TTL and grace.
+ *
+ * MEMORY: bounded by MTLS_CERT_STATUS_CACHE_MAX_ENTRIES (default 5000, hard
+ * maximum 100000). An entry is a few hundred bytes, so the default ceiling is
+ * low single-digit megabytes. On overflow, entries older than the grace window
+ * are dropped first (they can no longer be served at all), then the
+ * oldest-confirmed entries until the cache is under its ceiling.
+ */
 @Injectable()
 export class MtlsCertificateStatusService {
   private readonly logger = new Logger(MtlsCertificateStatusService.name);
   private readonly identityClient: ClientProxy;
+  private readonly cache = new Map<string, StatusCacheEntry>();
+  private readonly inFlight = new Map<string, Promise<string[]>>();
+  private readonly ttlMs = readBudget(
+    'MTLS_CERT_STATUS_CACHE_TTL_MS',
+    DEFAULT_TTL_MS,
+    HARD_MAX_TTL_MS,
+  );
+  private readonly graceMs = readBudget(
+    'MTLS_CERT_STATUS_CACHE_GRACE_MS',
+    DEFAULT_GRACE_MS,
+    HARD_MAX_GRACE_MS,
+  );
+  private readonly maxEntries = Math.max(
+    1,
+    readBudget(
+      'MTLS_CERT_STATUS_CACHE_MAX_ENTRIES',
+      DEFAULT_MAX_ENTRIES,
+      HARD_MAX_ENTRIES,
+    ),
+  );
+  /** Overridable in tests; production always uses the wall clock. */
+  private now: () => number = Date.now;
 
   constructor() {
     this.identityClient = createInternalTcpClient({
@@ -55,16 +191,29 @@ export class MtlsCertificateStatusService {
     deviceId: string,
     fingerprint: string,
   ) {
-    const response = (await this.sendIdentity(
-      DEVICE_IDENTITY_COMMANDS.activeCertificate,
+    await this.resolveStatus(
       {
+        checkType: 'device',
         tenantId,
-        id: deviceId,
-        internalToken: this.requireInternalToken(),
-      } satisfies DeviceCertificateMessage,
-    )) as { data?: CertificateRow };
+        subjectId: deviceId,
+        fingerprint,
+      },
+      async () => {
+        const response = (await this.sendIdentity(
+          DEVICE_IDENTITY_COMMANDS.activeCertificate,
+          {
+            tenantId,
+            id: deviceId,
+            internalToken: this.requireInternalToken(),
+          } satisfies DeviceCertificateMessage,
+        )) as { data?: CertificateRow };
 
-    this.assertActiveFingerprint(response?.data, fingerprint);
+        this.assertActiveFingerprint(response?.data, fingerprint, {
+          checkType: 'device',
+        });
+        return [];
+      },
+    );
   }
 
   async assertServiceClientCertificateActive(
@@ -72,44 +221,210 @@ export class MtlsCertificateStatusService {
     clientId: string,
     fingerprint: string,
   ) {
-    const response = (await this.sendIdentity(
-      SERVICE_CLIENT_IDENTITY_COMMANDS.listCertificates,
+    return this.resolveStatus(
       {
+        checkType: 'service-client',
         tenantId,
-        clientId,
-        internalToken: this.requireInternalToken(),
-      } satisfies ServiceClientCertificateMessage,
-    )) as { data?: CertificateRow[] };
-    const normalizedFingerprint = this.normalizeFingerprint(fingerprint);
-    const rows = response?.data ?? [];
-    const matching = rows.find(
-      (row) =>
-        this.normalizeFingerprint(row.fingerprint) === normalizedFingerprint,
+        subjectId: clientId,
+        fingerprint,
+      },
+      async () => {
+        const response = (await this.sendIdentity(
+          SERVICE_CLIENT_IDENTITY_COMMANDS.listCertificates,
+          {
+            tenantId,
+            clientId,
+            internalToken: this.requireInternalToken(),
+          } satisfies ServiceClientCertificateMessage,
+        )) as { data?: CertificateRow[] };
+        const normalizedFingerprint = this.normalizeFingerprint(fingerprint);
+        const rows = response?.data ?? [];
+        const matching = rows.find(
+          (row) =>
+            this.normalizeFingerprint(row.fingerprint) ===
+            normalizedFingerprint,
+        );
+
+        this.assertActiveFingerprint(matching, fingerprint, {
+          certificateCount: rows.length,
+          matchedFingerprint: Boolean(matching),
+          checkType: 'service-client',
+        });
+
+        const registry = (await this.sendIdentity(
+          SERVICE_CLIENT_IDENTITY_COMMANDS.registryGet,
+          {
+            tenantId,
+            clientId,
+            internalToken: this.requireInternalToken(),
+          } satisfies ServiceClientCertificateMessage,
+        )) as { data?: ServiceClientRegistryRow };
+        return this.permissionList(
+          registry?.data?.effectiveRuntimePermissions ??
+            registry?.data?.grantedRuntimePermissions,
+        );
+      },
+    );
+  }
+
+  private async resolveStatus(
+    context: StatusContext,
+    load: () => Promise<string[]>,
+  ): Promise<string[]> {
+    if (this.ttlMs <= 0) {
+      return load();
+    }
+    const key = this.cacheKey(context);
+    const now = this.now();
+    const cached = this.cache.get(key);
+    if (cached) {
+      const age = now - cached.verifiedAt;
+      if (age < this.ttlMs) {
+        this.logger.debug(
+          this.cacheEvent('mtls_certificate_status_cache_hit', context, {
+            ageMs: age,
+          }),
+        );
+        return [...cached.permissions];
+      }
+      // The authority failed recently and this entry is still inside its grace
+      // window: serve it without re-probing an authority we know is down.
+      if (now < cached.retryAfter && age <= this.graceMs) {
+        this.logStaleServe(context, age, 'authority_backoff');
+        return [...cached.permissions];
+      }
+    }
+    this.logger.debug(
+      this.cacheEvent('mtls_certificate_status_cache_miss', context, {
+        hadExpiredEntry: Boolean(cached),
+      }),
     );
 
-    this.assertActiveFingerprint(matching, fingerprint, {
-      certificateCount: rows.length,
-      matchedFingerprint: Boolean(matching),
-      checkType: 'service-client',
-    });
+    try {
+      const permissions = await this.singleFlight(key, load);
+      this.store(key, permissions);
+      // Copy: single-flight hands one array to every joined caller, and this
+      // list becomes req.user.permissions on each of their requests.
+      return [...permissions];
+    } catch (error) {
+      if (error instanceof UnauthorizedException) {
+        // A confirmed rejection. Never cached, and it invalidates anything we
+        // were still holding for this exact certificate.
+        this.cache.delete(key);
+        throw error;
+      }
+      const stale = this.cache.get(key);
+      if (!stale) {
+        throw error;
+      }
+      const age = this.now() - stale.verifiedAt;
+      if (age <= this.graceMs) {
+        stale.retryAfter = this.now() + this.ttlMs;
+        this.logStaleServe(context, age, 'authority_unavailable');
+        return [...stale.permissions];
+      }
+      this.cache.delete(key);
+      this.logger.error(
+        this.cacheEvent('mtls_certificate_status_grace_expired', context, {
+          ageMs: age,
+          graceMs: this.graceMs,
+        }),
+      );
+      throw error;
+    }
+  }
 
-    const registry = (await this.sendIdentity(
-      SERVICE_CLIENT_IDENTITY_COMMANDS.registryGet,
-      {
-        tenantId,
-        clientId,
-        internalToken: this.requireInternalToken(),
-      } satisfies ServiceClientCertificateMessage,
-    )) as { data?: ServiceClientRegistryRow };
-    return this.permissionList(
-      registry?.data?.effectiveRuntimePermissions ??
-        registry?.data?.grantedRuntimePermissions,
+  /**
+   * Collapse concurrent lookups of the same key onto one upstream call. On a
+   * cold cache a busy estate would otherwise open one RPC per in-flight
+   * request against the authority we are trying to protect.
+   */
+  private singleFlight(key: string, load: () => Promise<string[]>) {
+    const existing = this.inFlight.get(key);
+    if (existing) {
+      return existing;
+    }
+    const pending = load().finally(() => {
+      this.inFlight.delete(key);
+    });
+    this.inFlight.set(key, pending);
+    return pending;
+  }
+
+  private store(key: string, permissions: string[]) {
+    const now = this.now();
+    // Delete first so a refresh moves the key to the end of the Map's
+    // insertion order, which is what eviction below walks.
+    this.cache.delete(key);
+    if (this.cache.size >= this.maxEntries) {
+      this.evict(now);
+    }
+    this.cache.set(key, {
+      permissions: [...permissions],
+      verifiedAt: now,
+      retryAfter: 0,
+    });
+  }
+
+  private evict(now: number) {
+    for (const [key, entry] of this.cache) {
+      if (now - entry.verifiedAt > this.graceMs) {
+        this.cache.delete(key);
+      }
+    }
+    // ponytail: eviction order is oldest-confirmation-first, not true LRU --
+    // a hot key that is never refreshed can be evicted ahead of a colder one
+    // confirmed more recently. Move to a read-order Map if that ever shows up
+    // as a miss-rate problem; it costs a delete/set on every cache hit.
+    for (const key of this.cache.keys()) {
+      if (this.cache.size < this.maxEntries) {
+        break;
+      }
+      this.cache.delete(key);
+    }
+  }
+
+  private cacheKey(context: StatusContext) {
+    return JSON.stringify([
+      context.checkType,
+      context.tenantId,
+      context.subjectId,
+      this.normalizeFingerprint(context.fingerprint),
+    ]);
+  }
+
+  private cacheEvent(
+    event: string,
+    context: StatusContext,
+    extra?: Record<string, unknown>,
+  ) {
+    return JSON.stringify({
+      event,
+      checkType: context.checkType,
+      tenantId: context.tenantId,
+      subjectId: context.subjectId,
+      ...extra,
+    });
+  }
+
+  private logStaleServe(context: StatusContext, ageMs: number, reason: string) {
+    // Loud on purpose: "we are running on cached trust" must be a first-class
+    // operator signal, not something inferred from an absence of errors.
+    this.logger.warn(
+      this.cacheEvent('mtls_certificate_status_stale_served', context, {
+        reason,
+        ageMs,
+        graceMs: this.graceMs,
+        graceRemainingMs: Math.max(0, this.graceMs - ageMs),
+      }),
     );
   }
 
   private async sendIdentity(cmd: string, payload: Record<string, unknown>) {
     try {
-      return await firstValueFrom(this.identityClient.send({ cmd }, payload));
+      return await firstValueFrom(
+        this.identityClient.send<unknown>({ cmd }, payload),
+      );
     } catch (error) {
       if (isConfirmedMissingCertificate(error)) {
         this.logger.warn(
@@ -232,6 +547,23 @@ export class MtlsCertificateStatusService {
     const date = value instanceof Date ? value : new Date(value);
     return Number.isFinite(date.getTime()) && date <= new Date();
   }
+}
+
+/**
+ * Read a non-negative integer budget from the environment, clamped to a hard
+ * maximum that configuration cannot exceed. A malformed or negative value
+ * falls back to the default rather than disabling a safety bound by typo.
+ */
+function readBudget(envKey: string, fallback: number, hardMax: number) {
+  const raw = process.env[envKey]?.trim();
+  if (!raw) {
+    return fallback;
+  }
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    return fallback;
+  }
+  return Math.min(Math.floor(parsed), hardMax);
 }
 
 function isConfirmedMissingCertificate(error: unknown) {

@@ -62,14 +62,14 @@ export class RevocationsResolverService {
   ): Promise<{ revoked?: unknown }> {
     try {
       return (await firstValueFrom(
-        this.iamClient.send({ cmd: 'iam.revocations.check' }, payload),
+        this.iamClient.send<unknown>({ cmd: 'iam.revocations.check' }, payload),
       )) as { revoked?: unknown };
     } catch (error) {
       if (!isTransientIamTransportError(error)) {
         throw error;
       }
       return (await firstValueFrom(
-        this.iamClient.send({ cmd: 'iam.revocations.check' }, payload),
+        this.iamClient.send<unknown>({ cmd: 'iam.revocations.check' }, payload),
       )) as { revoked?: unknown };
     }
   }

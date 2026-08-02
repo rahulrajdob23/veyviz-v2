@@ -1,8 +1,6 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readInternalServiceToken } from '@/lib/auth/secret-env';
 import { resolveCoreApiBase } from '@/lib/server/upstream-policy';
 import type { TenantDiscoveryMatch, TenantDiscoveryResult } from '@/lib/auth/tenant-discovery';
-
-const INTERNAL_TOKEN_FILE_KEYS = ['INTERNAL_SERVICE_TOKEN_FILE'];
 
 export async function discoverTenantFromKeycloakUsers(
   email: string,
@@ -11,7 +9,7 @@ export async function discoverTenantFromKeycloakUsers(
   if (!keycloakLookupEnabled() || tenants.length === 0) {
     return null;
   }
-  const internalToken = readInternalToken();
+  const internalToken = readInternalServiceToken();
   if (!internalToken) {
     return null;
   }
@@ -37,24 +35,6 @@ export async function discoverTenantFromKeycloakUsers(
 
 function keycloakLookupEnabled() {
   return process.env.TENANT_DISCOVERY_KEYCLOAK_LOOKUP_ENABLED !== 'false';
-}
-
-function readInternalToken() {
-  const direct = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-  if (direct) {
-    return direct;
-  }
-  for (const key of INTERNAL_TOKEN_FILE_KEYS) {
-    const filePath = process.env[key]?.trim();
-    if (!filePath || !existsSync(filePath)) {
-      continue;
-    }
-    const value = readFileSync(filePath, 'utf8').trim();
-    if (value) {
-      return value;
-    }
-  }
-  return undefined;
 }
 
 function normalizeInternalDiscoveryResult(value: unknown): TenantDiscoveryResult | null {

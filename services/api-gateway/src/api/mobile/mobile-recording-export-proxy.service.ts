@@ -1,9 +1,7 @@
 import {
-  ForbiddenException,
   Injectable,
   NotFoundException,
   ServiceUnavailableException,
-  UnauthorizedException,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { existsSync, readFileSync } from 'node:fs';
@@ -13,6 +11,7 @@ import { pipeline } from 'node:stream/promises';
 import type { ConnectionOptions } from 'node:tls';
 import { PermissionsResolverService } from '../../auth/permissions-resolver.service';
 import type { RequestUser } from '../../auth/types';
+import { requireMobileUser, unique } from './mobile-api-foundation';
 
 const NOT_FOUND_MESSAGE = 'recording export job not found';
 const FORWARDED_HEADERS = [
@@ -25,7 +24,9 @@ const FORWARDED_HEADERS = [
 
 @Injectable()
 export class MobileRecordingExportProxyService {
-  constructor(private readonly permissionsResolver: PermissionsResolverService) {}
+  constructor(
+    private readonly permissionsResolver: PermissionsResolverService,
+  ) {}
 
   async stream(input: {
     tenantId: string;
@@ -36,7 +37,7 @@ export class MobileRecordingExportProxyService {
     headOnly: boolean;
   }) {
     setPrivateHeaders(input.response);
-    const user = requireUser(input.tenantId, input.user);
+    const user = requireMobileUser(input.tenantId, input.user);
     const principalIds = unique(
       user.principalIds?.length ? user.principalIds : [user.sub],
     );
@@ -146,16 +147,6 @@ function openOwnerStream(input: {
   });
 }
 
-function requireUser(tenantId: string, user?: RequestUser) {
-  if (!user?.sub) {
-    throw new UnauthorizedException('Authenticated mobile principal required');
-  }
-  if (user.tenantId.trim().toLowerCase() !== tenantId.trim().toLowerCase()) {
-    throw new ForbiddenException('Mobile tenant context mismatch');
-  }
-  return user;
-}
-
 function setPrivateHeaders(response: Response) {
   response.setHeader('Cache-Control', 'private, no-store, max-age=0');
   response.setHeader('Pragma', 'no-cache');
@@ -175,7 +166,12 @@ function singleRangeHeader(request: Request) {
 }
 
 function normalizeOwnerStatus(statusCode?: number) {
-  if (statusCode === 200 || statusCode === 206 || statusCode === 404 || statusCode === 416) {
+  if (
+    statusCode === 200 ||
+    statusCode === 206 ||
+    statusCode === 404 ||
+    statusCode === 416
+  ) {
     return statusCode;
   }
   return 503;
@@ -240,7 +236,9 @@ function readPort() {
 }
 
 function readTimeoutMs() {
-  const parsed = Number(process.env.RECORDINGS_INTERNAL_HTTP_TIMEOUT_MS ?? 15_000);
+  const parsed = Number(
+    process.env.RECORDINGS_INTERNAL_HTTP_TIMEOUT_MS ?? 15_000,
+  );
   return Number.isFinite(parsed) && parsed >= 1_000 && parsed <= 120_000
     ? parsed
     : 15_000;
@@ -253,8 +251,4 @@ function requestId(request: Request) {
 function safeFilename(value: string) {
   const safe = value.replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 80);
   return safe || 'export';
-}
-
-function unique(values: string[]) {
-  return [...new Set(values.map((value) => value.trim()).filter(Boolean))];
 }

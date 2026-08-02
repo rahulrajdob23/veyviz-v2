@@ -1,3 +1,4 @@
+import { downloadTextFile } from './download-file';
 import { stripDirectSignedReadUrl } from './media-proxy-url';
 
 export type AlertExportRow = {
@@ -21,16 +22,6 @@ export type AlertExportRow = {
   aiRuleOccupancy?: number | string;
   aiRuleSubjectCount?: number | string;
 };
-
-function download(filename: string, text: string, type = 'text/plain') {
-  const blob = new Blob([text], { type });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.click();
-  URL.revokeObjectURL(url);
-}
 
 export function exportAlertsCsv(rows: AlertExportRow[]) {
   if (!rows.length) return;
@@ -82,11 +73,11 @@ export function exportAlertsCsv(rows: AlertExportRow[]) {
         .join(','),
     ),
   );
-  download(`alerts_${Date.now()}.csv`, lines.join('\n'), 'text/csv');
+  downloadTextFile(`alerts_${Date.now()}.csv`, lines.join('\n'), 'text/csv');
 }
 
 export function exportAlertsJson(rows: AlertExportRow[]) {
-  download(
+  downloadTextFile(
     `alerts_${Date.now()}.json`,
     JSON.stringify(sanitizeExportRows(rows), null, 2),
     'application/json',

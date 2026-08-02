@@ -9,22 +9,24 @@ import { Roles } from '../../auth/roles.decorator';
 import { RequirePermission } from '../../auth/permissions.decorator';
 import { Throttle } from '@nestjs/throttler';
 
-const WsTicketRequestSchema = z.object({
-  scope: z
-    .enum(['alerts', 'dashboard', 'forensics', 'lnpr', 'sd'])
-    .optional()
-    .default('alerts'),
-  ttlMs: z.coerce.number().positive().optional(),
-  agentId: z.string().trim().min(1).max(128).optional(),
-  cameraId: z.string().trim().min(1).max(128).optional(),
-}).refine(
-  ({ scope, agentId, cameraId }) =>
-    scope !== 'sd' || (Boolean(agentId) && Boolean(cameraId)),
-  {
-    message: 'agentId and cameraId are required for sd tickets',
-    path: ['agentId'],
-  },
-);
+const WsTicketRequestSchema = z
+  .object({
+    scope: z
+      .enum(['alerts', 'dashboard', 'forensics', 'lnpr', 'sd'])
+      .optional()
+      .default('alerts'),
+    ttlMs: z.coerce.number().positive().optional(),
+    agentId: z.string().trim().min(1).max(128).optional(),
+    cameraId: z.string().trim().min(1).max(128).optional(),
+  })
+  .refine(
+    ({ scope, agentId, cameraId }) =>
+      scope !== 'sd' || (Boolean(agentId) && Boolean(cameraId)),
+    {
+      message: 'agentId and cameraId are required for sd tickets',
+      path: ['agentId'],
+    },
+  );
 
 type WsTicketRequest = z.infer<typeof WsTicketRequestSchema>;
 

@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import type { HydratedDocument } from 'mongoose';
 
 @Schema({ collection: 'operations_ledger_settings', versionKey: false, timestamps: true })
 export class OperationsLedgerSettingsEntity {
@@ -25,7 +24,6 @@ export class OperationsLedgerSettingsEntity {
   updatedBy!: string;
 }
 
-export type OperationsLedgerSettingsDocument = HydratedDocument<OperationsLedgerSettingsEntity>;
 export const OperationsLedgerSettingsSchema = SchemaFactory.createForClass(
   OperationsLedgerSettingsEntity,
 );

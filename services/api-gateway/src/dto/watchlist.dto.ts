@@ -14,8 +14,6 @@ import {
   AlertTypeSchema,
   SeveritySchema,
 } from '@veyviz/shared/dist/domain/enums';
-// Type-only, so it is erased at emit and costs nothing at runtime.
-import type { WatchlistPerson } from '@veyviz/shared';
 
 export const WatchlistFaceSchema = z.object({
   id: z.string().optional(),
@@ -26,17 +24,11 @@ export const WatchlistFaceSchema = z.object({
   embeddingId: z.string().optional(),
 });
 
-export type WatchlistFaceInput = z.infer<typeof WatchlistFaceSchema>;
-
 export const WatchlistSubscriberSchema = z.object({
   type: z.enum(['email', 'whatsapp']),
   value: z.string().min(3),
   label: z.string().optional(),
 });
-
-export type WatchlistSubscriberInput = z.infer<
-  typeof WatchlistSubscriberSchema
->;
 
 export const WatchlistPersonAlertPolicySchema = z.object({
   enabled: z.boolean().optional(),
@@ -91,34 +83,6 @@ export const WatchlistUpdateSchema = z.object({
 
 export type WatchlistUpdateInput = z.infer<typeof WatchlistUpdateSchema>;
 
-export type WatchlistListResponse = {
-  data: WatchlistPerson[];
-  matches: Array<{
-    id: string;
-    alertId?: string;
-    personId: string;
-    cameraId: string;
-    cameraName: string;
-    site: string;
-    ts: string;
-    similarity: number | null;
-    snapshotUrl?: string;
-  }>;
-  summary?: {
-    total: number;
-    active: number;
-    flaggedToday: number;
-  };
-  whatsapp: Array<{
-    id: string;
-    phoneNumber: string;
-    label?: string;
-    createdAt: string;
-    lastNotifiedAt?: string;
-    active: boolean;
-  }>;
-};
-
 export const WatchlistAlertPolicySchema = z.object({
   key: z.literal('watchlist_match').default('watchlist_match'),
   alertTypeKey: AlertTypeSchema.default('watchlist_match').optional(),
@@ -138,9 +102,6 @@ export const WatchlistAlertPolicySchema = z.object({
 export const WatchlistAlertPolicyUpdateSchema =
   WatchlistAlertPolicySchema.partial();
 
-export type WatchlistAlertPolicyInput = z.infer<
-  typeof WatchlistAlertPolicySchema
->;
 export type WatchlistAlertPolicyUpdateInput = z.infer<
   typeof WatchlistAlertPolicyUpdateSchema
 >;

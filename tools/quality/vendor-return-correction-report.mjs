@@ -1,17 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-import { evaluateVendorReturnChecklist } from './vendor-return-checklist.mjs';
-
-const DEFAULT_EXPECTED = {
-  tenantId: 'kgf-studio',
-  appBaseUrl: 'https://hub.veyviz.com',
-  ingestBaseUrl: 'https://hubingest.veyviz.com',
-  aiBaseUrl: 'https://kgfaiservices.veyviz.com',
-  watchlistWebhookUrl: 'https://kgfaiservices.veyviz.com/api/watchlist/webhook',
-  forensicsCallbackUrl:
-    'https://hubingest.veyviz.com/ingest-api/api/forensics/callbacks/search-results',
-};
+import { DEFAULT_EXPECTED, evaluateVendorReturnChecklist } from './vendor-return-checklist.mjs';
 
 const CORRECTION_TEXT = {
   'tenant id uses current value':

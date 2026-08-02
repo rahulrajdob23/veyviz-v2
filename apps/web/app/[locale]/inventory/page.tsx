@@ -50,10 +50,7 @@ import {
   resolveInventoryTab,
   type InventoryTabId,
 } from '@/lib/menu-config';
-import {
-  extractAnalyticsCalibrationCorrelation,
-  formatAnalyticsCalibrationCorrelation,
-} from '@/lib/analytics-calibration-correlation';
+import { CalibrationCorrelationLine } from '@/components/analytics/calibration-correlation-line';
 import {
   Trash2,
   Pencil,
@@ -154,31 +151,6 @@ function formatCapabilityAudit(updatedAt?: number, updatedBy?: string) {
     updatedBy: updatedBy || 'system',
     updatedAt: updatedAt ? new Date(updatedAt).toLocaleString() : 'unknown time',
   };
-}
-
-function CalibrationCorrelationLine({
-  source,
-}: {
-  source: AnalyticsCalibrationCorrelation & {
-    calibrationCorrelation?: AnalyticsCalibrationCorrelation | null;
-  };
-}) {
-  const labels = formatAnalyticsCalibrationCorrelation(
-    extractAnalyticsCalibrationCorrelation(source),
-  );
-  if (labels.length === 0) return null;
-  return (
-    <div className="mt-1 flex flex-wrap gap-1">
-      {labels.map((label) => (
-        <span
-          key={label}
-          className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-mono text-[10px]"
-        >
-          {label}
-        </span>
-      ))}
-    </div>
-  );
 }
 
 export default function InventoryPage() {

@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import type { HydratedDocument } from 'mongoose';
 
 @Schema({ collection: 'operations_observations', versionKey: false, timestamps: true })
 export class OperationsObservationEntity {
@@ -55,7 +54,6 @@ export class OperationsObservationEntity {
   idempotencyKey?: string;
 }
 
-export type OperationsObservationDocument = HydratedDocument<OperationsObservationEntity>;
 export const OperationsObservationSchema = SchemaFactory.createForClass(
   OperationsObservationEntity,
 );

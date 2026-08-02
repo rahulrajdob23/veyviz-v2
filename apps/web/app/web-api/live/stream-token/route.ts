@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { issueStreamToken } from '@/lib/stream-token';
+import { issueStreamToken, streamTokenSecret } from '@/lib/stream-token';
 import { requireRequestAuth } from '@/lib/auth/request-auth';
 import { resolveCoreApiBase } from '@/lib/server/upstream-policy';
 
@@ -13,19 +13,6 @@ type LiveCameraRow = {
   cameraId?: string;
   agentId?: string;
 };
-
-function streamTokenSecret(): string {
-  const secret =
-    process.env.LIVE_STREAM_TOKEN_SECRET?.trim() ||
-    process.env.NEXTAUTH_SECRET?.trim() ||
-    '';
-  if (!secret) {
-    throw new Error(
-      'LIVE_STREAM_TOKEN_SECRET or NEXTAUTH_SECRET is required',
-    );
-  }
-  return secret;
-}
 
 function normalize(value: string | null): string {
   return (value ?? '').trim();

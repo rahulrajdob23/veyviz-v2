@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import type { HydratedDocument } from 'mongoose';
 
 export const RECORDING_EXPORT_STATUSES = [
   'queued',
@@ -131,7 +130,6 @@ export class RecordingExportJobEntity {
   updatedAt?: Date;
 }
 
-export type RecordingExportJobDocument = HydratedDocument<RecordingExportJobEntity>;
 
 export const RecordingExportJobSchema = SchemaFactory.createForClass(RecordingExportJobEntity);
 

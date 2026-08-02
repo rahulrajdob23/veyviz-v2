@@ -4,6 +4,7 @@
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
+import type { Route } from 'next';
 import { type AlertListItem } from '@veyviz/shared';
 import {
   useAlerts,
@@ -16,6 +17,7 @@ import {
 import { humanizeLocationLabel } from '@/lib/location-label';
 import {
   ALERT_CATEGORIES,
+  alertCategoryLabelKey,
   buildAlertCategoryOptions,
   buildAlertTypeOptions,
   humanizeAlertTypeKey,
@@ -87,11 +89,12 @@ import {
   extractAiRuleAlertExportFields,
   formatAiRuleAlertSummary,
 } from '@/lib/ai-rule-alert-summary';
-import { selectAlertEvidenceMedia } from '@/lib/media-proxy-url';
+import { selectAlertEvidenceMedia, selectAlertEvidenceMediaForAlert } from '@/lib/media-proxy-url';
 import {
   customerRecipientLabel,
   formatCustomerDeliveryTruth,
   type CustomerDeliveryTruth,
+  type DeliveryProof,
 } from '@/lib/delivery-truth';
 import { useRegisterContextPanel } from '@/components/layout/context-panel';
 import { AccessDeniedState } from '@/components/access-denied-state';
@@ -112,24 +115,6 @@ type DisplayAlert = AlertListItem & {
   isZoneRegistered: boolean;
   isTypeInTaxonomy: boolean;
   typeLabel: string;
-};
-
-type DeliveryProof = CustomerDeliveryTruth & {
-  id?: string;
-  channel?: string;
-  provider?: string;
-  status?: string;
-  recipientMasked?: string;
-  recipient?: {
-    label?: string;
-    maskedDestination?: string;
-  };
-  providerMessageId?: string;
-  acceptedAt?: string;
-  failedAt?: string;
-  lastAttemptAt?: string;
-  lastProviderStatus?: string;
-  failureReason?: string;
 };
 
 function sevBadge(severity: string) {
@@ -193,12 +178,6 @@ const ALERT_FILTER_DEFAULT: AlertFilterState = {
   tag: 'all',
   range: { from: null, to: null },
   query: '',
-};
-
-const categoryLabelKey = (category: AlertFilterState['category']) => {
-  if (category === 'suspicious') return 'common.categorySuspicious';
-  if (category === 'operational') return 'common.categoryOperational';
-  return 'common.categoryAll';
 };
 
 function isMessageRecord(value: unknown): value is Record<string, unknown> {
@@ -328,8 +307,9 @@ function useAlertFilters(initialCameraId?: string, searchParams?: URLSearchParam
 
   const reset = useCallback(() => {
     setFilters(makeState(initialCameraId));
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    router.replace((pathname as any) ?? '/alerts');
+    // usePathname() returns a plain string; typedRoutes wants a Route. The value is the page we
+    // are already on, so it is a real route by construction — assert only that, not the whole call.
+    router.replace((pathname as Route) ?? '/alerts');
   }, [initialCameraId, makeState, router, pathname]);
 
   return { filters, update, reset };
@@ -477,15 +457,7 @@ function MobileAlertCard({
   const locationParts = [alert.floorName, alert.zoneName]
     .filter(Boolean)
     .map((label) => humanizeLocationLabel(label!));
-  const evidenceMedia = selectAlertEvidenceMedia({
-    alertId: alert.id,
-    snapshotUrl: alert.snapshotUrl,
-    snapshotBucket: alert.snapshotBucket,
-    snapshotObjectKey: alert.snapshotObjectKey,
-    alertRecordingUrl: alert.alertRecordingUrl,
-    alertRecordingBucket: alert.alertRecordingBucket,
-    alertRecordingObjectKey: alert.alertRecordingObjectKey,
-  });
+  const evidenceMedia = selectAlertEvidenceMediaForAlert(alert);
 
   return (
     <button
@@ -518,7 +490,7 @@ function MobileAlertCard({
         <div className="text-foreground text-sm font-medium">{alert.typeLabel}</div>
         <div className="flex flex-wrap gap-2">
           <Badge variant="secondary" className="uppercase">
-            {tDashboard(categoryLabelKey(alert.category as AlertFilterState['category']))}
+            {tDashboard(alertCategoryLabelKey(alert.category as AlertFilterState['category']))}
           </Badge>
           {locationParts.length > 0 ? (
             <Badge variant="outline">{locationParts.join(' · ')}</Badge>
@@ -670,7 +642,7 @@ function AlertFiltersContent({
             <SelectItem value="all">{tDashboard('common.categoryAll')}</SelectItem>
             {categoryOptions.map((c) => (
               <SelectItem key={c} value={c}>
-                {tDashboard(categoryLabelKey(c as AlertFilterState['category']))}
+                {tDashboard(alertCategoryLabelKey(c as AlertFilterState['category']))}
               </SelectItem>
             ))}
           </SelectContent>
@@ -1423,7 +1395,7 @@ export default function AlertsPage() {
                     className="h-8 shrink-0 px-3 text-xs"
                     onClick={() => filtersState.update({ category })}
                   >
-                    {tDashboard(categoryLabelKey(category))}
+                    {tDashboard(alertCategoryLabelKey(category))}
                   </Button>
                 ))}
                 <Button
@@ -1483,7 +1455,9 @@ export default function AlertsPage() {
                   {banner.severity}
                 </span>
                 <Badge variant="secondary" className="uppercase">
-                  {tDashboard(categoryLabelKey(banner.category as AlertFilterState['category']))}
+                  {tDashboard(
+                    alertCategoryLabelKey(banner.category as AlertFilterState['category']),
+                  )}
                 </Badge>
                 <div className="min-w-0 flex-1">
                   <div className="text-foreground truncate text-sm" title={banner.typeLabel}>
@@ -1499,7 +1473,7 @@ export default function AlertsPage() {
                 {filtersState.filters.category === 'all'
                   ? tDashboard('alertsPanel.noAlerts')
                   : tDashboard('alertsPanel.noAlertsForCategory', {
-                      category: tDashboard(categoryLabelKey(filtersState.filters.category)),
+                      category: tDashboard(alertCategoryLabelKey(filtersState.filters.category)),
                     })}
               </div>
             )}
@@ -1523,7 +1497,9 @@ export default function AlertsPage() {
                       {filtersState.filters.category === 'all'
                         ? tDashboard('alertsPanel.noAlerts')
                         : tDashboard('alertsPanel.noAlertsForCategory', {
-                            category: tDashboard(categoryLabelKey(filtersState.filters.category)),
+                            category: tDashboard(
+                              alertCategoryLabelKey(filtersState.filters.category),
+                            ),
                           })}
                     </div>
                   ) : (
@@ -1591,15 +1567,7 @@ export default function AlertsPage() {
                         warnings.length > 0
                           ? `${alert.cameraName} (${warnings.join(' ')})`
                           : alert.cameraName;
-                      const evidenceMedia = selectAlertEvidenceMedia({
-                        alertId: alert.id,
-                        snapshotUrl: alert.snapshotUrl,
-                        snapshotBucket: alert.snapshotBucket,
-                        snapshotObjectKey: alert.snapshotObjectKey,
-                        alertRecordingUrl: alert.alertRecordingUrl,
-                        alertRecordingBucket: alert.alertRecordingBucket,
-                        alertRecordingObjectKey: alert.alertRecordingObjectKey,
-                      });
+                      const evidenceMedia = selectAlertEvidenceMediaForAlert(alert);
                       return (
                         <button
                           key={row.key}
@@ -1669,7 +1637,9 @@ export default function AlertsPage() {
                           <span className="text-muted-foreground hidden md:block">
                             <Badge variant="secondary" className="uppercase">
                               {tDashboard(
-                                categoryLabelKey(alert.category as AlertFilterState['category']),
+                                alertCategoryLabelKey(
+                                  alert.category as AlertFilterState['category'],
+                                ),
                               )}
                             </Badge>
                           </span>
@@ -1770,17 +1740,7 @@ function AlertSheet({ alert, onClose }: { alert: DisplayAlert | null; onClose: (
   const [deliveriesFailed, setDeliveriesFailed] = useState(false);
   const warnings = alert ? buildAlertWarnings(alert) : [];
   const aiRuleProvenance = alert ? buildAiRuleAlertProvenance(alert.payload) : [];
-  const evidenceMedia = alert
-    ? selectAlertEvidenceMedia({
-        alertId: alert.id,
-        snapshotUrl: alert.snapshotUrl,
-        snapshotBucket: alert.snapshotBucket,
-        snapshotObjectKey: alert.snapshotObjectKey,
-        alertRecordingUrl: alert.alertRecordingUrl,
-        alertRecordingBucket: alert.alertRecordingBucket,
-        alertRecordingObjectKey: alert.alertRecordingObjectKey,
-      })
-    : {};
+  const evidenceMedia = alert ? selectAlertEvidenceMediaForAlert(alert) : {};
 
   useEffect(() => {
     setMediaDialog(null);
@@ -1838,7 +1798,9 @@ function AlertSheet({ alert, onClose }: { alert: DisplayAlert | null; onClose: (
                     {alert.severity}
                   </Badge>
                   <Badge variant="secondary" className="uppercase">
-                    {tDashboard(categoryLabelKey(alert.category as AlertFilterState['category']))}
+                    {tDashboard(
+                      alertCategoryLabelKey(alert.category as AlertFilterState['category']),
+                    )}
                   </Badge>
                   {alert.typeLabel}
                 </SheetTitle>

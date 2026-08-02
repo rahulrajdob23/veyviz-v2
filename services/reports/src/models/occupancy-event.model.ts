@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import type { HydratedDocument } from 'mongoose';
 
 @Schema({ collection: 'occupancy_events', versionKey: false })
 export class OccupancyEventEntity {
@@ -28,7 +27,6 @@ export class OccupancyEventEntity {
   tsDate!: Date;
 }
 
-export type OccupancyEventDocument = HydratedDocument<OccupancyEventEntity>;
 
 export const OccupancyEventSchema =
   SchemaFactory.createForClass(OccupancyEventEntity);

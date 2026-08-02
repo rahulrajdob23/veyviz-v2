@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import type { HydratedDocument } from 'mongoose';
 
 @Schema({ collection: 'operations_ledger_events', versionKey: false, timestamps: true })
 export class OperationsLedgerEventEntity {
@@ -107,7 +106,6 @@ export class OperationsLedgerEventEntity {
   review!: Record<string, unknown>;
 }
 
-export type OperationsLedgerEventDocument = HydratedDocument<OperationsLedgerEventEntity>;
 export const OperationsLedgerEventSchema = SchemaFactory.createForClass(
   OperationsLedgerEventEntity,
 );

@@ -1,44 +1,9 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
 import test from 'node:test';
-import ts from 'typescript';
-import vm from 'node:vm';
-import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
 
-const currentDir = path.dirname(fileURLToPath(import.meta.url));
-const nodeRequire = createRequire(import.meta.url);
+import { loadServiceModule } from './mobileMediaTestLoader.mjs';
 
-function loadTypeScriptModule(sourcePath, cache = new Map()) {
-  const resolvedPath = path.resolve(sourcePath);
-  if (cache.has(resolvedPath)) return cache.get(resolvedPath).exports;
-  const compiled = ts.transpileModule(fs.readFileSync(resolvedPath, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-    fileName: resolvedPath,
-  }).outputText;
-  const module = { exports: {} };
-  cache.set(resolvedPath, module);
-  const localRequire = (specifier) => {
-    if (!specifier.startsWith('.')) return nodeRequire(specifier);
-    const candidate = path.resolve(path.dirname(resolvedPath), specifier);
-    return loadTypeScriptModule(fs.existsSync(candidate) ? candidate : `${candidate}.ts`, cache);
-  };
-  vm.runInContext(
-    compiled,
-    vm.createContext({
-      module,
-      exports: module.exports,
-      require: localRequire,
-      URL,
-      setTimeout,
-      clearTimeout,
-      process: { env: {} },
-    }),
-    { filename: resolvedPath },
-  );
-  return module.exports;
-}
+const loadEvidenceRuntime = () => loadServiceModule('mobileAlertEvidenceRuntime.ts');
 
 function harness(status = 200) {
   const calls = [],
@@ -59,9 +24,7 @@ function harness(status = 200) {
       deleted.push(uri);
     },
   };
-  const { ExpoAlertEvidenceRuntime } = loadTypeScriptModule(
-    path.join(currentDir, 'mobileAlertEvidenceRuntime.ts'),
-  );
+  const { ExpoAlertEvidenceRuntime } = loadEvidenceRuntime();
   const runtime = new ExpoAlertEvidenceRuntime({
     apiBaseUrl: 'https://hub.veyviz.com',
     fileSystemLoader: async () => fileSystem,
@@ -227,9 +190,7 @@ test('reports bounded progress stages without exposing private source data', asy
 });
 
 test('times out a stalled transfer and removes the late private file', async () => {
-  const { ExpoAlertEvidenceRuntime } = loadTypeScriptModule(
-    path.join(currentDir, 'mobileAlertEvidenceRuntime.ts'),
-  );
+  const { ExpoAlertEvidenceRuntime } = loadEvidenceRuntime();
   const deleted = [];
   let releaseDownload;
   const fileSystem = {
@@ -258,9 +219,7 @@ test('times out a stalled transfer and removes the late private file', async () 
 });
 
 test('clear invalidates an in-flight preview and deletes its late file', async () => {
-  const { ExpoAlertEvidenceRuntime } = loadTypeScriptModule(
-    path.join(currentDir, 'mobileAlertEvidenceRuntime.ts'),
-  );
+  const { ExpoAlertEvidenceRuntime } = loadEvidenceRuntime();
   const deleted = [];
   let releaseDownload;
   let downloadStarted = false;
@@ -295,9 +254,7 @@ test('clear invalidates an in-flight preview and deletes its late file', async (
 });
 
 test('a new operation waits for clear deletion before writing its generation', async () => {
-  const { ExpoAlertEvidenceRuntime } = loadTypeScriptModule(
-    path.join(currentDir, 'mobileAlertEvidenceRuntime.ts'),
-  );
+  const { ExpoAlertEvidenceRuntime } = loadEvidenceRuntime();
   const order = [];
   let releaseClear;
   const fileSystem = {
@@ -335,9 +292,7 @@ test('a new operation waits for clear deletion before writing its generation', a
 });
 
 test('rejects insecure API roots and invalid alert identifiers before downloading', async () => {
-  const { ExpoAlertEvidenceRuntime } = loadTypeScriptModule(
-    path.join(currentDir, 'mobileAlertEvidenceRuntime.ts'),
-  );
+  const { ExpoAlertEvidenceRuntime } = loadEvidenceRuntime();
   let touched = false;
   const runtime = new ExpoAlertEvidenceRuntime({
     apiBaseUrl: 'http://hub.veyviz.com',

@@ -31,7 +31,10 @@ import {
   buildLiveStateThrottleKey,
   buildLiveStateForwardPayload,
   buildTenantMqttUserProperties,
+  type HubLiveStatus,
   type LiveStateThrottleKind,
+  normalizeHubLiveStatus,
+  type RawHeartbeatPayload,
   requireTelemetryTenantId,
 } from './telemetry-forwarding.js';
 import { createBridgeServiceTokenProvider } from './bridge-token.js';
@@ -510,33 +513,6 @@ function ptzRateKey(key: string) {
   return `${PTZ_RATE_PREFIX}:${key}`;
 }
 
-type HubLiveStatus = 'online' | 'degraded' | 'offline';
-
-const CONNECTOR_LIVE_STATUS_ALIASES: Record<string, HubLiveStatus> = {
-  active: 'online',
-  connected: 'online',
-  healthy: 'online',
-  running: 'online',
-  started: 'online',
-  streaming: 'online',
-  down: 'offline',
-  disconnected: 'offline',
-  idle: 'offline',
-  stopped: 'offline',
-  unhealthy: 'degraded',
-  error: 'degraded',
-  failed: 'degraded',
-  warning: 'degraded',
-};
-
-function normalizeHubLiveStatus(value: unknown): HubLiveStatus {
-  if (typeof value !== 'string') {
-    return 'online';
-  }
-  const normalized = value.trim().toLowerCase();
-  return CONNECTOR_LIVE_STATUS_ALIASES[normalized] ?? 'online';
-}
-
 function isRedisReady() {
   return redisClient !== null && redisClient.status === 'ready';
 }
@@ -554,18 +530,6 @@ function ensureRedisPublisher(): Redis {
   }
   return redisClient as Redis;
 }
-
-type RawHeartbeatPayload = {
-  id?: string;
-  ts?: number;
-  deviceId?: string;
-  live?: {
-    camerasOnline?: number;
-    status?: string;
-  };
-  camerasOnline?: number;
-  status?: string;
-};
 
 type LogLevel = 'info' | 'warn' | 'error';
 

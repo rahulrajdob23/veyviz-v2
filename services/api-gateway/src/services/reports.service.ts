@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import type {
@@ -13,22 +9,18 @@ import type {
 } from '@veyviz/shared';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { AppI18nService } from '../i18n/app-i18n.service';
-import {
-  API_GATEWAY_INTERNAL_COMMANDS,
-  type InternalCommandName,
-  parseApiGatewayCommandPayload,
-} from '@veyviz/contracts';
+import { API_GATEWAY_INTERNAL_COMMANDS } from '@veyviz/contracts';
 import { sanitizeDeliveryProofResponse } from '../common/delivery-proof-sanitization';
+import {
+  withInternalToken,
+  withContractPayload,
+} from '../common/internal-payload';
+import { requireTenant } from '../common/request-principal';
+import type { ProviderCallbackEnvelope } from '../common/provider-callback-transport';
 
 type InternalMessage = {
   internalToken?: string;
   locale?: AppLocale;
-};
-
-type ProviderCallbackEnvelope = {
-  rawBody: string;
-  signature: string;
-  timestamp: string;
 };
 
 export type ReportRunDeliveryPayload = {
@@ -116,42 +108,18 @@ export class ReportsService {
 
   ingestProviderDeliveryCallback(input: ProviderCallbackEnvelope) {
     return firstValueFrom(
-      this.alertsClient.send(
+      this.alertsClient.send<unknown>(
         { cmd: 'reports.notification-deliveries.callback.ingest.v1' },
-        this.withInternalToken(input),
+        withInternalToken(input),
       ),
     );
   }
 
-  private withInternalToken<T extends Record<string, unknown>>(payload: T) {
-    const internalToken = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!internalToken) {
-      throw new Error(
-        'INTERNAL_SERVICE_TOKEN is required for internal service calls.',
-      );
-    }
-
-    return {
-      ...payload,
-      internalToken,
-    } as T;
-  }
-
-  private withContractPayload<T extends Record<string, unknown>>(
-    command: InternalCommandName,
-    payload: T,
-  ): T {
-    return parseApiGatewayCommandPayload(
-      command,
-      this.withInternalToken(payload),
-    ) as T;
-  }
-
   run(tenantId: string, input: ReportRunPayload) {
-    const payload: ReportsRunMessage = this.withContractPayload(
+    const payload: ReportsRunMessage = withContractPayload(
       API_GATEWAY_INTERNAL_COMMANDS.reports.run,
       {
-        tenantId: this.requireTenant(tenantId),
+        tenantId: requireTenant(tenantId),
         windowMs: input.windowMs,
         site: input.site,
         email: input.email,
@@ -162,7 +130,7 @@ export class ReportsService {
       } as ReportsRunMessage,
     );
     return firstValueFrom(
-      this.alertsClient.send(
+      this.alertsClient.send<unknown>(
         { cmd: API_GATEWAY_INTERNAL_COMMANDS.reports.run },
         payload,
       ),
@@ -189,16 +157,16 @@ export class ReportsService {
   }
 
   summary(tenantId: string, input: ReportWindowPayload) {
-    const payload: ReportsSummaryMessage = this.withInternalToken({
-      tenantId: this.requireTenant(tenantId),
+    const payload: ReportsSummaryMessage = withInternalToken({
+      tenantId: requireTenant(tenantId),
       windowMs: input.windowMs,
       site: input.site,
       locale: this.appI18n.currentLocale(),
     });
     return firstValueFrom(
-      this.alertsClient.send(
+      this.alertsClient.send<unknown>(
         { cmd: API_GATEWAY_INTERNAL_COMMANDS.reports.summary },
-        this.withContractPayload(
+        withContractPayload(
           API_GATEWAY_INTERNAL_COMMANDS.reports.summary,
           payload,
         ),
@@ -215,16 +183,16 @@ export class ReportsService {
   }
 
   buildTemplateData(tenantId: string, input: ReportWindowPayload) {
-    const payload: ReportTemplateMessage = this.withInternalToken({
-      tenantId: this.requireTenant(tenantId),
+    const payload: ReportTemplateMessage = withInternalToken({
+      tenantId: requireTenant(tenantId),
       windowMs: input.windowMs,
       site: input.site,
       locale: this.appI18n.currentLocale(),
     });
     return firstValueFrom(
-      this.alertsClient.send(
+      this.alertsClient.send<unknown>(
         { cmd: API_GATEWAY_INTERNAL_COMMANDS.reports.templateData },
-        this.withContractPayload(
+        withContractPayload(
           API_GATEWAY_INTERNAL_COMMANDS.reports.templateData,
           payload,
         ),
@@ -241,16 +209,16 @@ export class ReportsService {
   }
 
   buildTemplateHtml(tenantId: string, input: ReportWindowPayload) {
-    const payload: ReportTemplateMessage = this.withInternalToken({
-      tenantId: this.requireTenant(tenantId),
+    const payload: ReportTemplateMessage = withInternalToken({
+      tenantId: requireTenant(tenantId),
       windowMs: input.windowMs,
       site: input.site,
       locale: this.appI18n.currentLocale(),
     });
     return firstValueFrom(
-      this.alertsClient.send(
+      this.alertsClient.send<unknown>(
         { cmd: API_GATEWAY_INTERNAL_COMMANDS.reports.templateHtml },
-        this.withContractPayload(
+        withContractPayload(
           API_GATEWAY_INTERNAL_COMMANDS.reports.templateHtml,
           payload,
         ),
@@ -267,8 +235,8 @@ export class ReportsService {
   }
 
   upload(tenantId: string, body: ReportUploadPayload) {
-    const payload: ReportUploadMessage = this.withInternalToken({
-      tenantId: this.requireTenant(tenantId),
+    const payload: ReportUploadMessage = withInternalToken({
+      tenantId: requireTenant(tenantId),
       filename: body.filename,
       site: body.site,
       email: body.email,
@@ -279,9 +247,9 @@ export class ReportsService {
       locale: this.appI18n.currentLocale(),
     });
     return firstValueFrom(
-      this.alertsClient.send(
+      this.alertsClient.send<unknown>(
         { cmd: API_GATEWAY_INTERNAL_COMMANDS.reports.upload },
-        this.withContractPayload(
+        withContractPayload(
           API_GATEWAY_INTERNAL_COMMANDS.reports.upload,
           payload,
         ),
@@ -299,12 +267,12 @@ export class ReportsService {
     },
   ) {
     const response = await firstValueFrom(
-      this.alertsClient.send(
+      this.alertsClient.send<unknown>(
         { cmd: API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.list },
-        this.withContractPayload(
+        withContractPayload(
           API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.list,
           {
-            tenantId: this.requireTenant(tenantId),
+            tenantId: requireTenant(tenantId),
             sourceDomain: 'reports',
             sourceId: input.sourceId,
             channel: input.channel,
@@ -324,12 +292,12 @@ export class ReportsService {
       throw new BadRequestException('reportId is required');
     }
     return firstValueFrom(
-      this.alertsClient.send(
+      this.alertsClient.send<unknown>(
         { cmd: API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.retry },
-        this.withContractPayload(
+        withContractPayload(
           API_GATEWAY_INTERNAL_COMMANDS.notificationDeliveries.retry,
           {
-            tenantId: this.requireTenant(tenantId),
+            tenantId: requireTenant(tenantId),
             sourceDomain: 'reports',
             sourceId: normalizedSourceId,
             locale: this.appI18n.currentLocale(),
@@ -337,13 +305,5 @@ export class ReportsService {
         ),
       ),
     );
-  }
-
-  private requireTenant(tenantId: string) {
-    const resolvedTenantId = tenantId?.trim();
-    if (!resolvedTenantId) {
-      throw new UnauthorizedException('tenantId is required');
-    }
-    return resolvedTenantId;
   }
 }

@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import type { HydratedDocument } from 'mongoose';
 
 @Schema({
   collection: 'operations_identity_enable_requests',
@@ -38,8 +37,6 @@ export class OperationsIdentityEnableRequestEntity {
   reason!: string;
 }
 
-export type OperationsIdentityEnableRequestDocument =
-  HydratedDocument<OperationsIdentityEnableRequestEntity>;
 export const OperationsIdentityEnableRequestSchema = SchemaFactory.createForClass(
   OperationsIdentityEnableRequestEntity,
 );

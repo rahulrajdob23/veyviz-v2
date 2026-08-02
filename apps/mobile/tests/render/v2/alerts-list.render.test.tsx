@@ -8,7 +8,10 @@ import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
 import { AlertsListScreen } from '../../../src/redesign-v2/alerts/AlertsListScreen';
-import type { AlertChip } from '../../../src/redesign-v2/alerts/alertFilters';
+import type {
+  AlertChip,
+  AlertSeverityFilterKey,
+} from '../../../src/redesign-v2/alerts/alertFilters';
 import type { ProjectedAlert } from '../../../src/redesign-v2/alerts/alertProjection';
 import type { ResourceState } from '../../../src/redesign-v2/state/resourceState';
 
@@ -35,7 +38,7 @@ const categoryChips: AlertChip[] = [
   { key: 'suspicious', label: 'Suspicious', count: 2, selected: false, tone: 'warning' },
 ];
 
-const severityChips: AlertChip[] = [
+const severityChips: AlertChip<AlertSeverityFilterKey>[] = [
   { key: null, label: 'All', count: null, selected: true, tone: 'neutral' },
   { key: 'critical', label: 'Critical', count: 2, selected: false, tone: 'danger' },
   { key: 'high', label: 'High', count: 5, selected: false, tone: 'danger' },

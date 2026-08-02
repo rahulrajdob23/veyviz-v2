@@ -16,10 +16,7 @@ import {
   recordApiGatewayDownstreamCommandFailure,
   recordProviderCanaryFailure,
 } from '../../common/production-observability';
-
-type InternalMessage = {
-  internalToken?: string;
-};
+import type { InternalMessage } from '../../common/internal-payload';
 
 type RedisPublisherCommandMessage = InternalMessage & {
   tenantId?: string;
@@ -179,7 +176,9 @@ export class RedisPublishersService implements OnModuleDestroy {
     );
   }
 
-  private withInternalToken<T extends Record<string, unknown>>(payload: T) {
+  private withInternalToken<T extends Record<string, unknown>>(
+    payload: T,
+  ): T & { internalToken: string } {
     const token = requireOwnerInternalToken(
       'Redis Publisher Lifecycle',
       'REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN',
@@ -188,7 +187,7 @@ export class RedisPublishersService implements OnModuleDestroy {
     return {
       ...payload,
       internalToken: token,
-    } as T;
+    };
   }
 
   private async sendLifecycle<TResponse>(
@@ -196,7 +195,9 @@ export class RedisPublishersService implements OnModuleDestroy {
     payload: RedisPublisherCommandMessage,
   ): Promise<TResponse> {
     try {
-      return await firstValueFrom(this.lifecycleClient.send({ cmd }, payload));
+      return await firstValueFrom(
+        this.lifecycleClient.send<TResponse>({ cmd }, payload),
+      );
     } catch (error) {
       recordApiGatewayDownstreamCommandFailure({
         service: 'redis-publisher-lifecycle',

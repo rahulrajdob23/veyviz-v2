@@ -61,7 +61,7 @@ describe('MobileNotificationInboxService', () => {
 
   it('titles an alert notification with its stored event type and falls back when absent', async () => {
     const now = new Date('2026-07-31T10:00:00.000Z');
-    const row = (overrides) => ({
+    const row = (overrides: Record<string, unknown>) => ({
       notificationId: 'notification-typed',
       resourceType: 'alert',
       resourceId: 'alert-1',
@@ -95,7 +95,7 @@ describe('MobileNotificationInboxService', () => {
 
   it('falls back to the generic title when the stored type is not a machine taxonomy key', async () => {
     const now = new Date('2026-07-31T10:00:00.000Z');
-    const row = (id, alertType) => ({
+    const row = (id: string, alertType: string) => ({
       notificationId: id,
       resourceType: 'alert',
       resourceId: 'alert-1',

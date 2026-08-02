@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument } from 'mongoose';
 
 export type AlertsOutboxEventStatus =
   | 'pending'
@@ -57,9 +56,6 @@ export class AlertsOutboxEventEntity {
   @Prop({ index: true })
   idempotencyKey?: string;
 }
-
-export type AlertsOutboxEventDocument =
-  HydratedDocument<AlertsOutboxEventEntity>;
 
 export const AlertsOutboxEventSchema = SchemaFactory.createForClass(
   AlertsOutboxEventEntity,

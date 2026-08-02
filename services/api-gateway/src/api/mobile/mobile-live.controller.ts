@@ -23,9 +23,12 @@ import { z } from 'zod';
 import { RequirePermission } from '../../auth/permissions.decorator';
 import { Roles } from '../../auth/roles.decorator';
 import { Tenant } from '../../auth/tenant.decorator';
-import type { RequestUser } from '../../auth/types';
 import { ZodValidationPipe } from '../../common/zod.pipe';
-import { mobileEnvelope } from './mobile-api-foundation';
+import {
+  mobileEnvelope,
+  requestIp,
+  type MobileRequest,
+} from './mobile-api-foundation';
 import { MobileAvailabilityGuard } from './mobile-availability.guard';
 import {
   MOBILE_LIVE_PREVIEW_TICKET_ISSUER,
@@ -96,8 +99,6 @@ const MobileLiveCamerasQuerySchema = z
   .object({ siteId: z.string().trim().min(1).max(160).optional() })
   .strict();
 type MobileLiveCamerasQuery = z.infer<typeof MobileLiveCamerasQuerySchema>;
-type MobileRequest = Request & { id?: string; user?: RequestUser };
-
 @ApiTags('mobile')
 @Controller('api/mobile/v1/live')
 @UseGuards(MobileAvailabilityGuard)
@@ -261,10 +262,6 @@ export class MobileLiveController {
     if (result.location) res.set('location', result.location);
     res.send(result.body);
   }
-}
-
-function requestIp(req: Request) {
-  return req.ip ?? req.socket?.remoteAddress;
 }
 
 async function readWhepBody(req: Request) {

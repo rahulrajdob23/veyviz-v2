@@ -10,6 +10,10 @@ import {
   ServiceClientIntegrationSyncConfigSchema,
 } from '../../dto/service-client.dto';
 import { ServiceClientsService } from '../service-clients/service-clients.service';
+// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
+// symbol off it loads all 46 modules. This one is `import type`, so it is erased at build time,
+// but the path form is kept so a later value import off the same line cannot smuggle the barrel in.
+import type { IntegrationSyncDomain } from '@veyviz/shared/dist/types';
 
 @ApiTags('integrations')
 @Controller('api/integrations')
@@ -35,7 +39,7 @@ export class IntegrationsController {
   getConfig(
     @Param('clientId') clientId: string,
     @Param('domain', new ZodValidationPipe(IntegrationSyncDomainParamSchema))
-    domain: 'watchlist' | 'topology' | 'forensics',
+    domain: IntegrationSyncDomain,
     @Tenant() tenantId: string,
   ) {
     return this.serviceClientsService.getIntegrationSyncConfig(
@@ -54,7 +58,7 @@ export class IntegrationsController {
   updateConfig(
     @Param('clientId') clientId: string,
     @Param('domain', new ZodValidationPipe(IntegrationSyncDomainParamSchema))
-    domain: 'watchlist' | 'topology' | 'forensics',
+    domain: IntegrationSyncDomain,
     @Body(new ZodValidationPipe(ServiceClientIntegrationSyncConfigSchema))
     body: ServiceClientIntegrationSyncConfigInput,
     @Tenant() tenantId: string,

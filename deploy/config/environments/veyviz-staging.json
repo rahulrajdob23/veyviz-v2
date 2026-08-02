@@ -1,0 +1,10 @@
+{
+  "environment": "staging",
+  "gcpProjectId": "veyviz-staging",
+  "region": "asia-south1",
+  "zone": "asia-south1-a",
+  "hubDomain": "staging.veyviz.com",
+  "ingestDomain": "ingest-staging.veyviz.com",
+  "displayName": "Veyviz Staging",
+  "tailnetDomain": "tail4507f4.ts.net"
+}

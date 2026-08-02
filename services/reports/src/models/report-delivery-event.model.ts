@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import type { HydratedDocument } from 'mongoose';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
@@ -142,7 +141,6 @@ export class ReportDeliveryEventEntity {
   updatedAt?: Date;
 }
 
-export type ReportDeliveryEventDocument = HydratedDocument<ReportDeliveryEventEntity>;
 
 export const ReportDeliveryEventSchema = SchemaFactory.createForClass(ReportDeliveryEventEntity);
 

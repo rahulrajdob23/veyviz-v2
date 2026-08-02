@@ -116,8 +116,9 @@ export type OperationsCameraCapability = {
   faceDetectionEnabled?: boolean;
   faceRecognitionEnabled?: boolean;
   faceEligible?: boolean;
-  faceIneligibleReason?: string;
-  recommendation?: string;
+  // The real server field. This type used to declare `faceIneligibleReason` and `recommendation`,
+  // neither of which any producer sets — see libs/shared OperationsCameraCapabilitySchema.
+  faceEligibilityReason?: string;
 };
 
 export type OperationsAreaCameraMapping = {

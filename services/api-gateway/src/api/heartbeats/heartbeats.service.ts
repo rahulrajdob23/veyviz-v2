@@ -2,10 +2,8 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
-
-type InternalMessage = {
-  internalToken?: string;
-};
+import { withInternalToken } from '../../common/internal-payload';
+import type { InternalMessage } from '../../common/internal-payload';
 
 type HeartbeatCommandMessage = InternalMessage & {
   tenantId: string;
@@ -23,19 +21,6 @@ export class HeartbeatsService {
     });
   }
 
-  private withInternalToken<T extends Record<string, unknown>>(payload: T) {
-    const token = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!token) {
-      throw new Error(
-        'INTERNAL_SERVICE_TOKEN is required for internal service calls.',
-      );
-    }
-    return {
-      ...payload,
-      internalToken: token,
-    } as T;
-  }
-
   async ingest(tenantId: string, body: Record<string, unknown>) {
     const requestTenantId = tenantId?.trim();
     if (!requestTenantId) {
@@ -51,12 +36,15 @@ export class HeartbeatsService {
       throw new UnauthorizedException('machine telemetry tenant mismatch');
     }
 
-    const payload: HeartbeatCommandMessage = this.withInternalToken({
+    const payload: HeartbeatCommandMessage = withInternalToken({
       tenantId: sourceTenantId,
       body,
     }) as HeartbeatCommandMessage;
     return firstValueFrom(
-      this.analyticsClient.send({ cmd: 'agents.heartbeats.ingest' }, payload),
+      this.analyticsClient.send<unknown>(
+        { cmd: 'agents.heartbeats.ingest' },
+        payload,
+      ),
     );
   }
 }

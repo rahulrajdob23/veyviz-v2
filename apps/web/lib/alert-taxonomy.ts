@@ -1,15 +1,40 @@
-import { DEFAULT_ALERT_TYPES, type AlertTaxonomyEntry } from '@veyviz/shared';
+import {
+  DEFAULT_ALERT_TYPES,
+  type AlertCategory as SharedAlertCategory,
+  type AlertSeverity as SharedAlertSeverity,
+  type AlertTaxonomyEntry,
+} from '@veyviz/shared';
 
-export const ALERT_CATEGORIES = ['operational', 'suspicious'] as const;
-export const ALERT_SEVERITIES = ['low', 'medium', 'high', 'critical'] as const;
-export type AlertCategory = (typeof ALERT_CATEGORIES)[number];
-export type AlertSeverity = (typeof ALERT_SEVERITIES)[number];
+// The unions belong to @veyviz/shared; only the runtime lists live here, because iterating them in
+// the browser must not drag zod in. `satisfies` is what keeps the two halves from drifting apart.
+export const ALERT_CATEGORIES = [
+  'operational',
+  'suspicious',
+] as const satisfies readonly SharedAlertCategory[];
+export const ALERT_SEVERITIES = [
+  'low',
+  'medium',
+  'high',
+  'critical',
+] as const satisfies readonly SharedAlertSeverity[];
+export type AlertCategory = SharedAlertCategory;
+export type AlertSeverity = SharedAlertSeverity;
 export type ConfiguredAlertCategorySource = 'persisted' | 'starter' | 'operational_default';
 
 export type AlertTypeOption = {
   key: string;
   label: string;
 };
+
+/**
+ * The `dashboard` translation key for a category filter. Alerts and Settings show the same three
+ * words for the same three values, so they read them from here rather than each keeping a copy.
+ */
+export function alertCategoryLabelKey(category: AlertCategory | 'all') {
+  if (category === 'suspicious') return 'common.categorySuspicious';
+  if (category === 'operational') return 'common.categoryOperational';
+  return 'common.categoryAll';
+}
 
 const DEFAULT_ALERT_TYPE_LABELS = new Map(
   DEFAULT_ALERT_TYPES.map((entry) => [entry.key, entry.label] as const),
@@ -51,19 +76,8 @@ export function normalizeAlertCategoryKey(value?: string | null): AlertCategory 
   return normalized;
 }
 
-export function isAlertCategoryKey(value?: string | null): value is AlertCategory {
-  const normalized = normalizeAlertCategoryKey(value);
-  return normalized === 'operational' || normalized === 'suspicious';
-}
-
 export function humanizeAlertTypeKey(value?: string | null) {
   const normalized = normalizeAlertTypeKey(value);
-  if (!normalized) return '';
-  return normalized.replace(/_/g, ' ');
-}
-
-export function humanizeAlertCategoryKey(value?: string | null) {
-  const normalized = normalizeAlertCategoryKey(value);
   if (!normalized) return '';
   return normalized.replace(/_/g, ' ');
 }

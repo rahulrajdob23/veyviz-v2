@@ -96,9 +96,19 @@ export const NO_ALERT_FILTERS: AlertFilterState = {
   zoneId: null,
 };
 
-export type AlertChip = {
+// The severity values that are actually sent. `all` is the "All" chip and travels as
+// null, so it is not one of them.
+export type AlertSeverityFilterKey = Exclude<AlertSeverityKey, 'all'>;
+
+// Parameterised by its key so a rail built from a closed vocabulary keeps it all the
+// way to the handler. The severity rail's four keys are a union the compiler knows;
+// before this they widened to `string` at the chip and the screen cast them back with
+// `as AlertSeverityKey` on the way out - a cast that would have accepted any string at
+// all, including a category key handed to the severity handler by mistake. Categories
+// come from the server's own buckets and are genuinely open, so they keep the default.
+export type AlertChip<Key extends string = string> = {
   // The value sent to the server. null on the "All" chip, which sends nothing.
-  key: string | null;
+  key: Key | null;
   label: string;
   // The design puts a live count inside every severity chip so the rail doubles
   // as the queue's summary. null - never 0 - when the aggregate could not be
@@ -132,7 +142,7 @@ function severityCount(buckets: readonly SeverityBucket[] | null, key: AlertSeve
 export function buildSeverityChips(
   facets: AlertFacetBuckets,
   selected: AlertSeverityKey,
-): AlertChip[] {
+): AlertChip<AlertSeverityFilterKey>[] {
   return ALERT_SEVERITY_KEYS.map((key) => ({
     key: key === 'all' ? null : key,
     label: SEVERITY_LABEL[key],

@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import type { HydratedDocument } from 'mongoose';
 
 @Schema({ collection: 'operations_retention_policies', versionKey: false, timestamps: true })
 export class OperationsRetentionPolicyEntity {
@@ -22,7 +21,6 @@ export class OperationsRetentionPolicyEntity {
   incidentLockRetainsEvidence!: boolean;
 }
 
-export type OperationsRetentionPolicyDocument = HydratedDocument<OperationsRetentionPolicyEntity>;
 export const OperationsRetentionPolicySchema = SchemaFactory.createForClass(
   OperationsRetentionPolicyEntity,
 );

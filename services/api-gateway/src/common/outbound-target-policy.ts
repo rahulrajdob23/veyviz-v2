@@ -32,10 +32,13 @@ export function resolveAllowlistedBaseUrl(
 ): string {
   const candidate =
     envValues.find(
-      (value): value is string => typeof value === 'string' && value.trim().length > 0,
+      (value): value is string =>
+        typeof value === 'string' && value.trim().length > 0,
     ) ?? defaultBase;
   const parsedCandidate = normalize(candidate.trim());
-  const normalizedAllowed = allowedBaseUrls.map((value) => basePrefix(normalize(value)));
+  const normalizedAllowed = allowedBaseUrls.map((value) =>
+    basePrefix(normalize(value)),
+  );
 
   if (!normalizedAllowed.includes(basePrefix(parsedCandidate))) {
     throw new Error(
@@ -96,7 +99,9 @@ export function assertAllowedForensicsSourceUrl(
     throw new Error(`credentials are not allowed in ${policy.label}`);
   }
   if (isDisallowedHostname(hostname)) {
-    throw new Error(`private or loopback hosts are not allowed for ${policy.label}`);
+    throw new Error(
+      `private or loopback hosts are not allowed for ${policy.label}`,
+    );
   }
 
   const allowedHosts = policy.allowedHosts
@@ -117,8 +122,9 @@ export function assertAllowedForensicsSourceUrl(
   }
 
   const tokenLikeKeys = ['token', 'signature', 'sig', 'auth', 'key'];
-  const hasSensitiveQuery = Array.from(parsedTarget.searchParams.keys()).some((key) =>
-    tokenLikeKeys.some((fragment) => key.toLowerCase().includes(fragment)),
+  const hasSensitiveQuery = Array.from(parsedTarget.searchParams.keys()).some(
+    (key) =>
+      tokenLikeKeys.some((fragment) => key.toLowerCase().includes(fragment)),
   );
   if (hasSensitiveQuery) {
     throw new Error(`tokenized URLs are not allowed for ${policy.label}`);

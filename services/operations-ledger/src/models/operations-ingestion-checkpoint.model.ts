@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import type { HydratedDocument } from 'mongoose';
 
 @Schema({
   collection: 'operations_ingestion_checkpoints',
@@ -26,8 +25,6 @@ export class OperationsIngestionCheckpointEntity {
   retryCount!: number;
 }
 
-export type OperationsIngestionCheckpointDocument =
-  HydratedDocument<OperationsIngestionCheckpointEntity>;
 export const OperationsIngestionCheckpointSchema = SchemaFactory.createForClass(
   OperationsIngestionCheckpointEntity,
 );

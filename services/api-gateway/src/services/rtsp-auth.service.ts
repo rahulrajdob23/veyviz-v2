@@ -996,10 +996,6 @@ export class RtspAuthService {
     return `${this.publishBase}/${normalizePath(path)}`;
   }
 
-  private buildReadUrl(path: string) {
-    return `${this.readBase}/${normalizePath(path)}`;
-  }
-
   private resolvePrivateKeyPem() {
     const fromEnv = readFirstSecretValue([
       'RTSP_PUBLISH_JWT_PRIVATE_KEY_PEM',

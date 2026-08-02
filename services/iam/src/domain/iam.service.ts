@@ -1975,22 +1975,9 @@ export class IamService implements OnModuleInit {
         return finish([]);
       }
 
-      const rolePermissionQueryStartedAt = process.hrtime.bigint();
-      const mappingRows = (await this.rolePermissionModel
-        .find({ tenantId, roleId: { $in: roleIds } }, { roleId: 1, permissionId: 1, _id: 0 })
-        .lean()
-        .exec()) as Array<{ roleId: string; permissionId: string }>;
-      rolePermissionQueryMs = elapsedDurationMs(rolePermissionQueryStartedAt);
-      const permissionByRole = new Map<string, Set<string>>();
-      mappingRows.forEach((row) => {
-        const roleId = row.roleId?.trim();
-        const permission = row.permissionId?.trim().toLowerCase();
-        if (!roleId || !permission) return;
-        const set = permissionByRole.get(roleId) ?? new Set<string>();
-        set.add(permission);
-        permissionByRole.set(roleId, set);
-      });
-      this.mergeBuiltInRolePermissions(roleIds, permissionByRole);
+      const rolePermissionLoad = await this.loadPermissionsByRole(tenantId, roleIds);
+      rolePermissionQueryMs = rolePermissionLoad.queryMs;
+      const permissionByRole = rolePermissionLoad.permissionByRole;
 
       if (!permissionByRole.size) {
         return finish([]);
@@ -2246,23 +2233,9 @@ export class IamService implements OnModuleInit {
       return finish([], requiredPermissions.length);
     }
 
-    const rolePermissionQueryStartedAt = process.hrtime.bigint();
-    const mappingRows = (await this.rolePermissionModel
-      .find({ tenantId, roleId: { $in: roleIds } }, { roleId: 1, permissionId: 1, _id: 0 })
-      .lean()
-      .exec()) as Array<{ roleId: string; permissionId: string }>;
-    rolePermissionQueryMs = elapsedDurationMs(rolePermissionQueryStartedAt);
-
-    const permissionByRole = new Map<string, Set<string>>();
-    mappingRows.forEach((row) => {
-      const roleId = row.roleId?.trim();
-      const permission = row.permissionId?.trim().toLowerCase();
-      if (!roleId || !permission) return;
-      const set = permissionByRole.get(roleId) ?? new Set<string>();
-      set.add(permission);
-      permissionByRole.set(roleId, set);
-    });
-    this.mergeBuiltInRolePermissions(roleIds, permissionByRole);
+    const rolePermissionLoad = await this.loadPermissionsByRole(tenantId, roleIds);
+    rolePermissionQueryMs = rolePermissionLoad.queryMs;
+    const permissionByRole = rolePermissionLoad.permissionByRole;
     if (!permissionByRole.size) {
       return finish([], requiredPermissions.length);
     }
@@ -2593,6 +2566,32 @@ export class IamService implements OnModuleInit {
     });
 
     return [...inherited].sort((left, right) => left.localeCompare(right));
+  }
+
+  // One expansion of roles into permissions. Both authorization entry points
+  // (resolve-permissions and check-permissions) ran their own identical copy of
+  // this query plus normalisation; two copies of an authorization rule is one
+  // copy that can quietly stop matching the other.
+  private async loadPermissionsByRole(tenantId: string, roleIds: string[]) {
+    const startedAt = process.hrtime.bigint();
+    const mappingRows = (await this.rolePermissionModel
+      .find({ tenantId, roleId: { $in: roleIds } }, { roleId: 1, permissionId: 1, _id: 0 })
+      .lean()
+      .exec()) as Array<{ roleId: string; permissionId: string }>;
+    const queryMs = elapsedDurationMs(startedAt);
+
+    const permissionByRole = new Map<string, Set<string>>();
+    mappingRows.forEach((row) => {
+      const roleId = row.roleId?.trim();
+      const permission = row.permissionId?.trim().toLowerCase();
+      if (!roleId || !permission) return;
+      const set = permissionByRole.get(roleId) ?? new Set<string>();
+      set.add(permission);
+      permissionByRole.set(roleId, set);
+    });
+    this.mergeBuiltInRolePermissions(roleIds, permissionByRole);
+
+    return { permissionByRole, queryMs };
   }
 
   private mergeBuiltInRolePermissions(

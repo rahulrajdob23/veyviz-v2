@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import type { HydratedDocument } from 'mongoose';
 
 @Schema({ collection: 'lnpr_events', versionKey: false })
 export class LnprEventEntity {
@@ -87,8 +86,6 @@ export class LnprEventEntity {
   @Prop()
   recordingMimeType?: string;
 }
-
-export type LnprEventDocument = HydratedDocument<LnprEventEntity>;
 
 export const LnprEventSchema = SchemaFactory.createForClass(LnprEventEntity);
 

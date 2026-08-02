@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import type { HydratedDocument } from 'mongoose';
 
 @Schema({ collection: 'operations_contexts', versionKey: false, timestamps: true })
 export class OperationsContextEntity {
@@ -64,7 +63,6 @@ export class OperationsContextEntity {
   enabled!: boolean;
 }
 
-export type OperationsContextDocument = HydratedDocument<OperationsContextEntity>;
 export const OperationsContextSchema = SchemaFactory.createForClass(OperationsContextEntity);
 OperationsContextSchema.index({ tenantId: 1, id: 1 }, { unique: true });
 OperationsContextSchema.index({ tenantId: 1, siteId: 1, type: 1, startsAt: 1, endsAt: 1 });

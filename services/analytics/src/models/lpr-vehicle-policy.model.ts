@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import type { HydratedDocument } from 'mongoose';
 
 @Schema({ collection: 'lpr_vehicle_policies', versionKey: false, timestamps: true })
 export class LprVehiclePolicyEntity {
@@ -45,8 +44,6 @@ export class LprVehiclePolicyEntity {
   @Prop()
   updatedBy?: string;
 }
-
-export type LprVehiclePolicyDocument = HydratedDocument<LprVehiclePolicyEntity>;
 
 export const LprVehiclePolicySchema =
   SchemaFactory.createForClass(LprVehiclePolicyEntity);

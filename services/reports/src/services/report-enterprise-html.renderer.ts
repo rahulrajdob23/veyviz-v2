@@ -1,4 +1,5 @@
 ﻿import { createReportI18n } from '../i18n/report-i18n';
+import { escapeHtml } from '../utils/html';
 import { stabilizeReportPdfData, type ReportLocaleInput, type ReportPdfData } from './report-pdf';
 
 export type ReportHtmlCharts = { hourlyFootfall?: string; occupancyCurve?: string };
@@ -22,15 +23,6 @@ function normalize(value: unknown) {
   if (typeof value !== 'string') return null;
   const normalized = value.replace(/\s+/g, ' ').trim();
   return PLACEHOLDERS.has(normalized.toLowerCase()) ? null : normalized;
-}
-
-function escapeHtml(value: unknown) {
-  return String(value).replace(
-    /[&<>"']/g,
-    (character) =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character] ??
-      character,
-  );
 }
 
 function escapeAttr(value: string) {

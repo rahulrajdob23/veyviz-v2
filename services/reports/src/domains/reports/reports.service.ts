@@ -270,10 +270,7 @@ export class ReportsDomainService {
     const windowMs =
       payload.windowMs ?? Number(process.env.REPORT_WINDOW_MS ?? 24 * 60 * 60 * 1000);
     const site = payload.site ?? process.env.REPORT_SITE ?? 'all';
-    const sendEmail =
-      payload.delivery?.email?.enabled ??
-      payload.email ??
-      /^true/i.test(process.env.REPORT_EMAIL_ENABLED ?? 'false');
+    const sendEmail = this.resolveEmailEnabled(payload);
     const recipients = sendEmail ? await this.resolveRecipients(tenantId, payload) : undefined;
     this.requireDeliveryRecipients(sendEmail, recipients);
     const context = this.buildExecutionContext({ ...payload, tenantId, windowMs, site });
@@ -356,10 +353,7 @@ export class ReportsDomainService {
     const filename =
       payload.filename ?? `report-${new Date().toISOString().slice(0, 10)}-${Date.now()}.pdf`;
     const { buffer } = await this.decodeUploadedPdf(payload, filename);
-    const sendEmail =
-      payload.delivery?.email?.enabled ??
-      payload.email ??
-      /^true/i.test(process.env.REPORT_EMAIL_ENABLED ?? 'false');
+    const sendEmail = this.resolveEmailEnabled(payload);
     const link = await this.reports.storePdf(buffer, filename, tenantId);
     if (sendEmail) {
       const recipients = await this.resolveRecipients(tenantId, payload);
@@ -398,10 +392,7 @@ export class ReportsDomainService {
     const filename =
       payload.filename ?? `report-${new Date().toISOString().slice(0, 10)}-${Date.now()}.pdf`;
     const { buffer } = await this.decodeUploadedPdf(payload, filename);
-    const sendEmail =
-      payload.delivery?.email?.enabled ??
-      payload.email ??
-      /^true/i.test(process.env.REPORT_EMAIL_ENABLED ?? 'false');
+    const sendEmail = this.resolveEmailEnabled(payload);
     if (!sendEmail) {
       return { ok: false, skipped: true };
     }
@@ -545,6 +536,18 @@ export class ReportsDomainService {
 
     const configuredRecipients = await this.reportSettings.getEmails(tenantId);
     return configuredRecipients.length > 0 ? configuredRecipients : [];
+  }
+
+  // Per-request delivery flag wins, then the legacy `email` field, then the deployment default.
+  private resolveEmailEnabled(payload: {
+    delivery?: { email?: { enabled?: boolean } };
+    email?: boolean;
+  }) {
+    return (
+      payload.delivery?.email?.enabled ??
+      payload.email ??
+      /^true/i.test(process.env.REPORT_EMAIL_ENABLED ?? 'false')
+    );
   }
 
   private requireDeliveryRecipients(sendEmail: boolean, recipients: string[] | null | undefined) {

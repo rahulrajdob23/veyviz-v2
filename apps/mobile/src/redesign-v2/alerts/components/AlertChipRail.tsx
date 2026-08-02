@@ -23,7 +23,10 @@ import type { AlertChip, ChipTone } from '../alertFilters';
 // pins that mapping.
 const MARKED_TONE: ChipTone = 'danger';
 
-export function AlertChipRail({
+// Generic in the chip key so the rail hands the caller back exactly the vocabulary it
+// was given: the severity rail's handler receives an AlertSeverityFilterKey, not a bare
+// string it has to assert its way out of.
+export function AlertChipRail<Key extends string>({
   // Announced to a screen reader, which cannot see that these chips belong
   // together or what they narrow. Never drawn - the design shows no rail label.
   accessibilityLabel,
@@ -32,8 +35,8 @@ export function AlertChipRail({
   showCounts = false,
 }: {
   accessibilityLabel: string;
-  chips: readonly AlertChip[];
-  onSelect: (key: string | null) => void;
+  chips: readonly AlertChip<Key>[];
+  onSelect: (key: Key | null) => void;
   showCounts?: boolean;
 }) {
   const theme = useTheme();

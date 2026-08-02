@@ -2556,25 +2556,11 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
-  private deriveSnapshotTag(direction?: string): 'entry' | 'exit' | 'pass' {
-    if (direction === 'inbound') return 'entry';
-    if (direction === 'outbound') return 'exit';
-    return 'pass';
-  }
-
   private computeDurationSeconds(entryAt: number, exitAt?: number) {
     if (!exitAt || exitAt < entryAt) {
       return undefined;
     }
     return Math.max(0, Math.round((exitAt - entryAt) / 1000));
-  }
-
-  private resolvePolicyStatus(mode?: string | null): LprPolicyMode {
-    if (mode === 'restrict') return 'restrict';
-    if (mode === 'auto_allow') return 'auto_allow';
-    if (mode === 'monitor') return 'monitor';
-    if (mode === 'log_only') return 'log_only';
-    return 'unconfigured';
   }
 
   private derivePolicyModeFromRecord(

@@ -60,7 +60,7 @@ import { AccessDeniedState } from '@/components/access-denied-state';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import SdPlaybackSurface from '@/components/live/sd-playback-surface';
 import { AlertSnapshotImage } from '@/components/alerts/alert-snapshot-image';
-import { selectAlertEvidenceMedia } from '@/lib/media-proxy-url';
+import { selectAlertEvidenceMedia, selectAlertEvidenceMediaForAlert } from '@/lib/media-proxy-url';
 import {
   buildDashboardCameraLookupKeys,
   getDashboardCameraDisplayCount,
@@ -694,7 +694,6 @@ function SystemAlertsCard({ criticalCount, href }: { criticalCount: number | nul
       : t('systemAlerts.noActiveAlerts');
 
   return (
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     <Link
       href={href as Route}
       className="focus:ring-ring block rounded-xl focus:outline-none focus:ring-2 focus:ring-offset-2"
@@ -3080,17 +3079,7 @@ function DashboardAlertSheet({
       : alert?.severity === 'attention'
         ? 'default'
         : 'secondary';
-  const evidenceMedia = alert
-    ? selectAlertEvidenceMedia({
-        alertId: alert.id,
-        snapshotUrl: alert.snapshotUrl,
-        snapshotBucket: alert.snapshotBucket,
-        snapshotObjectKey: alert.snapshotObjectKey,
-        alertRecordingUrl: alert.alertRecordingUrl,
-        alertRecordingBucket: alert.alertRecordingBucket,
-        alertRecordingObjectKey: alert.alertRecordingObjectKey,
-      })
-    : {};
+  const evidenceMedia = alert ? selectAlertEvidenceMediaForAlert(alert) : {};
 
   useEffect(() => {
     setMediaDialog(null);

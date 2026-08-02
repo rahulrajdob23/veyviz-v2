@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import type { HydratedDocument } from 'mongoose';
 
 @Schema({ collection: 'operations_area_camera_mappings', versionKey: false, timestamps: true })
 export class OperationsAreaCameraMappingEntity {
@@ -28,8 +27,6 @@ export class OperationsAreaCameraMappingEntity {
   enabled!: boolean;
 }
 
-export type OperationsAreaCameraMappingDocument =
-  HydratedDocument<OperationsAreaCameraMappingEntity>;
 export const OperationsAreaCameraMappingSchema = SchemaFactory.createForClass(
   OperationsAreaCameraMappingEntity,
 );

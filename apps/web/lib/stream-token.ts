@@ -34,6 +34,19 @@ function sign(input: string, secret: string): string {
   return toBase64Url(crypto.createHmac('sha256', secret).update(input).digest());
 }
 
+/**
+ * Single place the stream-token signing secret is resolved. Three routes used to carry their
+ * own copy of this; if the precedence or the required check ever changes it has to change once.
+ */
+export function streamTokenSecret(): string {
+  const secret =
+    process.env.LIVE_STREAM_TOKEN_SECRET?.trim() || process.env.NEXTAUTH_SECRET?.trim() || '';
+  if (!secret) {
+    throw new Error('LIVE_STREAM_TOKEN_SECRET or NEXTAUTH_SECRET is required');
+  }
+  return secret;
+}
+
 export function issueStreamToken(input: {
   sub: string;
   tenant: string;

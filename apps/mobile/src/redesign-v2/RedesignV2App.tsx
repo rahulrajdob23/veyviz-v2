@@ -46,9 +46,9 @@ import { useScreenInsets } from './design-system/safeArea';
 import { ThemeProvider, useTheme, type ThemeScheme } from './design-system/theme';
 import {
   isThemeScheme,
+  isUnlockDelayOption,
   THEME_KEY,
   UNLOCK_DELAY_KEY,
-  UNLOCK_DELAY_OPTIONS,
   unlockDelayMs,
   type UnlockDelayOption,
 } from './more/settingsModel';
@@ -640,9 +640,7 @@ function useStoredUnlockDelay(): number {
     void createBiometricFlagStorage()
       .getItemAsync(UNLOCK_DELAY_KEY)
       .then((value) => {
-        if (!cancelled && UNLOCK_DELAY_OPTIONS.includes(value as UnlockDelayOption)) {
-          setStored(value as UnlockDelayOption);
-        }
+        if (!cancelled && isUnlockDelayOption(value)) setStored(value);
       })
       .catch(() => undefined);
     return () => {

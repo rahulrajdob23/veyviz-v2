@@ -17,6 +17,7 @@ import { RequirePermission } from '../../auth/permissions.decorator';
 import type { RequestUser } from '../../auth/types';
 import { Tenant } from '../../auth/tenant.decorator';
 import { DeviceMtlsGuard } from '../../auth/device-mtls.guard';
+import { readBootstrapEnrolmentContext } from '../../common/request-audit';
 import { ZodValidationPipe } from '../../common/zod.pipe';
 import {
   DeviceBootstrapCertInput,
@@ -234,15 +235,7 @@ export class DeviceController {
     body: DeviceBootstrapCertInput,
     @Req() req: Request & { user?: RequestUser },
   ) {
-    const forwardedFor = req.headers['x-forwarded-for'];
-    const sourceIp =
-      typeof forwardedFor === 'string'
-        ? forwardedFor.split(',')[0]?.trim()
-        : req.ip;
-    const userAgent =
-      typeof req.headers['user-agent'] === 'string'
-        ? req.headers['user-agent'].trim()
-        : undefined;
+    const { sourceIp, userAgent } = readBootstrapEnrolmentContext(req);
     return this.deviceService.bootstrapCert(
       {
         ...body,

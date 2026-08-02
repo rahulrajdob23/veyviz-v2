@@ -13,6 +13,8 @@ import {
 } from '../../common/internal-rpc-client';
 import { throwRpcHttpException } from '../../common/rpc-http-error';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
+import { withInternalToken } from '../../common/internal-payload';
+import { resolvePrincipalCameraScope } from '../../common/request-principal';
 
 export const LPR_NATIVE_CLIENT = Symbol('LPR_NATIVE_CLIENT');
 
@@ -21,7 +23,15 @@ type NativeLprPayload = Record<string, unknown> & {
   internalToken?: string;
 };
 
-type LprVisitSessionsQuery = {
+/**
+ * The visit-sessions query **after** it has been stringified for the wire.
+ * Not the same type as `LprVisitSessionsQuery` in `src/dto/lpr.dto.ts`, which is
+ * the Zod-parsed shape and types `from`/`to`/`page`/`limit` as numbers. The two
+ * shared a name and disagreed on four field types; renamed so nobody imports
+ * one believing it is the other. `stringifyLprQuery` in `lpr.controller.ts` is
+ * the bridge between them.
+ */
+type StringifiedLprVisitSessionsQuery = {
   cameraId?: string;
   agentId?: string;
   plateText?: string;
@@ -103,7 +113,7 @@ export class LprAuthorityRoutingService {
 
   async getLprVisitSessions(
     tenantId: string,
-    query: LprVisitSessionsQuery,
+    query: StringifiedLprVisitSessionsQuery,
     user?: RequestUser,
     sourceIp?: string,
   ) {
@@ -325,7 +335,7 @@ export class LprAuthorityRoutingService {
     try {
       const parsedPayload = parseApiGatewayCommandPayload(
         command,
-        this.withInternalToken(payload),
+        withInternalToken(payload),
       );
       return await sendNestTcpInternalRpc<T>(
         this.nativeClient as ClientProxy,
@@ -343,46 +353,18 @@ export class LprAuthorityRoutingService {
     }
   }
 
-  private withInternalToken<T extends NativeLprPayload>(payload: T) {
-    const token = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!token) {
-      throw new Error(
-        'INTERNAL_SERVICE_TOKEN is required for internal service calls.',
-      );
-    }
-    return {
-      ...payload,
-      internalToken: token,
-    };
-  }
-
   private async resolveAllowedCameraIds(
     tenantId: string,
     permissionId: string,
     user?: RequestUser,
     sourceIp?: string,
   ) {
-    const principalIds = this.getPrincipalIds(user);
-    if (!user || principalIds.length === 0) {
-      return undefined;
-    }
-    return this.permissionsResolver.resolveAllowedCameraIds(
+    return resolvePrincipalCameraScope(
+      this.permissionsResolver,
       tenantId.trim(),
-      user.principalType ?? 'user',
-      principalIds,
       permissionId,
-      sourceIp?.trim() || undefined,
-    );
-  }
-
-  private getPrincipalIds(user?: RequestUser) {
-    if (!user) return [];
-    return Array.from(
-      new Set(
-        [user.sub, ...(user.principalIds ?? [])]
-          .map((value) => value?.trim())
-          .filter((value): value is string => Boolean(value)),
-      ),
+      user,
+      sourceIp,
     );
   }
 }

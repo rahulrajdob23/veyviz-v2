@@ -16,6 +16,10 @@ import {
   type ReportUploadPayload,
   type ReportWindowPayload,
 } from '../../services/reports.service';
+import {
+  DeliveryQuerySchema,
+  type DeliveryQueryInput,
+} from '../../dto/delivery-query.dto';
 import { ZodValidationPipe } from '../../common/zod.pipe';
 import {
   ReportSettingsService,
@@ -232,25 +236,6 @@ export const ReportRecipientsSchema = z
   });
 
 type ReportRecipientsInput = z.infer<typeof ReportRecipientsSchema>;
-
-const DeliveryQuerySchema = z
-  .object({
-    channel: z.enum(['email', 'whatsapp']).optional(),
-    provider: z.enum(['smtp', 'twilio', 'aisensy']).optional(),
-    status: z
-      .enum([
-        'queued',
-        'sending',
-        'sent',
-        'failed',
-        'retry_scheduled',
-        'retry_dead',
-      ])
-      .optional(),
-  })
-  .strict();
-
-type DeliveryQueryInput = z.infer<typeof DeliveryQuerySchema>;
 
 @ApiTags('reports')
 @Controller('api/reports')

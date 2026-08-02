@@ -11,7 +11,7 @@ import {
   resolveEffectiveAccessSummary,
 } from '@/components/providers/effective-access-cache';
 
-type EffectiveAccessState = {
+export type EffectiveAccessState = {
   access: EffectiveAccessSummary | null;
   loading: boolean;
   error: string | null;

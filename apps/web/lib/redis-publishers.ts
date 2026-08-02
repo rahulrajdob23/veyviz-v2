@@ -1,4 +1,7 @@
-import { REDIS_PUBLISHER_ALLOWED_STREAMS } from '@veyviz/shared';
+import {
+  REDIS_PUBLISHER_ALLOWED_STREAMS,
+  REDIS_PUBLISHER_DEFAULT_COMMANDS,
+} from '@veyviz/shared';
 
 export type RedisPublisherStatus = 'active' | 'revoked' | string;
 
@@ -119,7 +122,6 @@ export const REDIS_ALLOWED_STREAM_OPTIONS = REDIS_PUBLISHER_ALLOWED_STREAMS.map(
   description: redisStreamDescription(value),
 }));
 
-const DEFAULT_COMMANDS = ['+xadd', '+ping', '+hello'];
 const DEFAULT_REDIS_CA_CERT_FILENAME = 'veyviz-redis-ca.crt';
 
 function asObject(value: unknown): RecordLike | null {
@@ -189,7 +191,7 @@ function normalizeStringArray(value: unknown): string[] {
 
 function normalizeCommands(value: unknown): string[] {
   const commands = normalizeStringArray(value);
-  return commands.length ? commands : [...DEFAULT_COMMANDS];
+  return commands.length ? commands : [...REDIS_PUBLISHER_DEFAULT_COMMANDS];
 }
 
 function stripSensitiveKeys<T extends RecordLike>(obj: T): RecordLike {

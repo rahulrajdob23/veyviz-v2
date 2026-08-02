@@ -1,24 +1,14 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import ts from 'typescript';
-import vm from 'node:vm';
-import { fileURLToPath } from 'node:url';
 
-const currentDir = path.dirname(fileURLToPath(import.meta.url));
+import { loadServiceModule } from './mobileMediaTestLoader.mjs';
 
 function loadRuntime() {
-  const sourcePath = path.join(currentDir, 'mobileNotificationTapRuntime.ts');
-  const source = fs.readFileSync(sourcePath, 'utf8');
-  const compiled = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-    fileName: sourcePath,
-  }).outputText;
-  const module = { exports: {} };
-  const context = vm.createContext({ module, exports: module.exports, require: () => ({}) });
-  vm.runInContext(compiled, context, { filename: sourcePath });
-  return module.exports.NativeNotificationTapRuntime;
+  // The runtime reaches for expo-secure-store at module scope; every test injects
+  // its own storage, so the real native module must never be loaded here.
+  return loadServiceModule('mobileNotificationTapRuntime.ts', {
+    requireOverrides: { 'expo-secure-store': {} },
+  }).NativeNotificationTapRuntime;
 }
 
 const session = {

@@ -1,4 +1,9 @@
-import type { InventoryCamera } from '@veyviz/shared';
+import type {
+  InventoryCamera,
+  LnprStats as SharedLnprStats,
+  LnprWatchlistStatus as SharedLnprWatchlistStatus,
+  LprVisitSummary as SharedLprVisitSummary,
+} from '@veyviz/shared';
 import { normalizeId } from '@/lib/normalize-id';
 import {
   alertMediaPreviewUrl,
@@ -7,7 +12,9 @@ import {
   sanitizeRecordingClipUrl,
 } from '@/lib/media-proxy-url';
 
-export type LnprWatchlistStatus = 'whitelisted' | 'blacklisted' | 'unknown';
+// These three are the LPR service's own wire shapes. Re-exported from @veyviz/shared rather than
+// re-typed here, so a server-side change fails the web build instead of drifting silently.
+export type LnprWatchlistStatus = SharedLnprWatchlistStatus;
 export type LnprDirection = 'inbound' | 'outbound' | 'unknown';
 export type LnprBBox = [number, number, number, number];
 
@@ -41,17 +48,7 @@ export type LnprRealtimeUpdate = {
   detections: LnprEvent[];
 };
 
-export type LnprStats = {
-  totalDetections: number;
-  uniquePlates: number;
-  watchlistHits: number;
-  whitelisted: number;
-  unknown: number;
-  inbound: number;
-  outbound: number;
-  unknownDirection: number;
-  cameraCount: number;
-};
+export type LnprStats = SharedLnprStats;
 
 export type LnprEventsResponse = {
   data: LnprEvent[];
@@ -258,13 +255,7 @@ export type LnprQueryFilters = {
   taxonomyKey?: string;
 };
 
-export type LprVisitSummary = {
-  totalVisits: number;
-  uniqueVehicles: number;
-  monitoredHits: number;
-  restrictedHits: number;
-  averageDwellMinutes: number;
-};
+export type LprVisitSummary = SharedLprVisitSummary;
 
 export type LnprCameraRecord = InventoryCamera & {
   lnprEnabled?: boolean;
@@ -1281,22 +1272,10 @@ export function isLnprCameraEnabled(camera: LnprCameraRecord): boolean {
   return camera.lnprEnabled === true;
 }
 
-export function isGateControlEnabled(camera: LnprCameraRecord): boolean {
-  return camera.gateControlEnabled === true;
-}
-
 export function normalizeLnprCameraId(camera: LnprCameraRecord): string {
   const canonicalId = typeof camera.id === 'string' ? camera.id.trim() : '';
   const fallbackCameraId = typeof camera.cameraId === 'string' ? camera.cameraId.trim() : '';
   return canonicalId || fallbackCameraId || normalizeId(camera.id ?? camera.cameraId ?? '');
-}
-
-export function pickPrimaryLnprEvent(events: LnprEvent[]): LnprEvent | null {
-  if (!events.length) {
-    return null;
-  }
-
-  return [...events].sort((left, right) => right.confidence - left.confidence)[0] ?? null;
 }
 
 export function hasLnprDetectionBBox(

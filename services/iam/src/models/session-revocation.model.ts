@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument } from 'mongoose';
 
 @Schema({ collection: 'session_revocations', versionKey: false, timestamps: true })
 export class SessionRevocationEntity {
@@ -35,7 +34,6 @@ export class SessionRevocationEntity {
   reason?: string;
 }
 
-export type SessionRevocationDocument = HydratedDocument<SessionRevocationEntity>;
 export const SessionRevocationSchema = SchemaFactory.createForClass(SessionRevocationEntity);
 
 SessionRevocationSchema.index({ tenantId: 1, sid: 1 });

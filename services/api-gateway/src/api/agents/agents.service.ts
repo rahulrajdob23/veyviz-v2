@@ -1,21 +1,16 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { ClientProxy } from '@nestjs/microservices';
 import type { RequestUser } from '../../auth/types';
-
-type InternalMessage = {
-  internalToken?: string;
-};
+import { withInternalToken } from '../../common/internal-payload';
+import { getPrincipalIds, requireTenant } from '../../common/request-principal';
+import type { InternalMessage } from '../../common/internal-payload';
+import type { InternalAuthContext } from '../../common/request-principal';
 
 type AgentsListMessage = InternalMessage & {
   tenantId: string;
   query: Record<string, unknown>;
-  authContext?: {
-    principalType: 'user' | 'client' | 'device';
-    principalIds: string[];
-    permissionId: string;
-    sourceIp?: string;
-  };
+  authContext?: InternalAuthContext;
 };
 
 type AgentsCommandMessage = InternalMessage & {
@@ -41,29 +36,15 @@ export class AgentsService {
     });
   }
 
-  private withInternalToken<T extends Record<string, unknown>>(payload: T) {
-    const token = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!token) {
-      throw new Error(
-        'INTERNAL_SERVICE_TOKEN is required for internal service calls.',
-      );
-    }
-
-    return {
-      ...payload,
-      internalToken: token,
-    } as T;
-  }
-
   list(
     query: Record<string, unknown>,
     tenantId: string,
     user?: RequestUser,
     sourceIp?: string,
   ) {
-    const principalIds = this.getPrincipalIds(user);
-    const payload: AgentsListMessage = this.withInternalToken({
-      tenantId: this.requireTenant(tenantId),
+    const principalIds = getPrincipalIds(user);
+    const payload: AgentsListMessage = withInternalToken({
+      tenantId: requireTenant(tenantId),
       query,
       authContext:
         principalIds.length > 0
@@ -75,50 +56,34 @@ export class AgentsService {
             }
           : undefined,
     }) as AgentsListMessage;
-    return this.topologyClient.send({ cmd: 'agents.list' }, payload);
+    return this.topologyClient.send<unknown>({ cmd: 'agents.list' }, payload);
   }
 
   register(input: Record<string, unknown>, tenantId: string) {
-    const payload: AgentsCommandMessage = this.withInternalToken({
-      tenantId: this.requireTenant(tenantId),
+    const payload: AgentsCommandMessage = withInternalToken({
+      tenantId: requireTenant(tenantId),
       body: input,
     }) as AgentsCommandMessage;
-    return this.topologyClient.send({ cmd: 'agents.create' }, payload);
+    return this.topologyClient.send<unknown>({ cmd: 'agents.create' }, payload);
   }
 
   remove(id: string, tenantId: string) {
-    const payload: AgentsCommandMessage = this.withInternalToken({
-      tenantId: this.requireTenant(tenantId),
+    const payload: AgentsCommandMessage = withInternalToken({
+      tenantId: requireTenant(tenantId),
       id,
     }) as AgentsCommandMessage;
-    return this.topologyClient.send({ cmd: 'agents.delete' }, payload);
+    return this.topologyClient.send<unknown>({ cmd: 'agents.delete' }, payload);
   }
 
   health(thresholdMs?: number | string, tenantId?: string) {
-    const normalizedTenantId = this.requireTenant(tenantId);
-    const payload: AgentsCommandMessage = this.withInternalToken({
+    const normalizedTenantId = requireTenant(tenantId);
+    const payload: AgentsCommandMessage = withInternalToken({
       tenantId: normalizedTenantId,
       thresholdMs,
     }) as AgentsCommandMessage;
-    return this.analyticsClient.send({ cmd: 'agents.health' }, payload);
-  }
-
-  private requireTenant(tenantId?: string) {
-    const resolvedTenantId = tenantId?.trim();
-    if (!resolvedTenantId) {
-      throw new UnauthorizedException('tenantId is required');
-    }
-    return resolvedTenantId;
-  }
-
-  private getPrincipalIds(user?: RequestUser): string[] {
-    if (!user) return [];
-    return Array.from(
-      new Set(
-        [user.sub, ...(user.principalIds ?? [])]
-          .map((value) => value?.trim())
-          .filter((value): value is string => Boolean(value)),
-      ),
+    return this.analyticsClient.send<unknown>(
+      { cmd: 'agents.health' },
+      payload,
     );
   }
 }

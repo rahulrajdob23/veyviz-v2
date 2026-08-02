@@ -7,7 +7,7 @@ import type {
   NativeWhepPeerAdapter,
   WhepPeerDescription,
 } from './mobileNativeMediaAdapter';
-import type { AuthSession } from './veyvizPorts';
+import type { AuthSession, MobileWhepSessionDescriptor } from './veyvizPorts';
 
 export type {
   NativeRemoteMediaStream,
@@ -17,20 +17,14 @@ export type {
   WhepPeerDescription,
 } from './mobileNativeMediaAdapter';
 
-export type MobileWhepSessionDescriptor = {
-  cameraId: string;
-  transport: 'whep';
-  variant: 'sd' | 'sd_h264';
-  whepEndpoint: string;
-  streamToken: string;
-  expiresAt?: string;
-  expiresInSec?: number;
-  compatibilityLease?: {
-    leaseId: string;
-    expiresAt: string;
-    renewAfterMs: number;
-  };
-};
+// One declaration only, and it lives in veyvizPorts.ts because that is where the
+// stream-token call that returns this body lives. There used to be a second copy
+// here and the two had already drifted: this one was missing the optional
+// `resourceId` and `agentId` the ports copy carries, so a descriptor that had
+// travelled through this module lost the two identifiers the Live grid keys on.
+// Re-exported so callers that have always imported it from here (the native live
+// grid playback pool) keep working unchanged.
+export type { MobileWhepSessionDescriptor } from './veyvizPorts';
 
 export type WhepSessionState = {
   cameraId: string;

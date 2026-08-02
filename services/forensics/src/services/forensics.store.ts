@@ -5,6 +5,7 @@ import {
   buildForensicsCallbackDedupeKey,
   buildForensicsCallbackHistoryItem,
 } from '../callbacks/forensics-callback-event';
+import { asIsoString } from '../common/values';
 import {
   derivePublicSearchStatus,
   deriveSearchAggregateOutcome,
@@ -747,11 +748,6 @@ function isTerminalStatus(status: ForensicsSearchStatus) {
 function toDate(value: string): Date {
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
-}
-
-function asIsoString(value: Date | string): string {
-  const parsed = value instanceof Date ? value : new Date(value);
-  return Number.isNaN(parsed.getTime()) ? new Date().toISOString() : parsed.toISOString();
 }
 
 function extractFaceRefs(person: ForensicsSearchRecord['people'][number]) {

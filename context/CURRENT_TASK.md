@@ -1,3 +1,110 @@
+## 2026-08-02 (PAUSED MID-CLEANUP — read this first to resume)
+
+**The seven-track cleanup was paused at the owner's request with 20 of 36 agents done. Everything
+below is uncommitted-then-committed as a mid-flight snapshot. It is NOT a finished state.**
+
+### How to resume the cleanup
+
+```
+Workflow({ scriptPath: "C:\\Users\\rahul\\.claude\\projects\\E--Quadbridge-Veyviz-Veyviz-mobile-app-worktrees-web-simplify\\592384f9-d31e-487e-8112-5ff3f17fcbf0\\workflows\\scripts\\seven-track-cleanup-wf_c5fc5b5a-f45.js",
+            resumeFromRunId: "wf_c5fc5b5a-f45" })
+```
+Completed agents replay from cache; only the unfinished ones re-run. **Resume is same-session only** —
+in a new session the script file still exists and can be re-run from the top, but the 20 finished
+agents will redo their work. Their output is already on disk, so a fresh run mostly re-confirms.
+
+### Where it stopped
+
+Seven tracks, run strictly one after another; five file-disjoint directory buckets in parallel
+inside each track. Buckets: `gateway` (services/api-gateway), `alerting` (alerts+analytics+topology),
+`services-rest` (the other 19 services), `web` (apps/web), `mobile-libs` (apps/mobile+libs+tools,
+excluding tools/deploy).
+
+| Track | State |
+| ----- | ----- |
+| T1 Deduplication | complete, 5/5 |
+| T2 Type consolidation | complete, 5/5 |
+| T3 Dead code | complete, 5/5 |
+| T4 Circular dependencies | **partial, ~5/5 in flight when paused** |
+| T5 Type strengthening | not started |
+| T6 Error handling | not started |
+| T7 Deprecated code + AI slop | not started |
+| Final verification agent | not started |
+
+**T6 is the one that matters most and has not run.** It is the class this product keeps shipping —
+a failed request rendered as a successful empty result. Do not call the cleanup done without it.
+
+### What must happen before this work is trusted
+
+1. **Re-run the final verification agent.** It is the last stage of the script and it has NOT run.
+   It re-runs every gate itself and, critically, audits **every deleted file** against the whole
+   repo including `deploy/`, `docker/`, `.github/` and yaml. There were **9 deletions** at pause.
+   `mediamtx.yml` was deleted once before and caught only in review — it was reachable solely as an
+   env-var default and by one security proof, so every reachability tool called it orphaned.
+2. **Check for a falling test count.** A deleted test is a deleted proof. The verification stage
+   asks for this explicitly.
+3. `npx pnpm@9.12.3 run architecture:guardrails` **fails at HEAD already** — pre-existing, from
+   `tools/architecture/check-reports-db-opt-in-source.test.mjs:26` expecting a bare
+   `from '@veyviz/shared'` in `services/reports/src/config/mongo.module.ts`, which the earlier
+   barrel sweep changed to a deep path. Not caused by the cleanup; do not chase it.
+
+### The one security defect that must be fixed before the cert cache ships
+
+`services/api-gateway/src/auth/mtls-certificate-status.service.ts` — finding **C1**, raised by the
+verification pass and **NOT yet fixed** because the cleanup owns that directory.
+
+`isConfirmedMissingCertificate` separates "certificate refused" from "authority unreachable" by
+sniffing status and message. Over Nest TCP the rejection's `status` is the **string** `'error'`, so
+the `status === 404` test can never be true and only a message substring saves it. `'active
+certificate not found'` matches, but `'device not found'` and `'register the client first in
+/setup/service-clients'` do **not** — so **deleting a device or a service client is classified as
+authority-unavailable, returns 503, and the new serve-stale path then keeps admitting that deleted
+subject for up to the 10-minute grace window.** Before the cache this cost availability; now it
+costs authorization.
+
+Fix, from the reviewer: require `typeof status === 'number'` before the 404 test, and treat any
+NotFound-shaped rejection from Device Identity as `UnauthorizedException`, not
+`ServiceUnavailableException`. Also open, lower severity: C2 serve-stale triggers on any
+non-Unauthorized error rather than only ServiceUnavailable; C3 a rotated internal service token
+reads as an outage; C4 the service is declared in **both** `app.module.ts:53` and
+`api-domain.module.ts:401`, so Nest builds two caches per process and the hit rate halves.
+
+### Production findings from this session — none of them are code in this repo
+
+- **2026-07-28 10:12:13**: `device-identity-service` exited on `connect ECONNREFUSED 10.86.0.3:5432`
+  — it could not reach Postgres. Back at 10:17:29. **5 m 16 s.** All 500 logged
+  `mTLS certificate authority is unavailable` 503s fall inside that single hour, across
+  `/api/topology/snapshot`, `/api/live/rtsp-access` and others. A five-minute database blip refused
+  the entire estate. That is what the cert cache exists for, and the 600 s grace was chosen because
+  a 300 s grace would have expired 16 seconds before recovery.
+- **Right now**: every one of the 33 production pods is healthy. MediaMTX logs ~2,100
+  `no stream is available` per 2 hours with **zero publishers**. The last connector MQTT session was
+  **2026-07-31 14:43**; before that, `rpi-studio` and `rpi1` were repeatedly dropped on
+  `keep_alive_timeout`. TURN shows only load-balancer health probes. **The hub is not at fault — no
+  site is sending anything.** Owner has been told; it is theirs to chase at the edge.
+- **Live media transport, established**: site→hub is RTSP push over TCP into MediaMTX across
+  Tailscale. hub→viewer is WebRTC, and it is **always relayed through coturn over TLS/TCP** — not
+  because a relay-only policy is set, but because MediaMTX has no public candidate, so no direct
+  path can ever succeed. `WebRTCPlayer.tsx:85` falls back to Google public **STUN only, no TURN**,
+  if the ICE credential fetch fails — a silent no-video path.
+- Sites run the **old** always-publish connector build, so the `sd_on_demand` behaviour is not the
+  cause today. It will be after the new build ships: `app.py:569-573` gates SD on a policy that
+  arrives over MQTT and **defaults to false**, so a dropped control channel silently stops all video
+  while every health signal stays green. Owner briefed; fix belongs in the connector repo.
+
+### Also uncommitted at pause
+
+- `veyviz-staging` deploy profile + the surviving generator (`render-greenfield-target-profile.mjs`;
+  the duplicate `render-environment-profile.mjs` added earlier this session was deleted). Terraform
+  plan reached **867 to add / 0 to destroy**, then exits 1 on a precondition:
+  `idp_admin_access_mode=iap requires at least one idp_admin_iap_members entry`. **Blocked on the
+  owner naming a staging administrator email.** Idle cost measured at **~$330-345/mo**, 2.2x the
+  stated ceiling; the rejected cheap shape was still ~$196, so the shape was never the problem.
+  Only cloud resource created anywhere: `gs://veyviz-tfstate-veyviz-staging`.
+- **Terraform does not read the gcloud active configuration.** ADC on this host is
+  `cloud.admin@veyviz.com` / quota project `veyviz-product`. Anyone following the runbooks literally
+  will apply staging **as production**. Must be written into the runbook.
+
 ## 2026-08-02 (cameras-offline alert) The product can finally notice its own cameras going dark — after nine defects that would have made it lie
 
 - **Two commits, `3745ca7d` and `be121191`.** Two ultracode workflows, 10 agents, 0 errors. No deploy, `NOT_READY` unchanged. Codex review of the pair was still running when this was written.

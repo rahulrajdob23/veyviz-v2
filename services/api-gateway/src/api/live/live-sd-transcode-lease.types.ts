@@ -8,21 +8,6 @@ export type LiveSdTranscodeReleaseReason =
 
 export type LiveSdTranscodeLeaseState = 'active' | 'released' | 'missing';
 
-export type LiveSdTranscodeLease = {
-  leaseId: string;
-  tenantId: string;
-  agentId: string;
-  cameraId: string;
-  ownerSubject: string;
-  principalType: 'user' | 'client' | 'device';
-  surfaceId: string;
-  tabId: string;
-  idempotencyKey: string;
-  expiresAt: number;
-  createdAt: number;
-  updatedAt: number;
-};
-
 export type LiveSdTranscodeLeaseCreateInput = {
   agentId: string;
   cameraId: string;
@@ -40,12 +25,6 @@ export type LiveSdTranscodeLeaseRenewInput = {
 
 export type LiveSdTranscodeLeaseReleaseInput = {
   reason?: LiveSdTranscodeReleaseReason | string;
-};
-
-export type LiveSdTranscodeLeaseAggregate = {
-  activeLeaseCount: number;
-  nextLeaseExpiresAt: number | null;
-  leases: LiveSdTranscodeLease[];
 };
 
 export type LiveSdTranscodeLeaseResponse = {

@@ -12,11 +12,13 @@ import {
 import type { AlertEvent } from '@veyviz/shared/dist/schemas/alert';
 import { type Twilio } from 'twilio';
 import type nodemailer from 'nodemailer';
+import type { Transporter } from 'nodemailer';
 import { lookup } from 'node:dns/promises';
 import { readFileSync } from 'node:fs';
 import { isIP } from 'node:net';
 import { createAlertI18n } from './i18n/alert-i18n';
 import {
+  errorMessage,
   sanitizeLogError,
   summarizeRecipient,
   summarizeRecipients,
@@ -86,7 +88,7 @@ export class NotificationService {
   private readonly waConfig: WhatsappConfig;
   private readonly aisensyConfig: AisensyConfig;
   private readonly emailConfig: EmailConfig;
-  private readonly mailer: nodemailer.Transporter | null;
+  private readonly mailer: Transporter | null;
   private readonly snapshotAllowedHosts: Set<string>;
   private readonly snapshotFetchTimeoutMs: number;
   private readonly snapshotFetchMaxBytes: number;
@@ -191,7 +193,7 @@ export class NotificationService {
       } catch (error) {
         this.twilioClient = null;
         this.logger.warn(
-          `Twilio init failed; WhatsApp notifications disabled: ${(error as Error).message}`,
+          `Twilio init failed; WhatsApp notifications disabled: ${errorMessage(error)}`,
         );
       }
     } else {

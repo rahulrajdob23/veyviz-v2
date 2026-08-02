@@ -155,6 +155,10 @@ function normalizePoint(point: CalibrationPoint): CalibrationPoint {
   };
 }
 
+/**
+ * Geometry ids are derived here and in the drawing overlay, and the two have to agree or a
+ * published rule stops matching the shape it was drawn from. Exported so there is one recipe.
+ */
 function stableSuffix(value: string | undefined, fallback: string) {
   const raw = value?.trim() || fallback;
   return (
@@ -166,7 +170,7 @@ function stableSuffix(value: string | undefined, fallback: string) {
   );
 }
 
-function stablePrefixedId(prefix: string, value: string | undefined, fallback: string) {
+export function stablePrefixedId(prefix: string, value: string | undefined, fallback: string) {
   const suffix = stableSuffix(value, fallback);
   const expectedPrefix = `${prefix}_`;
   return suffix.startsWith(expectedPrefix) ? suffix : `${expectedPrefix}${suffix}`;

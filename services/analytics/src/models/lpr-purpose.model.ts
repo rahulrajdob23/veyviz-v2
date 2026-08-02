@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import type { HydratedDocument } from 'mongoose';
 
 @Schema({ collection: 'lpr_purpose_catalog', versionKey: false, timestamps: true })
 export class LprPurposeEntity {
@@ -15,8 +14,6 @@ export class LprPurposeEntity {
   @Prop({ default: 0 })
   sortOrder!: number;
 }
-
-export type LprPurposeDocument = HydratedDocument<LprPurposeEntity>;
 
 export const LprPurposeSchema = SchemaFactory.createForClass(LprPurposeEntity);
 

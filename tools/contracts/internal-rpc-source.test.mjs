@@ -26,10 +26,11 @@ test('contract package requires tenant context and keeps service-client and conn
 });
 
 test('contract barrel stays bundler-safe: nothing it re-exports imports a Node builtin', async () => {
-  // apps/web and libs/mobile-runtime import '@veyviz/contracts'. `export *` compiles to an
-  // unconditional CommonJS require that no bundler can tree-shake, so one Node-only module
-  // reachable from this barrel breaks the browser and React Native bundles. Server-only helpers
-  // (e.g. direct-feed-ticket) must be imported by path instead of re-exported here.
+  // apps/web imports '@veyviz/contracts'. `export *` compiles to an unconditional CommonJS
+  // require that no bundler can tree-shake, so one Node-only module reachable from this barrel
+  // breaks the browser bundle. Server-only helpers (e.g. direct-feed-ticket) must be imported
+  // by path instead of re-exported here. (libs/mobile-runtime also imports the barrel, but it
+  // ships to no app today - see DECISIONS.md MOBILE-003 - so the browser is the live constraint.)
   const index = await readRepoFile('libs/contracts/src/index.ts');
   const specifiers = [...index.matchAll(/^export \* from '\.\/(.+)';$/gm)].map((m) => m[1]);
   assert.ok(specifiers.length > 0, 'expected the contract barrel to re-export something');

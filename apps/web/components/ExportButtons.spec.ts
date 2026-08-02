@@ -17,6 +17,7 @@ async function captureDownload(run: () => void): Promise<CapturedDownload | null
   Object.defineProperty(global, 'document', {
     configurable: true,
     value: {
+      body: { appendChild() {} },
       createElement(tag: string) {
         if (tag !== 'a') {
           throw new Error(`Unexpected element ${tag}`);
@@ -42,6 +43,7 @@ async function captureDownload(run: () => void): Promise<CapturedDownload | null
           click() {
             if (capturedAnchor) capturedAnchor.clicks += 1;
           },
+          remove() {},
         };
       },
     },

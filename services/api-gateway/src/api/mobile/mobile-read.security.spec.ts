@@ -144,8 +144,11 @@ describe('mobile read security and contract surface', () => {
 
   it('keeps sensitive LNPR search values out of GET queries and validates triage strictly', () => {
     expect(
-      MobileV1LprQuerySchema.safeParse({ page: '1', limit: '20', plateText: 'KA01AB1234' })
-        .success,
+      MobileV1LprQuerySchema.safeParse({
+        page: '1',
+        limit: '20',
+        plateText: 'KA01AB1234',
+      }).success,
     ).toBe(false);
     expect(
       MobileV1LprSearchSchema.parse({

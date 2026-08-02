@@ -195,37 +195,46 @@ describe('API Gateway internal command contracts', () => {
     ).toMatchObject({ tenantId: 'tenant-a', id: 'alert-1' });
 
     expect(() =>
-      parseApiGatewayCommandPayload(ALERTS_OBJECT_INTERNAL_COMMANDS.acknowledge, {
-        tenantId: 'tenant-a',
-        internalToken: 'token',
-        id: 'alert-1',
-        permissionId: 'alerts.alerts.read',
-        allowedCameraIds: ['cam-1'],
-        idempotencyKey: 'idem-1',
-        actorId: 'user-1',
-      }),
+      parseApiGatewayCommandPayload(
+        ALERTS_OBJECT_INTERNAL_COMMANDS.acknowledge,
+        {
+          tenantId: 'tenant-a',
+          internalToken: 'token',
+          id: 'alert-1',
+          permissionId: 'alerts.alerts.read',
+          allowedCameraIds: ['cam-1'],
+          idempotencyKey: 'idem-1',
+          actorId: 'user-1',
+        },
+      ),
     ).toThrow();
 
     expect(
-      parseApiGatewayCommandPayload(RECORDING_EXPORT_INTERNAL_COMMANDS.request, {
-        tenantId: 'tenant-a',
-        internalToken: 'token',
-        principalId: 'user-1',
-        recordingId: 'recording-1',
-        idempotencyKey: 'idem-1',
-        allowedCameraIds: ['cam-1'],
-      }),
+      parseApiGatewayCommandPayload(
+        RECORDING_EXPORT_INTERNAL_COMMANDS.request,
+        {
+          tenantId: 'tenant-a',
+          internalToken: 'token',
+          principalId: 'user-1',
+          recordingId: 'recording-1',
+          idempotencyKey: 'idem-1',
+          allowedCameraIds: ['cam-1'],
+        },
+      ),
     ).toMatchObject({ tenantId: 'tenant-a', recordingId: 'recording-1' });
 
     expect(() =>
-      parseApiGatewayCommandPayload(RECORDING_EXPORT_INTERNAL_COMMANDS.complete, {
-        tenantId: 'tenant-a',
-        internalToken: 'token',
-        workerId: 'worker-1',
-        jobId: 'job-1',
-        claimToken: 'claim-1',
-        sizeBytes: 0,
-      }),
+      parseApiGatewayCommandPayload(
+        RECORDING_EXPORT_INTERNAL_COMMANDS.complete,
+        {
+          tenantId: 'tenant-a',
+          internalToken: 'token',
+          workerId: 'worker-1',
+          jobId: 'job-1',
+          claimToken: 'claim-1',
+          sizeBytes: 0,
+        },
+      ),
     ).toThrow();
   });
 });

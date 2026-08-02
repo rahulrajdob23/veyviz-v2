@@ -17,7 +17,7 @@ import type {
 } from '@veyviz/contracts';
 import type { RequestUser } from '../../auth/types';
 import { JwtAssertionVerifierService } from '../../security/jwt-assertion-verifier.service';
-import { IamService } from '../iam/iam.service';
+import { IamService, type TenantDiscoveryCandidate } from '../iam/iam.service';
 import { configuredTenantLabels } from './tenant-labels';
 
 type KeycloakTokenResponse = {
@@ -29,7 +29,6 @@ type KeycloakTokenResponse = {
   session_state?: string;
 };
 
-type TenantDiscoveryCandidate = { realm: string; displayName: string };
 type TenantDiscoveryOwnerResult = {
   status?: unknown;
   degraded?: unknown;

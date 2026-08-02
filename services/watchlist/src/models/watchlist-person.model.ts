@@ -1,5 +1,4 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument } from 'mongoose';
 
 @Schema({ collection: 'watchlist_people', versionKey: false, timestamps: true })
 export class WatchlistPersonEntity {
@@ -16,7 +15,6 @@ export class WatchlistPersonEntity {
   faces!: Array<Record<string, unknown>>;
 }
 
-export type WatchlistPersonDocument = HydratedDocument<WatchlistPersonEntity>;
 export const WatchlistPersonSchema = SchemaFactory.createForClass(WatchlistPersonEntity);
 
 WatchlistPersonSchema.index({ tenantId: 1, personId: 1 }, { unique: true });

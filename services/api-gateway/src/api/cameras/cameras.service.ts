@@ -12,20 +12,16 @@ import {
   runtimeConfigOwnerToken,
   type StreamPolicyCamera,
 } from '../../common/runtime-config-stream-policy';
-
-type InternalMessage = {
-  internalToken?: string;
-};
+import { withInternalToken } from '../../common/internal-payload';
+import { getPrincipalIds } from '../../common/request-principal';
+import type { InternalMessage } from '../../common/internal-payload';
+import type { InternalAuthContext } from '../../common/request-principal';
+import type { RequestAuditMetadata } from '../../common/request-audit';
 
 type CamerasListMessage = InternalMessage & {
   tenantId: string;
   query: Record<string, unknown>;
-  authContext?: {
-    principalType: 'user' | 'client' | 'device';
-    principalIds: string[];
-    permissionId: string;
-    sourceIp?: string;
-  };
+  authContext?: InternalAuthContext;
 };
 
 type CameraCommandMessage = InternalMessage & {
@@ -34,12 +30,6 @@ type CameraCommandMessage = InternalMessage & {
   id?: string;
   actorId?: string;
   actorDisplayName?: string;
-  requestId?: string;
-  sourceIp?: string;
-  userAgent?: string;
-};
-
-type RequestAuditMetadata = {
   requestId?: string;
   sourceIp?: string;
   userAgent?: string;
@@ -58,27 +48,14 @@ export class CamerasService {
     this.logger.log('cameras service forwarding enabled');
   }
 
-  private withInternalToken<T extends Record<string, unknown>>(payload: T) {
-    const token = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!token) {
-      throw new Error(
-        'INTERNAL_SERVICE_TOKEN is required for internal service calls.',
-      );
-    }
-    return {
-      ...payload,
-      internalToken: token,
-    } as T;
-  }
-
   async list(
     query: Record<string, unknown>,
     tenantId: string,
     user?: RequestUser,
     sourceIp?: string,
   ) {
-    const principalIds = this.getPrincipalIds(user);
-    const payload: CamerasListMessage = this.withInternalToken({
+    const principalIds = getPrincipalIds(user);
+    const payload: CamerasListMessage = withInternalToken({
       tenantId,
       query,
       authContext:
@@ -92,14 +69,14 @@ export class CamerasService {
           : undefined,
     }) as CamerasListMessage;
     const result = await firstValueFrom(
-      this.alertsClient.send({ cmd: 'cameras.list' }, payload),
+      this.alertsClient.send<unknown>({ cmd: 'cameras.list' }, payload),
     );
     return this.withAuthoritativeStreamPolicies(result, tenantId);
   }
 
   async registry(tenantId: string, user?: RequestUser, sourceIp?: string) {
-    const principalIds = this.getPrincipalIds(user);
-    const payload: CamerasListMessage = this.withInternalToken({
+    const principalIds = getPrincipalIds(user);
+    const payload: CamerasListMessage = withInternalToken({
       tenantId,
       query: {},
       authContext:
@@ -113,7 +90,7 @@ export class CamerasService {
           : undefined,
     }) as CamerasListMessage;
     const result = await firstValueFrom(
-      this.alertsClient.send({ cmd: 'cameras.registry' }, payload),
+      this.alertsClient.send<unknown>({ cmd: 'cameras.registry' }, payload),
     );
     return this.withAuthoritativeStreamPolicies(result, tenantId);
   }
@@ -125,7 +102,7 @@ export class CamerasService {
     actorDisplayName?: string,
     audit?: RequestAuditMetadata,
   ) {
-    const payload: CameraCommandMessage = this.withInternalToken({
+    const payload: CameraCommandMessage = withInternalToken({
       tenantId,
       body,
       actorId: actorId?.trim() || undefined,
@@ -135,17 +112,17 @@ export class CamerasService {
       userAgent: audit?.userAgent?.trim() || undefined,
     }) as CameraCommandMessage;
     return firstValueFrom(
-      this.alertsClient.send({ cmd: 'cameras.upsert' }, payload),
+      this.alertsClient.send<unknown>({ cmd: 'cameras.upsert' }, payload),
     );
   }
 
   async remove(id: string, tenantId: string) {
-    const payload: CameraCommandMessage = this.withInternalToken({
+    const payload: CameraCommandMessage = withInternalToken({
       tenantId,
       id,
     }) as CameraCommandMessage;
     return firstValueFrom(
-      this.alertsClient.send({ cmd: 'cameras.delete' }, payload),
+      this.alertsClient.send<unknown>({ cmd: 'cameras.delete' }, payload),
     );
   }
 
@@ -237,16 +214,5 @@ export class CamerasService {
         ? { items: overlay(response.items) }
         : {}),
     };
-  }
-
-  private getPrincipalIds(user?: RequestUser): string[] {
-    if (!user) return [];
-    return Array.from(
-      new Set(
-        [user.sub, ...(user.principalIds ?? [])]
-          .map((value) => value?.trim())
-          .filter((value): value is string => Boolean(value)),
-      ),
-    );
   }
 }
