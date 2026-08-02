@@ -181,6 +181,19 @@ export const DEFAULT_ALERT_TYPES: AlertTypeDefinition[] = [
     enabled: true,
   },
   {
+    key: 'video_publishing_blocked',
+    label: 'Site cannot send video',
+    category: 'operational',
+    description:
+      'A site is being refused permission to send video, or has stopped asking for it. No camera at that site can reach the Live wall while this lasts.',
+    // Critical rather than high: "more than half this site is dark" still leaves
+    // something to watch. This one means the whole site is unreachable, which is
+    // the shape of the outage that ran for 36 hours without anyone being told.
+    defaultSeverity: 'critical',
+    isDefault: true,
+    enabled: true,
+  },
+  {
     key: 'intrusion',
     label: 'Intrusion',
     category: 'suspicious',

@@ -104,7 +104,9 @@ export function createAlertI18n(input?: AlertLocaleContext | string | unknown) {
     direction,
     isRtl: direction === 'rtl',
     severityLabel(value?: string) {
-      const key = (value ?? 'low').toLowerCase() as keyof typeof strings.severityLabels;
+      const key = (
+        value ?? 'low'
+      ).toLowerCase() as keyof typeof strings.severityLabels;
       return strings.severityLabels[key] ?? strings.severityLabels.low;
     },
     formatDateTime(iso?: string, timeZone = 'Asia/Kolkata') {
@@ -120,11 +122,13 @@ export function createAlertI18n(input?: AlertLocaleContext | string | unknown) {
       }
     },
     formatMessage(template: string, values: Record<string, string>) {
-      return template.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? '');
+      return template.replace(
+        /\{(\w+)\}/g,
+        (_, key: string) => values[key] ?? '',
+      );
     },
     formatBodyLine(label: string, value: string) {
       return `${label}: ${value}`;
     },
   };
 }
-

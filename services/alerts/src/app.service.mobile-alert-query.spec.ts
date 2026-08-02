@@ -23,12 +23,22 @@ describe('AppService mobile Alerts query pagination contract', () => {
       const service = createService(model);
 
       const first = await service.list(
-        { page: 1, limit: 50, cameraIds: ['camera-a'], order: 'occurredAt_desc' },
+        {
+          page: 1,
+          limit: 50,
+          cameraIds: ['camera-a'],
+          order: 'occurredAt_desc',
+        },
         'tenant-a',
       );
       const lastPage = Math.max(1, Math.ceil(total / 50));
       const last = await service.list(
-        { page: lastPage, limit: 50, cameraIds: ['camera-a'], order: 'occurredAt_desc' },
+        {
+          page: lastPage,
+          limit: 50,
+          cameraIds: ['camera-a'],
+          order: 'occurredAt_desc',
+        },
         'tenant-a',
       );
 
@@ -36,7 +46,9 @@ describe('AppService mobile Alerts query pagination contract', () => {
       expect(first.data).toHaveLength(Math.min(total, 50));
       expect(last.meta.total).toBe(total);
       expect(first.data.map((row) => row.ts)).toEqual(
-        [...first.data.map((row) => row.ts)].sort((left, right) => right - left),
+        [...first.data.map((row) => row.ts)].sort(
+          (left, right) => right - left,
+        ),
       );
       expect(model.sort).toHaveBeenCalledWith({ ts: -1, _id: -1 });
     },
@@ -88,7 +100,10 @@ describe('AppService mobile Alerts query pagination contract', () => {
       'tenant-a',
     );
 
-    expect(result.data.map((row) => row.id)).toEqual(['newer-low', 'older-critical']);
+    expect(result.data.map((row) => row.id)).toEqual([
+      'newer-low',
+      'older-critical',
+    ]);
     expect(model.countDocuments).toHaveBeenCalledWith(
       expect.objectContaining({
         tenantId: 'tenant-a',

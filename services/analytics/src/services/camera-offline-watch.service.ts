@@ -1,8 +1,11 @@
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import type { ClientProxy } from '@nestjs/microservices';
 import { InjectModel } from '@nestjs/mongoose';
+import { randomUUID } from 'node:crypto';
 import type { Model } from 'mongoose';
 import { firstValueFrom } from 'rxjs';
+import { runBoundedPass } from '../utils/bounded-pass';
+import { resolveAlertTypeForSite, type AlertTypeDefinitionLike } from './alert-type-resolution';
 // Deep path, not the `@veyviz/shared` barrel: the barrel is CommonJS `export *`,
 // so importing one array from it loads all 46 modules into this pod.
 import { DEFAULT_ALERT_TYPES } from '@veyviz/shared/dist/domain/alert-type';
@@ -44,14 +47,6 @@ const connectorGroupKey = (deviceId: string) => `__connector__:${deviceId}`;
  * `{ tenantId }` filter, one tenant at a time.
  */
 const TENANT_OWNED_LIVE_STATE_FILTER = { tenantId: { $type: 'string', $ne: '' } } as const;
-
-type AlertTypeDefinitionLike = {
-  key?: string;
-  category?: string;
-  defaultSeverity?: string;
-  enabled?: boolean;
-  thresholds?: { low?: number; medium?: number; high?: number };
-};
 
 /**
  * The definition this rule falls back to when a tenant has no `cameras_offline`
@@ -122,6 +117,9 @@ export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy 
   private readonly logger = new Logger(CameraOfflineWatchService.name);
   private readonly alertsClient: ClientProxy;
   private timer: ReturnType<typeof setInterval> | null = null;
+  /** One per process, as the delivery outbox does, so a claim names its holder. */
+  private readonly workerId = randomUUID();
+  private passInFlight = false;
 
   constructor(
     @InjectModel(LiveStateEntity.name)
@@ -147,7 +145,7 @@ export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy 
     // No evaluation on boot: the dwell period is measured from persisted state,
     // so a pod that restarts mid-outage loses nothing by waiting one interval.
     this.timer = setInterval(() => {
-      void this.evaluateOnce().catch((error) =>
+      void this.runScheduledPass().catch((error) =>
         this.logger.error('Camera offline evaluation failed', error),
       );
     }, intervalMs);
@@ -162,22 +160,47 @@ export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy 
     this.timer = null;
   }
 
+  /**
+   * The interval body. A pass that overruns its interval used to start a second
+   * one on top of itself, so a slow tenant did not just delay the tick, it
+   * multiplied the passes fighting over it. Skipping a tick is the right answer:
+   * the dwell is measured from persisted state, so nothing is lost by waiting.
+   */
+  async runScheduledPass(now = Date.now()): Promise<void> {
+    if (this.passInFlight) {
+      this.logger.warn('Camera offline pass still running; skipping this tick');
+      return;
+    }
+    this.passInFlight = true;
+    try {
+      await this.evaluateOnce(now);
+    } finally {
+      this.passInFlight = false;
+    }
+  }
+
   /** `now` is a parameter so dwell behaviour is testable without waiting an hour. */
   async evaluateOnce(now = Date.now()): Promise<void> {
     if (!this.isEnabled()) return;
-    const tenantIds = (await this.liveStateModel
-      .distinct('tenantId', TENANT_OWNED_LIVE_STATE_FILTER)
-      .exec()) as string[];
-    for (const tenantId of tenantIds) {
-      if (typeof tenantId !== 'string' || !tenantId.trim()) continue;
-      try {
-        await this.evaluateTenant(tenantId, now);
-      } catch (error) {
-        // One tenant's alerts service hiccup must not stop the other tenants
-        // from being evaluated on this tick.
-        this.logger.warn(`Camera offline evaluation failed for tenant ${tenantId}: ${error}`);
-      }
-    }
+    const tenantIds = (
+      (await this.liveStateModel
+        .distinct('tenantId', TENANT_OWNED_LIVE_STATE_FILTER)
+        .exec()) as string[]
+    ).filter((tenantId) => typeof tenantId === 'string' && tenantId.trim());
+    // One tenant's alerts service hiccup, or one tenant slow enough to hang, must
+    // not stop the other tenants being evaluated on this tick. Before this the
+    // walk was serial and unbounded, so a single stuck RPC silenced every tenant
+    // behind it — the same outage the rule exists to report.
+    await runBoundedPass(
+      tenantIds,
+      (tenantId) => this.evaluateTenant(tenantId, now),
+      {
+        concurrency: envNumber('CAMERA_OFFLINE_ALERT_TENANT_CONCURRENCY', 4),
+        timeoutMs: envNumber('CAMERA_OFFLINE_ALERT_TENANT_TIMEOUT_MS', 30000),
+      },
+      (tenantId, error) =>
+        this.logger.warn(`Camera offline evaluation failed for tenant ${tenantId}: ${error}`),
+    );
   }
 
   private async evaluateTenant(tenantId: string, now: number) {
@@ -194,10 +217,11 @@ export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy 
       })
       .exec();
 
-    const alertType = await this.loadAlertType(tenantId);
-    if (!alertType) return;
+    // One list per tenant, resolved per site below. The rule used to take the
+    // first row with a matching key and apply it to every site, so a site with
+    // its own severity or its own "off" switch was governed by the tenant row.
+    const alertTypes = await this.listAlertTypes(tenantId);
 
-    const threshold = this.resolveThreshold(alertType);
     // Deliberately not `CAMERA_ONLINE_THRESHOLD_MS`, which is the 15 s window the
     // Live screen paints a camera offline with. That is the right setting for a
     // picture that redraws every few seconds and far too twitchy for an hour-long
@@ -224,7 +248,17 @@ export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy 
       // can never clear, reading "3 of 3 cameras offline" while every camera on
       // the Live screen — which iterates the registry, not live_states — is
       // green.
-      if (this.isAbandoned(state, now, abandonMs)) continue;
+      //
+      // A camera that is still on the books is never abandoned, however long it
+      // has been silent. Age alone used to decide this, so switching the rule on
+      // during an outage older than a week saw nothing at all: every row was
+      // "abandoned" precisely because the site had been dark the longest. Being
+      // removed from the camera registry is what makes a camera gone; a cold or
+      // empty registry exempts nobody, so the old age rule still stands behind
+      // it and the rule cannot go silent while the projection warms.
+      if (!siteByCameraId.has(state.cameraId) && this.isAbandoned(state, now, abandonMs)) {
+        continue;
+      }
       // Only cameras that have a live-state row are counted. A registered camera
       // that has never reported is unknown, not offline; counting it as offline
       // would let paperwork alone push a healthy site over the threshold.
@@ -250,6 +284,19 @@ export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy 
     }
 
     for (const [groupKey, tally] of groups) {
+      // Resolved here and not once per tenant, so a site with its own row gets
+      // its own severity, its own threshold and its own off switch.
+      const alertType = resolveAlertTypeForSite(
+        alertTypes,
+        ALERT_TYPE_KEY,
+        tally.siteId || undefined,
+        SHIPPED_DEFAULT_ALERT_TYPE,
+      );
+      // Switched off for this site. The episode row is left to the age sweep
+      // above rather than deleted, so turning the rule back on does not
+      // immediately re-alert on an outage that has been running the whole time.
+      if (!alertType) continue;
+      const threshold = this.resolveThreshold(alertType);
       // Strictly greater than the threshold: at the shipped 50 % this rule is
       // "more than half the site is dark", so one camera of two blinking out is
       // not an outage. 0/0 is not 100 %, and a one-camera site is 100 % down the
@@ -299,35 +346,101 @@ export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy 
     }
     if (now - Number(episode.breachedAt) < dwellMs) return;
 
-    // Claim before sending, conditional on the claim still being free, so two
-    // analytics replicas polling the same minute cannot both send.
+    await this.claimSendConfirm({
+      tenantId,
+      groupKey,
+      now,
+      send: () =>
+        this.sendAlert({
+          tenantId,
+          groupKey,
+          tally,
+          alertType,
+          dwellMs,
+          now,
+          breachedAt: episode.breachedAt,
+        }),
+    });
+  }
+
+  /**
+   * Takes a lease on the episode, sends, then marks it spent — the delivery
+   * outbox's claim pattern, for the same reason: analytics declares no replica
+   * count but its HPA goes to six, so "there is only one pod" is not a
+   * guarantee anything may rest on.
+   *
+   * What this replaces was a permanent flag written *before* the send. It gave
+   * mutual exclusion between two live pods, but a pod killed between the write
+   * and the send left the episode marked as alerted for an alert nobody ever
+   * received — and since nothing ever clears that flag, the site stayed silent
+   * for the rest of the outage. The un-claim in the old `catch` never ran for a
+   * SIGKILL, and it did not re-assert anything either, so a pod recovering from
+   * a slow send could unclaim a second pod's live claim and let it send twice.
+   *
+   * A lease fixes both: `alertedAt` is written only once the alert is away, and
+   * a claim whose lease has run out is retaken by whoever polls next. The claim
+   * filter is the crash recovery — there is no separate stale-claim sweep here,
+   * because unlike a delivery job there is no third "provider may or may not
+   * have accepted it" state to resolve. A duplicate alert is a far smaller harm
+   * than a site that is never told, so an expired lease simply retries.
+   */
+  private async claimSendConfirm(input: {
+    tenantId: string;
+    groupKey: string;
+    now: number;
+    send: () => Promise<void>;
+  }) {
+    const { tenantId, groupKey, now, send } = input;
+    const claimToken = `${this.workerId}:${randomUUID()}`;
     const claimed = await this.episodeModel
       .findOneAndUpdate(
-        { tenantId, groupKey, alertedAt: { $exists: false } },
-        { $set: { alertedAt: now, updatedAt: now } },
+        {
+          tenantId,
+          groupKey,
+          alertedAt: { $exists: false },
+          $or: [{ claimExpiresAt: { $exists: false } }, { claimExpiresAt: { $lte: now } }],
+        },
+        {
+          $set: {
+            claimToken,
+            claimExpiresAt: now + envNumber('CAMERA_OFFLINE_ALERT_CLAIM_LEASE_MS', 30000),
+            updatedAt: now,
+          },
+        },
+        { new: true },
       )
       .lean<CameraOfflineEpisodeEntity | null>()
       .exec();
     if (!claimed) return;
 
     try {
-      await this.sendAlert({
-        tenantId,
-        groupKey,
-        tally,
-        alertType,
-        dwellMs,
-        now,
-        breachedAt: episode.breachedAt,
-      });
+      await send();
     } catch (error) {
-      // Give the claim back, or one RPC blip would silence the alert for the
-      // whole outage.
+      // Hand the lease back at once rather than waiting it out, or one RPC blip
+      // costs a whole lease period. Filtering on the token is what stops a pod
+      // whose lease was already taken from it unclaiming the replica that now
+      // holds it.
       await this.episodeModel
-        .updateOne({ tenantId, groupKey }, { $unset: { alertedAt: '' } })
+        .updateOne(
+          { tenantId, groupKey, claimToken },
+          { $unset: { claimToken: '', claimExpiresAt: '' } },
+        )
         .exec();
       throw error;
     }
+
+    // Only now is the episode spent. Re-asserting the token means a pod whose
+    // lease expired mid-send writes nothing, so it cannot mark an episode
+    // alerted that another replica is still working on.
+    await this.episodeModel
+      .updateOne(
+        { tenantId, groupKey, claimToken },
+        {
+          $set: { alertedAt: now, updatedAt: now },
+          $unset: { claimToken: '', claimExpiresAt: '' },
+        },
+      )
+      .exec();
   }
 
   private async sendAlert(input: {
@@ -411,11 +524,16 @@ export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy 
   }
 
   /**
-   * A row nobody has written for a week is a camera that was taken out, not a
-   * camera that is down: no outage lasts that long without the row being
-   * rewritten, and nothing in the product ever deletes the row itself. A row
-   * with no usable timestamp at all is left to `isOffline`, which counts it as
-   * offline — that is a broken writer, not an abandoned camera.
+   * Age is only consulted for a row whose camera is no longer in the registry —
+   * see the caller. On its own it was wrong: it read a month of silence as "this
+   * camera was taken out" when a month of silence is exactly what the worst
+   * outage looks like, so switching the rule on during a long outage detected
+   * nothing. It is kept as the second condition because a cold or empty camera
+   * projection would otherwise call every row a live camera and never let a
+   * genuinely decommissioned one age out.
+   *
+   * A row with no usable timestamp at all is left to `isOffline`, which counts
+   * it as offline — that is a broken writer, not an abandoned camera.
    */
   private isAbandoned(state: LiveStateEntity, now: number, abandonMs: number) {
     const updatedAt = Number(state.updatedAt);
@@ -427,20 +545,11 @@ export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy 
     await this.episodeModel.deleteOne({ tenantId, groupKey }).exec();
   }
 
-  private async loadAlertType(tenantId: string): Promise<AlertTypeDefinitionLike | undefined> {
-    const alertTypes = await firstValueFrom(
+  /** One RPC per tenant; `resolveAlertTypeForSite` picks per site from the result. */
+  private async listAlertTypes(tenantId: string): Promise<unknown> {
+    return firstValueFrom(
       this.alertsClient.send({ cmd: 'alert-types.list' }, this.withInternalToken({ tenantId })),
     );
-    const definition = Array.isArray(alertTypes)
-      ? (alertTypes as AlertTypeDefinitionLike[]).find((entry) => entry?.key === ALERT_TYPE_KEY)
-      : undefined;
-    // `enabled: false` is how an operator switches this rule off for their own
-    // tenant, and that is the only thing that silences it. A tenant with no row
-    // at all has not switched anything off — it was provisioned before this
-    // taxonomy entry existed — so it gets the shipped default rather than
-    // nothing.
-    if (definition) return definition.enabled === false ? undefined : definition;
-    return SHIPPED_DEFAULT_ALERT_TYPE;
   }
 
   private resolveThreshold(alertType: AlertTypeDefinitionLike) {

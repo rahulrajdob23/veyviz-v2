@@ -218,12 +218,10 @@ describe('Alerts owner detail and acknowledgement commands', () => {
     );
 
     await expect(
-      service.acknowledgeAlert(
-        'alert-1',
-        'tenant-a',
-        ['camera-1'],
-        { ...original, actorId: 'user-2' },
-      ),
+      service.acknowledgeAlert('alert-1', 'tenant-a', ['camera-1'], {
+        ...original,
+        actorId: 'user-2',
+      }),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(model.transitions).toBe(1);
   });

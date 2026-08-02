@@ -5,6 +5,16 @@ import {
   DeviceService,
 } from './device.service';
 
+// No real sockets in a unit test. This factory is the only thing here that opens
+// one, and every test overwrites the client it hands back anyway — without this
+// the publish-ticket telemetry send would reach for a real analytics pod.
+jest.mock('../../common/internal-tcp-client', () => ({
+  createInternalTcpClient: jest.fn(() => ({
+    send: jest.fn(() => of(undefined)),
+    close: jest.fn().mockResolvedValue(undefined),
+  })),
+}));
+
 describe('DeviceService', () => {
   beforeEach(() => {
     process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN = 'test-token';
@@ -781,5 +791,139 @@ describe('DeviceService', () => {
       },
     });
     expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  /**
+   * Every site must ask this route before it may send video, once a minute.
+   * Three customers lost all live video for 36 hours because the hub answered
+   * 5xx to every one of those requests and nobody was told. The hub produced
+   * those refusals itself, so recording the outcome here is all the evidence a
+   * detector needs — the connector reports nothing and needs no new release.
+   */
+  describe('publish-ticket outcome telemetry', () => {
+    function telemetryFixture(identityReply: () => unknown) {
+      process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
+      const service = new DeviceService();
+      const send = jest.fn((pattern: { cmd: string }) => {
+        if (pattern.cmd === 'device.rtsp.publish-authorize')
+          return identityReply();
+        throw new Error(`unexpected cmd ${pattern.cmd}`);
+      });
+      const telemetry = jest.fn(() => of({ recorded: true }));
+      (service as any).identityClient = { send };
+      (service as any).analyticsClient = { send: telemetry };
+      return { service, telemetry };
+    }
+
+    const ticket = {
+      streams: [{ agentId: 'agent-01', cameraId: 'cam-01', variant: 'sd' }],
+    };
+
+    it('records a granted ticket against the tenant, the connector and the agent', async () => {
+      const { service, telemetry } = telemetryFixture(() =>
+        of({ data: { streams: [] } }),
+      );
+
+      await service.publishTicket('tenant-a', ticket, 'pi-device');
+
+      const [[pattern, message]] = telemetry.mock.calls as any[][];
+      // Same shape as the live-state forwarder: analytics owns this class of
+      // telemetry and the gateway owns no database of its own.
+      expect(pattern).toEqual({ cmd: 'publish_ticket.record' });
+      expect(message).toEqual(
+        expect.objectContaining({
+          tenantId: 'tenant-a',
+          internalToken: 'test-token',
+        }),
+      );
+      expect(message.body).toEqual(
+        expect.objectContaining({
+          agentId: 'agent-01',
+          cameraId: 'cam-01',
+          deviceId: 'pi-device',
+          outcome: 'granted',
+        }),
+      );
+    });
+
+    it('calls a 5xx a refusal: the hub failed to answer, and the site is blameless', async () => {
+      const { service, telemetry } = telemetryFixture(() =>
+        throwError(() => ({
+          status: 503,
+          message: 'certificate authority is unavailable',
+        })),
+      );
+
+      await expect(
+        service.publishTicket('tenant-a', ticket, 'pi-device'),
+      ).rejects.toThrow();
+
+      expect((telemetry.mock.calls as any[][])[0][1].body.outcome).toBe(
+        'refused',
+      );
+    });
+
+    it('calls an unanswered RPC a refusal too, since the site is refused just the same', async () => {
+      const { service, telemetry } = telemetryFixture(() =>
+        throwError(() => new Error('There is no matching message handler')),
+      );
+
+      await expect(
+        service.publishTicket('tenant-a', ticket, 'pi-device'),
+      ).rejects.toThrow();
+
+      expect((telemetry.mock.calls as any[][])[0][1].body.outcome).toBe(
+        'refused',
+      );
+    });
+
+    it('calls a 4xx a denial: the hub deliberately said no, which is it working', async () => {
+      const { service, telemetry } = telemetryFixture(() =>
+        throwError(() => ({
+          status: 400,
+          message: 'device mapping does not allow that path',
+        })),
+      );
+
+      await expect(
+        service.publishTicket('tenant-a', ticket, 'pi-device'),
+      ).rejects.toThrow(BadRequestException);
+
+      expect((telemetry.mock.calls as any[][])[0][1].body.outcome).toBe(
+        'denied',
+      );
+    });
+
+    it('answers the ticket unchanged when telemetry itself is broken', async () => {
+      // A site that lost permission because telemetry was slow or down would be
+      // the same 36-hour outage all over again, caused by the fix for it.
+      const { service } = telemetryFixture(() =>
+        of({ data: { streams: ['ok'] } }),
+      );
+      (service as any).analyticsClient = {
+        send: jest.fn(() => {
+          throw new Error('analytics is down');
+        }),
+      };
+
+      await expect(
+        service.publishTicket('tenant-a', ticket, 'pi-device'),
+      ).resolves.toEqual({
+        data: { streams: ['ok'] },
+      });
+    });
+
+    it('records nothing rather than throwing when the internal token is missing', async () => {
+      const { service, telemetry } = telemetryFixture(() =>
+        of({ data: { streams: [] } }),
+      );
+      delete process.env.INTERNAL_SERVICE_TOKEN;
+
+      await expect(
+        service.publishTicket('tenant-a', ticket, 'pi-device'),
+      ).resolves.toBeDefined();
+
+      expect(telemetry).not.toHaveBeenCalled();
+    });
   });
 });

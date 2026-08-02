@@ -1,14 +1,16 @@
 import {
   BadRequestException,
   ForbiddenException,
+  HttpException,
   Injectable,
+  Logger,
   NotFoundException,
   OnModuleDestroy,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { requireOwnerInternalToken } from '../../common/owner-internal-token';
 
@@ -32,9 +34,19 @@ export const DEVICE_IDENTITY_TCP_CLIENT_CONFIG = {
   defaultPort: 7012,
 };
 
+/**
+ * Hard ceiling on how long one telemetry send may stay in flight. Nothing waits
+ * on it; this only stops a wedged analytics pod accumulating open requests.
+ */
+const PUBLISH_TICKET_TELEMETRY_TIMEOUT_MS = 5_000;
+
+type PublishTicketOutcome = 'granted' | 'refused' | 'denied';
+
 @Injectable()
 export class DeviceService implements OnModuleDestroy {
   private readonly identityClient: ClientProxy;
+  private readonly analyticsClient: ClientProxy;
+  private readonly logger = new Logger(DeviceService.name);
 
   constructor();
   constructor(_legacyTestOnly: unknown);
@@ -42,10 +54,17 @@ export class DeviceService implements OnModuleDestroy {
     this.identityClient = createInternalTcpClient(
       DEVICE_IDENTITY_TCP_CLIENT_CONFIG,
     );
+    // Same shape as the live-state forwarder in api/live: analytics owns this
+    // class of telemetry, and the gateway owns no database of its own.
+    this.analyticsClient = createInternalTcpClient({
+      hostEnvKeys: ['ANALYTICS_SERVICE_HOST', 'ANALYTICS_HOST'],
+      portEnvKeys: ['ANALYTICS_SERVICE_PORT', 'ANALYTICS_PORT'],
+    });
   }
 
   async onModuleDestroy() {
     await this.identityClient.close();
+    await this.analyticsClient.close();
   }
 
   private withInternalToken<T extends Record<string, unknown>>(payload: T) {
@@ -473,7 +492,92 @@ export class DeviceService implements OnModuleDestroy {
       body: { ...body, authenticatedDeviceId: normalizedDeviceId },
       actorId: normalizedDeviceId,
     }) as DeviceCommandMessage;
-    return this.sendTopology('device.rtsp.publish-authorize', payload);
+    // Every site must ask here before it may send video, once a minute. Three
+    // customers once lost all live video for 36 hours because this route
+    // answered 5xx to every request, and nobody was told — the outage was found
+    // days later by reading cloud logs. The hub produced those refusals itself,
+    // so recording the outcome here is all the evidence any detector needs; the
+    // connector has to report nothing and needs no new release.
+    try {
+      const result = await this.sendTopology(
+        'device.rtsp.publish-authorize',
+        payload,
+      );
+      this.recordPublishTicketOutcome(
+        tenantId,
+        body,
+        normalizedDeviceId,
+        'granted',
+      );
+      return result;
+    } catch (error) {
+      // A 4xx is the hub deliberately saying no — an unmapped camera, a device
+      // that may not publish that stream. That is the system working, and a site
+      // told "no" for a reason is not an outage. A 5xx, or an RPC that never
+      // answered at all, is the hub failing to answer: the site is refused
+      // through no fault of its own and will keep asking every minute forever.
+      const status = error instanceof HttpException ? error.getStatus() : 500;
+      this.recordPublishTicketOutcome(
+        tenantId,
+        body,
+        normalizedDeviceId,
+        status >= 500 ? 'refused' : 'denied',
+      );
+      throw error;
+    }
+  }
+
+  /**
+   * Fire and forget, deliberately. This is never awaited and it is never on the
+   * critical path: a site that lost permission because telemetry was slow would
+   * be the same outage all over again, caused by the fix for it. Every failure
+   * mode here — no token, analytics down, analytics slow — ends in the ticket
+   * being answered exactly as it would have been without this call.
+   */
+  private recordPublishTicketOutcome(
+    tenantId: string,
+    body: Record<string, unknown>,
+    deviceId: string,
+    outcome: PublishTicketOutcome,
+  ) {
+    try {
+      const internalToken = process.env.INTERNAL_SERVICE_TOKEN?.trim();
+      if (!internalToken) return;
+      const streams = Array.isArray(body?.streams) ? body.streams : [];
+      const first = streams[0] as
+        | { agentId?: unknown; cameraId?: unknown }
+        | undefined;
+      const agentId =
+        typeof first?.agentId === 'string' ? first.agentId.trim() : '';
+      if (!agentId) return;
+      this.analyticsClient
+        .send(
+          { cmd: 'publish_ticket.record' },
+          {
+            tenantId,
+            internalToken,
+            body: {
+              agentId,
+              deviceId,
+              cameraId:
+                typeof first?.cameraId === 'string'
+                  ? first.cameraId.trim()
+                  : undefined,
+              outcome,
+              ts: Date.now(),
+            },
+          },
+        )
+        .pipe(timeout(PUBLISH_TICKET_TELEMETRY_TIMEOUT_MS))
+        .subscribe({
+          error: (error: unknown) =>
+            this.logger.debug(
+              `publish-ticket telemetry dropped for ${tenantId}/${deviceId}: ${error}`,
+            ),
+        });
+    } catch (error) {
+      this.logger.debug(`publish-ticket telemetry dropped: ${error}`);
+    }
   }
 
   async revokeActiveCertificate(

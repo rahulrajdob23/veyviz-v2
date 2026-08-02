@@ -1,11 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { of } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { CameraOfflineWatchService } from './camera-offline-watch.service';
 
 const DWELL_MS = 3600000;
 const STALE_MS = 300000;
 const ABANDON_MS = 604800000;
 const EPISODE_TTL_MS = 86400000;
+const LEASE_MS = 30000;
 const T0 = 1_800_000_000_000;
 
 function query<T>(value: T) {
@@ -40,6 +41,30 @@ function camera(id: string, siteId: string, tenantId = 'tenant-a') {
  * that always returns the same canned document would pass those tests without
  * the rule working.
  */
+function episodeMatches(doc: any, filter: any): boolean {
+  for (const [field, condition] of Object.entries<any>(filter)) {
+    if (field === 'tenantId' || field === 'groupKey') continue;
+    if (field === '$or') {
+      if (!(condition as any[]).some((clause) => episodeMatches(doc, clause))) return false;
+      continue;
+    }
+    if (condition && typeof condition === 'object') {
+      if ('$exists' in condition && (doc[field] !== undefined) !== condition.$exists) return false;
+      if ('$lte' in condition && !(doc[field] !== undefined && doc[field] <= condition.$lte)) {
+        return false;
+      }
+      continue;
+    }
+    if (doc[field] !== condition) return false;
+  }
+  return true;
+}
+
+function applyEpisodeUpdate(doc: any, update: any) {
+  Object.assign(doc, update.$set ?? {});
+  for (const field of Object.keys(update.$unset ?? {})) delete doc[field];
+}
+
 function makeEpisodeModel() {
   const docs = new Map<string, any>();
   const keyOf = (filter: any) => `${filter.tenantId}::${filter.groupKey}`;
@@ -48,24 +73,25 @@ function makeEpisodeModel() {
     findOneAndUpdate: jest.fn((filter: any, update: any, options?: any) => {
       const key = keyOf(filter);
       let doc = docs.get(key);
-      if (doc && filter.alertedAt?.$exists === false && doc.alertedAt) {
-        return query(null);
-      }
       if (!doc) {
         if (!options?.upsert) return query(null);
         doc = { ...(update.$setOnInsert ?? {}) };
         docs.set(key, doc);
+      } else if (!episodeMatches(doc, filter)) {
+        // The conditional claim: a filter that no longer matches the stored row
+        // matches nothing, which is the whole mutual exclusion mechanism.
+        return query(null);
       }
-      Object.assign(doc, update.$set ?? {});
+      applyEpisodeUpdate(doc, update);
       return query({ ...doc });
     }),
     updateOne: jest.fn((filter: any, update: any) => {
       const doc = docs.get(keyOf(filter));
-      if (doc && update.$unset) {
-        for (const field of Object.keys(update.$unset)) delete doc[field];
+      if (!doc || !episodeMatches(doc, filter)) {
+        return query({ acknowledged: true, modifiedCount: 0 });
       }
-      if (doc) Object.assign(doc, update.$set ?? {});
-      return query({ acknowledged: true });
+      applyEpisodeUpdate(doc, update);
+      return query({ acknowledged: true, modifiedCount: 1 });
     }),
     deleteOne: jest.fn((filter: any) => {
       docs.delete(keyOf(filter));
@@ -92,6 +118,9 @@ const MANAGED_ENV_KEYS = [
   'CAMERA_OFFLINE_ALERT_ABANDON_MS',
   'CAMERA_OFFLINE_ALERT_EPISODE_TTL_MS',
   'CAMERA_OFFLINE_ALERT_MIN_CAMERAS',
+  'CAMERA_OFFLINE_ALERT_CLAIM_LEASE_MS',
+  'CAMERA_OFFLINE_ALERT_TENANT_TIMEOUT_MS',
+  'CAMERA_OFFLINE_ALERT_TENANT_CONCURRENCY',
 ] as const;
 
 describe('CameraOfflineWatchService', () => {
@@ -107,6 +136,9 @@ describe('CameraOfflineWatchService', () => {
     process.env.CAMERA_OFFLINE_ALERT_ABANDON_MS = String(ABANDON_MS);
     process.env.CAMERA_OFFLINE_ALERT_EPISODE_TTL_MS = String(EPISODE_TTL_MS);
     process.env.CAMERA_OFFLINE_ALERT_MIN_CAMERAS = '2';
+    process.env.CAMERA_OFFLINE_ALERT_CLAIM_LEASE_MS = String(LEASE_MS);
+    delete process.env.CAMERA_OFFLINE_ALERT_TENANT_TIMEOUT_MS;
+    delete process.env.CAMERA_OFFLINE_ALERT_TENANT_CONCURRENCY;
   });
 
   afterAll(() => {
@@ -120,6 +152,10 @@ describe('CameraOfflineWatchService', () => {
     states: Record<string, any[]>;
     cameras?: Record<string, any[]>;
     alertType?: Record<string, unknown> | null;
+    /** Full list, for the per-site resolution tests. Wins over `alertType`. */
+    alertTypes?: Record<string, unknown>[];
+    /** Tenants whose `alerts.create` never settles, for the slow-tenant test. */
+    hangingTenants?: string[];
   }) {
     const camerasByTenant = options.cameras ?? {};
     let evaluatedAt = T0;
@@ -153,11 +189,12 @@ describe('CameraOfflineWatchService', () => {
             notifications: { whatsapp: ['+919876543210'] },
           }
         : options.alertType;
-    const send = jest.fn((pattern: any) =>
-      pattern.cmd === 'alert-types.list'
-        ? of(alertType ? [alertType] : [])
-        : of({ id: 'created-alert' }),
-    );
+    const listed = options.alertTypes ?? (alertType ? [alertType] : []);
+    const hanging = new Set(options.hangingTenants ?? []);
+    const send = jest.fn((pattern: any, payload: any) => {
+      if (hanging.has(payload?.tenantId)) return new Observable<never>(() => undefined);
+      return pattern.cmd === 'alert-types.list' ? of(listed) : of({ id: 'created-alert' });
+    });
     const service = new CameraOfflineWatchService(
       liveStateModel as never,
       cameraModel as never,
@@ -517,11 +554,11 @@ describe('CameraOfflineWatchService', () => {
     expect(createCalls(send)).toHaveLength(0);
   });
 
-  it('drops abandoned rows from both the offline count and the total', async () => {
-    // Two rows nobody has written for over a week are decommissioned cameras.
-    // Counted as offline they would be 2/3 = 67 % and hold this site in an alert
-    // that can never clear; dropped, one live camera is below the minimum and
-    // the site stays quiet.
+  it('drops rows whose camera has left the registry from both the offline count and the total', async () => {
+    // Two rows for cameras that are no longer on the books are decommissioned
+    // cameras. Counted as offline they would be 2/3 = 67 % and hold this site in
+    // an alert that can never clear; dropped, one live camera is below the
+    // minimum and the site stays quiet.
     const { run, send, episodeModel } = fixture({
       states: {
         'tenant-a': [
@@ -538,13 +575,7 @@ describe('CameraOfflineWatchService', () => {
           liveState({ cameraId: 'agent-1-cam-3', status: 'online' }),
         ],
       },
-      cameras: {
-        'tenant-a': [
-          camera('agent-1-cam-1', 'site-1'),
-          camera('agent-1-cam-2', 'site-1'),
-          camera('agent-1-cam-3', 'site-1'),
-        ],
-      },
+      cameras: { 'tenant-a': [camera('agent-1-cam-3', 'site-1')] },
     });
 
     await run(T0);
@@ -552,6 +583,234 @@ describe('CameraOfflineWatchService', () => {
 
     expect(createCalls(send)).toHaveLength(0);
     expect(episodeModel.docs.size).toBe(0);
+  });
+
+  it('counts a camera that is still registered however long it has been silent', async () => {
+    // The rule used to call a row nobody had written for a week a decommissioned
+    // camera and drop it. A month of silence is not what a removed camera looks
+    // like, it is what the worst outage looks like — so switching this rule on
+    // during an outage older than a week detected nothing at all, which is
+    // exactly the case it exists for. Being taken off the camera registry is
+    // what makes a camera gone.
+    const MONTH_MS = 30 * 24 * 3600_000;
+    const { run, send } = fixture({
+      states: {
+        'tenant-a': [
+          liveState({ cameraId: 'agent-1-cam-1', status: 'online', updatedAt: T0 - MONTH_MS }),
+          liveState({ cameraId: 'agent-1-cam-2', status: 'online', updatedAt: T0 - MONTH_MS }),
+        ],
+      },
+      cameras: {
+        'tenant-a': [camera('agent-1-cam-1', 'site-1'), camera('agent-1-cam-2', 'site-1')],
+      },
+    });
+
+    await run(T0);
+    await run(T0 + DWELL_MS);
+
+    const created = createCalls(send);
+    expect(created).toHaveLength(1);
+    expect(created[0][1].body.payload.camerasOffline).toMatchObject({
+      offlineCameras: 2,
+      totalCameras: 2,
+    });
+  });
+
+  it('retakes a claim whose lease has run out, so a pod killed mid-send does not silence the site', async () => {
+    // The old rule wrote a permanent `alertedAt` flag *before* sending. A pod
+    // killed between the two left the episode marked as alerted for an alert
+    // nobody ever received, and nothing ever clears that flag — so the site
+    // stayed silent for the rest of the outage. The claim is a lease now.
+    const states = {
+      'tenant-a': [
+        liveState({ cameraId: 'agent-1-cam-1', status: 'offline' }),
+        liveState({ cameraId: 'agent-1-cam-2', status: 'offline' }),
+      ],
+    };
+    const cameras = {
+      'tenant-a': [camera('agent-1-cam-1', 'site-1'), camera('agent-1-cam-2', 'site-1')],
+    };
+    const { service, run, send, episodeModel } = fixture({ states, cameras });
+
+    await run(T0);
+    // The send goes the way a SIGKILL does: the claim is taken and nothing ever
+    // comes back, and the pod never gets the chance to hand it back. The pass
+    // timeout is what ends the tick, not the send.
+    process.env.CAMERA_OFFLINE_ALERT_TENANT_TIMEOUT_MS = '20';
+    (service as any).sendAlert = jest.fn(() => new Promise(() => undefined));
+    await service.evaluateOnce(T0 + DWELL_MS);
+    delete process.env.CAMERA_OFFLINE_ALERT_TENANT_TIMEOUT_MS;
+    expect(createCalls(send)).toHaveLength(0);
+    const [held] = [...episodeModel.docs.values()];
+    expect(held.claimToken).toEqual(expect.any(String));
+    expect(held.alertedAt).toBeUndefined();
+
+    // A replica polling before the lease runs out must find nothing to take.
+    delete (service as any).sendAlert;
+    await run(T0 + DWELL_MS + LEASE_MS - 1);
+    expect(createCalls(send)).toHaveLength(0);
+
+    // Once it has run out, the next poll retakes it and the alert goes out.
+    await run(T0 + DWELL_MS + LEASE_MS + 1);
+    expect(createCalls(send)).toHaveLength(1);
+  });
+
+  it('sends exactly once when two replicas evaluate the same episode at the same moment', async () => {
+    const states = {
+      'tenant-a': [
+        liveState({ cameraId: 'agent-1-cam-1', status: 'offline' }),
+        liveState({ cameraId: 'agent-1-cam-2', status: 'offline' }),
+      ],
+    };
+    const cameras = {
+      'tenant-a': [camera('agent-1-cam-1', 'site-1'), camera('agent-1-cam-2', 'site-1')],
+    };
+    const first = fixture({ states, cameras });
+    // Two services, one collection: analytics declares no replica count but its
+    // HPA goes to six, so two pods really can hold the same tick.
+    const second = fixture({ states, cameras });
+    (second.service as any).episodeModel = first.episodeModel;
+
+    await Promise.all([first.run(T0), second.run(T0)]);
+    await Promise.all([
+      first.service.evaluateOnce(T0 + DWELL_MS),
+      second.service.evaluateOnce(T0 + DWELL_MS),
+    ]);
+
+    expect(createCalls(first.send).length + createCalls(second.send).length).toBe(1);
+  });
+
+  it('evaluates a later tenant even when an earlier one never answers', async () => {
+    // The walk used to be serial, unbounded and un-timed, so one tenant whose
+    // alerts RPC hung silenced every tenant behind it — the same outage the rule
+    // exists to report, caused by the rule.
+    process.env.CAMERA_OFFLINE_ALERT_TENANT_TIMEOUT_MS = '50';
+    process.env.CAMERA_OFFLINE_ALERT_TENANT_CONCURRENCY = '1';
+    const dark = (prefix: string, tenantId: string) => [
+      liveState({ tenantId, cameraId: `${prefix}-cam-1`, status: 'offline' }),
+      liveState({ tenantId, cameraId: `${prefix}-cam-2`, status: 'offline' }),
+    ];
+    const { run, send } = fixture({
+      states: { 'tenant-slow': dark('slow', 'tenant-slow'), 'tenant-b': dark('b', 'tenant-b') },
+      cameras: {
+        'tenant-slow': [
+          camera('slow-cam-1', 'site-slow', 'tenant-slow'),
+          camera('slow-cam-2', 'site-slow', 'tenant-slow'),
+        ],
+        'tenant-b': [
+          camera('b-cam-1', 'site-b', 'tenant-b'),
+          camera('b-cam-2', 'site-b', 'tenant-b'),
+        ],
+      },
+      hangingTenants: ['tenant-slow'],
+    });
+
+    await run(T0);
+    await run(T0 + DWELL_MS);
+
+    const created = createCalls(send);
+    expect(created).toHaveLength(1);
+    expect(created[0][1].tenantId).toBe('tenant-b');
+  });
+
+  it('gives a site with its own alert-type row that row, not the tenant-wide one', async () => {
+    // An operator who raises the severity or the threshold for one critical site
+    // used to change nothing: the rule took the first row with a matching key
+    // and applied it to every site in the tenant.
+    const { run, send } = fixture({
+      states: {
+        'tenant-a': [
+          liveState({ cameraId: 'a-cam-1', status: 'offline' }),
+          liveState({ cameraId: 'a-cam-2', status: 'online' }),
+          liveState({ cameraId: 'a-cam-3', status: 'offline' }),
+          liveState({ cameraId: 'b-cam-1', status: 'offline' }),
+          liveState({ cameraId: 'b-cam-2', status: 'online' }),
+          liveState({ cameraId: 'b-cam-3', status: 'offline' }),
+        ],
+      },
+      cameras: {
+        'tenant-a': [
+          camera('a-cam-1', 'site-a'),
+          camera('a-cam-2', 'site-a'),
+          camera('a-cam-3', 'site-a'),
+          camera('b-cam-1', 'site-b'),
+          camera('b-cam-2', 'site-b'),
+          camera('b-cam-3', 'site-b'),
+        ],
+      },
+      alertTypes: [
+        {
+          key: 'cameras_offline',
+          category: 'operational',
+          defaultSeverity: 'medium',
+          thresholds: { low: 0, medium: 90, high: 95 },
+          enabled: true,
+        },
+        {
+          key: 'cameras_offline',
+          category: 'operational',
+          defaultSeverity: 'critical',
+          thresholds: { low: 0, medium: 50, high: 75 },
+          enabled: true,
+          scope: { siteIds: ['site-a'] },
+        },
+      ],
+    });
+
+    await run(T0);
+    await run(T0 + DWELL_MS);
+
+    const created = createCalls(send);
+    // 2 of 3 is 67 %: over the site's own 50 % and under the tenant's 90 %, so
+    // only the site with its own row fires, and it fires at its own severity.
+    expect(created).toHaveLength(1);
+    expect(created[0][1].body.severity).toBe('critical');
+    expect(created[0][1].body.payload.camerasOffline).toMatchObject({
+      siteId: 'site-a',
+      thresholdPercent: 50,
+    });
+  });
+
+  it('silences only the site whose own alert-type row is switched off', async () => {
+    const { run, send } = fixture({
+      states: {
+        'tenant-a': [
+          liveState({ cameraId: 'a-cam-1', status: 'offline' }),
+          liveState({ cameraId: 'a-cam-2', status: 'offline' }),
+          liveState({ cameraId: 'b-cam-1', status: 'offline' }),
+          liveState({ cameraId: 'b-cam-2', status: 'offline' }),
+        ],
+      },
+      cameras: {
+        'tenant-a': [
+          camera('a-cam-1', 'site-a'),
+          camera('a-cam-2', 'site-a'),
+          camera('b-cam-1', 'site-b'),
+          camera('b-cam-2', 'site-b'),
+        ],
+      },
+      alertTypes: [
+        {
+          key: 'cameras_offline',
+          category: 'operational',
+          defaultSeverity: 'high',
+          thresholds: { low: 0, medium: 50, high: 75 },
+          enabled: true,
+        },
+        {
+          key: 'cameras_offline',
+          enabled: false,
+          scope: { siteIds: ['site-a'] },
+        },
+      ],
+    });
+
+    await run(T0);
+    await run(T0 + DWELL_MS);
+
+    const created = createCalls(send);
+    expect(created).toHaveLength(1);
+    expect(created[0][1].body.payload.camerasOffline.siteId).toBe('site-b');
   });
 
   it('groups site-less cameras by their connector, so one dead site is not diluted by the others', async () => {

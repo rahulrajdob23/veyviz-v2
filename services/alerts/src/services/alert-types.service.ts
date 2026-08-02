@@ -10,6 +10,9 @@ import { Model, Types } from 'mongoose';
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import { DEFAULT_ALERT_TYPES } from '@veyviz/shared/dist/domain/alert-type';
+// Same rule, one implementation: other services raising an alert resolve per-site configuration
+// through this exact function instead of guessing at whichever row came back first.
+import { selectAlertTypeForScope } from '@veyviz/shared/dist/domain/alert-type-scope';
 // Type-only, so it is erased at emit and costs nothing at runtime.
 import type {
   AlertCategory,
@@ -218,14 +221,8 @@ export class AlertTypesService {
     const rows = await this.model
       .find({ tenantId, key, enabled: { $ne: false } })
       .lean();
-    const scored = rows
-      .map((row) => ({ row, score: this.scoreMatch(row.scope ?? {}, ctx) }))
-      .filter(({ score }) => score >= 0)
-      .sort((a, b) => b.score - a.score);
-    if (!scored.length) {
-      return null;
-    }
-    return this.serialize(scored[0].row);
+    const selected = selectAlertTypeForScope(rows, ctx);
+    return selected ? this.serialize(selected) : null;
   }
 
   resolveSeverity(
@@ -337,28 +334,5 @@ export class AlertTypesService {
     throw new BadRequestException(
       `Unsupported alert defaults category "${requestedCategory}"`,
     );
-  }
-
-  private scoreMatch(scope: AlertTypeScope, ctx: AlertTypeContext) {
-    let score = 0;
-
-    const matchList = (list?: string[], value?: string) =>
-      !list ||
-      list.length === 0 ||
-      (value !== undefined && list.includes(value));
-
-    if (!matchList(scope.cameraIds, ctx.cameraId)) return -1;
-    if (!matchList(scope.zoneIds, ctx.zoneId)) return -1;
-    if (!matchList(scope.floorIds, ctx.floorId)) return -1;
-    if (!matchList(scope.agentIds, ctx.agentId)) return -1;
-    if (!matchList(scope.siteIds, ctx.siteId)) return -1;
-
-    // scoring prefers narrower scopes
-    if (scope.cameraIds?.length) score += 16;
-    if (scope.zoneIds?.length) score += 8;
-    if (scope.floorIds?.length) score += 4;
-    if (scope.agentIds?.length) score += 2;
-    if (scope.siteIds?.length) score += 1;
-    return score;
   }
 }

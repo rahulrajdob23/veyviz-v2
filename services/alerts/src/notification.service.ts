@@ -476,8 +476,21 @@ export class NotificationService {
           { retryable: true },
         );
       }
+      const fallbackKey = this.fallbackDeliveryKey(
+        tenantId,
+        alert.id,
+        'whatsapp',
+        stableRecipient,
+      );
+      if (this.fallbackAlreadySent(fallbackKey)) {
+        this.logger.log(
+          `WhatsApp alert already delivered ${summarizeRecipient('whatsapp', stableRecipient)}; skipping replay`,
+        );
+        return;
+      }
       try {
         const result = await adapter.send(payload);
+        this.markFallbackSent(fallbackKey);
         this.logger.log(
           `WhatsApp alert sent provider=${this.waConfig.provider} ${summarizeRecipient('whatsapp', stableRecipient)}${result.providerMessageId ? ` providerMessageId=${result.providerMessageId}` : ''}`,
         );
@@ -573,6 +586,18 @@ export class NotificationService {
         );
       }
       if (!this.mailer || !this.emailConfig.from) return;
+      const fallbackKey = this.fallbackDeliveryKey(
+        tenantId,
+        alert.id,
+        'email',
+        to,
+      );
+      if (this.fallbackAlreadySent(fallbackKey)) {
+        this.logger.log(
+          `Email alert already delivered ${summarizeRecipient('email', to)}; skipping replay`,
+        );
+        return;
+      }
       try {
         await this.mailer!.sendMail({
           from: this.emailConfig.from!,
@@ -582,6 +607,7 @@ export class NotificationService {
           html,
           attachments: attachment ? [attachment] : undefined,
         });
+        this.markFallbackSent(fallbackKey);
         this.logger.log(`Email alert sent ${summarizeRecipient('email', to)}`);
       } catch (error) {
         this.logger.warn(
@@ -875,6 +901,45 @@ export class NotificationService {
 
   private isProductionRuntime() {
     return (process.env.NODE_ENV ?? '').trim().toLowerCase() === 'production';
+  }
+
+  /**
+   * Outside production a missing durable outbox falls through to the raw
+   * provider, which dedupes nothing - so every re-drive of the same alert was
+   * another real message to the same person. Remember what actually went out
+   * and refuse to send it twice.
+   *
+   * ponytail: in-process, bounded FIFO. Two concurrent sends of the same key
+   * can still both pass; durable cross-process dedupe is the outbox's job and
+   * that is exactly the path taken when an outbox exists.
+   */
+  private readonly fallbackSentKeys = new Set<string>();
+
+  private fallbackAlreadySent(key: string) {
+    return this.fallbackSentKeys.has(key);
+  }
+
+  private markFallbackSent(key: string) {
+    if (this.fallbackSentKeys.size >= 5000) {
+      const oldest = this.fallbackSentKeys.values().next().value;
+      if (oldest !== undefined) this.fallbackSentKeys.delete(oldest);
+    }
+    this.fallbackSentKeys.add(key);
+  }
+
+  private fallbackDeliveryKey(
+    tenantId: string | undefined,
+    alertId: string,
+    channel: 'whatsapp' | 'email',
+    recipient: string,
+  ) {
+    return buildDeliveryIdempotencyKey({
+      tenantId: tenantId ?? 'no-tenant',
+      sourceDomain: 'alerts',
+      sourceId: alertId,
+      channel,
+      recipient,
+    });
   }
 
   private aisensyProviderMessageId(result: unknown) {

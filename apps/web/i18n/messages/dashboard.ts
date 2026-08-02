@@ -205,6 +205,7 @@ export const DASHBOARD_MESSAGES = {
         ai_rule_restricted_presence: 'Restricted zone presence',
         intrusion: 'Intrusion',
         cameras_offline: 'Cameras offline',
+        video_publishing_blocked: 'Site cannot send video',
         crowd_threshold_exceeded: 'Crowd threshold exceeded',
         escalator: 'Escalator anomaly',
         fight: 'Fight detected',
@@ -520,6 +521,8 @@ export const DASHBOARD_MESSAGES = {
         intrusion: '\u062a\u0633\u0644\u0644',
         cameras_offline:
           '\u0643\u0627\u0645\u064a\u0631\u0627\u062a \u063a\u064a\u0631 \u0645\u062a\u0635\u0644\u0629',
+        video_publishing_blocked:
+          '\u0627\u0644\u0645\u0648\u0642\u0639 \u0644\u0627 \u064a\u0645\u0643\u0646\u0647 \u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u0641\u064a\u062f\u064a\u0648',
         crowd_threshold_exceeded:
           '\u062a\u062c\u0627\u0648\u0632 \u062d\u062f \u0627\u0644\u062d\u0634\u0648\u062f',
         escalator:

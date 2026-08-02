@@ -219,6 +219,7 @@ export const INTERNAL_COMMANDS = [
   'polygons.list',
   'polygons.replace',
   'polygons.upsert',
+  'publish_ticket.record',
   'recordings.delete',
   'recordings.export.read',
   'recordings.export.request',
@@ -1399,6 +1400,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'polygons.upsert',
     handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/polygons/polygons.service.ts'],
+  },
+  {
+    command: 'publish_ticket.record',
+    handlers: ['services/analytics/src/domains/analytics-core/analytics-core.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/device/device.service.ts'],
   },
   {
     command: 'recordings.delete',

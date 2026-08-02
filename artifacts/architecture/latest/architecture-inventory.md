@@ -11,8 +11,8 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | Metric | Count |
 | --- | --- |
 | Services | 24 |
-| MessagePattern commands | 284 |
-| Gateway direct client.send commands | 61 |
+| MessagePattern commands | 285 |
+| Gateway direct client.send commands | 62 |
 | Unsafe ALERTS_HOST/ALERTS_PORT fallbacks outside alerts | 0 |
 | Shared Mongo default findings | 4 |
 | Loose @Payload() types | 1 |
@@ -58,7 +58,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | services/alerts/src/domains/alerts/alerts.controller.ts | 27 |
 | services/iam/src/iam.controller.ts | 27 |
 | services/operations-ledger/src/operations-ledger-command.controller.ts | 24 |
-| services/analytics/src/domains/analytics-core/analytics-core.controller.ts | 21 |
+| services/analytics/src/domains/analytics-core/analytics-core.controller.ts | 22 |
 | services/analytics/src/domains/lpr/lpr.controller.ts | 17 |
 | services/reports/src/domains/reports/reports.controller.ts | 17 |
 | services/watchlist/src/domains/watchlist/watchlist.controller.ts | 15 |
@@ -297,6 +297,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | polygons.list | services/topology/src/domains/topology/topology.controller.ts |
 | polygons.replace | services/topology/src/domains/topology/topology.controller.ts |
 | polygons.upsert | services/topology/src/domains/topology/topology.controller.ts |
+| publish_ticket.record | services/analytics/src/domains/analytics-core/analytics-core.controller.ts |
 | recordings.delete | services/recordings/src/domains/recordings/recordings.controller.ts |
 | recordings.export.read | services/recordings/src/domains/recording-exports/recording-exports.controller.ts |
 | recordings.export.request | services/recordings/src/domains/recording-exports/recording-exports.controller.ts |
@@ -386,6 +387,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | services/api-gateway/src/api/topology/camera-calibration-readiness.service.ts | 2 |
 | services/api-gateway/src/api/topology/topology-sync.service.ts | 2 |
 | services/api-gateway/src/auth/revocations-resolver.service.ts | 2 |
+| services/api-gateway/src/api/device/device.service.ts | 1 |
 | services/api-gateway/src/api/heartbeats/heartbeats.service.ts | 1 |
 | services/api-gateway/src/api/live/live-state.service.ts | 1 |
 | services/api-gateway/src/auth/permissions-resolver.service.ts | 1 |
@@ -448,6 +450,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | polygons.list | services/api-gateway/src/api/polygons/polygons.service.ts |
 | polygons.replace | services/api-gateway/src/api/polygons/polygons.service.ts |
 | polygons.upsert | services/api-gateway/src/api/polygons/polygons.service.ts |
+| publish_ticket.record | services/api-gateway/src/api/device/device.service.ts |
 | report-settings.setEmails | services/api-gateway/src/services/report-settings.service.ts |
 | reports.notification-deliveries.callback.ingest.v1 | services/api-gateway/src/services/reports.service.ts |
 | sites.delete | services/api-gateway/src/api/sites/sites.service.ts |

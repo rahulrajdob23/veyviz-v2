@@ -241,6 +241,14 @@ const severityToLevel = (severity: string) => {
   return 'info';
 };
 
+// The alert payload column is a Mongoose Map. `.lean()` hands back the raw
+// driver object today, but normalise anyway so reading fields off a stored row
+// can never silently return nothing.
+const toPlainPayload = (value: unknown): Record<string, unknown> =>
+  value instanceof Map
+    ? (Object.fromEntries(value) as Record<string, unknown>)
+    : ((value as Record<string, unknown> | undefined) ?? {});
+
 const escapeRegExp = (value: string) =>
   value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -625,8 +633,28 @@ export class AppService {
       .lean()
       .exec()) as (AlertEntity & { _id?: { toString?: () => string } }) | null;
     if (existing) {
+      const existingId = existing.id ?? existing._id?.toString?.();
+      // The row is already stored, but nothing here proves anyone was ever told
+      // about it. If the first attempt died between save and notify, no
+      // delivery job row was ever written, so the outbox poller has nothing to
+      // retry and the alert stays silent forever. Re-drive delivery from the
+      // stored row; the outbox dedupes on
+      // (tenant, domain, alertId, channel, recipient), so a recipient already
+      // served is not served twice. Notification runs first because it is the
+      // thing that was missed. alerts_daily is deliberately NOT touched here:
+      // that counter belongs to the insert, and re-running it double-counts.
+      if (existingId) {
+        await this.handleAlert({
+          tenantId,
+          ...(await this.toAlertEvent(
+            existing,
+            existingId,
+            toPlainPayload(existing.payload),
+          )),
+        } as TenantAlertEvent['event'] & { tenantId: string });
+      }
       await this.ensureAlertWorkflowEvents(existing);
-      return { id: existing.id ?? existing._id?.toString?.() };
+      return { id: existingId };
     }
     const doc = new this.alertModel({
       ...dto,
@@ -678,17 +706,27 @@ export class AppService {
           .exec()) as
           | (AlertEntity & { _id?: { toString?: () => string } })
           | null;
-        return { id: duplicate?.id ?? duplicate?._id?.toString?.() ?? dto.id };
+        const duplicateId =
+          duplicate?.id ?? duplicate?._id?.toString?.() ?? dto.id;
+        // Lost the insert race. The winner may itself have died before it
+        // notified, so re-drive delivery from the stored row (the outbox
+        // dedupes) and leave alerts_daily alone - the winning insert owns it.
+        if (duplicate && duplicateId) {
+          await this.handleAlert({
+            tenantId,
+            ...(await this.toAlertEvent(
+              duplicate,
+              duplicateId,
+              toPlainPayload(duplicate.payload),
+            )),
+          } as TenantAlertEvent['event'] & { tenantId: string });
+          await this.ensureAlertWorkflowEvents(duplicate, duplicateId);
+        }
+        return { id: duplicateId };
       }
       throw error;
     }
 
-    const signedSnapshotUrl = await this.resolveSnapshotUrl(
-      doc as unknown as AlertEntity,
-    );
-    const signedRecordingUrl = await this.resolveAlertRecordingUrl(
-      doc as unknown as AlertEntity,
-    );
     const date = new Date(dto.ts);
     const dayUtc = new Date(
       Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()),
@@ -710,20 +748,56 @@ export class AppService {
     // Keep every downstream contract on the public/vendor alert id. The Mongo
     // id is only the fallback for Product-created alerts without an explicit id.
     const alertId = dto.id ?? doc._id?.toString?.() ?? `alert-${randomUUID()}`;
+    const event = await this.toAlertEvent(
+      doc as unknown as AlertEntity,
+      alertId,
+      payload,
+    );
+    await this.ensureAlertWorkflowEvents(
+      doc as unknown as AlertEntity,
+      alertId,
+    );
+    await this.handleAlert({
+      tenantId,
+      ...event,
+    } as TenantAlertEvent['event'] & { tenantId: string });
+
+    return { id: alertId };
+  }
+
+  /**
+   * Build the notification event from the PERSISTED alert row, so a re-drive
+   * replays the routing that was stored with the alert rather than whatever the
+   * taxonomy happens to say today. Shared by the fresh-create path and by both
+   * duplicate paths.
+   */
+  private async toAlertEvent(
+    alert: AlertEntity,
+    alertId: string,
+    payload: Record<string, unknown>,
+  ): Promise<AlertEvent> {
+    // Media signing must never be able to swallow the alert itself: a missing
+    // picture is survivable, a permanently silent alert is not. Falling back to
+    // undefined here matches what resolveSnapshotUrl already returns when it
+    // cannot sign an object it knows about.
+    const signedSnapshotUrl = await this.resolveSnapshotUrl(alert).catch(
+      (error) => {
+        this.logger.warn(
+          `Failed to resolve snapshot for alert ${alertId}: ${(error as Error).message}`,
+        );
+        return undefined;
+      },
+    );
+    const alertRecordingUrl = await this.resolveAlertRecordingUrl(alert).catch(
+      (error) => {
+        this.logger.warn(
+          `Failed to resolve recording for alert ${alertId}: ${(error as Error).message}`,
+        );
+        return undefined;
+      },
+    );
     const snapshotUrl =
-      signedSnapshotUrl ||
-      ((payload as Record<string, unknown> | undefined)?.snapshotUrl as
-        | string
-        | undefined);
-    const alertRecordingUrl = signedRecordingUrl;
-    const eventPayload: Record<string, unknown> = {
-      ...payload,
-      snapshotUrl,
-      alertRecordingUrl,
-      cameraName,
-      zoneName,
-      floorName,
-    };
+      signedSnapshotUrl || (payload.snapshotUrl as string | undefined);
     const locale =
       typeof payload.locale === 'string' ? payload.locale : undefined;
     const preferredLanguage =
@@ -741,13 +815,13 @@ export class AppService {
         ? (payload.tenant as AlertEvent['tenant'])
         : undefined;
 
-    const event: AlertEvent = {
+    return {
       id: alertId,
-      deviceId: resolvedCameraId,
-      type: normalizedType,
-      category,
-      severity,
-      level: severityToLevel(severity),
+      deviceId: alert.cameraId,
+      type: alert.type,
+      category: alert.category as AlertEvent['category'],
+      severity: alert.severity as AlertEvent['severity'],
+      level: severityToLevel(alert.severity),
       message: truncatePayload(payload, {
         locale,
         preferredLanguage,
@@ -760,23 +834,20 @@ export class AppService {
       language,
       user,
       tenant,
-      payload: eventPayload,
+      payload: {
+        ...payload,
+        snapshotUrl,
+        alertRecordingUrl,
+        cameraName: alert.cameraName,
+        zoneName: alert.zoneName,
+        floorName: alert.floorName,
+      },
       snapshotUrl,
-      watchlistPersonId,
-      alertTags,
-      notifications,
-      createdAt: date.toISOString(),
+      watchlistPersonId: alert.watchlistPersonId,
+      alertTags: alert.alertTags,
+      notifications: alert.notifications,
+      createdAt: new Date(alert.ts).toISOString(),
     };
-    await this.ensureAlertWorkflowEvents(
-      doc as unknown as AlertEntity,
-      alertId,
-    );
-    await this.handleAlert({
-      tenantId,
-      ...event,
-    } as TenantAlertEvent['event'] & { tenantId: string });
-
-    return { id: alertId };
   }
 
   private async resolveAlertType(

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-08-01T09:59:52.014Z",
+  "generatedAt": "2026-08-02T06:36:16.300Z",
   "services": [
     {
       "id": "alerts",
@@ -943,6 +943,10 @@
       "command": "polygons.upsert"
     },
     {
+      "file": "services/analytics/src/domains/analytics-core/analytics-core.controller.ts",
+      "command": "publish_ticket.record"
+    },
+    {
       "file": "services/recordings/src/domains/recordings/recordings.controller.ts",
       "command": "recordings.delete"
     },
@@ -1394,6 +1398,10 @@
     {
       "file": "services/api-gateway/src/api/polygons/polygons.service.ts",
       "command": "polygons.upsert"
+    },
+    {
+      "file": "services/api-gateway/src/api/device/device.service.ts",
+      "command": "publish_ticket.record"
     },
     {
       "file": "services/api-gateway/src/services/report-settings.service.ts",

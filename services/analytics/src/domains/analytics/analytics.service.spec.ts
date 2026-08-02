@@ -19,6 +19,7 @@ describe('AnalyticsDomainService operations ledger messages', () => {
       operationsLedger as never,
       {} as never,
       {} as never,
+      {} as never,
     );
   }
 
@@ -26,6 +27,7 @@ describe('AnalyticsDomainService operations ledger messages', () => {
     return new AnalyticsDomainService(
       {} as never,
       runtime as never,
+      {} as never,
       {} as never,
       {} as never,
       {} as never,
@@ -39,12 +41,14 @@ describe('AnalyticsDomainService operations ledger messages', () => {
       {} as never,
       dashboardReadModel as never,
       {} as never,
+      {} as never,
     );
   }
 
   function makeServiceWithQueries(analyticsQueries: Record<string, jest.Mock>) {
     return new AnalyticsDomainService(
       analyticsQueries as never,
+      {} as never,
       {} as never,
       {} as never,
       {} as never,
@@ -59,6 +63,7 @@ describe('AnalyticsDomainService operations ledger messages', () => {
       {} as never,
       {} as never,
       telemetry as never,
+      {} as never,
     );
   }
 

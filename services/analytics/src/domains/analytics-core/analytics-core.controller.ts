@@ -137,4 +137,9 @@ export class AnalyticsCoreController {
   liveStateUpsert(@Payload() payload: AnalyticsControllerPayload<'liveStateUpsert'>) {
     return this.analyticsService.liveStateUpsert(payload);
   }
+
+  @MessagePattern({ cmd: 'publish_ticket.record' })
+  publishTicketRecord(@Payload() payload: AnalyticsControllerPayload<'publishTicketRecord'>) {
+    return this.analyticsService.publishTicketRecord(payload);
+  }
 }

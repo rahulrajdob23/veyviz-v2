@@ -11,7 +11,22 @@ import {
   type DashboardAuthContext,
 } from '../../services/dashboard-read-model.service';
 import { OperationalTelemetryService } from '../../services/operational-telemetry.service';
+import { PublishTicketWatchService } from '../../services/publish-ticket-watch.service';
+import type { PublishTicketOutcome } from '../../models/publish-ticket-state.model';
 import { requireInternalServiceToken, type InternalMessage } from '../internal-auth';
+
+const PUBLISH_TICKET_OUTCOMES: readonly PublishTicketOutcome[] = ['granted', 'refused', 'denied'];
+
+type PublishTicketRecordMessage = InternalMessage & {
+  tenantId: string;
+  body?: {
+    agentId?: string;
+    deviceId?: string;
+    cameraId?: string;
+    outcome?: string;
+    ts?: number;
+  };
+};
 
 type AnalyticsPerimetersMessage = InternalMessage & {
   tenantId: string;
@@ -264,7 +279,35 @@ export class AnalyticsDomainService {
     private readonly operationsLedger: OperationsLedgerService,
     private readonly dashboardReadModel: DashboardReadModelService,
     private readonly operationalTelemetry: OperationalTelemetryService,
+    private readonly publishTicketWatch: PublishTicketWatchService,
   ) {}
+
+  /**
+   * Records how the hub answered one site's request for permission to publish
+   * video. The gateway fires this and does not wait for it — a site must never
+   * lose permission because telemetry was slow, or the fix would cause the
+   * outage it was written to catch.
+   *
+   * An unreadable payload is dropped rather than thrown on, for the same reason:
+   * there is no caller waiting for the answer, and a rejected RPC would only fill
+   * the gateway's logs.
+   */
+  async publishTicketRecord(payload: PublishTicketRecordMessage) {
+    requireInternalServiceToken(payload);
+    const tenantId = this.requireTenant(payload);
+    const agentId = typeof payload.body?.agentId === 'string' ? payload.body.agentId.trim() : '';
+    const outcome = PUBLISH_TICKET_OUTCOMES.find((value) => value === payload.body?.outcome);
+    if (!agentId || !outcome) return { recorded: false };
+    await this.publishTicketWatch.record({
+      tenantId,
+      agentId,
+      deviceId: typeof payload.body?.deviceId === 'string' ? payload.body.deviceId : undefined,
+      cameraId: typeof payload.body?.cameraId === 'string' ? payload.body.cameraId : undefined,
+      outcome,
+      ts: Number(payload.body?.ts),
+    });
+    return { recorded: true };
+  }
 
   async agentsHeartbeatIngest(payload: OperationalTelemetryMessage) {
     requireInternalServiceToken(payload);

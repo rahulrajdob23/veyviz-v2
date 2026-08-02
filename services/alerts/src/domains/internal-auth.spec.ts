@@ -1,7 +1,10 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { requireInternalServiceToken, requireMobileNotificationSubscriber } from './internal-auth';
+import {
+  requireInternalServiceToken,
+  requireMobileNotificationSubscriber,
+} from './internal-auth';
 
 describe('requireInternalServiceToken', () => {
   const originalEnv = { ...process.env };
@@ -31,10 +34,16 @@ describe('requireInternalServiceToken', () => {
   it('requires the independent mobile notification subscriber token', () => {
     process.env.MOBILE_NOTIFICATION_SUBSCRIBER_TOKEN = 'subscriber-token';
 
-    expect(() => requireMobileNotificationSubscriber({ subscriberToken: 'subscriber-token' })).not.toThrow();
-    expect(() => requireMobileNotificationSubscriber({ subscriberToken: 'wrong-token' })).toThrow(
+    expect(() =>
+      requireMobileNotificationSubscriber({
+        subscriberToken: 'subscriber-token',
+      }),
+    ).not.toThrow();
+    expect(() =>
+      requireMobileNotificationSubscriber({ subscriberToken: 'wrong-token' }),
+    ).toThrow('not authorized');
+    expect(() => requireMobileNotificationSubscriber({})).toThrow(
       'not authorized',
     );
-    expect(() => requireMobileNotificationSubscriber({})).toThrow('not authorized');
   });
 });

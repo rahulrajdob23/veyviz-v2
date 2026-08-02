@@ -2,7 +2,14 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import type { HydratedDocument } from 'mongoose';
 
 /**
- * One open "cameras offline" episode per (tenantId, groupKey).
+ * One open episode per (tenantId, groupKey).
+ *
+ * This schema is registered twice: once on `camera_offline_episodes` for the
+ * cameras-offline rule and once on `publish_ticket_episodes` for the
+ * video-publishing-blocked rule. The shape — when the condition started, whether
+ * an alert has gone out, who is currently sending it — is the same question for
+ * both, and a second copy of it would be a second place to fix the lease. They
+ * are separate collections so neither rule's age sweep can re-arm the other's.
  *
  * This is persisted rather than held in a Map on the service because the outage
  * it defends against is the same outage that restarts the pod: a site can be
@@ -30,9 +37,35 @@ export class CameraOfflineEpisodeEntity {
   /**
    * Epoch ms the alert was sent. Its presence — not a counter — is what stops a
    * second send, so a five-minute poll over a six-hour outage still sends once.
+   *
+   * It is written only *after* the alert is away. Writing it before the send is
+   * what the claim below replaces: a pod killed between the two left this field
+   * set for an alert nobody ever received, and the site stayed silent for the
+   * rest of the outage.
    */
   @Prop()
   alertedAt?: number;
+
+  /**
+   * Lease held by the one replica currently sending this episode's alert, in the
+   * `${workerId}:${uuid}` form the delivery outbox uses. Analytics declares no
+   * replica count but its HPA goes to six, so mutual exclusion cannot rest on
+   * there being one pod.
+   *
+   * Every write after the claim re-asserts this token, so a pod whose lease has
+   * already been taken from it writes nothing at all rather than unclaiming the
+   * replica that now holds it.
+   */
+  @Prop()
+  claimToken?: string;
+
+  /**
+   * Epoch ms the lease runs out. A claim past this is retaken by whichever
+   * replica polls next — that, and not a separate recovery sweep, is how a pod
+   * that died mid-send is recovered from: the claim filter is the recovery.
+   */
+  @Prop()
+  claimExpiresAt?: number;
 
   /**
    * Epoch ms this group was last observed still breaching. It is the liveness
