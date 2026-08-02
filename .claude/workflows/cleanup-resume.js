@@ -19,7 +19,11 @@ export const meta = {
 // If tracks 1-4 ever need re-running, the full script is the one this was derived from:
 // seven-track-cleanup-wf_c5fc5b5a-f45.js in the session workflow directory.
 
-const REPO = 'E:/Quadbridge/Veyviz/Veyviz_mobile_app/worktrees/web-simplify'
+// The main checkout, on codex/product-readiness-integration - the branch that holds everything.
+// Tracks 1-4 ran in the worktrees/web-simplify folder, on a branch that has since been merged
+// here, so running the rest there would only create a second merge to do afterwards. One folder,
+// one branch, no reconciliation.
+const REPO = 'E:/Quadbridge/Veyviz/Veyviz_mobile_app/veyviz-mobile-app-v1'
 
 // Disjoint buckets. Within a track these run in parallel and cannot collide, because no path
 // appears in two buckets. Tracks run strictly one after another, so no file is edited by two
