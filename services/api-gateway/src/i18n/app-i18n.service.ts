@@ -73,7 +73,15 @@ export class AppI18nService {
   }
 
   t(key: string, lang?: string, args?: TranslationValues): string {
-    const translated = this.i18n.translate(key, {
+    // `I18nJsonLoader` namespaces every translation file under its own
+    // basename, so everything in `<locale>/common.json` is reachable only as
+    // `common.<key>`. Call sites pass the bare key; without this prefix every
+    // lookup missed and `defaultValue` handed the raw key straight to the
+    // customer — production showed `problem.detail.internalServerError` as the
+    // error text of a failed save. If a new `<locale>/<name>.json` is ever
+    // added, its keys are `<name>.*` and this helper needs to know about it;
+    // `app-i18n.service.spec.ts` fails the moment a key stops resolving.
+    const translated = this.i18n.translate(`common.${key}`, {
       lang: resolveLocale(lang),
       args,
       defaultValue: key,
