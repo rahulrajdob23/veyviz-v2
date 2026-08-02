@@ -16,6 +16,7 @@ import {
   PersistentMobileMetadataStorage,
   PersistentSanitizedMetadataCache,
 } from './mobileMetadataCache';
+import { registerMobileServerSessionClear } from './mobileServerEndpoints';
 
 export type NativeSecureStorage = {
   getItemAsync(key: string, options?: NativeSecureStorageOptions): Promise<string | null>;
@@ -60,6 +61,7 @@ export class NativeMobileSessionRuntime {
   private readonly secureStorage: NativeSecureStorage;
   private readonly metadataCache?: PersistentSanitizedMetadataCache;
   private readonly clock: () => Date;
+  private readonly releaseServerScope: () => void;
   private readonly mediaHandoffs = new Map<string, unknown>();
   private authorityQueue: Promise<void> = Promise.resolve();
   private refreshInFlight: Promise<MobileApiResult<AuthSession>> | null = null;
@@ -75,6 +77,18 @@ export class NativeMobileSessionRuntime {
           clock: this.clock,
         })
       : undefined;
+    // A session, its cached metadata and its held media handoffs all belong to the
+    // server that issued them. Registering here means selecting a different server
+    // drops them without every screen having to remember to, and the drop is awaited
+    // before the new address becomes visible to any factory.
+    // ponytail: never unregistered - one runtime per app launch, so nothing to leak.
+    // Per-server session storage would be the upgrade, and would keep both signed in.
+    this.releaseServerScope = registerMobileServerSessionClear(() => this.clearLocalState());
+  }
+
+  /** Stops this runtime being cleared when the selected server changes. */
+  release() {
+    this.releaseServerScope();
   }
 
   async saveSession(session: AuthSession) {

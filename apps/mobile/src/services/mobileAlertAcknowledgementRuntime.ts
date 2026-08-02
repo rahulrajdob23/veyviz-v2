@@ -43,6 +43,15 @@ type ExpoSecureStoreModule = NativeAlertAcknowledgementStorage & {
 type ExpoCryptoModule = { getRandomBytesAsync(length: number): Promise<Uint8Array> };
 declare const require: (specifier: string) => unknown;
 
+// Dropped when the selected server changes, by the clear RedesignV2App registers with
+// mobileServerEndpoints - it calls purgeAllAuthorities() below. An intent in here carries
+// an idempotency key minted for the server it was queued against, and replaying it at a
+// box under the cloud's key is not the same request the owner made.
+// ponytail: registered from the app shell rather than from this constructor, so it covers
+// a switch made while someone is signed in - which is every switch the app can make today,
+// nothing outside the signed-in shell calling selectMobileServer. Registering here instead
+// needs mobileAlertAcknowledgementRuntime.contract.test.mjs to gain a loader that can
+// resolve a relative TypeScript import; it hands `require` straight to Node, which cannot.
 const STORE_KEY = 'veyviz.mobile.alert-acknowledgements.v1';
 const MAX_STORED_BYTES = 12_288;
 const MAX_IDENTIFIER_LENGTH = 256;

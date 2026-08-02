@@ -3,8 +3,8 @@ import {
   MobileApiResult,
   mobileLocalFailure,
   mobileUnsupported,
-  UNCONFIGURED_API_BASE_URL,
 } from './mobileApiClient';
+import { resolveMobileApiBaseUrl } from './mobileServerEndpoints';
 import {
   CanonicalAccess,
   CanonicalAlert,
@@ -970,7 +970,12 @@ export function createVeyvizApiFromEnv(
   options: Partial<MobileVeyvizApiOptions> = {},
 ): VeyvizApiPorts {
   return createMobileVeyvizApi({
-    baseUrl: options.baseUrl ?? process.env.EXPO_PUBLIC_API_BASE_URL ?? UNCONFIGURED_API_BASE_URL,
+    // A getter, not a captured string: the ports object is built once per app launch and
+    // memoized for the life of the auth controller, so a captured address would keep the
+    // app talking to the server it started on after the owner has selected a different one.
+    get baseUrl() {
+      return resolveMobileApiBaseUrl(options.baseUrl);
+    },
     fetchImpl: options.fetchImpl,
     requestTimeoutMs: options.requestTimeoutMs,
     maxGetRetries: options.maxGetRetries,
@@ -987,7 +992,13 @@ export function createUnwiredVeyvizApi(): VeyvizApiPorts {
 
 function createClient(options: MobileVeyvizApiOptions & { accessToken?: string }) {
   return new MobileApiClient({
-    baseUrl: options.baseUrl,
+    // MobileApiClient re-reads options.baseUrl on every request, so keeping it a getter
+    // here carries the resolver through to the one unauthenticated client that
+    // createMobileVeyvizApi builds once and keeps - which is the client sign-in goes
+    // through, and so the one that has to follow a server change.
+    get baseUrl() {
+      return options.baseUrl;
+    },
     accessToken: options.accessToken,
     fetchImpl: options.fetchImpl,
     requestTimeoutMs: options.requestTimeoutMs,

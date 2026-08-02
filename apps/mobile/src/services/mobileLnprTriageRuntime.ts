@@ -18,6 +18,13 @@ type PendingIntent = Authority & {
 };
 type StoredBundle = { version: 1; intents: PendingIntent[] };
 
+// Dropped when the selected server changes, by the clear RedesignV2App registers with
+// mobileServerEndpoints - it calls purgeAllAuthorities() below. A queued triage decision
+// carries an idempotency key minted for the server it was queued against, so left behind
+// it would replay at a box under the cloud's key.
+// ponytail: registered from the app shell rather than from this constructor, for the same
+// reason as the acknowledgement queue - mobileLnprTriageRuntime.contract.test.mjs hands
+// `require` to Node for relative specifiers, which cannot load a TypeScript file.
 const STORE_KEY = 'veyviz.mobile.lnpr-triage.v1';
 const MAX_PENDING = 16;
 const MAX_STORED_BYTES = 16_384;

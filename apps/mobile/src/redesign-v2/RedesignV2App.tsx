@@ -26,6 +26,7 @@ import { NativeMobileAlertAcknowledgementRuntime } from '../services/mobileAlert
 import { createExpoAlertEvidenceRuntimeFromEnv } from '../services/mobileAlertEvidenceRuntime';
 import { NativeMobileLnprTriageRuntime } from '../services/mobileLnprTriageRuntime';
 import { createExpoRecordingPlaybackRuntimeFromEnv } from '../services/mobileRecordingPlaybackRuntime';
+import { registerMobileServerSessionClear } from '../services/mobileServerEndpoints';
 import type { AuthSession } from '../services/veyvizPorts';
 import { createBiometricFlagStorage } from './auth/protectedStorage';
 import { signOutConsequence } from './auth/signOutCopy';
@@ -396,7 +397,7 @@ function AuthenticatedApp({
   // The live pool is built once and kept for the life of the tab, but it must always start a
   // camera on the session in hand right now - which is this one, not the one in the secure
   // store. A fingerprint-enrolled owner has nothing in the store to read.
-  const sessionRef = useRef(session);
+  const sessionRef = useRef<AuthSession | null>(session);
   sessionRef.current = session;
   const runtimes = useMemo(
     () => ({
@@ -419,6 +420,64 @@ function AuthenticatedApp({
       }),
     }),
     [controller.api, controller.secureStorage],
+  );
+
+  // Deleting the stored copies of the session is not enough: this tree is holding one in
+  // memory, and the API client resolves its address per request (createVeyvizApiFromEnv
+  // reads the resolver from a getter), so after a switch the pool would renew a lease at
+  // the NEW host carrying the OLD server's token. Nulling the ref is the synchronous half -
+  // the pool's renewal runs on a timer and a React state update lands a tick later, which
+  // is long enough. stopAll drops the streams already up.
+  //
+  // The five media factories do NOT re-resolve: createExpoAlertEvidenceRuntimeFromEnv and
+  // its four siblings call resolveMobileApiBaseUrl once and keep the string. What saves
+  // them is not per-request resolution, it is that signOut below sends the app to the
+  // sign-in screen, which unmounts AuthenticatedApp - so this useMemo, and every address
+  // captured inside it, is rebuilt from scratch on the way back in. Anything that ever
+  // keeps these runtimes alive across a sign-out has to re-resolve them itself.
+  //
+  // All of this is awaited by mobileServerEndpoints before the new address is visible.
+  //
+  // Only while this tree is mounted, though, and that is not a gap being hidden. The other
+  // way the address changes is loadMobileServerEndpoints at launch - an app update that
+  // repoints the cloud host - which runs above the sign-in screen, before AuthenticatedApp
+  // exists, so the revoke below does not run for it and cannot be made to: on a first run
+  // the address being left was never written down, so there is no old server to send a
+  // revoke to. What still runs at launch are the two holders that matter for the phone in
+  // the owner's hand - the session runtime's and the biometric store's - so both copies of
+  // the old server's tokens are destroyed locally before the new address is visible. What
+  // survives is a session record on a server the phone will never speak to again, which
+  // expires on its own. Revoking it would need the old address kept alongside the session.
+  useEffect(
+    () =>
+      registerMobileServerSessionClear(async () => {
+        const leaving = sessionRef.current;
+        sessionRef.current = null;
+        await runtimes.livePool.stopAll();
+        // Revoked here, holding the session, while the resolver still answers with the old
+        // address - not left to signOut. signOut asks the session runtime to log out, and
+        // that reads the session back out of the phone's storage first; for a
+        // fingerprint-enrolled owner there is nothing there to read (enable() deletes the
+        // unprotected copy on purpose) and the runtime's own registered clear may have
+        // taken it already anyway, so it found null, called nothing, and the old server
+        // kept the session live until it expired on its own.
+        //
+        // A revoke that cannot be delivered does NOT stop the switch. Someone moving to a
+        // box is usually doing it because the cloud cannot be reached, and refusing to
+        // change server until the unreachable server answers would strand them on it.
+        // revokeCapturedSession reports failure rather than throwing, so the failure is
+        // absorbed on purpose and the local copies below are destroyed either way.
+        if (leaving) await controller.sessions.revokeCapturedSession(leaving);
+        // Queued acknowledgement and plate-triage intents carry an idempotency key minted
+        // for the server being left. Left on the phone they would replay against the box
+        // under the cloud's key, so they go with the session rather than after it.
+        await Promise.allSettled([
+          runtimes.acknowledgement.purgeAllAuthorities(),
+          runtimes.triageRuntime.purgeAllAuthorities(),
+        ]);
+        await controller.signOut();
+      }),
+    [controller.sessions, controller.signOut, runtimes],
   );
 
   useEffect(() => {

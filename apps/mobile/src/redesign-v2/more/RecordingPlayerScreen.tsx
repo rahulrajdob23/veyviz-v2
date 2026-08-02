@@ -46,6 +46,19 @@ export function RecordingPlayerScreen({
   const services = useServices();
   const [source, setSource] = useState<PrivateRecordingVideoSource | undefined>(undefined);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // Empty deps on purpose, and safe only because of what happens on a server switch. It is
+  // worth being exact about which way round the danger runs here, because the opposite was
+  // written down first: createExpoRecordingPlaybackRuntimeFromEnv resolves the address ONCE
+  // and keeps the string, so this runtime's host is frozen at mount, while services.session
+  // is the thing that can change underneath it. The untreated shape is therefore a NEW
+  // server's token being sent to the OLD captured host - not the old token to a new host.
+  //
+  // It cannot happen, because a token for a different server only exists after a fresh
+  // sign-in, and selecting a different server signs the phone out inside the same await
+  // that changes the address (RedesignV2App.tsx), which sends the app to the sign-in screen
+  // and unmounts this screen with it. Nothing below re-runs on its own in between -
+  // startPlayback fires from the effect's deps or from a tap, and both are behind that
+  // unmount. Keep any future runtime that outlives a sign-out re-resolving its own address.
   const runtime = useMemo(() => createExpoRecordingPlaybackRuntimeFromEnv(setSource), []);
   const recordingId = route.params.recordingId;
 

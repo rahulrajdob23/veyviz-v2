@@ -1,4 +1,5 @@
-import { UNCONFIGURED_API_BASE_URL, type MobileApiResult } from './mobileApiClient';
+import { type MobileApiResult } from './mobileApiClient';
+import { resolveMobileApiBaseUrl } from './mobileServerEndpoints';
 import type { FileSystemModule, SharingModule } from './mobileRecordingMediaRuntime';
 import type { AuthSession } from './veyvizPorts';
 
@@ -338,8 +339,7 @@ export class ExpoAlertEvidenceRuntime {
 
 export function createExpoAlertEvidenceRuntimeFromEnv(options: { apiBaseUrl?: string } = {}) {
   return new ExpoAlertEvidenceRuntime({
-    apiBaseUrl:
-      options.apiBaseUrl ?? process.env.EXPO_PUBLIC_API_BASE_URL ?? UNCONFIGURED_API_BASE_URL,
+    apiBaseUrl: resolveMobileApiBaseUrl(options.apiBaseUrl),
     fileSystemLoader: () => import('expo-file-system'),
     sharingLoader: () => import('expo-sharing'),
   });
