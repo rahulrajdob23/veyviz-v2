@@ -102,8 +102,28 @@ const HARD_MAX_ENTRIES = 100_000;
  * paying one RPC for each costs nothing worth having. Any cached positive for
  * a key is dropped the moment that key produces a rejection.
  *
- * SERVE-STALE ON AUTHORITY OUTAGE, BOUNDED. If Device Identity is unreachable
- * (only ServiceUnavailable -- never a rejection) and we hold a positive result
+ * WHAT COUNTS AS A REJECTION rather than an outage is decided in
+ * isConfirmedMissingCertificate at the foot of this file, and it is the line
+ * that keeps the paragraph below honest. Every NotFound-shaped answer from
+ * Device Identity is a rejection: no active certificate, no such device, no
+ * such service client. Deleting a device or a service client keeps that subject
+ * out of the serve-stale path entirely, so its exposure stays bounded by the
+ * TTL instead of widening to the grace window.
+ *
+ * It is NOT refused instantly, and an earlier draft of this comment said it
+ * was. Read resolveStatus in order. A positive entry younger than the TTL is
+ * returned before any RPC is attempted, so a subject deleted at second 1 is
+ * still admitted until that entry expires -- the authority is never asked, so
+ * its rejection cannot be seen. Worse, if the previous probe failed the
+ * `retryAfter` backoff below serves the same entry for one further TTL without
+ * contacting anyone. So the honest bound on a deletion is up to two TTLs (60s
+ * on defaults), not zero. What the rejection/outage split buys is that the
+ * bound stays a small multiple of the TTL rather than becoming the 10-minute
+ * grace window.
+ *
+ * SERVE-STALE ON AUTHORITY OUTAGE, BOUNDED. If the authority call failed with
+ * ServiceUnavailable (never a rejection, and never a local failure such as a
+ * missing internal service token) and we hold a positive result
  * confirmed within MTLS_CERT_STATUS_CACHE_GRACE_MS (default 600s, hard maximum
  * 900s), the request is admitted on cached trust and logged at WARN as
  * `mtls_certificate_status_stale_served`. Past the grace window the entry is
@@ -118,31 +138,84 @@ const HARD_MAX_ENTRIES = 100_000;
  * instead of one per request. The original incident's stampede plausibly
  * lengthened the database recovery.
  *
+ * That backoff is a SECOND serve-stale path and it is the one that is easy to
+ * miss, because it fires on the cache lookup rather than in the catch block:
+ * once retryAfter is set, every request for that key inside the next TTL is
+ * answered from the stale entry with no call to Device Identity at all. The
+ * comment on that branch says "an authority we know is down", which is a claim
+ * about the past -- the authority may have recovered, and a revocation or a
+ * deletion recorded during the backoff window is invisible until it lapses.
+ * Bounded, deliberate, and not the same thing as "the authority is down".
+ *
  * MAXIMUM REVOCATION DELAY (the figure a security reviewer will ask for)
  * ---------------------------------------------------------------------
  * Measured from the moment a certificate is revoked in Device Identity to the
  * moment this gateway refuses it:
  *
- *   Device Identity reachable: <= TTL             -- 30s with defaults.
- *   Device Identity unreachable: <= GRACE         -- 600s with defaults,
- *                                                    900s at the hard cap,
+ *   Healthy, no recent probe failure:  <= TTL      -- 30s with defaults.
+ *   Healthy, one probe failed first:   <= 2 x TTL  -- 60s with defaults; the
+ *     retryAfter backoff answers the next TTL from cache without asking.
+ *   Authority call keeps failing:      <= GRACE    -- 600s with defaults,
+ *                                                     900s at the hard cap,
  *     measured from the last successful confirmation, not from the outage.
  *
- * Absolute worst case = max(TTL, GRACE) = GRACE = 10 minutes on defaults.
- * Note that while Device Identity is unreachable no new revocation can be
- * recorded either, so the exposed window is a revocation that landed in the
- * final moments before the authority went down.
+ * Absolute worst case = max(TTL, GRACE) = GRACE = 10 minutes on defaults, and
+ * that ceiling is unconditional: the cache-hit path requires age < TTL and both
+ * stale paths require age <= GRACE, so no entry is ever served past the larger
+ * of the two however the two are configured.
+ *
+ * There is no consolation clause here, and an earlier draft of this comment had
+ * one. It claimed that while Device Identity is unreachable no new revocation
+ * can be recorded either, so the only exposure is a revocation landing in the
+ * final seconds before the authority went down. That is false, and it is the
+ * kind of false that a security reviewer would have taken at face value.
+ * "Unreachable" means unreachable FROM THIS PROCESS, which is not the same as
+ * Device Identity being down: the 2026-07-12 incident was a NetworkPolicy that
+ * allowed 7001/8080 and not 7012 with the service healthy throughout, and a 401
+ * on a mid-rotation internal token lands in this same branch (KNOWN LIMIT
+ * below). An operator can record a revocation perfectly normally in every one
+ * of those states. Assume the whole grace window is exposed.
  *
  * The service-client runtime permission list is cached alongside the status,
  * so a permission grant or removal is subject to the same delay.
  *
- * MULTI-REPLICA: this cache is PER PROCESS, PER REPLICA. It is a plain Map in
- * heap memory; nothing is shared between gateway pods. That is intentional --
- * a shared cache (Redis) would add a dependency on exactly the kind of
- * availability this exists to survive. The consequence is that N replicas each
- * hold their own entries and each pay their own cold miss. It does NOT widen
- * the revocation delay above: every replica is independently bounded by the
- * same TTL and grace.
+ * KNOWN LIMIT, deliberate, and broader than one example: sendIdentity turns
+ * EVERY error it cannot read as NotFound-shaped into ServiceUnavailable. So the
+ * serve-stale branch does not mean "Device Identity was unreachable" -- it
+ * means "the call failed and was not a rejection". A healthy Device Identity
+ * refusing THIS gateway's internal service token (a rotation mid-flight,
+ * answered 401 'invalid internal service token'), or answering 500 on a bug of
+ * its own, is classified as an outage here and serves stale inside the grace
+ * window. The alternative -- failing closed the instant a token rotation is
+ * half-applied -- trades away the exact availability this cache exists to buy.
+ * The grace bound still applies, so the exposure is the same ten minutes as a
+ * real outage, not an open door. Do not read a stale_served log as evidence
+ * that the authority was down.
+ *
+ * Distinct from the above, and correctly handled: a token missing on OUR side
+ * never reaches that branch at all. requireOwnerInternalToken throws a plain
+ * Error while the RPC payload is still being built, before sendIdentity is
+ * entered, so it is neither Unauthorized nor ServiceUnavailable and takes the
+ * fail-closed branch in resolveStatus with the cached positive left intact.
+ *
+ * MULTI-REPLICA: this cache is PER PROVIDER INSTANCE. It is a plain Map in heap
+ * memory; nothing is shared between gateway pods. That is intentional -- a
+ * shared cache (Redis) would add a dependency on exactly the kind of
+ * availability this exists to survive. The consequence is that each instance
+ * holds its own entries and pays its own cold miss. It does NOT widen the
+ * revocation delay above: every instance is independently bounded by the same
+ * TTL and grace.
+ *
+ * "PER PROCESS" is what this used to say, and it is wrong. The class is listed
+ * in the providers array of BOTH app.module.ts and api-domain.module.ts, and
+ * app.module.ts also imports ApiDomainModule. A Nest module that declares a
+ * provider in its own providers array gets its own instance even when an
+ * imported module exports the same token, so one pod holds TWO of these Maps
+ * today: the app.module copy that the APP_GUARD chain resolves, and the
+ * ApiDomainModule copy its controllers resolve. Every key is therefore fetched
+ * and cold-missed twice and the hit rate is roughly halved. Bounds are
+ * unaffected. Fixing it means dropping one of the two registrations, which is
+ * a change to the module files rather than to this one.
  *
  * MEMORY: bounded by MTLS_CERT_STATUS_CACHE_MAX_ENTRIES (default 5000, hard
  * maximum 100000). An entry is a few hundred bytes, so the default ceiling is
@@ -287,8 +360,11 @@ export class MtlsCertificateStatusService {
         );
         return [...cached.permissions];
       }
-      // The authority failed recently and this entry is still inside its grace
-      // window: serve it without re-probing an authority we know is down.
+      // The authority failed within the last TTL and this entry is still inside
+      // its grace window: serve it without re-probing. Note "failed recently",
+      // not "is down" -- it may already have recovered, and a revocation or a
+      // deletion recorded during this backoff is not seen until retryAfter
+      // lapses. That is the second of the two serve-stale paths.
       if (now < cached.retryAfter && age <= this.graceMs) {
         this.logStaleServe(context, age, 'authority_backoff');
         return [...cached.permissions];
@@ -311,6 +387,14 @@ export class MtlsCertificateStatusService {
         // A confirmed rejection. Never cached, and it invalidates anything we
         // were still holding for this exact certificate.
         this.cache.delete(key);
+        throw error;
+      }
+      if (!(error instanceof ServiceUnavailableException)) {
+        // Not a rejection, and not "the authority could not answer" either --
+        // so it is a failure on our side of the wire: a missing internal
+        // service token, or a bug in this path. We have verified nothing and
+        // learned nothing about the authority, so there is no cached trust to
+        // fall back on. Fail closed.
         throw error;
       }
       const stale = this.cache.get(key);
@@ -566,27 +650,65 @@ function readBudget(envKey: string, fallback: number, hardMax: number) {
   return Math.min(Math.floor(parsed), hardMax);
 }
 
+/**
+ * Every NotFound-shaped rejection Device Identity can answer this path with.
+ * All three mean the same thing to us -- the subject cannot be confirmed, so
+ * it must not be admitted -- and all three must land on 401, never 503.
+ *
+ *   'active certificate not found'  device-identity-authority.service.ts
+ *   'device not found'              device-identity.store.ts (requireDevice)
+ *   'register the client first ...' device-identity.store.ts (requireServiceClient)
+ *
+ * Deleting a device or a service client raises the last two. Classifying
+ * either as "authority unavailable" would send the caller down the serve-stale
+ * path and keep admitting a deleted subject for the whole grace window, which
+ * turns a cache that was meant to cost availability into one that costs
+ * authorization.
+ */
+const NOT_FOUND_REJECTION_MESSAGES = [
+  'active certificate not found',
+  'device not found',
+  'register the client first',
+];
+
+function hasNotFoundMessage(value: string) {
+  const text = value.toLowerCase();
+  return NOT_FOUND_REJECTION_MESSAGES.some((fragment) =>
+    text.includes(fragment),
+  );
+}
+
+/**
+ * First candidate that is actually a number. Nest's own RPC error envelope
+ * carries `status: 'error'` (a string) for anything it could not classify, and
+ * a plain `??` chain would stop on that string and never look at a numeric
+ * `statusCode` sitting beside it -- reading a stated 404 as an outage.
+ */
+function firstNumericStatus(...values: unknown[]) {
+  return values.find((value) => typeof value === 'number');
+}
+
 function isConfirmedMissingCertificate(error: unknown) {
   if (typeof error === 'string') {
-    return error.toLowerCase().includes('active certificate not found');
+    return hasNotFoundMessage(error);
   }
   if (!error || typeof error !== 'object') return false;
   const candidate = error as {
     getStatus?: () => number;
-    status?: number;
-    statusCode?: number;
+    status?: unknown;
+    statusCode?: unknown;
     message?: string;
     error?: string;
-    response?: { statusCode?: number; message?: string };
+    response?: { statusCode?: unknown; message?: string };
   };
-  const status =
-    (typeof candidate.getStatus === 'function'
+  const status = firstNumericStatus(
+    typeof candidate.getStatus === 'function'
       ? candidate.getStatus()
-      : undefined) ??
-    candidate.status ??
-    candidate.statusCode ??
-    candidate.response?.statusCode;
-  const message =
-    `${candidate.message ?? ''} ${candidate.error ?? ''} ${candidate.response?.message ?? ''}`.toLowerCase();
-  return status === 404 || message.includes('active certificate not found');
+      : undefined,
+    candidate.status,
+    candidate.statusCode,
+    candidate.response?.statusCode,
+  );
+  const message = `${candidate.message ?? ''} ${candidate.error ?? ''} ${candidate.response?.message ?? ''}`;
+  return status === 404 || hasNotFoundMessage(message);
 }

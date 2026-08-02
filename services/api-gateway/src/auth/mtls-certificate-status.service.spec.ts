@@ -195,6 +195,78 @@ describe('MtlsCertificateStatusService', () => {
     ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
+  // Every NotFound-shaped answer Device Identity can give this path, in the
+  // shapes it actually reaches us in over Nest TCP. `RpcException` carrying an
+  // object error arrives verbatim (numeric `statusCode`); anything Nest could
+  // not classify arrives as `{ status: 'error', message }` -- a STRING status,
+  // which is why a bare `status === 404` test can never fire on that branch.
+  // All of them mean "this subject cannot be confirmed" and all must be 401.
+  // A 503 here would send the caller down the serve-stale path and keep
+  // admitting a deleted device or service client for the whole grace window.
+  const NOT_FOUND_WIRE_SHAPES: Array<[string, unknown]> = [
+    [
+      'object status, no active certificate',
+      { statusCode: 404, message: 'active certificate not found' },
+    ],
+    [
+      'object status, deleted device',
+      { statusCode: 404, message: 'device not found' },
+    ],
+    [
+      'object status, deleted service client',
+      {
+        statusCode: 404,
+        message: 'register the client first in /setup/service-clients',
+      },
+    ],
+    [
+      'string status, deleted device',
+      { status: 'error', message: 'device not found' },
+    ],
+    [
+      'string status, deleted service client',
+      {
+        status: 'error',
+        message: 'register the client first in /setup/service-clients',
+      },
+    ],
+    // Numeric statusCode sitting beside the string status: the number is the
+    // stated answer and must win over the unclassified marker next to it.
+    [
+      'string status beside a numeric statusCode',
+      { status: 'error', statusCode: 404, message: 'gone' },
+    ],
+    ['bare string rejection, deleted device', 'device not found'],
+    [
+      'bare string rejection, deleted service client',
+      'register the client first in /setup/service-clients',
+    ],
+    [
+      'nested response payload',
+      { response: { statusCode: 404, message: 'device not found' } },
+    ],
+  ];
+
+  it.each(NOT_FOUND_WIRE_SHAPES)(
+    'refuses the request outright when Device Identity answers NotFound (%s)',
+    async (_label, rejection) => {
+      process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN =
+        'internal-test-token';
+      const service = new MtlsCertificateStatusService() as any;
+      service.identityClient = {
+        send: jest.fn().mockReturnValue(throwError(() => rejection)),
+      };
+
+      await expect(
+        (service as MtlsCertificateStatusService).assertDeviceCertificateActive(
+          'tenant-a',
+          'device-a',
+          'aabbcc',
+        ),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+    },
+  );
+
   it('reports authority outages as unavailable instead of falsely calling the certificate inactive', async () => {
     process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN = 'internal-test-token';
     const service = new MtlsCertificateStatusService() as any;
@@ -437,6 +509,179 @@ describe('MtlsCertificateStatusService certificate status cache', () => {
       subjectId: 'c1',
       reason: 'authority_unavailable',
     });
+  });
+
+  // The security point of the whole file. Deleting a service client is a
+  // rejection, not an outage, so the serve-stale path must never see it --
+  // otherwise a deleted subject keeps being admitted for the full grace window
+  // on a certificate the authority has already stopped standing behind.
+  //
+  // The advance(30_000) below is load-bearing, not scene-setting: the refusal
+  // is NOT immediate. Until the TTL lapses the cached positive is returned
+  // without asking the authority, so the deletion cannot be seen. The test
+  // directly below this one pins that, and the two together are what the
+  // MAXIMUM REVOCATION DELAY block in the service is claiming.
+  it('refuses a deleted service client once the TTL lapses, instead of serving it for the grace window', async () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    const { service, cache, advance, setAuthority } = buildService({
+      ttlMs: 30_000,
+      graceMs: 600_000,
+    });
+
+    await expect(
+      service.assertServiceClientCertificateActive('t1', 'c1', 'aabbcc'),
+    ).resolves.toEqual(PERMISSIONS);
+
+    setAuthority(() => {
+      throw {
+        status: 'error',
+        message: 'register the client first in /setup/service-clients',
+      };
+    });
+    advance(30_000);
+
+    await expect(
+      service.assertServiceClientCertificateActive('t1', 'c1', 'aabbcc'),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(cache.size).toBe(0);
+    expect(
+      warn.mock.calls
+        .map((call) => String(call[0]))
+        .filter((message) =>
+          message.includes('mtls_certificate_status_stale_served'),
+        ),
+    ).toEqual([]);
+  });
+
+  // Same correction as above: "once the TTL lapses", not "immediately".
+  it('refuses a deleted device once the TTL lapses, instead of serving it for the grace window', async () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    const { service, cache, advance, setAuthority } = buildService({
+      ttlMs: 30_000,
+      graceMs: 600_000,
+    });
+
+    await service.assertDeviceCertificateActive('t1', 'd1', 'aabbcc');
+
+    setAuthority(() => {
+      throw { status: 'error', message: 'device not found' };
+    });
+    advance(30_000);
+
+    await expect(
+      service.assertDeviceCertificateActive('t1', 'd1', 'aabbcc'),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(cache.size).toBe(0);
+    expect(
+      warn.mock.calls
+        .map((call) => String(call[0]))
+        .filter((message) =>
+          message.includes('mtls_certificate_status_stale_served'),
+        ),
+    ).toEqual([]);
+  });
+
+  // A failure on our own side of the wire (no internal service token) tells us
+  // nothing about the authority, so there is no cached trust to fall back on.
+  // The corrected bound, half one. A deletion is invisible while the cached
+  // positive is younger than the TTL, because no RPC is attempted at all. The
+  // service comment used to say a deleted subject is refused on "its next
+  // request outright"; it is not, and this is the proof.
+  it('keeps admitting a deleted service client until the TTL lapses', async () => {
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    const { service, send, advance, setAuthority } = buildService({
+      ttlMs: 30_000,
+      graceMs: 600_000,
+    });
+
+    await expect(
+      service.assertServiceClientCertificateActive('t1', 'c1', 'aabbcc'),
+    ).resolves.toEqual(PERMISSIONS);
+    const callsAfterConfirmation = send.mock.calls.length;
+
+    setAuthority(() => {
+      throw {
+        status: 'error',
+        message: 'register the client first in /setup/service-clients',
+      };
+    });
+
+    advance(29_999);
+    await expect(
+      service.assertServiceClientCertificateActive('t1', 'c1', 'aabbcc'),
+    ).resolves.toEqual(PERMISSIONS);
+    expect(send.mock.calls.length).toBe(callsAfterConfirmation);
+
+    advance(1);
+    await expect(
+      service.assertServiceClientCertificateActive('t1', 'c1', 'aabbcc'),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  // The corrected bound, half two. After one failed probe the retryAfter
+  // backoff answers the next TTL straight from cache without contacting
+  // anyone, so a deletion recorded during that window is not seen until the
+  // backoff lapses -- even though the authority is healthy again by then.
+  // This is why the service documents up to 2 x TTL, not TTL.
+  it('keeps admitting a service client deleted during the retryAfter backoff', async () => {
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    const { service, send, advance, setAuthority } = buildService({
+      ttlMs: 30_000,
+      graceMs: 600_000,
+    });
+
+    await service.assertServiceClientCertificateActive('t1', 'c1', 'aabbcc');
+
+    // First probe fails as an outage: serve stale, and back off for one TTL.
+    setAuthority(unreachableAuthority);
+    advance(30_000);
+    await expect(
+      service.assertServiceClientCertificateActive('t1', 'c1', 'aabbcc'),
+    ).resolves.toEqual(PERMISSIONS);
+    const callsAfterFailedProbe = send.mock.calls.length;
+
+    // The authority is back and the client has been deleted. Inside the
+    // backoff we never ask, so we never find out.
+    setAuthority(() => {
+      throw {
+        status: 'error',
+        message: 'register the client first in /setup/service-clients',
+      };
+    });
+    advance(29_999);
+    await expect(
+      service.assertServiceClientCertificateActive('t1', 'c1', 'aabbcc'),
+    ).resolves.toEqual(PERMISSIONS);
+    expect(send.mock.calls.length).toBe(callsAfterFailedProbe);
+
+    advance(1);
+    await expect(
+      service.assertServiceClientCertificateActive('t1', 'c1', 'aabbcc'),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('does not serve stale when the failure is local rather than an authority outage', async () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    const { service, advance } = buildService({
+      ttlMs: 30_000,
+      graceMs: 600_000,
+    });
+
+    await service.assertServiceClientCertificateActive('t1', 'c1', 'aabbcc');
+
+    delete process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN;
+    advance(30_000);
+
+    await expect(
+      service.assertServiceClientCertificateActive('t1', 'c1', 'aabbcc'),
+    ).rejects.toThrow(/DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN is required/);
+    expect(
+      warn.mock.calls
+        .map((call) => String(call[0]))
+        .filter((message) =>
+          message.includes('mtls_certificate_status_stale_served'),
+        ),
+    ).toEqual([]);
   });
 
   it('probes the downed authority at most once per TTL instead of once per request', async () => {
