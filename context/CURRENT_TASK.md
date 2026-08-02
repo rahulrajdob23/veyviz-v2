@@ -3,15 +3,22 @@
 **The seven-track cleanup was paused at the owner's request with 20 of 36 agents done. Everything
 below is uncommitted-then-committed as a mid-flight snapshot. It is NOT a finished state.**
 
-### How to resume the cleanup
+### How to resume the cleanup — ONE COMMAND, NOTHING IS REDONE
 
 ```
-Workflow({ scriptPath: "C:\\Users\\rahul\\.claude\\projects\\E--Quadbridge-Veyviz-Veyviz-mobile-app-worktrees-web-simplify\\592384f9-d31e-487e-8112-5ff3f17fcbf0\\workflows\\scripts\\seven-track-cleanup-wf_c5fc5b5a-f45.js",
-            resumeFromRunId: "wf_c5fc5b5a-f45" })
+Workflow({ name: "cleanup-resume" })
 ```
-Completed agents replay from cache; only the unfinished ones re-run. **Resume is same-session only** —
-in a new session the script file still exists and can be re-run from the top, but the 20 finished
-agents will redo their work. Their output is already on disk, so a fresh run mostly re-confirms.
+
+That is `.claude/workflows/cleanup-resume.js`, committed in this repo, and it contains **only the
+work that is left**: tracks 5, 6 and 7 plus the verification pass — 16 agents, not 36.
+
+Do **not** use `resumeFromRunId` on the original run. That cache is same-session only and would be
+gone; worse, the full script would re-run tracks 1-4 over files they have already tidied. The 20
+finished agents' output is committed in `93d605f3`, so re-running them buys nothing and risks
+undoing good work. The shorter script is the resume.
+
+The original full script, if tracks 1-4 ever genuinely need repeating, is
+`seven-track-cleanup-wf_c5fc5b5a-f45.js` in the session workflow directory.
 
 ### Where it stopped
 
@@ -20,16 +27,18 @@ inside each track. Buckets: `gateway` (services/api-gateway), `alerting` (alerts
 `services-rest` (the other 19 services), `web` (apps/web), `mobile-libs` (apps/mobile+libs+tools,
 excluding tools/deploy).
 
+20 agents completed = exactly four whole tracks (5 buckets x 4).
+
 | Track | State |
 | ----- | ----- |
 | T1 Deduplication | complete, 5/5 |
 | T2 Type consolidation | complete, 5/5 |
 | T3 Dead code | complete, 5/5 |
-| T4 Circular dependencies | **partial, ~5/5 in flight when paused** |
-| T5 Type strengthening | not started |
-| T6 Error handling | not started |
-| T7 Deprecated code + AI slop | not started |
-| Final verification agent | not started |
+| T4 Circular dependencies | complete, 5/5 |
+| T5 Type strengthening | **not started** |
+| T6 Error handling | **not started** |
+| T7 Deprecated code + AI slop | **not started** |
+| Final verification agent | **not started** |
 
 **T6 is the one that matters most and has not run.** It is the class this product keeps shipping —
 a failed request rendered as a successful empty result. Do not call the cleanup done without it.
