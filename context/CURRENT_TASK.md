@@ -1,3 +1,65 @@
+## 2026-08-03 Connector DNS fix reviewed, Recordings root cause DISPUTED, mTLS C1 closed and C2 still open
+
+**Nothing committed except this entry. `services/api-gateway/src/auth/mtls-certificate-status.service.ts`
+is modified and uncommitted. `NOT_READY` unchanged, no deploy.**
+
+- **THE OUTAGE IS OVER AND IT WAS NEVER THE HUB.** Owner found it on the Pi: NetworkManager overrode
+  the resolver with 8.8.8.8, so `veyviz-product-machine-ingress.tail4507f4.ts.net` could not resolve and
+  MQTT/RTSP never reached the hub. Persistent NetworkManager fix applied at the site; cam-01..cam-04 now
+  publish SD + AI-HD, 8 sinks, zero drops. cam-05 (192.168.29.61) is on a different subnet from the Pi
+  (192.168.2.127/24) and is a site routing/VLAN question, not a code question.
+- **Connector fix `082605d` reviewed by Opus + Codex sol. Verdict: works, but three real defects.**
+  (1) `dist/*.tar.gz` committed at that SHA **do not contain** `prepare-tailscale-dns.sh` or
+  `veyviz-connector-network.service` — an operator installing the shipped bundle gets NO fix. The owner's
+  Pi only works because they installed a locally-built bundle. (2) `_ensure_magicdns`
+  (`tailscale.py:67`) is **dead code — one grep hit, its own definition**; the commit reads as if the
+  connector self-heals and reports, and it does neither. (3) `prepare-tailscale-dns.sh` exits 0 silently
+  when tailscaled has not converged (`:12-14`), and the unit is only `After=tailscaled.service` — a lost
+  boot race silently skips the fix for that boot. Also new hard dep on system `python3` (`:23`) under
+  `set -euo pipefail`, which blocks connector startup entirely if absent.
+- **RECORDINGS: TWO MODELS DISAGREE AND THE OWNER SETTLES IT.** Opus: prod.admin lacks
+  `recording.files.read`, so `accessResolution.ts:26` -> `MoreNavigator.tsx:73` never registers the
+  screen and the More row is removed. Codex sol refutes the premise: production bootstrap already grants
+  prod.admin the full canonical catalogue (`keycloak-prod-bootstrap.yaml:126,:273,:740,:757-764`,
+  `values.yaml:656`, `veyviz-product-premium-shared-cost.yaml:995`). **The two predict different screens** —
+  missing permission means no Recordings row in More at all; present-and-empty means a different cause.
+  Cannot be settled from the repo; needs a captured `/me` or the owner saying which screen they see.
+  Codex also **refuted the alias blocker**: `/me` ships canonical `scopedPermissions` and IAM resolves
+  legacy variants (`iam.service.ts:74,:2243,:2281,:2294,:371`), so granting `lpr.recordings.read` does
+  reach the phone as canonical.
+- **Confirmed by both, independent of the dispute — the repeat defect class, live in the product:**
+  `useCameraDetail.ts:46-48` turns a failed recordings read into `[]` and `CameraDetailScreen.tsx:315`
+  prints "No recordings for this camera yet"; the `unavailable` field built for exactly this is never
+  rendered. The fullscreen live player's Recordings button (`FullscreenLiveScreen.tsx:325`) is ungated
+  and navigates to a route that may not exist — a dead button. `mobile-experience.service.ts:1228`
+  returns an unmarked empty list when no cameras resolve, while its alerts sibling at `:1244-1247`
+  deliberately sets `completeness: 'unavailable'`. The Recordings screen itself is **honest** — a 403
+  there renders "Not available to you" (`resourceState.ts:49-51`).
+- **mTLS C1 FIXED, C2 STILL OPEN.** `firstNumericStatus` now ignores Nest's `status:'error'` string and
+  `hasNotFoundMessage` covers four Device Identity NotFound messages, so deleting a device or service
+  client no longer reads as an outage and no longer rides the 10-minute grace. **Codex verdict on the
+  fix: changes-required.** "C2 only syntactically fixed; upstream authorization errors still become
+  outages and serve stale" — `:447-471` still converts every non-404 rejection into
+  `ServiceUnavailableException`, so an upstream 401 serves stale. **No spec change was made**; the repair
+  pass corrected four false claims in the cache-semantics comment block instead (biggest: the file
+  claimed a deleted subject is refused on its next request — it is not, it is admitted for up to 30s,
+  60s after a recent hiccup). Tests for C2/C3 are still missing.
+- **9 deleted files: audited by Codex only** — the Claude lane died on a StructuredOutput retry cap.
+  One real loss: the deleted `App.tsx` case covered lazy `RedesignV2App`, `SafeAreaProvider`, exact
+  safe-area edges and absence of the v1 WebView fallback — **all four still live at `App.tsx:214/218/228`
+  with zero proof**. Migrate into `src/native/App.contract.test.mjs`. The other 16 cases correctly stay
+  deleted. Stale references left behind: `apps/web/README.md:20,:74` still describe the deleted /docs
+  page; `redesign-v2/state/resourceState.ts:42` comments point at deleted `mobileScreenState.ts`.
+- **SONNET SUBAGENTS FAILED AGAIN, new failure mode.** Not "prompt is too long" this time —
+  `StructuredOutput retry cap (5) exceeded`, five calls with no valid output, on both Sonnet-first lanes.
+  The `?? opus` fallback never ran because the cap **throws** rather than returning null. Spawn on Opus.
+- **Live blocker raised by the owner mid-session:** saving a permission on role `prod.admin` in the web
+  Access Control screen returns **500**, and the toast renders the raw i18n key
+  `problem.detail.internalServerError`. Under investigation in `wf_51a3baad-902`.
+- **Tracks 5, 6 and 7 of the cleanup are STILL not started.** Queued behind two runs, one of which was
+  killed externally. T6 (error handling) remains the highest-value unrun track, and the Recordings
+  findings above are exactly what it exists to catch.
+
 ## 2026-08-02 (PAUSED MID-CLEANUP — read this first to resume)
 
 **The seven-track cleanup was paused at the owner's request with 20 of 36 agents done. Everything
@@ -29,16 +91,16 @@ excluding tools/deploy).
 
 20 agents completed = exactly four whole tracks (5 buckets x 4).
 
-| Track | State |
-| ----- | ----- |
-| T1 Deduplication | complete, 5/5 |
-| T2 Type consolidation | complete, 5/5 |
-| T3 Dead code | complete, 5/5 |
-| T4 Circular dependencies | complete, 5/5 |
-| T5 Type strengthening | **not started** |
-| T6 Error handling | **not started** |
+| Track                        | State           |
+| ---------------------------- | --------------- |
+| T1 Deduplication             | complete, 5/5   |
+| T2 Type consolidation        | complete, 5/5   |
+| T3 Dead code                 | complete, 5/5   |
+| T4 Circular dependencies     | complete, 5/5   |
+| T5 Type strengthening        | **not started** |
+| T6 Error handling            | **not started** |
 | T7 Deprecated code + AI slop | **not started** |
-| Final verification agent | **not started** |
+| Final verification agent     | **not started** |
 
 **T6 is the one that matters most and has not run.** It is the class this product keeps shipping —
 a failed request rendered as a successful empty result. Do not call the cleanup done without it.
@@ -123,9 +185,9 @@ reads as an outage; C4 the service is declared in **both** `app.module.ts:53` an
 - **`alerts.notify` DOES NOT PERSIST.** Established by exhaustion over `services/alerts/src/app.service.ts` — every `alertModel` write sits inside `create` or `acknowledgeAlert`, none reachable from `handleAlert`. The first cut used `notify`, so the WhatsApp arrived about an alert that **existed nowhere in the product**: absent from `alerts.list`, absent from stats, not acknowledgeable. Now `alerts.create`, which persists **and** notifies in one call and re-derives recipients from the tenant's taxonomy (`app.service.ts:577-580`) rather than carrying a second drifting copy over the wire.
 - **The one that would have silently killed it, found only on the second attack:** the body carried `agentId` from the first camera in the group while `cameraId` came from the first **offline** one. On a site split across two connectors those disagree, `create` throws `Alert agentId "X" does not match camera` (`app.service.ts:362-370`), the catch un-sets `alertedAt` and rethrows, so **that site retries every interval forever and never alerts**, with one `warn` line as the only trace. Fixed by sending neither `agentId` nor `siteId` — `create` fills both from its own camera document and cross-checks anything supplied, so sending them bought three rejection paths and nothing else.
 - **Two threshold traps:** `100` ("tell me when every camera is dark") was permanent silence under a strictly-greater test; `0` ("as soon as anything goes dark") was rejected as unset and silently became 50.
-- **DEFAULTS ARE NOT BACKFILLED — the feature ships dead on every existing tenant unless someone acts.** `backfillTenant` defaults to `dryRun: true` (`alert-taxonomy-maintenance.service.ts:71`) and nothing schedules it; the lazy self-heal in `resolveAlertType` only fires *after* an alert is submitted, which cannot happen if the rule skips for want of a type. Mitigated by making the rule fall back to the shipped default entry and raise the alert anyway, so it is visible in-product with WhatsApp waiting only on recipients. **Owner action still required per tenant:** open Settings → alert types and set recipients (which persists the row), or run the existing backfill with `dryRun: false`.
+- **DEFAULTS ARE NOT BACKFILLED — the feature ships dead on every existing tenant unless someone acts.** `backfillTenant` defaults to `dryRun: true` (`alert-taxonomy-maintenance.service.ts:71`) and nothing schedules it; the lazy self-heal in `resolveAlertType` only fires _after_ an alert is submitted, which cannot happen if the rule skips for want of a type. Mitigated by making the rule fall back to the shipped default entry and raise the alert anyway, so it is visible in-product with WhatsApp waiting only on recipients. **Owner action still required per tenant:** open Settings → alert types and set recipients (which persists the row), or run the existing backfill with `dryRun: false`.
 - **Deliberate ceilings, stated in code so nobody "fixes" them later:** a recovery shorter than one poll interval is invisible; `CAMERA_OFFLINE_ALERT_STALE_MS` is kept separate from the Live screen's 15 s `CAMERA_ONLINE_THRESHOLD_MS` because 15 s is right for a picture and far too twitchy for an hour-long outage rule.
-- **Residual, unfixed:** a *partially* warmed camera cache splits one site into a siteId group plus an agent group, so a 6-camera site with 3 known rows and 2 offline reads 67% and fires when the site is 33% down — the cold-cache fix trades a dilution failure for a fragmentation false positive. The persisted `alert.message` is a JSON blob (`truncatePayload` has no branch for a supplied sentence); WhatsApp and email are unaffected because the notifier prefers `payload.message`, but free-text alert search queries the blob.
+- **Residual, unfixed:** a _partially_ warmed camera cache splits one site into a siteId group plus an agent group, so a 6-camera site with 3 known rows and 2 offline reads 67% and fires when the site is 33% down — the cold-cache fix trades a dilution failure for a fragmentation false positive. The persisted `alert.message` is a JSON blob (`truncatePayload` has no branch for a supplied sentence); WhatsApp and email are unaffected because the notifier prefers `payload.message`, but free-text alert search queries the blob.
 - **Verified by hand on the committed tree:** analytics **19 suites / 191 tests**, analytics + shared build clean, `check:i18n` exit 0, `contracts:check` 284/281/59, emitted `dist` carries zero bare `require("@veyviz/shared")`, and `git status` confined to the four intended files. **`check:i18n` passing proves nothing here** — `tools/i18n/check-arabic-locales.mjs` never reads `dashboard.ts`; both locales were confirmed by transpiling the file and diffing all 18 default keys.
 - **CONNECTOR RETRY: ANSWERED, AND IT REFUTES THE ORIGINAL RCA.** `E:\Quadbridge\Veyviz\connector_sd_on_demand` is a **git worktree** of `connector_linux_bundle` (2026-07-31 vs 2026-07-16; same repo). `MediaPublisher._supervise` (`media_publisher.py:305`) is a `while not self._stop.is_set()` loop that catches every grant failure, waits, and doubles the backoff — 3 s rising to a **60 s cap**, forever, identical in both branches. **The connector never stops retrying.** So a 36-hour outage was the hub refusing once a minute for 36 hours, not the edge giving up. Repair step 2 of the owner's list is already satisfied; the fault was server-side throughout.
 
@@ -140,12 +202,13 @@ reads as an outage; C4 the service is declared in **both** `app.module.ts:53` an
 - **NOT VERIFIABLE FROM THIS REPO:** whether the connector retries publish-ticket after a 503 or stops permanently. The connector agent is not in this monorepo. That is the second half of the original outage and remains unproven.
 - **Build-config drift found while building:** all three `eas.json` profiles and both deep-link hosts (`app.json`, `redesign-v2/navigation/linking.ts:37`) point at **`hub.veyviz.com`, which does not answer** (curl 000, TLS reset before certificate) while `app.veyviz.com` returns 200. This APK was built with `EXPO_PUBLIC_API_BASE_URL=https://app.veyviz.com` overridden on the command line; **the committed profiles would have produced an app that talks to nothing.** Confirmed in the shipped bundle: `https://app.veyviz.com` is the API address, `https://hub.veyviz.com` survives only as the deep-link prefix.
 - **Why the upgrade did not strand the old install:** `seedFromBuild` (`mobileServerEndpoints.ts:195-227`) treats the build as authority for the seeded `veyviz-cloud` entry, so an update repoints that address without changing which server is selected.
+
 ## 2026-08-02 Veyviz must ship in two shapes — one app, cloud OR a box the customer buys
 
 - **OWNER DECISION, new product direction.** Veyviz sells in two shapes from **one** mobile app:
   cloud-hosted (today) for enterprise, and an **on-prem box** — a mini-PC bought once, no
   subscription — for home and mid-business, who the owner says will not accept a monthly bill.
-  The box runs the server *and* the AI sized to need. Reference shape: UniFi Protect / Synology /
+  The box runs the server _and_ the AI sized to need. Reference shape: UniFi Protect / Synology /
   Hik-Connect. Recorded in memory as `veyviz-ships-in-two-shapes`.
 - **Remote access architecture the owner settled on:** our cloud keeps only a tiny **introducer**
   (box says "here I am", phone asks "where is my box", they connect directly — kilobytes, never
@@ -153,7 +216,7 @@ reads as an outage; C4 the service is declared in **both** `app.module.ts:53` an
   bare wake-up; the phone then pulls the alert, thumbnail and clip from the customer's own hardware.
   So our servers never see a customer frame, and the privacy claim is real rather than marketing.
   **Correction to keep:** WhatsApp is NOT serverless — huge fleet, every message passes through it;
-  what is true is that its servers cannot *read* content and calls prefer direct with relay fallback.
+  what is true is that its servers cannot _read_ content and calls prefer direct with relay fallback.
 - **STILL OPEN, deliberately not decided:** what happens for the ~10-20% where peer-to-peer fails
   (carrier-grade home internet, corporate firewalls). A = relay at reduced quality, B = relay as a
   paid add-on, C = no relay. **It is a runtime policy flag, not a fork in the architecture.** Also
