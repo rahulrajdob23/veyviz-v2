@@ -1,4 +1,5 @@
-import { UNCONFIGURED_API_BASE_URL, type MobileApiResult } from './mobileApiClient';
+import { type MobileApiResult } from './mobileApiClient';
+import { resolveMobileApiBaseUrl } from './mobileServerEndpoints';
 import type {
   MobileIceServer,
   NativeRemoteMediaStream,
@@ -635,7 +636,7 @@ export function createNativeWhepSessionRuntimeFromEnv(
 ) {
   return new NativeMobileWhepSessionRuntime({
     ...options,
-    baseUrl: options.baseUrl ?? process.env.EXPO_PUBLIC_API_BASE_URL ?? UNCONFIGURED_API_BASE_URL,
+    baseUrl: resolveMobileApiBaseUrl(options.baseUrl),
   });
 }
 

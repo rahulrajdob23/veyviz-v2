@@ -84,6 +84,18 @@ const SCREEN_BY_RESOURCE: Record<NativeNavigableNotificationResource, ScreenId> 
   recording: 'g01-recordings-browser',
   lnpr: 'f04-plate-visit-detail-standard',
 };
+// NOT dropped when the selected server changes, and today nothing is under it to drop:
+// this runtime is never constructed anywhere (see the note at the top of the file), so the
+// key is never written. Whoever wires push must register clearDeferredTap() with
+// registerMobileServerSessionClear from wherever the runtime is built, for the same reason
+// the session is cleared - a tap deferred against one server names a notification that
+// only exists on that server, and resolving it at a box would ask the wrong machine about
+// somebody else's alert.
+// ponytail: the registration cannot live in this constructor while
+// mobileNotificationTapRuntime.contract.test.mjs loads this file with `require: () => ({})`
+// - every import comes back empty there, so a top-level import of the endpoints module
+// becomes a TypeError the moment the runtime is constructed. That test file is outside the
+// scope this note was written in; move the registration here with it.
 const PENDING_TAP_KEY = 'veyviz.mobile.pending-notification.v1';
 const DEFAULT_PENDING_TTL_MS = 15 * 60 * 1000;
 

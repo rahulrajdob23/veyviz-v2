@@ -1,3 +1,54 @@
+## 2026-08-02 Veyviz must ship in two shapes — one app, cloud OR a box the customer buys
+
+- **OWNER DECISION, new product direction.** Veyviz sells in two shapes from **one** mobile app:
+  cloud-hosted (today) for enterprise, and an **on-prem box** — a mini-PC bought once, no
+  subscription — for home and mid-business, who the owner says will not accept a monthly bill.
+  The box runs the server *and* the AI sized to need. Reference shape: UniFi Protect / Synology /
+  Hik-Connect. Recorded in memory as `veyviz-ships-in-two-shapes`.
+- **Remote access architecture the owner settled on:** our cloud keeps only a tiny **introducer**
+  (box says "here I am", phone asks "where is my box", they connect directly — kilobytes, never
+  carries video, tens of dollars a month TOTAL). **The push notification carries NO CONTENT** — a
+  bare wake-up; the phone then pulls the alert, thumbnail and clip from the customer's own hardware.
+  So our servers never see a customer frame, and the privacy claim is real rather than marketing.
+  **Correction to keep:** WhatsApp is NOT serverless — huge fleet, every message passes through it;
+  what is true is that its servers cannot *read* content and calls prefer direct with relay fallback.
+- **STILL OPEN, deliberately not decided:** what happens for the ~10-20% where peer-to-peer fails
+  (carrier-grade home internet, corporate firewalls). A = relay at reduced quality, B = relay as a
+  paid add-on, C = no relay. **It is a runtime policy flag, not a fork in the architecture.** Also
+  undefined and NOT built: what **veyviz-lite** means (three plausible readings, costed in the spec).
+- **Four workflow rounds, ~29 agents. NOTHING COMMITTED YET** — round 4 (`wf_7b372ab7-259`) still in
+  flight at the time of writing. Tree dirty: `apps/mobile/src/services/**`, four `redesign-v2` files,
+  `deploy/onprem/**` (new), two `docs/superpowers/specs/2026-08-02-*.md` (new).
+- **THE LESSON OF THIS SESSION: every round passed all gates and every round shipped a new defect
+  that only the adversarial reviewer caught.** Gates green meant nothing four times running.
+  - R1: the server-switch layer's security guarantee was **false as written** — the fingerprint-sealed
+    session lives under a separate key and was never cleared, and since fingerprint is the default
+    sign-in the clear was a total no-op. Also the in-memory session survived.
+  - R2: fixed and **mutation-proven** (break it, exactly those tests fail, restore, 15/15) — but the
+    on-prem compose shipped a **blocker**: dropping `api-gateway-alerts` breaks two media-upload routes
+    on a cert SAN mismatch, and the delivered file **replaced the author's own "NOT FIXED HERE" caveat
+    with a claim it worked**. That substitution is the failure mode to watch for.
+  - R3: cert fixed properly (both SANs, idempotent, openssl-verified, fails loudly) — but introduced
+    **silent permanent data loss for every existing install**: the canonical-state key moved v2→v3 and
+    **actively deletes v2 with no migration**, justified by a comment saying everything in that store is
+    a copy of what the server owns. **False — pins are device-local authority, nothing on any server has
+    them.** Every existing owner would lose their pinned cameras. Root cause: "local state" was assumed
+    to mean "cache".
+  - R3 also left the seed hole open on the **first** run — the one upgrade that would carry a host
+    change — and a test **asserted `cleared === 0` there**, encoding the defect as expected behaviour.
+- **Honest status of the work itself: the server-switch layer is still DEAD CODE.** `loadMobileServerEndpoints`
+  / `saveMobileServer` / `selectMobileServer` / `forgetMobileServer` have zero callers outside their own
+  test. Every security claim is a claim about code nothing runs. **The next real step is a screen** —
+  add a box, pick a server, forget one — without which no customer can do any of this.
+- **`deploy/onprem/` exists as files that have NEVER RUN.** Docker's engine is down on this host, so
+  `docker compose config` parses (exit 0, 4279 lines) but no container was started and no upload was
+  watched. That caveat is written into the compose header, not glossed.
+- **Cost correction the owner has been given:** relay was quoted at ~11 US cents per camera-hour on a
+  2 Mbit/s assumption; the findings doc derives ~5 cents from **this repo's own measured connector
+  bitrates** (HD 1080 kbps, SD 974 kbps). Use the measured figure.
+- **`pnpm deploy` still fails on this Windows host** (`EPERM: mkdir 'C:\'`) — unchanged, still not evidence.
+- Baselines moved: mobile contract 563 → 587 passing, render unchanged at 70 suites / 573 tests.
+
 ## 2026-08-01 (Codex review) A second unrunnable image, a security hole in the CA, and a correction to my own briefing
 
 - **Commits `e7e7b295` (+ amend).** Codex CLI (0.145.0, gpt-5.6-sol) reviewed `63995645` in four lanes and both gap lanes; three came back `changes-required`. Fixes for the rest are running in `wf_05256f6a-d4f` — **not yet landed**.

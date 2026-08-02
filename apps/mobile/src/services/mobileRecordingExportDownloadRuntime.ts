@@ -3,7 +3,8 @@
 // export controls are hidden on the phone by decision (DECISIONS.md
 // BASELINE-001), not unbuilt; this is the implementation behind them if that
 // decision is revisited. Delete it only with that decision, not as unused code.
-import { UNCONFIGURED_API_BASE_URL, type MobileApiResult } from './mobileApiClient';
+import { type MobileApiResult } from './mobileApiClient';
+import { resolveMobileApiBaseUrl } from './mobileServerEndpoints';
 import type { AuthSession } from './veyvizPorts';
 import type {
   NativeRecordingExportDownloadRuntime,
@@ -262,8 +263,7 @@ export function createExpoRecordingExportDownloadRuntimeFromEnv(
   options: { apiBaseUrl?: string } = {},
 ) {
   return new ExpoRecordingExportDownloadRuntime({
-    apiBaseUrl:
-      options.apiBaseUrl ?? process.env.EXPO_PUBLIC_API_BASE_URL ?? UNCONFIGURED_API_BASE_URL,
+    apiBaseUrl: resolveMobileApiBaseUrl(options.apiBaseUrl),
     fileSystemLoader: () => import('expo-file-system'),
     sharingLoader: () => import('expo-sharing'),
   });
