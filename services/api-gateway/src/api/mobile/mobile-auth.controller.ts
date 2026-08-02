@@ -102,10 +102,7 @@ export class MobileAuthController {
     body: MobileV1AuthCodeInput,
     @Req() req: MobileRequest,
   ) {
-    return mobileEnvelope(
-      await this.mobileAuth.exchangeAuthorizationCode(body),
-      req,
-    );
+    return mobileEnvelope(await this.mobileAuth.exchangeCode(body), req);
   }
 
   @Post('login-internal')
@@ -117,12 +114,13 @@ export class MobileAuthController {
     @Req() req: MobileRequest,
   ) {
     return mobileEnvelope(
-      await this.mobileAuth.loginWithNativeCredential(body),
+      await this.mobileAuth.loginWithCredentials(body),
       req,
     );
   }
 
-  // Compatibility route retained for existing accepted clients.
+  // The one sign-in endpoint the product app is allowed to post to (AUTH-001).
+  // It takes either body shape; `login()` picks the flow from the body.
   @Post('login')
   @UseGuards(MobileAvailabilityGuard)
   @Header('Cache-Control', 'no-store')

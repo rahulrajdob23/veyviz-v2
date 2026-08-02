@@ -12,10 +12,10 @@ type ForwardMessage = InternalMessage & {
 
 @Injectable()
 export class FeaturesService {
-  private readonly alertsClient: ClientProxy;
+  private readonly topologyClient: ClientProxy;
 
   constructor() {
-    this.alertsClient = createInternalTcpClient({
+    this.topologyClient = createInternalTcpClient({
       hostEnvKeys: ['TOPOLOGY_SERVICE_HOST', 'TOPOLOGY_HOST'],
       portEnvKeys: ['TOPOLOGY_SERVICE_PORT', 'TOPOLOGY_PORT'],
     });
@@ -26,7 +26,7 @@ export class FeaturesService {
     const payload: ForwardMessage = withInternalToken({
       tenantId: resolvedTenantId,
     });
-    return this.alertsClient.send<unknown>({ cmd: 'features.list' }, payload);
+    return this.topologyClient.send<unknown>({ cmd: 'features.list' }, payload);
   }
 
   create(tenantId: string, payload: Record<string, unknown>) {
@@ -35,7 +35,10 @@ export class FeaturesService {
       tenantId: resolvedTenantId,
       payload,
     });
-    return this.alertsClient.send<unknown>({ cmd: 'features.create' }, message);
+    return this.topologyClient.send<unknown>(
+      { cmd: 'features.create' },
+      message,
+    );
   }
 
   delete(tenantId: string, id: string) {
@@ -49,7 +52,10 @@ export class FeaturesService {
       tenantId: resolvedTenantId,
       id: resolvedId,
     });
-    return this.alertsClient.send<unknown>({ cmd: 'features.delete' }, message);
+    return this.topologyClient.send<unknown>(
+      { cmd: 'features.delete' },
+      message,
+    );
   }
 
   private requireTenant(tenantId: string) {

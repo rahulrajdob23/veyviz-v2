@@ -12,7 +12,7 @@ import { useServices } from '../state/ServicesContext';
 import type { LiveCamera } from './liveProjection';
 import type { PreviewFeedStatus } from './previewPolicy';
 
-// The same deadline the JPEG preview used (useNativeSdPreview.ts:25). A tile stuck
+// The same deadline the retired JPEG preview used. A tile stuck
 // on "Connecting" forever is precisely the complaint this file answers, so a session
 // that has produced no picture by now is reported as a failure rather than left
 // spinning at the owner indefinitely.

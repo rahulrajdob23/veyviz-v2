@@ -287,7 +287,6 @@ export function LiveGrid() {
     rowVirtualizer.measure();
   }, [columns, gridItems.length, rowHeight, rowVirtualizer]);
 
-  const focusRef = useRef<HTMLDivElement | null>(null);
   const {
     focusedIndex,
     setFocusedIndex,
@@ -482,11 +481,8 @@ export function LiveGrid() {
     }
   }, [cameras, filteredCameras, setCameraQuality, viewerHdLease]);
 
-  useEffect(() => {
-    focusRef.current?.focus({ preventScroll: true });
-  }, [focusedIndex, filteredCameras.length]); // Note: focusedIndex logic might need adjustment for groups, but simpler fallback here
-
-  // Keyboard navigation simplification: linear traversal through filteredCameras
+  // focusedIndex walks the flat filteredCameras array, not the rendered grouped rows, so it is
+  // clamped rather than mapped back onto the virtualised layout.
   useEffect(() => {
     if (filteredCameras.length === 0) {
       setFocusedIndex(0);
@@ -697,9 +693,6 @@ export function LiveGrid() {
                     }}
                   >
                     {item.cameras?.map((camera) => {
-                      // We need to find the absolute index for focus management
-                      // But for now, we just rely on ID or simple mapping
-                      const isFocused = false; // Simplified for now since index mapping is complex
                       const quality: StreamQuality = qualityByCamera[camera.id] ?? 'sd';
 
                       const floorLabel = camera.agentId
@@ -713,8 +706,13 @@ export function LiveGrid() {
                           role="gridcell"
                           camera={cameraWithLabel}
                           quality={quality}
-                          tabIndex={-1} // Disable tab nav for a moment until full impl
-                          isFocused={isFocused}
+                          // The grid container is the single tab stop; arrow keys move
+                          // focusedIndex inside it, so the tiles are not individually tabbable.
+                          tabIndex={-1}
+                          // No tile ever draws the keyboard focus ring. `isFocused` also feeds
+                          // CameraCard's forceActive, which demands a stream even off-screen, so
+                          // wiring it to focusedIndex would open a stream on every arrow keypress.
+                          isFocused={false}
                           onFocus={() => {
                             const absIndex = filteredCameras.findIndex((c) => c.id === camera.id);
                             if (absIndex !== -1) setFocusedIndex(absIndex);

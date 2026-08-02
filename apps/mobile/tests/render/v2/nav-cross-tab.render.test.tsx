@@ -19,12 +19,6 @@ jest.mock('@react-native-community/netinfo', () => ({
   fetch: () => Promise.resolve({ isConnected: true, isInternetReachable: true }),
 }));
 
-// The live preview is a WebSocket to a real agent. Nothing here asserts a frame
-// arrived; the mock only stops the fullscreen overlay dialling out.
-jest.mock('../../../src/native/hooks/useNativeSdPreview', () => ({
-  useNativeSdPreview: () => ({ status: 'connecting', imageUri: undefined }),
-}));
-
 import { RedesignV2App } from '../../../src/redesign-v2/RedesignV2App';
 import { HOME_HEADER_NAME, createEnvironment } from './authControllerHarness';
 

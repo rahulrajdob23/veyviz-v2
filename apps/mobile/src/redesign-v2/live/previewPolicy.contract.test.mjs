@@ -82,7 +82,7 @@ test('no failure copy leaks a machine term at the owner', () => {
 });
 
 test('the two states the hook actually starts in read as connecting, not as failure', () => {
-  // useNativeSdPreview.ts:31 initialises to { status: 'idle' }. A mapping that treats
+  // A feed starts at 'idle' and passes through 'connecting'. A mapping that treats
   // anything it does not recognise as failure paints every tile red on first frame.
   for (const status of ['idle', 'connecting']) {
     const label = previewStatusLabel({ active: true, reason: 'streaming' }, status);
@@ -104,7 +104,7 @@ test('a healthy running preview reads as live', () => {
 });
 
 test('every member of the real status union has a label, so none can fall through', () => {
-  // The union is five members (useNativeSdPreview.ts:7), not three.
+  // The union is five members, not three.
   for (const status of ['idle', 'connecting', 'live', 'stale', 'unavailable']) {
     const label = previewStatusLabel({ active: true, reason: 'streaming' }, status);
     assert.ok(label.label.length > 0, status);

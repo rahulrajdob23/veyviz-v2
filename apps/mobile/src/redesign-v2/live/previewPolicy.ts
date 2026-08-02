@@ -9,9 +9,10 @@ export type PreviewReason =
 
 export type PreviewDecision = { active: boolean; reason: PreviewReason };
 
-// The complete status union of useNativeSdPreview (useNativeSdPreview.ts:7). It is five
-// members and it starts at 'idle' (:31) - treating an unrecognised member as failure
-// would paint every tile red before the first frame ever arrives.
+// The complete status union a live feed can report, and it starts at 'idle' - treating
+// an unrecognised member as failure would paint every tile red before the first frame
+// ever arrives. Every member is matched explicitly in previewStatusLabel below for that
+// reason; add a member here and that function must gain a branch for it.
 export type PreviewFeedStatus = 'idle' | 'connecting' | 'live' | 'stale' | 'unavailable';
 
 // A tile streams only while all five conditions hold. Anything else stops the socket,

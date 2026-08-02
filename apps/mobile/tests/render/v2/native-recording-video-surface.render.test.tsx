@@ -1,11 +1,11 @@
 // apps/mobile/tests/render/v2/native-recording-video-surface.render.test.tsx
 //
-// This component is shared by the legacy native/NativeApp.tsx screen and by
-// redesign-v2's RecordingPlayerScreen. The tests below cover both contracts:
-// the legacy caller passes none of the new optional props and must keep
-// working exactly as before (a titled header with a working Close button);
-// the v2 caller is expected to pass cameraName/momentLabel/hideCloseButton
-// once it is wired up, and this proves the component honours them.
+// cameraName, momentLabel and hideCloseButton are all optional, and the only
+// caller in the app (redesign-v2's RecordingPlayerScreen) supplies none of
+// them. Both halves are covered here on purpose: the bare call must stay
+// usable - a titled header with a working Close button - and the props must
+// still be honoured, because that call site gaining a camera name and a moment
+// is the outstanding fix and these tests are what will hold it to shape.
 jest.mock('expo-video', () => ({
   useVideoPlayer: (
     _source: unknown,

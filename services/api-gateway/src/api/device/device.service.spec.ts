@@ -29,9 +29,7 @@ describe('DeviceService', () => {
   });
 
   it('routes device commands to the device-identity owner', () => {
-    const service = new DeviceService({
-      kickPublishersForPaths: jest.fn(),
-    } as never);
+    const service = new DeviceService();
     expect((service as any).identityClient).toBeDefined();
     expect(DEVICE_IDENTITY_TCP_CLIENT_CONFIG).toEqual(
       expect.objectContaining({
@@ -46,9 +44,7 @@ describe('DeviceService', () => {
     process.env.DEVICE_BOOTSTRAP_CERT_ENDPOINT =
       'https://hub.veyviz.com/api/device/bootstrap-cert';
 
-    const service = new DeviceService({
-      kickPublishersForPaths: jest.fn(),
-    } as never);
+    const service = new DeviceService();
 
     const send = jest.fn((pattern: { cmd: string }) => {
       if (pattern.cmd === 'device.bootstrap-token.issue') {
@@ -89,9 +85,7 @@ describe('DeviceService', () => {
     process.env.CONNECTOR_MQTT_PUBLIC_URL =
       'mqtts://veyviz-machine-ingress-prod.tail4507f4.ts.net:8883';
 
-    const service = new DeviceService({
-      kickPublishersForPaths: jest.fn(),
-    } as never);
+    const service = new DeviceService();
 
     const send = jest.fn((pattern: { cmd: string }) => {
       if (pattern.cmd === 'device.bootstrap-token.issue') {
@@ -131,9 +125,7 @@ describe('DeviceService', () => {
   it('issues bootstrap tokens for devices mapped at agent scope', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
 
-    const service = new DeviceService({
-      kickPublishersForPaths: jest.fn(),
-    } as never);
+    const service = new DeviceService();
 
     const send = jest.fn((pattern: { cmd: string }) => {
       if (pattern.cmd === 'device.bootstrap-token.issue') {
@@ -176,9 +168,7 @@ describe('DeviceService', () => {
   it('maps owner bootstrap-token policy failures to HTTP errors without rechecking the lifecycle', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
 
-    const service = new DeviceService({
-      kickPublishersForPaths: jest.fn(),
-    } as never);
+    const service = new DeviceService();
 
     const send = jest.fn((pattern: { cmd: string }) => {
       if (pattern.cmd === 'device.bootstrap-token.issue') {
@@ -208,9 +198,7 @@ describe('DeviceService', () => {
   it('does not issue gateway lifecycle follow-up RPCs after an owner bootstrap failure', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
 
-    const service = new DeviceService({
-      kickPublishersForPaths: jest.fn(),
-    } as never);
+    const service = new DeviceService();
 
     const send = jest.fn((pattern: { cmd: string }) => {
       if (pattern.cmd === 'device.bootstrap-token.issue') {
@@ -232,9 +220,7 @@ describe('DeviceService', () => {
   });
 
   it('closes the device identity RPC client during shutdown', async () => {
-    const service = new DeviceService({
-      kickPublishersForPaths: jest.fn(),
-    } as never);
+    const service = new DeviceService();
     const close = jest.fn().mockResolvedValue(undefined);
     (service as any).identityClient = { close };
 
@@ -246,13 +232,7 @@ describe('DeviceService', () => {
   it('returns the owner-reported revoke teardown status unchanged', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
 
-    const service = new DeviceService({
-      kickPublishersForPaths: jest
-        .fn()
-        .mockRejectedValue(
-          new Error('MediaMTX control API rejected list request'),
-        ),
-    } as never);
+    const service = new DeviceService();
 
     const send = jest.fn((pattern: { cmd: string }) => {
       if (pattern.cmd === 'device.certificate.active') {
@@ -300,9 +280,7 @@ describe('DeviceService', () => {
   it('maps revoke of a missing active certificate to 404', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
 
-    const service = new DeviceService({
-      kickPublishersForPaths: jest.fn(),
-    } as never);
+    const service = new DeviceService();
 
     const send = jest.fn((pattern: { cmd: string }) => {
       if (pattern.cmd === 'device.certificate.active') {
@@ -331,13 +309,7 @@ describe('DeviceService', () => {
   it('returns the owner-reported delete teardown status unchanged', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
 
-    const service = new DeviceService({
-      kickPublishersForPaths: jest
-        .fn()
-        .mockRejectedValue(
-          new Error('MediaMTX control API rejected list request'),
-        ),
-    } as never);
+    const service = new DeviceService();
 
     const send = jest.fn((pattern: { cmd: string }) => {
       if (pattern.cmd === 'device.delete') {
@@ -378,9 +350,7 @@ describe('DeviceService', () => {
   it('maps delete of a missing device to 404', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
 
-    const service = new DeviceService({
-      kickPublishersForPaths: jest.fn(),
-    } as never);
+    const service = new DeviceService();
 
     const send = jest.fn((pattern: { cmd: string }) => {
       if (pattern.cmd === 'device.rtsp.publish-paths') {
@@ -402,10 +372,7 @@ describe('DeviceService', () => {
   it('maps publish-ticket with no active certificate to 404', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
 
-    const service = new DeviceService({
-      kickPublishersForPaths: jest.fn(),
-      issuePublishTicket: jest.fn(),
-    } as never);
+    const service = new DeviceService();
 
     const send = jest.fn((pattern: { cmd: string }) => {
       if (pattern.cmd === 'device.rtsp.publish-authorize') {
@@ -499,9 +466,7 @@ describe('DeviceService', () => {
   it('maps duplicate camera ownership conflicts to 400 for addCameraMappings', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
 
-    const service = new DeviceService({
-      kickPublishersForPaths: jest.fn(),
-    } as never);
+    const service = new DeviceService();
 
     const send = jest.fn((pattern: { cmd: string }) => {
       if (pattern.cmd === 'device.mappings.add-cameras') {
@@ -542,9 +507,7 @@ describe('DeviceService', () => {
   it('maps duplicate camera ownership conflicts to 400 for replaceMappings', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
 
-    const service = new DeviceService({
-      kickPublishersForPaths: jest.fn(),
-    } as never);
+    const service = new DeviceService();
 
     const send = jest.fn((pattern: { cmd: string }) => {
       if (pattern.cmd === 'device.mappings.replace') {
@@ -585,9 +548,7 @@ describe('DeviceService', () => {
   it('returns owner-redacted mapping violations without applying gateway policy', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
 
-    const service = new DeviceService({
-      kickPublishersForPaths: jest.fn(),
-    } as never);
+    const service = new DeviceService();
 
     const send = jest.fn((pattern: { cmd: string }) => {
       if (pattern.cmd === 'device.mappings.violations') {
@@ -641,10 +602,7 @@ describe('DeviceService', () => {
   it('maps publish-ticket agent mismatch errors to 400', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
 
-    const service = new DeviceService({
-      kickPublishersForPaths: jest.fn(),
-      issuePublishTicket: jest.fn(),
-    } as never);
+    const service = new DeviceService();
 
     const send = jest.fn((pattern: { cmd: string }) => {
       if (pattern.cmd === 'device.rtsp.publish-authorize') {

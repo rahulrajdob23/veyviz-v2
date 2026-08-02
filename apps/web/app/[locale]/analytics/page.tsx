@@ -710,16 +710,10 @@ export default function AnalyticsPage() {
     setError(null);
     setAccessDenied(false);
     setSectionVisibility(allowedSections);
-    // Reset ALL data sections so no stale values persist from prior
-    // floor/range if an endpoint fails under allSettled.
+    // Only the warning list is cleared here. The data sections keep their previous values while
+    // the refetch is in flight so the numbers do not blink to zero on every floor/range change;
+    // a section whose endpoint then fails under allSettled reports itself through sectionWarnings.
     setSectionWarnings([]);
-    // Resets suppressed to avoid UI flicker during time range changes
-    // setGlobalKpis({ totalVisitors: 0, trueOccupancy: 0, densityStores: 0, densityCommon: 0, avgDwellMinutes: 0, peakFlow: '' });
-    // setInfrastructure({ floors: 0, stores: 0, storesPerFloor: 0, alertsByFloor: [], alertsByZone: [] });
-    // setTrendData([]);
-    // setLeaderboards({ topStores: [], crowdedZones: [], topPassages: [], topDwell: [] });
-    // setHotColdZones({ hot: null, cold: null });
-    // setDirectoryData({ stores: [], passages: [], perimeters: [] });
     // NOTE: Do NOT clear conversionData here. It has its own dedicated
     // useEffect fetcher keyed on compareSource/compareTarget. Clearing it
     // during the 60s auto-reconciliation causes the chart to vanish because
@@ -1010,9 +1004,9 @@ export default function AnalyticsPage() {
     }
   }, [access, accessLoading, allowedSections.infrastructure, queueBreachesQuery]);
 
-  // Fix #4: Reset conversion selectors AND data when floor changes so
-  // stale cross-floor IDs don't cause the conversion chart to silently
-  // query wrong perimeters or show old data.
+  // Reset the conversion selectors AND their data when the floor changes: a perimeter id from
+  // the previous floor is still a valid-looking id, so the chart would keep querying it and
+  // silently show another floor's numbers under this floor's name.
   useEffect(() => {
     setCompareSource(undefined);
     setCompareTarget(undefined);

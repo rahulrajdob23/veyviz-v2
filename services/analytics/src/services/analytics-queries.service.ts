@@ -334,9 +334,10 @@ export class AnalyticsQueriesService {
       },
     ]);
 
-    // On floors with no mall-entry lines, return 0 visitors/occupancy.
-    // The old fallback summed ALL footfall types, which double-counts passage + store
-    // + floor traffic as "visitors" — mathematically wrong.
+    // On floors with no mall-entry lines, return 0 visitors/occupancy. Summing every
+    // footfall type instead counts one person at the mall entry, again at the passage
+    // and again at the store door, so a floor with no boundary line must read 0
+    // rather than an inflated total.
     const totalVisitors = mallResult[0]?.totalVisitors ?? 0;
     const trueOccupancy = mallResult[0]?.trueOccupancy ?? 0;
 
@@ -355,18 +356,18 @@ export class AnalyticsQueriesService {
       else densityCommon += p.latestCount ?? 0;
     }
 
-    // avgDwellMinutes: Little's Law — scoped to perimeter-type events only
-    // so footfall in/out tallies don't contaminate the dwell estimation.
-    // avgDwellMinutes: Little's Law = (avg_occupancy / arrival_rate) × 60
-    // Requires TWO separate queries:
-    //   1. Perimeter events → avg occupancy (count field, no countIn)
-    //   2. Footfall events → total entries (countIn field)
+    // avgDwellMinutes is Little's Law: (avg_occupancy / arrival_rate) × 60. It takes two
+    // queries because the two inputs live in different event types — occupancy is the
+    // perimeter `count`, arrivals are the footfall `countIn` — and one combined
+    // aggregation would feed footfall in/out tallies into the occupancy average.
     const oneHourAgo = Date.now() - 3600000;
     const baseDwellFilter: Record<string, unknown> = { tenantId, ts: { $gte: oneHourAgo } };
     if (agentId) baseDwellFilter.agentId = agentId;
     Object.assign(baseDwellFilter, this.buildAllowedCameraFilter(allowedCameraIds));
 
-    // IDENTIFY BOUNDARIES:
+    // A dwell figure needs arrivals across a boundary, not every counted line. With a
+    // floor selected that boundary is the floor's own entry points; otherwise it is the
+    // mall entries, so the same person is not counted once per line they pass.
     const boundaryLineFilter: Record<string, unknown> = { tenantId, type: 'footfall' };
     if (agentId) {
       boundaryLineFilter.is_floor_entry = true;
@@ -407,7 +408,10 @@ export class AnalyticsQueriesService {
     const totalEntries = entryResult[0]?.total_entries ?? 0;
     const avgDwellMinutes = totalEntries > 0 ? Math.round((avgOcc / totalEntries) * 60) : 0;
 
-    // FIX #2: Peak flow — agentId applied to eventModel peak flow query
+    // Peak flow counts only the boundary lines resolved above, so it stays comparable
+    // with totalVisitors. An empty boundary set is matched against an empty id list on
+    // purpose: with no boundary there is no peak, and an unfiltered query would report
+    // every line in the tenant as the peak instead.
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
     const peakFlowFilter: Record<string, unknown> = {
@@ -553,8 +557,8 @@ export class AnalyticsQueriesService {
           _id: groupExpr,
           entries: { $sum: { $ifNull: ['$countIn', 0] } },
           exits: { $sum: { $ifNull: ['$countOut', 0] } },
-          // Mongo automatically ignores null values during $avg/$max.
-          // This elegantly calculates occupancy solely based on perimeter events without mixing footfall activity.
+          // Mongo ignores nulls in $avg/$max, so nulling out every non-perimeter row is
+          // what keeps footfall in/out tallies out of the occupancy figure.
           trueOccupancy: { $avg: { $cond: [{ $eq: ['$type', 'perimeter'] }, '$count', null] } },
           peakOccupancy: { $max: { $cond: [{ $eq: ['$type', 'perimeter'] }, '$count', null] } },
         },
@@ -902,7 +906,6 @@ export class AnalyticsQueriesService {
     const stores = storeZoneCounts[0]?.total ?? 0;
     const storesPerFloor = floors > 0 ? Math.round(stores / floors) : 0;
 
-    // FIX #3: Alerts filtered by agentId (floor) when selected
     const alertMatchBase: Record<string, unknown> = {
       tenantId,
       status: { $ne: 'resolved' },
@@ -1167,8 +1170,9 @@ export class AnalyticsQueriesService {
       .select('label totalIn agentId zoneName')
       .lean();
 
-    // FIX #6: Use per-store nearest passage flow for conversion %, not a shared sum
-    // Build a passage lookup by agentId for zone-local context
+    // Conversion is measured per store against passage flow on that store's own floor.
+    // One mall-wide passage sum would give every store the same denominator, flattering
+    // stores on quiet floors and punishing stores on busy ones.
     const allPassages = await this.perimeterModel
       .find({ ...baseFilter, type: 'footfall', is_passage: true })
       .select('agentId totalIn zoneName')
@@ -1204,7 +1208,9 @@ export class AnalyticsQueriesService {
         stallFootfall.find((f) => f.cameraId === peri.cameraId && f.zoneName === peri.zoneName) ??
         stallFootfall.find((f) => f.zoneName === peri.zoneName);
       const flow = Math.max(ff?.totalIn ?? 1, 1);
-      // FIX #5: IST-aware active hours — clamp between 1 and 16 (assume 8 AM–12 AM window)
+      // Arrival rate is flow divided by hours open so far, against an assumed 08:00-24:00
+      // IST trading day. Clamped to [1, 16] so a read before opening cannot divide by
+      // zero or a negative, and one after midnight cannot stretch past a full day.
       const nowIST = new Date(Date.now() + 5.5 * 3600000);
       const activeHours = Math.min(Math.max(nowIST.getUTCHours() - 8, 1), 16);
       const arrivalRate = flow / activeHours;
@@ -1254,7 +1260,8 @@ export class AnalyticsQueriesService {
     const hotPct = avg > 0 ? Math.round((((hotItem?.totalIn ?? 0) - avg) / avg) * 100) : 0;
     const coldPct = avg > 0 ? Math.round(((avg - (coldItem?.totalIn ?? 0)) / avg) * 100) : 0;
 
-    // FIX #9: Use perimeterId (not slug) for accurate peak day/month queries
+    // Events are keyed by perimeterId. The display slug is not unique across cameras, so
+    // querying peak day/month by slug would merge two unrelated lines into one peak.
     const buildPeakData = async (perimeterId: string) => {
       const thirtyDaysAgo = Date.now() - 30 * 24 * 3600000;
       const events = await this.eventModel.aggregate([
@@ -1349,7 +1356,6 @@ export class AnalyticsQueriesService {
   ) {
     const now = new Date();
     let startDate: Date;
-    // FIX #10: Group expression and label vary by range (not always hourly)
     let groupExpr: Record<string, unknown>;
     let labelFn: (id: AggregationBucketId) => string;
 
@@ -1364,7 +1370,6 @@ export class AnalyticsQueriesService {
         break;
       case 'month':
         // ISO date string prevents day-of-month collision across month boundaries
-        // (same fix as getTrends and getUnitHistory)
         startDate = new Date(now);
         startDate.setDate(startDate.getDate() - 30);
         groupExpr = { $dateToString: { format: '%Y-%m-%d', date: '$tsDate' } };
@@ -1437,7 +1442,9 @@ export class AnalyticsQueriesService {
       .find({ ...baseFilter, type: 'perimeter', is_stall: true })
       .lean();
 
-    // FIX #4: IST-aware active hours, clamped to [1, 16]
+    // Hours open so far against an assumed 08:00-24:00 IST trading day, clamped to
+    // [1, 16] so a read before opening cannot divide by zero and one after midnight
+    // cannot stretch past a full day.
     const nowIST = new Date(Date.now() + 5.5 * 3600000);
     const activeHours = Math.min(Math.max(nowIST.getUTCHours() - 8, 1), 16);
 
@@ -1463,7 +1470,8 @@ export class AnalyticsQueriesService {
       };
     });
 
-    // FIX #7: Passage peakHour — aggregate from eventModel per passage
+    // A perimeter row carries running totals only, never a per-hour breakdown, so peak
+    // hour has to be aggregated per passage from today's events.
     const passageItems = await this.perimeterModel
       .find({ ...baseFilter, type: 'footfall', is_passage: true })
       .lean();
@@ -1509,7 +1517,8 @@ export class AnalyticsQueriesService {
       };
     });
 
-    // FIX #8: Perimeter avgDwell — use Little's Law from last hour of events
+    // Dwell is Little's Law over the last hour of events, not the lifetime totals stored
+    // on the perimeter row, so it reflects the floor as it is now.
     const perimeterItems = await this.perimeterModel
       .find({
         ...baseFilter,

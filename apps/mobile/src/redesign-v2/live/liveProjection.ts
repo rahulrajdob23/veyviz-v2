@@ -174,9 +174,9 @@ export function projectLiveCameras(rows: unknown[], maps: NameMaps): LiveCamera[
     cameras.push({
       id: id ?? addressable,
       cameraId: addressable,
-      // The payload has no resourceId, so none is read. v1 passes the row's id
-      // (NativeApp.tsx:633); cameraId is a different identifier and the gateway
-      // rejects it here.
+      // The payload has no resourceId, so none is read: the row's own id is what
+      // the playback pool wants here. cameraId is a different identifier and the
+      // gateway rejects it.
       resourceId: id ?? addressable,
       agentId,
       // No agent id means no video session at all - the playback pool cannot key one

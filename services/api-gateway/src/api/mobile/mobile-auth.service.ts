@@ -166,14 +166,13 @@ export class MobileAuthService {
     this.discoveryCache.set(key, { expiresAt: now + ttlMs, result });
   }
 
+  // One endpoint serves both approved sign-in shapes: a PKCE authorization code
+  // from the retained browser flow, or the tenant/account/password body the
+  // product app sends (AUTH-001). The body decides, not the route.
   login(input: MobileV1AuthLoginInput) {
     return 'code' in input
-      ? this.exchangeAuthorizationCode(input)
-      : this.loginWithNativeCredential(input);
-  }
-
-  exchangeAuthorizationCode(input: MobileV1AuthCodeInput) {
-    return this.exchangeCode(input);
+      ? this.exchangeCode(input)
+      : this.loginWithCredentials(input);
   }
 
   async exchangeCode(input: MobileV1AuthCodeInput) {
@@ -200,10 +199,6 @@ export class MobileAuthService {
       'pkce',
       idTokenSubject,
     );
-  }
-
-  loginWithNativeCredential(input: MobileV1NativeCredentialInput) {
-    return this.loginWithCredentials(input);
   }
 
   async loginWithCredentials(input: MobileV1NativeCredentialInput) {

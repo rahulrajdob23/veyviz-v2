@@ -337,7 +337,11 @@ export class AlertsHealthController {
         name: 'alerts.deep-compatibility',
         status: 'pass',
         criticality: 'optional',
-        // Legacy Phase 4A guardrail marker: alerts-deep-dependency-check-not-implemented.
+        // Hardcoded pass: the named deep checks below replaced the single blanket
+        // "deep dependency check not implemented" warning this entry used to emit, so
+        // there is nothing left for it to decide. The reasonCode string is a contract —
+        // tools/architecture/check-phase-10g-s-alerts-deep-health-live-proof.mjs asserts
+        // it verbatim — so it cannot be renamed here alone.
         reasonCode: 'alerts-deep-warnings-classified',
         metadata: {
           dependency: 'alerts-remediation-foundation',

@@ -6,9 +6,6 @@ import { DeviceCsrSchema } from '../../dto/device.dto';
 describe('Device CSR contract', () => {
   const originalDeviceIdentityInternalServiceToken =
     process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN;
-  const rtspAuth = {
-    kickPublishersForPaths: jest.fn().mockResolvedValue(undefined),
-  } as any;
 
   beforeEach(() => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
@@ -52,7 +49,7 @@ describe('Device CSR contract', () => {
   });
 
   it('maps upstream malformed CSR response to deterministic 400', async () => {
-    const service = new DeviceService(rtspAuth);
+    const service = new DeviceService();
     (service as any).identityClient = {
       send: jest
         .fn()
@@ -74,7 +71,7 @@ describe('Device CSR contract', () => {
   });
 
   it('maps upstream device-mapping bootstrap validation to deterministic 400', async () => {
-    const service = new DeviceService(rtspAuth);
+    const service = new DeviceService();
     (service as any).identityClient = {
       send: jest.fn().mockReturnValue(
         throwError(() => ({
@@ -97,7 +94,7 @@ describe('Device CSR contract', () => {
   });
 
   it('maps owner-side bootstrap eligibility rejection to deterministic 400', async () => {
-    const service = new DeviceService(rtspAuth);
+    const service = new DeviceService();
     (service as any).identityClient = {
       send: jest.fn().mockReturnValue(
         throwError(() => ({
@@ -120,7 +117,7 @@ describe('Device CSR contract', () => {
   });
 
   it('maps missing active certificate to deterministic 404 when RPC collapses error shape', async () => {
-    const service = new DeviceService(rtspAuth);
+    const service = new DeviceService();
     const send = jest
       .fn()
       .mockReturnValueOnce(
@@ -141,7 +138,7 @@ describe('Device CSR contract', () => {
   });
 
   it('forwards valid CSR request to topology service', async () => {
-    const service = new DeviceService(rtspAuth);
+    const service = new DeviceService();
     const send = jest.fn().mockReturnValue(of({ ok: true }));
     (service as any).identityClient = { send };
 

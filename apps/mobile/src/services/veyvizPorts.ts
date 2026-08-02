@@ -227,8 +227,6 @@ export type MobileLnprTriageInput = {
     | 'resolved';
   note?: string;
   idempotencyKey?: string;
-  /** @deprecated NativeApp must migrate to note + durable idempotencyKey. */
-  approvalNote?: string;
 };
 
 export type MobileLnprFilters = {
@@ -841,7 +839,7 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
           method: 'POST',
           body: {
             decision: input.decision,
-            note: clean(input.note) ?? clean(input.approvalNote),
+            note: clean(input.note),
             idempotencyKey: requireIdempotencyKey(input.idempotencyKey),
           },
           retry: false,
@@ -983,11 +981,6 @@ export function createVeyvizApiFromEnv(
     sleepImpl: options.sleepImpl,
     localStore: options.localStore,
   });
-}
-
-/** @deprecated Use createMobileVeyvizApi or createVeyvizApiFromEnv. */
-export function createUnwiredVeyvizApi(): VeyvizApiPorts {
-  return createVeyvizApiFromEnv();
 }
 
 function createClient(options: MobileVeyvizApiOptions & { accessToken?: string }) {

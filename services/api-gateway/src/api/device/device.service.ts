@@ -45,8 +45,6 @@ export class DeviceService implements OnModuleDestroy {
   private readonly analyticsClient: ClientProxy;
   private readonly logger = new Logger(DeviceService.name);
 
-  constructor();
-  constructor(_legacyTestOnly: unknown);
   constructor() {
     this.identityClient = createInternalTcpClient(
       DEVICE_IDENTITY_TCP_CLIENT_CONFIG,

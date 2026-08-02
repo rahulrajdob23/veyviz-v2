@@ -309,7 +309,9 @@ const resolveAnalyticsRedisUrl = () =>
  *     tally     = totalIn - totalOut  (net occupancy)
  *   The tally is stored in `latestCount` for consistency with perimeter cards.
  *
- * Performance: batching, skip-unchanged, throttled history (same as before).
+ * Writes are batched, unchanged counts are skipped and history is throttled, because a
+ * busy tenant emits a stream message per camera per second and one Mongo write each
+ * would be the dominant cost of running this service.
  */
 @Injectable()
 export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
@@ -1798,7 +1800,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
         }
       }
 
-      // ═══ 1) Perimeter bulk upsert (same as before) ═════════
+      // ═══ 1) Perimeter bulk upsert ══════════════════════════
       const changedPerimeters: PendingPerimeterUpdate[] = [];
       for (const u of perimeterUpdates) {
         const stateKey = this.analyticsStateKey(u.tenantId, u.id);

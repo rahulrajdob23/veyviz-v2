@@ -6,7 +6,16 @@ import type { NativeAlertAcknowledgementStorage } from './mobileAlertAcknowledge
 export type NativeLnprTriageResult =
   | { status: 'recorded'; visitId: string; replayed: boolean; occurredAt: string }
   | { status: 'unauthorized' | 'forbidden' | 'retryable-error' | 'rejected'; visitId: string }
-  | { status: 'local-error'; visitId?: string; reason: 'invalid-authority' | 'invalid-input' | 'secure-storage' | 'namespace-full' | 'random-source' };
+  | {
+      status: 'local-error';
+      visitId?: string;
+      reason:
+        | 'invalid-authority'
+        | 'invalid-input'
+        | 'secure-storage'
+        | 'namespace-full'
+        | 'random-source';
+    };
 
 type Authority = { tenantId: string; principalId: string };
 type PendingIntent = Authority & {
@@ -48,21 +57,28 @@ export class NativeMobileLnprTriageRuntime {
   triage(
     session: AuthSession,
     visitId: string,
-    input: Omit<MobileLnprTriageInput, 'idempotencyKey' | 'approvalNote'>,
+    input: Omit<MobileLnprTriageInput, 'idempotencyKey'>,
   ): Promise<NativeLnprTriageResult> {
     const authority = authorityFrom(session);
     const normalizedVisitId = normalizeId(visitId);
     const normalizedInput = normalizeInput(input);
     if (!authority) return Promise.resolve({ status: 'local-error', reason: 'invalid-authority' });
     if (!normalizedVisitId || !normalizedInput) {
-      return Promise.resolve({ status: 'local-error', visitId: normalizedVisitId, reason: 'invalid-input' });
+      return Promise.resolve({
+        status: 'local-error',
+        visitId: normalizedVisitId,
+        reason: 'invalid-input',
+      });
     }
-    const scope = authority.tenantId + '\u0000' + authority.principalId + '\u0000' + normalizedVisitId;
+    const scope =
+      authority.tenantId + '\u0000' + authority.principalId + '\u0000' + normalizedVisitId;
     const current = this.inFlight.get(scope);
     if (current) return current;
-    const operation = this.perform(session, authority, normalizedVisitId, normalizedInput).finally(() => {
-      if (this.inFlight.get(scope) === operation) this.inFlight.delete(scope);
-    });
+    const operation = this.perform(session, authority, normalizedVisitId, normalizedInput).finally(
+      () => {
+        if (this.inFlight.get(scope) === operation) this.inFlight.delete(scope);
+      },
+    );
     this.inFlight.set(scope, operation);
     return operation;
   }
@@ -137,10 +153,7 @@ export class NativeMobileLnprTriageRuntime {
     authority: Authority,
     visitId: string,
     input: { decision: MobileLnprTriageInput['decision']; note?: string },
-  ): Promise<
-    | { ok: true; key: string }
-    | { ok: false; result: NativeLnprTriageResult }
-  > {
+  ): Promise<{ ok: true; key: string } | { ok: false; result: NativeLnprTriageResult }> {
     return this.serial(async () => {
       const loaded = await this.read();
       if (!loaded.ok) {
@@ -228,7 +241,10 @@ export class NativeMobileLnprTriageRuntime {
 
   private serial<T>(operation: () => Promise<T>): Promise<T> {
     const result = this.queue.then(operation, operation);
-    this.queue = result.then(() => undefined, () => undefined);
+    this.queue = result.then(
+      () => undefined,
+      () => undefined,
+    );
     return result;
   }
 }
@@ -251,7 +267,7 @@ function normalizeId(value: unknown) {
   return typeof value === 'string' && ID_PATTERN.test(value.trim()) ? value.trim() : undefined;
 }
 
-function normalizeInput(input: Omit<MobileLnprTriageInput, 'idempotencyKey' | 'approvalNote'>) {
+function normalizeInput(input: Omit<MobileLnprTriageInput, 'idempotencyKey'>) {
   const decisions = new Set<MobileLnprTriageInput['decision']>([
     'denied_entry',
     'authorized_once',
@@ -267,15 +283,21 @@ function normalizeInput(input: Omit<MobileLnprTriageInput, 'idempotencyKey' | 'a
 }
 
 function sameScope(row: PendingIntent, authority: Authority, visitId: string) {
-  return row.tenantId === authority.tenantId &&
+  return (
+    row.tenantId === authority.tenantId &&
     row.principalId === authority.principalId &&
-    row.visitId === visitId;
+    row.visitId === visitId
+  );
 }
 
 function isBundle(value: unknown): value is StoredBundle {
   if (!value || typeof value !== 'object') return false;
   const bundle = value as Partial<StoredBundle>;
-  if (bundle.version !== 1 || !Array.isArray(bundle.intents) || bundle.intents.length > MAX_PENDING) {
+  if (
+    bundle.version !== 1 ||
+    !Array.isArray(bundle.intents) ||
+    bundle.intents.length > MAX_PENDING
+  ) {
     return false;
   }
   return bundle.intents.every((row) => {
@@ -283,12 +305,12 @@ function isBundle(value: unknown): value is StoredBundle {
     const intent = row as PendingIntent;
     return Boolean(
       normalizeAuthority(intent) &&
-      normalizeId(intent.visitId) &&
-      typeof intent.decision === 'string' &&
-      typeof intent.idempotencyKey === 'string' &&
-      intent.idempotencyKey.startsWith(KEY_PREFIX) &&
-      typeof intent.createdAt === 'string' &&
-      (!intent.note || (typeof intent.note === 'string' && intent.note.length <= 500)),
+        normalizeId(intent.visitId) &&
+        typeof intent.decision === 'string' &&
+        typeof intent.idempotencyKey === 'string' &&
+        intent.idempotencyKey.startsWith(KEY_PREFIX) &&
+        typeof intent.createdAt === 'string' &&
+        (!intent.note || (typeof intent.note === 'string' && intent.note.length <= 500)),
     );
   });
 }

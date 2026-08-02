@@ -207,9 +207,7 @@ function useRecordingFilters(cameras: FilterCameraMeta[]) {
     filteredCameras,
   };
 }
-// unused type definitions
 
-// unused hook deleted
 function groupSegments(segments: RecordingSegment[]) {
   return segments.reduce<Record<string, RecordingSegment[]>>((acc, segment) => {
     if (!acc[segment.cameraId]) {

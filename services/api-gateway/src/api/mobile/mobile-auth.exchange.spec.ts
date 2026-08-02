@@ -53,9 +53,9 @@ describe('MobileAuthService OIDC exchange validation', () => {
     }) as typeof fetch;
     const service = new MobileAuthService(iam as never, jwtVerifier as never);
 
-    await expect(
-      service.exchangeAuthorizationCode(input),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(service.exchangeCode(input)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
     expect(jwtVerifier.verifyAssertion).not.toHaveBeenCalled();
   });
 
@@ -81,9 +81,9 @@ describe('MobileAuthService OIDC exchange validation', () => {
     });
     const service = new MobileAuthService(iam as never, jwtVerifier as never);
 
-    await expect(
-      service.exchangeAuthorizationCode(input),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(service.exchangeCode(input)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
     expect(jwtVerifier.verifyAssertion).toHaveBeenCalledWith(
       expect.objectContaining({
         token: 'signed.identity.token',

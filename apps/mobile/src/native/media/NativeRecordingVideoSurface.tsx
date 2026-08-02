@@ -14,17 +14,16 @@ const TypedVideoView = VideoView as unknown as React.ComponentType<VideoViewProp
 
 export function NativeRecordingVideoSurface(props: {
   source: PrivateRecordingVideoSource;
-  // Optional, and both default to the previous behaviour when omitted so the
-  // legacy NativeApp.tsx caller (which passes neither) is unaffected.
-  // RecordingPlayerScreen owns the recordingId and RecordingCard already
-  // projects a camera name and a time for the same recording - wiring those
-  // two through as cameraName/momentLabel, and passing hideCloseButton (see
-  // below), is the follow-up needed in that file to finish this fix.
+  // Optional because the only caller today (RecordingPlayerScreen) has just a
+  // recordingId in its route params and so supplies neither, leaving the header
+  // reading "Recording" with no time. Omitting them is a worse screen, not a
+  // broken one, so the defaults below keep it usable until that route carries a
+  // camera name and a moment.
   cameraName?: string;
   momentLabel?: string;
-  // The v2 caller already has a themed header with its own back button, so
-  // its own Close button would be a second way back stacked under the
-  // first. Defaults to shown, because the legacy caller has no other exit.
+  // Defaults to shown. A caller that already draws its own header with a back
+  // button passes true, or the owner gets two ways back stacked on each other;
+  // a caller mounting this surface bare has no other exit and must not.
   hideCloseButton?: boolean;
   onClose(): void;
   onPlaybackError(message: string): void;

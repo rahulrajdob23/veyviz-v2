@@ -123,9 +123,8 @@ test('no identifier ever reaches a rendered field', () => {
 });
 
 test('resourceId comes from the row id, because the payload has none', () => {
-  // NativeApp.tsx:633 passes camera.id to the pool as resourceId. Falling back to
-  // cameraId would send a camera id where the gateway expects a resource id. There is
-  // no resourceId key on the row, so none is read.
+  // Falling back to cameraId would send a camera id where the gateway expects a
+  // resource id. There is no resourceId key on the row, so none is read.
   assert.equal(m.projectLiveCameras([LIVE_ROW], maps)[0].resourceId, 'camera-1');
 });
 
