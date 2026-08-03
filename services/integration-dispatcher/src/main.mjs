@@ -98,7 +98,15 @@ async function loadSubscriptions(nowMs) {
     const result = await deviceIdentityRpc.send('integration.subscriptions.list-enabled', {
       domains: ['watchlist', 'topology'],
     });
-    cachedSubscriptions = Array.isArray(result?.data) ? result.data : [];
+    // A payload that is not a list is an owner that did not answer the question, not an
+    // owner saying "no subscriptions". Reading it as an empty list silently stopped every
+    // delivery AND cleared the staleness markers below, so /health reported a healthy
+    // dispatcher with 0 configured subscriptions. Treated as a refresh failure instead:
+    // the last-good config keeps delivering and the staleness reason stays visible.
+    if (!Array.isArray(result?.data)) {
+      throw new Error('integration subscription list response was not an array');
+    }
+    cachedSubscriptions = result.data;
     cachedSubscriptionsAt = nowMs;
     status.configLoadedAt = new Date(nowMs).toISOString();
     status.configSubscriptions = cachedSubscriptions.length;

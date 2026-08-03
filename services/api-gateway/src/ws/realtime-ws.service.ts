@@ -235,7 +235,10 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async handleAlertEvent(message: string | Buffer) {
-    const envelope = this.safeParse<SharedRealtimeEnvelope>(message.toString());
+    const envelope = this.safeParse<SharedRealtimeEnvelope>(
+      this.alertEventChannel,
+      message.toString(),
+    );
     if (!envelope) {
       return;
     }
@@ -267,6 +270,7 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
 
   private async handleForensicsEvent(message: string | Buffer) {
     const envelope = this.safeParse<ForensicsRealtimeEnvelope>(
+      this.forensicsEventChannel,
       message.toString(),
     );
     if (!envelope || envelope.kind !== 'forensics.search') {
@@ -292,7 +296,10 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async handleRevocationEvent(message: string | Buffer) {
-    const event = this.safeParse<RevocationEnvelope>(message.toString());
+    const event = this.safeParse<RevocationEnvelope>(
+      this.revocationChannel,
+      message.toString(),
+    );
     if (!event || event.kind !== 'revocation') return;
     const tenantId = event.tenantId?.trim();
     if (!tenantId) return;
@@ -317,10 +324,19 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  private safeParse<T>(value: string) {
+  private safeParse<T>(channel: string, value: string) {
     try {
       return JSON.parse(value) as T;
-    } catch {
+    } catch (error) {
+      // Dropping the envelope is right - a half-read message must not be
+      // broadcast - but doing it in silence is not. Every other failure in this
+      // file is logged, and the three callers here are an alert that never
+      // reaches a phone, a forensics result that never appears, and a REVOCATION
+      // that never closes the revoked operator's socket. An unparseable
+      // revocation is a session that stays open, and nothing said so.
+      this.logger.warn(
+        `Discarded unparseable realtime envelope on ${channel}: ${(error as Error).message}`,
+      );
       return null;
     }
   }

@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { I18nJsonLoader, I18nModule } from 'nestjs-i18n';
 import { AppI18nService } from './app-i18n.service';
@@ -39,6 +40,30 @@ describe('AppI18nService resolves against the real locale files', () => {
     expect(i18n.t('validation.tooSmall.string', 'en', { minimum: 3 })).toBe(
       'Must contain at least 3 characters.',
     );
+  });
+
+  // The sweep below proves today's keys resolve. This proves tomorrow's mistake
+  // is not silent: a key added to code and forgotten in the catalogue still
+  // renders as a machine label, and that is exactly how the whole catalogue
+  // shipped mis-namespaced for months without anyone noticing.
+  it('reports a missing key instead of quietly rendering it to the customer', () => {
+    const reported = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+
+    try {
+      const missing = `errors.keyThatDoesNotExist.${Date.now()}`;
+
+      expect(i18n.t(missing, 'en')).toBe(missing);
+      expect(reported).toHaveBeenCalledTimes(1);
+      expect(reported.mock.calls[0][0]).toContain('i18n_translation_missing');
+
+      // Once per key per process: a catalogue defect is not a per-request event.
+      expect(i18n.t(missing, 'en')).toBe(missing);
+      expect(reported).toHaveBeenCalledTimes(1);
+    } finally {
+      reported.mockRestore();
+    }
   });
 
   it('never hands a translation key back as the customer-facing text', () => {

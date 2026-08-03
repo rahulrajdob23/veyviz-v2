@@ -26,6 +26,11 @@ export type VehicleVisitDetailModel = ProjectedVehicleVisit &
     // A capped history page is never a total - the screen shows its own
     // "more not loaded" banner rather than implying this is every visit.
     historyCapped: boolean;
+    // True when the history request itself failed. An empty `history` means one
+    // of two opposite things - "this vehicle has been seen once" and "we could
+    // not ask" - and the screen has to be able to tell them apart. Same rule and
+    // same reason as live/cameraDetailProjection.ts's `unavailable`.
+    historyUnavailable: boolean;
   };
 
 export function useVehicleVisitDetail(visitId: string) {
@@ -66,12 +71,23 @@ export function useVehicleVisitDetail(visitId: string) {
       };
     }
     const facts = projectVehicleVisitDetail(visit);
+    // A failed history read used to arrive here as an empty array, and the screen
+    // printed "No other visits are recorded for this vehicle yet." over it - the
+    // app stating, on the page an owner opens to see where else a plate has been,
+    // a fact it does not have. The rows are still kept as [] so the rest of the
+    // page renders, and the failure is carried alongside them instead.
     const historyRows = historyResult.ok ? historyResult.data : [];
     const history = projectLnprVisits(historyRows, names);
 
     return {
       ok: true,
-      data: { ...core, ...facts, history, historyCapped: historyRows.length >= PAGE_LIMIT },
+      data: {
+        ...core,
+        ...facts,
+        history,
+        historyCapped: historyRows.length >= PAGE_LIMIT,
+        historyUnavailable: !historyResult.ok,
+      },
     };
   }, [services, visitId]);
 

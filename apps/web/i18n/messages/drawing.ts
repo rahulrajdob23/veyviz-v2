@@ -48,6 +48,9 @@ export const DRAWING_MESSAGES: Record<AppLocale, Record<string, unknown>> = {
         countNet: 'صافي العبور',
         countOut: 'عد الخروج',
         couldNotSaveZones: 'تعذر حفظ المناطق على الخادم.',
+        zonesLoadFailed: 'تعذر تحميل المناطق',
+        zonesLoadFailedSaveBlocked:
+          'قد تحتوي هذه الكاميرا على مناطق محفوظة بالفعل. الحفظ متوقف حتى يتم تحميلها، حتى لا يُستبدل أي شيء. حدِّث الصفحة وحاول مرة أخرى.',
         criteriaActiveDescription: 'معايير {intent} نشطة.',
         criteriaRevision: 'المراجعة {revision}',
         criteriaSidecarNote:

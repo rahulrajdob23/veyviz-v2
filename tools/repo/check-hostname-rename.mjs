@@ -114,8 +114,14 @@ function trackedTextFiles() {
           return [];
         }
         return [{ file, text: fs.readFileSync(file, 'utf8') }];
-      } catch {
-        return [];
+      } catch (error) {
+        // A tracked file that is not on disk right now (staged deletion, sparse
+        // checkout) genuinely has nothing to scan. Anything else - a permission
+        // refusal, a bad encoding - means this gate did not read a file it was
+        // asked to read, and swallowing that is how a gate reports green over
+        // the very thing it exists to find. Fail loudly instead.
+        if (error && (error.code === 'ENOENT' || error.code === 'ENOTDIR')) return [];
+        throw error;
       }
     });
 }

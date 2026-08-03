@@ -627,7 +627,12 @@ describe('MobileLiveService', () => {
     );
   });
 
-  it('does not rewrite a WHEP location from an untrusted origin', async () => {
+  // Two assertions, and the second one is the point. Refusing to rewrite an
+  // untrusted location is the security half; failing the request is the honesty
+  // half. This used to return the upstream's 201 with the location simply
+  // missing, which is a created session the phone cannot PATCH ICE onto and
+  // cannot DELETE - live video that dies with a success status and no log.
+  it('fails the WHEP request rather than returning a session whose location it cannot proxy', async () => {
     const { service } = createService();
     jest.spyOn(global, 'fetch').mockResolvedValue(
       new Response('v=0\r\n', {
@@ -639,15 +644,37 @@ describe('MobileLiveService', () => {
       }),
     );
 
+    await expect(
+      service.proxyWhep(
+        'kgf',
+        user,
+        undefined,
+        'tenants/kgf/agents/agent-1/camera-1/sd/whep',
+        'short-lived-media-ticket',
+        { method: 'POST' },
+      ),
+    ).rejects.toMatchObject({
+      status: 502,
+      message: expect.stringContaining('cannot be proxied'),
+    });
+  });
+
+  it('returns a WHEP response unchanged when the upstream sends no location', async () => {
+    const { service } = createService();
+    jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValue(new Response(null, { status: 204 }));
+
     const result = await service.proxyWhep(
       'kgf',
       user,
       undefined,
-      'tenants/kgf/agents/agent-1/camera-1/sd/whep',
+      'tenants/kgf/agents/agent-1/camera-1/sd/whep/session-1',
       'short-lived-media-ticket',
-      { method: 'POST' },
+      { method: 'DELETE' },
     );
 
+    expect(result.status).toBe(204);
     expect(result.location).toBeUndefined();
   });
 

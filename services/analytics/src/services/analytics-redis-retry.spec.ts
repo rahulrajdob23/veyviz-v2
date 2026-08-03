@@ -1,0 +1,95 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+import Redis from 'ioredis';
+import { ClientProxyFactory } from '@nestjs/microservices';
+import { AnalyticsService } from './analytics.service';
+
+jest.mock('ioredis', () => jest.fn());
+
+/**
+ * Every camera event this service records arrives on Redis streams, and the
+ * health check reports that the process loaded rather than that the consumers
+ * started. So a boot-time connection failure used to leave a pod that stayed
+ * Ready for the rest of its life while recording nothing at all — dashboards
+ * showing zero footfall, zero perimeter crossings and zero plates as fact —
+ * until a human noticed and restarted it. This pins the retry that replaces it.
+ */
+describe('AnalyticsService Redis connection', () => {
+  const buildService = () =>
+    new AnalyticsService(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      { broadcast: jest.fn() } as never,
+    );
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (Redis as unknown as jest.Mock).mockReset();
+    jest.spyOn(ClientProxyFactory, 'create').mockReturnValue({
+      close: jest.fn(),
+      send: jest.fn(),
+      emit: jest.fn(),
+      connect: jest.fn(),
+    } as any);
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it('retries a boot connection that failed instead of going permanently deaf', async () => {
+    jest.useFakeTimers();
+    const connect = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('ECONNREFUSED'))
+      .mockResolvedValueOnce(undefined);
+    const client = {
+      connect,
+      disconnect: jest.fn(),
+      quit: jest.fn().mockResolvedValue(undefined),
+      // Parks the stream consumers on their own backoff timer rather than
+      // spinning, so the retry is what this test observes.
+      xread: jest.fn().mockRejectedValue(new Error('stream unavailable')),
+    };
+    (Redis as unknown as jest.Mock).mockImplementation(() => client);
+
+    const service = buildService();
+    await service.onModuleInit();
+
+    expect(connect).toHaveBeenCalledTimes(1);
+    expect(client.disconnect).toHaveBeenCalledTimes(1);
+
+    jest.advanceTimersByTime(10_000);
+    expect(connect).toHaveBeenCalledTimes(2);
+
+    await service.onModuleDestroy();
+  });
+
+  it('does not schedule a retry once connected', async () => {
+    jest.useFakeTimers();
+    const connect = jest.fn().mockResolvedValue(undefined);
+    const client = {
+      connect,
+      disconnect: jest.fn(),
+      quit: jest.fn().mockResolvedValue(undefined),
+      xread: jest.fn().mockRejectedValue(new Error('stream unavailable')),
+    };
+    (Redis as unknown as jest.Mock).mockImplementation(() => client);
+
+    const service = buildService();
+    await service.onModuleInit();
+
+    jest.advanceTimersByTime(60_000);
+    expect(connect).toHaveBeenCalledTimes(1);
+
+    await service.onModuleDestroy();
+  });
+});

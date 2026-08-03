@@ -44,8 +44,17 @@ export class PolygonsService implements OnModuleInit, OnModuleDestroy {
     try {
       this.redis = new Redis(this.redisUrl, { lazyConnect: true });
       await this.redis.connect();
-    } catch {
-      throw new Error('CRITICAL FATAL: REDIS_URL connection failed for polygon storage.');
+    } catch (error) {
+      // Failing hard here is right — every polygon read and write needs Redis —
+      // but the cause was being thrown away, so the one line an operator gets
+      // for a dead service could not tell a wrong password from a wrong host
+      // from a refused TLS handshake. Its sibling in `features.service.ts` logs
+      // the underlying error before rethrowing; this one had nothing at all.
+      throw new Error(
+        `CRITICAL FATAL: REDIS_URL connection failed for polygon storage: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
     }
   }
 

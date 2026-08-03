@@ -690,8 +690,8 @@ function useStoredScheme(): ThemeScheme | undefined {
 // answer back to them and the app went on waiting five minutes regardless. The controller has
 // to be handed the value before it can honour it, so it is read here beside the theme, from
 // the same store the Settings screen writes it to. Until it arrives - and when nothing was
-// ever chosen - the answer is the one Settings shows as selected, "Immediately", because
-// painting one answer and acting on another is the defect this fixes.
+// ever chosen - the answer is the one Settings shows as selected, "1 min", because painting
+// one answer and acting on another is the defect this fixes.
 function useStoredUnlockDelay(): number {
   const [stored, setStored] = useState<UnlockDelayOption | undefined>(undefined);
   useEffect(() => {

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom, timeout, TimeoutError } from 'rxjs';
@@ -199,6 +199,7 @@ function shouldTrace(durationMs: number) {
 
 @Injectable()
 export class PermissionsResolverService {
+  private readonly logger = new Logger(PermissionsResolverService.name);
   private readonly iamClient: ClientProxy;
   private readonly policyAuditClient: ClientProxy;
   private readonly authorizationCache = new AuthorizationSnapshotCache();
@@ -399,8 +400,21 @@ export class PermissionsResolverService {
           .send({ cmd: 'policy-audit.record' }, payload)
           .pipe(timeout(readIamRpcTimeoutMs())),
       );
-    } catch {
-      // do not block authorization on audit transport failures
+    } catch (error) {
+      // Still non-blocking: an unreachable audit owner must not refuse a request
+      // the operator is entitled to make. But this used to swallow the failure
+      // outright, so policy-audit could be down for days while every access
+      // decision went unrecorded and no signal anywhere said the audit trail had
+      // a hole in it. The trail is a compliance surface; losing it silently is
+      // the failure, not losing it.
+      this.logger.warn(
+        JSON.stringify({
+          event: 'policy_audit_record_dropped',
+          action: input.action,
+          decision: input.decision,
+          reason: error instanceof Error ? error.message : String(error),
+        }),
+      );
     }
   }
 

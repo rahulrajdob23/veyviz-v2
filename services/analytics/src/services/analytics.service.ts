@@ -324,6 +324,8 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
   private readonly redisUrl = resolveAnalyticsRedisUrl();
 
   private readonly FLUSH_INTERVAL_MS = 500;
+  /** How long to wait before retrying a Redis connection that failed at boot. */
+  private readonly REDIS_RETRY_MS = 10_000;
   private readonly HISTORY_SAMPLE_INTERVAL_MS = 5000;
 
   // Unreadable stream messages, counted per stream so a broken producer is visible in the log
@@ -362,6 +364,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
   private lastHistoryTs = new Map<string, number>();
   private flushTimer: ReturnType<typeof setInterval> | null = null;
   private registryRefreshTimer: ReturnType<typeof setInterval> | null = null;
+  private redisRetryTimer: ReturnType<typeof setTimeout> | null = null;
 
   // Registry Cache
   private knownCameras = new Set<string>();
@@ -448,12 +451,37 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
         void this.refreshRegistry();
       }, 60000);
     } catch (error) {
-      this.logger.error('Failed to connect to Redis for Analytics', error);
+      // Every camera event this service records arrives on those Redis streams,
+      // so a pod that never connects reads nothing for the rest of its life —
+      // and it stays Ready while it does, because the health check reports that
+      // the process loaded, not that the consumers started. One blip during a
+      // rollout used to leave a permanently deaf pod whose dashboards showed
+      // zero footfall, zero perimeter crossings and zero plates as fact, until
+      // a human happened to restart it.
+      //
+      // Retrying rather than rethrowing: the RPC read path here answers
+      // dashboard queries out of Mongo and keeps working without Redis, so
+      // crash-looping the pod would take that away too. Nothing has started at
+      // this point — the consumers and both timers are set up after `connect()`
+      // returns — so re-entering `onModuleInit` cannot double-start them.
+      this.logger.error(
+        `Failed to connect to Redis for Analytics; no camera events will be ` +
+          `recorded until this succeeds. Retrying in ${this.REDIS_RETRY_MS}ms`,
+        error,
+      );
+      this.redis?.disconnect();
+      this.redis = null;
+      this.redisRetryTimer = setTimeout(() => {
+        this.redisRetryTimer = null;
+        void this.onModuleInit();
+      }, this.REDIS_RETRY_MS);
+      this.redisRetryTimer.unref?.();
     }
   }
 
   async onModuleDestroy() {
     this.running = false;
+    if (this.redisRetryTimer) clearTimeout(this.redisRetryTimer);
     if (this.flushTimer) clearInterval(this.flushTimer);
     if (this.registryRefreshTimer) clearInterval(this.registryRefreshTimer);
     await this.flush();
@@ -2053,7 +2081,23 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
         this.realtimeWs.broadcast(update as Record<string, unknown>, update.tenantId);
       }
     } catch (error) {
-      this.logger.error('Analytics flush error', error);
+      // The three buffers were drained into locals before this try, so whatever
+      // had not been written when this threw is gone — and every count the
+      // dashboard shows for that window is short by exactly that much, silently.
+      // "Analytics flush error" on its own said none of that, which is the same
+      // shape as `noteDroppedStreamMessage` above and deserves the same wording:
+      // say what was lost, so a shortfall is never read as a quiet day.
+      //
+      // Deliberately not re-queued: footfall totals are accumulated with `$inc`,
+      // so replaying a batch that partially succeeded double-counts people, and
+      // an over-report is worse than a stated under-report. Making this window
+      // recoverable needs the writes to be idempotent first, not a retry here.
+      this.logger.error(
+        `Analytics flush failed; ${updates.size} perimeter/footfall update(s), ` +
+          `${lnprEvents.length} plate event(s) and ${lnprUpdates.length} live ` +
+          `update(s) were dropped and those counts are now under-reported`,
+        error,
+      );
     }
   }
 

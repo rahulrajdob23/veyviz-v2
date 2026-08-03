@@ -211,7 +211,9 @@ function VehicleVisitDetailBody({
               fontSize: theme.fontSize.body,
             }}
           >
-            No other visits are recorded for this vehicle yet.
+            {model.historyUnavailable
+              ? 'Visit history could not be loaded. Pull down to try again.'
+              : 'No other visits are recorded for this vehicle yet.'}
           </Text>
         ) : (
           model.history.map((entry) => (

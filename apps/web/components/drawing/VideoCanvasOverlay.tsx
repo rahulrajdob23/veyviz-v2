@@ -348,6 +348,9 @@ const DEFAULT_UI_TEXT = {
   criteriaHashEcho: 'AI echo {hash}',
   criteriaRevision: 'Revision {revision}',
   couldNotSaveZones: 'Could not save zones to server.',
+  zonesLoadFailed: 'Zones could not be loaded',
+  zonesLoadFailedSaveBlocked:
+    'This camera may already have zones. Saving is blocked until they load, so nothing is overwritten. Refresh to try again.',
   deleteSelected: 'Delete Selected',
   deleted: 'Deleted',
   defaultLineName: 'Line {number}',
@@ -1001,6 +1004,10 @@ export default function VideoCanvasOverlay() {
   const [lineDirection, setLineDirection] = useState<LineDirectionValue>(DEFAULT_LINE_DIRECTION);
   const [drawMode, setDrawMode] = useState<DrawMode>('select');
   const [rois, setRois] = useState<ROI[]>([]);
+  // Saving is a whole-camera replace. If the zones on screen did not come from the server or from
+  // a stored snapshot, an empty canvas is a read failure, not an empty camera — and saving it
+  // deletes every zone the camera really has.
+  const [roisLoadFailed, setRoisLoadFailed] = useState(false);
   const [currentPoints, setCurrentPoints] = useState<Point[]>([]);
   const [selectedRoiId, setSelectedRoiId] = useState<string | null>(null);
   const [dragTarget, setDragTarget] = useState<{ roiId: string; pointIndex: number } | null>(null);
@@ -1858,6 +1865,7 @@ export default function VideoCanvasOverlay() {
           setRois([]);
         }
         if (!cancelled) {
+          setRoisLoadFailed(!snapshot);
           setLoadingRois(false);
           await refreshQueuedState(cameraKey);
         }
@@ -1878,6 +1886,9 @@ export default function VideoCanvasOverlay() {
         if (!cancelled && !calibrationGeometryActiveRef.current) {
           setRois(nextRois);
         }
+        if (!cancelled) {
+          setRoisLoadFailed(false);
+        }
         await setPolygonsSnapshot(scope, cameraKey, {
           cameraId: cameraKey,
           pending: false,
@@ -1890,9 +1901,10 @@ export default function VideoCanvasOverlay() {
         if (!cancelled && !snapshot && !calibrationGeometryActiveRef.current) {
           setRois([]);
         }
-        if (process.env.NODE_ENV === 'development') {
-          console.warn('[Polygons] load failed', error);
+        if (!cancelled) {
+          setRoisLoadFailed(!snapshot);
         }
+        console.warn('[Polygons] load failed', error);
       } finally {
         if (!cancelled) {
           setLoadingRois(false);
@@ -2647,6 +2659,15 @@ export default function VideoCanvasOverlay() {
         return 'blocked' as const;
       }
 
+      if (roisLoadFailed) {
+        toast({
+          title: UI_TEXT.zonesLoadFailed,
+          description: UI_TEXT.zonesLoadFailedSaveBlocked,
+          variant: 'destructive',
+        });
+        return 'blocked' as const;
+      }
+
       setSaving(true);
       try {
         if (typeof window !== 'undefined' && !window.navigator.onLine) {
@@ -2730,6 +2751,7 @@ export default function VideoCanvasOverlay() {
       hasSource,
       refreshQueuedState,
       resolveCameraKey,
+      roisLoadFailed,
       scope,
       selectedCameraId,
       sourceType,

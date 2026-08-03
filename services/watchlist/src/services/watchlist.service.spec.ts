@@ -300,6 +300,39 @@ describe('WatchlistService', () => {
     expect(result.data.attachments?.[0].url).toBe('');
   });
 
+  // A signing outage used to return the attachment untouched, which handed the caller
+  // the raw unsigned bucket URL: a dead link that discloses the object layout.
+  it('returns an empty attachment url when signing fails instead of the raw bucket url', async () => {
+    const storage = {
+      isEnabled: jest.fn().mockReturnValue(true),
+      signObject: jest.fn().mockRejectedValue(new Error('signing key unavailable')),
+    };
+    const person = {
+      id: 'person-1',
+      attachments: [
+        {
+          id: 'face-1',
+          url: 'https://storage.googleapis.com/watchlist-bucket/tenant/tenant-a/watchlist/person-1/face.png',
+          uploadedAt: '2026-05-11T00:00:00.000Z',
+          storage: {
+            provider: 'gcs',
+            bucket: 'watchlist-bucket',
+            objectKey: 'tenant/tenant-a/watchlist/person-1/face.png',
+          },
+        },
+      ],
+    };
+    const store = {
+      getPerson: jest.fn().mockResolvedValue(person),
+    };
+    const service = new WatchlistService(store as any, storage as any);
+
+    const result = await service.getById('tenant-a', 'person-1');
+
+    expect(storage.signObject).toHaveBeenCalled();
+    expect(result.data.attachments?.[0].url).toBe('');
+  });
+
   // Older versions of this service stored the object key in five different places, and
   // a URL was all some records ever had. The decoy keys are valid for this tenant/person,
   // so signing the wrong one fails here rather than sliding through the scope guard.

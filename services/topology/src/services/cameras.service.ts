@@ -276,9 +276,18 @@ export class CamerasService {
     try {
       await this.aiRegistry.upsert(doc as CameraEntity);
     } catch (error) {
-      if (error instanceof Error) {
-        this.logger.warn(`Failed to sync camera ${id} to AI registry: ${error.message}`);
-      }
+      // Unconditional: the `instanceof Error` guard this replaces meant a
+      // rejection that was not an `Error` — a thrown string, a plain object, an
+      // ioredis reply object — logged nothing whatsoever, so the camera was
+      // saved, the operator was told it worked, and the AI pipeline never heard
+      // about it with no trace anywhere. The save itself stays successful on
+      // purpose: topology owns the camera and the registry is a projection of it.
+      this.logger.warn(
+        `Camera ${id} was saved but did not reach the AI registry, so the AI ` +
+          `pipeline will not see it until it is saved again: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+      );
     }
 
     await this.runtimeConfigRefresh.requestRefresh(
@@ -325,9 +334,13 @@ export class CamerasService {
     try {
       await this.aiRegistry.remove(camera);
     } catch (error) {
-      if (error instanceof Error) {
-        this.logger.warn(`Failed to remove camera ${camera.id} from AI registry: ${error.message}`);
-      }
+      // Same unconditional log as the upsert path above, and the same reason: a
+      // non-`Error` rejection used to leave a deleted camera still listed in the
+      // AI registry with nothing written down anywhere.
+      this.logger.warn(
+        `Camera ${camera.id} was deleted but is still listed in the AI ` +
+          `registry: ${error instanceof Error ? error.message : String(error)}`,
+      );
     }
     await this.runtimeConfigRefresh.requestRefresh(
       ['processor', 'transcoder'],

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import type { Request } from 'express';
 import { I18nContext, I18nService } from 'nestjs-i18n';
 import type { ValidationError } from '@nestjs/common';
@@ -50,8 +50,14 @@ const MESSAGE_KEY_BY_TEXT: Record<string, string> = {
   'metrics access denied': 'errors.metricsAccessDenied',
 };
 
+// One line per key per process. A missed lookup is a permanent catalogue defect,
+// not a per-request event, so repeating it on every request buys nothing.
+const reportedMissingTranslations = new Set<string>();
+
 @Injectable()
 export class AppI18nService {
+  private readonly logger = new Logger(AppI18nService.name);
+
   constructor(private readonly i18n: I18nService) {}
 
   currentLocale(): AppLocale {
@@ -81,13 +87,41 @@ export class AppI18nService {
     // error text of a failed save. If a new `<locale>/<name>.json` is ever
     // added, its keys are `<name>.*` and this helper needs to know about it;
     // `app-i18n.service.spec.ts` fails the moment a key stops resolving.
+    const resolvedLang = resolveLocale(lang);
     const translated = this.i18n.translate(`common.${key}`, {
-      lang: resolveLocale(lang),
+      lang: resolvedLang,
       args,
       defaultValue: key,
     });
 
-    return typeof translated === 'string' ? translated : key;
+    if (typeof translated !== 'string' || translated === key) {
+      // The raw key still goes out, because there is nothing better to show and
+      // an exception here would turn a wording defect into a failed request.
+      // What is NOT acceptable is that it goes out in silence: the whole
+      // catalogue was mis-namespaced for months and shipped machine labels like
+      // `problem.detail.internalServerError` to customers in both languages
+      // because nothing anywhere reported a missed lookup.
+      this.reportMissingTranslation(key, resolvedLang);
+      return key;
+    }
+
+    return translated;
+  }
+
+  private reportMissingTranslation(key: string, lang: string) {
+    const marker = `${lang}:${key}`;
+    if (reportedMissingTranslations.has(marker)) {
+      return;
+    }
+    reportedMissingTranslations.add(marker);
+    this.logger.error(
+      JSON.stringify({
+        event: 'i18n_translation_missing',
+        key,
+        lang,
+        detail: 'the raw key was shown to the caller',
+      }),
+    );
   }
 
   messageKeyFromText(message: unknown): string | undefined {

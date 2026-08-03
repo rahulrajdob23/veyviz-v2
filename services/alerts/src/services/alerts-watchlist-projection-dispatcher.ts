@@ -129,6 +129,14 @@ export class AlertsWatchlistProjectionDispatcher
             error.message === 'watchlist_projection_target_unavailable'
               ? 'watchlist_projection_target_unavailable'
               : 'watchlist_projection_failed';
+          // The coded reason is what the outbox row stores and it is deliberately
+          // a fixed vocabulary — but it was the only thing kept, so a projection
+          // failing on every row for hours recorded the same two words each time
+          // and the actual cause was discarded every time. `drainOnce` above was
+          // already corrected for exactly this; the per-row path was not.
+          this.logger.warn(
+            `Watchlist projection failed for alert ${row.aggregateId} in tenant ${row.tenantId} (${reason}): ${errorMessage(error)}`,
+          );
           await this.outbox.markFailed(row, new Error(reason), now);
         }
       }

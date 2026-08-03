@@ -60,18 +60,34 @@ const WS_TICKET_REDIS_URL = resolveSecretEnvValue({
   readFile: readSecretFile,
 });
 let ticketRedisClient: Redis | null = null;
-let ticketRedisInitFailed = false;
 
+// No init-failure latch. This used to set `ticketRedisInitFailed = true` on the
+// first connect error and never try again, so a single Redis blip made every
+// websocket ticket in this pod fail replay-guard enforcement - and therefore be
+// rejected - for the rest of the process lifetime, with no log line. Failing one
+// request closed is correct; failing every future request closed forever, in
+// silence, is an outage nobody can see. Each call now retries the connection.
 async function getTicketRedisClient(): Promise<Redis | null> {
-  if (ticketRedisClient) return ticketRedisClient;
-  if (ticketRedisInitFailed || !WS_TICKET_REDIS_URL) return null;
-  try {
-    const client = new Redis(WS_TICKET_REDIS_URL, { lazyConnect: true });
-    await client.connect();
-    ticketRedisClient = client;
+  if (!WS_TICKET_REDIS_URL) return null;
+  if (!ticketRedisClient) {
+    ticketRedisClient = new Redis(WS_TICKET_REDIS_URL, { lazyConnect: true });
+    // ioredis emits 'error' on every reconnect attempt; an unhandled one would
+    // crash the process.
+    ticketRedisClient.on('error', () => undefined);
+  }
+  const status = ticketRedisClient.status;
+  if (status !== 'wait' && status !== 'end' && status !== 'close') {
     return ticketRedisClient;
-  } catch {
-    ticketRedisInitFailed = true;
+  }
+  try {
+    await ticketRedisClient.connect();
+    return ticketRedisClient;
+  } catch (error) {
+    console.warn(
+      `[ws-ticket] Redis unavailable for single-use ticket enforcement; rejecting this ticket: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    );
     return null;
   }
 }
@@ -87,8 +103,20 @@ async function consumeTicketJtiOnce(
   const redis = await getTicketRedisClient();
   if (redis) {
     const key = `ws:ticket:jti:${jti}`;
-    const ok = await redis.set(key, '1', 'PX', remainingMs, 'NX');
-    return ok === 'OK';
+    try {
+      const ok = await redis.set(key, '1', 'PX', remainingMs, 'NX');
+      return ok === 'OK';
+    } catch (error) {
+      // Fail closed, but say so. Without this the throw unwound to the caller's
+      // blanket `catch { return null }` and a Redis outage was reported to the
+      // operator as an invalid ticket - identical to a forged one.
+      console.warn(
+        `[ws-ticket] replay guard unavailable; rejecting ticket: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return false;
+    }
   }
 
   if (redisConfigured) {

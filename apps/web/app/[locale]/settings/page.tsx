@@ -36,7 +36,7 @@ import { useReportRecipientsOffline } from '@/hooks/use-report-recipients-offlin
 import { toast } from '@/hooks/use-toast';
 import { buildPwaScope } from '@/lib/pwa/scope';
 import { PwaInstallEntry } from '@/components/pwa/pwa-install-entry';
-import { useAgents, useInventoryCameras, useSites, useWatchlist } from '@/hooks/use-mock-data';
+import { useAgents, useInventoryCameras, useSites } from '@/hooks/use-mock-data';
 import {
   ALERT_CATEGORIES,
   ALERT_SEVERITIES,
@@ -264,8 +264,10 @@ function AuthorizedSettingsPage({
   const tPage = useTranslations('settings.page');
   const menuConfig = useMenuConfig();
   const [loading, setLoading] = useState(true);
-  const { whatsapp } = useWatchlist();
   const [recipients, setRecipients] = useState<NotificationRecipient[]>([]);
+  // A failed routing read must never leave an editable list on screen: every save below is a
+  // whole-list PUT, so editing a guessed list writes the guess over the tenant's real routing.
+  const [routingLoadFailed, setRoutingLoadFailed] = useState(false);
   const canManageAlertTypes = hasAccess(access, ALERT_NOTIFICATION_ROUTING_ACCESS);
   const canManageServiceClients = hasAccess(access, SERVICE_CLIENT_MANAGE_ACCESS);
   const canManageLprTaxonomy = canManageAlertTypes;
@@ -300,19 +302,17 @@ function AuthorizedSettingsPage({
         }
         const payload = (await response.json()) as { recipients?: unknown };
         if (!cancelled) {
+          setRoutingLoadFailed(false);
           setRecipients(normalizeStoredRecipients(payload.recipients));
         }
       } catch (error) {
         if (!cancelled) {
           console.warn('Notification routing load failed', error);
-          setRecipients(
-            (whatsapp ?? []).map((sub) => ({
-              id: sub.id,
-              label: sub.label ?? sub.phoneNumber,
-              contact: sub.phoneNumber,
-              channel: 'whatsapp',
-            })),
-          );
+          // Do NOT substitute the watchlist WhatsApp subscribers here. They are a different list,
+          // and presenting them as the saved routing invited the operator to "correct" it and PUT
+          // the substitute over the real recipients.
+          setRoutingLoadFailed(true);
+          setRecipients([]);
           toast({
             title: tPage('notificationRoutingLoadFailedTitle'),
             description: tPage('notificationRoutingLoadFailedDescription'),
@@ -329,10 +329,20 @@ function AuthorizedSettingsPage({
     return () => {
       cancelled = true;
     };
-  }, [canManageAlertTypes, tPage, whatsapp]);
+  }, [canManageAlertTypes, tPage]);
 
   const persistRecipients = async (next: NotificationRecipient[]) => {
     if (!canManageAlertTypes) {
+      return;
+    }
+    if (routingLoadFailed) {
+      // The current recipients were never read back, so this PUT would replace the tenant's real
+      // routing with whatever the empty list has been edited into.
+      toast({
+        title: tPage('notificationRoutingSaveFailedTitle'),
+        description: tPage('notificationRoutingLoadFailedDescription'),
+        variant: 'destructive',
+      });
       return;
     }
     setRecipients(next);
@@ -375,6 +385,12 @@ function AuthorizedSettingsPage({
 
       <div className="space-y-6">
         <PwaInstallEntry />
+        {routingLoadFailed ? (
+          <div className="border-destructive/50 text-destructive rounded-md border px-4 py-3 text-sm">
+            <p className="font-semibold">{tPage('notificationRoutingLoadFailedTitle')}</p>
+            <p>{tPage('notificationRoutingLoadFailedDescription')}</p>
+          </div>
+        ) : null}
         {canManageAlertTypes ? (
           <NotificationSettings recipients={recipients} onChange={persistRecipients} />
         ) : null}

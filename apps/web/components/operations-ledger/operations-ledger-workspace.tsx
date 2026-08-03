@@ -329,10 +329,16 @@ export function OperationsLedgerWorkspace() {
     setLoading(true);
     setError(null);
     try {
-      const safe = async <T,>(promise: Promise<T>, fallback: T) => {
+      // Each of these sections may be individually unavailable, and the page is still usable
+      // without them. It is NOT usable while pretending they came back empty, so every swallowed
+      // failure is counted and reported in the banner below.
+      let failedSections = 0;
+      const safe = async <T,>(section: string, promise: Promise<T>, fallback: T) => {
         try {
           return await promise;
-        } catch {
+        } catch (sectionError) {
+          failedSections += 1;
+          console.warn(`[Operations Ledger] ${section} load failed`, sectionError);
           return fallback;
         }
       };
@@ -347,13 +353,13 @@ export function OperationsLedgerWorkspace() {
         evidenceHealth,
       ] = await Promise.all([
         listOperationsExceptions({ limit: '100' }),
-        safe(listOperationsAreas(), []),
-        safe(listOperationsRuleTemplates(), []),
-        safe(listOperationsRuleInstances(), []),
-        safe(listOperationsContexts(), []),
-        safe(listOperationsCameraCapabilities(), []),
-        safe(listOperationsAreaCameraMappings(), []),
-        safe(listOperationsEvidenceHealth(), []),
+        safe('areas', listOperationsAreas(), []),
+        safe('ruleTemplates', listOperationsRuleTemplates(), []),
+        safe('ruleInstances', listOperationsRuleInstances(), []),
+        safe('contexts', listOperationsContexts(), []),
+        safe('cameraCapabilities', listOperationsCameraCapabilities(), []),
+        safe('areaCameraMappings', listOperationsAreaCameraMappings(), []),
+        safe('evidenceHealth', listOperationsEvidenceHealth(), []),
       ]);
       setData({
         exceptions,
@@ -367,6 +373,9 @@ export function OperationsLedgerWorkspace() {
       });
       setSelectedExceptionId((current) => current ?? exceptions[0]?.id ?? null);
       setSelectedAreaId((current) => current ?? areas[0]?.id);
+      if (failedSections > 0) {
+        setError(opsCopy.partialLoadFailed);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load Operations Ledger data.');
     } finally {

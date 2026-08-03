@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type {
   WatchlistAlertPolicy,
@@ -37,6 +37,8 @@ type StoredAttachment = WatchlistAttachment & {
 
 @Injectable()
 export class WatchlistService {
+  private readonly logger = new Logger(WatchlistService.name);
+
   constructor(
     private readonly store: WatchlistStore,
     private readonly storage: StorageService,
@@ -367,20 +369,33 @@ export class WatchlistService {
               }
             }
             const personId = typeof person.id === 'string' ? person.id : undefined;
+            // The stored `url` is the raw bucket path this service wrote at upload
+            // time. It is never safe to hand back: it is unsigned (so it 403s in the
+            // browser and renders as a broken photo) and it discloses the object
+            // layout. Whenever a signed URL cannot be produced, the attachment goes
+            // out with an empty url so the caller sees "no photo", not a dead link.
+            const withoutUrl = () => {
+              const { url: _url, ...safeAttachment } = att;
+              return { ...safeAttachment, url: '' };
+            };
             if (
               !key ||
               !signingBucket ||
               signingBucket !== bucket ||
               !this.isAllowedWatchlistObjectKey(key, tenantId, personId)
             ) {
-              const { url: _url, ...safeAttachment } = att;
-              return { ...safeAttachment, url: '' };
+              return withoutUrl();
             }
             try {
               const signed = await this.storage.signObject(signingBucket, key);
               return { ...att, url: signed.url };
-            } catch {
-              return att;
+            } catch (error) {
+              this.logger.warn(
+                `Failed to sign watchlist attachment for tenant=${tenantId} person=${
+                  personId ?? 'unknown'
+                }: ${error instanceof Error ? error.message : String(error)}`,
+              );
+              return withoutUrl();
             }
           }),
         );

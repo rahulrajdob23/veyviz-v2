@@ -88,8 +88,12 @@ export function SettingsScreen() {
 
   useEffect(() => {
     void services.biometric.isEnabled().then(setBiometricEnabled);
-    // ponytail: a stored preference that cannot be read falls back to the
-    // safest default (immediately) rather than a guess.
+    // A stored preference that cannot be read falls back to DEFAULT_UNLOCK_DELAY
+    // ('oneMinute'), which is the same value RedesignV2App's useStoredUnlockDelay
+    // falls back to - the chip drawn as selected and the delay actually applied
+    // must be the same thing. This comment used to say the fallback was
+    // 'Immediately'; it never was, and a security control described as stricter
+    // than it is is worse than no comment.
     void flagStorage
       .getItemAsync(UNLOCK_DELAY_KEY)
       .then((value) => {

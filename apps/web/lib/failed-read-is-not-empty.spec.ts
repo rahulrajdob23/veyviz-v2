@@ -33,6 +33,41 @@ describe('a failed read is never rendered as a confident empty result', () => {
     expect(workspace).toContain('const broken = recipientsUnavailable');
   });
 
+  it('notification routing never invents recipients from the watchlist subscribers', () => {
+    const source = read('app', '[locale]', 'settings', 'page.tsx');
+
+    // Saving is a whole-list PUT. A guessed list on screen is a list the operator will edit and
+    // then write over the tenant's real routing.
+    expect(source).toContain('setRoutingLoadFailed(true);');
+    expect(source).toContain('if (routingLoadFailed) {');
+    expect(source).not.toContain('useWatchlist');
+    expect(source.indexOf('if (routingLoadFailed) {')).toBeLessThan(
+      source.indexOf("method: 'PUT'"),
+    );
+  });
+
+  it('the zone editor refuses to save zones it never managed to read', () => {
+    const source = read('components', 'drawing', 'VideoCanvasOverlay.tsx');
+
+    // `persistRois` PUTs the whole camera. An empty canvas after a failed read is not an empty
+    // camera, and saving it deletes every zone the camera really has.
+    expect(source).toContain('setRoisLoadFailed(!snapshot);');
+    expect(source).toContain('if (roisLoadFailed) {');
+    expect(source).toContain('UI_TEXT.zonesLoadFailedSaveBlocked');
+    expect(source.indexOf('if (roisLoadFailed) {')).toBeLessThan(source.indexOf("method: 'PUT'"));
+
+    const drawing = read('i18n', 'messages', 'drawing.ts');
+    expect(drawing).toContain('zonesLoadFailedSaveBlocked:');
+  });
+
+  it('the operations ledger says so when a section came back empty because it failed', () => {
+    const source = read('components', 'operations-ledger', 'operations-ledger-workspace.tsx');
+
+    expect(source).toContain('failedSections += 1;');
+    expect(source).toContain('setError(opsCopy.partialLoadFailed);');
+    expect(read('lib', 'operations-ledger-copy.ts')).toContain('partialLoadFailed:');
+  });
+
   it('ships both messages in both locales', () => {
     for (const locale of ['en', 'ar'] as const) {
       const messages = JSON.parse(read('i18n', 'messages', `${locale}.json`));

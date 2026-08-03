@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { Alert } from 'react-native';
 
 import { NOTIFICATION_LIMIT, useResource } from '../state/useResource';
 import { useServices } from '../state/ServicesContext';
@@ -130,6 +131,15 @@ export function useNotifications() {
     const result = await services.api.markAllNotificationsRead(services.session);
     if (!result.ok) {
       setLastRequestId(result.error.requestId);
+      // "Read all" is a deliberate press, and a failed one used to leave the
+      // screen exactly as it was with nothing said - indistinguishable from a
+      // button that does not work. The rows correctly stay unread; this is the
+      // only thing that tells the owner why. Same wording as the Settings
+      // switches (usePreferences.ts), which had the same problem.
+      Alert.alert(
+        'Not marked as read',
+        'These could not be marked as read. Check your connection and try again.',
+      );
       return;
     }
     // Only what is loaded can be marked here; a page fetched later comes back

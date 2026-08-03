@@ -37,6 +37,14 @@ export class AiCameraRegistryService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(AiCameraRegistryService.name);
   private redis: Redis | null = null;
   private ready = false;
+  /**
+   * Distinguishes "this runtime deliberately does not sync" from "the sync is
+   * broken". Both used to look identical from `upsert`/`remove` — a bare
+   * `return` — so a Redis outage at boot made every camera saved afterwards
+   * quietly never reach the AI pipeline, for the life of the pod, with one line
+   * at startup as the only evidence.
+   */
+  private connectFailed = false;
   private readonly redisUrl = resolveAiRedisUrl();
   private readonly cameraSetKey = process.env.AI_CAMERA_SET_KEY ?? 'ai:cameras';
   private readonly hashPrefix = process.env.AI_CAMERA_HASH_PREFIX ?? 'ai:camera';
@@ -53,8 +61,10 @@ export class AiCameraRegistryService implements OnModuleInit, OnModuleDestroy {
       this.ready = true;
       this.logger.log(`AI camera registry connected (${this.redisUrl})`);
     } catch (error) {
+      this.connectFailed = true;
       this.logger.error(
-        'Failed to connect to Redis for AI camera registry; sync disabled',
+        'Failed to connect to Redis for AI camera registry; every camera saved ' +
+          'or deleted from now on will not reach the AI pipeline',
         error as Error,
       );
     }
@@ -68,6 +78,7 @@ export class AiCameraRegistryService implements OnModuleInit, OnModuleDestroy {
   }
 
   async upsert(camera: CameraEntity) {
+    this.requireConnected();
     if (!this.ready || !this.redis) return;
     const tenantId = camera?.tenantId?.trim();
     if (!tenantId || !camera?.id) return;
@@ -127,7 +138,21 @@ export class AiCameraRegistryService implements OnModuleInit, OnModuleDestroy {
     await pipeline.exec();
   }
 
+  /**
+   * Throws when the registry connection failed at boot, so the caller's own
+   * "saved, but did not reach the AI pipeline" warning fires per camera rather
+   * than the write disappearing into a `return`. A runtime where this registry
+   * is deliberately switched off still falls through to the silent return
+   * below — that one is a choice, not a failure.
+   */
+  private requireConnected() {
+    if (this.connectFailed) {
+      throw new Error('AI camera registry Redis is unavailable');
+    }
+  }
+
   async remove(camera: Pick<CameraEntity, 'tenantId' | 'id'>) {
+    this.requireConnected();
     if (!this.ready || !this.redis) return;
     const tenantId = camera?.tenantId?.trim();
     const cameraId = camera?.id?.trim();

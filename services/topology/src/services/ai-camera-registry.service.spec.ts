@@ -74,3 +74,47 @@ describe('AiCameraRegistryService tenant isolation', () => {
     );
   });
 });
+
+/**
+ * The defect these pin: `upsert` and `remove` used to `return` silently when the
+ * Redis connection had failed at boot, so a camera saved during that outage was
+ * reported to the operator as saved, never reached the AI pipeline, and left no
+ * trace anywhere for the life of the pod. `cameras.service.ts` logs it per
+ * camera, which it can only do if these reject.
+ */
+describe('AiCameraRegistryService when the registry connection failed at boot', () => {
+  function createFailedService() {
+    const service = new AiCameraRegistryService();
+    (service as unknown as { connectFailed: boolean }).connectFailed = true;
+    return service;
+  }
+
+  it('rejects an upsert rather than silently discarding it', async () => {
+    await expect(
+      createFailedService().upsert({
+        tenantId: 'tenant-a',
+        id: 'cam-01',
+      } as CameraEntity),
+    ).rejects.toThrow('AI camera registry Redis is unavailable');
+  });
+
+  it('rejects a remove rather than silently discarding it', async () => {
+    await expect(
+      createFailedService().remove({
+        tenantId: 'tenant-a',
+        id: 'cam-01',
+      } as CameraEntity),
+    ).rejects.toThrow('AI camera registry Redis is unavailable');
+  });
+
+  it('stays silent when the runtime never attempted a connection', async () => {
+    // Not a failure: a runtime with this registry switched off has `ready`
+    // false and `connectFailed` false, and must keep returning quietly.
+    await expect(
+      new AiCameraRegistryService().upsert({
+        tenantId: 'tenant-a',
+        id: 'cam-01',
+      } as CameraEntity),
+    ).resolves.toBeUndefined();
+  });
+});

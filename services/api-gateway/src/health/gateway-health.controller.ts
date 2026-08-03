@@ -288,7 +288,25 @@ export class GatewayHealthController {
           )
           .pipe(timeout(WATCHLIST_PROJECTION_RPC_TIMEOUT_MS)),
       );
-      const oldestPendingSeconds = backlog?.oldestPendingSeconds ?? 0;
+      // This check exists because a stalled projector is otherwise silent, so it
+      // must not itself go green on silence. `?? 0` on both fields meant an owner
+      // that answered with null, {} or a renamed command reported "current, 0
+      // pending" - the healthiest possible answer - built from no answer at all.
+      if (
+        !backlog ||
+        typeof backlog.pendingCount !== 'number' ||
+        (backlog.oldestPendingSeconds !== null &&
+          typeof backlog.oldestPendingSeconds !== 'number')
+      ) {
+        return {
+          name: 'api-gateway.downstream.watchlist-projection',
+          status: 'warn',
+          criticality: 'optional',
+          reasonCode: 'watchlist-projection-unreadable',
+          metadata,
+        };
+      }
+      const oldestPendingSeconds = backlog.oldestPendingSeconds ?? 0;
       const stalled =
         oldestPendingSeconds > WATCHLIST_PROJECTION_STALE_AFTER_SECONDS;
 
@@ -301,7 +319,7 @@ export class GatewayHealthController {
           : 'watchlist-projection-current',
         metadata: {
           ...metadata,
-          pendingCount: backlog?.pendingCount ?? 0,
+          pendingCount: backlog.pendingCount,
           oldestPendingSeconds,
         },
       };

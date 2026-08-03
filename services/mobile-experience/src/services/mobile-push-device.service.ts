@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -31,6 +31,8 @@ export type RegisterMobilePushDeviceInput = {
 
 @Injectable()
 export class MobilePushDeviceService {
+  private readonly logger = new Logger(MobilePushDeviceService.name);
+
   constructor(
     @InjectModel(MobilePushDeviceEntity.name)
     private readonly model: Model<MobilePushDeviceDocument>,
@@ -170,7 +172,18 @@ export class MobilePushDeviceService {
         sessionIdHash: row.sessionIdHash,
         principalId: String(row.principalId ?? ''),
       };
-    } catch {
+    } catch (error) {
+      // Null here is read by the delivery adapter as "this registration is no longer
+      // authorized" and the notification is dropped as non-retryable. An undecryptable
+      // token is not a revocation - it is a key-material fault - so it is logged loudly
+      // rather than disappearing behind an authorization-shaped outcome.
+      this.logger.error(
+        `Mobile push token could not be decrypted for tenant=${input.tenantId} registration=${
+          input.registrationId
+        } keyVersion=${row.pushTokenKeyVersion ?? 'unset'}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
       return null;
     }
   }

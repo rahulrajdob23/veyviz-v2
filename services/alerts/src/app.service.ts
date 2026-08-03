@@ -164,7 +164,11 @@ type AlertStatsFacet = {
     }>
   >;
   byZoneCategory?: Array<
-    AlertStatsGroupRow<{ zoneId?: string; zoneName?: string; category?: string }>
+    AlertStatsGroupRow<{
+      zoneId?: string;
+      zoneName?: string;
+      category?: string;
+    }>
   >;
   byType?: Array<AlertStatsGroupRow<{ type?: string }>>;
   byStatus?: Array<AlertStatsGroupRow<{ status?: string }>>;
@@ -501,7 +505,16 @@ export class AppService {
           if (!ownerThreshold.resolved) {
             payload.watchlistReconciliationReason = ownerThreshold.reasonCode;
           }
-        } catch {
+        } catch (error) {
+          // The payload is honest about the outcome — it records `unknown` and
+          // a reason code rather than inventing a threshold — but it recorded
+          // no cause at all, and nothing else logged one either. Every
+          // watchlist alert raised while the owner service is unreachable
+          // lands with "historical threshold unavailable" and no way to find
+          // out why it was unavailable.
+          this.logger.warn(
+            `Watchlist threshold lookup failed for person ${watchlistPolicy.person.id} in tenant "${tenantId}"; recording the alert with an unresolved threshold: ${errorMessage(error)}`,
+          );
           payload.watchlistThresholdApplied = null;
           payload.watchlistThresholdSource = 'unknown';
           payload.watchlistReconciliationReason =
@@ -1459,93 +1472,91 @@ export class AppService {
     }
     if (andClauses.length > 0) match.$and = andClauses;
 
-    const [facet = {}] = await this.alertModel.aggregate<AlertStatsFacet>(
-      [
-        { $match: match },
-        {
-          $facet: {
-            total: [{ $count: 'total' }],
-            byFloor: [
-              {
-                $group: {
-                  _id: {
-                    floorId: { $ifNull: ['$floorId', 'unknown'] },
-                    floorName: { $ifNull: ['$floorName', '$floorId'] },
-                  },
-                  count: { $sum: 1 },
+    const [facet = {}] = await this.alertModel.aggregate<AlertStatsFacet>([
+      { $match: match },
+      {
+        $facet: {
+          total: [{ $count: 'total' }],
+          byFloor: [
+            {
+              $group: {
+                _id: {
+                  floorId: { $ifNull: ['$floorId', 'unknown'] },
+                  floorName: { $ifNull: ['$floorName', '$floorId'] },
                 },
+                count: { $sum: 1 },
               },
-              { $sort: { count: -1 } },
-            ],
-            byCategory: [
-              {
-                $group: {
-                  _id: { category: { $ifNull: ['$category', 'operational'] } },
-                  count: { $sum: 1 },
+            },
+            { $sort: { count: -1 } },
+          ],
+          byCategory: [
+            {
+              $group: {
+                _id: { category: { $ifNull: ['$category', 'operational'] } },
+                count: { $sum: 1 },
+              },
+            },
+            { $sort: { count: -1 } },
+          ],
+          byFloorCategory: [
+            {
+              $group: {
+                _id: {
+                  floorId: { $ifNull: ['$floorId', 'unknown'] },
+                  floorName: { $ifNull: ['$floorName', '$floorId'] },
+                  category: { $ifNull: ['$category', 'operational'] },
                 },
+                count: { $sum: 1 },
               },
-              { $sort: { count: -1 } },
-            ],
-            byFloorCategory: [
-              {
-                $group: {
-                  _id: {
-                    floorId: { $ifNull: ['$floorId', 'unknown'] },
-                    floorName: { $ifNull: ['$floorName', '$floorId'] },
-                    category: { $ifNull: ['$category', 'operational'] },
-                  },
-                  count: { $sum: 1 },
+            },
+            { $sort: { count: -1 } },
+          ],
+          byZoneCategory: [
+            {
+              $group: {
+                _id: {
+                  zoneId: { $ifNull: ['$zoneId', 'unknown'] },
+                  zoneName: { $ifNull: ['$zoneName', '$zoneId'] },
+                  category: { $ifNull: ['$category', 'operational'] },
                 },
+                count: { $sum: 1 },
               },
-              { $sort: { count: -1 } },
-            ],
-            byZoneCategory: [
-              {
-                $group: {
-                  _id: {
-                    zoneId: { $ifNull: ['$zoneId', 'unknown'] },
-                    zoneName: { $ifNull: ['$zoneName', '$zoneId'] },
-                    category: { $ifNull: ['$category', 'operational'] },
-                  },
-                  count: { $sum: 1 },
-                },
+            },
+            { $sort: { count: -1 } },
+          ],
+          // The alert *type* is what an operator recognises ("cold storage door
+          // held open"); `category` above is the coarse bucket it belongs to and
+          // defaults to 'operational' for everything that never set one.
+          byType: [
+            {
+              $group: {
+                _id: { type: { $ifNull: ['$type', 'unknown'] } },
+                count: { $sum: 1 },
               },
-              { $sort: { count: -1 } },
-            ],
-            // The alert *type* is what an operator recognises ("cold storage door
-            // held open"); `category` above is the coarse bucket it belongs to and
-            // defaults to 'operational' for everything that never set one.
-            byType: [
-              {
-                $group: {
-                  _id: { type: { $ifNull: ['$type', 'unknown'] } },
-                  count: { $sum: 1 },
-                },
+            },
+            { $sort: { count: -1, '_id.type': 1 } },
+          ],
+          byStatus: [
+            {
+              $group: {
+                _id: { status: { $ifNull: ['$status', 'open'] } },
+                count: { $sum: 1 },
               },
-              { $sort: { count: -1, '_id.type': 1 } },
-            ],
-            byStatus: [
-              {
-                $group: {
-                  _id: { status: { $ifNull: ['$status', 'open'] } },
-                  count: { $sum: 1 },
-                },
+            },
+            { $sort: { count: -1, '_id.status': 1 } },
+          ],
+          bySeverity: [
+            {
+              $group: {
+                _id: { severity: { $ifNull: ['$severity', 'unknown'] } },
+                count: { $sum: 1 },
               },
-              { $sort: { count: -1, '_id.status': 1 } },
-            ],
-            bySeverity: [
-              {
-                $group: {
-                  _id: { severity: { $ifNull: ['$severity', 'unknown'] } },
-                  count: { $sum: 1 },
-                },
-              },
-              { $sort: { count: -1, '_id.severity': 1 } },
-            ],
-          },
+            },
+            { $sort: { count: -1, '_id.severity': 1 } },
+          ],
         },
-      ],
-    );
+      },
+    ]);
     const totalResult = Array.isArray(facet.total) ? facet.total : [];
     const byFloor = Array.isArray(facet.byFloor) ? facet.byFloor : [];
     const byCategory = Array.isArray(facet.byCategory) ? facet.byCategory : [];
@@ -1712,9 +1723,9 @@ export class AppService {
       );
     } catch (error) {
       this.logger.warn(
-        `Failed to publish alert realtime event for ${payload.id}: ${
-          errorMessage(error)
-        }`,
+        `Failed to publish alert realtime event for ${payload.id}: ${errorMessage(
+          error,
+        )}`,
       );
     }
   }
@@ -1926,9 +1937,15 @@ export class AppService {
                   : 'none',
         }),
       );
-    } catch {
+    } catch (error) {
+      // The durable outbox row is written by `ensureAlertWorkflowEvents` before
+      // this runs, so on the `create` path this really is only a latency loss.
+      // But `handleAlert` is reachable on its own as well (`alerts.notify`),
+      // and nothing enqueues anything on that path — so the line this replaces
+      // stated a fallback that is only sometimes there, and discarded the cause
+      // in order to say it. The reassurance is now qualified and the error named.
       this.logger.warn(
-        `Low-latency watchlist projection deferred to durable outbox for alert ${event.id}`,
+        `Low-latency watchlist projection failed for alert ${event.id}; it is carried by the durable outbox only if this alert was raised through alerts.create: ${errorMessage(error)}`,
       );
     }
   }

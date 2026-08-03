@@ -358,10 +358,19 @@ export class MobileLiveService {
       upstream,
       MOBILE_WHEP_MAX_RESPONSE_BYTES,
     );
-    const location = this.proxyLocation(
-      upstream.headers.get('location'),
-      target,
-    );
+    const rawLocation = upstream.headers.get('location');
+    const location = this.proxyLocation(rawLocation, target);
+    if (rawLocation && !location) {
+      // WHEP carries the session handle in Location: it is how the phone sends
+      // its ICE updates and how it tears the session down. Refusing to proxy a
+      // Location we cannot verify is correct - it may point off-origin or at
+      // another tenant's stream - but silently returning the upstream's 201
+      // without it handed the phone a created session it had no way to reach.
+      // The stream then dies with no error on either side.
+      throw new BadGatewayException(
+        'mobile WHEP upstream returned a session location that cannot be proxied',
+      );
+    }
     return {
       status:
         request.method === 'DELETE' &&

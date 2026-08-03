@@ -1,6 +1,8 @@
 const opsLedgerCopyEn = {
   action: 'Action',
   actionFailed: 'The action could not be completed. Please try again.',
+  partialLoadFailed:
+    'Some sections could not be loaded and are shown as empty. What is missing here may still exist. Refresh to try again.',
   actionSaved: 'Saved successfully.',
   addOperationalContext: 'Add operational context',
   addRuleInstance: 'Add rule instance',
@@ -172,6 +174,8 @@ type OperationsLedgerCopy = {
 const opsLedgerCopyAr: Partial<OperationsLedgerCopy> = {
   action: 'الإجراء',
   actionFailed: 'تعذر إكمال الإجراء. يرجى المحاولة مرة أخرى.',
+  partialLoadFailed:
+    'تعذر تحميل بعض الأقسام وتظهر فارغة. قد تكون البيانات المفقودة موجودة فعلاً. حدِّث الصفحة وحاول مرة أخرى.',
   actionSaved: 'تم الحفظ بنجاح.',
   addOperationalContext: 'إضافة سياق تشغيلي',
   addRuleInstance: 'إضافة قاعدة تشغيل',

@@ -542,8 +542,19 @@ export class OperationalTelemetryService {
         })),
         { ordered: false },
       );
-    } catch {
-      // Inventory backfill is compatibility-only; the authoritative response remains usable.
+    } catch (error) {
+      // The read this backs is still answerable, so the failure is not fatal —
+      // but it is not cosmetic either, and it used to leave no trace at all.
+      // This table is the local camera registry, and the camera-offline rule
+      // reads it for two decisions: which site a dark camera belongs to, and
+      // whether a live-state row with no camera behind it is a decommissioned
+      // camera to be ignored rather than an outage to be reported. A registry
+      // that silently stops filling therefore degrades the product's only
+      // detector for a site going dark, in a direction that makes it quieter.
+      this.logger.warn(
+        `Camera inventory backfill failed; the local camera registry the ` +
+          `camera-offline rule reads is now stale: ${errorMessage(error)}`,
+      );
     }
   }
 
@@ -570,8 +581,11 @@ export class OperationalTelemetryService {
         })),
         { ordered: false },
       );
-    } catch {
-      // Inventory backfill is compatibility-only; the authoritative response remains usable.
+    } catch (error) {
+      this.logger.warn(
+        `Agent inventory backfill failed; the local agent registry is now ` +
+          `stale: ${errorMessage(error)}`,
+      );
     }
   }
 

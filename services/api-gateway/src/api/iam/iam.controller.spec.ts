@@ -1,5 +1,9 @@
 import 'reflect-metadata';
-import { ExecutionContext, ForbiddenException } from '@nestjs/common';
+import {
+  ExecutionContext,
+  ForbiddenException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { PERMISSIONS_KEY } from '../../auth/permissions.decorator';
 import { PermissionsGuard } from '../../auth/permissions.guard';
@@ -170,6 +174,26 @@ describe('IamController current access', () => {
       'req-1',
     );
     expect(result.scopedPermissions).toEqual(['operations.ledger.read']);
+  });
+
+  it('rejects an unauthenticated request instead of returning an empty access document', async () => {
+    const resolver: ResolverMock = {
+      resolvePermissions: jest.fn(),
+      resolveScopedPermissionsInAnyScope: jest.fn(),
+      hasAnyScopedPermission: jest.fn(),
+      recordPolicyDecision: jest.fn(),
+    };
+    const controller = new IamController({} as never, resolver as never);
+
+    // An empty-but-valid document is read downstream as "allowed nothing" and
+    // silently hides every screen, which is why this must be an auth failure.
+    await expect(
+      controller.currentAccess('demo', {
+        id: 'req-2',
+        headers: {},
+      } as never),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(resolver.resolvePermissions).not.toHaveBeenCalled();
   });
 });
 

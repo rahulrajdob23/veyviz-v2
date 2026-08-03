@@ -8,6 +8,7 @@
   Put,
   Query,
   Req,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
@@ -80,13 +81,13 @@ export class IamController {
   ) {
     const user = req.user;
     if (!user) {
-      return {
-        principalType: 'user',
-        principalIds: [],
-        roles: [],
-        permissions: [],
-        scopedPermissions: [],
-      };
+      // This used to return a 200 with empty roles/permissions. Every consumer
+      // reads that as "this operator is allowed nothing" and hides every screen,
+      // which is indistinguishable from a real account with no grants - the
+      // failure never surfaces. `/iam/me` with no authenticated principal is an
+      // authentication failure, and the web access provider already renders a
+      // non-200 as an error rather than as an empty permission set.
+      throw new UnauthorizedException('authenticated principal required');
     }
 
     const principalType = user.principalType ?? 'user';

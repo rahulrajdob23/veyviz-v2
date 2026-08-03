@@ -126,7 +126,20 @@ export class MobileAuthService {
         this.cacheDiscovery(cacheKey, owned);
         return owned;
       })
-      .catch(() => {
+      .catch((error) => {
+        // The opaque answer to the caller is deliberate: this endpoint is
+        // unauthenticated, so echoing the owner's status or message would turn
+        // it into an account-enumeration oracle. Discarding the reason on OUR
+        // side was not deliberate - a permanent misconfiguration and a momentary
+        // IAM blip both surfaced as "try again shortly", so a sign-in that could
+        // never succeed looked like one that might.
+        this.logger.warn(
+          JSON.stringify({
+            event: 'mobile_tenant_discovery_failed',
+            candidateRealms: candidates.map((candidate) => candidate.realm),
+            reason: error instanceof Error ? error.message : String(error),
+          }),
+        );
         throw new ServiceUnavailableException(
           'mobile tenant discovery unavailable',
         );

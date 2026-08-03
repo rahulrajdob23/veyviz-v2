@@ -562,8 +562,16 @@ export class RtspAuthService {
     try {
       claims = await this.verifyMediamtxTicket(token);
       this.requireExactReadClaims(claims, requestedPath, input.protocol);
-    } catch {
-      this.logger.warn('mediamtx read auth denied: invalid read grant');
+    } catch (error) {
+      // Keep the reason. `requireExactReadClaims` tests twenty-two conditions and
+      // `verifyMediamtxTicket` can fail on signature, issuer or expiry; collapsing
+      // all of that to the fixed string "invalid read grant" is why a dead Live
+      // wall leaves nothing to act on. The publish path five hundred lines up has
+      // logged its verify error all along.
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(
+        `mediamtx read auth denied: invalid read grant path="${requestedPath}" protocol="${normalizeProtocol(input.protocol)}" verifyError="${message}"`,
+      );
       throw new UnauthorizedException('invalid read ticket');
     }
     await this.requireCurrentCameraAuthorization(claims, input.ip, input.id);

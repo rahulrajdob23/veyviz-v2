@@ -1,9 +1,15 @@
-import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  OnModuleInit,
+} from '@nestjs/common';
 import Redis from 'ioredis';
 import { existsSync, readFileSync } from 'node:fs';
 import { PermissionsResolverService } from './permissions-resolver.service';
 
 const STREAM = 'iam:security-events:v1';
+const RECONNECT_DELAY_MS = 1_000;
 let streamHealthy = false;
 
 export function iamAuthorizationRevocationStreamHealthy() {
@@ -14,6 +20,9 @@ export function iamAuthorizationRevocationStreamHealthy() {
 export class IamAuthorizationRevocationSubscriber
   implements OnModuleInit, OnModuleDestroy
 {
+  private readonly logger = new Logger(
+    IamAuthorizationRevocationSubscriber.name,
+  );
   private redis?: Redis;
   private stopped = false;
   private cursor = '$';
@@ -38,7 +47,12 @@ export class IamAuthorizationRevocationSubscriber
     this.redis.on('ready', () => this.setHealthy(true));
     this.redis.on('close', () => this.setHealthy(false));
     this.redis.on('end', () => this.setHealthy(false));
-    this.redis.on('error', () => this.setHealthy(false));
+    this.redis.on('error', (error: unknown) => {
+      this.setHealthy(false);
+      this.logger.warn(
+        `authorization revocation stream connection error: ${describeError(error)}`,
+      );
+    });
     void this.consume();
   }
 
@@ -49,41 +63,79 @@ export class IamAuthorizationRevocationSubscriber
   }
 
   private async consume() {
-    if (!this.redis) return;
+    const redis = this.redis;
+    if (!redis) return;
+    // The try/catch is INSIDE the loop deliberately. It used to wrap the whole
+    // loop, so the first Redis blip ended this consumer for the life of the
+    // pod - while ioredis reconnected underneath and the 'ready' handler flipped
+    // the stream back to healthy. The gateway then reported the authorization
+    // cache as healthy and kept serving cached permission snapshots with nothing
+    // left reading revocations off the stream. A revoked operator kept their
+    // access and every health probe said the system was fine.
     try {
-      await this.redis.connect();
       while (!this.stopped) {
-        const batches = (await this.redis.xread(
-          'COUNT',
-          100,
-          'BLOCK',
-          1_000,
-          'STREAMS',
-          STREAM,
-          this.cursor,
-        )) as Array<[string, Array<[string, string[]]>]> | null;
-        for (const [, entries] of batches ?? []) {
-          for (const [id, fields] of entries) {
-            this.cursor = id;
-            const eventIndex = fields.indexOf('event');
-            if (eventIndex < 0 || eventIndex + 1 >= fields.length) {
-              this.setHealthy(false);
-              continue;
-            }
-            try {
-              const accepted =
-                this.permissions.applySignedAuthorizationRevocation(
-                  JSON.parse(fields[eventIndex + 1]),
+        try {
+          await this.ensureConnected(redis);
+          const batches = (await redis.xread(
+            'COUNT',
+            100,
+            'BLOCK',
+            1_000,
+            'STREAMS',
+            STREAM,
+            this.cursor,
+          )) as Array<[string, Array<[string, string[]]>]> | null;
+          for (const [, entries] of batches ?? []) {
+            for (const [id, fields] of entries) {
+              this.cursor = id;
+              const eventIndex = fields.indexOf('event');
+              if (eventIndex < 0 || eventIndex + 1 >= fields.length) {
+                this.logger.warn(
+                  `authorization revocation event ${id} has no event field; treating the stream as unhealthy`,
                 );
-              this.setHealthy(accepted);
-            } catch {
-              this.setHealthy(false);
+                this.setHealthy(false);
+                continue;
+              }
+              try {
+                const accepted =
+                  this.permissions.applySignedAuthorizationRevocation(
+                    JSON.parse(fields[eventIndex + 1]),
+                  );
+                if (!accepted) {
+                  this.logger.warn(
+                    `authorization revocation event ${id} was rejected by the snapshot cache`,
+                  );
+                }
+                this.setHealthy(accepted);
+              } catch (error) {
+                this.logger.warn(
+                  `authorization revocation event ${id} could not be applied: ${describeError(error)}`,
+                );
+                this.setHealthy(false);
+              }
             }
           }
+        } catch (error) {
+          if (this.stopped) break;
+          this.setHealthy(false);
+          this.logger.warn(
+            `authorization revocation stream read failed; retrying: ${describeError(error)}`,
+          );
+          await delay(RECONNECT_DELAY_MS);
         }
       }
-    } catch {
+    } finally {
+      // Whatever ends this loop, the stream is no longer being consumed. Leaving
+      // health true here is what let a later 'ready' event advertise a consumer
+      // that no longer exists.
       this.setHealthy(false);
+    }
+  }
+
+  private async ensureConnected(redis: Redis) {
+    const status = redis.status;
+    if (status === 'wait' || status === 'end' || status === 'close') {
+      await redis.connect();
     }
   }
 
@@ -91,6 +143,14 @@ export class IamAuthorizationRevocationSubscriber
     streamHealthy = healthy;
     this.permissions.setAuthorizationRevocationStreamHealthy(healthy);
   }
+}
+
+function delay(ms: number) {
+  return new Promise<void>((resolve) => setTimeout(resolve, ms).unref?.());
+}
+
+function describeError(error: unknown) {
+  return error instanceof Error ? error.message : String(error);
 }
 
 function readRedisUrl() {
