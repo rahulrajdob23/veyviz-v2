@@ -316,9 +316,46 @@ test('Terraform credentials can be pinned to the target project and are warned a
   assert.match(source, /\$env:GOOGLE_APPLICATION_CREDENTIALS = \$resolvedGoogleCredentialsPath/);
   assert.match(source, /Write-Warning[\s\S]{0,400}Application Default Credentials/);
   assert.match(source, /Terraform does NOT read the gcloud active/);
-  // The DNS zone for an environment is derived, and only an Execute Certificates
-  // run reaches it, so the derivation is pinned here in source.
-  assert.match(source, /\$environmentBaseDomain = \$sharedLabels -join '\.'/);
+  // The base domain for an environment is derived, and only an Execute Certificates
+  // run reaches it, so the derivation is pinned here in source rather than observed.
+  // It is the registrable parent of hubDomain -- the last two labels -- because
+  // verify-greenfield-dns-tls.mjs resolves that zone's authoritative name servers.
+  assert.match(
+    source,
+    /\$environmentBaseDomain = \(\$appLabels\[-2\], \$appLabels\[-1\]\) -join '\.'/,
+  );
+  // ingestDomain must live inside that same zone, or one delegation check would
+  // silently cover only the hub hostname.
+  assert.match(source, /is not inside the [\s\S]{0,80}base domain derived from hubDomain/);
+  // The old derivation took the longest shared suffix of hubDomain AND ingestDomain,
+  // which rejected an environment the spec accepts. It must not come back.
+  assert.doesNotMatch(source, /\$sharedLabels/);
+});
+
+test('a missing generated input names the render command, not just the path', () => {
+  // This check runs before Preflight, so the renderer's own
+  // "run pnpm run deploy:profile:render" message is never reached. Without a remedy
+  // here an operator sees a bare path and no way to act on it.
+  assert.match(source, /Required deployment input is missing/);
+  assert.match(source, /is not rendered\. Run: npx pnpm@9\.12\.3 run deploy:profile:render/);
+  // Only for the three generated files, and only for an environment target: a missing
+  // cloudbuild.images.yaml is not fixed by rendering a profile.
+  assert.match(
+    source,
+    /\$remedy = if \(\$environmentInput -and[\s\S]{0,160}\$backendPath, \$tfvarsPath, \$productValuesPath\) -contains \$requiredPath\)/,
+  );
+});
+
+test('the orchestrator stays pure ASCII so PowerShell can parse it', () => {
+  // PowerShell reads this file as ANSI on the deploy host. A single em-dash in a
+  // comment produced six cascading parser errors and a script that could not run at
+  // all, which no dry run catches because the file never loads.
+  const nonAscii = source.match(/[^\x00-\x7F]/gu) ?? [];
+  assert.deepEqual(
+    nonAscii,
+    [],
+    `non-ASCII characters in orchestrator: ${[...new Set(nonAscii)].join(' ')}`,
+  );
 });
 
 test('runbook documents environment selection and credential pinning', () => {

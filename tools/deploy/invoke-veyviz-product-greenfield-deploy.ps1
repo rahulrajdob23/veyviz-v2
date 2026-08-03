@@ -156,21 +156,31 @@ if ($TargetProfilePath) {
   $environmentSecretPrefix = "$project-$isolationTier"
   $environmentAppDomain = & $environmentField 'hubDomain'
   $environmentIngestDomain = & $environmentField 'ingestDomain'
-  # ponytail: the DNS zone is read as the longest shared label suffix of the two
-  # hostnames (staging.veyviz.com + ingest-staging.veyviz.com -> veyviz.com). No
-  # public-suffix list; an environment hosted on a two-label ccTLD zone needs one.
+  # The base domain is the zone whose authoritative name servers the DNS/TLS verifier
+  # queries for the parent delegation (verify-greenfield-dns-tls.mjs resolvePublicNs).
+  # It is therefore the registrable parent of hubDomain: staging.veyviz.com -> veyviz.com.
+  #
+  # ponytail: last two labels, no public-suffix list. An environment on a multi-label
+  # public suffix (hub.example.co.uk) would derive co.uk and query the wrong zone. That
+  # is not silently wrong for any Veyviz domain today, and the correct fix when it
+  # matters is an explicit baseDomain field, not a bigger guess.
   $appLabels = $environmentAppDomain.Split('.')
-  $ingestLabels = $environmentIngestDomain.Split('.')
-  $sharedLabels = @()
-  for ($labelIndex = 1; $labelIndex -le [Math]::Min($appLabels.Count, $ingestLabels.Count); $labelIndex++) {
-    if ($appLabels[-$labelIndex] -ne $ingestLabels[-$labelIndex]) { break }
-    $sharedLabels = @($appLabels[-$labelIndex]) + $sharedLabels
+  if ($appLabels.Count -lt 2) {
+    throw ("hubDomain ($environmentAppDomain) in $environmentInputPath must have at least " +
+      'two DNS labels so the base domain can be derived.')
   }
-  if ($sharedLabels.Count -lt 2) {
-    throw ("hubDomain ($environmentAppDomain) and ingestDomain ($environmentIngestDomain) in " +
-      "$environmentInputPath share no DNS zone, so the base domain cannot be derived.")
+  $environmentBaseDomain = ($appLabels[-2], $appLabels[-1]) -join '.'
+  # ingestDomain must sit in the same zone, because one base domain is used to verify the
+  # delegation covering BOTH hostnames. Two registrable parents need two delegation checks,
+  # which this orchestrator does not model: fail loudly rather than verify only the hub.
+  # (Keep this file pure ASCII. PowerShell reads it as ANSI here, so a stray em-dash is a
+  # parse error, not a typo.)
+  if ($environmentIngestDomain -ne $environmentBaseDomain -and
+      -not $environmentIngestDomain.EndsWith(".$environmentBaseDomain")) {
+    throw ("ingestDomain ($environmentIngestDomain) in $environmentInputPath is not inside the " +
+      "base domain derived from hubDomain ($environmentBaseDomain). Both hostnames must share " +
+      'one registrable domain so a single parent delegation check covers them.')
   }
-  $environmentBaseDomain = $sharedLabels -join '.'
   $environmentReleaseServiceAccountId = "$project-release-build"
   $environmentReleaseSourceBucket = "$project-cloudbuild-release-source"
   $environmentReleaseEvidenceBucket = "$project-release-evidence"
@@ -1261,7 +1271,17 @@ foreach ($requiredPath in @($backendPath, $tfvarsPath, $baseValuesPath, $product
     $ProjectBootstrapTfvarsPath, $tailscaleValuesPath, $firstPartyCloudBuildConfigPath, $externalCloudBuildConfigPath,
     $signingCloudBuildConfigPath, $targetRendererPath) | Where-Object { $_ }) {
   if (-not (Test-Path -LiteralPath $requiredPath -PathType Leaf)) {
-    throw "Required deployment input is missing: $requiredPath"
+    # For an -EnvironmentName target the backend, tfvars and values files are GENERATED
+    # from deploy/config/environments/<name>.json, so "missing" almost always means the
+    # profile was never rendered. Name the remedy here: this check runs before Preflight,
+    # so the renderer's own "run pnpm run deploy:profile:render" message is never reached.
+    $remedy = if ($environmentInput -and
+        @($backendPath, $tfvarsPath, $productValuesPath) -contains $requiredPath) {
+      (" Environment '{0}' is not rendered. Run: npx pnpm@9.12.3 run deploy:profile:render" -f $EnvironmentName)
+    } else {
+      ''
+    }
+    throw ("Required deployment input is missing: {0}.{1}" -f $requiredPath, $remedy)
   }
 }
 
