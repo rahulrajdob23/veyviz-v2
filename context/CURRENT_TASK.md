@@ -1,7 +1,83 @@
-## RESUME HERE — track 6 review findings, workflow `wf_25cded43-f2e` was in flight
+## 2026-08-03 (track 6 closed) The review findings are fixed and committed — `0f925c99`
 
-**Read this before anything else. Written 2026-08-03 14:00 as a deliberate stop-point, because a
-session can die without warning and three runs already have.**
+**Tree CLEAN. Commits this lane: `c8796675` (the sweep), `4b260c2d` + `41117037` + `a3882089`
+(task log and rescued reports), `0f925c99` (the review findings). No deploy, `NOT_READY`
+unchanged.**
+
+- **Codex re-review of the fixes: CLOSED 4 / NARROWED 5 / UNCHANGED 0**, 418,970 tokens at xhigh.
+  Everything it left open is fixed below or recorded as still-open.
+- **THE ZONE PAIR NOW MEETS, and it took three passes to get right.** topology refuses the read
+  (HTTP 500 naming the bad zone ids) when any stored zone is unreadable, instead of reporting a
+  silently shortened list — which mattered because `replace()` **deletes the whole key before
+  writing**, so a shortened read destroyed every zone it failed to report. The browser tracks
+  which camera the zones on screen were read from, re-armed synchronously before the first
+  `await`. **The half that was still open after the second pass:** the catch treated a locally
+  cached snapshot as a successful read, so a topology 500 plus a stale cache re-authorised the
+  whole-list PUT — the exact failure both halves exist to prevent. The cache may now be **shown**
+  and may not **authorise a save**. Mutation-proven.
+- **THE DISPATCHER LATCH WAS OLDER AND WORSE THAN THE REVIEW SAID.** Codex called it a new defect;
+  it is at HEAD. Health recovery was gated on `lastFailureReason`, a field nothing ever clears, so
+  the first blip pinned the dispatcher unhealthy permanently. **What the review missed: `/` is BOTH
+  the liveness and the readiness probe for this deployment** (`runtime-bundle-cost-cell.yaml`) and
+  the health server answers **503** whenever unhealthy — so Kubernetes would have restarted the pod
+  roughly every minute, forever. This round did not create the latch; it added a cold-start throw
+  that reaches it on **every** restart. Health now asks "did anything fail during THIS poll",
+  **counted rather than string-compared**, because two identical failures produce an identical
+  string. Mutation-proven: break it and exactly one test fails.
+- **Also closed:** a WHEP live session created with no control handle is now a 502 (the phone could
+  never send ICE or hang up); the fingerprint auto-lock setting **fails closed** on an unreadable
+  value and **puts the switch back** when a save fails, instead of stating a security setting saved
+  when it did not; a site whose timezone cannot be read is reported rather than silently becoming
+  device time; the analytics reconnect no longer restarts consumers during shutdown.
+- **A CLAIM IN THIS LOG WAS TOO BROAD AND IS CORRECTED: `apps/web` tests DO run here.** jest is
+  installed; only `next` is missing, so component-rendering tests cannot run but every
+  node-environment spec can. **web is 78 suites / 415 tests, green** — it was recorded as
+  unrunnable twice. Only `apps/mobile`'s `pnpm test` remains genuinely blocked, because it chains
+  a `tsc` that cannot resolve react-navigation; the contract suite runs directly.
+- **Verified by hand on the committed tree, every count UP:** api-gateway **109 / 762**,
+  web **78 / 415**, topology **26 / 103**, analytics **22 / 231**, mobile-experience **11 / 135**,
+  mobile contract **590**, integration-dispatcher 32, alerts 32/186, watchlist 8/68, forensics
+  18/84, recordings 17/105. `contracts:check`, `check:i18n`, `checkV2Tokens`, `checkV2Contrast`,
+  `prettier --check` and `eslint --max-warnings=0` all clean. **Zero deletions, zero renames.**
+- **The verification agent never ran** — it died on the session limit (`resets 4pm`). Every number
+  above was measured by hand afterwards, not taken from an agent report.
+
+### STILL OPEN after this lane
+
+1. **The watchlist "photo unavailable" marker never reaches a screen.** The service emits
+   `availability: 'unavailable'` when signing fails, but `WatchlistAttachment` in `libs/shared` has
+   no such member, and both web screens (`watchlist-workspace.tsx:191-205`,
+   `forensics-workspace.tsx:236-250`) test only `if (firstFace?.url)` and fall back to initials —
+   **restoring the original "this person has no photo" lie**. Mobile never receives the field at
+   all. Also: when the bucket/signer is disabled the service returns people untouched, so no marker
+   on that path either. **The server half is done and is currently cosmetic.**
+2. **Semantic zone validation is still shallow.** `parseRoi` accepts anything with an `id` and an
+   array of `points` and casts `as Roi`, so malformed point elements pass as a confident zone; the
+   browser then silently drops the bad points and regenerates the id. Syntactic corruption throws;
+   semantic corruption does not.
+3. **Realtime envelope hashes are not format-checked.** IAM's contract is
+   `^sha256:[a-f0-9]{64}$`; the gateway checks only "non-empty string", so a well-typed but
+   malformed hash matches no socket and returns silently. Principal-authorization invalidation is
+   still explicitly ignored.
+4. **The dispatcher health window at boot.** `startHealthServer()` runs before the first poll and
+   `healthy` starts `true`, so `/health` answers 200 during the first RPC. Left deliberately:
+   starting unhealthy would let the **liveness** probe kill the pod before its first poll
+   completes. `firstPollCompletedAt` is now published so the window is at least visible.
+   **The deeper question is for the owner: a delivery failure to a customer's webhook currently
+   fails liveness and restarts the pod, which cannot fix a broken customer endpoint.**
+5. Track 5 (type strengthening) still has not run on four of five leases.
+
+### Two answers only the owner can give — both still outstanding
+
+1. Reload Access Control: is `recording.files.read` in the permission list now, after the save that
+   returned 500?
+2. On the phone, open **More**: is there a "Recordings" row at all, or is it missing entirely?
+
+The two competing diagnoses predict **different screens**, and nothing in this repo can settle it.
+
+---
+
+## Superseded resume block — track 6 review findings (kept for the environment notes)
 
 ### State at the stop-point
 
