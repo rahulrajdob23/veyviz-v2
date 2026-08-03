@@ -62,7 +62,7 @@ export class RedisPublishersService implements OnModuleDestroy {
         tenantId,
         actorId,
         body,
-      }) as RedisPublisherCommandMessage,
+      }) satisfies RedisPublisherCommandMessage,
     );
   }
 
@@ -72,7 +72,7 @@ export class RedisPublishersService implements OnModuleDestroy {
       this.withInternalToken({
         tenantId,
         publisherId,
-      }) as RedisPublisherCommandMessage,
+      }) satisfies RedisPublisherCommandMessage,
     );
   }
 
@@ -83,7 +83,7 @@ export class RedisPublishersService implements OnModuleDestroy {
         tenantId,
         publisherId,
         actorId,
-      }) as RedisPublisherCommandMessage,
+      }) satisfies RedisPublisherCommandMessage,
     );
   }
 
@@ -94,7 +94,7 @@ export class RedisPublishersService implements OnModuleDestroy {
         tenantId,
         publisherId,
         actorId,
-      }) as RedisPublisherCommandMessage,
+      }) satisfies RedisPublisherCommandMessage,
     );
   }
 
@@ -105,7 +105,7 @@ export class RedisPublishersService implements OnModuleDestroy {
         tenantId,
         publisherId,
         actorId,
-      }) as RedisPublisherCommandMessage,
+      }) satisfies RedisPublisherCommandMessage,
     );
   }
 
@@ -116,7 +116,7 @@ export class RedisPublishersService implements OnModuleDestroy {
         tenantId,
         publisherId,
         actorId,
-      }) as RedisPublisherCommandMessage,
+      }) satisfies RedisPublisherCommandMessage,
     );
   }
 
@@ -126,7 +126,7 @@ export class RedisPublishersService implements OnModuleDestroy {
       this.withInternalToken({
         tenantId,
         publisherId,
-      }) as RedisPublisherCommandMessage,
+      }) satisfies RedisPublisherCommandMessage,
     );
   }
 
@@ -136,7 +136,7 @@ export class RedisPublishersService implements OnModuleDestroy {
       this.withInternalToken({
         tenantId,
         publisherId,
-      }) as RedisPublisherCommandMessage,
+      }) satisfies RedisPublisherCommandMessage,
     );
   }
 
@@ -151,7 +151,7 @@ export class RedisPublishersService implements OnModuleDestroy {
         tenantId,
         publisherId,
         body,
-      }) as RedisPublisherCommandMessage,
+      }) satisfies RedisPublisherCommandMessage,
     ).catch((error) => {
       recordProviderCanaryFailure({
         provider: 'redis_publisher',

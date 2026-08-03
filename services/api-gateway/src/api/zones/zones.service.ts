@@ -43,7 +43,7 @@ export class ZonesService {
               sourceIp: sourceIp?.trim() || undefined,
             }
           : undefined,
-    }) as ZonesQueryMessage;
+    });
     return firstValueFrom(
       this.alertsClient.send<unknown>({ cmd: 'zones.list' }, payload),
     );
@@ -53,7 +53,7 @@ export class ZonesService {
     const payload: ZonesCommandMessage = withInternalToken({
       tenantId,
       body,
-    }) as ZonesCommandMessage;
+    });
     return firstValueFrom(
       this.alertsClient.send<unknown>({ cmd: 'zones.upsert' }, payload),
     );
@@ -63,7 +63,7 @@ export class ZonesService {
     const payload: ZonesCommandMessage = withInternalToken({
       tenantId,
       id,
-    }) as ZonesCommandMessage;
+    });
     return firstValueFrom(
       this.alertsClient.send<unknown>({ cmd: 'zones.delete' }, payload),
     );

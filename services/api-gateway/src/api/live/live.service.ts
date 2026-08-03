@@ -144,7 +144,7 @@ export class LiveService {
               sourceIp: sourceIp?.trim() || undefined,
             }
           : undefined,
-    }) as LiveCamerasMessage;
+    });
     return (await firstValueFrom(
       this.alertsClient.send<unknown>(
         { cmd: API_GATEWAY_INTERNAL_COMMANDS.live.cameras },

@@ -33,6 +33,24 @@ export function withInternalToken<T>(
   return { ...payload, internalToken };
 }
 
+/**
+ * Widens an already-validated DTO to the generic record shape that internal RPC
+ * payload types declare.
+ *
+ * The call sites used to write `dto as unknown as Record<string, unknown>`. That
+ * does the same job but is a blank cheque: a double assertion also accepts a
+ * string, a number, or an entirely different variable, so swapping the argument
+ * for the wrong one still compiles. The `object` constraint here rejects those
+ * while still accepting every DTO shape, which an index-signature-based
+ * constraint cannot do.
+ *
+ * This does not validate. Only pass values that a ZodValidationPipe or an
+ * equivalent schema check has already accepted.
+ */
+export function asRpcBody<T extends object>(body: T): Record<string, unknown> {
+  return body as unknown as Record<string, unknown>;
+}
+
 /** Token-stamps a payload and validates it against the internal command contract. */
 export function withContractPayload<T>(
   command: InternalCommandName,

@@ -67,7 +67,7 @@ export class CamerasService {
               sourceIp: sourceIp?.trim() || undefined,
             }
           : undefined,
-    }) as CamerasListMessage;
+    });
     const result = await firstValueFrom(
       this.alertsClient.send<unknown>({ cmd: 'cameras.list' }, payload),
     );
@@ -88,7 +88,7 @@ export class CamerasService {
               sourceIp: sourceIp?.trim() || undefined,
             }
           : undefined,
-    }) as CamerasListMessage;
+    });
     const result = await firstValueFrom(
       this.alertsClient.send<unknown>({ cmd: 'cameras.registry' }, payload),
     );
@@ -110,7 +110,7 @@ export class CamerasService {
       requestId: audit?.requestId?.trim() || undefined,
       sourceIp: audit?.sourceIp?.trim() || undefined,
       userAgent: audit?.userAgent?.trim() || undefined,
-    }) as CameraCommandMessage;
+    });
     return firstValueFrom(
       this.alertsClient.send<unknown>({ cmd: 'cameras.upsert' }, payload),
     );
@@ -120,7 +120,7 @@ export class CamerasService {
     const payload: CameraCommandMessage = withInternalToken({
       tenantId,
       id,
-    }) as CameraCommandMessage;
+    });
     return firstValueFrom(
       this.alertsClient.send<unknown>({ cmd: 'cameras.delete' }, payload),
     );

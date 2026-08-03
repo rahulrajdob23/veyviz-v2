@@ -34,7 +34,10 @@ describe('LprAuthorityRoutingService owner boundary', () => {
     };
   }
 
-  it('routes every public LPR operation directly to the native owner', async () => {
+  it('routes every public LPR operation to the native owner even with both authority flags set to roll back', async () => {
+    // These two are shipped in the gateway ConfigMaps and read nowhere in the
+    // service. Set to the position the runbook calls "rollback to Analytics" so
+    // that re-introducing a flag branch fails here instead of in production.
     process.env.LPR_SERVICE_AUTHORITY_ENABLED = 'false';
     process.env.LPR_SERVICE_AUTHORITY_FALLBACK_TO_ANALYTICS = 'true';
     const { service, nativeClient } = makeService();

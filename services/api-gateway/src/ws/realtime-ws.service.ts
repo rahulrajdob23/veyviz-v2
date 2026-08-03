@@ -23,12 +23,6 @@ export interface TenantWebSocket extends WebSocket {
   isAuthenticated?: boolean;
 }
 
-type SharedRealtimeEnvelope = {
-  kind: string;
-  tenantId?: string;
-  payload?: Record<string, unknown>;
-};
-
 // What the IAM authority actually publishes on this channel is a
 // LiveReaderSecurityEvent: it is keyed by `type`, and it carries session
 // identifiers only as sha256 hashes (services/iam/src/domain/live-reader-security-event.ts).
@@ -41,15 +35,13 @@ const PRINCIPAL_INVALIDATED_EVENT =
   'iam.live-reader.principal-authorization-invalidated.v1';
 const LEGACY_REVOCATION_EVENT = 'revocation';
 
-type RevocationEnvelope = {
-  kind?: string;
-  type?: string;
-  tenantId?: string;
-  sid?: string | null;
-  jti?: string | null;
-  sidHash?: string | null;
-  jtiHash?: string | null;
-};
+// IAM's own contract for every hashed identifier it publishes
+// (SHA256_RE, services/iam/src/domain/live-reader-security-event.ts:43). A value
+// that is a string but not this shape hashes to nothing, matches no socket and
+// closes nothing - which is exactly how a revoked operator's websocket stayed
+// open with nothing anywhere saying so. Checking "is a non-empty string" is not
+// checking the contract.
+const OPAQUE_HASH_RE = /^sha256:[a-f0-9]{64}$/;
 
 type ForensicsRealtimeEnvelope = {
   kind: 'forensics.search';
@@ -251,49 +243,48 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async handleAlertEvent(message: string | Buffer) {
-    const envelope = this.safeParse<SharedRealtimeEnvelope>(
-      this.alertEventChannel,
-      message.toString(),
-    );
+    const envelope = this.safeParse(this.alertEventChannel, message.toString());
     if (!envelope) {
       return;
     }
-    const payload = envelope.payload;
-    if (!payload || typeof payload !== 'object') {
+    const payload = this.readObject(envelope, 'payload');
+    if (!payload) {
       return;
     }
-    if (envelope.kind === 'alert') {
+    const kind = this.readString(envelope, 'kind');
+    const tenantId = this.readString(envelope, 'tenantId');
+    if (kind === 'alert') {
       this.broadcast(payload, {
-        tenantId: envelope.tenantId,
+        tenantId,
         scopes: ['alerts', 'dashboard'],
       });
       return;
     }
-    if (envelope.kind === 'occupancy') {
+    if (kind === 'occupancy') {
       this.broadcast(payload, {
-        tenantId: envelope.tenantId,
+        tenantId,
         scopes: ['dashboard'],
       });
       return;
     }
-    if (envelope.kind === 'lnpr_update') {
+    if (kind === 'lnpr_update') {
       this.broadcast(payload, {
-        tenantId: envelope.tenantId,
+        tenantId,
         scopes: ['lnpr'],
       });
     }
   }
 
   private async handleForensicsEvent(message: string | Buffer) {
-    const envelope = this.safeParse<ForensicsRealtimeEnvelope>(
+    const envelope = this.safeParse(
       this.forensicsEventChannel,
       message.toString(),
     );
-    if (!envelope || envelope.kind !== 'forensics.search') {
+    if (!envelope || this.readString(envelope, 'kind') !== 'forensics.search') {
       return;
     }
-    const payload = envelope.payload;
-    if (!payload || typeof payload !== 'object') {
+    const payload = this.readObject(envelope, 'payload');
+    if (!payload) {
       return;
     }
     this.broadcast(
@@ -302,35 +293,31 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
         search: payload,
       },
       {
-        tenantId: envelope.tenantId,
+        tenantId: this.readString(envelope, 'tenantId'),
         scopes: ['forensics'],
-        sessionSid: envelope.sid?.trim() || undefined,
-        sessionJti: envelope.jti?.trim() || undefined,
-        principalSub: envelope.sub?.trim() || undefined,
+        sessionSid: this.readString(envelope, 'sid'),
+        sessionJti: this.readString(envelope, 'jti'),
+        principalSub: this.readString(envelope, 'sub'),
       },
     );
   }
 
   private async handleRevocationEvent(message: string | Buffer) {
-    const event = this.safeParse<RevocationEnvelope>(
-      this.revocationChannel,
-      message.toString(),
-    );
+    const event = this.safeParse(this.revocationChannel, message.toString());
     if (!event) return;
 
     // Every early return below used to be silent, and each one is a revoked
     // operator whose websocket stays open with nothing anywhere saying so. An
     // envelope this handler cannot act on is a failure, not a no-op, so it is
-    // logged - the only exception is a permission reduction, which deliberately
-    // closes nothing because the socket carries no permission of its own and
-    // every request re-resolves authorization.
-    const type = event.type?.trim() || event.kind?.trim();
-    if (type === PRINCIPAL_INVALIDATED_EVENT) return;
+    // logged.
+    const type =
+      this.readString(event, 'type') ?? this.readString(event, 'kind');
     const revokesEverySession = type === TENANT_SESSIONS_REVOKED_EVENT;
     if (
       !revokesEverySession &&
       type !== SESSION_REVOKED_EVENT &&
-      type !== LEGACY_REVOCATION_EVENT
+      type !== LEGACY_REVOCATION_EVENT &&
+      type !== PRINCIPAL_INVALIDATED_EVENT
     ) {
       this.logger.warn(
         `Ignored a revocation envelope of unhandled type "${type ?? 'missing'}"; no websocket was closed.`,
@@ -338,7 +325,7 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
-    const tenantId = event.tenantId?.trim();
+    const tenantId = this.readString(event, 'tenantId');
     if (!tenantId) {
       this.logger.warn(
         `Ignored a "${type}" revocation envelope with no tenantId; no websocket was closed.`,
@@ -346,10 +333,41 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
-    const sid = event.sid?.trim();
-    const jti = event.jti?.trim();
-    const sidHash = event.sidHash?.trim();
-    const jtiHash = event.jtiHash?.trim();
+    if (type === PRINCIPAL_INVALIDATED_EVENT) {
+      // This used to close nothing, justified by "every request re-resolves
+      // authorization". An open websocket makes no requests - it is a push
+      // channel - so nothing re-resolves anything while it is open, and until
+      // its ticket expires (main.ts closes the socket at ticket expiry, so at
+      // most WS_TICKET_TTL_MS) it keeps receiving everything its scope covers,
+      // including cameras the principal has just lost. Closing it is exact and
+      // cheap: the client reconnects and gets a ticket cut from the reduced
+      // permissions. An expansion takes nothing away, so it closes nothing.
+      if (this.readString(event, 'authorizationChange') === 'expansion') {
+        return;
+      }
+      const principalIdHash = this.readOpaqueHash(
+        event,
+        'principalIdHash',
+        type,
+      );
+      if (!principalIdHash) {
+        this.logger.warn(
+          `Ignored a "${type}" envelope for tenant ${tenantId} carrying no usable principalIdHash; no websocket was closed.`,
+        );
+        return;
+      }
+      this.closeRevokedSockets(
+        tenantId,
+        (client) =>
+          this.opaqueSessionHash(client.principalSub) === principalIdHash,
+      );
+      return;
+    }
+
+    const sid = this.readString(event, 'sid');
+    const jti = this.readString(event, 'jti');
+    const sidHash = this.readOpaqueHash(event, 'sidHash', type);
+    const jtiHash = this.readOpaqueHash(event, 'jtiHash', type);
     if (!revokesEverySession && !sid && !jti && !sidHash && !jtiHash) {
       this.logger.warn(
         `Ignored a "${type}" revocation envelope for tenant ${tenantId} carrying no session identifier; no websocket was closed.`,
@@ -357,23 +375,34 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
+    this.closeRevokedSockets(
+      tenantId,
+      (client) =>
+        revokesEverySession ||
+        Boolean(sid && client.sessionSid === sid) ||
+        Boolean(jti && client.sessionJti === jti) ||
+        Boolean(
+          sidHash && this.opaqueSessionHash(client.sessionSid) === sidHash,
+        ) ||
+        Boolean(
+          jtiHash && this.opaqueSessionHash(client.sessionJti) === jtiHash,
+        ),
+    );
+  }
+
+  private closeRevokedSockets(
+    tenantId: string,
+    matches: (client: TenantWebSocket) => boolean,
+  ) {
     this.wss?.clients.forEach((raw: WebSocket) => {
       const client = raw as TenantWebSocket;
       if (client.readyState !== WebSocket.OPEN) return;
       if (client.tenantId !== tenantId) return;
-
-      const matched =
-        revokesEverySession ||
-        (sid && client.sessionSid === sid) ||
-        (jti && client.sessionJti === jti) ||
-        (sidHash && this.opaqueSessionHash(client.sessionSid) === sidHash) ||
-        (jtiHash && this.opaqueSessionHash(client.sessionJti) === jtiHash);
-      if (matched) {
-        try {
-          client.close(4003, 'session revoked');
-        } catch {
-          // ignore close race
-        }
+      if (!matches(client)) return;
+      try {
+        client.close(4003, 'session revoked');
+      } catch {
+        // ignore close race
       }
     });
   }
@@ -387,9 +416,19 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
     return `sha256:${createHash('sha256').update(normalized, 'utf8').digest('hex')}`;
   }
 
-  private safeParse<T>(channel: string, value: string) {
+  // Returns the parsed envelope as what it actually is - an untyped bag of
+  // unknowns - instead of `JSON.parse(value) as T`. That cast was a promise, not
+  // a check: Redis is a public-ish surface inside the cluster, and a payload of
+  // `5`, `"x"` or `[...]` satisfied every type here while `envelope.tenantId`
+  // read undefined and `event.type.trim()` threw. Callers narrow field by field
+  // with readString/readObject/readOpaqueHash.
+  private safeParse(
+    channel: string,
+    value: string,
+  ): Record<string, unknown> | null {
+    let parsed: unknown;
     try {
-      return JSON.parse(value) as T;
+      parsed = JSON.parse(value);
     } catch (error) {
       // Dropping the envelope is right - a half-read message must not be
       // broadcast - but doing it in silence is not. Every other failure in this
@@ -402,5 +441,44 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
       );
       return null;
     }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      this.logger.warn(
+        `Discarded a realtime envelope on ${channel} that is not a JSON object.`,
+      );
+      return null;
+    }
+    return parsed as Record<string, unknown>;
+  }
+
+  private readString(source: Record<string, unknown>, field: string) {
+    const value = source[field];
+    if (typeof value !== 'string') return undefined;
+    return value.trim() || undefined;
+  }
+
+  private readObject(source: Record<string, unknown>, field: string) {
+    const value = source[field];
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      return null;
+    }
+    return value as Record<string, unknown>;
+  }
+
+  private readOpaqueHash(
+    source: Record<string, unknown>,
+    field: string,
+    type: string,
+  ) {
+    const raw = source[field];
+    if (raw === undefined || raw === null) return undefined;
+    const value = typeof raw === 'string' ? raw.trim() : String(raw);
+    if (!value) return undefined;
+    if (!OPAQUE_HASH_RE.test(value)) {
+      this.logger.warn(
+        `Ignored a malformed ${field} on a "${type}" revocation envelope; IAM publishes sha256:<64 lowercase hex>. No websocket was closed by it.`,
+      );
+      return undefined;
+    }
+    return value;
   }
 }

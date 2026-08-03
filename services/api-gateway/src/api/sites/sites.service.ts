@@ -43,7 +43,7 @@ export class SitesService {
               sourceIp: sourceIp?.trim() || undefined,
             }
           : undefined,
-    }) as SitesListMessage;
+    });
     return firstValueFrom(
       this.alertsClient.send<unknown>({ cmd: 'sites.list' }, payload),
     );
@@ -54,7 +54,7 @@ export class SitesService {
       tenantId,
       id,
       body,
-    }) as SitesCommandMessage;
+    });
     return firstValueFrom(
       this.alertsClient.send<unknown>({ cmd: 'sites.upsert' }, payload),
     );
@@ -64,7 +64,7 @@ export class SitesService {
     const payload: SitesCommandMessage = withInternalToken({
       tenantId,
       id,
-    }) as SitesCommandMessage;
+    });
     return firstValueFrom(
       this.alertsClient.send<unknown>({ cmd: 'sites.delete' }, payload),
     );

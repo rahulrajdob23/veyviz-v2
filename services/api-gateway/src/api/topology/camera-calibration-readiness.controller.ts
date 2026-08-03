@@ -11,6 +11,7 @@ import { RequirePermission } from '../../auth/permissions.decorator';
 import { Roles } from '../../auth/roles.decorator';
 import { ServiceClientPrincipalGuard } from '../../auth/service-client-principal.guard';
 import { Tenant } from '../../auth/tenant.decorator';
+import { asRpcBody } from '../../common/internal-payload';
 import { ZodValidationPipe } from '../../common/zod.pipe';
 import { CameraCalibrationReadinessService } from './camera-calibration-readiness.service';
 
@@ -27,10 +28,7 @@ export class CameraCalibrationReadinessController {
     @Body(new ZodValidationPipe(CameraCalibrationReadinessIngestSchema))
     body: CameraCalibrationReadinessIngestInput,
   ) {
-    return this.readiness.ingest(
-      tenantId,
-      body as unknown as Record<string, unknown>,
-    );
+    return this.readiness.ingest(tenantId, asRpcBody(body));
   }
 
   @Get('cameras/:registryId/calibration-readiness')

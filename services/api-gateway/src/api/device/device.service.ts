@@ -222,7 +222,7 @@ export class DeviceService implements OnModuleDestroy {
       tenantId,
       actorId,
       body,
-    }) as DeviceCommandMessage;
+    });
     return this.sendTopology('device.enroll', payload);
   }
 
@@ -231,7 +231,7 @@ export class DeviceService implements OnModuleDestroy {
       tenantId,
       actorId,
       body,
-    }) as DeviceCommandMessage;
+    });
     return this.sendTopology('device.csr', payload);
   }
 
@@ -260,7 +260,7 @@ export class DeviceService implements OnModuleDestroy {
         fallbackMqttPublicUrl: process.env.MQTT_PUBLIC_URL,
         deviceBootstrapCertEndpoint: process.env.DEVICE_BOOTSTRAP_CERT_ENDPOINT,
       },
-    }) as DeviceCommandMessage;
+    });
     return this.sendTopology<{
       data: Record<string, unknown> & {
         tenantId?: string;
@@ -276,7 +276,7 @@ export class DeviceService implements OnModuleDestroy {
     const payload: DeviceCommandMessage = this.withInternalToken({
       actorId,
       body,
-    }) as DeviceCommandMessage;
+    });
     return this.sendTopology('device.bootstrap-cert', payload);
   }
 
@@ -289,7 +289,7 @@ export class DeviceService implements OnModuleDestroy {
       tenantId,
       actorId,
       body,
-    }) as DeviceCommandMessage;
+    });
     return this.sendTopology('device.rotate-cert', payload);
   }
 
@@ -299,7 +299,7 @@ export class DeviceService implements OnModuleDestroy {
       query: {
         limit,
       },
-    }) as DeviceCommandMessage;
+    });
     return this.sendTopology('device.list', payload);
   }
 
@@ -307,7 +307,7 @@ export class DeviceService implements OnModuleDestroy {
     const payload: DeviceCommandMessage = this.withInternalToken({
       tenantId,
       id: deviceId,
-    }) as DeviceCommandMessage;
+    });
     try {
       return await this.rawSendTopology('device.certificate.active', payload);
     } catch (error) {
@@ -353,7 +353,7 @@ export class DeviceService implements OnModuleDestroy {
       query: {
         includeRevoked,
       },
-    }) as DeviceCommandMessage;
+    });
     return this.sendTopology('device.certificates.list', payload);
   }
 
@@ -361,7 +361,7 @@ export class DeviceService implements OnModuleDestroy {
     const payload: DeviceCommandMessage = this.withInternalToken({
       tenantId,
       id: deviceId,
-    }) as DeviceCommandMessage;
+    });
     return this.sendTopology('device.mappings.get', payload);
   }
 
@@ -376,7 +376,7 @@ export class DeviceService implements OnModuleDestroy {
       id: deviceId,
       body,
       actorId,
-    }) as DeviceCommandMessage;
+    });
     return this.sendTopology('device.mappings.replace', payload);
   }
 
@@ -391,7 +391,7 @@ export class DeviceService implements OnModuleDestroy {
       id: deviceId,
       body,
       actorId,
-    }) as DeviceCommandMessage;
+    });
     return this.sendTopology('device.mappings.add-agents', payload);
   }
 
@@ -406,7 +406,7 @@ export class DeviceService implements OnModuleDestroy {
       id: deviceId,
       body,
       actorId,
-    }) as DeviceCommandMessage;
+    });
     return this.sendTopology('device.mappings.add-cameras', payload);
   }
 
@@ -421,7 +421,7 @@ export class DeviceService implements OnModuleDestroy {
       id: deviceId,
       actorId,
       body: { agentId },
-    }) as DeviceCommandMessage;
+    });
     return this.sendTopology('device.mappings.remove-agent', payload);
   }
 
@@ -436,7 +436,7 @@ export class DeviceService implements OnModuleDestroy {
       id: deviceId,
       actorId,
       body: { cameraId },
-    }) as DeviceCommandMessage;
+    });
     return this.sendTopology('device.mappings.remove-camera', payload);
   }
 
@@ -447,7 +447,7 @@ export class DeviceService implements OnModuleDestroy {
     const payload: DeviceCommandMessage = this.withInternalToken({
       tenantId,
       query,
-    }) as DeviceCommandMessage;
+    });
     return this.sendTopology('device.mappings.resolve', payload);
   }
 
@@ -457,21 +457,21 @@ export class DeviceService implements OnModuleDestroy {
       query: {
         limit,
       },
-    }) as DeviceCommandMessage;
+    });
     return this.sendTopology('device.mappings.violations', payload);
   }
 
   async listMappingConflicts(tenantId: string) {
     const payload: DeviceCommandMessage = this.withInternalToken({
       tenantId,
-    }) as DeviceCommandMessage;
+    });
     return this.sendTopology('device.mappings.conflicts', payload);
   }
 
   async getCertificateAuthorityBundle(tenantId: string) {
     const payload: DeviceCommandMessage = this.withInternalToken({
       tenantId,
-    }) as DeviceCommandMessage;
+    });
     return this.sendTopology('device.ca', payload);
   }
 
@@ -490,7 +490,7 @@ export class DeviceService implements OnModuleDestroy {
       id: normalizedDeviceId,
       body: { ...body, authenticatedDeviceId: normalizedDeviceId },
       actorId: normalizedDeviceId,
-    }) as DeviceCommandMessage;
+    });
     // Every site must ask here before it may send video, once a minute. Three
     // customers once lost all live video for 36 hours because this route
     // answered 5xx to every request, and nobody was told — the outage was found
@@ -592,7 +592,7 @@ export class DeviceService implements OnModuleDestroy {
       tenantId,
       id: normalizedDeviceId,
       actorId,
-    }) as DeviceCommandMessage;
+    });
     return this.sendTopology('device.certificate.revoke-active', payload);
   }
 
@@ -605,7 +605,7 @@ export class DeviceService implements OnModuleDestroy {
       tenantId,
       id: normalizedDeviceId,
       actorId,
-    }) as DeviceCommandMessage;
+    });
     return this.sendTopology('device.delete', payload);
   }
 }

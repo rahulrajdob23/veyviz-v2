@@ -12,6 +12,7 @@ import {
   type IamDemoAccessBootstrapInput,
 } from '@veyviz/contracts';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
+import { asRpcBody } from '../../common/internal-payload';
 import { requireOwnerInternalToken } from '../../common/owner-internal-token';
 
 type IamCommandMessage = {
@@ -65,7 +66,7 @@ export class IamService {
     return this.sendIam(IAM_DEMO_ACCESS_BOOTSTRAP_COMMAND, {
       tenantId: input.tenantId,
       actorId: input.actorId,
-      body: input as unknown as Record<string, unknown>,
+      body: asRpcBody(input),
     });
   }
 

@@ -19,6 +19,7 @@ import {
 } from '@veyviz/contracts';
 import { sanitizeDeliveryProofResponse } from '../../common/delivery-proof-sanitization';
 import {
+  asRpcBody,
   withInternalToken,
   withContractPayload,
 } from '../../common/internal-payload';
@@ -69,7 +70,7 @@ export class AlertsService {
         { cmd: API_GATEWAY_INTERNAL_COMMANDS.alerts.create },
         withContractPayload(API_GATEWAY_INTERNAL_COMMANDS.alerts.create, {
           tenantId: requireTenant(tenantId),
-          body: dto as unknown as Record<string, unknown>,
+          body: asRpcBody(dto),
           locale: this.appI18n.currentLocale(),
         }),
       ),

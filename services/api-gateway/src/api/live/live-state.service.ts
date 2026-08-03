@@ -31,7 +31,7 @@ export class LiveStateService {
     const payload: LiveStateMessage = withInternalToken({
       tenantId,
       body,
-    }) as LiveStateMessage;
+    });
     const result = await firstValueFrom(
       this.analyticsClient.send<unknown>({ cmd: 'live_state.upsert' }, payload),
     );

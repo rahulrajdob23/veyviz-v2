@@ -55,6 +55,18 @@ type NativeLprCommandName = Extract<
   `lpr.${string}`
 >;
 
+/**
+ * Every public `/api/lpr` operation goes to the native LPR owner. There is no
+ * routing choice left to make here, and two settings still claim otherwise:
+ * `LPR_SERVICE_AUTHORITY_ENABLED` and `LPR_SERVICE_AUTHORITY_FALLBACK_TO_ANALYTICS`
+ * are shipped to this pod (deploy/k8s/base/{platform-core/api-gateway-core,
+ * alerts/api-gateway-alerts}/configmap.yaml) and are read nowhere in this
+ * service. The documented emergency rollback "set LPR_SERVICE_AUTHORITY_ENABLED
+ * =false" therefore changes nothing about where these calls land. Do not add a
+ * branch back to satisfy the setting — delete the setting instead. The spec
+ * pins this by setting both to their rollback position and asserting the native
+ * owner is still called.
+ */
 @Injectable()
 export class LprAuthorityRoutingService {
   private readonly nativeClient: Pick<ClientProxy, 'send'>;

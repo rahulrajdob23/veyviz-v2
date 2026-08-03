@@ -233,7 +233,7 @@ export class AnalyticsService {
               zoneId,
               allowedCameraIds,
             },
-          }) as AnalyticsListPerimetersMessage,
+          }) satisfies AnalyticsListPerimetersMessage,
         ),
     );
   }
@@ -262,7 +262,7 @@ export class AnalyticsService {
             to,
             limit,
             allowedCameraIds,
-          }) as AnalyticsHistoryMessage,
+          }) satisfies AnalyticsHistoryMessage,
         ),
     );
   }
@@ -321,7 +321,7 @@ export class AnalyticsService {
             range,
             type,
             allowedCameraIds,
-          }) as AnalyticsUnitHistoryMessage,
+          }) satisfies AnalyticsUnitHistoryMessage,
         ),
     );
   }
@@ -344,7 +344,7 @@ export class AnalyticsService {
             tenantId,
             cameraId,
             allowedCameraIds,
-          }) as AnalyticsCameraAnalyticsMessage,
+          }) satisfies AnalyticsCameraAnalyticsMessage,
         ),
     );
   }
@@ -372,7 +372,7 @@ export class AnalyticsService {
             perimeterId,
             agentId,
             allowedCameraIds,
-          }) as AnalyticsTrendsMessage,
+          }) satisfies AnalyticsTrendsMessage,
         ),
     );
   }
@@ -409,7 +409,7 @@ export class AnalyticsService {
                   tenantId,
                   agentId,
                   allowedCameraIds,
-                }) as AnalyticsSimpleMessage,
+                }) satisfies AnalyticsSimpleMessage,
               )
               .pipe(defaultIfEmpty(undefined)),
           ),
@@ -422,7 +422,7 @@ export class AnalyticsService {
                   agentId,
                   cameraIds: allowedCameraIds,
                   severity: 'critical,high,medium,low,attention',
-                }) as AlertStatsMessage,
+                }) satisfies AlertStatsMessage,
               )
               .pipe(defaultIfEmpty(undefined)),
           ),
@@ -454,7 +454,7 @@ export class AnalyticsService {
                 ...query,
                 allowedCameraIds,
               },
-            } as AnalyticsQueueBreachesMessage,
+            } satisfies AnalyticsQueueBreachesMessage,
           ),
         ),
     );
@@ -514,7 +514,7 @@ export class AnalyticsService {
             targetId,
             range,
             allowedCameraIds,
-          }) as AnalyticsConversionMessage,
+          }) satisfies AnalyticsConversionMessage,
         ),
     );
   }
@@ -565,7 +565,7 @@ export class AnalyticsService {
               page,
               limit,
               allowedCameraIds,
-            } as AnalyticsLnprEventsMessage,
+            } satisfies AnalyticsLnprEventsMessage,
           ),
         ),
     );
@@ -597,7 +597,7 @@ export class AnalyticsService {
               from,
               to,
               allowedCameraIds,
-            } as AnalyticsLnprStatsMessage,
+            } satisfies AnalyticsLnprStatsMessage,
           ),
         ),
     );
@@ -635,7 +635,7 @@ export class AnalyticsService {
               page,
               limit,
               allowedCameraIds,
-            } as AnalyticsLprVisitSessionsMessage,
+            } satisfies AnalyticsLprVisitSessionsMessage,
           ),
         ),
     );
@@ -661,7 +661,7 @@ export class AnalyticsService {
               tenantId,
               id,
               allowedCameraIds,
-            } as AnalyticsLprVisitSessionMessage,
+            } satisfies AnalyticsLprVisitSessionMessage,
           ),
         ),
     );
@@ -693,7 +693,7 @@ export class AnalyticsService {
               from,
               to,
               allowedCameraIds,
-            } as AnalyticsLprVisitSessionsMessage,
+            } satisfies AnalyticsLprVisitSessionsMessage,
           ),
         ),
     );
@@ -715,7 +715,7 @@ export class AnalyticsService {
             {
               tenantId,
               query,
-            } as AnalyticsLprVehiclePolicyListMessage,
+            } satisfies AnalyticsLprVehiclePolicyListMessage,
           ),
         )
         .pipe(defaultIfEmpty(undefined)),
@@ -735,7 +735,7 @@ export class AnalyticsService {
             {
               tenantId,
               body,
-            } as AnalyticsLprVehiclePolicyUpsertMessage,
+            } satisfies AnalyticsLprVehiclePolicyUpsertMessage,
           ),
         )
         .pipe(defaultIfEmpty(undefined)),
@@ -755,7 +755,7 @@ export class AnalyticsService {
             {
               tenantId,
               id,
-            } as AnalyticsIdMessage,
+            } satisfies AnalyticsIdMessage,
           ),
         )
         .pipe(defaultIfEmpty(undefined)),
@@ -786,7 +786,7 @@ export class AnalyticsService {
             {
               tenantId,
               items,
-            } as AnalyticsLprPurposesReplaceMessage,
+            } satisfies AnalyticsLprPurposesReplaceMessage,
           ),
         )
         .pipe(defaultIfEmpty(undefined)),
@@ -818,7 +818,7 @@ export class AnalyticsService {
               id,
               body,
               allowedCameraIds,
-            } as AnalyticsLprVisitorLogMessage,
+            } satisfies AnalyticsLprVisitorLogMessage,
           ),
         ),
     );
@@ -849,7 +849,7 @@ export class AnalyticsService {
               id,
               body,
               allowedCameraIds,
-            } as AnalyticsLprVisitorLogMessage,
+            } satisfies AnalyticsLprVisitorLogMessage,
           ),
         ),
     );
@@ -881,7 +881,7 @@ export class AnalyticsService {
               id,
               body,
               allowedCameraIds,
-            } as AnalyticsLprVisitorLogMessage,
+            } satisfies AnalyticsLprVisitorLogMessage,
           ),
         ),
     );
@@ -899,7 +899,7 @@ export class AnalyticsService {
             {
               tenantId,
               body,
-            } as AnalyticsLprRecognitionIngestMessage,
+            } satisfies AnalyticsLprRecognitionIngestMessage,
           ),
         )
         .pipe(defaultIfEmpty(undefined)),
@@ -919,7 +919,7 @@ export class AnalyticsService {
             {
               tenantId,
               body,
-            } as AnalyticsLprVisitSessionRebuildMessage,
+            } satisfies AnalyticsLprVisitSessionRebuildMessage,
           ),
         )
         .pipe(defaultIfEmpty(undefined)),
@@ -944,7 +944,7 @@ export class AnalyticsService {
             tenantId,
             id,
             allowedCameraIds,
-          }) as AnalyticsIdMessage,
+          }) satisfies AnalyticsIdMessage,
         ),
     );
   }
@@ -967,7 +967,7 @@ export class AnalyticsService {
             tenantId,
             id: cameraId,
             allowedCameraIds,
-          }) as AnalyticsIdMessage,
+          }) satisfies AnalyticsIdMessage,
         ),
     );
   }
@@ -992,7 +992,7 @@ export class AnalyticsService {
             tenantId,
             agentId,
             allowedCameraIds,
-          }) as AnalyticsSimpleMessage,
+          }) satisfies AnalyticsSimpleMessage,
         ),
     );
   }

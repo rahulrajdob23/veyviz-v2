@@ -64,7 +64,7 @@ export class ServiceClientsService implements OnModuleDestroy {
       tenantId,
       actorId,
       body,
-    }) as ServiceClientCommandMessage;
+    });
     return this.sendIdentity<{ data: Record<string, unknown> }>(
       'service-client.bootstrap-token.issue',
       payload,
@@ -96,7 +96,7 @@ export class ServiceClientsService implements OnModuleDestroy {
         typeof body.clientId === 'string' ? body.clientId.trim() : undefined,
       actorId,
       body,
-    }) as ServiceClientCommandMessage;
+    });
     return this.sendIdentity('service-client.registry.create', payload);
   }
 
@@ -106,7 +106,7 @@ export class ServiceClientsService implements OnModuleDestroy {
       this.withInternalToken({
         tenantId,
         clientId,
-      }) as ServiceClientCommandMessage,
+      }),
     );
   }
 
@@ -121,7 +121,7 @@ export class ServiceClientsService implements OnModuleDestroy {
       clientId,
       actorId,
       body,
-    }) as ServiceClientCommandMessage;
+    });
     return this.sendIdentity('service-client.registry.update', payload);
   }
 
@@ -131,7 +131,7 @@ export class ServiceClientsService implements OnModuleDestroy {
       this.withInternalToken({
         tenantId,
         clientId,
-      }) as ServiceClientCommandMessage,
+      }),
     );
   }
 
@@ -146,7 +146,7 @@ export class ServiceClientsService implements OnModuleDestroy {
         tenantId,
         clientId,
         actorId,
-      }) as ServiceClientCommandMessage,
+      }),
     );
   }
 
@@ -159,7 +159,7 @@ export class ServiceClientsService implements OnModuleDestroy {
       tenantId,
       actorId,
       body,
-    }) as ServiceClientCommandMessage;
+    });
     return this.sendIdentity('service-client.bootstrap-cert', payload);
   }
 
@@ -172,7 +172,7 @@ export class ServiceClientsService implements OnModuleDestroy {
       tenantId,
       actorId,
       body,
-    }) as ServiceClientCommandMessage;
+    });
     return this.sendIdentity('service-client.rotate-cert', payload);
   }
 
@@ -238,7 +238,7 @@ export class ServiceClientsService implements OnModuleDestroy {
         tenantId,
         clientId,
         domain,
-      }) as ServiceClientCommandMessage,
+      }),
     );
   }
 
@@ -255,7 +255,7 @@ export class ServiceClientsService implements OnModuleDestroy {
         clientId,
         domain,
         body,
-      }) as ServiceClientCommandMessage,
+      }) satisfies ServiceClientCommandMessage,
     );
   }
 

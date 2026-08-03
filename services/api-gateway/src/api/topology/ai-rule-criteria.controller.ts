@@ -66,7 +66,7 @@ export class AiRuleCriteriaController {
     return this.aiRuleCriteria.activate(
       tenantId,
       registryId,
-      body as unknown as Record<string, unknown>,
+      body,
       req.user?.sub,
     );
   }

@@ -127,7 +127,7 @@ export class ReportsService {
         delivery: input.delivery,
         context: input.context,
         locale: this.appI18n.currentLocale(),
-      } as ReportsRunMessage,
+      },
     );
     return firstValueFrom(
       this.alertsClient.send<unknown>(

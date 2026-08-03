@@ -272,10 +272,79 @@ describe('RealtimeWsService', () => {
     expect(client.close).not.toHaveBeenCalled();
   });
 
-  // A permission reduction is not a session revocation: the socket holds no
-  // permission of its own. Closing nothing is correct here, and so is staying
-  // quiet about it.
-  it('leaves websockets open and silent for a principal authorization change', async () => {
+  // A websocket makes no requests once it is open, so nothing re-resolves this
+  // principal's authorization while it is open. Leaving it open served the
+  // reduced-away cameras for the rest of the ticket lifetime.
+  it('closes the invalidated principal websockets on an authorization reduction', async () => {
+    const service = new RealtimeWsService();
+    const reduced = createClient({
+      tenantId: 'tenant-a',
+      sessionSid: 'sid-1',
+      principalSub: 'user-1',
+    });
+    const otherPrincipal = createClient({
+      tenantId: 'tenant-a',
+      sessionSid: 'sid-2',
+      principalSub: 'user-2',
+    });
+    const otherTenant = createClient({
+      tenantId: 'tenant-b',
+      principalSub: 'user-1',
+    });
+    service.setServer({
+      clients: new Set([reduced, otherPrincipal, otherTenant]),
+    } as never);
+
+    await (service as any).handleRevocationEvent(
+      JSON.stringify({
+        type: 'iam.live-reader.principal-authorization-invalidated.v1',
+        tenantId: 'tenant-a',
+        principalType: 'user',
+        principalIdHash: sha256('user-1'),
+        authorizationChange: 'reduction',
+      }),
+    );
+
+    expect(reduced.close).toHaveBeenCalledWith(4003, 'session revoked');
+    expect(otherPrincipal.close).not.toHaveBeenCalled();
+    expect(otherTenant.close).not.toHaveBeenCalled();
+  });
+
+  // An expansion takes nothing away, so there is nothing to stop serving.
+  it('leaves websockets open and silent for an authorization expansion', async () => {
+    const service = new RealtimeWsService();
+    const warn = jest
+      .spyOn((service as any).logger, 'warn')
+      .mockImplementation(() => undefined);
+    const client = createClient({
+      tenantId: 'tenant-a',
+      principalSub: 'user-1',
+    });
+    service.setServer({ clients: new Set([client]) } as never);
+
+    await (service as any).handleRevocationEvent(
+      JSON.stringify({
+        type: 'iam.live-reader.principal-authorization-invalidated.v1',
+        tenantId: 'tenant-a',
+        principalType: 'user',
+        principalIdHash: sha256('user-1'),
+        authorizationChange: 'expansion',
+      }),
+    );
+
+    expect(client.close).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  // IAM's contract for these fields is ^sha256:[a-f0-9]{64}$. A well-typed but
+  // malformed hash is a non-empty string, so it passed the "carries a session
+  // identifier" check, then hashed against nothing, closed nothing, and said
+  // nothing - the revoked operator's socket stayed open.
+  it.each([
+    ['not-a-hash', 'a hash of the wrong shape'],
+    [`sha256:${'A'.repeat(64)}`, 'uppercase hex'],
+    [`sha256:${'a'.repeat(63)}`, 'a hash of the wrong length'],
+  ])('warns and closes nothing for %s as sidHash', async (sidHash) => {
     const service = new RealtimeWsService();
     const warn = jest
       .spyOn((service as any).logger, 'warn')
@@ -285,14 +354,89 @@ describe('RealtimeWsService', () => {
 
     await (service as any).handleRevocationEvent(
       JSON.stringify({
-        type: 'iam.live-reader.principal-authorization-invalidated.v1',
+        type: 'iam.live-reader.session-revoked.v1',
         tenantId: 'tenant-a',
-        principalIdHash: sha256('user-1'),
+        sidHash,
       }),
     );
 
     expect(client.close).not.toHaveBeenCalled();
-    expect(warn).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('malformed sidHash'),
+    );
+  });
+
+  it('warns and closes nothing when principalIdHash is malformed', async () => {
+    const service = new RealtimeWsService();
+    const warn = jest
+      .spyOn((service as any).logger, 'warn')
+      .mockImplementation(() => undefined);
+    const client = createClient({
+      tenantId: 'tenant-a',
+      principalSub: 'user-1',
+    });
+    service.setServer({ clients: new Set([client]) } as never);
+
+    await (service as any).handleRevocationEvent(
+      JSON.stringify({
+        type: 'iam.live-reader.principal-authorization-invalidated.v1',
+        tenantId: 'tenant-a',
+        principalIdHash: 'user-1',
+      }),
+    );
+
+    expect(client.close).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('malformed principalIdHash'),
+    );
+  });
+
+  // `JSON.parse(value) as T` is a cast, not a check. Redis can hand this handler
+  // a number, a string or an array and every field read below would quietly be
+  // undefined while the type said otherwise.
+  it('discards a realtime envelope that is not a JSON object', async () => {
+    const service = new RealtimeWsService();
+    const warn = jest
+      .spyOn((service as any).logger, 'warn')
+      .mockImplementation(() => undefined);
+    const client = createClient({
+      tenantId: 'tenant-a',
+      ticketScope: 'alerts',
+    });
+    service.setServer({ clients: new Set([client]) } as never);
+
+    await (service as any).handleAlertEvent('"an alert, honestly"');
+    await (service as any).handleRevocationEvent('[{"type":"revocation"}]');
+
+    expect(client.send).not.toHaveBeenCalled();
+    expect(client.close).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('is not a JSON object'),
+    );
+  });
+
+  // A non-string tenantId used to reach `target.tenantId.trim()` and throw out of
+  // the handler, taking the whole message with it.
+  it('drops an alert envelope whose tenantId is not a string', async () => {
+    const service = new RealtimeWsService();
+    const client = createClient({
+      tenantId: 'tenant-a',
+      ticketScope: 'alerts',
+    });
+    service.setServer({ clients: new Set([client]) } as never);
+
+    await expect(
+      (service as any).handleAlertEvent(
+        JSON.stringify({
+          kind: 'alert',
+          tenantId: 123,
+          payload: { kind: 'alert', id: 'alert-1' },
+        }),
+      ),
+    ).resolves.toBeUndefined();
+
+    expect(client.send).not.toHaveBeenCalled();
   });
 
   it('reads redis fanout URL from the GKE CSI file-backed env', () => {

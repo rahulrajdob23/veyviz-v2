@@ -18,6 +18,7 @@ import type { RequestUser } from '../../auth/types';
 import { Roles } from '../../auth/roles.decorator';
 import { RequirePermission } from '../../auth/permissions.decorator';
 import { Tenant } from '../../auth/tenant.decorator';
+import { asRpcBody } from '../../common/internal-payload';
 import { ZodValidationPipe } from '../../common/zod.pipe';
 import { InternalOrServiceClientMediaIngestGuard } from '../../auth/internal-or-service-client-media-ingest.guard';
 import { LprAuthorityRoutingService } from './lpr-authority-routing.service';
@@ -67,7 +68,7 @@ export class LprController {
     observeLprIngestLag(body.timestamp);
     return this.lprAuthorityRouting.ingestLprRecognition(
       tenantId,
-      body as unknown as Record<string, unknown>,
+      asRpcBody(body),
     );
   }
 
@@ -241,7 +242,7 @@ export class LprController {
     observeLprSessionizationLag(body.toTs ?? body.fromTs);
     return this.lprAuthorityRouting.rebuildLprVisitSessions(
       tenantId,
-      body as unknown as Record<string, unknown>,
+      asRpcBody(body),
     );
   }
 

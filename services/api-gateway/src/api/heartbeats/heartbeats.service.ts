@@ -39,7 +39,7 @@ export class HeartbeatsService {
     const payload: HeartbeatCommandMessage = withInternalToken({
       tenantId: sourceTenantId,
       body,
-    }) as HeartbeatCommandMessage;
+    });
     return firstValueFrom(
       this.analyticsClient.send<unknown>(
         { cmd: 'agents.heartbeats.ingest' },

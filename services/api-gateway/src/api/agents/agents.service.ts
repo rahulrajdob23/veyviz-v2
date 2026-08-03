@@ -55,7 +55,7 @@ export class AgentsService {
               sourceIp: sourceIp?.trim() || undefined,
             }
           : undefined,
-    }) as AgentsListMessage;
+    });
     return this.topologyClient.send<unknown>({ cmd: 'agents.list' }, payload);
   }
 
@@ -63,7 +63,7 @@ export class AgentsService {
     const payload: AgentsCommandMessage = withInternalToken({
       tenantId: requireTenant(tenantId),
       body: input,
-    }) as AgentsCommandMessage;
+    });
     return this.topologyClient.send<unknown>({ cmd: 'agents.create' }, payload);
   }
 
@@ -71,7 +71,7 @@ export class AgentsService {
     const payload: AgentsCommandMessage = withInternalToken({
       tenantId: requireTenant(tenantId),
       id,
-    }) as AgentsCommandMessage;
+    });
     return this.topologyClient.send<unknown>({ cmd: 'agents.delete' }, payload);
   }
 
@@ -80,7 +80,7 @@ export class AgentsService {
     const payload: AgentsCommandMessage = withInternalToken({
       tenantId: normalizedTenantId,
       thresholdMs,
-    }) as AgentsCommandMessage;
+    });
     return this.analyticsClient.send<unknown>(
       { cmd: 'agents.health' },
       payload,

@@ -340,7 +340,11 @@ export class MobileLiveService {
             : {}),
           ...(request.ifMatch ? { 'if-match': request.ifMatch } : {}),
         },
-        body: request.body as unknown as BodyInit | undefined,
+        // Buffer is a valid BodyInit at runtime; @types/node models it as
+        // Buffer<ArrayBufferLike>, which undici's BodyInit union does not name.
+        // A single assertion still requires the types to overlap - do not widen
+        // this back to `as unknown as`, which would accept anything at all.
+        body: request.body as BodyInit | undefined,
         cache: 'no-store',
         redirect: 'manual',
         timeoutMs: 15_000,
@@ -541,7 +545,9 @@ function nativePlaybackSelection(
     camera.streamCapabilities?.sd?.codec,
   );
 
-  // Legacy clients retain the previous H.265 compatibility behavior.
+  // A client that declares no codec list is assumed to decode H.264 only, so an
+  // H.265 source is transcoded rather than sent to a player that may show a
+  // black frame with no error. Guessing wrong the other way is silent failure.
   if (!client) {
     return sourceCodec === 'h265'
       ? {
