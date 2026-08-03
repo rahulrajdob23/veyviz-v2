@@ -1,3 +1,122 @@
+## 2026-08-03 (track 6) The failure-as-empty-result sweep finally ran end to end — and Codex found nine places it missed or half-closed
+
+**Commit `c8796675`, 45 files, +1,333 / −211. No deploy, `NOT_READY` unchanged. Follow-up
+workflow `wf_25cded43-f2e` fixing the review findings was in flight when this was written.**
+
+- **THE FOURTH RUN FINISHED.** `wf_4231499d-136`, 8 agents, 0 errors, 108 minutes — after three
+  consecutive kills. Deliberately smaller than the runs that died (8 agents, not 22). The
+  per-agent report files written to `C:/Users/rahul/.claude/jobs/601c7091/tmp/` were the
+  insurance and were not needed this time.
+- **THREE CHANGES THAT COULD DESTROY A CUSTOMER'S DATA, all the same shape.** (1) Web camera
+  zones: a failed zone read left the canvas empty, and saving is a **whole-camera replace**, so
+  drawing one zone deleted every zone that camera really had — silently, no error anywhere.
+  (2) Web notification routing: a failed read substituted the **watchlist WhatsApp subscriber
+  list** and presented it as the tenant's saved alert routing; "correcting" the fabrication
+  overwrote the real routing. (3) Operations ledger: seven of eight section reads collapsed to
+  `[]` through one `safe()` helper, so "no areas configured" and "no evidence issues" were stated
+  as fact. All three now refuse the write and say why.
+- **The gateway defect a customer would notice first:** a WHEP live-video session whose `Location`
+  could not be safely proxied was returned as **201 Created with the header simply missing**, so
+  the phone could never send ICE or hang up. Live video died with a success status and no log on
+  either side. Now a 502.
+- **Also closed in the gateway:** live-video read auth collapsed **22 distinct refusal conditions**
+  into one fixed log line (its publish sibling has logged the real reason all along); the watchlist
+  projection health check answered `current, 0 pending` when the owner service answered `null`,
+  `{}` or nothing — **a check that exists because a stalled projector is otherwise silent must not
+  go green on silence**; a typo in `TENANT_DISCOVERY_CONFIG_JSON` silently removed **every business
+  name from every phone**, byte-identical to "none configured"; dropped realtime envelopes
+  (including **authorization revocations**) and dropped policy-audit records now log.
+- **The i18n trapdoor is still open and now reports.** `8950b43e` fixed the missing `common.`
+  prefix, but `defaultValue: key` remains — any key in code and not in the catalogue still renders
+  as a raw machine label in both languages. Catalogues verified complete today (31 keys, 0 missing
+  in `en` or `ar`), so it is **armed, not firing**. A miss now logs at error level once per key.
+- **The connector bundle was worse than reported.** `082605d` correctly taught `build.py` to
+  package the DNS fix — **and the tarballs were never rebuilt**. The stale bundle's `install.sh`
+  also had **no `NETWORK_SERVICE_FILE` at all**, so even with the files present the shipped
+  installer had no code to install or enable the preflight unit. Both halves ship now, rebuilt
+  with `build.py` and never hand-assembled, with a stale-bundle guard **mutation-proven** by
+  restoring the old tarball and watching it fail. Also added `TimeoutStartSec=300` — the 120 s
+  preflight poll sat under systemd's 90 s default, so systemd would SIGTERM it before it could
+  print its own explanation. **Nothing ran on real hardware**; `nmcli`, `getent` and the systemd
+  unit have no test coverage, and the bundle is **uncommitted and unpublished**, so it reaches no
+  site until an operator reinstalls from it.
+- **Verified by hand on the committed tree, every count at or above baseline:** api-gateway
+  **109 suites / 756 tests** (was 106/745), alerts 32/186, analytics 22/230 (was 21/228), topology
+  25/99 (was 96 tests), watchlist 8/68 (was 67), forensics 18/84, mobile-experience 11/133,
+  recordings 17/105, mobile contract **583** (was 581). `contracts:check` 285/282/60,
+  `check:i18n`, `checkV2Tokens`, `checkV2Contrast`, `prettier --check` on all 45 files and
+  `eslint --max-warnings=0` on every changed `.ts`/`.tsx` all exit 0. **Zero deletions, zero
+  renames, no test removed.**
+
+### Codex re-review: CHANGES REQUIRED, ten findings (7 High)
+
+Codex CLI 0.145.0 `gpt-5.6-sol` at xhigh, 1h40m, 302,880 tokens, `--sandbox read-only`. It
+confirms the mTLS work was **not loosened in either direction** and that **no error handling doing
+real work was removed** — "the regressions are the opposite shape: fallbacks the sweep missed".
+
+1. **High** `integration-dispatcher/src/main.mjs:115,:173` — a cold-start failure falls back to an
+   empty subscription cache and then reports `healthy:true`, HTTP 200, zero deliveries.
+2. **High** `VideoCanvasOverlay.tsx:1857,:2662` — the new zone guard has a **race**: the loading
+   value is discarded (`const [, setLoadingRois]`), so during a load the flag still holds the
+   _previous_ camera's value and a Save can still PUT empty zones onto the newly selected camera.
+3. **High** `topology/polygons.service.ts:162` — `parseRoi` still swallows corruption and `list()`
+   filters the nulls, so **corrupt zones return `200 []`** — which the new web guard then reads as
+   a _successful_ empty load and permits the whole-list replace. **This pair is the one that can
+   still delete a customer's zones.**
+4. **High** `mobile-live.service.ts:361` — narrowed, not closed: a 201 with **no** Location at all
+   still returns a session the phone can never PATCH or DELETE.
+5. **High** `watchlist.service.ts:377,:392` — **the only "revert as written"**. The raw bucket URL
+   was genuinely unsafe, but `url: ''` turns a signing outage into a valid-looking absence, and the
+   new test pins that wrong shape. Explicit unavailable marker required.
+6. **High** `SettingsScreen.tsx:98,:156` + `RedesignV2App.tsx:700` — the sweep edited the
+   **comments** beside these catches and left the catches. A failed read of the fingerprint
+   auto-lock timeout silently becomes `oneMinute`; a failed write is swallowed **after the chip has
+   already moved**, so the product states a security setting saved when it may not have.
+7. **High** `realtime-ws.service.ts:303,:305` — parse failures log now, but a semantically
+   malformed envelope still returns silently, so a revoked operator's websocket stays open.
+8. **Medium** `mobile-experience.service.ts:667,:696` — `sites(request).catch(() => [])` makes
+   `allSettled` report fulfilment, so "today" is computed on a UTC/device fallback with no warning.
+9. **Medium** `analytics.service.ts:476` — the new Redis retry re-enters `onModuleInit()` with no
+   destroyed guard.
+10. **Medium** IAM controller CRLF churn — **already closed** by the verification agent's
+    formatting repair (1490/807 → 900/211 lines; the controller collapsed from 919 phantom
+    whitespace lines to its real 15-line `/iam/me` 200-empty → 401 fix).
+
+**Codex's own caveat, stated plainly: under `--sandbox read-only` it could not run jest**, so
+findings 1–10 are source reasoning, not test-backed.
+
+### Environment facts confirmed again this session
+
+- `apps/web` has no `next` and `apps/mobile` has no react-navigation / gesture-handler /
+  expo-google-fonts, so those gates **cannot run in this checkout**. `package.json` untouched in
+  both. **Do not fix this with a workspace install** — pnpm rebuilds `node_modules` from scratch
+  and would break three service packages that currently test green.
+- `apps/mobile`'s `test` script chains `tsc`, so it fails here on missing modules. Run the contract
+  suite directly: `node --test "src/**/*.contract.test.mjs" …` — 583 pass.
+- **Three pre-existing failures, each proven identical at HEAD in a clean detached worktree:**
+  `architecture:guardrails` (`check-reports-db-opt-in-source.test.mjs:26`), `eslint` on
+  `integration-dispatcher/src/main.mjs` (no `sourceType: module` override for `services/**/*.mjs`
+  in the root config), and `analytics` **build** (`libs/contracts` → `Cannot find module
+'node:crypto'`; analytics itself typechecks clean).
+- **The Edit tool writes CRLF into LF files on this host** and inflated this diff by ~590 lines
+  before repair. Separately, three _committed generated_ files dated 2026-07-18 are fully CRLF on
+  disk while their git blobs are LF — git's stat cache hid it and it failed
+  `architecture:guardrails` with a misleading `database env reference check FAILED`. Normalised,
+  byte-identical to HEAD.
+
+### Still open
+
+- **Owner, unanswered and blocking two investigations:** does Access Control now list
+  `recording.files.read` after the save that returned 500, and does the phone's **More** menu show
+  a "Recordings" row at all? The two competing diagnoses predict **different screens** and nothing
+  in the repo can settle it.
+- The nine live findings above, in `wf_25cded43-f2e`.
+- **Dead code, found not deleted** (belongs to track 3's lease): `StorageService.resolveObjectKey`,
+  `objectExists` and `deleteObject` (`api-gateway/src/services/storage.service.ts:329-382`) have
+  zero callers repo-wide. `objectExists` reads a GCS transport failure as "the object does not
+  exist" — this exact defect class, but unreachable, so **delete the methods rather than fix them**.
+- Track 5 (type strengthening) still has not run on four of five leases.
+
 ## 2026-08-03 (staging provisioning) First real attempt to stand up `veyviz-staging` — 41 resources exist, the cluster does not, and two blockers are outside this repo
 
 - **NOTHING IS DEPLOYED. No product is running in staging.** A Terraform apply ran and
