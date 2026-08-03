@@ -25,7 +25,6 @@ import { NativeLiveGridPlaybackPool } from '../native/media/nativeLiveGridPlayba
 import { NativeMobileAlertAcknowledgementRuntime } from '../services/mobileAlertAcknowledgementRuntime';
 import { createExpoAlertEvidenceRuntimeFromEnv } from '../services/mobileAlertEvidenceRuntime';
 import { NativeMobileLnprTriageRuntime } from '../services/mobileLnprTriageRuntime';
-import { createExpoRecordingPlaybackRuntimeFromEnv } from '../services/mobileRecordingPlaybackRuntime';
 import { registerMobileServerSessionClear } from '../services/mobileServerEndpoints';
 import type { AuthSession } from '../services/veyvizPorts';
 import { createBiometricFlagStorage } from './auth/protectedStorage';
@@ -402,7 +401,6 @@ function AuthenticatedApp({
   const runtimes = useMemo(
     () => ({
       evidenceRuntime: createExpoAlertEvidenceRuntimeFromEnv(),
-      playbackRuntime: createExpoRecordingPlaybackRuntimeFromEnv(() => undefined),
       livePool: new NativeLiveGridPlaybackPool({
         api: controller.api,
         // The six-stream budget is the pool's own default. Repeating the number here
@@ -429,8 +427,8 @@ function AuthenticatedApp({
   // the pool's renewal runs on a timer and a React state update lands a tick later, which
   // is long enough. stopAll drops the streams already up.
   //
-  // The five media factories do NOT re-resolve: createExpoAlertEvidenceRuntimeFromEnv and
-  // its four siblings call resolveMobileApiBaseUrl once and keep the string. What saves
+  // The media factories do NOT re-resolve: createExpoAlertEvidenceRuntimeFromEnv and its
+  // siblings call resolveMobileApiBaseUrl once and keep the string. What saves
   // them is not per-request resolution, it is that signOut below sends the app to the
   // sign-in screen, which unmounts AuthenticatedApp - so this useMemo, and every address
   // captured inside it, is rebuilt from scratch on the way back in. Anything that ever
@@ -618,7 +616,6 @@ function AuthenticatedApp({
     session,
     sessions: controller.sessions,
     evidenceRuntime: runtimes.evidenceRuntime,
-    playbackRuntime: runtimes.playbackRuntime,
     livePool: runtimes.livePool,
     triageRuntime: runtimes.triageRuntime,
     acknowledgement: runtimes.acknowledgement,

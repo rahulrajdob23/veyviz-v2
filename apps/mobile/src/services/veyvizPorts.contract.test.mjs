@@ -1087,3 +1087,107 @@ test('one unreadable analytics section no longer blanks the other four', () => {
   assert.equal(parsed.sections.lpr.status, 'unavailable');
   assert.equal(parsed.sections.lpr.reason, 'unreadable');
 });
+
+// A 200 on the auth endpoints used to be believed on sight: `request<AuthSession>`
+// asserted the type without checking it, so a body with no accessToken was stored
+// as a signed-in session and every later call sent `Authorization: Bearer undefined`.
+test('refuses an auth response that carries no access token', async () => {
+  const emptyBody = (url) =>
+    url.pathname === '/api/mobile/v1/auth/login' || url.pathname === '/api/mobile/v1/auth/refresh'
+      ? json({ data: { sessionId: 'session-1', tenantId: 'tenant-a' } })
+      : undefined;
+  const { api } = createHarness({ handler: emptyBody });
+
+  const signedIn = await api.signIn({
+    tenantId: 'tenant-a',
+    email: 'operator@example.com',
+    password: 'secret',
+    device: { deviceId: 'device-1', platform: 'android', appVersion: '1.0.0' },
+  });
+  assert.equal(signedIn.ok, false);
+  assert.equal(signedIn.error.code, 'MOBILE_AUTH_CONTRACT_INVALID');
+  // Retrying the same request gets the same unusable body; a retry loop on sign-in
+  // is how a bad gateway becomes a lockout.
+  assert.equal(signedIn.error.retryable, false);
+
+  const exchanged = await api.exchangeAuthorizationCode({
+    code: 'code',
+    codeVerifier: 'verifier',
+    redirectUri: 'veyviz://callback',
+    device: { deviceId: 'device-1', platform: 'ios', appVersion: '1.0.0' },
+  });
+  assert.equal(exchanged.ok, false);
+
+  const refreshed = await api.refreshSession({
+    tenantId: 'tenant-a',
+    refreshToken: 'refresh',
+    sessionId: 'session-1',
+    authMode: 'native-credential',
+    deviceId: 'device-1',
+  });
+  assert.equal(refreshed.ok, false);
+  assert.equal(refreshed.error.code, 'MOBILE_AUTH_CONTRACT_INVALID');
+});
+
+// Every field the app later reads off a session comes back, and nothing the wire
+// invented is carried into secure storage.
+test('keeps every declared session field and drops anything else the wire sends', async () => {
+  const { api } = createHarness({
+    handler: (url) =>
+      url.pathname === '/api/mobile/v1/auth/login'
+        ? json({
+            data: {
+              accessToken: '  access-token-1  ',
+              refreshToken: 'refresh-token-1',
+              expiresAt: '2026-08-04T10:00:00.000Z',
+              sessionId: 'session-1',
+              deviceId: 'device-1',
+              tenantId: 'tenant-a',
+              principalId: 'user-1',
+              authMode: 'native-credential',
+              impersonate: 'tenant-b',
+            },
+          })
+        : undefined,
+  });
+
+  const signedIn = await api.signIn({
+    tenantId: 'tenant-a',
+    email: 'operator@example.com',
+    password: 'secret',
+    device: { deviceId: 'device-1', platform: 'android', appVersion: '1.0.0' },
+  });
+  assert.equal(signedIn.ok, true);
+  // Round-tripped through JSON because the module loader hands back objects from its
+  // own realm, which deepStrictEqual refuses on prototype identity alone.
+  assert.deepEqual(JSON.parse(JSON.stringify(signedIn.data)), {
+    accessToken: 'access-token-1',
+    refreshToken: 'refresh-token-1',
+    expiresAt: '2026-08-04T10:00:00.000Z',
+    sessionId: 'session-1',
+    deviceId: 'device-1',
+    tenantId: 'tenant-a',
+    principalId: 'user-1',
+    authMode: 'native-credential',
+  });
+});
+
+// authMode is a two-value union the session runtime branches on; a third value
+// off the wire must not reach it.
+test('drops an unrecognised authMode rather than carrying it into the session', async () => {
+  const { api } = createHarness({
+    handler: (url) =>
+      url.pathname === '/api/mobile/v1/auth/login'
+        ? json({ data: { accessToken: 'access-token-1', authMode: 'device-certificate' } })
+        : undefined,
+  });
+
+  const signedIn = await api.signIn({
+    tenantId: 'tenant-a',
+    email: 'operator@example.com',
+    password: 'secret',
+    device: { deviceId: 'device-1', platform: 'android', appVersion: '1.0.0' },
+  });
+  assert.equal(signedIn.ok, true);
+  assert.equal(signedIn.data.authMode, undefined);
+});

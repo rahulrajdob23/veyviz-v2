@@ -45,10 +45,10 @@ const WILDCARD = '*';
 const ACKNOWLEDGE_PERMISSION = 'alerts.alerts.write';
 const TRIAGE_PERMISSION = 'lpr.visits.annotate';
 
-// R1 has landed, so this now uses the shared defensive reader instead of a local copy
-// with its own `as Record<string, unknown>` on an unvalidated value. `readRows` returns
-// `unknown[]` and the predicate below is what makes them strings - the assertion this
-// replaced named the whole session object a record before anything had checked it.
+// The session payload is whatever the wire sent, so it is narrowed by a predicate and
+// never by an assertion: `readRows` hands back `unknown[]` and the filter below is what
+// actually proves the entries are strings. An `as Record<string, unknown>` here would
+// compile for a string, a number or an array and hand all three to the permission check.
 function stringRows(source: unknown, key: string): string[] {
   return readRows(source, key).filter((entry): entry is string => typeof entry === 'string');
 }

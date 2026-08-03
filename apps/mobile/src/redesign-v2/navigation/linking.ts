@@ -32,9 +32,20 @@ export function resolveNotificationRoute(target: {
   return { tab: route.tab, screen: route.screen, params: { [route.paramName]: target.id } };
 }
 
+// Every https host the binary claims natively has to be repeated here, or the
+// tap is accepted by the OS and then lands nowhere: Android/iOS open the app on
+// a link whose host is in app.json, and React Navigation only routes it if the
+// same host is in this list. They are two separate registrations of the same
+// fact, which is why linking.contract.test.mjs asserts the two lists match
+// rather than trusting anyone to remember. Both environments are claimed by one
+// binary on purpose - the API address is chosen by EXPO_PUBLIC_API_BASE_URL at
+// build time, and a build that could not open its own environment's links would
+// be a second place to get that choice wrong.
+export const DEEP_LINK_HOSTS = ['staging.veyviz.com', 'hub.veyviz.com'];
+
 export function buildLinkingConfig() {
   return {
-    prefixes: ['veyviz://', 'https://hub.veyviz.com'],
+    prefixes: ['veyviz://', ...DEEP_LINK_HOSTS.map((host) => `https://${host}`)],
     config: {
       screens: {
         Tabs: {

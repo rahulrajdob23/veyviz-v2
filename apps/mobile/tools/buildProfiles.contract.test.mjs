@@ -29,6 +29,36 @@ test('a setting added to one profile is not forgotten in the others', () => {
   }
 });
 
+// Which server a build talks to is decided here and nowhere else, and getting it
+// wrong is invisible until someone signs in: the app looks perfectly healthy and
+// is simply pointed at the wrong company's data, or at a host that does not
+// answer at all. The two internal profiles are the ones an owner or a tester
+// installs, so they follow the environment currently being stood up - staging.
+// "production" is deliberately left on the production address; changing it is a
+// release decision, not a config tidy-up.
+const STAGING_ORIGIN = 'https://staging.veyviz.com';
+const PRODUCTION_ORIGIN = 'https://hub.veyviz.com';
+const EXPECTED_ORIGIN = {
+  'development-simulator': STAGING_ORIGIN,
+  preview: STAGING_ORIGIN,
+  production: PRODUCTION_ORIGIN,
+};
+
+test('each build profile talks to the environment it says it does', () => {
+  for (const [name, profile] of profiles) {
+    const origin = EXPECTED_ORIGIN[name];
+    assert.ok(origin, `build profile "${name}" has no declared environment`);
+    assert.equal(profile.env.EXPO_PUBLIC_API_BASE_URL, origin, `"${name}" API address`);
+    // Sign-in has to be trusted against the same host that serves the API, or a
+    // build accepts tokens minted by a different environment.
+    assert.equal(
+      profile.env.EXPO_PUBLIC_MOBILE_OIDC_ALLOWED_ISSUER_REALM_BASE_URLS,
+      `${origin}/keycloak/realms`,
+      `"${name}" would trust sign-in from a different environment than it reads data from`,
+    );
+  }
+});
+
 test('the version the phone reports to us is the version it actually is', () => {
   for (const [name, profile] of profiles) {
     assert.equal(

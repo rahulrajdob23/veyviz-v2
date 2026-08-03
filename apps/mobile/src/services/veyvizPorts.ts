@@ -582,29 +582,35 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
         { retry: false },
       ),
     signIn: (input) =>
-      publicClient.request<AuthSession>('/api/mobile/v1/auth/login', {
-        method: 'POST',
-        body: {
-          tenantId: input.tenantId,
-          ...(input.email ? { email: input.email.trim().toLowerCase() } : {}),
-          ...(input.operatorId ? { operatorId: input.operatorId.trim() } : {}),
-          password: input.password,
-          device: input.device,
-        },
-        retry: false,
-      }),
+      mapAuthSession(
+        publicClient.request<unknown>('/api/mobile/v1/auth/login', {
+          method: 'POST',
+          body: {
+            tenantId: input.tenantId,
+            ...(input.email ? { email: input.email.trim().toLowerCase() } : {}),
+            ...(input.operatorId ? { operatorId: input.operatorId.trim() } : {}),
+            password: input.password,
+            device: input.device,
+          },
+          retry: false,
+        }),
+      ),
     exchangeAuthorizationCode: (input) =>
-      publicClient.request<AuthSession>('/api/mobile/v1/auth/login', {
-        method: 'POST',
-        body: input,
-        retry: false,
-      }),
+      mapAuthSession(
+        publicClient.request<unknown>('/api/mobile/v1/auth/login', {
+          method: 'POST',
+          body: input,
+          retry: false,
+        }),
+      ),
     refreshSession: (input) =>
-      publicClient.request<AuthSession>('/api/mobile/v1/auth/refresh', {
-        method: 'POST',
-        body: input,
-        retry: false,
-      }),
+      mapAuthSession(
+        publicClient.request<unknown>('/api/mobile/v1/auth/refresh', {
+          method: 'POST',
+          body: input,
+          retry: false,
+        }),
+      ),
     logout: (session) =>
       clientFor(session).request('/api/mobile/v1/auth/logout', {
         method: 'POST',
@@ -1210,6 +1216,55 @@ function isAnalyticsStatus(value: unknown): value is MobileAnalyticsStatus {
 function isAnalyticsWindow(value: unknown): value is MobileAnalyticsWindow {
   return value === '24h' || value === '7d' || value === '30d';
 }
+
+// The three auth endpoints were the only place in this client where a wire body was
+// given a confident type without ever being checked: `request<AuthSession>` asserts,
+// it does not validate. A 200 carrying anything else - an error the gateway shaped
+// wrongly, a proxy's own JSON, a truncated body - was therefore accepted as a session,
+// stored, and every later call sent `Authorization: Bearer undefined` until the user
+// reinstalled. `accessToken` is the one field the rest of the app cannot work without,
+// so a body without it is a failed sign-in and must be reported as one.
+function parseAuthSession(value: unknown): AuthSession | undefined {
+  const root = objectRecord(value);
+  if (!root) return undefined;
+  // ponytail: 8 KiB ceiling on the two tokens. Keycloak access tokens here are 1-2 KiB,
+  // so this is headroom, not a fit - raise it if a tenant's role set ever outgrows it.
+  const accessToken = boundedString(root.accessToken, 8192);
+  if (!accessToken) return undefined;
+  const authMode = root.authMode;
+  return {
+    accessToken,
+    refreshToken: boundedString(root.refreshToken, 8192),
+    expiresAt: clean(root.expiresAt),
+    sessionId: clean(root.sessionId),
+    deviceId: clean(root.deviceId),
+    tenantId: clean(root.tenantId),
+    principalId: clean(root.principalId),
+    authMode: authMode === 'pkce' || authMode === 'native-credential' ? authMode : undefined,
+  };
+}
+
+async function mapAuthSession(
+  pending: Promise<MobileApiResult<unknown>>,
+): Promise<MobileApiResult<AuthSession>> {
+  const result = await pending;
+  if (!result.ok) return result;
+  const data = parseAuthSession(result.data);
+  if (data) return { ok: true, data, meta: result.meta };
+  return {
+    ok: false,
+    error: {
+      code: 'MOBILE_AUTH_CONTRACT_INVALID',
+      message: 'The sign-in response did not carry a session.',
+      // Not retryable: repeating the same request gets the same unusable body, and a
+      // retry loop on the sign-in path is how a bad gateway turns into a lockout.
+      retryable: false,
+      status: 502,
+    },
+    meta: result.meta,
+  };
+}
+
 async function mapRows<T extends CanonicalRecord>(
   pending: Promise<MobileApiResult<unknown>>,
   requireIds = true,

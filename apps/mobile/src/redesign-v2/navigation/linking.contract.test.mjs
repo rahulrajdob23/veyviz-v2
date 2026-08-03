@@ -1,10 +1,13 @@
 // apps/mobile/src/redesign-v2/navigation/linking.contract.test.mjs
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import test from 'node:test';
 
 import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
 
-const { resolveNotificationRoute } = loadServiceModule('../redesign-v2/navigation/linking.ts');
+const { resolveNotificationRoute, buildLinkingConfig } = loadServiceModule(
+  '../redesign-v2/navigation/linking.ts',
+);
 const { REGISTERED_ROUTES, TAB_ORDER, TAB_ICONS } = loadServiceModule(
   '../redesign-v2/navigation/routes.ts',
 );
@@ -69,6 +72,30 @@ test('every notification destination names a route this app actually registers',
       `${target.type} -> ${destination.tab}/${destination.screen} is not registered`,
     );
   }
+});
+
+test('every web address the installed app claims is one it can actually route', () => {
+  // Three separate registrations of the same fact: the iOS entitlement, the
+  // Android intent filter, and this list. Miss one and the tap is accepted and
+  // then goes nowhere, which looks to the owner like the app ignoring them. The
+  // staging address is here because that is the environment being stood up; the
+  // production one stays because one binary is built for both.
+  const app = JSON.parse(fs.readFileSync(new URL('../../../app.json', import.meta.url), 'utf8'));
+  const ios = app.expo.ios.associatedDomains.map((entry) => entry.replace('applinks:', '')).sort();
+  const android = app.expo.android.intentFilters
+    .flatMap((filter) => filter.data)
+    .filter((entry) => entry.scheme === 'https')
+    .map((entry) => entry.host)
+    .sort();
+  // plain() for the same cross-realm reason as everywhere else in this file.
+  const routed = plain(buildLinkingConfig().prefixes)
+    .filter((prefix) => prefix.startsWith('https://'))
+    .map((prefix) => prefix.slice('https://'.length))
+    .sort();
+
+  assert.ok(routed.includes('staging.veyviz.com'), 'staging links would land nowhere');
+  assert.deepEqual(ios, routed, 'iOS associatedDomains and the linking prefixes disagree');
+  assert.deepEqual(android, routed, 'Android intentFilters and the linking prefixes disagree');
 });
 
 test('the tab bar is the five tabs the design defines, in the design order', () => {

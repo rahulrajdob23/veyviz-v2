@@ -29,12 +29,10 @@ function loadNativeRecordingVideoSurface(): typeof NativeRecordingVideoSurfaceCo
   return mod.NativeRecordingVideoSurface;
 }
 
-// ponytail: the shared services.playbackRuntime is wired at app start with a
-// permanent no-op onSource callback (see RedesignV2App.tsx, out of scope for
-// this task), so it can never actually deliver a source to any screen. This
-// screen builds its own runtime instance from the same factory instead - see
-// the task report for the full gap this leaves for any other feature that
-// tries to use services.playbackRuntime directly.
+// This screen builds its own playback runtime rather than taking one from
+// services. The runtime hands its source to a callback fixed at construction,
+// so an instance can only ever feed the one screen that built it - which is why
+// there is no shared one on the services object to reach for.
 export function RecordingPlayerScreen({
   navigation,
   route,

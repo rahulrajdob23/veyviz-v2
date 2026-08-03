@@ -1,11 +1,7 @@
-// apps/mobile/src/redesign-v2/live/useLiveVideoSession.ts
-//
-// The Live tab's actual video. Everything under this hook was already built and
-// simply never called from v2: RedesignV2App constructs a NativeLiveGridPlaybackPool
-// and hands it to every screen as services.livePool, capped at six concurrent
-// sessions. Until this file existed the tab drew a one-frame-per-second JPEG still
-// in an <Image> and labelled it LIVE, which is why every tile on the device read
-// "Connecting" and never showed a picture.
+// The Live tab's video. It is the only caller of services.livePool, the shared
+// NativeLiveGridPlaybackPool capped at six concurrent sessions, so a tile that wants a
+// picture asks through here and nowhere else - two callers would each believe they held
+// a stream the pool had already given away.
 import { useEffect, useState } from 'react';
 
 import { useServices } from '../state/ServicesContext';

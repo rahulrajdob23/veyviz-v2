@@ -4,7 +4,6 @@ import type { NativeLiveGridPlaybackPool } from '../../native/media/nativeLiveGr
 import type { NativeMobileAlertAcknowledgementRuntime } from '../../services/mobileAlertAcknowledgementRuntime';
 import type { ExpoAlertEvidenceRuntime } from '../../services/mobileAlertEvidenceRuntime';
 import type { NativeMobileLnprTriageRuntime } from '../../services/mobileLnprTriageRuntime';
-import type { ExpoRecordingPlaybackRuntime } from '../../services/mobileRecordingPlaybackRuntime';
 import type { NativeMobileSessionRuntime } from '../../services/mobileSessionRuntime';
 import type { AuthSession, VeyvizApiPorts } from '../../services/veyvizPorts';
 import type { BiometricSessionStore } from '../auth/biometricStore';
@@ -22,7 +21,10 @@ export type Services = {
   session: AuthSession;
   sessions: NativeMobileSessionRuntime;
   evidenceRuntime: ExpoAlertEvidenceRuntime;
-  playbackRuntime: ExpoRecordingPlaybackRuntime;
+  // No recording playback runtime here. It delivers its source through a
+  // callback fixed when it is built, so one shared instance can only ever feed
+  // one screen; the screen that plays recordings builds its own with its own
+  // sink. A shared one would be a handle that looks usable and delivers nothing.
   livePool: NativeLiveGridPlaybackPool;
   triageRuntime: NativeMobileLnprTriageRuntime;
   acknowledgement: NativeMobileAlertAcknowledgementRuntime;
