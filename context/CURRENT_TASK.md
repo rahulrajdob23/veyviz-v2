@@ -1,3 +1,85 @@
+## RESUME HERE — staging readiness run `wf_965bacd1-ec9` was in flight at 20:33
+
+**Written as a deliberate stop-point ahead of a usage reset. NOTHING FROM THIS RUN IS COMMITTED.**
+
+### State
+
+- **Last commit is `84aec897`.** Everything before it is safe and hand-verified.
+- **UNCOMMITTED ON DISK: 129 files, +4,311 / −1,628, plus ~20 new files.** Phase 1 (five targeted
+  fixes) and track 5 have reported; **track 7 was still running**, then a Codex review and a final
+  verification that have **not** run. Treat all of it as unverified — the code survives a kill and
+  the agent reports do not.
+- **14 agent returns rescued** into `logs/2026-08-03-sr-agent-returns.md`, plus six lane reports at
+  `logs/2026-08-03-sr-*.md`. The job temp directory is deleted with the job; these are the durable
+  copies.
+
+### How to resume
+
+```
+Workflow({ scriptPath: "C:/Users/rahul/.claude/projects/E--Quadbridge-Veyviz-Veyviz-mobile-app-veyviz-mobile-app-v1/601c7091-b317-44ee-8098-79d63a7f1ebb/workflows/scripts/staging-readiness-everything-wf_965bacd1-ec9.js" })
+```
+
+Relaunch fresh. **Do not use `resumeFromRunId`** — same-session cache only. If the work on disk
+looks complete, verify and commit it rather than re-running agents over files they already fixed.
+
+### THREE THINGS TO CHECK BEFORE ANYTHING ELSE
+
+1. **Something was left STAGED in the index by an agent.** `git status` shows `D ` (staged
+   deletion) on `apps/mobile/src/native/hooks/useNativeSdPreview.ts` and
+   `apps/mobile/tools/expo51-glob-compat.cjs`. A staged deletion commits silently into whatever is
+   committed next. **Inspect the index before any commit** and commit with an explicit pathspec.
+   `useNativeSdPreview.ts` is named in DECISIONS.md MOBILE-003 as retained _because a v2 render
+   test still mocks its path_ — and the render suite cannot run in this checkout, so nothing here
+   would catch that break.
+2. **`package.json` is modified.** It has been untouched all session and both "gate cannot run"
+   notes depend on that. Find out what changed and why before trusting any gate result.
+3. **Two files were deleted that no gate here can vet:** `services/forensics/src/jest.d.ts` and the
+   two above. Grep the whole repo for each basename including `deploy/`, `docker/`, `.github/`,
+   `tools/` and every yaml/json before accepting the deletion.
+
+### Baselines to beat, all measured by hand on `84aec897`
+
+api-gateway **109 / 762**, web **78 / 415** (`cd apps/web && npx jest`), topology 26/103,
+analytics 22/231, alerts 32/186, watchlist 8/68, forensics 18/84, mobile-experience 11/135,
+recordings 17/105, mobile contract **590**, integration-dispatcher 32. Plus `contracts:check`,
+`check:i18n`, `checkV2Tokens`, `checkV2Contrast`, `deploy:config:test`, `prettier --check`,
+`eslint --max-warnings=0`. **A count that goes DOWN is a deleted proof.**
+
+### What this run was asked to deliver (owner-directed, all of it, staging is the target)
+
+Watchlist face photo end to end · phone pointed at **staging.veyviz.com** · Home no longer blanking
+when no site can be named · High and Critical alerts distinguishable + the `dangerHigh` palette and
+its contrast gate · revocation hash format validated · zone shape validation · dispatcher probes
+split so a customer's dead endpoint stops restarting our pod · dead storage code deleted ·
+**staging notifications actually sending** (dry-run was reporting success and sending nothing) ·
+**MongoDB disk snapshots + a restore drill that counts what came back** · password reset made
+install-only for staging · then cleanup tracks 5 and 7 across all five areas.
+
+**Landed already, visible in the tree:** `probeState()` in the dispatcher separating live / ready /
+delivery health, `tools/deploy/run-mongodb-restore-drill.mjs` and its test,
+`deploy/helm/veyviz-hub/templates/mongodb-index-migrations.yaml`,
+`apps/web/components/watchlist/person-face-photo.tsx` + `face-photo-state.ts`, and
+`libs/shared/src/wire-payloads-are-unknown.ts`.
+
+### Owner answered this session — do not ask again
+
+- **The target is `veyviz-staging`.** `staging.veyviz.com` / `ingest-staging.veyviz.com`.
+  `hub.veyviz.com` is not in the picture. Production is not the subject.
+- **Notifications were never meant to be off.** Turn them on for staging.
+- **The MongoDB restore is to be tested.** It was never declined.
+- **cam-05 belongs to a different team.** Not our work.
+- **The three phone defects are to be fixed.** Nothing was blocking them.
+- **Do not offer a menu of two items and ask which.** The whole list gets fixed.
+
+### The one open question for the owner, stated exactly
+
+Access Control → Roles & Permissions → open `prod.admin` → search "recording" → is
+**`recording.files.read`** ticked? (Production is the only environment that exists today.) And on
+the phone, More → is there a **Recordings** row at all? The two competing diagnoses predict
+different screens.
+
+---
+
 ## 2026-08-03 (track 6 closed) The review findings are fixed and committed — `0f925c99`
 
 **Tree CLEAN. Commits this lane: `c8796675` (the sweep), `4b260c2d` + `41117037` + `a3882089`
