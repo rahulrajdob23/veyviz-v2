@@ -87,6 +87,71 @@ profiles. If the base domain is registered or parent-hosted outside the target
 project, its owner must delegate the generated zone's name servers once. That
 is an external domain-authority prerequisite, not a product-runtime mutation.
 
+## Committed environments (`-EnvironmentName`)
+
+`-TargetProfilePath` is for a brand-new GCP account handed a rendered pack
+outside Git. Environments that live in this repository are selected the other
+way, with `-EnvironmentName`:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\deploy\invoke-veyviz-product-greenfield-deploy.ps1 `
+  -Phase All -EnvironmentName veyviz-staging -DryRun -PrivateConfigPath $privateConfig
+```
+
+The name is the file stem of `deploy/config/environments/<name>.json`, the same
+~10-line input that `tools/deploy/render-greenfield-target-profile.mjs
+--environments` renders into the three tracked deployment inputs. Passing both
+`-EnvironmentName` and `-TargetProfilePath` is refused: they name the target two
+different ways.
+
+Every name is derived from that input exactly as the renderer derives it, so no
+second copy can drift:
+
+| Value                     | Derivation                                                                                     |
+| ------------------------- | ---------------------------------------------------------------------------------------------- |
+| project/namespace/release | `gcpProjectId`                                                                                 |
+| cluster                   | `<project>-gke-<region>`                                                                       |
+| registry                  | `<region>-docker.pkg.dev/<project>/<artifactRegistryRepository>` (default repo `veyviz`)       |
+| state bucket              | `veyviz-tfstate-<project>`                                                                     |
+| backend                   | `deploy/terraform/envs/prod/backend-<project>.hcl`                                             |
+| Terraform inputs          | `deploy/config/tenants/<project>.<profile>.tfvars.json`                                        |
+| Helm values               | `deploy/helm/veyviz-hub/<project>-<profile>.yaml`                                              |
+| secret prefix             | `<project>-<isolationTier>` (default tier `premium-cell`)                                      |
+| app/ingest host           | `hubDomain` / `ingestDomain`                                                                   |
+| DNS zone                  | longest shared label suffix of those two hostnames                                             |
+| release identity          | `<project>-release-build`, `<project>-cloudbuild-release-source`, `<project>-release-evidence` |
+
+Preflight for an environment run does **not** call
+`validate-veyviz-product-greenfield-config.mjs` — that validator hard-codes
+`veyviz-product` and would check the wrong project. It runs
+`render-greenfield-target-profile.mjs --environments --check --env <name>`
+instead, so a hand-edited backend, tfvars, or Helm values file fails Preflight
+rather than being deployed.
+
+## Pinning credentials (`-GoogleCredentialsPath`)
+
+Terraform authenticates with **Application Default Credentials**, not the
+`gcloud` active configuration. `gcloud config get-value project` agreeing with
+the target therefore proves nothing, and an operator following this runbook
+literally can apply a staging plan with production credentials.
+
+Pass `-GoogleCredentialsPath` with a service-account key file for the target.
+The script resolves it, refuses to continue unless its `project_id` equals the
+resolved target project, and sets `GOOGLE_APPLICATION_CREDENTIALS` for the life
+of the run:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\deploy\invoke-veyviz-product-greenfield-deploy.ps1 `
+  -Phase Foundation -EnvironmentName veyviz-staging `
+  -GoogleCredentialsPath C:\secure\veyviz-staging-deployer.json `
+  -PrivateConfigPath $privateConfig -Execute
+```
+
+Omitting it with `-Execute` is allowed — workload identity federation
+legitimately has no key file — but the run prints a warning naming the resolved
+target project. Confirm the ambient credentials belong to that project before
+approving or applying any plan. Keep the key file outside Git.
+
 ## Prerequisites
 
 1. Confirm the branch/commit and rollout approval.
@@ -112,7 +177,17 @@ state bucket as rollback.
 ## Private input
 
 Use this shape with real values only in the private file. The shown values are
-rejected placeholders, not credentials:
+rejected placeholders, not credentials.
+
+**The `veyviz-product-premium-cell-` prefix below is the default approved
+target's prefix, not a constant.** The script builds every accepted Secret
+Manager name from the resolved target's `secret_prefix`
+(`<project>-<isolationTier>`, e.g. `veyviz-staging-premium-cell` for
+`-EnvironmentName veyviz-staging`, or the `secretPrefix` field of a rendered
+`target-profile.json`). Copying the names below verbatim onto another target
+fails with `Private config contains unsupported runtime secret names`. Read the
+prefix off the target's `.tfvars.json` (`secret_prefix`) and substitute it in
+every key in this section, required and optional alike.
 
 ```json
 {

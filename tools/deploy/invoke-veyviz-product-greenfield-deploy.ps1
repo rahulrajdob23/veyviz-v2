@@ -9,6 +9,8 @@ param(
   [string]$BootstrapAuthorityStatePath = '',
   [string]$PrivateConfigPath = '',
   [string]$TargetProfilePath = '',
+  [string]$EnvironmentName = '',
+  [string]$GoogleCredentialsPath = '',
   [string]$ProjectBootstrapTfvarsPath = '',
   [string]$ExpectedOperatorAccount = '',
   [string]$RunId = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ'),
@@ -30,6 +32,11 @@ Set-StrictMode -Version 2.0
 
 if ($Execute -and $DryRun) {
   throw 'Choose either -Execute or -DryRun, not both.'
+}
+if ($TargetProfilePath -and $EnvironmentName) {
+  throw ('Choose either -TargetProfilePath (a rendered portable handoff pack) or -EnvironmentName ' +
+    '(a committed deploy/config/environments/<name>.json), not both. They name the target two ' +
+    'different ways and the two answers can disagree.')
 }
 
 $preview = -not $Execute
@@ -58,6 +65,17 @@ $targetRendererPath = Join-Path $repoRoot 'tools\deploy\render-greenfield-target
 $gcloudCommand = if ([System.Environment]::OSVersion.Platform -eq [System.PlatformID]::Win32NT) { 'gcloud.cmd' } else { 'gcloud' }
 $targetProfile = $null
 $resolvedTargetProfilePath = ''
+# Initialised before the target branch below so Set-StrictMode 2.0 can never read
+# an environment-derived value on a run that did not pass -EnvironmentName.
+$environmentInput = $null
+$environmentInputPath = ''
+$environmentSecretPrefix = ''
+$environmentBaseDomain = ''
+$environmentAppDomain = ''
+$environmentIngestDomain = ''
+$environmentReleaseServiceAccountId = ''
+$environmentReleaseSourceBucket = ''
+$environmentReleaseEvidenceBucket = ''
 if ($TargetProfilePath) {
   $resolvedTargetProfilePath = (Resolve-Path -LiteralPath $TargetProfilePath).Path
   $targetProfile = Get-Content -LiteralPath $resolvedTargetProfilePath -Raw | ConvertFrom-Json
@@ -91,19 +109,112 @@ if ($TargetProfilePath) {
   if ($targetProfile.projectBootstrapTfvarsPath -and -not $ProjectBootstrapTfvarsPath) {
     $ProjectBootstrapTfvarsPath = & $resolveProfileFile ([string]$targetProfile.projectBootstrapTfvarsPath)
   }
+} elseif ($EnvironmentName) {
+  # Committed environment. The three deployment inputs are generated and tracked, so
+  # every name below must match tools/deploy/render-greenfield-target-profile.mjs
+  # (normalizeEnvironmentInput). Preflight re-runs that renderer in --check mode, which
+  # is what stops a hand-edited tfvars or Helm values file from being deployed.
+  if ($EnvironmentName -notmatch '^[a-z][a-z0-9-]{1,40}$') {
+    throw "EnvironmentName must be a lowercase file name under deploy\config\environments; got '$EnvironmentName'."
+  }
+  $environmentsDirectory = Join-Path $repoRoot 'deploy\config\environments'
+  $environmentInputPath = Join-Path $environmentsDirectory "$EnvironmentName.json"
+  if (-not (Test-Path -LiteralPath $environmentInputPath -PathType Leaf)) {
+    $availableEnvironments = @(
+      Get-ChildItem -LiteralPath $environmentsDirectory -Filter '*.json' -ErrorAction SilentlyContinue |
+        ForEach-Object { $_.BaseName }
+    ) -join ', '
+    if (-not $availableEnvironments) { $availableEnvironments = '<none>' }
+    throw ("Unknown environment '$EnvironmentName': expected $environmentInputPath. " +
+      "Available environments: $availableEnvironments.")
+  }
+  $environmentInput = Get-Content -LiteralPath $environmentInputPath -Raw | ConvertFrom-Json
+  $environmentField = {
+    param([string]$Name, [string]$Default = '')
+    $property = $environmentInput.PSObject.Properties[$Name]
+    if ($property -and "$($property.Value)") { return [string]$property.Value }
+    return $Default
+  }
+  foreach ($field in @('gcpProjectId', 'region', 'hubDomain', 'ingestDomain')) {
+    if (-not (& $environmentField $field)) {
+      throw "Environment input $environmentInputPath is missing required field $field."
+    }
+  }
+  $project = & $environmentField 'gcpProjectId'
+  $region = & $environmentField 'region'
+  $isolationTier = & $environmentField 'isolationTier' 'premium-cell'
+  $environmentProfile = & $environmentField 'profile' 'premium-shared-cost'
+  $artifactRegistryRepository = & $environmentField 'artifactRegistryRepository' 'veyviz'
+  $cluster = "$project-gke-$region"
+  $namespace = $project
+  $release = $project
+  $registry = "$region-docker.pkg.dev/$project/$artifactRegistryRepository"
+  $stateBucket = "veyviz-tfstate-$project"
+  $backendPath = Join-Path $terraformDir "backend-$project.hcl"
+  $tfvarsPath = Join-Path $repoRoot "deploy\config\tenants\$project.$environmentProfile.tfvars.json"
+  $productValuesPath = Join-Path $chartPath "$project-$environmentProfile.yaml"
+  $environmentSecretPrefix = "$project-$isolationTier"
+  $environmentAppDomain = & $environmentField 'hubDomain'
+  $environmentIngestDomain = & $environmentField 'ingestDomain'
+  # ponytail: the DNS zone is read as the longest shared label suffix of the two
+  # hostnames (staging.veyviz.com + ingest-staging.veyviz.com -> veyviz.com). No
+  # public-suffix list; an environment hosted on a two-label ccTLD zone needs one.
+  $appLabels = $environmentAppDomain.Split('.')
+  $ingestLabels = $environmentIngestDomain.Split('.')
+  $sharedLabels = @()
+  for ($labelIndex = 1; $labelIndex -le [Math]::Min($appLabels.Count, $ingestLabels.Count); $labelIndex++) {
+    if ($appLabels[-$labelIndex] -ne $ingestLabels[-$labelIndex]) { break }
+    $sharedLabels = @($appLabels[-$labelIndex]) + $sharedLabels
+  }
+  if ($sharedLabels.Count -lt 2) {
+    throw ("hubDomain ($environmentAppDomain) and ingestDomain ($environmentIngestDomain) in " +
+      "$environmentInputPath share no DNS zone, so the base domain cannot be derived.")
+  }
+  $environmentBaseDomain = $sharedLabels -join '.'
+  $environmentReleaseServiceAccountId = "$project-release-build"
+  $environmentReleaseSourceBucket = "$project-cloudbuild-release-source"
+  $environmentReleaseEvidenceBucket = "$project-release-evidence"
 }
 if ($ProjectBootstrapTfvarsPath) {
   $ProjectBootstrapTfvarsPath = [System.IO.Path]::GetFullPath($ProjectBootstrapTfvarsPath)
 }
-$secretPrefix = if ($targetProfile) { [string]$targetProfile.secretPrefix } else { 'veyviz-product-premium-cell' }
-$baseDomain = if ($targetProfile) { [string]$targetProfile.baseDomain } else { 'veyviz.com' }
-$appDomain = if ($targetProfile) { [string]$targetProfile.appDomain } else { 'hub.veyviz.com' }
-$ingestDomain = if ($targetProfile) { [string]$targetProfile.ingestDomain } else { 'hubingest.veyviz.com' }
+$secretPrefix = if ($targetProfile) { [string]$targetProfile.secretPrefix } elseif ($environmentInput) { $environmentSecretPrefix } else { 'veyviz-product-premium-cell' }
+$baseDomain = if ($targetProfile) { [string]$targetProfile.baseDomain } elseif ($environmentInput) { $environmentBaseDomain } else { 'veyviz.com' }
+$appDomain = if ($targetProfile) { [string]$targetProfile.appDomain } elseif ($environmentInput) { $environmentAppDomain } else { 'hub.veyviz.com' }
+$ingestDomain = if ($targetProfile) { [string]$targetProfile.ingestDomain } elseif ($environmentInput) { $environmentIngestDomain } else { 'hubingest.veyviz.com' }
 $dnsManagedZone = if ($targetProfile) { [string]$targetProfile.dnsManagedZone } else { '' }
-$releaseServiceAccountId = if ($targetProfile) { [string]$targetProfile.releaseServiceAccountId } else { 'veyviz-product-release-build' }
-$releaseSourceBucket = if ($targetProfile) { [string]$targetProfile.releaseSourceBucket } else { 'veyviz-product-cloudbuild-release-source' }
-$releaseEvidenceBucket = if ($targetProfile) { [string]$targetProfile.releaseEvidenceBucket } else { 'veyviz-product-release-evidence' }
-$expectedOperatorAccount = if ($ExpectedOperatorAccount) { $ExpectedOperatorAccount } elseif (-not $targetProfile) { 'cloud.admin@veyviz.com' } else { '' }
+$releaseServiceAccountId = if ($targetProfile) { [string]$targetProfile.releaseServiceAccountId } elseif ($environmentInput) { $environmentReleaseServiceAccountId } else { 'veyviz-product-release-build' }
+$releaseSourceBucket = if ($targetProfile) { [string]$targetProfile.releaseSourceBucket } elseif ($environmentInput) { $environmentReleaseSourceBucket } else { 'veyviz-product-cloudbuild-release-source' }
+$releaseEvidenceBucket = if ($targetProfile) { [string]$targetProfile.releaseEvidenceBucket } elseif ($environmentInput) { $environmentReleaseEvidenceBucket } else { 'veyviz-product-release-evidence' }
+$expectedOperatorAccount = if ($ExpectedOperatorAccount) { $ExpectedOperatorAccount } elseif ($targetProfile -or $environmentInput) { '' } else { 'cloud.admin@veyviz.com' }
+
+# Terraform authenticates with Application Default Credentials, NOT the gcloud active
+# configuration. This host's ADC is a user account whose quota project is veyviz-product,
+# so an operator following the runbook literally can apply a staging plan with production
+# credentials. Pinning the key file here removes the ambiguity for the life of the script.
+if ($GoogleCredentialsPath) {
+  if (-not (Test-Path -LiteralPath $GoogleCredentialsPath -PathType Leaf)) {
+    throw "GoogleCredentialsPath does not exist: $GoogleCredentialsPath"
+  }
+  $resolvedGoogleCredentialsPath = (Resolve-Path -LiteralPath $GoogleCredentialsPath).Path
+  $googleCredentialDocument = Get-Content -LiteralPath $resolvedGoogleCredentialsPath -Raw | ConvertFrom-Json
+  $googleCredentialProjectProperty = $googleCredentialDocument.PSObject.Properties['project_id']
+  $googleCredentialProject = if ($googleCredentialProjectProperty) { [string]$googleCredentialProjectProperty.Value } else { '' }
+  if (-not $googleCredentialProject) {
+    throw "GoogleCredentialsPath $resolvedGoogleCredentialsPath has no project_id, so it cannot be checked against target project $project."
+  }
+  if ($googleCredentialProject -ne $project) {
+    throw ("GoogleCredentialsPath $resolvedGoogleCredentialsPath belongs to project " +
+      "$googleCredentialProject but this run targets $project. Terraform reads Application " +
+      'Default Credentials, so continuing would apply this plan to the wrong project.')
+  }
+  $env:GOOGLE_APPLICATION_CREDENTIALS = $resolvedGoogleCredentialsPath
+} elseif ($Execute) {
+  Write-Warning ("No -GoogleCredentialsPath was supplied, so Terraform will authenticate with this " +
+    "host's ambient Application Default Credentials. Terraform does NOT read the gcloud active " +
+    "configuration, so a matching 'gcloud config get-value project' proves nothing. Confirm those " +
+    "credentials belong to $project before approving or applying any plan.")
+}
 
 $phaseOrder = @()
 if ($ProjectBootstrapTfvarsPath) { $phaseOrder += 'BootstrapProject' }
@@ -649,7 +760,11 @@ function Read-PrivateConfig {
     }
     $overrides = [pscustomobject]$flatOverrides
   }
-  $actualNames = @($overrides.PSObject.Properties.Name)
+  # Enumerated one property at a time: the flat reader above keeps only names that
+  # match this target's secret prefix, so a private file written for another target
+  # yields an empty object, and `.Properties.Name` on an empty collection is a
+  # Set-StrictMode 2.0 error that hides the real "required secret is missing" message.
+  $actualNames = @($overrides.PSObject.Properties | ForEach-Object { $_.Name })
   $unknownNames = @($actualNames | Where-Object { $allowedRuntimeSecretNames -notcontains $_ })
   if ($unknownNames.Count -gt 0) {
     throw "Private config contains unsupported runtime secret names: $($unknownNames -join ', ')"
@@ -1152,6 +1267,14 @@ if ($targetProfile) {
   Invoke-NativeCommand -Stage 'Preflight' -FilePath 'node' -Arguments @(
     $targetRendererPath,
     '--validate-profile', $resolvedTargetProfilePath
+  )
+} elseif ($EnvironmentName) {
+  # The committed backend/tfvars/Helm values for this environment are generated files.
+  # Re-render them in --check mode so a hand edit fails Preflight instead of deploying.
+  # The product validator below is not usable here: it hard-codes PROJECT_ID veyviz-product.
+  Invoke-NativeCommand -Stage 'Preflight' -FilePath 'node' -Arguments @(
+    $targetRendererPath,
+    '--environments', '--check', '--env', $EnvironmentName
   )
 } else {
   Invoke-NativeCommand -Stage 'Preflight' -FilePath 'node' -Arguments @(

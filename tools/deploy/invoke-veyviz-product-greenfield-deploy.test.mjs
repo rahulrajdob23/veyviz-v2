@@ -148,6 +148,192 @@ test('portable target drives project creation and state bootstrap without fixed 
   }
 });
 
+test('a committed environment retargets every derived name away from veyviz-product', () => {
+  const secretPrefix = 'veyviz-staging-premium-cell';
+  const result = runScript(
+    [
+      '-Phase',
+      'All',
+      '-DryRun',
+      '-RunId',
+      'environment-name-test',
+      '-EnvironmentName',
+      'veyviz-staging',
+      '-PrivateConfigPath',
+      '<PRIVATE_CONFIG>',
+    ],
+    {
+      _tailscaleOAuthClientId: 'ts-client-value-must-not-print',
+      _tailscaleOAuthClientSecret: 'ts-secret-value-must-not-print',
+      ...Object.fromEntries(
+        requiredRuntimeSecrets
+          .map((name) => name.replace('veyviz-product-premium-cell', secretPrefix))
+          .map((name) => [name, `${name}-value-must-not-print`]),
+      ),
+    },
+  );
+
+  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+  const output = result.stdout;
+  assert.match(
+    output,
+    /Target: project=veyviz-staging region=asia-south1 cluster=veyviz-staging-gke-asia-south1 namespace=veyviz-staging release=veyviz-staging/,
+  );
+  assert.match(output, /asia-south1-docker\.pkg\.dev\/veyviz-staging\/veyviz/);
+  assert.match(output, /bucket_name=veyviz-tfstate-veyviz-staging/);
+  assert.match(
+    output,
+    /deploy\\config\\tenants\\veyviz-staging\.premium-shared-cost\.tfvars\.json/,
+  );
+  assert.match(output, /deploy\\helm\\veyviz-hub\\veyviz-staging-premium-shared-cost\.yaml/);
+  assert.match(output, /veyviz-staging-release-build@veyviz-staging\.iam\.gserviceaccount\.com/);
+  assert.match(output, /gs:\/\/veyviz-staging-cloudbuild-release-source\/source/);
+  assert.match(output, /staging\.veyviz\.com and ingest-staging\.veyviz\.com/);
+  // The backend file the environment renderer generates, not backend-veyviz-product.hcl.
+  assert.ok(
+    readFileSync('deploy/terraform/envs/prod/backend-veyviz-staging.hcl', 'utf8').length > 0,
+  );
+  // Preflight must re-check the generated inputs instead of validating veyviz-product.
+  assert.match(
+    output,
+    /render-greenfield-target-profile\.mjs --environments --check --env veyviz-staging/,
+  );
+  assert.doesNotMatch(output, /validate-veyviz-product-greenfield-config\.mjs/);
+  // Nothing about the default approved target may survive an environment run.
+  assert.doesNotMatch(output, /veyviz-product/);
+  assert.doesNotMatch(output, /value-must-not-print/);
+});
+
+test('the environment secret prefix follows the target, so product secret names are refused', () => {
+  const environmentArgs = [
+    '-Phase',
+    'Runtime',
+    '-DryRun',
+    '-RunId',
+    'environment-secret-prefix-test',
+    '-EnvironmentName',
+    'veyviz-staging',
+    '-PrivateConfigPath',
+    '<PRIVATE_CONFIG>',
+  ];
+
+  // The documented nested shape names the secrets explicitly, so copying the
+  // runbook's veyviz-product prefix onto staging is rejected by name.
+  const nested = runScript(environmentArgs, privateConfig());
+  assert.notEqual(nested.status, 0);
+  assert.match(
+    `${nested.stdout}\n${nested.stderr}`,
+    /Private config contains unsupported runtime secret names: veyviz-product-premium-cell-/,
+  );
+
+  // The flat shape is filtered by prefix, so the same file yields no overrides at
+  // all. That must report the missing required staging secret, not a strict-mode
+  // "property 'Name' cannot be found" crash.
+  const flat = runScript(environmentArgs, flatPrivateConfig());
+  assert.notEqual(flat.status, 0);
+  const flatOutput = `${flat.stdout}\n${flat.stderr}`;
+  // PowerShell hard-wraps host errors at the console width, so match across it.
+  assert.match(
+    flatOutput,
+    /Private config runtime secret veyviz-staging-premium-cell-[a-z-]+ must be a non-empty,\s+non-placeholder string/,
+  );
+  assert.doesNotMatch(flatOutput, /cannot be found on this object/);
+
+  for (const result of [nested, flat]) {
+    assert.doesNotMatch(result.stdout, /value-must-not-print/);
+    assert.doesNotMatch(result.stderr, /value-must-not-print/);
+  }
+});
+
+test('the two target selectors are mutually exclusive and an unknown environment is named', () => {
+  const both = runScript([
+    '-Phase',
+    'All',
+    '-DryRun',
+    '-EnvironmentName',
+    'veyviz-staging',
+    '-TargetProfilePath',
+    'does-not-matter.json',
+  ]);
+  assert.notEqual(both.status, 0);
+  assert.match(
+    `${both.stdout}\n${both.stderr}`,
+    /Choose either -TargetProfilePath[\s\S]*or -EnvironmentName/,
+  );
+
+  const unknown = runScript([
+    '-Phase',
+    'All',
+    '-DryRun',
+    '-EnvironmentName',
+    'veyviz-product-does-not-exist',
+  ]);
+  assert.notEqual(unknown.status, 0);
+  const unknownOutput = `${unknown.stdout}\n${unknown.stderr}`;
+  assert.match(unknownOutput, /Unknown environment 'veyviz-product-does-not-exist'/);
+  assert.match(unknownOutput, /Available environments: [^\r\n]*veyviz-staging/);
+});
+
+test('Terraform credentials can be pinned to the target project and are warned about otherwise', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'veyviz-adc-'));
+  try {
+    const wrongKey = path.join(dir, 'wrong-project.json');
+    writeFileSync(
+      wrongKey,
+      JSON.stringify({ type: 'service_account', project_id: 'veyviz-product' }),
+      'utf8',
+    );
+    const mismatch = runScript([
+      '-Phase',
+      'All',
+      '-DryRun',
+      '-EnvironmentName',
+      'veyviz-staging',
+      '-GoogleCredentialsPath',
+      wrongKey,
+    ]);
+    assert.notEqual(mismatch.status, 0);
+    assert.match(
+      `${mismatch.stdout}\n${mismatch.stderr}`,
+      /belongs to project veyviz-product but this run targets veyviz-staging/,
+    );
+
+    const missing = runScript([
+      '-Phase',
+      'All',
+      '-DryRun',
+      '-GoogleCredentialsPath',
+      path.join(dir, 'absent.json'),
+    ]);
+    assert.notEqual(missing.status, 0);
+    assert.match(`${missing.stdout}\n${missing.stderr}`, /GoogleCredentialsPath does not exist/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+
+  // Terraform reads ADC, not the gcloud active configuration, so an Execute run
+  // without a pinned key file has to say so out loud.
+  assert.match(source, /\$env:GOOGLE_APPLICATION_CREDENTIALS = \$resolvedGoogleCredentialsPath/);
+  assert.match(source, /Write-Warning[\s\S]{0,400}Application Default Credentials/);
+  assert.match(source, /Terraform does NOT read the gcloud active/);
+  // The DNS zone for an environment is derived, and only an Execute Certificates
+  // run reaches it, so the derivation is pinned here in source.
+  assert.match(source, /\$environmentBaseDomain = \$sharedLabels -join '\.'/);
+});
+
+test('runbook documents environment selection and credential pinning', () => {
+  assert.match(runbook, /-EnvironmentName/);
+  assert.match(runbook, /-GoogleCredentialsPath/);
+  assert.match(runbook, /deploy\/config\/environments\/<name>\.json/);
+  assert.match(runbook, /--environments --check --env <name>/);
+  assert.match(runbook, /Terraform authenticates with \*\*Application Default Credentials\*\*/);
+  // The Private input block shows the default target's prefix; it must not read
+  // as a constant, or a copied private file fails on unsupported secret names.
+  assert.match(runbook, /is the default approved\ntarget's prefix, not a constant/);
+  assert.match(runbook, /Private config contains unsupported runtime secret names/);
+  assert.match(runbook, /veyviz-staging-premium-cell/);
+});
+
 test('orchestrator uses Terraform, Cloud Build, and digest-pinned Helm only', () => {
   assert.match(source, /create_global_edge=\$edgeValue/);
   assert.match(source, /-CreateGlobalEdge \$false/);
