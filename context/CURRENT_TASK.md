@@ -1,3 +1,61 @@
+## RESUME HERE — track 6 review findings, workflow `wf_25cded43-f2e` was in flight
+
+**Read this before anything else. Written 2026-08-03 14:00 as a deliberate stop-point, because a
+session can die without warning and three runs already have.**
+
+### State at the stop-point
+
+- **Committed and safe: `c8796675` (the track-6 sweep, 45 files) and `4b260c2d` (its task-log
+  entry).** Both hand-verified. Nothing else in this lane is committed.
+- **UNCOMMITTED ON DISK: the fixes for the review findings, ~16 files, +500/−66, plus two new
+  files** (`apps/web/lib/zone-save-guard.ts`, `services/topology/src/services/polygons.service.spec.ts`).
+  Five agents were still writing when this was recorded. **Treat every one of those edits as
+  unverified — the code survives a kill, the agent's report does not.** That has happened three
+  times; salvage means re-establishing each claim by hand, not trusting what is there.
+- **A second, unrelated session is editing this same working tree** (staging provisioning,
+  `deploy/**`, `tools/deploy/**`, `services/reports/**`). Its commits are `a950bd50..34b0340f`.
+  **Stage by explicit path. Never `git add -A` here** — the two lanes would commit each other.
+
+### How to resume
+
+```
+Workflow({ scriptPath: "C:/Users/rahul/.claude/projects/E--Quadbridge-Veyviz-Veyviz-mobile-app-veyviz-mobile-app-v1/601c7091-b317-44ee-8098-79d63a7f1ebb/workflows/scripts/t6-review-findings-wf_25cded43-f2e.js" })
+```
+
+Relaunch it fresh. **Do not use `resumeFromRunId`** — that cache is same-session only, so after a
+kill it buys nothing, and re-running a fix agent over a file it has already fixed risks undoing
+good work. If the fixes on disk look complete, verify and commit them instead of re-running.
+
+The three surviving reports are now **in the repo** at `logs/2026-08-03-track6-codex-review.md`,
+`logs/2026-08-03-track6-final-verification.md` and `logs/2026-08-03-connector-bundle-fix.md`
+(force-added; `logs/` is gitignored). They were in `C:/Users/rahul/.claude/jobs/601c7091/tmp/`,
+**which is deleted when the job is deleted** — that is why they were copied.
+
+### What must be true before committing the in-flight work
+
+Baselines to beat, all measured by hand on `c8796675`: api-gateway **109 suites / 756 tests**,
+alerts 32/186, analytics 22/230, topology 25/99, watchlist 8/68, forensics 18/84,
+mobile-experience 11/133, recordings 17/105, mobile contract **583**. A count that goes DOWN is a
+deleted proof. Then `prettier --check` and `eslint --max-warnings=0` on every changed file, plus
+`contracts:check`, `check:i18n`, `checkV2Tokens`, `checkV2Contrast`.
+
+**The one to read with your own eyes, not from a report:** findings 2 and 3 are two halves of one
+contract. A camera whose stored zones are **corrupt** must not reach the browser looking like a
+camera with **no** zones — because the browser then permits a whole-list replace that deletes the
+real ones. Trace it end to end across `services/topology/src/services/polygons.service.ts` and
+`apps/web/components/drawing/VideoCanvasOverlay.tsx`. If the two halves do not meet, that pair is
+still able to destroy a customer's zones and must not ship.
+
+### Two answers only the owner can give — both still outstanding
+
+1. Reload Access Control: is `recording.files.read` in the permission list now, after the save that
+   returned 500?
+2. On the phone, open **More**: is there a "Recordings" row at all, or is it missing entirely?
+
+The two competing diagnoses predict **different screens**, and nothing in this repo can settle it.
+
+---
+
 ## 2026-08-03 (track 6) The failure-as-empty-result sweep finally ran end to end — and Codex found nine places it missed or half-closed
 
 **Commit `c8796675`, 45 files, +1,333 / −211. No deploy, `NOT_READY` unchanged. Follow-up
