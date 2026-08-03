@@ -1,4 +1,5 @@
 import { WebSocket } from 'ws';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -187,6 +188,113 @@ describe('RealtimeWsService', () => {
     expect(otherTenantClient.send).not.toHaveBeenCalled();
   });
 
+  // This is the envelope the IAM authority really publishes on the revocation
+  // channel - keyed by `type`, session id carried only as a sha256 hash. The
+  // handler used to demand `kind: 'revocation'` with a raw sid, which nothing
+  // has ever published, so every revocation was dropped in silence and the
+  // revoked operator's websocket stayed open.
+  it('closes the revoked session websocket from a hashed IAM revocation event', async () => {
+    const service = new RealtimeWsService();
+    const revoked = createClient({ tenantId: 'tenant-a', sessionSid: 'sid-1' });
+    const otherSession = createClient({
+      tenantId: 'tenant-a',
+      sessionSid: 'sid-2',
+    });
+    const otherTenant = createClient({
+      tenantId: 'tenant-b',
+      sessionSid: 'sid-1',
+    });
+
+    service.setServer({
+      clients: new Set([revoked, otherSession, otherTenant]),
+    } as never);
+
+    await (service as any).handleRevocationEvent(
+      JSON.stringify({
+        type: 'iam.live-reader.session-revoked.v1',
+        tenantId: 'tenant-a',
+        sidHash: sha256('sid-1'),
+      }),
+    );
+
+    expect(revoked.close).toHaveBeenCalledWith(4003, 'session revoked');
+    expect(otherSession.close).not.toHaveBeenCalled();
+    expect(otherTenant.close).not.toHaveBeenCalled();
+  });
+
+  it('closes every websocket in the tenant when all its sessions are revoked', async () => {
+    const service = new RealtimeWsService();
+    const first = createClient({ tenantId: 'tenant-a', sessionSid: 'sid-1' });
+    const second = createClient({ tenantId: 'tenant-a', sessionSid: 'sid-2' });
+    const otherTenant = createClient({ tenantId: 'tenant-b' });
+
+    service.setServer({
+      clients: new Set([first, second, otherTenant]),
+    } as never);
+
+    await (service as any).handleRevocationEvent(
+      JSON.stringify({
+        type: 'iam.live-reader.tenant-sessions-revoked.v1',
+        tenantId: 'tenant-a',
+      }),
+    );
+
+    expect(first.close).toHaveBeenCalledWith(4003, 'session revoked');
+    expect(second.close).toHaveBeenCalledWith(4003, 'session revoked');
+    expect(otherTenant.close).not.toHaveBeenCalled();
+  });
+
+  it('warns rather than silently dropping a revocation it cannot act on', async () => {
+    const service = new RealtimeWsService();
+    const warn = jest
+      .spyOn((service as any).logger, 'warn')
+      .mockImplementation(() => undefined);
+    const client = createClient({ tenantId: 'tenant-a', sessionSid: 'sid-1' });
+    service.setServer({ clients: new Set([client]) } as never);
+
+    await (service as any).handleRevocationEvent(
+      JSON.stringify({ type: 'iam.live-reader.unheard-of.v9', tenantId: 'a' }),
+    );
+    await (service as any).handleRevocationEvent(
+      JSON.stringify({
+        type: 'iam.live-reader.session-revoked.v1',
+        sidHash: sha256('sid-1'),
+      }),
+    );
+    await (service as any).handleRevocationEvent(
+      JSON.stringify({
+        type: 'iam.live-reader.session-revoked.v1',
+        tenantId: 'tenant-a',
+      }),
+    );
+
+    expect(warn).toHaveBeenCalledTimes(3);
+    expect(client.close).not.toHaveBeenCalled();
+  });
+
+  // A permission reduction is not a session revocation: the socket holds no
+  // permission of its own. Closing nothing is correct here, and so is staying
+  // quiet about it.
+  it('leaves websockets open and silent for a principal authorization change', async () => {
+    const service = new RealtimeWsService();
+    const warn = jest
+      .spyOn((service as any).logger, 'warn')
+      .mockImplementation(() => undefined);
+    const client = createClient({ tenantId: 'tenant-a', sessionSid: 'sid-1' });
+    service.setServer({ clients: new Set([client]) } as never);
+
+    await (service as any).handleRevocationEvent(
+      JSON.stringify({
+        type: 'iam.live-reader.principal-authorization-invalidated.v1',
+        tenantId: 'tenant-a',
+        principalIdHash: sha256('user-1'),
+      }),
+    );
+
+    expect(client.close).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it('reads redis fanout URL from the GKE CSI file-backed env', () => {
     const tmp = mkdtempSync(join(tmpdir(), 'veyviz-api-gateway-ws-'));
     try {
@@ -208,10 +316,21 @@ describe('RealtimeWsService', () => {
 
 function createClient(
   overrides: Partial<TenantWebSocket> = {},
-): TenantWebSocket & { send: ReturnType<typeof jest.fn> } {
+): TenantWebSocket & {
+  send: ReturnType<typeof jest.fn>;
+  close: ReturnType<typeof jest.fn>;
+} {
   return {
     readyState: WebSocket.OPEN,
     send: jest.fn(),
+    close: jest.fn(),
     ...overrides,
-  } as unknown as TenantWebSocket & { send: ReturnType<typeof jest.fn> };
+  } as unknown as TenantWebSocket & {
+    send: ReturnType<typeof jest.fn>;
+    close: ReturnType<typeof jest.fn>;
+  };
+}
+
+function sha256(value: string) {
+  return `sha256:${createHash('sha256').update(value, 'utf8').digest('hex')}`;
 }

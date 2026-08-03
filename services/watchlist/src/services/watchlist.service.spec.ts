@@ -267,6 +267,11 @@ describe('WatchlistService', () => {
       'tenant/tenant-a/watchlist/person-1/face.png',
     );
     expect(result.data.attachments?.[0].url).toBe('https://signed.example.test/face');
+    // A photo that really is there must carry no unavailability marker, or the marker
+    // means nothing.
+    expect(
+      (result.data.attachments?.[0] as { availability?: string } | undefined)?.availability,
+    ).toBeUndefined();
   });
 
   it('does not sign persisted attachments outside the requested tenant and person scope', async () => {
@@ -298,11 +303,17 @@ describe('WatchlistService', () => {
 
     expect(storage.signObject).not.toHaveBeenCalled();
     expect(result.data.attachments?.[0].url).toBe('');
+    expect(
+      (result.data.attachments?.[0] as { availability?: string } | undefined)?.availability,
+    ).toBe('unavailable');
   });
 
   // A signing outage used to return the attachment untouched, which handed the caller
-  // the raw unsigned bucket URL: a dead link that discloses the object layout.
-  it('returns an empty attachment url when signing fails instead of the raw bucket url', async () => {
+  // the raw unsigned bucket URL: a dead link that discloses the object layout. Blanking
+  // the URL alone was no better - it is byte-identical to "this person has no photo",
+  // so the web avatar quietly fell back to initials. The marker is what makes the
+  // outage tellable apart from an absence.
+  it('marks the attachment unavailable when signing fails instead of returning a bare empty url', async () => {
     const storage = {
       isEnabled: jest.fn().mockReturnValue(true),
       signObject: jest.fn().mockRejectedValue(new Error('signing key unavailable')),
@@ -331,6 +342,9 @@ describe('WatchlistService', () => {
 
     expect(storage.signObject).toHaveBeenCalled();
     expect(result.data.attachments?.[0].url).toBe('');
+    expect(
+      (result.data.attachments?.[0] as { availability?: string } | undefined)?.availability,
+    ).toBe('unavailable');
   });
 
   // Older versions of this service stored the object key in five different places, and

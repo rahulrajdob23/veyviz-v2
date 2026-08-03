@@ -71,6 +71,12 @@ import {
 } from '@/lib/pwa/polygons';
 import { buildPwaScope } from '@/lib/pwa/scope';
 import {
+  canReplaceCameraZones,
+  zonesReadFrom,
+  ZONES_NOT_READ,
+  type ZonesReadForCamera,
+} from '@/lib/zone-save-guard';
+import {
   Trash2,
   Save,
   UploadCloud,
@@ -1005,9 +1011,11 @@ export default function VideoCanvasOverlay() {
   const [drawMode, setDrawMode] = useState<DrawMode>('select');
   const [rois, setRois] = useState<ROI[]>([]);
   // Saving is a whole-camera replace. If the zones on screen did not come from the server or from
-  // a stored snapshot, an empty canvas is a read failure, not an empty camera — and saving it
-  // deletes every zone the camera really has.
-  const [roisLoadFailed, setRoisLoadFailed] = useState(false);
+  // a stored snapshot FOR THIS CAMERA, an empty canvas is a read failure, not an empty camera — and
+  // saving it deletes every zone the camera really has. This holds the camera key the canvas was
+  // read from, not a boolean, so an in-flight read of a newly selected camera cannot inherit the
+  // previous camera's verdict.
+  const [roisReadForCamera, setRoisReadForCamera] = useState<ZonesReadForCamera>(ZONES_NOT_READ);
   const [currentPoints, setCurrentPoints] = useState<Point[]>([]);
   const [selectedRoiId, setSelectedRoiId] = useState<string | null>(null);
   const [dragTarget, setDragTarget] = useState<{ roiId: string; pointIndex: number } | null>(null);
@@ -1015,7 +1023,6 @@ export default function VideoCanvasOverlay() {
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
   const [, setVideoMeta] = useState<{ width: number; height: number } | null>(null);
   const [, setSaving] = useState(false);
-  const [, setLoadingRois] = useState(false);
   const [, setQueueCount] = useState(0);
   const [calibrationDraft, setCalibrationDraft] = useState<CameraCalibrationModel | null>(null);
   const [calibrationPublished, setCalibrationPublished] = useState<CameraCalibrationModel | null>(
@@ -1846,6 +1853,7 @@ export default function VideoCanvasOverlay() {
   useEffect(() => {
     if (!selectedCameraId || sourceType !== 'camera') {
       setRois([]);
+      setRoisReadForCamera(ZONES_NOT_READ);
       void refreshQueuedState();
       return;
     }
@@ -1853,8 +1861,11 @@ export default function VideoCanvasOverlay() {
     const cameraKey = resolveCameraKey(selectedCameraId);
     let cancelled = false;
 
+    // Re-armed synchronously, BEFORE the first await: until this camera's own read lands, whatever
+    // is on the canvas belongs to the camera that was selected a moment ago.
+    setRoisReadForCamera(ZONES_NOT_READ);
+
     const loadRois = async () => {
-      setLoadingRois(true);
       const snapshot = await getPolygonsSnapshot(scope, cameraKey);
       if (!cancelled && snapshot && !calibrationGeometryActiveRef.current) {
         setRois(snapshot.rois);
@@ -1865,8 +1876,7 @@ export default function VideoCanvasOverlay() {
           setRois([]);
         }
         if (!cancelled) {
-          setRoisLoadFailed(!snapshot);
-          setLoadingRois(false);
+          setRoisReadForCamera(zonesReadFrom(cameraKey, Boolean(snapshot)));
           await refreshQueuedState(cameraKey);
         }
         return;
@@ -1887,7 +1897,7 @@ export default function VideoCanvasOverlay() {
           setRois(nextRois);
         }
         if (!cancelled) {
-          setRoisLoadFailed(false);
+          setRoisReadForCamera(zonesReadFrom(cameraKey, true));
         }
         await setPolygonsSnapshot(scope, cameraKey, {
           cameraId: cameraKey,
@@ -1902,12 +1912,18 @@ export default function VideoCanvasOverlay() {
           setRois([]);
         }
         if (!cancelled) {
-          setRoisLoadFailed(!snapshot);
+          // A locally cached snapshot may still be SHOWN, but it must never authorise a save.
+          // Saving is a whole-camera replace, and the server has just said it could not read this
+          // camera's zones - which topology now answers with a 500 when any stored zone is corrupt
+          // (polygons.service.ts refuses rather than reporting a silently shortened list). Treating
+          // the cache as a successful read here would hand that 500 straight back as "these are
+          // this camera's zones" and let the next save delete the real ones. The cache is a copy;
+          // the server is the authority, and it just declined to answer.
+          setRoisReadForCamera(ZONES_NOT_READ);
         }
         console.warn('[Polygons] load failed', error);
       } finally {
         if (!cancelled) {
-          setLoadingRois(false);
           await refreshQueuedState(cameraKey);
         }
       }
@@ -2659,7 +2675,7 @@ export default function VideoCanvasOverlay() {
         return 'blocked' as const;
       }
 
-      if (roisLoadFailed) {
+      if (!canReplaceCameraZones(roisReadForCamera, cameraKey)) {
         toast({
           title: UI_TEXT.zonesLoadFailed,
           description: UI_TEXT.zonesLoadFailedSaveBlocked,
@@ -2751,7 +2767,7 @@ export default function VideoCanvasOverlay() {
       hasSource,
       refreshQueuedState,
       resolveCameraKey,
-      roisLoadFailed,
+      roisReadForCamera,
       scope,
       selectedCameraId,
       sourceType,

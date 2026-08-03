@@ -66,6 +66,64 @@ export function unlockDelayMs(option: UnlockDelayOption): number {
   return GRACE_PERIODS[option];
 }
 
+// One minute, not 'Immediately'. Immediately means a glance at another app - checking a
+// message, reading a number off an email - costs a fingerprint on the way back, which is
+// the friction the owner objected to. A minute is long enough to cover that and short
+// enough that a phone left on a counter still locks. It lives here rather than in the
+// Settings screen because the chip drawn as selected and the delay actually applied have
+// to be the same value, and two copies of it drift.
+export const DEFAULT_UNLOCK_DELAY: UnlockDelayOption = 'oneMinute';
+
+// A read that FAILED is not a choice never made. getItemAsync RESOLVES to null when
+// nothing was ever stored - that is the owner not having chosen, and DEFAULT_UNLOCK_DELAY
+// is right for it. A REJECTION means the store could not answer, so nothing can prove the
+// owner asked for a longer grace; applying a minute there would hand a phone deliberately
+// set to lock immediately sixty seconds of open access. Fail closed instead, which is the
+// same rule shouldRequireUnlock already applies to an unknown background time.
+export const UNREADABLE_UNLOCK_DELAY: UnlockDelayOption = 'immediately';
+
+export type UnlockDelayRead = { option: UnlockDelayOption; unreadable: boolean };
+
+export async function readUnlockDelay(storage: {
+  getItemAsync(key: string): Promise<string | null>;
+}): Promise<UnlockDelayRead> {
+  try {
+    const value = await storage.getItemAsync(UNLOCK_DELAY_KEY);
+    return {
+      option: isUnlockDelayOption(value) ? value : DEFAULT_UNLOCK_DELAY,
+      unreadable: false,
+    };
+  } catch {
+    return { option: UNREADABLE_UNLOCK_DELAY, unreadable: true };
+  }
+}
+
+// Returns whether the choice actually reached the store. The caller has already moved the
+// chip by the time this settles, so a false answer has to put the chip back - a security
+// setting that says "saved" when it was not is worse than one that refuses.
+export async function writeUnlockDelay(
+  storage: { setItemAsync(key: string, value: string): Promise<void> },
+  option: UnlockDelayOption,
+): Promise<boolean> {
+  try {
+    await storage.setItemAsync(UNLOCK_DELAY_KEY, option);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Shown under the chips when the stored choice could not be read at all. It has to name
+// what is in force now, because the chip above it is showing 'Immediately' - a value the
+// owner may never have picked - and without this line that chip is a lie.
+export const UNLOCK_DELAY_UNREADABLE_NOTE =
+  'Your saved choice could not be read, so Veyviz is asking for your fingerprint straight away until it can.';
+
+export const UNLOCK_DELAY_SAVE_FAILED_TITLE = 'Could not save when to require unlock';
+
+export const UNLOCK_DELAY_SAVE_FAILED_BODY =
+  'Your choice was not saved, so the previous setting is still in force. Please try again.';
+
 // The server's notification preferences (MobileV1NotificationPreferencesSchema)
 // carry six fields. Two of them are not a choice the owner can make here:
 // `defaultCameraQuality` is pinned to the single literal 'sd', and

@@ -14,21 +14,19 @@ import {
   nextTheme,
   NOTIFICATION_DELIVERY_NOTE,
   NOTIFICATION_PREF_ROWS,
-  isUnlockDelayOption,
+  DEFAULT_UNLOCK_DELAY,
+  readUnlockDelay,
   THEME_KEY,
   themeToggleLabel,
-  UNLOCK_DELAY_KEY,
   UNLOCK_DELAY_OPTIONS,
+  UNLOCK_DELAY_SAVE_FAILED_BODY,
+  UNLOCK_DELAY_SAVE_FAILED_TITLE,
+  UNLOCK_DELAY_UNREADABLE_NOTE,
   unlockDelayLabel,
+  writeUnlockDelay,
   type UnlockDelayOption,
 } from './settingsModel';
 import { useNotificationPreferences } from './usePreferences';
-
-// One minute, not 'Immediately'. Immediately means a glance at another app - checking a
-// message, reading a number off an email - costs a fingerprint on the way back, which is
-// the friction the owner objected to. A minute is long enough to cover that and short
-// enough that a phone left on a counter still locks.
-const DEFAULT_UNLOCK_DELAY: UnlockDelayOption = 'oneMinute';
 
 // The design puts every row in a section inside one bordered card, with a
 // divider between rows and none after the last (prototype 968, 986).
@@ -84,22 +82,20 @@ export function SettingsScreen() {
   const [biometricEnabled, setBiometricEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [unlockDelay, setUnlockDelay] = useState<UnlockDelayOption>(DEFAULT_UNLOCK_DELAY);
+  const [unlockDelayUnreadable, setUnlockDelayUnreadable] = useState(false);
   const prefs = useNotificationPreferences();
 
   useEffect(() => {
     void services.biometric.isEnabled().then(setBiometricEnabled);
-    // A stored preference that cannot be read falls back to DEFAULT_UNLOCK_DELAY
-    // ('oneMinute'), which is the same value RedesignV2App's useStoredUnlockDelay
-    // falls back to - the chip drawn as selected and the delay actually applied
-    // must be the same thing. This comment used to say the fallback was
-    // 'Immediately'; it never was, and a security control described as stricter
-    // than it is is worse than no comment.
-    void flagStorage
-      .getItemAsync(UNLOCK_DELAY_KEY)
-      .then((value) => {
-        if (isUnlockDelayOption(value)) setUnlockDelay(value);
-      })
-      .catch(() => undefined);
+    // readUnlockDelay is the same reader RedesignV2App's useStoredUnlockDelay uses, so the
+    // chip drawn as selected and the delay actually applied are the same value - including
+    // when the store cannot be read at all, where both fail closed to 'Immediately'. That
+    // case is not silent: `unreadable` puts a line under the chips saying the saved choice
+    // could not be read, because otherwise the chip claims to be the owner's answer.
+    void readUnlockDelay(flagStorage).then(({ option, unreadable }) => {
+      setUnlockDelay(option);
+      setUnlockDelayUnreadable(unreadable);
+    });
   }, [services.biometric, flagStorage]);
 
   const handleToggle = async (next: boolean) => {
@@ -152,8 +148,20 @@ export function SettingsScreen() {
   };
 
   const selectUnlockDelay = (option: UnlockDelayOption) => {
+    // The chip moves first so the tap feels immediate, which means a failed write leaves
+    // the screen stating a security setting that was never stored. So the chip goes back
+    // to what is actually in force and the owner is told, rather than being left believing
+    // their phone locks on a schedule it does not.
+    const previous = unlockDelay;
     setUnlockDelay(option);
-    void flagStorage.setItemAsync(UNLOCK_DELAY_KEY, option).catch(() => undefined);
+    void writeUnlockDelay(flagStorage, option).then((saved) => {
+      if (saved) {
+        setUnlockDelayUnreadable(false);
+        return;
+      }
+      setUnlockDelay(previous);
+      Alert.alert(UNLOCK_DELAY_SAVE_FAILED_TITLE, UNLOCK_DELAY_SAVE_FAILED_BODY);
+    });
   };
 
   return (
@@ -289,6 +297,17 @@ export function SettingsScreen() {
                 );
               })}
             </View>
+            {unlockDelayUnreadable ? (
+              <Text
+                style={{
+                  color: theme.color.warning,
+                  fontSize: theme.fontSize.caption,
+                  fontFamily: theme.fontFamily.regular,
+                }}
+              >
+                {UNLOCK_DELAY_UNREADABLE_NOTE}
+              </Text>
+            ) : null}
           </View>
         </SettingCard>
       </View>

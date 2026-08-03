@@ -20,6 +20,23 @@ export function parseNumber(value, fallback) {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
+/**
+ * "Serving the last-good config" and "never loaded a config at all" are different states, and
+ * an empty `cachedSubscriptions` looks identical in both. On a cold start whose config RPC
+ * failed, the poll loop found nothing to deliver, reported `healthy: true` and answered /health
+ * with 200 ok:true - a dispatcher that has never known what to deliver, declaring itself well.
+ * Throwing here routes it through the poll loop's own failure path, so /health answers 503 with
+ * the reason. Once one good load has happened, staleness is tolerated as before.
+ */
+export function assertSubscriptionConfigLoaded(status) {
+  if (status.configLoadedAt) return;
+  throw new Error(
+    `integration subscription config has never loaded: ${
+      status.configStaleReason ?? 'no config refresh has been attempted yet'
+    }`,
+  );
+}
+
 export function tenantWatchlistStream(tenantId, watchlistChangeStream) {
   return `tenant:${tenantId}:${watchlistChangeStream}`;
 }
@@ -294,6 +311,10 @@ export async function markFailure(
     status.lastFailureReason = reason;
     status.lastProcessedSubscription = `${subscription.tenantId}/${subscription.clientId}/${subscription.domain}`;
     status.healthy = false;
+    // A monotonic count, not a flag, because the poll loop needs to ask "did anything fail
+    // during THIS poll" and lastFailureReason cannot answer it: it is a durable diagnostic that
+    // is never cleared, and two consecutive identical failures produce an identical string.
+    status.failureSeq = Number(status.failureSeq || 0) + 1;
   }
   return { nextRetryAt: null, ...applied };
 }

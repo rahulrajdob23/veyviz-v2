@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Injectable,
+  InternalServerErrorException,
   NotFoundException,
   OnModuleDestroy,
   OnModuleInit,
@@ -67,12 +68,37 @@ export class PolygonsService implements OnModuleInit, OnModuleDestroy {
       throw new BadRequestException('cameraId is required');
     }
     const raw = await this.requireRedis().hgetall(this.cameraKey(tenantId, cameraId));
-    if (!Object.keys(raw).length) {
+    const stored = Object.entries(raw);
+    if (!stored.length) {
       return [];
     }
-    return Object.values(raw)
-      .map((entry) => this.parseRoi(entry))
-      .filter((roi): roi is Roi => Boolean(roi));
+
+    const rois: Roi[] = [];
+    const unreadable: string[] = [];
+    for (const [field, entry] of stored) {
+      const roi = this.parseRoi(entry);
+      if (roi) {
+        rois.push(roi);
+      } else {
+        unreadable.push(field);
+      }
+    }
+
+    // An unreadable zone and a camera with no zones must not be the same answer.
+    // Dropping the corrupt entries would return HTTP 200 with a short list, and
+    // the drawing canvas saves back whatever list it was given as a whole-list
+    // PUT (`replace` below deletes the key first) — so a silent drop here turns
+    // one unparseable field into deletion of every zone the operator still has.
+    // Refuse the read instead, and name the fields so it can be acted on. The
+    // recovery path does not need this endpoint: DELETE /api/polygons?cameraId=
+    // with no `id` clears the camera's stored zones outright.
+    if (unreadable.length) {
+      throw new InternalServerErrorException(
+        `Stored zones for camera ${cameraId} are unreadable (${unreadable.length} of ${stored.length}: ${unreadable.join(', ')}); refusing to report a partial list`,
+      );
+    }
+
+    return rois;
   }
 
   async replace(tenantId: string, cameraId: string, rois: unknown[]) {

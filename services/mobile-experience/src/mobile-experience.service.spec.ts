@@ -1637,12 +1637,14 @@ describe('dashboard totals', () => {
     alerts?: (query: Record<string, unknown>) => Record<string, unknown>[];
     recordings?: { rows: Record<string, unknown>[]; total: number };
     recordingsFails?: boolean;
+    sitesFail?: boolean;
   }) {
     const alertListQueries: Array<Record<string, unknown>> = [];
     const statsPayloads: Array<Record<string, unknown>> = [];
     const { service, send } = createService(
       async (owner, command, payload) => {
         if (owner === 'topology' && command === 'sites.list') {
+          if (options.sitesFail) throw new Error('topology down');
           // The topology owner stamps every row with its tenant; rows without it
           // are rejected before projection, so the stub must stamp them too.
           return {
@@ -1779,6 +1781,36 @@ describe('dashboard totals', () => {
     const windowed = statsPayloads.find((payload) => payload.from !== undefined);
     expect(windowed?.from).toBe(Date.parse('2026-07-25T18:30:00.000Z'));
     expect(windowed?.to).toBe(Date.parse('2026-07-26T02:00:00.000Z'));
+  });
+
+  // The fallback itself is correct - the dashboard should not die because topology is
+  // down. What was wrong was doing it in silence: the "today" count was computed against
+  // a different day from the one the site is living in, and nothing on the response said
+  // so, so an alert count for the wrong day read as fact.
+  it('says so when it could not learn the site timezone, instead of quietly using the device one', async () => {
+    const { service, statsPayloads } = stubOwnerClients({
+      sitesFail: true,
+      alertStats: () => ({ total: 3 }),
+    });
+
+    const result = await service.dashboard(dashboardRequest({ timezone: 'Asia/Kolkata' }));
+
+    expect(result.warnings).toContain('site_timezone_unavailable');
+    // Still degrades rather than failing the whole dashboard.
+    expect(statsPayloads.find((payload) => payload.from !== undefined)?.from).toBe(
+      Date.parse('2026-07-25T18:30:00.000Z'),
+    );
+  });
+
+  it('does not warn about the site timezone when topology answered', async () => {
+    const { service } = stubOwnerClients({
+      sites: [{ id: 'site-a', name: 'Site A', timezone: 'Asia/Kolkata' }],
+      alertStats: () => ({ total: 3 }),
+    });
+
+    const result = await service.dashboard(dashboardRequest());
+
+    expect(result.warnings).not.toContain('site_timezone_unavailable');
   });
 
   it('falls back to the device timezone when the site declares none', async () => {

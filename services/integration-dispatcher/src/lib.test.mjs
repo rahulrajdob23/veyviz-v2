@@ -1,12 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
+  assertSubscriptionConfigLoaded,
   buildWebhookRequest,
   compareStreamIds,
   deliverWebhook,
   assertAllowedWebhookTarget,
   isDeliveryPaused,
   isRetryableStatus,
+  markFailure,
   nextRetryDelayMs,
   parseNumber,
   parseWatchlistChange,
@@ -1036,6 +1039,82 @@ test('write-back is immediate on a state change and throttled for cursor-only pr
   );
   assert.equal(reports.length, 2);
   assert.equal(reports[1].lastAckedCursor, '42');
+});
+
+test('a dispatcher that has never loaded its subscriptions is not healthy', () => {
+  // Cold start, config RPC failed: cachedSubscriptions is empty because nothing was ever
+  // read, not because the owner said "no subscriptions". Left unmarked, runOnce delivered
+  // nothing and /health answered 200 ok:true.
+  assert.throws(
+    () => assertSubscriptionConfigLoaded({ configLoadedAt: null, configStaleReason: 'ECONNRESET' }),
+    /never loaded: ECONNRESET/,
+  );
+  // Cold start where the very first refresh has not even been attempted yet.
+  assert.throws(
+    () => assertSubscriptionConfigLoaded({ configLoadedAt: null, configStaleReason: null }),
+    /never loaded: no config refresh has been attempted yet/,
+  );
+  // One good load is enough: staleness after that is deliberately tolerated so a
+  // device-identity blip does not stop delivering.
+  assert.doesNotThrow(() =>
+    assertSubscriptionConfigLoaded({
+      configLoadedAt: '2026-06-25T10:00:00.000Z',
+      configStaleReason: 'ECONNRESET',
+    }),
+  );
+  // An owner that really did answer "no subscriptions" stays healthy.
+  assert.doesNotThrow(() =>
+    assertSubscriptionConfigLoaded({
+      configLoadedAt: '2026-06-25T10:00:00.000Z',
+      configStaleReason: null,
+    }),
+  );
+});
+
+test('runOnce applies the never-loaded guard before reporting itself healthy', () => {
+  // main.mjs runs its poll loop on import, so it cannot be imported here. The guard being
+  // wired into runOnce is the half of the fix that unit-testing the helper cannot cover.
+  const source = readFileSync(new URL('./main.mjs', import.meta.url), 'utf8');
+  const runOnce = source.slice(
+    source.indexOf('async function runOnce'),
+    source.indexOf('async function main'),
+  );
+  assert.ok(runOnce.length > 0, 'runOnce must still exist in main.mjs');
+  assert.match(runOnce, /assertSubscriptionConfigLoaded\(status\)/);
+});
+
+test('the poll loop can recover its health after a failure', () => {
+  // The never-loaded guard above made a cold-start config failure throw. Recovering from that
+  // throw was gated on `!status.lastFailureReason`, a field nothing ever clears - so the first
+  // blip pinned /health at 503 forever. That is not merely a stale status page: '/' is BOTH the
+  // liveness and the readiness probe for this deployment, so a permanent 503 makes Kubernetes
+  // restart the pod on a loop. The loop must therefore ask "did anything fail during THIS poll",
+  // which is what the monotonic counter answers and a never-cleared string cannot.
+  const source = readFileSync(new URL('./main.mjs', import.meta.url), 'utf8');
+  const loop = source.slice(source.indexOf('async function main'));
+  assert.ok(loop.length > 0, 'main must still exist in main.mjs');
+  assert.doesNotMatch(
+    loop,
+    /if \(!status\.lastFailureReason\)/,
+    'health recovery must not be gated on a field that is never cleared',
+  );
+  assert.match(loop, /const failuresBeforePoll = Number\(status\.failureSeq \|\| 0\)/);
+  assert.match(loop, /Number\(status\.failureSeq \|\| 0\) === failuresBeforePoll/);
+});
+
+test('markFailure counts each failure so a later clean poll can restore health', async () => {
+  const states = { updateOne: async () => ({ acknowledged: true }) };
+  const status = { failureSeq: 0, healthy: true };
+  const subscription = { tenantId: 't1', clientId: 'c1', domain: 'watchlist' };
+
+  await markFailure(states, subscription, null, 'first outage', true, 502, { status });
+  assert.equal(status.failureSeq, 1);
+  assert.equal(status.healthy, false);
+
+  // Identical reason twice: a string comparison could not tell these apart, which is why the
+  // counter exists rather than a before/after diff of lastFailureReason.
+  await markFailure(states, subscription, null, 'first outage', true, 502, { status });
+  assert.equal(status.failureSeq, 2);
 });
 
 test('isDeliveryPaused holds a subscription until its retry falls due and once dead-lettered', () => {

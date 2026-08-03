@@ -35,6 +35,22 @@ type StoredAttachment = WatchlistAttachment & {
   };
 };
 
+/**
+ * An attachment as this service hands it back. `availability: 'unavailable'` is
+ * the marker this repo already uses for "we could not answer the question"
+ * (mobile-experience puts the same word on p0State). It is needed per attachment
+ * because a blank `url` on its own is byte-identical to "this person has no
+ * photo": the web avatar falls back to initials and nobody is told the photo
+ * store is down.
+ */
+type PublicWatchlistAttachment = WatchlistAttachment & {
+  availability?: 'unavailable';
+};
+
+type PublicWatchlistPerson = Omit<WatchlistPerson, 'attachments'> & {
+  attachments?: PublicWatchlistAttachment[];
+};
+
 @Injectable()
 export class WatchlistService {
   private readonly logger = new Logger(WatchlistService.name);
@@ -344,7 +360,7 @@ export class WatchlistService {
   private async withSignedAttachments(
     people: WatchlistPerson[],
     tenantId: string,
-  ): Promise<WatchlistPerson[]> {
+  ): Promise<PublicWatchlistPerson[]> {
     const bucket = process.env.GCS_WATCHLIST_BUCKET;
     if (!bucket || !this.storage.isEnabled()) {
       return people;
@@ -372,11 +388,12 @@ export class WatchlistService {
             // The stored `url` is the raw bucket path this service wrote at upload
             // time. It is never safe to hand back: it is unsigned (so it 403s in the
             // browser and renders as a broken photo) and it discloses the object
-            // layout. Whenever a signed URL cannot be produced, the attachment goes
-            // out with an empty url so the caller sees "no photo", not a dead link.
-            const withoutUrl = () => {
+            // layout. So it is dropped — but dropping it alone would turn a signing
+            // outage into a valid-looking absence, so the attachment is marked
+            // unavailable rather than silently arriving without a photo.
+            const unavailable = (): PublicWatchlistAttachment => {
               const { url: _url, ...safeAttachment } = att;
-              return { ...safeAttachment, url: '' };
+              return { ...safeAttachment, url: '', availability: 'unavailable' };
             };
             if (
               !key ||
@@ -384,7 +401,7 @@ export class WatchlistService {
               signingBucket !== bucket ||
               !this.isAllowedWatchlistObjectKey(key, tenantId, personId)
             ) {
-              return withoutUrl();
+              return unavailable();
             }
             try {
               const signed = await this.storage.signObject(signingBucket, key);
@@ -395,7 +412,7 @@ export class WatchlistService {
                   personId ?? 'unknown'
                 }: ${error instanceof Error ? error.message : String(error)}`,
               );
-              return withoutUrl();
+              return unavailable();
             }
           }),
         );

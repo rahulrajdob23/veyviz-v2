@@ -371,6 +371,16 @@ export class MobileLiveService {
         'mobile WHEP upstream returned a session location that cannot be proxied',
       );
     }
+    // Same unreachable session, arrived at from the other side: a successful
+    // POST with no Location header at all. WHEP only requires one on the verb
+    // that CREATES the session - PATCH (trickle ICE) and DELETE legitimately
+    // answer without it - so only POST is held to it, and only when the
+    // upstream reports success. Errors pass through untouched.
+    if (request.method === 'POST' && upstream.ok && !location) {
+      throw new BadGatewayException(
+        'mobile WHEP upstream created a session without a location',
+      );
+    }
     return {
       status:
         request.method === 'DELETE' &&

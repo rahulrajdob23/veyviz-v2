@@ -2,7 +2,12 @@ import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import mongoose from 'mongoose';
 import Redis from 'ioredis';
-import { ensureDeliveryStateIndexes, parseNumber, processSubscription } from './lib.mjs';
+import {
+  assertSubscriptionConfigLoaded,
+  ensureDeliveryStateIndexes,
+  parseNumber,
+  processSubscription,
+} from './lib.mjs';
 import { createInternalRpcClient } from './rpc-client.mjs';
 
 const pollMs = parseNumber(process.env.INTEGRATION_DISPATCHER_POLL_MS, 1000);
@@ -73,6 +78,8 @@ const status = {
   lastSuccessAt: null,
   lastFailureAt: null,
   lastFailureReason: null,
+  failureSeq: 0,
+  firstPollCompletedAt: null,
   lastProcessedSubscription: null,
   lastDeliveredEvent: null,
   configLoadedAt: null,
@@ -151,6 +158,7 @@ async function runOnce(db, redis) {
   // Retry and dead-letter gating now lives in the dispatcher-owned delivery state, checked per
   // subscription inside processSubscription — the config feed carries enabled rows only.
   const subscriptions = await loadSubscriptions(Date.now());
+  assertSubscriptionConfigLoaded(status);
 
   for (const subscription of subscriptions) {
     await processSubscription(db, redis, subscription, {
@@ -184,9 +192,18 @@ async function main() {
 
   while (true) {
     status.lastPollAt = new Date().toISOString();
+    // Snapshot the failure count, not lastFailureReason. `/` is BOTH the liveness and the
+    // readiness probe (runtime-bundle-cost-cell.yaml: livenessProbe and readinessProbe, path '/',
+    // and startHealthServer answers 503 whenever healthy is false). lastFailureReason is a durable
+    // diagnostic that nothing ever clears, so gating recovery on it left the dispatcher at 503
+    // permanently after the first blip - and because liveness reads the same endpoint, Kubernetes
+    // then restarts the pod every ~60s forever. The counter answers the question actually being
+    // asked: did anything fail during THIS poll.
+    const failuresBeforePoll = Number(status.failureSeq || 0);
     try {
       await runOnce(db, redis);
-      if (!status.lastFailureReason) {
+      status.firstPollCompletedAt = status.firstPollCompletedAt ?? new Date().toISOString();
+      if (Number(status.failureSeq || 0) === failuresBeforePoll) {
         status.healthy = true;
       }
     } catch (error) {

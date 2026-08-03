@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
@@ -98,4 +99,99 @@ test('a preference the server did not send stays absent rather than defaulting t
 test('turning fingerprint unlock off requires confirmation, turning it on does not', () => {
   assert.equal(m.biometricToggleRequiresConfirmation(false), true);
   assert.equal(m.biometricToggleRequiresConfirmation(true), false);
+});
+
+test('a store that never held a choice gets the product default, one minute', async () => {
+  const read = await m.readUnlockDelay({ getItemAsync: async () => null });
+  assert.equal(read.option, m.DEFAULT_UNLOCK_DELAY);
+  assert.equal(read.option, 'oneMinute');
+  assert.equal(read.unreadable, false);
+});
+
+test('a stored choice is returned as stored, and junk falls back to the default', async () => {
+  const read = await m.readUnlockDelay({ getItemAsync: async () => 'fifteenMinutes' });
+  assert.equal(read.option, 'fifteenMinutes');
+  assert.equal(read.unreadable, false);
+  const junk = await m.readUnlockDelay({ getItemAsync: async () => 'later' });
+  assert.equal(junk.option, m.DEFAULT_UNLOCK_DELAY);
+  assert.equal(junk.unreadable, false);
+});
+
+test('a store that cannot be read fails closed to no grace at all, and says so', async () => {
+  // A rejection cannot prove the owner asked for a longer grace. Answering
+  // 'oneMinute' here hands a phone deliberately set to lock immediately sixty
+  // seconds of open access, silently.
+  const read = await m.readUnlockDelay({
+    getItemAsync: async () => {
+      throw new Error('Could not decrypt the value for key');
+    },
+  });
+  assert.equal(read.option, m.UNREADABLE_UNLOCK_DELAY);
+  assert.equal(read.option, 'immediately');
+  assert.equal(m.unlockDelayMs(read.option), 0);
+  // The caller has to be able to tell a failed read from a real choice, or the
+  // chip it draws claims to be the owner's answer.
+  assert.equal(read.unreadable, true);
+});
+
+test('a failed write of the unlock delay is reported, never swallowed', async () => {
+  const written = [];
+  const saved = await m.writeUnlockDelay(
+    { setItemAsync: async (key, value) => void written.push([key, value]) },
+    'fiveMinutes',
+  );
+  assert.equal(saved, true);
+  assert.deepEqual(written, [[m.UNLOCK_DELAY_KEY, 'fiveMinutes']]);
+
+  const refused = await m.writeUnlockDelay(
+    {
+      setItemAsync: async () => {
+        throw new Error('Secure storage is unavailable.');
+      },
+    },
+    'fiveMinutes',
+  );
+  assert.equal(refused, false);
+});
+
+test('the two failure sentences name what is in force, not just that something went wrong', () => {
+  assert.match(m.UNLOCK_DELAY_UNREADABLE_NOTE, /could not be read/i);
+  assert.match(m.UNLOCK_DELAY_UNREADABLE_NOTE, /straight away/i);
+  assert.match(m.UNLOCK_DELAY_SAVE_FAILED_BODY, /not saved/i);
+  assert.match(m.UNLOCK_DELAY_SAVE_FAILED_BODY, /still in force/i);
+  for (const copy of [
+    m.UNLOCK_DELAY_UNREADABLE_NOTE,
+    m.UNLOCK_DELAY_SAVE_FAILED_TITLE,
+    m.UNLOCK_DELAY_SAVE_FAILED_BODY,
+  ]) {
+    assert.ok(!copy.includes(m.UNLOCK_DELAY_KEY), 'copy leaks the storage key');
+    assert.ok(!/immediately|oneMinute|fiveMinutes/.test(copy), 'copy leaks a raw option key');
+  }
+});
+
+test('the Settings screen puts the chip back when the write did not land', async () => {
+  const source = await readFile(new URL('./SettingsScreen.tsx', import.meta.url), 'utf8');
+  // The chip moves before the write settles, so a swallowed failure leaves the
+  // screen stating a security setting that was never stored.
+  assert.match(source, /const previous = unlockDelay;/);
+  assert.match(source, /writeUnlockDelay\(flagStorage, option\)\.then\(\(saved\) => \{/);
+  assert.match(source, /setUnlockDelay\(previous\);/);
+  assert.match(
+    source,
+    /Alert\.alert\(UNLOCK_DELAY_SAVE_FAILED_TITLE, UNLOCK_DELAY_SAVE_FAILED_BODY\)/,
+  );
+  // The old shape: fire and forget, failure discarded.
+  assert.doesNotMatch(source, /setItemAsync\(UNLOCK_DELAY_KEY, option\)\.catch/);
+  // An unreadable store is surfaced rather than painted as a choice.
+  assert.match(source, /\{unlockDelayUnreadable \? \(/);
+  assert.match(source, /\{UNLOCK_DELAY_UNREADABLE_NOTE\}/);
+});
+
+test('the app applies the same unlock delay the Settings chip shows', async () => {
+  const source = await readFile(new URL('../RedesignV2App.tsx', import.meta.url), 'utf8');
+  // One reader for both, so the failure fallback cannot drift apart between the
+  // screen that draws the choice and the controller that enforces it.
+  assert.match(source, /readUnlockDelay\(createBiometricFlagStorage\(\)\)/);
+  assert.match(source, /unlockDelayMs\(stored \?\? DEFAULT_UNLOCK_DELAY\)/);
+  assert.doesNotMatch(source, /getItemAsync\(UNLOCK_DELAY_KEY\)/);
 });

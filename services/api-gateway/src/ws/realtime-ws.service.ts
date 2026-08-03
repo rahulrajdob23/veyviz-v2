@@ -5,6 +5,7 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import Redis from 'ioredis';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
@@ -28,11 +29,26 @@ type SharedRealtimeEnvelope = {
   payload?: Record<string, unknown>;
 };
 
+// What the IAM authority actually publishes on this channel is a
+// LiveReaderSecurityEvent: it is keyed by `type`, and it carries session
+// identifiers only as sha256 hashes (services/iam/src/domain/live-reader-security-event.ts).
+// `kind: 'revocation'` with raw sid/jti is the older shape; both are accepted so
+// neither side of a rollout leaves a revoked operator's socket open.
+const SESSION_REVOKED_EVENT = 'iam.live-reader.session-revoked.v1';
+const TENANT_SESSIONS_REVOKED_EVENT =
+  'iam.live-reader.tenant-sessions-revoked.v1';
+const PRINCIPAL_INVALIDATED_EVENT =
+  'iam.live-reader.principal-authorization-invalidated.v1';
+const LEGACY_REVOCATION_EVENT = 'revocation';
+
 type RevocationEnvelope = {
-  kind: 'revocation';
+  kind?: string;
+  type?: string;
   tenantId?: string;
   sid?: string | null;
   jti?: string | null;
+  sidHash?: string | null;
+  jtiHash?: string | null;
 };
 
 type ForensicsRealtimeEnvelope = {
@@ -300,21 +316,59 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
       this.revocationChannel,
       message.toString(),
     );
-    if (!event || event.kind !== 'revocation') return;
+    if (!event) return;
+
+    // Every early return below used to be silent, and each one is a revoked
+    // operator whose websocket stays open with nothing anywhere saying so. An
+    // envelope this handler cannot act on is a failure, not a no-op, so it is
+    // logged - the only exception is a permission reduction, which deliberately
+    // closes nothing because the socket carries no permission of its own and
+    // every request re-resolves authorization.
+    const type = event.type?.trim() || event.kind?.trim();
+    if (type === PRINCIPAL_INVALIDATED_EVENT) return;
+    const revokesEverySession = type === TENANT_SESSIONS_REVOKED_EVENT;
+    if (
+      !revokesEverySession &&
+      type !== SESSION_REVOKED_EVENT &&
+      type !== LEGACY_REVOCATION_EVENT
+    ) {
+      this.logger.warn(
+        `Ignored a revocation envelope of unhandled type "${type ?? 'missing'}"; no websocket was closed.`,
+      );
+      return;
+    }
+
     const tenantId = event.tenantId?.trim();
-    if (!tenantId) return;
+    if (!tenantId) {
+      this.logger.warn(
+        `Ignored a "${type}" revocation envelope with no tenantId; no websocket was closed.`,
+      );
+      return;
+    }
 
     const sid = event.sid?.trim();
     const jti = event.jti?.trim();
+    const sidHash = event.sidHash?.trim();
+    const jtiHash = event.jtiHash?.trim();
+    if (!revokesEverySession && !sid && !jti && !sidHash && !jtiHash) {
+      this.logger.warn(
+        `Ignored a "${type}" revocation envelope for tenant ${tenantId} carrying no session identifier; no websocket was closed.`,
+      );
+      return;
+    }
 
     this.wss?.clients.forEach((raw: WebSocket) => {
       const client = raw as TenantWebSocket;
       if (client.readyState !== WebSocket.OPEN) return;
       if (client.tenantId !== tenantId) return;
 
-      const sidMatch = sid && client.sessionSid === sid;
-      const jtiMatch = jti && client.sessionJti === jti;
-      if (sidMatch || jtiMatch) {
+      const matched =
+        revokesEverySession ||
+        (sid && client.sessionSid === sid) ||
+        (jti && client.sessionJti === jti) ||
+        (sidHash && this.opaqueSessionHash(client.sessionSid) === sidHash) ||
+        (jtiHash && this.opaqueSessionHash(client.sessionJti) === jtiHash);
+      if (matched) {
         try {
           client.close(4003, 'session revoked');
         } catch {
@@ -322,6 +376,15 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
         }
       }
     });
+  }
+
+  // Mirrors opaqueSecurityHash in services/iam/src/domain/live-reader-security-event.ts:
+  // the IAM authority never puts a raw session id on the wire, so matching a live
+  // socket against a revocation means hashing the socket's id the same way.
+  private opaqueSessionHash(value: string | undefined) {
+    const normalized = value?.trim();
+    if (!normalized) return undefined;
+    return `sha256:${createHash('sha256').update(normalized, 'utf8').digest('hex')}`;
   }
 
   private safeParse<T>(channel: string, value: string) {

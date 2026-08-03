@@ -659,6 +659,62 @@ describe('MobileLiveService', () => {
     });
   });
 
+  // The sibling case above covers a location we refuse to rewrite. This one is
+  // the same broken session reached from the other side: a 201 with no location
+  // header at all. Returning it would tell the phone a session was created and
+  // give it no address to send ICE to or to hang up on.
+  it('fails a created WHEP session that carries no location at all', async () => {
+    const { service } = createService();
+    jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValue(new Response('v=0\r\n', { status: 201 }));
+
+    await expect(
+      service.proxyWhep(
+        'kgf',
+        user,
+        undefined,
+        'tenants/kgf/agents/agent-1/camera-1/sd/whep',
+        'short-lived-media-ticket',
+        { method: 'POST' },
+      ),
+    ).rejects.toMatchObject({
+      status: 502,
+      message: expect.stringContaining('without a location'),
+    });
+  });
+
+  // The other half of the same rule: only session creation must produce a
+  // location. Holding PATCH or an upstream error to it would break trickle ICE
+  // and hide the real upstream status behind a 502.
+  it('leaves a PATCH and a failed POST alone when they carry no location', async () => {
+    const { service } = createService();
+    const fetchSpy = jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValue(new Response(null, { status: 204 }));
+
+    const patched = await service.proxyWhep(
+      'kgf',
+      user,
+      undefined,
+      'tenants/kgf/agents/agent-1/camera-1/sd/whep/session-1',
+      'short-lived-media-ticket',
+      { method: 'PATCH' },
+    );
+    expect(patched.status).toBe(204);
+
+    fetchSpy.mockResolvedValue(new Response('no such stream', { status: 404 }));
+    const rejected = await service.proxyWhep(
+      'kgf',
+      user,
+      undefined,
+      'tenants/kgf/agents/agent-1/camera-1/sd/whep',
+      'short-lived-media-ticket',
+      { method: 'POST' },
+    );
+    expect(rejected.status).toBe(404);
+  });
+
   it('returns a WHEP response unchanged when the upstream sends no location', async () => {
     const { service } = createService();
     jest

@@ -46,10 +46,10 @@ import {
 import { useScreenInsets } from './design-system/safeArea';
 import { ThemeProvider, useTheme, type ThemeScheme } from './design-system/theme';
 import {
+  DEFAULT_UNLOCK_DELAY,
   isThemeScheme,
-  isUnlockDelayOption,
+  readUnlockDelay,
   THEME_KEY,
-  UNLOCK_DELAY_KEY,
   unlockDelayMs,
   type UnlockDelayOption,
 } from './more/settingsModel';
@@ -696,19 +696,18 @@ function useStoredUnlockDelay(): number {
   const [stored, setStored] = useState<UnlockDelayOption | undefined>(undefined);
   useEffect(() => {
     let cancelled = false;
-    void createBiometricFlagStorage()
-      .getItemAsync(UNLOCK_DELAY_KEY)
-      .then((value) => {
-        if (!cancelled && isUnlockDelayOption(value)) setStored(value);
-      })
-      .catch(() => undefined);
+    void readUnlockDelay(createBiometricFlagStorage()).then(({ option }) => {
+      if (!cancelled) setStored(option);
+    });
     return () => {
       cancelled = true;
     };
   }, []);
-  // Must stay in step with SettingsScreen's DEFAULT_UNLOCK_DELAY: the chip drawn as
-  // selected and the delay actually applied have to be the same thing.
-  return unlockDelayMs(stored ?? 'oneMinute');
+  // readUnlockDelay is the same reader the Settings screen uses, so the chip drawn as
+  // selected and the delay actually applied are the same value - and a store that cannot
+  // be read fails closed to 'Immediately' there rather than silently granting a minute of
+  // open access here. Until the read settles, the value shown as selected applies.
+  return unlockDelayMs(stored ?? DEFAULT_UNLOCK_DELAY);
 }
 
 export function RedesignV2App({ auth, scheme }: RedesignV2AppProps = {}) {

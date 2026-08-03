@@ -92,4 +92,41 @@ describe('AnalyticsService Redis connection', () => {
 
     await service.onModuleDestroy();
   });
+
+  it('does not restart consumers when a retry connects after shutdown', async () => {
+    jest.useFakeTimers();
+    let releaseSecondConnect: (() => void) | undefined;
+    const connect = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('ECONNREFUSED'))
+      .mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            releaseSecondConnect = resolve;
+          }),
+      );
+    const client = {
+      connect,
+      disconnect: jest.fn(),
+      quit: jest.fn().mockResolvedValue(undefined),
+      xread: jest.fn().mockRejectedValue(new Error('stream unavailable')),
+    };
+    (Redis as unknown as jest.Mock).mockImplementation(() => client);
+
+    const service = buildService();
+    await service.onModuleInit();
+
+    jest.advanceTimersByTime(10_000);
+    expect(connect).toHaveBeenCalledTimes(2);
+
+    // Shutdown lands while the retry's connect() is still in flight.
+    await service.onModuleDestroy();
+    releaseSecondConnect?.();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect((service as any).running).toBe(false);
+    expect((service as any).flushTimer).toBeNull();
+    expect((service as any).registryRefreshTimer).toBeNull();
+  });
 });

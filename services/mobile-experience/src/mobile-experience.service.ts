@@ -662,10 +662,11 @@ export class MobileExperienceService {
         : Promise.resolve(null);
     // The site's own day is what the alert tile counts. `sites()` already exists
     // and hits topology, which this method calls anyway; a failure here degrades
-    // to the device timezone rather than failing the dashboard.
-    const sitesPromise = request.query.siteId
-      ? this.sites(request).catch(() => [])
-      : Promise.resolve([]);
+    // to the device timezone rather than failing the dashboard. It must NOT be
+    // caught here: swallowing it made allSettled report fulfilment, so the "today"
+    // count was silently computed against the wrong day with no warning emitted.
+    // Let it reject and mark it in `warnings` below.
+    const sitesPromise = request.query.siteId ? this.sites(request) : Promise.resolve([]);
 
     const dashboardAlertsRequest = {
       ...request,
@@ -724,6 +725,7 @@ export class MobileExperienceService {
       settledWarning(recordings, 'recordings_unavailable'),
       settledWarning(lpr, 'lpr_summary_unavailable'),
       settledWarning(liveCameras, 'live_camera_status_unavailable'),
+      settledWarning(sites, 'site_timezone_unavailable'),
       !alertsAuthorized ? 'alerts_forbidden' : undefined,
       !recordingsAuthorized ? 'recordings_forbidden' : undefined,
       lprEnabled && !lprAuthorized ? 'lpr_forbidden' : undefined,

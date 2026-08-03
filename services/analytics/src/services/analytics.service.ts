@@ -321,6 +321,8 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
   private readonly lprClient: ClientProxy;
   private readonly topologyClient: ClientProxy;
   private running = false;
+  /** Set once onModuleDestroy has run, so a late Redis retry cannot restart the service. */
+  private destroyed = false;
   private readonly redisUrl = resolveAnalyticsRedisUrl();
 
   private readonly FLUSH_INTERVAL_MS = 500;
@@ -427,9 +429,21 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
   }
 
   async onModuleInit() {
+    if (this.destroyed) {
+      return;
+    }
     try {
       this.redis = new Redis(this.redisUrl, { lazyConnect: true });
       await this.redis.connect();
+      // A retry scheduled below can land mid-shutdown: onModuleDestroy has
+      // already cleared the timers and closed the client by then, so starting
+      // the consumers and both intervals here would leave them running after
+      // teardown, holding the process open and writing after the final flush.
+      if (this.destroyed) {
+        this.redis.disconnect();
+        this.redis = null;
+        return;
+      }
       this.running = true;
 
       this.streams.forEach((stream) => {
@@ -471,6 +485,9 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
       );
       this.redis?.disconnect();
       this.redis = null;
+      if (this.destroyed) {
+        return;
+      }
       this.redisRetryTimer = setTimeout(() => {
         this.redisRetryTimer = null;
         void this.onModuleInit();
@@ -480,6 +497,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
   }
 
   async onModuleDestroy() {
+    this.destroyed = true;
     this.running = false;
     if (this.redisRetryTimer) clearTimeout(this.redisRetryTimer);
     if (this.flushTimer) clearInterval(this.flushTimer);
