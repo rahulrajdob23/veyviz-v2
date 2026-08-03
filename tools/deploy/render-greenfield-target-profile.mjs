@@ -838,6 +838,20 @@ export async function renderEnvironmentProfile(input, { root = repositoryRoot } 
     ...(config.zonalCluster ? { cluster_location: config.zone } : {}),
     cloud_sql_zone: config.zone,
     redis_location_id: config.zone,
+    // MongoDB is a single-replica StatefulSet on one persistent disk, so losing
+    // that disk or its zone loses every service database. The nightly mongodump
+    // is the logical half; this is the block-level half. 00:00 UTC keeps it clear
+    // of the 20:17 UTC logical backup and is one of the six start times Compute
+    // Engine accepts for a daily cycle.
+    mongodb_snapshot_schedule_enabled: true,
+    mongodb_snapshot_schedule_start_time: '00:00',
+    mongodb_snapshot_retention_days: 14,
+    // The disk is created by the GKE CSI driver when the PVC binds, so its
+    // pvc-<uuid> name does not exist until after the first apply. Until this list
+    // is filled in, the schedule exists and protects NOTHING — the module's
+    // mongodb_snapshot_attached_disks output is empty for exactly that reason.
+    mongodb_snapshot_disk_names: [],
+    mongodb_snapshot_disk_zone: config.zone,
     mqtt_server_additional_dns_names: [`${config.project}-machine-ingress.${config.tailnetDomain}`],
     release_signing_key_ring_name: `${config.project}-release-signing`,
     cloud_build_release_service_account_id: `${config.project}-release-build`,

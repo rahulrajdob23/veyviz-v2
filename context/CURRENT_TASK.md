@@ -129,6 +129,50 @@
   balancer at all, or whether that needs a regional TCP passthrough LB with mTLS terminated by
   MediaMTX/VerneMQ instead. **Unanswered. Do not assume LB+mTLS is a values change.**
 
+### Adversarial review of this session's fixes — both lanes returned changes-required
+
+- **A fail-open was CREATED by the reports fix, and is now closed.** Once the every-minute
+  `distinct()` was deleted, `REPORT_TENANT_CATALOG_JSON` became the scheduler's **only** tenant
+  source — but `tools/deploy/validate-helm-runtime-chart.mjs` skipped its entire per-tenant loop
+  when that value was absent or blank (the loop is guarded `if (reportCatalog && ...)`, and
+  `parseJsonObject` returns null **without pushing an issue**). A release shipping no catalog
+  would have passed the gate and then run scheduled reports **for nobody, silently** — this
+  repo's signature defect, one level up in the toolchain. Now an explicit error.
+  **131/131 helm-runtime-chart tests still pass, but the new branch has no test of its own.**
+- **The tenant-isolation retarget was mutation-proven by the reviewer**, not taken on trust:
+  re-introducing the sweep fires two rules, and deleting the blank-id guard fires a third.
+  **But rule 2 forbids only the literal string `.distinct('tenantId'`** — appending
+  `this.agentModel.find({}).select({ tenantId: 1 })` passes all three rules. Same fail-open shape
+  already recorded for the LPR rule: it proves a string is absent, not that the catalog is the
+  sole tenant source.
+- **The MongoDB snapshot schedule now renders ENABLED for staging** (00:00 UTC, 14-day
+  retention, clear of the 20:17 UTC logical backup) — but **`mongodb_snapshot_disk_names` is
+  still `[]`, so it protects nothing until the CSI-created `pvc-<uuid>` disk is attached after
+  the first apply.** Procedure in `docs/operations/mongodb-snapshot-attachment.md`.
+  **Three defects found and NOT fixed:**
+  1. `coalesce(mongodb_snapshot_disk_zone, cluster_location)` errors on a **regional** target
+     where both are null. Latent only because the attachment `for_each` is empty today, and
+     because the generator now always emits the zone for rendered environments. Production is
+     regional and is **not** rendered by the environments generator.
+  2. `google_compute_resource_policy` is **immutable** in the provider, so changing retention or
+     start time is destroy-then-create while the attachment still references it — **the apply
+     fails halfway, and that is exactly the edit an owner would eventually make.**
+  3. `mongodb_snapshot_attached_disks` reports what Terraform was **told** to attach, not what is
+     attached. Its description sells it as the truth-teller; it is not.
+- **Reviewer's design point, and it is a good one: `google_gke_backup_backup_plan` (Backup for
+  GKE) would delete defects 1 and 3 and the whole `pvc-<uuid>` problem outright** — it selects by
+  namespace/label, is fully declarable at plan time, and survives PVC recreation. It costs money,
+  which matters against the stated ceiling. **`gkebackup.googleapis.com` is already enabled in
+  `veyviz-staging`.** This should be an explicit owner decision, not a default.
+- **Nothing alerts when either backup stops.** No `google_monitoring_alert_policy` exists anywhere
+  under `deploy/terraform` (zero grep hits) and there is no snapshot-age check in `tools/`. This
+  work exists because a 5 KB nightly archive went unnoticed for twelve days — and the second
+  mechanism ships with the same blind spot.
+- **Cost claim, corrected, not to be overstated:** the reports change removes **1,440 queries per
+  day** (one full-collection scan per minute). The per-tenant `getSettings` point reads remain at
+  **5,760/day across four tenants**. The 180m CPU figure recorded earlier was never attributed
+  between the two, so no CPU saving should be claimed until it is re-measured.
+
 ### NEXT STEPS
 
 1. **Owner: allow `terraform apply`, or run it.** The saved plan is valid and destroys nothing.

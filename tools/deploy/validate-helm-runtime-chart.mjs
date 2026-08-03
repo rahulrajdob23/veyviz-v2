@@ -625,6 +625,17 @@ function validateTenantCatalogRuntimeContracts(documents) {
     issues,
   );
 
+  // REPORT_TENANT_CATALOG_JSON is the scheduler's ONLY source of tenants since
+  // reports-service stopped asking the database once a minute. An absent or blank
+  // value therefore means scheduled reports silently never run for anybody, which
+  // the per-tenant loop below cannot report because it is guarded on the catalog
+  // being present. Fail here instead of rendering a missing catalog as a pass.
+  if (allowedTenants.length && !reportCatalog) {
+    issues.push(
+      'reports-service-config REPORT_TENANT_CATALOG_JSON is absent or blank, so scheduled reports would run for no tenant',
+    );
+  }
+
   for (const tenant of allowedTenants) {
     const reportEntry = reportCatalog?.[tenant];
     if (reportCatalog && (!reportEntry || typeof reportEntry !== 'object')) {
