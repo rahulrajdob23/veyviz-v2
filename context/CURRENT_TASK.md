@@ -31,6 +31,36 @@ The three surviving reports are now **in the repo** at `logs/2026-08-03-track6-c
 (force-added; `logs/` is gitignored). They were in `C:/Users/rahul/.claude/jobs/601c7091/tmp/`,
 **which is deleted when the job is deleted** — that is why they were copied.
 
+### Updated 14:15 — four of five fix lanes have reported
+
+Reports rescued into the repo: `logs/2026-08-03-t6fix-*.md` (four lane reports plus
+`t6fix-agent-returns.md`, the raw journal returns). **Still uncommitted on disk: 22 files,
++828/−90, plus two new files.** Two of those 22 (`tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1`
+and its test) belong to the **other** session, not this lane — do not stage them.
+
+- **Finding 3 (topology zones) — held, and the fix is a deliberate contract choice that the web
+  half depends on.** `GET /api/polygons` returns `200 []` **only** when a camera genuinely has no
+  zones; if any stored zone is unreadable the read now **fails with HTTP 500** naming the bad
+  field ids. Chosen over returning a partial list because the endpoint is a bare array consumed by
+  three callers, and a wire-shape change could not land safely in the same hour the consumer was
+  being rewritten. Confirmed the danger was real, not theoretical: `replace()` deletes the whole
+  key before writing, so a PUT built on a silently-shortened read destroys every zone the read
+  failed to report.
+- **Finding 2 (web canvas) — held, and the root cause was deeper than Codex said.** A boolean
+  cannot answer "which camera do these zones belong to". Replaced with a per-camera read marker,
+  re-armed when a load begins. The dead `const [, setLoadingRois]` is gone.
+- **THE ONE THING TO CHECK BEFORE COMMITTING:** the web half treats a **stored offline snapshot as
+  a successful read**. If that still applies when the server answers 500 for corrupt zones, a
+  stale local snapshot would re-enable the save and delete the real zones anyway — the exact
+  failure both halves exist to prevent. **Trace it; do not take the reports' word for it.**
+- **Owner-visible tradeoff created by finding 3:** a camera with one corrupt zone now shows an
+  error instead of an empty zone editor. That is correct — but it is a screen the owner has never
+  seen, and it appears at the moment their data is damaged.
+- Finding 9 (analytics shutdown guard), finding 6 (fingerprint auto-lock read/write), findings 4
+  and 7 (WHEP session, malformed realtime envelopes) all reported done with mutation proofs.
+- **Fifth lane still running** at the time of writing: watchlist unavailable marker (finding 5),
+  integration-dispatcher cold start (finding 1), mobile-experience site timezone (finding 8).
+
 ### What must be true before committing the in-flight work
 
 Baselines to beat, all measured by hand on `c8796675`: api-gateway **109 suites / 756 tests**,
