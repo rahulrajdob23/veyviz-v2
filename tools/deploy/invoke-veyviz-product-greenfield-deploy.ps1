@@ -736,9 +736,16 @@ function Read-PrivateConfig {
   $tailscaleProperty = $config.PSObject.Properties['tailscale']
   $tailscale = if ($null -eq $tailscaleProperty) { $null } else { $tailscaleProperty.Value }
   if ($null -eq $tailscale) {
+    # Read each flat alias through its property object. Indexing a property that is
+    # absent returns $null, and `.Value` on $null is a Set-StrictMode 2.0 error that
+    # replaces the actionable "tailscale.clientId must be non-empty" message below
+    # with "The property 'Value' cannot be found on this object". A private file that
+    # simply omits the Tailscale keys is the common case, not an exotic one.
+    $flatClientIdProperty = $config.PSObject.Properties['_tailscaleOAuthClientId']
+    $flatClientSecretProperty = $config.PSObject.Properties['_tailscaleOAuthClientSecret']
     $tailscale = [pscustomobject]@{
-      clientId = $config.PSObject.Properties['_tailscaleOAuthClientId'].Value
-      clientSecret = $config.PSObject.Properties['_tailscaleOAuthClientSecret'].Value
+      clientId = if ($null -eq $flatClientIdProperty) { $null } else { $flatClientIdProperty.Value }
+      clientSecret = if ($null -eq $flatClientSecretProperty) { $null } else { $flatClientSecretProperty.Value }
     }
   }
   foreach ($field in @('clientId', 'clientSecret')) {
@@ -1318,9 +1325,32 @@ Write-Output "Mode: $(if ($preview) { 'DRY-RUN' } else { 'EXECUTE' })"
 Write-Output "Target: project=$project region=$region cluster=$cluster namespace=$namespace release=$release"
 Write-Output "RunId: $RunId"
 
+# deploy/terraform/envs/prod is ONE working directory shared by veyviz-product and
+# every -EnvironmentName target, and .terraform/terraform.tfstate remembers whichever
+# backend was configured last. Only Foundation and Edge run `init -reconfigure`; the
+# phases below merely READ state with `terraform output` and would otherwise silently
+# read whatever target the directory was left pointing at. That is not hypothetical:
+# this working copy was found initialised against veyviz-tfstate-veyviz-product while
+# a staging deploy was being prepared, so a Runtime run would have fed production
+# outputs into a staging Helm release. Pin the backend before any read.
+$terraformReadPhases = @('Builds', 'Runtime', 'Dns', 'Certificates')
+
 foreach ($currentPhase in $selectedPhases) {
   Write-Output "PHASE $currentPhase"
   try {
+    if ($terraformReadPhases -contains $currentPhase) {
+      if ($preview) {
+        Write-PlannedCommand -Stage $currentPhase -FilePath 'terraform' -Arguments @(
+          "-chdir=$terraformDir", 'init', "-backend-config=$backendPath", '-reconfigure',
+          '-input=false', '-no-color'
+        )
+      } else {
+        Invoke-NativeCommand -Stage $currentPhase -FilePath 'terraform' -Arguments @(
+          "-chdir=$terraformDir", 'init', "-backend-config=$backendPath", '-reconfigure',
+          '-input=false', '-no-color'
+        )
+      }
+    }
     switch ($currentPhase) {
     'BootstrapProject' {
       Invoke-ProjectBootstrapPlanGate -PlanEvidencePath $projectBootstrapPlanEvidencePath `
