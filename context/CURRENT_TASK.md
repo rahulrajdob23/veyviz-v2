@@ -71,6 +71,37 @@ delivery health, `tools/deploy/run-mongodb-restore-drill.mjs` and its test,
 - **The three phone defects are to be fixed.** Nothing was blocking them.
 - **Do not offer a menu of two items and ask which.** The whole list gets fixed.
 
+### OWNER ANSWERED: `recording.files.read` exists in the catalog, but SAVING IT FAILS in production
+
+**TODO, owner-scheduled: fix after the staging release, before the phone is tested on a device.**
+The permission is needed for Recordings to appear on the phone at all; **export needs a second,
+separate one — `recording.signed_urls.export`.**
+
+- **NOT FIXED. Nothing this session touched the permission-write path.** `8950b43e` fixed the
+  error _wording_ — every message in the product was showing its internal label — which is why the
+  toast read `problem.detail.internalServerError`. The **save itself was never repaired**, and the
+  one gateway IAM file this session changed was the `/iam/me` **read** endpoint, not the write.
+  So after a deploy the owner will see a readable sentence and the same failure.
+- **This also settles the Recordings dispute.** The catalogue entry existing while the save fails
+  means `prod.admin` never actually received the permission — so the phone gates the screen out.
+  The competing claim (bootstrap already grants it) describes the intended config, not the live
+  database row.
+- **Prime suspect, worth checking FIRST because it is one command.** Saving role permissions is one
+  of the very few IAM operations that runs inside a **MongoDB multi-document transaction**:
+  `iam.service.ts:1166` → `withAuthorizationMutation` → `live-reader-security-outbox.service.ts:37-43`
+  `startSession()` + `session.withTransaction(...)`, which throws `SecurityEnforcementIncompleteError`
+  on any failure. **Transactions require MongoDB to be running as a replica set.** Production Mongo
+  is a **single pod** declared as `rs0`; if that replica set was never initiated it runs standalone,
+  and every transaction fails with "Transaction numbers are only allowed on a replica set member or
+  mongos" — while every ordinary read and write keeps working. That matches the symptom exactly:
+  one screen fails, everything else is fine. **Check with `rs.status()` on the Mongo pod before
+  changing any code.**
+- **Second defect found in the same function, independent of the above:** `iam.service.ts:1132-1144`
+  wraps the delete-then-insert of the permission rows in `try { … } catch { /* ignore duplicate
+insert collisions */ }`. That swallows **every** insert failure, not just duplicates — and the
+  delete has already run. A failure there leaves the role with **fewer permissions than it started
+  with** and reports success. Same defect class as the rest of this effort.
+
 ### The one open question for the owner, stated exactly
 
 Access Control → Roles & Permissions → open `prod.admin` → search "recording" → is
