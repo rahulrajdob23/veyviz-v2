@@ -21,12 +21,11 @@ describe('AnalyticsHealthController', () => {
     process.env = { ...previousEnv };
   });
 
-  it('reports pass when analytics private DB and dashboard read-model switch are configured', () => {
+  it('reports pass when the private DB is configured and the projection store is wired', () => {
     process.env.ANALYTICS_MONGO_DB = 'veyviz_analytics';
     process.env.ANALYTICS_MONGO_USER = 'veyviz_analytics_app';
-    process.env.DASHBOARD_READ_MODEL_TRAFFIC_SWITCHED = 'true';
 
-    const response = new AnalyticsHealthController().deep();
+    const response = new AnalyticsHealthController(dashboardProjectionStore as never).deep();
 
     expect(response.status).toBe('pass');
     expect(response.tenantSafety.tenantAuthorizationBypassed).toBe(false);
@@ -41,11 +40,24 @@ describe('AnalyticsHealthController', () => {
     );
   });
 
+  it('warns on the deep probe when the dashboard projection store is not wired', () => {
+    process.env.ANALYTICS_MONGO_DB = 'veyviz_analytics';
+    process.env.ANALYTICS_MONGO_USER = 'veyviz_analytics_app';
+
+    const response = new AnalyticsHealthController().deep();
+
+    expect(response.status).toBe('warn');
+    expect(response.checks).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'analytics.dashboard-read-model', status: 'warn' }),
+      ]),
+    );
+  });
+
   it('warns when the private DB metadata is not yet configured', () => {
     delete process.env.ANALYTICS_MONGO_DB;
     process.env.MONGO_DB = 'veyviz_analytics';
     delete process.env.ANALYTICS_MONGO_USER;
-    delete process.env.DASHBOARD_READ_MODEL_TRAFFIC_SWITCHED;
 
     const response = new AnalyticsHealthController().ready();
 

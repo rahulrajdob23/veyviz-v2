@@ -274,6 +274,75 @@ describe('WatchlistService', () => {
     ).toBeUndefined();
   });
 
+  // Switching object storage off used to return the person untouched, so the caller
+  // got the raw unsigned bucket URL back: it 403s, renders as a broken image, and on
+  // the avatar screens falls straight through to initials. A photo store that is off
+  // is not a person without a photo.
+  it('marks stored photos unavailable when object storage cannot sign them', async () => {
+    const storage = {
+      isEnabled: jest.fn().mockReturnValue(false),
+      signObject: jest.fn(),
+    };
+    const person = {
+      id: 'person-1',
+      attachments: [
+        {
+          id: 'face-1',
+          url: 'https://storage.googleapis.com/watchlist-bucket/tenant/tenant-a/watchlist/person-1/face.png',
+          uploadedAt: '2026-05-11T00:00:00.000Z',
+          storage: {
+            provider: 'gcs',
+            bucket: 'watchlist-bucket',
+            objectKey: 'tenant/tenant-a/watchlist/person-1/face.png',
+          },
+        },
+      ],
+    };
+    const service = new WatchlistService(
+      { getPerson: jest.fn().mockResolvedValue(person) } as any,
+      storage as any,
+    );
+
+    const result = await service.getById('tenant-a', 'person-1');
+
+    expect(storage.signObject).not.toHaveBeenCalled();
+    expect(result.data.attachments?.[0].url).toBe('');
+    expect(
+      (result.data.attachments?.[0] as { availability?: string } | undefined)?.availability,
+    ).toBe('unavailable');
+  });
+
+  // The other half of the same branch: with storage off, uploads keep the inline
+  // `data:` image the client sent. That one renders on its own and must not be
+  // blanked, or switching storage off would erase every photo from the screen.
+  it('leaves inline photos alone when object storage is off', async () => {
+    const storage = {
+      isEnabled: jest.fn().mockReturnValue(false),
+      signObject: jest.fn(),
+    };
+    const person = {
+      id: 'person-1',
+      attachments: [
+        {
+          id: 'face-1',
+          url: 'data:image/png;base64,AAAA',
+          uploadedAt: '2026-05-11T00:00:00.000Z',
+        },
+      ],
+    };
+    const service = new WatchlistService(
+      { getPerson: jest.fn().mockResolvedValue(person) } as any,
+      storage as any,
+    );
+
+    const result = await service.getById('tenant-a', 'person-1');
+
+    expect(result.data.attachments?.[0].url).toBe('data:image/png;base64,AAAA');
+    expect(
+      (result.data.attachments?.[0] as { availability?: string } | undefined)?.availability,
+    ).toBeUndefined();
+  });
+
   it('does not sign persisted attachments outside the requested tenant and person scope', async () => {
     const storage = {
       isEnabled: jest.fn().mockReturnValue(true),

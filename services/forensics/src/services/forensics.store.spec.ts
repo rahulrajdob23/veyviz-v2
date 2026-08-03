@@ -3,7 +3,7 @@ import type { ForensicsCallbackEvent, ForensicsSearchRecord } from './forensics.
 
 describe('ForensicsStore tenant boundary guards', () => {
   it('tenant-qualifies durable search child table mutations', async () => {
-    const query = jest.fn(async () => ({
+    const query = jest.fn(async (_sql: string, _values?: unknown[]) => ({
       rows: [{ tenant_id: 'tenant-a' }],
       rowCount: 1,
     }));
@@ -91,7 +91,7 @@ describe('ForensicsStore tenant boundary guards', () => {
   });
 
   it('tenant-qualifies callback event dedupe and processed updates', async () => {
-    const query = jest.fn(async () => ({
+    const query = jest.fn(async (_sql: string, _values?: unknown[]) => ({
       rows: [{ event_id: 'event-1', tenant_id: 'tenant-a' }],
       rowCount: 1,
     }));

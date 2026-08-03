@@ -8,12 +8,17 @@ import {
 } from '@nestjs/common';
 import Redis from 'ioredis';
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
-// symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
-// barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
-import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 import { isAlertsDomainEnabled } from '../domains/runtime-domain';
+import { resolveTopologyRedisUrl } from './topology-redis-url';
+
+/**
+ * A zone coordinate as the drawing canvas draws it and as every consumer reads it:
+ * `apps/web/components/drawing/VideoCanvasOverlay.tsx:803-813` keeps only
+ * `{ x: number, y: number }` and silently drops anything else, and the calibration
+ * services read the same shape. Nothing on the wire has ever carried a coordinate
+ * pair as a tuple.
+ */
+export type RoiPoint = { x: number; y: number };
 
 export type Roi = {
   id: string;
@@ -21,16 +26,40 @@ export type Roi = {
   featureId: string;
   name: string;
   color: string;
-  points: unknown[];
+  points: RoiPoint[];
   updatedAt: string;
 };
 
-const resolveTopologyRedisUrl = () =>
-  resolveSecretEnvValue({
-    fileKeys: ['REDIS_URL_FILE', 'WATCHLIST_REDIS_URL_FILE'],
-    valueKeys: ['REDIS_URL', 'WATCHLIST_REDIS_URL'],
-    readFile: (filePath) => readFileSync(filePath, 'utf8'),
-  }) || 'redis://localhost:6379/0';
+const isRoiPoint = (value: unknown): value is RoiPoint => {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const { x, y } = value as { x?: unknown; y?: unknown };
+  // Number.isFinite, not typeof number: JSON round-trips NaN as null but a hand-written
+  // or partially-written entry can carry Infinity, and a NaN coordinate draws nothing.
+  return Number.isFinite(x) && Number.isFinite(y);
+};
+
+/**
+ * One rule for both directions. The read path and the write path used to disagree —
+ * `parseRoi` accepted any array as `points` and cast the result `as Roi`, so a zone whose
+ * coordinates were corrupt was reported as a confident valid zone. The canvas then dropped
+ * the unreadable coordinates, regenerated the id, and saved the whole camera back through
+ * `replace`, which deletes the key first. A zone that survives validation but is wrong is
+ * therefore destructive on the very next save, so "wrong" has to be refused, not accepted.
+ */
+const findRoiShapeProblem = (id: unknown, points: unknown): string | null => {
+  if (typeof id !== 'string' || !id.trim()) {
+    return 'id must be a non-empty string';
+  }
+  if (!Array.isArray(points) || !points.length) {
+    return 'points[] is required';
+  }
+  const badIndex = points.findIndex((point) => !isRoiPoint(point));
+  return badIndex === -1
+    ? null
+    : `points[${badIndex}] must be { x: number, y: number } with finite coordinates`;
+};
 
 @Injectable()
 export class PolygonsService implements OnModuleInit, OnModuleDestroy {
@@ -111,14 +140,18 @@ export class PolygonsService implements OnModuleInit, OnModuleDestroy {
 
     const key = this.cameraKey(tenantId, cameraId);
     const redis = this.requireRedis();
-    await redis.del(key);
 
+    // Validate the whole list before touching Redis. This is a whole-camera replace and the
+    // delete used to run first, so one rejected zone in the submitted list wiped every zone
+    // the camera had and then answered 400 — the operator lost the lot for a bad payload.
+    const payload: Record<string, string> = {};
+    for (const roi of rois) {
+      const parsed = this.coerceRoi(roi, cameraId);
+      payload[parsed.id] = JSON.stringify(parsed);
+    }
+
+    await redis.del(key);
     if (rois.length > 0) {
-      const payload: Record<string, string> = {};
-      for (const roi of rois) {
-        const parsed = this.coerceRoi(roi, cameraId);
-        payload[parsed.id] = JSON.stringify(parsed);
-      }
       await redis.hset(key, payload);
     }
 
@@ -161,37 +194,43 @@ export class PolygonsService implements OnModuleInit, OnModuleDestroy {
     return `${this.loggerPrefix}:tenant:${tenant}:camera:${cameraId}:rois`;
   }
 
-  private coerceRoi(payload: unknown, _cameraId: string) {
-    const safePayload = typeof payload === 'object' && payload !== null ? payload : {};
-    const points = Array.isArray((safePayload as Record<string, unknown>).points)
-      ? ((safePayload as Record<string, unknown>).points as unknown[])
-      : [];
-    if (!Array.isArray(points) || !points.length) {
-      throw new BadRequestException('points[] is required');
-    }
-    const payloadObj = safePayload as Record<string, unknown>;
+  private coerceRoi(payload: unknown, _cameraId: string): Roi {
+    const payloadObj: Record<string, unknown> =
+      typeof payload === 'object' && payload !== null ? (payload as Record<string, unknown>) : {};
+
+    // A missing id is a zone the operator has just drawn, so mint one. An id that is present
+    // as some other type is corruption, and minting over it orphans whatever rule referenced
+    // the original — refuse it instead of quietly renaming the zone.
+    const suppliedId = payloadObj.id;
     const roiId =
-      typeof payloadObj.id === 'string' && payloadObj.id.trim()
-        ? payloadObj.id.trim()
-        : randomUUID();
+      suppliedId === undefined || suppliedId === null || suppliedId === ''
+        ? randomUUID()
+        : suppliedId;
+    const problem = findRoiShapeProblem(roiId, payloadObj.points);
+    if (problem) {
+      throw new BadRequestException(problem);
+    }
+
     return {
-      id: roiId,
+      id: (roiId as string).trim(),
       type: this.toString(payloadObj.type) || 'polygon',
       featureId: this.toString(payloadObj.featureId) || '',
       name: this.toString(payloadObj.name) || '',
       color: this.toString(payloadObj.color) || '#00bcd4',
-      points,
+      points: (payloadObj.points as RoiPoint[]).map(({ x, y }) => ({ x, y })),
       updatedAt: new Date().toISOString(),
     };
   }
 
-  private parseRoi(raw: string) {
+  private parseRoi(raw: string): Roi | null {
     try {
       const parsed = JSON.parse(raw);
-      if (!parsed?.id || !Array.isArray(parsed.points)) {
+      if (typeof parsed !== 'object' || parsed === null) {
         return null;
       }
-      return parsed as Roi;
+      // Same rule as the write path. Anything that fails it is reported by `list` as an
+      // unreadable field, never as a valid zone.
+      return findRoiShapeProblem(parsed.id, parsed.points) ? null : (parsed as Roi);
     } catch {
       return null;
     }

@@ -309,7 +309,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
         ),
       );
       if (!row) break;
-      const record = row as unknown as ReportDeliveryEventRecord;
+      const record = row;
       claimed.push({
         claimId: String(record._id),
         claimToken,
@@ -358,7 +358,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
       }),
     );
     if (!row) return { failed: false };
-    const record = row as unknown as ReportDeliveryEventRecord;
+    const record = row;
     const terminal = Number(record.attemptCount ?? 1) >= Number(record.maxAttempts ?? 8);
     const result = await this.exec<{ modifiedCount?: number }>(
       this.eventModel.updateOne(
@@ -1258,10 +1258,14 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
-  private async exec<T>(query: Promise<T> | { exec: () => Promise<T> }) {
+  // The return type must be declared. Without it TypeScript infers
+  // `Promise<T | { exec: () => Promise<T> }>` from the fall-through branch, so
+  // every caller got back the query object in its union and had to erase it
+  // with `as unknown as`, which would hide a genuinely wrong T.
+  private async exec<T>(query: Promise<T> | { exec: () => Promise<T> }): Promise<T> {
     if (query && typeof (query as { exec?: unknown }).exec === 'function') {
       return (query as { exec: () => Promise<T> }).exec();
     }
-    return query;
+    return query as Promise<T>;
   }
 }

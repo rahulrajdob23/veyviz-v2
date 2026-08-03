@@ -58,7 +58,7 @@ type CallbackEventRow = {
   processed_at: Date | string | null;
 };
 
-type TimedOutTaskRef = {
+export type TimedOutTaskRef = {
   tenantId: string;
   searchId: string;
   taskId: string;
@@ -74,7 +74,7 @@ export type ForensicsAuditEventInput = {
   taskId?: string;
 };
 
-type UpdateSearchOptions = {
+export type UpdateSearchOptions = {
   callbackEvent?: ForensicsCallbackEvent;
   auditEvent?: ForensicsAuditEventInput;
 };

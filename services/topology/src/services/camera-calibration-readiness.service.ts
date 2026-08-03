@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
@@ -12,9 +12,12 @@ import type { Model } from 'mongoose';
 import { CameraCalibrationEntity } from '../models/camera-calibration.model';
 import { CameraCalibrationReadinessEntity } from '../models/camera-calibration-readiness.model';
 import { CameraEntity } from '../models/camera.model';
+import { resolveCameraByRegistryId } from './camera-registry-lookup';
+import { rejectForbiddenContent } from './forbidden-content';
 
-const FORBIDDEN_READINESS_KEY_PATTERN =
-  /(url|uri|credential|secret|password|token|api[_-]?key|private[_-]?key|webhook|callback)/i;
+// Deliberately not the same URL pattern the AI-rule guard uses: this one also matches
+// after whitespace, so `see rtsp://…` embedded in a sentence is caught here and not there.
+// Unifying the two changes what a live guard rejects and needs its own decision.
 const URL_LIKE_PATTERN = /(^|\s)(https?|wss?|s3|gs|rtsp|rtsps|data):/i;
 
 @Injectable()
@@ -144,24 +147,7 @@ export class CameraCalibrationReadinessService {
   }
 
   private async resolveCamera(tenantId: string, registryId: string): Promise<CameraEntity> {
-    const normalized = registryId?.trim();
-    if (!normalized) {
-      throw new BadRequestException('registryId is required');
-    }
-
-    const byId = (await this.cameraModel
-      .findOne({ tenantId, id: normalized })
-      .lean()
-      .exec()) as CameraEntity | null;
-    if (byId) return byId;
-
-    const byCameraId = (await this.cameraModel
-      .findOne({ tenantId, cameraId: normalized })
-      .lean()
-      .exec()) as CameraEntity | null;
-    if (byCameraId) return byCameraId;
-
-    throw new NotFoundException('camera not found');
+    return resolveCameraByRegistryId(this.cameraModel, tenantId, registryId);
   }
 
   private async findLatestPublished(tenantId: string, registryId: string) {
@@ -200,25 +186,10 @@ export class CameraCalibrationReadinessService {
     return Number.isNaN(parsed.getTime()) ? value : parsed.toISOString();
   }
 
-  private rejectForbiddenReadinessContent(value: unknown, path: string[] = []) {
-    if (Array.isArray(value)) {
-      value.forEach((item, index) =>
-        this.rejectForbiddenReadinessContent(item, [...path, String(index)]),
-      );
-      return;
-    }
-    if (!value || typeof value !== 'object') {
-      if (typeof value === 'string' && URL_LIKE_PATTERN.test(value.trim())) {
-        throw new BadRequestException(`forbidden URL-like value at ${path.join('.')}`);
-      }
-      return;
-    }
-
-    for (const [key, item] of Object.entries(value)) {
-      if (FORBIDDEN_READINESS_KEY_PATTERN.test(key)) {
-        throw new BadRequestException(`forbidden readiness field: ${[...path, key].join('.')}`);
-      }
-      this.rejectForbiddenReadinessContent(item, [...path, key]);
-    }
+  private rejectForbiddenReadinessContent(value: unknown) {
+    rejectForbiddenContent(value, {
+      urlLikePattern: URL_LIKE_PATTERN,
+      fieldLabel: 'readiness',
+    });
   }
 }

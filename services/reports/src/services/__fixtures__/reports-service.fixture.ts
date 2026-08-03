@@ -1,3 +1,10 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- This fixture is a stand-in
+   Mongoose model: `AnyDoc` is an arbitrary document whose fields the mock query
+   matcher inspects at runtime, and the trailing `as any` constructor arguments
+   inject these mocks into ReportsService. Tightening `AnyDoc` to
+   `Record<string, unknown>` was tried and produces 17 narrowing errors inside the
+   mock matcher — a rewrite of test scaffolding with no product effect. The rule
+   stays on for every non-fixture file in this service. */
 import { ReportsService } from '../reports.service';
 
 type AnyDoc = Record<string, any>;
@@ -372,13 +379,21 @@ function aggregateResult(type: string, pipeline: AnyDoc[], docs: AnyDoc[]) {
   return matched;
 }
 
+// Mongoose query chains are self-referential (`select()`/`lean()` return the
+// chain), so the mock needs a declared type — inference alone is circular.
+type ModelQueryChain = {
+  select: () => ModelQueryChain;
+  lean: () => ModelQueryChain;
+  exec: () => Promise<AnyDoc[]>;
+};
+
 function makeModelMock(type: string, docs: AnyDoc[]) {
   const findCalls: AnyDoc[] = [];
   const aggregateCalls: AnyDoc[][] = [];
   const model = {
     find: jest.fn((query: AnyDoc = {}) => {
       findCalls.push(query);
-      const chain = {
+      const chain: ModelQueryChain = {
         select: jest.fn(() => chain),
         lean: jest.fn(() => chain),
         exec: jest.fn(async () => docs.filter((doc) => matchesQuery(doc, query))),
@@ -399,14 +414,22 @@ function makeModelMock(type: string, docs: AnyDoc[]) {
 export function createReportsServiceFixture(options: ReportsServiceFixtureOptions = {}) {
   const agentDocs = cloneDocs(options.agentDocs ?? DEFAULT_REPORT_FIXTURE_DOCS.agentDocs);
   const cameraDocs = cloneDocs(options.cameraDocs ?? DEFAULT_REPORT_FIXTURE_DOCS.cameraDocs);
-  const occupancyDocs = cloneDocs(options.occupancyDocs ?? DEFAULT_REPORT_FIXTURE_DOCS.occupancyDocs);
+  const occupancyDocs = cloneDocs(
+    options.occupancyDocs ?? DEFAULT_REPORT_FIXTURE_DOCS.occupancyDocs,
+  );
   const alertDocs = cloneDocs(options.alertDocs ?? DEFAULT_REPORT_FIXTURE_DOCS.alertDocs);
-  const liveStateDocs = cloneDocs(options.liveStateDocs ?? DEFAULT_REPORT_FIXTURE_DOCS.liveStateDocs);
-  const perimeterDocs = cloneDocs(options.perimeterDocs ?? DEFAULT_REPORT_FIXTURE_DOCS.perimeterDocs);
+  const liveStateDocs = cloneDocs(
+    options.liveStateDocs ?? DEFAULT_REPORT_FIXTURE_DOCS.liveStateDocs,
+  );
+  const perimeterDocs = cloneDocs(
+    options.perimeterDocs ?? DEFAULT_REPORT_FIXTURE_DOCS.perimeterDocs,
+  );
   const perimeterEventDocs = cloneDocs(
     options.perimeterEventDocs ?? DEFAULT_REPORT_FIXTURE_DOCS.perimeterEventDocs,
   );
-  const recordingsDocs = cloneDocs(options.recordingsDocs ?? DEFAULT_REPORT_FIXTURE_DOCS.recordingsDocs);
+  const recordingsDocs = cloneDocs(
+    options.recordingsDocs ?? DEFAULT_REPORT_FIXTURE_DOCS.recordingsDocs,
+  );
 
   const occupancy = makeModelMock('occupancy', occupancyDocs);
   const alerts = makeModelMock('alerts', alertDocs);

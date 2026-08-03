@@ -115,11 +115,6 @@ type DeviceMessage = InternalMessage & {
   query?: Record<string, unknown>;
 };
 
-function elapsedDurationMs(startedAt: bigint) {
-  const elapsedNs = Number(process.hrtime.bigint() - startedAt);
-  return Number((elapsedNs / 1_000_000).toFixed(3));
-}
-
 @Injectable()
 export class TopologyDomainService {
   constructor(
@@ -683,60 +678,6 @@ export class TopologyDomainService {
       principalIds,
       permissionId,
       sourceIp,
-    };
-  }
-
-  private async resolveAllowedCameraScope(
-    tenantId: string,
-    auth: {
-      principalType: 'user' | 'client' | 'device';
-      principalIds: string[];
-      permissionId: string;
-      sourceIp?: string;
-    },
-    requestId?: string,
-    onTimings?: (timings: { registryReadMs: number; permissionResolveMs: number }) => void,
-  ): Promise<{
-    allowedCameraIds: Set<string>;
-    registryItems: Array<{
-      id?: string;
-      cameraId?: string;
-      site?: string;
-      zoneId?: string;
-    }>;
-  }> {
-    const registryStartedAt = process.hrtime.bigint();
-    const registry = await this.cameras.registry(tenantId);
-    const registryItems = registry.items ?? [];
-    const registryReadMs = elapsedDurationMs(registryStartedAt);
-    const cameras = registryItems.flatMap((camera) =>
-      this.toPermissionScopeCameras(
-        {
-          id: camera.id,
-          cameraId: camera.cameraId,
-          siteId: camera.site,
-          zoneId: camera.zoneId,
-        },
-        auth.principalType,
-      ),
-    );
-    const permissionResolveStartedAt = process.hrtime.bigint();
-    const allowedCameraIds = await this.iam.resolveAllowedCameraIdsForPermission({
-      tenantId,
-      principalType: auth.principalType,
-      principalIds: auth.principalIds,
-      permissionId: auth.permissionId,
-      sourceIp: auth.sourceIp,
-      cameras,
-      requestId,
-    });
-    onTimings?.({
-      registryReadMs,
-      permissionResolveMs: elapsedDurationMs(permissionResolveStartedAt),
-    });
-    return {
-      allowedCameraIds,
-      registryItems,
     };
   }
 

@@ -10,7 +10,6 @@
     "sourceMap": true,
     "outDir": "./dist",
     "incremental": true,
-    "noImplicitAny": false,
     "baseUrl": ".",
     "paths": {
       "*": ["../../node_modules/.pnpm/node_modules/*", "*"]

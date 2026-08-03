@@ -14,10 +14,36 @@ type RuntimeConfigDeviceRow = {
   cameras?: unknown[];
 };
 
+// These three are built entirely by `buildRuntimeConfigDeviceSnapshot` below, so
+// the shape is ours and is stated exactly. They were `Record<string, unknown> &
+// { tenantId: string }`, which handed every consumer `unknown` for fields this
+// file always writes. The wire envelope they are packed into
+// (`RuntimeConfigTopologySnapshotEnvelope`) stays open on purpose - that is a
+// boundary, this is not.
+export type RuntimeConfigDeviceRecord = {
+  tenantId: string;
+  deviceId: string;
+  mqttIdentityEnabled: boolean;
+};
+
+export type RuntimeConfigAgentBinding = {
+  tenantId: string;
+  deviceId: string;
+  agentId: string;
+};
+
+export type RuntimeConfigCameraBinding = {
+  tenantId: string;
+  deviceId: string;
+  cameraId: string;
+  agentId?: string;
+  siteId?: string;
+};
+
 export type RuntimeConfigDeviceSnapshot = {
-  devices: Array<Record<string, unknown> & { tenantId: string }>;
-  agentBindings: Array<Record<string, unknown> & { tenantId: string }>;
-  cameraBindings: Array<Record<string, unknown> & { tenantId: string }>;
+  devices: RuntimeConfigDeviceRecord[];
+  agentBindings: RuntimeConfigAgentBinding[];
+  cameraBindings: RuntimeConfigCameraBinding[];
 };
 
 @Injectable()
@@ -46,8 +72,7 @@ export class RuntimeConfigDeviceIdentitySource implements OnModuleDestroy {
         ? readFileSync(tokenFile, 'utf8').trim()
         : ''
       : process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN?.trim();
-    if (!internalToken)
-      throw new Error('DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN is required');
+    if (!internalToken) throw new Error('DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN is required');
     const rows = await loadAllRuntimeConfigDeviceRows(async (limit, offset) => {
       return (await firstValueFrom(
         this.client.send(
@@ -114,32 +139,41 @@ export function buildRuntimeConfigDeviceSnapshot(
     throw new Error('runtime_config_device_snapshot_tenant_mismatch');
   }
 
-  const active = rows.filter(
-    (row) => row.deviceId?.trim() && String(row.status ?? 'active').toLowerCase() !== 'revoked',
-  );
+  // Narrow once, here, instead of filtering and then asserting the filter held.
+  // `deviceId` is a plain `string` from this point on, so the four `!`
+  // assertions this loop used to carry are gone rather than merely hidden.
+  const active = rows.flatMap((row) => {
+    const deviceId = row.deviceId?.trim();
+    if (!deviceId || String(row.status ?? 'active').toLowerCase() === 'revoked') return [];
+    return [{ row, deviceId }];
+  });
   return {
-    devices: active.map((row) => ({
+    devices: active.map(({ row, deviceId }) => ({
       tenantId,
-      deviceId: row.deviceId!.trim(),
+      deviceId,
       mqttIdentityEnabled: row.mqttIdentityEnabled !== false,
     })),
-    agentBindings: active.flatMap((row) =>
+    agentBindings: active.flatMap(({ row, deviceId }) =>
       strings(row.agents).map((agentId) => ({
         tenantId,
-        deviceId: row.deviceId!.trim(),
+        deviceId,
         agentId,
       })),
     ),
-    cameraBindings: active.flatMap((row) =>
-      records(row.cameras)
-        .filter((camera) => clean(camera.cameraId))
-        .map((camera) => ({
-          tenantId,
-          deviceId: row.deviceId!.trim(),
-          cameraId: clean(camera.cameraId)!,
-          agentId: clean(camera.agentId),
-          siteId: clean(camera.siteId),
-        })),
+    cameraBindings: active.flatMap(({ row, deviceId }) =>
+      records(row.cameras).flatMap((camera) => {
+        const cameraId = clean(camera.cameraId);
+        if (!cameraId) return [];
+        return [
+          {
+            tenantId,
+            deviceId,
+            cameraId,
+            agentId: clean(camera.agentId),
+            siteId: clean(camera.siteId),
+          },
+        ];
+      }),
     ),
   };
 }

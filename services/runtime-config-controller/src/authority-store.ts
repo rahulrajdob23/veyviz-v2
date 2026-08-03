@@ -55,6 +55,18 @@ export interface RuntimeConfigAuthorityStore {
   markStreamPolicyFailed(record: CameraStreamPolicyRecord, reason: string): Promise<void>;
 }
 
+/**
+ * DECOY WARNING. `on_demand` is accepted from the operator (gateway camera
+ * update -> topology -> this store) and is honoured by every read below, but
+ * NOTHING TURNS SD OFF TODAY: `SdDemandController` is the only writer of
+ * `sdEnabled` and it is never constructed — `startup.ts` does not wire it, for
+ * the reasons documented on `sd-demand-controller.ts`. A camera set to
+ * `on_demand` keeps `sdEnabled: true` (defaulted true at every write site) and
+ * streams exactly like `always`, with no warning on any surface. Closing this
+ * needs the signaling viewer-demand endpoint that TODO describes — or the
+ * setting removed from the gateway. Do not read the plumbing below as evidence
+ * the feature works.
+ */
 export type CameraSdMode = 'always' | 'on_demand';
 
 /** Where the ai_hd feed is delivered. Absent means `cloud` — no default is ever
@@ -73,8 +85,9 @@ export interface CameraStreamPolicyWrite {
   aiHdAllowedClients?: unknown;
 }
 
-/** The SD demand controller flips `sdEnabled` on `on_demand` cameras only. It
- * never carries `aiHdEnabled`, so it cannot use `CameraStreamPolicyWrite`. */
+/** The SD demand controller would flip `sdEnabled` on `on_demand` cameras only
+ * (see the decoy warning on `CameraSdMode` — it is not wired). It never carries
+ * `aiHdEnabled`, so it cannot use `CameraStreamPolicyWrite`. */
 export interface CameraSdEnabledWrite {
   tenantId: string;
   cameraId: string;

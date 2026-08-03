@@ -13,6 +13,15 @@ import {
 } from '../models/publish-ticket-state.model';
 import { runBoundedPass } from '../utils/bounded-pass';
 import { resolveAlertTypeForSite, type AlertTypeDefinitionLike } from './alert-type-resolution';
+import type { AlertCreateMessage } from './alert-create-message';
+import { claimSendConfirm, touchEpisode } from './alert-episode-claim';
+import {
+  TENANT_OWNED_STATE_FILTER,
+  describeDuration,
+  envNumber,
+  resolveGroupKey,
+  withInternalToken,
+} from './watch-service-support';
 
 export const PUBLISH_TICKET_EPISODE_MODEL = 'PublishTicketEpisode';
 
@@ -36,17 +45,6 @@ const SHIPPED_DEFAULT_ALERT_TYPE: AlertTypeDefinitionLike = {
   enabled: true,
 };
 
-const UNASSIGNED_SITE_GROUP_KEY = '__unassigned__';
-
-const connectorGroupKey = (deviceId: string) => `__connector__:${deviceId}`;
-
-/**
- * Cross-tenant only in the sense that it yields the list of tenant ids and
- * nothing else. Every row this service reads is fetched under a `{ tenantId }`
- * filter, one tenant at a time.
- */
-const TENANT_OWNED_STATE_FILTER = { tenantId: { $type: 'string', $ne: '' } } as const;
-
 type ReasonKey = 'refused' | 'silent';
 
 type SiteGroup = {
@@ -55,18 +53,6 @@ type SiteGroup = {
   /** A registered camera to hang the alert on; `alerts.create` rejects any other. */
   sampleCameraId: string;
 };
-
-function envNumber(key: string, fallback: number) {
-  const parsed = Number(process.env[key]);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
-}
-
-function describeDuration(ms: number) {
-  const minutes = Math.max(1, Math.round(ms / 60000));
-  if (minutes < 60) return `${minutes} minute${minutes === 1 ? '' : 's'}`;
-  const hours = Math.round(minutes / 60);
-  return `${hours} hour${hours === 1 ? '' : 's'}`;
-}
 
 /**
  * Watches whether the hub is letting each site publish video at all.
@@ -263,11 +249,7 @@ export class PublishTicketWatchService implements OnModuleInit, OnModuleDestroy 
       if (cameras.length > 0 && !registered) continue;
       const siteId = siteByCameraId.get(cameraId) ?? '';
       const deviceId = (row.deviceId ?? '').trim();
-      const groupKey = siteId
-        ? siteId
-        : deviceId
-          ? connectorGroupKey(deviceId)
-          : UNASSIGNED_SITE_GROUP_KEY;
+      const groupKey = resolveGroupKey(siteId, deviceId);
       const group = groups.get(groupKey) ?? { siteId, rows: [], sampleCameraId: '' };
       group.rows.push(row);
       if (!group.sampleCameraId && registered) group.sampleCameraId = cameraId;
@@ -342,67 +324,21 @@ export class PublishTicketWatchService implements OnModuleInit, OnModuleDestroy 
     silenceMs: number;
   }) {
     const { tenantId, groupKey, now } = input;
-    const episode = await this.episodeModel
-      .findOneAndUpdate(
-        { tenantId, groupKey },
-        { $setOnInsert: { tenantId, groupKey, breachedAt: now }, $set: { updatedAt: now } },
-        { upsert: true, new: true },
-      )
-      .lean<CameraOfflineEpisodeEntity | null>()
-      .exec();
+    const episode = await touchEpisode(this.episodeModel, tenantId, groupKey, now);
     if (!episode || episode.alertedAt) return;
 
-    // Same lease as the cameras-offline rule, and for the same reason: analytics
-    // declares no replica count but its HPA goes to six, so two pods can hold the
-    // same tick. `alertedAt` is written only after the alert is away, and a claim
-    // whose lease has run out is retaken by whoever polls next — the claim filter
-    // is the crash recovery, so a pod killed mid-send costs one retry rather than
-    // silencing the site for the rest of the outage.
-    const claimToken = `${this.workerId}:${randomUUID()}`;
-    const claimed = await this.episodeModel
-      .findOneAndUpdate(
-        {
-          tenantId,
-          groupKey,
-          alertedAt: { $exists: false },
-          $or: [{ claimExpiresAt: { $exists: false } }, { claimExpiresAt: { $lte: now } }],
-        },
-        {
-          $set: {
-            claimToken,
-            claimExpiresAt: now + envNumber('PUBLISH_TICKET_ALERT_CLAIM_LEASE_MS', 30000),
-            updatedAt: now,
-          },
-        },
-        { new: true },
-      )
-      .lean<CameraOfflineEpisodeEntity | null>()
-      .exec();
-    if (!claimed) return;
-
-    try {
-      await this.sendAlert({ ...input, breachedAt: Number(episode.breachedAt) || now });
-    } catch (error) {
-      // Token-asserted, so a pod whose lease was already taken from it cannot
-      // unclaim the replica that now holds it.
-      await this.episodeModel
-        .updateOne(
-          { tenantId, groupKey, claimToken },
-          { $unset: { claimToken: '', claimExpiresAt: '' } },
-        )
-        .exec();
-      throw error;
-    }
-
-    await this.episodeModel
-      .updateOne(
-        { tenantId, groupKey, claimToken },
-        {
-          $set: { alertedAt: now, updatedAt: now },
-          $unset: { claimToken: '', claimExpiresAt: '' },
-        },
-      )
-      .exec();
+    // This rule speaks once per outage, so the claim matches "has never alerted".
+    await claimSendConfirm(
+      this.episodeModel,
+      {
+        tenantId,
+        groupKey,
+        now,
+        workerId: this.workerId,
+        leaseMs: envNumber('PUBLISH_TICKET_ALERT_CLAIM_LEASE_MS', 30000),
+      },
+      () => this.sendAlert({ ...input, breachedAt: Number(episode.breachedAt) || now }),
+    );
   }
 
   private async sendAlert(input: {
@@ -444,7 +380,7 @@ export class PublishTicketWatchService implements OnModuleInit, OnModuleDestroy 
     await firstValueFrom(
       this.alertsClient.send(
         { cmd: 'alerts.create' },
-        this.withInternalToken({
+        withInternalToken({
           tenantId,
           body: {
             // Keyed on the episode start, so a retry after a failed send reuses
@@ -469,7 +405,7 @@ export class PublishTicketWatchService implements OnModuleInit, OnModuleDestroy 
               },
             },
           },
-        }),
+        } satisfies AlertCreateMessage),
       ),
     );
   }
@@ -477,19 +413,11 @@ export class PublishTicketWatchService implements OnModuleInit, OnModuleDestroy 
   /** One RPC per tenant; `resolveAlertTypeForSite` picks per site from the result. */
   private async listAlertTypes(tenantId: string): Promise<unknown> {
     return firstValueFrom(
-      this.alertsClient.send({ cmd: 'alert-types.list' }, this.withInternalToken({ tenantId })),
+      this.alertsClient.send({ cmd: 'alert-types.list' }, withInternalToken({ tenantId })),
     );
   }
 
   private isEnabled() {
     return !/^false$/i.test(process.env.PUBLISH_TICKET_ALERT_ENABLED?.trim() ?? '');
-  }
-
-  private withInternalToken<T extends Record<string, unknown>>(payload: T) {
-    const internalToken = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!internalToken) {
-      throw new Error('INTERNAL_SERVICE_TOKEN is required for internal service calls.');
-    }
-    return { ...payload, internalToken };
   }
 }

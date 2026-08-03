@@ -17,6 +17,7 @@ import { createHash, randomUUID } from 'crypto';
 import type { Model } from 'mongoose';
 import { CameraCalibrationFrameEntity } from '../models/camera-calibration-frame.model';
 import { CameraEntity } from '../models/camera.model';
+import { resolveCameraByRegistryId } from './camera-registry-lookup';
 
 export const MAX_CALIBRATION_FRAME_IMAGE_BYTES = 2 * 1024 * 1024;
 
@@ -188,24 +189,7 @@ export class CameraCalibrationFramesService {
   }
 
   private async resolveCamera(tenantId: string, registryId: string): Promise<CameraEntity> {
-    const normalized = registryId?.trim();
-    if (!normalized) {
-      throw new BadRequestException('registryId is required');
-    }
-
-    const byId = (await this.cameraModel
-      .findOne({ tenantId, id: normalized })
-      .lean()
-      .exec()) as CameraEntity | null;
-    if (byId) return byId;
-
-    const byCameraId = (await this.cameraModel
-      .findOne({ tenantId, cameraId: normalized })
-      .lean()
-      .exec()) as CameraEntity | null;
-    if (byCameraId) return byCameraId;
-
-    throw new NotFoundException('camera not found');
+    return resolveCameraByRegistryId(this.cameraModel, tenantId, registryId);
   }
 
   private toRecord(frame: CameraCalibrationFrameEntity): CameraCalibrationFrameRecord {

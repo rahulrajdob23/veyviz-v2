@@ -35,21 +35,8 @@ type StoredAttachment = WatchlistAttachment & {
   };
 };
 
-/**
- * An attachment as this service hands it back. `availability: 'unavailable'` is
- * the marker this repo already uses for "we could not answer the question"
- * (mobile-experience puts the same word on p0State). It is needed per attachment
- * because a blank `url` on its own is byte-identical to "this person has no
- * photo": the web avatar falls back to initials and nobody is told the photo
- * store is down.
- */
-type PublicWatchlistAttachment = WatchlistAttachment & {
-  availability?: 'unavailable';
-};
-
-type PublicWatchlistPerson = Omit<WatchlistPerson, 'attachments'> & {
-  attachments?: PublicWatchlistAttachment[];
-};
+/** Raw bucket path prefix this service wrote into `attachment.url` at upload time. */
+const GCS_PUBLIC_URL_PREFIX = 'https://storage.googleapis.com/';
 
 @Injectable()
 export class WatchlistService {
@@ -360,11 +347,15 @@ export class WatchlistService {
   private async withSignedAttachments(
     people: WatchlistPerson[],
     tenantId: string,
-  ): Promise<PublicWatchlistPerson[]> {
+  ): Promise<WatchlistPerson[]> {
     const bucket = process.env.GCS_WATCHLIST_BUCKET;
-    if (!bucket || !this.storage.isEnabled()) {
-      return people;
-    }
+    // Signing is what turns a stored object into a photo the browser can show.
+    // When it is switched off this method used to return every person untouched,
+    // which handed back the raw unsigned bucket path — a URL that 403s, renders
+    // as a broken image, and on the avatar screens falls through to initials. So
+    // the "cannot sign" case is answered the same way as a failed signature:
+    // marked unavailable, never left looking like a person with no photo.
+    const canSign = Boolean(bucket) && this.storage.isEnabled();
     const enriched = await Promise.all(
       people.map(async (person) => {
         if (!person.attachments?.length) return person;
@@ -378,8 +369,10 @@ export class WatchlistService {
               att.meta?.key ||
               att.meta?.objectKey;
             const signingBucket = att.storage?.bucket || att.meta?.storageBucket || bucket;
-            if (!key && typeof att.url === 'string') {
-              const prefix = `https://storage.googleapis.com/${bucket}/`;
+            const isObjectStoreUrl =
+              typeof att.url === 'string' && att.url.startsWith(GCS_PUBLIC_URL_PREFIX);
+            if (!key && bucket && isObjectStoreUrl) {
+              const prefix = `${GCS_PUBLIC_URL_PREFIX}${bucket}/`;
               if (att.url.startsWith(prefix)) {
                 key = att.url.slice(prefix.length);
               }
@@ -391,11 +384,19 @@ export class WatchlistService {
             // layout. So it is dropped — but dropping it alone would turn a signing
             // outage into a valid-looking absence, so the attachment is marked
             // unavailable rather than silently arriving without a photo.
-            const unavailable = (): PublicWatchlistAttachment => {
+            const unavailable = (): WatchlistAttachment => {
               const { url: _url, ...safeAttachment } = att;
               return { ...safeAttachment, url: '', availability: 'unavailable' };
             };
+            if (!key && !isObjectStoreUrl) {
+              // Nothing was ever written to the object store for this face. The url
+              // is the inline `data:` image the client uploaded — which is what is
+              // kept when object storage is off — or an externally hosted photo.
+              // Both render on their own, and there is nothing to sign.
+              return att;
+            }
             if (
+              !canSign ||
               !key ||
               !signingBucket ||
               signingBucket !== bucket ||

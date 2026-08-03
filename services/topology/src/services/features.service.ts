@@ -8,12 +8,8 @@ import {
 } from '@nestjs/common';
 import Redis from 'ioredis';
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-// By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
-// symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
-// barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
-import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 import { isAlertsDomainEnabled } from '../domains/runtime-domain';
+import { resolveTopologyRedisUrl } from './topology-redis-url';
 
 export type Feature = {
   id: string;
@@ -22,13 +18,6 @@ export type Feature = {
   description?: string;
   createdAt: string;
 };
-
-const resolveTopologyRedisUrl = () =>
-  resolveSecretEnvValue({
-    fileKeys: ['REDIS_URL_FILE', 'WATCHLIST_REDIS_URL_FILE'],
-    valueKeys: ['REDIS_URL', 'WATCHLIST_REDIS_URL'],
-    readFile: (filePath) => readFileSync(filePath, 'utf8'),
-  }) || 'redis://localhost:6379/0';
 
 @Injectable()
 export class FeaturesService implements OnModuleInit, OnModuleDestroy {

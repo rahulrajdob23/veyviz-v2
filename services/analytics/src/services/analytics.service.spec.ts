@@ -46,7 +46,6 @@ describe('AnalyticsService tenant safety', () => {
         {} as never,
         {} as never,
         {} as never,
-        {} as never,
         { broadcast: jest.fn() } as never,
       );
 
@@ -73,7 +72,6 @@ describe('AnalyticsService tenant safety', () => {
 
   it('counts every unreadable stream message, not just malformed JSON', async () => {
     const service = new AnalyticsService(
-      {} as never,
       {} as never,
       {} as never,
       {} as never,
@@ -120,7 +118,6 @@ describe('AnalyticsService tenant safety', () => {
       expect(
         () =>
           new AnalyticsService(
-            {} as never,
             {} as never,
             {} as never,
             {} as never,
@@ -208,7 +205,6 @@ describe('AnalyticsService tenant safety', () => {
       lnprEventModel as never,
       {} as never,
       { findOne: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue(null) }) } as never,
-      {} as never,
       realtimeWs as never,
     );
     const harness = service as unknown as AnalyticsTestHarness;
@@ -284,7 +280,6 @@ describe('AnalyticsService tenant safety', () => {
       {} as never,
       {} as never,
       lnprEventModel as never,
-      {} as never,
       {} as never,
       {} as never,
       realtimeWs as never,
@@ -419,7 +414,6 @@ describe('AnalyticsService tenant safety', () => {
       agentModel as never,
       zoneModel as never,
       lnprEventModel as never,
-      {} as never,
       {} as never,
       {} as never,
       realtimeWs as never,
@@ -562,7 +556,6 @@ describe('AnalyticsService tenant safety', () => {
       lnprEventModel as never,
       lprVisitSessionModel as never,
       lprVehiclePolicyModel as never,
-      {} as never,
       realtimeWs as never,
     );
 
@@ -663,7 +656,6 @@ describe('AnalyticsService tenant safety', () => {
       lnprEventModel as never,
       {} as never,
       {} as never,
-      {} as never,
       realtimeWs as never,
     );
 
@@ -729,7 +721,6 @@ describe('AnalyticsService tenant safety', () => {
       lnprEventModel as never,
       {} as never,
       {} as never,
-      {} as never,
       realtimeWs as never,
     );
 
@@ -789,7 +780,6 @@ describe('AnalyticsService tenant safety', () => {
       agentModel as never,
       zoneModel as never,
       lnprEventModel as never,
-      {} as never,
       {} as never,
       {} as never,
       { broadcast: jest.fn() } as never,
@@ -855,7 +845,6 @@ describe('AnalyticsService tenant safety', () => {
       agentModel as never,
       zoneModel as never,
       { insertMany: jest.fn() } as never,
-      {} as never,
       {} as never,
       {} as never,
       { broadcast: jest.fn() } as never,
@@ -970,7 +959,6 @@ describe('AnalyticsService tenant safety', () => {
       lnprEventModel as never,
       lprVisitSessionModel as never,
       lprVehiclePolicyModel as never,
-      {} as never,
       realtimeWs as never,
     );
     (service as any).topologyClient = topologyClient;
@@ -1106,7 +1094,6 @@ describe('AnalyticsService tenant safety', () => {
       lnprEventModel as never,
       lprVisitSessionModel as never,
       lprVehiclePolicyModel as never,
-      {} as never,
       { broadcast: jest.fn() } as never,
     );
     (service as any).topologyClient = topologyClient;
@@ -1227,7 +1214,6 @@ describe('AnalyticsService tenant safety', () => {
       lnprEventModel as never,
       lprVisitSessionModel as never,
       { findOne: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue(null) }) } as never,
-      {} as never,
       realtimeWs as never,
     );
     (service as any).topologyClient = topologyClient;
@@ -1334,7 +1320,6 @@ describe('AnalyticsService tenant safety', () => {
       lnprEventModel as never,
       lprVisitSessionModel as never,
       { findOne: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue(null) }) } as never,
-      {} as never,
       { broadcast: jest.fn() } as never,
     );
     (service as any).topologyClient = topologyClient;
@@ -1484,7 +1469,6 @@ describe('AnalyticsService tenant safety', () => {
       lnprEventModel as never,
       lprVisitSessionModel as never,
       lprVehiclePolicyModel as never,
-      {} as never,
       realtimeWs as never,
     );
     (service as any).lprClient = {
@@ -1612,7 +1596,6 @@ describe('AnalyticsService tenant safety', () => {
       lnprEventModel as never,
       {} as never,
       {} as never,
-      {} as never,
       realtimeWs as never,
     );
 
@@ -1713,7 +1696,6 @@ describe('AnalyticsService tenant safety', () => {
       {} as never,
       {} as never,
       {} as never,
-      {} as never,
       realtimeWs as never,
     );
 
@@ -1776,7 +1758,6 @@ describe('AnalyticsService tenant safety', () => {
       agentModel as never,
       zoneModel as never,
       lnprEventModel as never,
-      {} as never,
       {} as never,
       {} as never,
       realtimeWs as never,
@@ -1868,7 +1849,6 @@ describe('AnalyticsService tenant safety', () => {
       lnprEventModel as never,
       lprVisitSessionModel as never,
       lprVehiclePolicyModel as never,
-      {} as never,
       realtimeWs as never,
     );
     const debugSpy = jest
@@ -1984,7 +1964,6 @@ describe('AnalyticsService tenant safety', () => {
       lnprEventModel as never,
       {} as never,
       {} as never,
-      {} as never,
       { broadcast: jest.fn() } as never,
     );
 
@@ -2068,7 +2047,6 @@ describe('AnalyticsService tenant safety', () => {
       lnprEventModel as never,
       lprVisitSessionModel as never,
       lprVehiclePolicyModel as never,
-      {} as never,
       realtimeWs as never,
     );
     const debugSpy = jest
@@ -2226,7 +2204,6 @@ describe('AnalyticsService tenant safety', () => {
       lnprEventModel as never,
       lprVisitSessionModel as never,
       lprVehiclePolicyModel as never,
-      {} as never,
       realtimeWs as never,
     );
     const debugSpy = jest
@@ -2387,7 +2364,6 @@ describe('AnalyticsService tenant safety', () => {
       lnprEventModel as never,
       lprVisitSessionModel as never,
       lprVehiclePolicyModel as never,
-      {} as never,
       realtimeWs as never,
     );
     (service as any).lprClient = mockNativeLprClient();
@@ -2496,7 +2472,6 @@ describe('AnalyticsService tenant safety', () => {
       lnprEventModel as never,
       lprVisitSessionModel as never,
       lprVehiclePolicyModel as never,
-      {} as never,
       realtimeWs as never,
     );
     const createDerivedVehicleAlert = jest
@@ -2566,7 +2541,6 @@ describe('AnalyticsService tenant safety', () => {
           lean: jest.fn().mockResolvedValue(null),
         }),
       } as never,
-      {} as never,
       {
         broadcast: jest.fn(),
       } as never,
@@ -2649,7 +2623,6 @@ describe('AnalyticsService tenant safety', () => {
           lean: jest.fn().mockResolvedValue(null),
         }),
       } as never,
-      {} as never,
       {
         broadcast: jest.fn(),
       } as never,
@@ -2716,7 +2689,6 @@ describe('AnalyticsService tenant safety', () => {
       {
         findOne: jest.fn(),
       } as never,
-      {} as never,
       {
         broadcast: jest.fn(),
       } as never,
@@ -2749,7 +2721,6 @@ describe('AnalyticsService tenant safety', () => {
       {
         findOne: jest.fn(),
       } as never,
-      {} as never,
       {
         broadcast: jest.fn(),
       } as never,
@@ -2806,7 +2777,6 @@ describe('AnalyticsService tenant safety', () => {
       agentModel as never,
       zoneModel as never,
       lnprEventModel as never,
-      {} as never,
       {} as never,
       {} as never,
       realtimeWs as never,
@@ -2958,7 +2928,6 @@ describe('AnalyticsService tenant safety', () => {
       lnprEventModel as never,
       lprVisitSessionModel as never,
       lprVehiclePolicyModel as never,
-      {} as never,
       realtimeWs as never,
     );
     const createDerivedVehicleAlert = jest
@@ -3042,7 +3011,6 @@ describe('AnalyticsService tenant safety', () => {
       lnprEventModel as never,
       lprVisitSessionModel as never,
       lprVehiclePolicyModel as never,
-      {} as never,
       realtimeWs as never,
     );
     (service as any).lprClient = mockNativeLprClient();
@@ -3139,7 +3107,6 @@ describe('AnalyticsService tenant safety', () => {
       lnprEventModel as never,
       lprVisitSessionModel as never,
       lprVehiclePolicyModel as never,
-      {} as never,
       realtimeWs as never,
     );
     (service as any).topologyClient = topologyClient;
@@ -3239,7 +3206,6 @@ describe('AnalyticsService tenant safety', () => {
       lnprEventModel as never,
       lprVisitSessionModel as never,
       lprVehiclePolicyModel as never,
-      {} as never,
       realtimeWs as never,
     );
     (service as any).lprClient = mockNativeLprClient();
@@ -3319,7 +3285,6 @@ describe('AnalyticsService tenant safety', () => {
       lnprEventModel as never,
       lprVisitSessionModel as never,
       lprVehiclePolicyModel as never,
-      {} as never,
       realtimeWs as never,
     );
     (service as any).lprClient = lprClient;
@@ -3409,7 +3374,6 @@ describe('AnalyticsService tenant safety', () => {
       lnprEventModel as never,
       lprVisitSessionModel as never,
       lprVehiclePolicyModel as never,
-      {} as never,
       realtimeWs as never,
     );
     (service as any).lprClient = lprClient;
@@ -3504,7 +3468,6 @@ describe('AnalyticsService tenant safety', () => {
       lnprEventModel as never,
       lprVisitSessionModel as never,
       lprVehiclePolicyModel as never,
-      {} as never,
       realtimeWs as never,
     );
     (service as any).lprClient = lprClient;
@@ -3608,7 +3571,6 @@ describe('AnalyticsService tenant safety', () => {
       lnprEventModel as never,
       lprVisitSessionModel as never,
       lprVehiclePolicyModel as never,
-      {} as never,
       realtimeWs as never,
     );
     (service as any).topologyClient = topologyClient;
@@ -3699,7 +3661,6 @@ describe('AnalyticsService tenant safety', () => {
       lnprEventModel as never,
       lprVisitSessionModel as never,
       lprVehiclePolicyModel as never,
-      {} as never,
       realtimeWs as never,
     );
     (service as any).lprClient = lprClient;
@@ -3820,7 +3781,6 @@ describe('AnalyticsService tenant safety', () => {
       lnprEventModel as never,
       lprVisitSessionModel as never,
       lprVehiclePolicyModel as never,
-      {} as never,
       realtimeWs as never,
     );
     (service as any).lprClient = lprClient;
@@ -3868,7 +3828,6 @@ describe('AnalyticsService tenant safety', () => {
       publishLprVisitDecision: jest.fn().mockResolvedValue({ processed: 1 }),
     };
     const service = new AnalyticsService(
-      {} as never,
       {} as never,
       {} as never,
       {} as never,
@@ -3934,7 +3893,6 @@ describe('AnalyticsService tenant safety', () => {
       broadcast: jest.fn(),
     };
     const service = new AnalyticsService(
-      {} as never,
       {} as never,
       {} as never,
       {} as never,
@@ -4018,7 +3976,6 @@ describe('AnalyticsService tenant safety', () => {
   it('honors LPR policy alert type, Hub-owned severity, and alert tags', async () => {
     await withTestInternalToken(async () => {
       const service = new AnalyticsService(
-        {} as never,
         {} as never,
         {} as never,
         {} as never,
@@ -4153,7 +4110,6 @@ describe('AnalyticsService tenant safety', () => {
       lnprEventModel as never,
       lprVisitSessionModel as never,
       lprVehiclePolicyModel as never,
-      {} as never,
       realtimeWs as never,
       operationsLedger as never,
       alertModel as never,
@@ -4418,7 +4374,6 @@ describe('AnalyticsService tenant safety', () => {
       perimeterModel as never,
       eventModel as never,
       cameraModel as never,
-      {} as never,
       {} as never,
       {} as never,
       {} as never,

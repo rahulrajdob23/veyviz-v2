@@ -72,12 +72,17 @@ export function planRuntimeConfigRender({
           hash: generated?.hash,
           message:
             request.mode === 'suspend'
-              ? 'Controller scaffold left target suspended'
-              : 'Rendered desired ConfigMap model; Kubernetes apply not implemented in scaffold',
+              ? 'Controller suspended before rendering this target'
+              : 'Rendered desired ConfigMap model; apply outcome not yet known',
         },
       ];
     }),
   );
+  // Pre-apply placeholder only. `RuntimeConfigController.reconcile` overwrites
+  // `plan.status` with the result of `applyRuntimeConfigPlan` before anything is
+  // written to the status ConfigMap, so no operator ever reads these messages —
+  // `k8s/apply.ts` owns every state an operator sees. Kept because the plan type
+  // requires a status and callers that only render (tests, dry runs) need one.
   const status: RuntimeConfigStatus = {
     observedGeneration: request.generation,
     appliedGeneration: 0,

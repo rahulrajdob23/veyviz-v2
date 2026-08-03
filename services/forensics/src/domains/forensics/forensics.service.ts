@@ -67,17 +67,6 @@ type CallbackMessage = InternalMessage & {
   requestId?: string;
 };
 
-const LEGACY_TEST_FACADE = {
-  project: (record: SearchRecord) => record,
-  projectForRead: async (_tenantId: string, record: SearchRecord) => record,
-  assertCallbackIdentity: () => ({
-    sub: 'forensics-callback',
-    principalType: 'client' as const,
-  }),
-  recordPolicyAudit: async () => undefined,
-  publishSearch: async () => undefined,
-} as unknown as ForensicsOwnerFacade;
-
 @Injectable()
 export class ForensicsDomainService {
   private readonly logger = new Logger(ForensicsDomainService.name);
@@ -85,7 +74,7 @@ export class ForensicsDomainService {
     private readonly store: ForensicsStore,
     private readonly processor: ForensicsProcessorAdapterService,
     private readonly dispatchOutbox: ForensicsDispatchOutboxStore,
-    private readonly facade: ForensicsOwnerFacade = LEGACY_TEST_FACADE,
+    private readonly facade: ForensicsOwnerFacade,
   ) {}
 
   async startSearch(payload: StartSearchMessage): Promise<{ data: ForensicsPublicProjection }> {

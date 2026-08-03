@@ -25,7 +25,6 @@ describe('AnalyticsService Redis connection', () => {
       {} as never,
       {} as never,
       {} as never,
-      {} as never,
       { broadcast: jest.fn() } as never,
     );
 

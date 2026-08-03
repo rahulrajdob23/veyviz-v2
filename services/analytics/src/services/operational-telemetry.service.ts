@@ -23,6 +23,7 @@ import { LiveStateEntity } from '../models/live-state.model';
 import { PerimeterEntity } from '../models/perimeter.model';
 import { PerimeterEventEntity } from '../models/perimeter-event.model';
 import { buildDashboardHistory } from './dashboard-history.util';
+import { withInternalToken } from './watch-service-support';
 
 const DIRECT_FEED_ERROR_MAX_LENGTH = 255;
 const DIRECT_FEED_ERROR_DETAIL_MAX_LENGTH = 2048;
@@ -127,7 +128,7 @@ export class OperationalTelemetryService {
     const reference = (await firstValueFrom(
       this.topologyClient.send(
         { cmd: 'agents.reference.touch' },
-        this.withInternalToken({ tenantId, body: { ...body, agentId, ts } }),
+        withInternalToken({ tenantId, body: { ...body, agentId, ts } }),
       ),
     )) as { deviceId?: string; agent?: AgentReference };
     const live =
@@ -157,7 +158,7 @@ export class OperationalTelemetryService {
     const reference = (await firstValueFrom(
       this.topologyClient.send(
         { cmd: 'cameras.live-reference.resolve' },
-        this.withInternalToken({ tenantId, body: { ...body, tenantId, cameraId, agentId } }),
+        withInternalToken({ tenantId, body: { ...body, tenantId, cameraId, agentId } }),
       ),
     )) as { camera: CameraReference; deviceId?: string };
     const updatedAt = Date.now();
@@ -239,8 +240,8 @@ export class OperationalTelemetryService {
                 ? `tenants/${tenantId}/agents/${camera.agentId}/${camera.cameraId}/hd_hevc`
                 : '',
           },
-          // Additive: the read-ticket minter needs the connector's own report of where
-          // its direct ai_hd listener is and whether it is up.
+          // The read-ticket minter needs the connector's own report of where its
+          // direct ai_hd listener is and whether it is up.
           ...(runtime?.directFeed ? { streamRuntime: { directFeed: runtime.directFeed } } : {}),
           rtspUrl: camera.rtspUrl ?? '',
           lnprEnabled: camera.lnprEnabled === true,
@@ -465,7 +466,7 @@ export class OperationalTelemetryService {
       const response = (await firstValueFrom(
         this.topologyClient.send(
           { cmd: 'cameras.registry' },
-          this.withInternalToken({ tenantId, authContext }),
+          withInternalToken({ tenantId, authContext }),
         ),
       )) as { items?: CameraReference[] };
       const items = Array.isArray(response?.items) ? response.items : [];
@@ -495,7 +496,7 @@ export class OperationalTelemetryService {
       const response = (await firstValueFrom(
         this.topologyClient.send(
           { cmd: 'agents.list' },
-          this.withInternalToken({ tenantId, query: { page: 1, limit: 200 } }),
+          withInternalToken({ tenantId, query: { page: 1, limit: 200 } }),
         ),
       )) as { data?: AgentReference[] };
       const data = Array.isArray(response?.data) ? response.data : [];
@@ -587,13 +588,6 @@ export class OperationalTelemetryService {
           `stale: ${errorMessage(error)}`,
       );
     }
-  }
-
-  private withInternalToken<T extends Record<string, unknown>>(payload: T) {
-    const internalToken = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!internalToken)
-      throw new Error('INTERNAL_SERVICE_TOKEN is required for internal service calls.');
-    return { ...payload, internalToken };
   }
 
   private requireTenant(value?: string) {

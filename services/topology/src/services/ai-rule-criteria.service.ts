@@ -22,6 +22,8 @@ import type { Model } from 'mongoose';
 import { AiRuleCriteriaEntity } from '../models/ai-rule-criteria.model';
 import { CameraCalibrationEntity } from '../models/camera-calibration.model';
 import { CameraEntity } from '../models/camera.model';
+import { resolveCameraByRegistryId } from './camera-registry-lookup';
+import { rejectForbiddenContent } from './forbidden-content';
 
 type Actor = {
   actorId?: string;
@@ -58,8 +60,9 @@ type ValidatedAiRuleMeasurement = {
       };
 };
 
-const FORBIDDEN_KEY_PATTERN =
-  /(url|uri|credential|secret|password|token|api[_-]?key|private[_-]?key|webhook|callback)/i;
+// Anchored at the start of the string, unlike the calibration-readiness guard's: this one
+// only rejects a value that IS a URL, not a sentence that mentions one. The difference is
+// live behaviour, so unifying the two needs its own decision.
 const URL_LIKE_PATTERN = /^(https?|wss?|s3|gs|rtsp|rtsps|data):/i;
 const DAYS_OF_WEEK = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 
@@ -303,24 +306,7 @@ export class AiRuleCriteriaService {
   }
 
   private async resolveCamera(tenantId: string, registryId: string): Promise<CameraEntity> {
-    const normalized = registryId?.trim();
-    if (!normalized) {
-      throw new BadRequestException('registryId is required');
-    }
-
-    const byId = await this.cameraModel
-      .findOne({ tenantId, id: normalized })
-      .lean<CameraEntity>()
-      .exec();
-    if (byId) return byId;
-
-    const byCameraId = await this.cameraModel
-      .findOne({ tenantId, cameraId: normalized })
-      .lean<CameraEntity>()
-      .exec();
-    if (byCameraId) return byCameraId;
-
-    throw new NotFoundException('camera not found');
+    return resolveCameraByRegistryId(this.cameraModel, tenantId, registryId);
   }
 
   private async findPublishedCalibration(
@@ -475,24 +461,8 @@ export class AiRuleCriteriaService {
     return output;
   }
 
-  private rejectForbiddenContent(value: unknown, path: string[] = []) {
-    if (Array.isArray(value)) {
-      value.forEach((item, index) => this.rejectForbiddenContent(item, [...path, String(index)]));
-      return;
-    }
-    if (!value || typeof value !== 'object') {
-      if (typeof value === 'string' && URL_LIKE_PATTERN.test(value.trim())) {
-        throw new BadRequestException(`forbidden URL-like value at ${path.join('.')}`);
-      }
-      return;
-    }
-
-    for (const [key, item] of Object.entries(value)) {
-      if (FORBIDDEN_KEY_PATTERN.test(key)) {
-        throw new BadRequestException(`forbidden criteria field: ${[...path, key].join('.')}`);
-      }
-      this.rejectForbiddenContent(item, [...path, key]);
-    }
+  private rejectForbiddenContent(value: unknown) {
+    rejectForbiddenContent(value, { urlLikePattern: URL_LIKE_PATTERN, fieldLabel: 'criteria' });
   }
 
   private isScheduleActive(schedule: AiRuleSchedule, occurredAt: string) {

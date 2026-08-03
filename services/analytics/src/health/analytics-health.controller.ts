@@ -158,10 +158,21 @@ export class AnalyticsHealthController {
     return ['1', 'true', 'yes'].includes((process.env[name] ?? '').toLowerCase());
   }
 
+  /**
+   * Reports on the projection store actually being wired into this process,
+   * because it is `@Optional()` and a pod missing it answers every dashboard
+   * command from nothing.
+   *
+   * It used to key off `DASHBOARD_READ_MODEL_TRAFFIC_SWITCHED`, which no Helm
+   * values file, configmap or compose file in this repo has ever set — so this
+   * required check warned permanently, the whole deep probe warned with it, and
+   * a real warning here would have been invisible. Setting the variable changed
+   * nothing but the colour.
+   */
   private dashboardReadModelCheck(): HealthCheckResult {
     return {
       name: 'analytics.dashboard-read-model',
-      status: process.env.DASHBOARD_READ_MODEL_TRAFFIC_SWITCHED === 'true' ? 'pass' : 'warn',
+      status: this.dashboardProjectionStore ? 'pass' : 'warn',
       criticality: 'required',
       reasonCode: 'dashboard-read-model-owned-by-analytics-core',
       metadata: {

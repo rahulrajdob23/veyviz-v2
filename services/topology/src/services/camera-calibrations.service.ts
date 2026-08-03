@@ -11,6 +11,7 @@ import {
 import type { ClientSession, Model } from 'mongoose';
 import { CameraCalibrationEntity } from '../models/camera-calibration.model';
 import { CameraEntity } from '../models/camera.model';
+import { resolveCameraByRegistryId } from './camera-registry-lookup';
 import { CameraCalibrationFramesService } from './camera-calibration-frames.service';
 import { toTopologySyncCameraCalibration } from './topology-sync.utils';
 import { TopologySyncOutboxService } from './topology-sync-outbox.service';
@@ -268,28 +269,7 @@ export class CameraCalibrationsService {
     registryId: string,
     session?: ClientSession | null,
   ): Promise<CameraEntity> {
-    const normalized = registryId?.trim();
-    if (!normalized) {
-      throw new BadRequestException('registryId is required');
-    }
-
-    const byId = (await this.withOptionalSession(
-      this.cameraModel.findOne({ tenantId, id: normalized }),
-      session,
-    )
-      .lean()
-      .exec()) as CameraEntity | null;
-    if (byId) return byId;
-
-    const byCameraId = (await this.withOptionalSession(
-      this.cameraModel.findOne({ tenantId, cameraId: normalized }),
-      session,
-    )
-      .lean()
-      .exec()) as CameraEntity | null;
-    if (byCameraId) return byCameraId;
-
-    throw new NotFoundException('camera not found');
+    return resolveCameraByRegistryId(this.cameraModel, tenantId, registryId, session);
   }
 
   private async findDraft(tenantId: string, registryId: string, session?: ClientSession | null) {

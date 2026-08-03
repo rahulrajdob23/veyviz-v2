@@ -21,6 +21,24 @@ import {
   type ForensicsCallbackEvent,
   type ForensicsSearchRecord,
 } from './forensics.types';
+import type { ForensicsAuditEventInput, UpdateSearchOptions } from './forensics.store';
+import type { ForensicsOwnerFacade } from '../domains/forensics/forensics-owner.facade';
+
+// The owner facade is a required constructor dependency, so these unit tests
+// supply a pass-through double. It lives here rather than in the service so that
+// a production wiring mistake fails injection instead of silently running with a
+// hardcoded callback identity and a policy audit that goes nowhere.
+const testFacade = () =>
+  ({
+    project: (record: ForensicsSearchRecord) => record,
+    projectForRead: async (_tenantId: string, record: ForensicsSearchRecord) => record,
+    assertCallbackIdentity: () => ({
+      sub: 'forensics-callback',
+      principalType: 'client' as const,
+    }),
+    recordPolicyAudit: async () => undefined,
+    publishSearch: async () => undefined,
+  }) as unknown as ForensicsOwnerFacade;
 
 describe('ForensicsDomainService', () => {
   const originalEnv = { ...process.env };
@@ -31,60 +49,73 @@ describe('ForensicsDomainService', () => {
   const store = {
     createSearchId: jest.fn(() => 'search-1'),
     getSearch: jest.fn(async () => currentSearch),
-    withTransaction: jest.fn(async (handler) => handler({} as never)),
-    insertCallbackEventTx: jest.fn(async (_client, _tenantId, event) => {
-      recordedEvents.push(event);
-      return event.eventId;
-    }),
-    insertAuditEntryTx: jest.fn(async () => undefined),
-    updateSearch: jest.fn(async (_tenantId, _searchId, mutator, options) => {
-      if (!currentSearch) {
-        return null;
-      }
-      const next = mutator(currentSearch);
-      if (!next) {
-        return next;
-      }
-      if (options?.callbackEvent) {
-        recordedEvents.push(options.callbackEvent);
-      }
-      if (options?.auditEvent) {
-        recordedAudits.push(options.auditEvent);
-        await store.insertAuditEntryTx({} as never, options.auditEvent);
-      }
+    withTransaction: jest.fn(async <T>(handler: (client: never) => Promise<T>) =>
+      handler({} as never),
+    ),
+    insertCallbackEventTx: jest.fn(
+      async (_client: never, _tenantId: string, event: ForensicsCallbackEvent) => {
+        recordedEvents.push(event);
+        return event.eventId;
+      },
+    ),
+    insertAuditEntryTx: jest.fn(
+      async (_client: never, _event: ForensicsAuditEventInput) => undefined,
+    ),
+    updateSearch: jest.fn(
+      async (
+        _tenantId: string,
+        _searchId: string,
+        mutator: (record: ForensicsSearchRecord) => ForensicsSearchRecord | null | undefined,
+        options?: UpdateSearchOptions,
+      ) => {
+        if (!currentSearch) {
+          return null;
+        }
+        const next = mutator(currentSearch);
+        if (!next) {
+          return next;
+        }
+        if (options?.callbackEvent) {
+          recordedEvents.push(options.callbackEvent);
+        }
+        if (options?.auditEvent) {
+          recordedAudits.push(options.auditEvent);
+          await store.insertAuditEntryTx({} as never, options.auditEvent);
+        }
 
-      const callbackHistory = buildForensicsCallbackHistorySummary(
-        recordedEvents.map((event) =>
-          buildForensicsCallbackHistoryItem(event, {
-            outcome: event.outcome,
-            rejectionReason: event.rejectionReason,
-            processedAt: event.processedAt,
-          }),
-        ),
-        next.id,
-      );
-      currentSearch = buildForensicsSearchReadModel({
-        ...next,
-        callbackHistory,
-        tasks: next.tasks.map((task) => ({
-          ...task,
-          callbackHistory: buildForensicsCallbackHistorySummary(
-            recordedEvents
-              .filter((event) => event.taskId === task.taskId)
-              .map((event) =>
-                buildForensicsCallbackHistoryItem(event, {
-                  outcome: event.outcome,
-                  rejectionReason: event.rejectionReason,
-                  processedAt: event.processedAt,
-                }),
-              ),
-            task.taskId,
-            task.processorJobId,
+        const callbackHistory = buildForensicsCallbackHistorySummary(
+          recordedEvents.map((event) =>
+            buildForensicsCallbackHistoryItem(event, {
+              outcome: event.outcome,
+              rejectionReason: event.rejectionReason,
+              processedAt: event.processedAt,
+            }),
           ),
-        })),
-      });
-      return currentSearch;
-    }),
+          next.id,
+        );
+        currentSearch = buildForensicsSearchReadModel({
+          ...next,
+          callbackHistory,
+          tasks: next.tasks.map((task) => ({
+            ...task,
+            callbackHistory: buildForensicsCallbackHistorySummary(
+              recordedEvents
+                .filter((event) => event.taskId === task.taskId)
+                .map((event) =>
+                  buildForensicsCallbackHistoryItem(event, {
+                    outcome: event.outcome,
+                    rejectionReason: event.rejectionReason,
+                    processedAt: event.processedAt,
+                  }),
+                ),
+              task.taskId,
+              task.processorJobId,
+            ),
+          })),
+        });
+        return currentSearch;
+      },
+    ),
   };
 
   const processor = {
@@ -128,6 +159,7 @@ describe('ForensicsDomainService', () => {
       store as never,
       processor as never,
       dispatchOutbox as never,
+      testFacade(),
     );
 
     const result = await service.startSearch({
@@ -163,6 +195,7 @@ describe('ForensicsDomainService', () => {
       store as never,
       processor as never,
       dispatchOutbox as never,
+      testFacade(),
     );
 
     await expect(
@@ -196,6 +229,7 @@ describe('ForensicsDomainService', () => {
       store as never,
       processor as never,
       dispatchOutbox as never,
+      testFacade(),
     );
 
     await expect(
@@ -213,6 +247,7 @@ describe('ForensicsDomainService', () => {
       store as never,
       processor as never,
       dispatchOutbox as never,
+      testFacade(),
     );
     await expect(
       service.startSearch({
@@ -234,6 +269,7 @@ describe('ForensicsDomainService', () => {
       store as never,
       processor as never,
       dispatchOutbox as never,
+      testFacade(),
     );
     await expect(
       service.ingestCallback({
@@ -246,7 +282,7 @@ describe('ForensicsDomainService', () => {
   });
 
   it('rejects a tenant envelope that differs from verified JWT claims', async () => {
-    (requireInternalServiceJwt as any).mockResolvedValueOnce({
+    jest.mocked(requireInternalServiceJwt).mockResolvedValueOnce({
       tenantId: 'tenant-b',
       requestedBy: { sub: 'forensics-callback', principalType: 'client' },
     });
@@ -254,6 +290,7 @@ describe('ForensicsDomainService', () => {
       store as never,
       processor as never,
       dispatchOutbox as never,
+      testFacade(),
     );
 
     await expect(
@@ -271,6 +308,7 @@ describe('ForensicsDomainService', () => {
       store as never,
       processor as never,
       dispatchOutbox as never,
+      testFacade(),
     );
 
     await expect(
@@ -300,6 +338,7 @@ describe('ForensicsDomainService', () => {
       store as never,
       processor as never,
       dispatchOutbox as never,
+      testFacade(),
     );
 
     await expect(
@@ -345,6 +384,7 @@ describe('ForensicsDomainService', () => {
       store as never,
       processor as never,
       dispatchOutbox as never,
+      testFacade(),
     );
 
     await service.ingestCallback({
@@ -388,6 +428,7 @@ describe('ForensicsDomainService', () => {
       store as never,
       processor as never,
       dispatchOutbox as never,
+      testFacade(),
     );
 
     await expect(
@@ -430,6 +471,7 @@ describe('ForensicsDomainService', () => {
       store as never,
       processor as never,
       dispatchOutbox as never,
+      testFacade(),
     );
 
     await service.ingestCallback({
@@ -474,6 +516,7 @@ describe('ForensicsDomainService', () => {
       store as never,
       processor as never,
       dispatchOutbox as never,
+      testFacade(),
     );
 
     await service.ingestCallback({
@@ -511,6 +554,7 @@ describe('ForensicsDomainService', () => {
       store as never,
       processor as never,
       dispatchOutbox as never,
+      testFacade(),
     );
 
     const response = await service.getSearch({
@@ -530,6 +574,7 @@ describe('ForensicsDomainService', () => {
       store as never,
       processor as never,
       dispatchOutbox as never,
+      testFacade(),
     );
 
     const response = await service.getSearch({

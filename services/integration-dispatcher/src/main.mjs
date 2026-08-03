@@ -6,6 +6,7 @@ import {
   assertSubscriptionConfigLoaded,
   ensureDeliveryStateIndexes,
   parseNumber,
+  probeState,
   processSubscription,
 } from './lib.mjs';
 import { createInternalRpcClient } from './rpc-client.mjs';
@@ -14,6 +15,14 @@ const pollMs = parseNumber(process.env.INTEGRATION_DISPATCHER_POLL_MS, 1000);
 const httpPort = parseNumber(process.env.INTEGRATION_DISPATCHER_HTTP_PORT, 4012);
 const maxRetryWindowMs = parseNumber(process.env.INTEGRATION_DISPATCHER_MAX_RETRY_AGE_MS, 86400000);
 const maxAttempts = parseNumber(process.env.INTEGRATION_DISPATCHER_MAX_ATTEMPTS, 20);
+// ponytail: a wall-clock stall detector, not a model of how long a poll may legitimately take.
+// One poll is bounded (every webhook POST and every RPC carries its own timeout), but a poll over
+// many subscriptions that are all timing out can be slow, so the default is deliberately far
+// above any plausible honest poll. Lower it per environment if a wedged loop must be caught faster.
+const livenessStallMs = parseNumber(
+  process.env.INTEGRATION_DISPATCHER_LIVENESS_STALL_MS,
+  Math.max(pollMs * 20, 300000),
+);
 const retryScheduleMs = [0, 1000, 5000, 30000, 300000, 1800000, 21600000];
 const clean = (value) => (typeof value === 'string' && value.trim() ? value.trim() : undefined);
 const integrationMongoFile = clean(process.env.INTEGRATIONS_MONGO_URI_FILE);
@@ -134,16 +143,34 @@ async function connectMongo() {
   return mongoose.connection.db;
 }
 
+/**
+ * `/livez` and `/readyz` exist so the Helm probes can be pointed at the question each one is
+ * actually asking; the exact chart change is written down in this service's README. Until that
+ * lands `/` is still both probes, so it answers `live && ready` — never `status.healthy`, because
+ * that flag goes false when a CUSTOMER's webhook fails and restarting this pod cannot fix that.
+ */
 function startHealthServer() {
-  const server = http.createServer((_req, res) => {
-    res.writeHead(status.healthy ? 200 : 503, { 'content-type': 'application/json' });
+  const server = http.createServer((req, res) => {
+    const path = (req.url || '/').split('?')[0];
+    const probe = probeState(status, { livenessStallMs });
+    const ok =
+      path === '/livez' ? probe.live : path === '/readyz' ? probe.ready : probe.live && probe.ready;
+    res.writeHead(ok ? 200 : 503, { 'content-type': 'application/json' });
     res.end(
       JSON.stringify(
         {
-          ok: status.healthy,
+          ok,
+          probe: path,
+          live: probe.live,
+          ready: probe.ready,
+          notReadyReason: probe.reason,
+          stalledForMs: probe.stalledForMs,
           pollMs,
+          livenessStallMs,
           requestTimeoutMs,
           configTtlMs,
+          // `healthy` means "the last poll delivered with no failure". It is a delivery signal for
+          // operators and alerting, not a probe answer.
           ...status,
         },
         null,
@@ -192,13 +219,11 @@ async function main() {
 
   while (true) {
     status.lastPollAt = new Date().toISOString();
-    // Snapshot the failure count, not lastFailureReason. `/` is BOTH the liveness and the
-    // readiness probe (runtime-bundle-cost-cell.yaml: livenessProbe and readinessProbe, path '/',
-    // and startHealthServer answers 503 whenever healthy is false). lastFailureReason is a durable
-    // diagnostic that nothing ever clears, so gating recovery on it left the dispatcher at 503
-    // permanently after the first blip - and because liveness reads the same endpoint, Kubernetes
-    // then restarts the pod every ~60s forever. The counter answers the question actually being
-    // asked: did anything fail during THIS poll.
+    // Snapshot the failure count, not lastFailureReason. lastFailureReason is a durable
+    // diagnostic that nothing ever clears, so gating recovery on it left `healthy` false
+    // permanently after the first blip. The counter answers the question actually being
+    // asked: did anything fail during THIS poll. `healthy` is now a reported delivery signal
+    // only - the probes are answered by probeState, which never reads it.
     const failuresBeforePoll = Number(status.failureSeq || 0);
     try {
       await runOnce(db, redis);

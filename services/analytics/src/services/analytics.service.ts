@@ -33,11 +33,13 @@ import { AgentEntity } from '../models/agent.model';
 import { LnprEventEntity } from '../models/lnpr-event.model';
 import { LprVisitSessionEntity } from '../models/lpr-visit-session.model';
 import { LprVehiclePolicyEntity } from '../models/lpr-vehicle-policy.model';
-import { LprPurposeEntity } from '../models/lpr-purpose.model';
 import { ZoneEntity } from '../models/zone.model';
 import { normalizeId } from '../utils/normalize';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { OperationsLedgerService } from './operations-ledger.service';
+import type { AlertCreateMessage } from './alert-create-message';
+import { formatLprVisitDecisionLabel, type LprVisitDecisionValue } from './lpr-visit-decision';
+import { withInternalToken } from './watch-service-support';
 
 /** Derive category from stream flags — source of truth from AI service.
  *  Priority: store > entry > common
@@ -182,22 +184,6 @@ type PendingLnprUpdate = {
 };
 
 type LprPolicyMode = 'unconfigured' | 'log_only' | 'monitor' | 'restrict' | 'auto_allow';
-type LprVisitDecisionValue =
-  | 'denied_entry'
-  | 'authorized_once'
-  | 'authorized_by_manager'
-  | 'false_read'
-  | 'escalated'
-  | 'resolved';
-
-function formatLprVisitDecisionLabel(decision: LprVisitDecisionValue): string {
-  if (decision === 'denied_entry') return 'Denied entry';
-  if (decision === 'authorized_once') return 'Authorized once';
-  if (decision === 'authorized_by_manager') return 'Authorized by manager';
-  if (decision === 'false_read') return 'False read';
-  if (decision === 'escalated') return 'Escalated';
-  return 'Resolved';
-}
 type LnprSessionDecisionAction = 'create' | 'refresh' | 'close';
 type LnprSessionPairingReason =
   | 'camera_flow_entry_create'
@@ -227,25 +213,6 @@ type LnprSessionDecision = {
 
 const LPR_BIDIRECTIONAL_CONTINUATION_WINDOW_MS = 2 * 60 * 1000;
 const LPR_VISIT_SNAPSHOT_LIMIT = 12;
-
-type AlertCreateMessage = {
-  tenantId: string;
-  internalToken?: string;
-  body: {
-    id?: string;
-    cameraId: string;
-    cameraName?: string;
-    ts: number;
-    type: string;
-    severity?: string;
-    agentId?: string;
-    siteId?: string;
-    zoneId?: string;
-    payload?: Record<string, unknown>;
-    snapshotUrl?: string;
-    alertRecordingUrl?: string;
-  };
-};
 
 type AlertTypeDefinitionLike = {
   key?: string;
@@ -400,8 +367,6 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     private readonly lprVisitSessionModel: Model<LprVisitSessionEntity>,
     @InjectModel(LprVehiclePolicyEntity.name)
     private readonly lprVehiclePolicyModel: Model<LprVehiclePolicyEntity>,
-    @InjectModel(LprPurposeEntity.name)
-    private readonly lprPurposeModel: Model<LprPurposeEntity>,
     private readonly realtimeWs: RealtimeWsService,
     @Optional()
     private readonly operationsLedger?: OperationsLedgerService,
@@ -1057,7 +1022,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     let camerasResult: unknown;
     try {
       camerasResult = await firstValueFrom(
-        this.topologyClient.send({ cmd: 'cameras.registry' }, this.withInternalToken({ tenantId })),
+        this.topologyClient.send({ cmd: 'cameras.registry' }, withInternalToken({ tenantId })),
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -1345,12 +1310,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     event: Exclude<AiRuleMeasurementEvent, { intent: 'lpr_gate' }>,
     criteria: AiRuleMeasurementCriteria,
   ) {
-    const measurements: Record<string, number> = {};
-    const eventRecord = event as unknown as Record<string, unknown>;
-    this.addFiniteNumber(measurements, 'queueDepth', eventRecord.queueDepth);
-    this.addFiniteNumber(measurements, 'occupancy', eventRecord.occupancy);
-    this.addFiniteNumber(measurements, 'subjectCount', eventRecord.subjectCount);
-    this.addFiniteNumber(measurements, 'dwellSeconds', eventRecord.dwellSeconds);
+    const measurements = this.aiRuleMeasurements(event);
 
     const ruleName = this.toOptionalString(criteria.ruleName);
     const criteriaSummary = this.toOptionalString(criteria.criteriaSummary);
@@ -1426,7 +1386,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     await firstValueFrom(
       this.alertsClient.send(
         { cmd: 'alerts.create' },
-        this.withInternalToken({
+        withInternalToken({
           tenantId: event.tenantId,
           body: alertBody,
         }) as AlertCreateMessage,
@@ -1449,12 +1409,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     event: Exclude<AiRuleMeasurementEvent, { intent: 'lpr_gate' }>,
     criteria: AiRuleMeasurementCriteria,
   ) {
-    const metrics: Record<string, number> = {};
-    const eventRecord = event as unknown as Record<string, unknown>;
-    this.addFiniteNumber(metrics, 'queueDepth', eventRecord.queueDepth);
-    this.addFiniteNumber(metrics, 'occupancy', eventRecord.occupancy);
-    this.addFiniteNumber(metrics, 'subjectCount', eventRecord.subjectCount);
-    this.addFiniteNumber(metrics, 'dwellSeconds', eventRecord.dwellSeconds);
+    const metrics = this.aiRuleMeasurements(event);
 
     const thresholds: Record<string, number> = {};
     this.addFiniteNumber(thresholds, 'queueDepthThreshold', criteria.queueDepthThreshold);
@@ -1479,6 +1434,41 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
       ...(Object.keys(metrics).length ? { metrics } : {}),
       ...(Object.keys(thresholds).length ? { thresholds } : {}),
     };
+  }
+
+  /**
+   * The measurement fields each non-`lpr_gate` intent actually declares, read
+   * off the discriminated union.
+   *
+   * Both callers used to do `event as unknown as Record<string, unknown>` and
+   * then read all four names off it. That cast erased the union, so renaming or
+   * dropping a field in `AiRuleMeasurementEventSchema` still compiled here and
+   * silently produced an alert with the metric missing - no error, no log, just
+   * absent evidence. Reading through `event.intent` makes that a build failure.
+   *
+   * Insertion order is deliberately queueDepth, occupancy, subjectCount,
+   * dwellSeconds, matching what the two casts produced, because this object is
+   * serialized into the alert payload.
+   *
+   * Safe because the event is `AiRuleMeasurementEventSchema.parse`d before it
+   * reaches either caller and every member schema is `.strict()`, so no field
+   * outside the declared set can survive to be read.
+   */
+  private aiRuleMeasurements(
+    event: Exclude<AiRuleMeasurementEvent, { intent: 'lpr_gate' }>,
+  ): Record<string, number> {
+    const measurements: Record<string, number> = {};
+    if (event.intent === 'queue_zone') {
+      this.addFiniteNumber(measurements, 'queueDepth', event.queueDepth);
+    }
+    if (event.intent !== 'dwell_zone') {
+      this.addFiniteNumber(measurements, 'occupancy', event.occupancy);
+    }
+    this.addFiniteNumber(measurements, 'subjectCount', event.subjectCount);
+    if (event.intent === 'dwell_zone' || event.intent === 'restricted_zone') {
+      this.addFiniteNumber(measurements, 'dwellSeconds', event.dwellSeconds);
+    }
+    return measurements;
   }
 
   private addFiniteNumber(target: Record<string, number>, key: string, value: unknown) {
@@ -2489,17 +2479,6 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private withInternalToken<T extends Record<string, unknown>>(payload: T) {
-    const token = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!token) {
-      throw new Error('INTERNAL_SERVICE_TOKEN is required for internal service calls.');
-    }
-    return {
-      ...payload,
-      internalToken: token,
-    } as T;
-  }
-
   private isNativeLprAuthorityEnabled() {
     return process.env.LPR_SERVICE_AUTHORITY_ENABLED?.trim().toLowerCase() === 'true';
   }
@@ -3405,7 +3384,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
       await firstValueFrom(
         this.alertsClient.send(
           { cmd: 'alerts.create' },
-          this.withInternalToken({
+          withInternalToken({
             tenantId: input.tenantId,
             body: {
               id: `lpr:${input.sessionId}:${type}`,
@@ -3763,7 +3742,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     }
 
     const alertTypes = await firstValueFrom(
-      this.alertsClient.send({ cmd: 'alert-types.list' }, this.withInternalToken({ tenantId })),
+      this.alertsClient.send({ cmd: 'alert-types.list' }, withInternalToken({ tenantId })),
     );
     const authorityType = Array.isArray(alertTypes)
       ? (alertTypes as AlertTypeDefinitionLike[]).find(
@@ -3812,7 +3791,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     await firstValueFrom(
       this.alertsClient.send(
         { cmd: 'alerts.notify' },
-        this.withInternalToken({
+        withInternalToken({
           tenantId,
           id: `lpr-authority:${sessionId}:${Date.now()}`,
           deviceId: cameraId,
@@ -3977,17 +3956,14 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
         firstValueFrom(
           this.topologyClient.send(
             { cmd: 'agents.list' },
-            this.withInternalToken({ tenantId, query: { limit: 200 } }),
+            withInternalToken({ tenantId, query: { limit: 200 } }),
           ),
         ),
         firstValueFrom(
-          this.topologyClient.send(
-            { cmd: 'cameras.registry' },
-            this.withInternalToken({ tenantId }),
-          ),
+          this.topologyClient.send({ cmd: 'cameras.registry' }, withInternalToken({ tenantId })),
         ),
         firstValueFrom(
-          this.topologyClient.send({ cmd: 'zones.list' }, this.withInternalToken({ tenantId })),
+          this.topologyClient.send({ cmd: 'zones.list' }, withInternalToken({ tenantId })),
         ),
       ]);
 

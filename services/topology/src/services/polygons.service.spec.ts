@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { InternalServerErrorException } from '@nestjs/common';
+import { BadRequestException, InternalServerErrorException } from '@nestjs/common';
 import { PolygonsService } from './polygons.service';
 
 /**
@@ -17,6 +17,9 @@ describe('PolygonsService.list', () => {
     return service;
   };
 
+  // `{ x, y }`, not a tuple: that is what the drawing canvas sends and what every
+  // calibration consumer reads. The tuple this fixture used to carry was a shape the
+  // wire has never produced.
   const readableRoi = JSON.stringify({
     id: 'roi-1',
     type: 'polygon',
@@ -24,8 +27,8 @@ describe('PolygonsService.list', () => {
     name: 'entrance',
     color: '#00bcd4',
     points: [
-      [0, 0],
-      [1, 1],
+      { x: 0, y: 0 },
+      { x: 1, y: 1 },
     ],
     updatedAt: '2026-08-01T00:00:00.000Z',
   });
@@ -53,5 +56,84 @@ describe('PolygonsService.list', () => {
     await expect(service.list('tenant-a', 'camera-a')).rejects.toBeInstanceOf(
       InternalServerErrorException,
     );
+  });
+
+  /**
+   * These are the entries that used to read as confident valid zones. The canvas then drops
+   * the coordinates it cannot use (`VideoCanvasOverlay.tsx:803-813`), mints a fresh id for a
+   * non-string one, and saves the whole camera back through `replace` — so accepting them
+   * here is what destroys the operator's zones on the next save.
+   */
+  it.each([
+    ['a point that is not an object', [{ x: 0, y: 0 }, 'not-a-point']],
+    ['a point missing y', [{ x: 0.1, y: 0.2 }, { x: 0.3 }]],
+    ['a point with string coordinates', [{ x: '0.1', y: '0.2' }]],
+    ['a point with a non-finite coordinate', [{ x: 0.1, y: Number.POSITIVE_INFINITY }]],
+    ['an empty points list', []],
+  ])('refuses the read when a stored zone has %s', async (_label, points) => {
+    const service = buildService({ 'roi-7': JSON.stringify({ id: 'roi-7', points }) });
+    await expect(service.list('tenant-a', 'camera-a')).rejects.toThrow(/roi-7/);
+  });
+
+  it('refuses the read when a stored zone id is not a usable string', async () => {
+    const service = buildService({ '7': JSON.stringify({ id: 7, points: [{ x: 0, y: 0 }] }) });
+    await expect(service.list('tenant-a', 'camera-a')).rejects.toBeInstanceOf(
+      InternalServerErrorException,
+    );
+  });
+});
+
+describe('PolygonsService write path', () => {
+  const buildService = () => {
+    const service = new PolygonsService();
+    const redis = { del: jest.fn().mockResolvedValue(1), hset: jest.fn().mockResolvedValue(1) };
+    (service as unknown as { redis: unknown }).redis = redis;
+    return { service, redis };
+  };
+
+  const goodRoi = { id: 'roi-1', points: [{ x: 0.1, y: 0.2 }] };
+
+  it('stores a well-formed zone', async () => {
+    const { service, redis } = buildService();
+    await expect(service.replace('tenant-a', 'camera-a', [goodRoi])).resolves.toEqual({ saved: 1 });
+    expect(redis.hset).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['a point that is not an object', [1, 2]],
+    ['a point missing y', [{ x: 0.3 }]],
+    ['a point with string coordinates', [{ x: '0.1', y: '0.2' }]],
+    ['a point with a non-finite coordinate', [{ x: Number.NaN, y: 0.2 }]],
+  ])('refuses a saved zone carrying %s', async (_label, points) => {
+    const { service } = buildService();
+    await expect(service.saveOne('tenant-a', 'camera-a', { id: 'roi-1', points })).rejects.toThrow(
+      BadRequestException,
+    );
+  });
+
+  it('refuses a saved zone whose id is present but not a string', async () => {
+    const { service } = buildService();
+    await expect(
+      service.saveOne('tenant-a', 'camera-a', { id: 7, points: [{ x: 0, y: 0 }] }),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it('still mints an id for a newly drawn zone that has none', async () => {
+    const { service } = buildService();
+    const saved = await service.saveOne('tenant-a', 'camera-a', { points: [{ x: 0, y: 0 }] });
+    expect(saved.id).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  /**
+   * `replace` is a whole-camera replace that deletes the key before writing. Rejecting one bad
+   * zone after the delete answered 400 and left the camera with no zones at all.
+   */
+  it('rejects a bad zone in a replace without deleting the zones already stored', async () => {
+    const { service, redis } = buildService();
+    await expect(
+      service.replace('tenant-a', 'camera-a', [goodRoi, { id: 'roi-2', points: ['nope'] }]),
+    ).rejects.toThrow(BadRequestException);
+    expect(redis.del).not.toHaveBeenCalled();
+    expect(redis.hset).not.toHaveBeenCalled();
   });
 });

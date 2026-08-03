@@ -37,6 +37,47 @@ export function assertSubscriptionConfigLoaded(status) {
   );
 }
 
+/**
+ * Liveness, readiness and delivery health are three different questions and must never share one
+ * answer.
+ *
+ * `markFailure` sets `status.healthy = false` for every failed delivery, including a POST to a
+ * CUSTOMER's webhook that timed out or answered 500. The health server answered 503 on that flag,
+ * and `/` is BOTH the liveness and the readiness probe — so one customer's broken endpoint
+ * restarted our pod. Restarting cannot fix their server, and it stops deliveries for every other
+ * customer while we boot. A customer's endpoint being down is neither our liveness nor our
+ * readiness; it is delivery state, and it is already reported per subscription.
+ *
+ *   live  = this process is working: the poll loop is still turning.
+ *   ready = this process can serve: it is live, it has loaded a subscription config at least once,
+ *           and it has completed one full poll.
+ *
+ * `status.healthy` keeps its old meaning ("the last poll delivered with no failure") and is still
+ * reported in the body, but it no longer decides an HTTP status code.
+ */
+export function probeState(status, { nowMs = Date.now(), livenessStallMs = 300000 } = {}) {
+  const lastTickAt = Date.parse(status?.lastPollAt || status?.startedAt || '');
+  const stalledForMs = Number.isFinite(lastTickAt) ? nowMs - lastTickAt : 0;
+  if (stalledForMs >= livenessStallMs) {
+    return {
+      live: false,
+      ready: false,
+      stalledForMs,
+      reason: `poll loop has not started an iteration for ${stalledForMs} ms`,
+    };
+  }
+  if (!status?.configLoadedAt || !status?.firstPollCompletedAt) {
+    return {
+      live: true,
+      ready: false,
+      stalledForMs,
+      reason:
+        status?.configStaleReason ?? 'first poll has not completed: no subscription config loaded',
+    };
+  }
+  return { live: true, ready: true, stalledForMs, reason: null };
+}
+
 export function tenantWatchlistStream(tenantId, watchlistChangeStream) {
   return `tenant:${tenantId}:${watchlistChangeStream}`;
 }

@@ -13,6 +13,7 @@ import {
   nextRetryDelayMs,
   parseNumber,
   parseWatchlistChange,
+  probeState,
   processSubscription,
   reportDeliveryState,
   resolveSigningSecret,
@@ -1126,4 +1127,90 @@ test('isDeliveryPaused holds a subscription until its retry falls due and once d
     isDeliveryPaused({ deadLetteredAt: new Date('2026-06-24T00:00:00.000Z') }, now),
     true,
   );
+});
+
+test('a failed delivery to a customer webhook does not make this process unhealthy to Kubernetes', async () => {
+  const states = { updateOne: async () => ({ acknowledged: true }) };
+  const now = new Date('2026-06-25T10:00:00.000Z');
+  const status = {
+    startedAt: now.toISOString(),
+    lastPollAt: now.toISOString(),
+    configLoadedAt: now.toISOString(),
+    firstPollCompletedAt: now.toISOString(),
+    failureSeq: 0,
+    healthy: true,
+  };
+
+  await markFailure(
+    states,
+    { tenantId: 't1', clientId: 'c1', domain: 'watchlist' },
+    null,
+    "customer's webhook answered 500",
+    true,
+    500,
+    { status },
+  );
+
+  // The delivery signal still records it...
+  assert.equal(status.healthy, false);
+  // ...but liveness and readiness are about THIS process, so neither moves. If this flips,
+  // one customer's broken endpoint restarts the pod and stops deliveries for every other
+  // customer, which restarting cannot fix.
+  const probe = probeState(status, { nowMs: now.getTime() });
+  assert.deepEqual(
+    { live: probe.live, ready: probe.ready },
+    { live: true, ready: true },
+    'a customer endpoint failure must not fail our liveness or readiness probe',
+  );
+});
+
+test('probeState is not ready until the first poll has loaded a config and completed', () => {
+  const startedAt = new Date('2026-06-25T10:00:00.000Z');
+  const nowMs = startedAt.getTime() + 2000;
+  const booting = probeState(
+    { startedAt: startedAt.toISOString(), lastPollAt: startedAt.toISOString(), healthy: true },
+    { nowMs },
+  );
+  assert.equal(booting.live, true, 'a booting process is alive, so liveness must not kill it');
+  assert.equal(booting.ready, false, 'it has delivered nothing yet, so it is not ready');
+  assert.match(booting.reason, /first poll has not completed/);
+
+  const configLoadedButPollUnfinished = probeState(
+    {
+      startedAt: startedAt.toISOString(),
+      lastPollAt: startedAt.toISOString(),
+      configLoadedAt: startedAt.toISOString(),
+    },
+    { nowMs },
+  );
+  assert.equal(configLoadedButPollUnfinished.ready, false);
+});
+
+test('probeState fails liveness only when the poll loop itself has stopped turning', () => {
+  const lastPollAt = new Date('2026-06-25T10:00:00.000Z');
+  const ready = {
+    startedAt: lastPollAt.toISOString(),
+    lastPollAt: lastPollAt.toISOString(),
+    configLoadedAt: lastPollAt.toISOString(),
+    firstPollCompletedAt: lastPollAt.toISOString(),
+  };
+  const stillTurning = probeState(ready, {
+    nowMs: lastPollAt.getTime() + 299000,
+    livenessStallMs: 300000,
+  });
+  assert.deepEqual(
+    { live: stillTurning.live, ready: stillTurning.ready },
+    {
+      live: true,
+      ready: true,
+    },
+  );
+
+  const wedged = probeState(ready, {
+    nowMs: lastPollAt.getTime() + 300000,
+    livenessStallMs: 300000,
+  });
+  assert.equal(wedged.live, false, 'a wedged poll loop is the one thing a restart can fix');
+  assert.equal(wedged.ready, false);
+  assert.match(wedged.reason, /has not started an iteration/);
 });

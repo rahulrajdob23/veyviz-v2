@@ -6,6 +6,15 @@ import type { Model } from 'mongoose';
 import { firstValueFrom } from 'rxjs';
 import { runBoundedPass } from '../utils/bounded-pass';
 import { resolveAlertTypeForSite, type AlertTypeDefinitionLike } from './alert-type-resolution';
+import type { AlertCreateMessage } from './alert-create-message';
+import { claimSendConfirm, touchEpisode } from './alert-episode-claim';
+import {
+  TENANT_OWNED_STATE_FILTER,
+  describeDuration,
+  envNumber,
+  resolveGroupKey,
+  withInternalToken,
+} from './watch-service-support';
 // Deep path, not the `@veyviz/shared` barrel: the barrel is CommonJS `export *`,
 // so importing one array from it loads all 46 modules into this pod.
 import { DEFAULT_ALERT_TYPES } from '@veyviz/shared/dist/domain/alert-type';
@@ -92,28 +101,6 @@ const DEFAULT_RENOTIFY_MS = 86400000;
 const DEFAULT_STALE_MS = 120000;
 
 /**
- * A camera with no site and no reporting connector is pooled into one
- * tenant-level group rather than dropped — a tenant that has never filled in
- * sites still has cameras that can all go dark at once.
- */
-const UNASSIGNED_SITE_GROUP_KEY = '__unassigned__';
-
-/**
- * Grouping fallback when the registry has no site for a camera. Sharing one
- * tenant-wide bucket lets a cold or empty camera cache collapse every site into
- * one group, where a single dead site out of three dilutes to 33 % and never
- * fires — which is the exact event this rule exists for.
- *
- * Keyed on `deviceId`, the connector. NOT on `agentId`: despite the name that
- * field is the floor, stated outright by the camera model's own validator
- * ("agentId (floorId) is required"). Grouping by floor splits a site into one
- * group per floor, and a two-floor site with one camera each becomes two
- * one-camera groups that both fall under the minimum and stay silent through a
- * total outage.
- */
-const connectorGroupKey = (deviceId: string) => `__connector__:${deviceId}`;
-
-/**
  * The other grouping this rule evaluates. A premise is partitioned into floors,
  * and a floor going dark is the same event to the person who has to walk to it
  * as a site going dark — a five-floor building with one floor unwatched reads as
@@ -130,13 +117,6 @@ const connectorGroupKey = (deviceId: string) => `__connector__:${deviceId}`;
 const floorGroupKey = (floorId: string) => `__floor__:${floorId}`;
 
 /**
- * Tenant discovery, not a cross-tenant read: this yields the list of tenant ids
- * and nothing else. Every row this service actually looks at is fetched under a
- * `{ tenantId }` filter, one tenant at a time.
- */
-const TENANT_OWNED_LIVE_STATE_FILTER = { tenantId: { $type: 'string', $ne: '' } } as const;
-
-/**
  * The definition this rule falls back to when a tenant has no `cameras_offline`
  * row of its own. Live tenants were provisioned before the entry existed and
  * defaults are not backfilled, so without this the rule would ship dead on every
@@ -147,18 +127,16 @@ const TENANT_OWNED_LIVE_STATE_FILTER = { tenantId: { $type: 'string', $ne: '' } 
 const SHIPPED_DEFAULT_ALERT_TYPE: AlertTypeDefinitionLike =
   DEFAULT_ALERT_TYPES.find((entry) => entry.key === ALERT_TYPE_KEY) ?? {};
 
-type AlertCreateMessage = {
-  tenantId: string;
-  internalToken?: string;
+/**
+ * The service-wide `alerts.create` shape, narrowed to what this rule always
+ * sends. Derived rather than redeclared so it cannot drift from the other two
+ * producers, which is how the three copies disagreed in the first place.
+ */
+type OfflineAlertCreateMessage = AlertCreateMessage & {
   body: {
     id: string;
-    cameraId: string;
-    ts: number;
-    type: string;
     category: 'operational' | 'suspicious';
     severity: 'low' | 'medium' | 'high' | 'critical';
-    siteId?: string;
-    agentId?: string;
     payload: Record<string, unknown>;
   };
 };
@@ -189,20 +167,6 @@ type GroupVerdict = {
   alertType: AlertTypeDefinitionLike | undefined;
   band: Band | null;
 };
-
-function envNumber(key: string, fallback: number) {
-  const parsed = Number(process.env[key]);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
-}
-
-function describeDuration(ms: number) {
-  const minutes = Math.max(1, Math.round(ms / 60000));
-  if (minutes < 60) {
-    return `${minutes} minute${minutes === 1 ? '' : 's'}`;
-  }
-  const hours = Math.round(minutes / 60);
-  return `${hours} hour${hours === 1 ? '' : 's'}`;
-}
 
 /**
  * Raises an operational alert when the cameras of a site — or of one floor of it
@@ -346,9 +310,7 @@ export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy 
   async evaluateOnce(now = Date.now()): Promise<void> {
     if (!this.isEnabled()) return;
     const tenantIds = (
-      (await this.liveStateModel
-        .distinct('tenantId', TENANT_OWNED_LIVE_STATE_FILTER)
-        .exec()) as string[]
+      (await this.liveStateModel.distinct('tenantId', TENANT_OWNED_STATE_FILTER).exec()) as string[]
     ).filter((tenantId) => typeof tenantId === 'string' && tenantId.trim());
     // One tenant's alerts service hiccup, or one tenant slow enough to hang, must
     // not stop the other tenants being evaluated on this tick. Before this the
@@ -502,11 +464,7 @@ export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy 
       // would let paperwork alone push a healthy site over the threshold.
       const siteId = (registered?.siteId ?? '').trim();
       const deviceId = (state.deviceId ?? '').trim();
-      const siteKey = siteId
-        ? siteId
-        : deviceId
-          ? connectorGroupKey(deviceId)
-          : UNASSIGNED_SITE_GROUP_KEY;
+      const siteKey = resolveGroupKey(siteId, deviceId);
       const offline = this.isOffline(state, now, staleMs);
       tallyInto(
         siteKey,
@@ -646,14 +604,7 @@ export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy 
     now: number;
   }) {
     const { tenantId, groupKey, tally, alertType, band, dwellMs, renotifyMs, now } = input;
-    const episode = await this.episodeModel
-      .findOneAndUpdate(
-        { tenantId, groupKey },
-        { $setOnInsert: { tenantId, groupKey, breachedAt: now }, $set: { updatedAt: now } },
-        { upsert: true, new: true },
-      )
-      .lean<CameraOfflineEpisodeEntity | null>()
-      .exec();
+    const episode = await touchEpisode(this.episodeModel, tenantId, groupKey, now);
     if (!episode) return;
     // `breachedAt` is written once and never corrected, so an NTP step backwards
     // would sit in the future and delay the alert by the whole skew, silently.
@@ -667,13 +618,21 @@ export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy 
     if (now - Number(episode.breachedAt) < dwellMs) return;
     if (!this.isDue(episode, band, renotifyMs, now)) return;
 
-    await this.claimSendConfirm({
-      tenantId,
-      groupKey,
-      band,
-      observedAlertedAt: episode.alertedAt,
-      now,
-      send: () =>
+    await claimSendConfirm(
+      this.episodeModel,
+      {
+        tenantId,
+        groupKey,
+        now,
+        workerId: this.workerId,
+        leaseMs: envNumber('CAMERA_OFFLINE_ALERT_CLAIM_LEASE_MS', 30000),
+        // What `isDue` read, so a replica that reasoned about an episode another
+        // has since sent finds nothing to claim. Absent means it had never alerted.
+        alertedAtMatch: episode.alertedAt ?? { $exists: false },
+        // So the next pass can tell a repeat from an escalation.
+        confirmSet: { alertedBand: band },
+      },
+      () =>
         this.sendAlert({
           tenantId,
           groupKey,
@@ -684,7 +643,7 @@ export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy 
           breachedAt: episode.breachedAt,
           previousAlertedAt: episode.alertedAt,
         }),
-    });
+    );
   }
 
   /**
@@ -707,12 +666,7 @@ export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy 
    * nobody is sent it, so repeating it would only add the same sentence to the
    * alerts list every day until the camera came back.
    */
-  private isDue(
-    episode: CameraOfflineEpisodeEntity,
-    band: Band,
-    renotifyMs: number,
-    now: number,
-  ) {
+  private isDue(episode: CameraOfflineEpisodeEntity, band: Band, renotifyMs: number, now: number) {
     const alertedAt = Number(episode.alertedAt);
     if (!Number.isFinite(alertedAt) || alertedAt <= 0) return true;
     const alertedBand = episode.alertedBand === 'notify' ? 'notify' : 'visible';
@@ -721,98 +675,6 @@ export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy 
     // A clock stepping backwards must not park the next repeat a day away.
     if (alertedAt > now) return true;
     return now - alertedAt >= renotifyMs;
-  }
-
-  /**
-   * Takes a lease on the episode, sends, then marks it spent — the delivery
-   * outbox's claim pattern, for the same reason: analytics declares no replica
-   * count but its HPA goes to six, so "there is only one pod" is not a
-   * guarantee anything may rest on.
-   *
-   * What this replaces was a permanent flag written *before* the send. It gave
-   * mutual exclusion between two live pods, but a pod killed between the write
-   * and the send left the episode marked as alerted for an alert nobody ever
-   * received — and since nothing ever clears that flag, the site stayed silent
-   * for the rest of the outage. The un-claim in the old `catch` never ran for a
-   * SIGKILL, and it did not re-assert anything either, so a pod recovering from
-   * a slow send could unclaim a second pod's live claim and let it send twice.
-   *
-   * A lease fixes both: `alertedAt` is written only once the alert is away, and
-   * a claim whose lease has run out is retaken by whoever polls next. The claim
-   * filter is the crash recovery — there is no separate stale-claim sweep here,
-   * because unlike a delivery job there is no third "provider may or may not
-   * have accepted it" state to resolve. A duplicate alert is a far smaller harm
-   * than a site that is never told, so an expired lease simply retries.
-   *
-   * `alertedAt` is no longer "has this episode ever spoken" but "when did it last
-   * speak", because an ongoing outage repeats. The claim therefore matches on the
-   * value this pass based its decision on: a replica that reasoned about an
-   * episode which has since been sent by another finds nothing to claim, which is
-   * the same mutual exclusion the `$exists` test used to give and also covers the
-   * repeats and the escalation. Duplicating the "is it due" arithmetic into the
-   * filter was the alternative and would have been a second copy to keep in step.
-   */
-  private async claimSendConfirm(input: {
-    tenantId: string;
-    groupKey: string;
-    band: Band;
-    /** What `isDue` read. Absent means the episode had never alerted. */
-    observedAlertedAt?: number;
-    now: number;
-    send: () => Promise<void>;
-  }) {
-    const { tenantId, groupKey, band, observedAlertedAt, now, send } = input;
-    const claimToken = `${this.workerId}:${randomUUID()}`;
-    const claimed = await this.episodeModel
-      .findOneAndUpdate(
-        {
-          tenantId,
-          groupKey,
-          alertedAt: observedAlertedAt === undefined ? { $exists: false } : observedAlertedAt,
-          $or: [{ claimExpiresAt: { $exists: false } }, { claimExpiresAt: { $lte: now } }],
-        },
-        {
-          $set: {
-            claimToken,
-            claimExpiresAt: now + envNumber('CAMERA_OFFLINE_ALERT_CLAIM_LEASE_MS', 30000),
-            updatedAt: now,
-          },
-        },
-        { new: true },
-      )
-      .lean<CameraOfflineEpisodeEntity | null>()
-      .exec();
-    if (!claimed) return;
-
-    try {
-      await send();
-    } catch (error) {
-      // Hand the lease back at once rather than waiting it out, or one RPC blip
-      // costs a whole lease period. Filtering on the token is what stops a pod
-      // whose lease was already taken from it unclaiming the replica that now
-      // holds it.
-      await this.episodeModel
-        .updateOne(
-          { tenantId, groupKey, claimToken },
-          { $unset: { claimToken: '', claimExpiresAt: '' } },
-        )
-        .exec();
-      throw error;
-    }
-
-    // Only now is the episode spent. Re-asserting the token means a pod whose
-    // lease expired mid-send writes nothing, so it cannot mark an episode
-    // alerted that another replica is still working on. `alertedBand` is written
-    // with it so the next pass can tell a repeat from an escalation.
-    await this.episodeModel
-      .updateOne(
-        { tenantId, groupKey, claimToken },
-        {
-          $set: { alertedAt: now, alertedBand: band, updatedAt: now },
-          $unset: { claimToken: '', claimExpiresAt: '' },
-        },
-      )
-      .exec();
   }
 
   private async sendAlert(input: {
@@ -825,7 +687,8 @@ export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy 
     breachedAt: number;
     previousAlertedAt?: number;
   }) {
-    const { tenantId, groupKey, tally, alertType, band, now, breachedAt, previousAlertedAt } = input;
+    const { tenantId, groupKey, tally, alertType, band, now, breachedAt, previousAlertedAt } =
+      input;
     // The quiet band is always `low`, and that is the whole mechanism that keeps
     // it quiet: the alert-type row's `notifyOnSeverities` ships as high and
     // critical, so the alerts service writes this one down and stops before the
@@ -859,7 +722,7 @@ export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy 
     await firstValueFrom(
       this.alertsClient.send(
         { cmd: 'alerts.create' },
-        this.withInternalToken({
+        withInternalToken({
           tenantId,
           body: {
             // Keyed on the episode start, so a retry after a failed send reuses
@@ -912,7 +775,7 @@ export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy 
               },
             },
           },
-        }) as AlertCreateMessage,
+        }) as OfflineAlertCreateMessage,
       ),
     );
   }
@@ -956,7 +819,7 @@ export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy 
   /** One RPC per tenant; `resolveAlertTypeForSite` picks per site from the result. */
   private async listAlertTypes(tenantId: string): Promise<unknown> {
     return firstValueFrom(
-      this.alertsClient.send({ cmd: 'alert-types.list' }, this.withInternalToken({ tenantId })),
+      this.alertsClient.send({ cmd: 'alert-types.list' }, withInternalToken({ tenantId })),
     );
   }
 
@@ -1015,13 +878,5 @@ export class CameraOfflineWatchService implements OnModuleInit, OnModuleDestroy 
 
   private isEnabled() {
     return !/^false$/i.test(process.env.CAMERA_OFFLINE_ALERT_ENABLED?.trim() ?? '');
-  }
-
-  private withInternalToken<T extends Record<string, unknown>>(payload: T) {
-    const internalToken = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!internalToken) {
-      throw new Error('INTERNAL_SERVICE_TOKEN is required for internal service calls.');
-    }
-    return { ...payload, internalToken };
   }
 }

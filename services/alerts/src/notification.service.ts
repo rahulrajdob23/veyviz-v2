@@ -625,8 +625,8 @@ export class NotificationService {
         return;
       }
       try {
-        await this.mailer!.sendMail({
-          from: this.emailConfig.from!,
+        await this.mailer.sendMail({
+          from: this.emailConfig.from,
           to,
           subject: view.subject,
           text,

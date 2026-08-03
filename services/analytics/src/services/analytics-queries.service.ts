@@ -17,36 +17,15 @@ import { normalizeId } from '../utils/normalize';
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import { normalizePlateText } from '@veyviz/shared/dist/domain/plate-text';
+import { formatLprVisitDecisionLabel, isLprVisitDecision } from './lpr-visit-decision';
 
 // ─── Helpers ────────────────────────────────────────────────────────────
 const STALE_THRESHOLD_MS = 5 * 60 * 1000; // 5 minutes
 const VALID_ALERT_CATEGORIES = ['operational', 'suspicious'] as const;
 const POLICY_MODES = ['log_only', 'monitor', 'restrict', 'auto_allow'] as const;
-const LPR_VISIT_DECISIONS = [
-  'denied_entry',
-  'authorized_once',
-  'authorized_by_manager',
-  'false_read',
-  'escalated',
-  'resolved',
-] as const;
-type LprVisitDecisionValue = (typeof LPR_VISIT_DECISIONS)[number];
 function isStale(lastUpdated?: number): boolean {
   if (!lastUpdated) return false;
   return Date.now() - lastUpdated > STALE_THRESHOLD_MS;
-}
-
-function isLprVisitDecision(value: string): value is LprVisitDecisionValue {
-  return LPR_VISIT_DECISIONS.includes(value as LprVisitDecisionValue);
-}
-
-function formatLprVisitDecisionLabel(value: LprVisitDecisionValue) {
-  if (value === 'denied_entry') return 'Denied entry';
-  if (value === 'authorized_once') return 'Authorized once';
-  if (value === 'authorized_by_manager') return 'Authorized by manager';
-  if (value === 'false_read') return 'False read';
-  if (value === 'escalated') return 'Escalated';
-  return 'Resolved';
 }
 
 function escapeRegExp(value: string) {
@@ -892,7 +871,6 @@ export class AnalyticsQueriesService {
     const floorIds = await this.perimeterModel.distinct('agentId', baseFilter);
     const floors = floorIds.filter(Boolean).length;
 
-    // Get agent names for label mapping
     const agents = await this.agentModel.find({ tenantId }).select('id name').lean();
     const agentNameMap = new Map<string, string>();
     for (const a of agents) agentNameMap.set(a.id, a.name ?? a.id);
@@ -1256,7 +1234,6 @@ export class AnalyticsQueriesService {
     const hotItem = sorted[0];
     const coldItem = sorted[sorted.length - 1];
 
-    // Build insight strings
     const hotPct = avg > 0 ? Math.round((((hotItem?.totalIn ?? 0) - avg) / avg) * 100) : 0;
     const coldPct = avg > 0 ? Math.round(((avg - (coldItem?.totalIn ?? 0)) / avg) * 100) : 0;
 
@@ -1429,7 +1406,6 @@ export class AnalyticsQueriesService {
     if (agentId) baseFilter.agentId = agentId;
     Object.assign(baseFilter, this.buildAllowedCameraFilter(allowedCameraIds));
 
-    // Get agent name map
     const agents = await this.agentModel.find({ tenantId }).select('id name').lean();
     const agentNameMap = new Map<string, string>();
     for (const a of agents) agentNameMap.set(a.id, a.name ?? a.id);

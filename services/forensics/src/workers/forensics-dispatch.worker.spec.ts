@@ -1,49 +1,59 @@
 import { ForensicsDispatchWorker } from './forensics-dispatch.worker';
 import { type ForensicsSearchRecord } from '../services/forensics.types';
+import type { TimedOutTaskRef } from '../services/forensics.store';
 
 describe('ForensicsDispatchWorker', () => {
   const originalEnv = { ...process.env };
   let currentSearch: ForensicsSearchRecord | undefined;
 
   const store = {
-    findTimedOutTasks: jest.fn(async () => []),
-    updateSearch: jest.fn(async (_tenantId, _searchId, mutator) => {
-      currentSearch = mutator(
-        currentSearch ?? {
-          id: 'search-1',
-          tenantId: 'tenant-a',
-          status: 'queued' as const,
-          createdAt: '2026-04-09T00:00:00.000Z',
-          updatedAt: '2026-04-09T00:00:00.000Z',
-          source: {
-            type: 'approvedUrl',
-            url: 'https://allowed.example.com/video.mp4',
-          },
-          people: [
-            {
-              personId: 'person-1',
-              personName: 'Person 1',
-              faceUrl: 'https://allowed.example.com/face.jpg',
-            },
-          ],
-          tasks: [
-            {
-              taskId: 'task-1',
-              personId: 'person-1',
-              personName: 'Person 1',
+    findTimedOutTasks: jest.fn(
+      async (_cutoffIso: string, _limit: number): Promise<TimedOutTaskRef[]> => [],
+    ),
+    updateSearch: jest.fn(
+      async (
+        _tenantId: string,
+        _searchId: string,
+        mutator: (record: ForensicsSearchRecord) => ForensicsSearchRecord | null | undefined,
+      ) => {
+        currentSearch =
+          mutator(
+            currentSearch ?? {
+              id: 'search-1',
+              tenantId: 'tenant-a',
               status: 'queued' as const,
-              internalStatus: 'dispatch_pending' as const,
-              acceptedAt: '2026-04-09T00:00:00.000Z',
-              submittedAt: '2026-04-09T00:00:00.000Z',
+              createdAt: '2026-04-09T00:00:00.000Z',
               updatedAt: '2026-04-09T00:00:00.000Z',
+              source: {
+                type: 'approvedUrl',
+                url: 'https://allowed.example.com/video.mp4',
+              },
+              people: [
+                {
+                  personId: 'person-1',
+                  personName: 'Person 1',
+                  faceUrl: 'https://allowed.example.com/face.jpg',
+                },
+              ],
+              tasks: [
+                {
+                  taskId: 'task-1',
+                  personId: 'person-1',
+                  personName: 'Person 1',
+                  status: 'queued' as const,
+                  internalStatus: 'dispatch_pending' as const,
+                  acceptedAt: '2026-04-09T00:00:00.000Z',
+                  submittedAt: '2026-04-09T00:00:00.000Z',
+                  updatedAt: '2026-04-09T00:00:00.000Z',
+                },
+              ],
+              results: [],
+              errors: [],
             },
-          ],
-          results: [],
-          errors: [],
-        },
-      );
-      return currentSearch;
-    }),
+          ) ?? undefined;
+        return currentSearch;
+      },
+    ),
   };
 
   const outbox = {
