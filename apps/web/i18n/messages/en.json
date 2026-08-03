@@ -698,6 +698,9 @@
         "empty": "No watchlist people yet.",
         "noMatches": "No people match this search.",
         "noRecentLiveMatch": "No recent live match",
+        "photoAlt": "Face photo of {name}",
+        "photoMissing": "No face photo on file for {name}",
+        "photoUnavailable": "Face photo could not be loaded",
         "columns": {
           "name": "Name",
           "risk": "Risk",

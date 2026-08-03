@@ -44,7 +44,7 @@ export const AlertSchema = z.object({
       email: z.array(z.string()).optional(),
     })
     .optional(),
-  extras: z.record(z.any()).optional(),
+  extras: z.record(z.unknown()).optional(),
   status: z.enum(['new', 'ack', 'closed']).default('new'),
 });
 

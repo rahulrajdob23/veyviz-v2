@@ -236,7 +236,11 @@ export type MobileLnprTriageInput = {
     | 'resolved';
   note?: string;
   idempotencyKey?: string;
-  /** @deprecated NativeApp must migrate to note + durable idempotencyKey. */
+  /**
+   * The older name for `note`. The LPR authority still accepts it and the web app
+   * still sends it, so it is carried rather than dropped - but `note` wins when both
+   * arrive, so a new caller has no reason to set this one.
+   */
   approvalNote?: string;
 };
 

@@ -241,6 +241,19 @@ export type WatchlistAttachment = {
   uploadedBy?: string;
   storage?: WatchlistStorageReference;
   meta?: Record<string, unknown>;
+  /**
+   * Set by watchlist-service when this photo exists but could not be handed
+   * back - signing failed, the object store is switched off, or the stored
+   * object key fails its tenant safety check - in which case `url` is blank.
+   *
+   * It has to be carried per attachment because a blank `url` on its own is
+   * byte-identical to "this person has no photo on file", and every screen that
+   * renders a face falls back to initials in that case. An operator whose whole
+   * job is comparing a face would read a photo-store outage as a record with
+   * nothing to compare against, and move on. Optional, so adding it stays
+   * additive for every service that already projects this type.
+   */
+  availability?: 'unavailable';
 };
 
 export type WatchlistPersonAlertPolicy = {

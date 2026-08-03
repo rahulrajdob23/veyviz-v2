@@ -139,7 +139,7 @@ export const OperationsLedgerEventContractProvenanceSchema = z
 export const OperationsLedgerEventContractEvidenceSchema = z
   .object({
     refs: OperationsEvidenceRefsSchema.default({}),
-    health: z.record(z.any()).optional(),
+    health: z.record(z.unknown()).optional(),
     lineage: z.array(z.string().min(1).max(240)).default([]),
   })
   .passthrough()
@@ -166,9 +166,9 @@ export const OperationsLedgerEventContractEnvelopeSchema = z
     action: OperationsLedgerEventContractActionSchema.optional(),
     decision: OperationsLedgerEventContractDecisionSchema.optional(),
     provenance: OperationsLedgerEventContractProvenanceSchema,
-    measurement: z.record(z.any()).default({}),
+    measurement: z.record(z.unknown()).default({}),
     evidence: OperationsLedgerEventContractEvidenceSchema,
-    payload: z.record(z.any()).default({}),
+    payload: z.record(z.unknown()).default({}),
   })
   .passthrough();
 
@@ -307,7 +307,7 @@ export const OperationsObservationSchema = z.object({
   polygonId: z.string().max(160).optional(),
   calibrationVersion: z.number().int().positive().optional(),
   topologyCursor: z.string().max(180).optional(),
-  measurement: z.record(z.any()).default({}),
+  measurement: z.record(z.unknown()).default({}),
   evidenceRefs: OperationsEvidenceRefsSchema.default({}),
   sourceEventId: z.string().max(180).optional(),
   sourceStreamName: z.string().max(180).optional(),
@@ -465,7 +465,7 @@ export const OperationsRuleSchema = z.object({
   enabled: z.boolean(),
   deployabilityStatus: OperationsDeployabilityStatusSchema,
   financialBasisStatus: OperationsFinancialBasisStatusSchema,
-  parameters: z.record(z.any()).default({}),
+  parameters: z.record(z.unknown()).default({}),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
 });

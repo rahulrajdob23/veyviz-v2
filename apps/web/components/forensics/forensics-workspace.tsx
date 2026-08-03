@@ -38,6 +38,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useRecordings } from '@/hooks/use-mock-data';
+import { PersonFacePhoto } from '@/components/watchlist/person-face-photo';
 import { fetchWsTicket } from '@/lib/ws-ticket';
 import { resolveWebSocketUrl } from '@/lib/ws-url';
 import { Link } from '@/i18n/navigation';
@@ -224,33 +225,9 @@ function formatFaceCount(person: WatchlistPerson) {
   return Math.max(person.photoCount, person.attachments?.length ?? 0);
 }
 
-function getInitials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('');
-}
-
 function PersonFace({ person, className }: { person: WatchlistPerson; className?: string }) {
-  const firstFace = person.attachments?.[0];
-  if (firstFace?.url) {
-    return (
-      <img
-        src={firstFace.url}
-        alt={`${person.name} face preview`}
-        className={`border object-cover ${className ?? 'h-9 w-9 rounded-lg'}`}
-      />
-    );
-  }
-
   return (
-    <span
-      className={`bg-muted text-muted-foreground flex items-center justify-center border text-xs font-semibold ${className ?? 'h-9 w-9 rounded-lg'}`}
-    >
-      {getInitials(person.name)}
-    </span>
+    <PersonFacePhoto person={person} className={`${className ?? 'h-9 w-9 rounded-lg'} text-xs`} />
   );
 }
 

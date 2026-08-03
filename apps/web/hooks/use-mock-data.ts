@@ -7,7 +7,6 @@ import { buildPwaScope } from '@/lib/pwa/scope';
 import type {
   AlertListItem,
   AlertTaxonomyEntry,
-  Camera,
   CameraRegistryItem,
   InventoryAgent,
   InventoryCamera,
@@ -23,6 +22,7 @@ import type {
 } from '@veyviz/shared';
 import { dashboardConfig } from '@/lib/config/dashboard-config';
 import { normalizeId } from '@/lib/normalize-id';
+import type { LiveCamera } from '@/lib/live-camera';
 import { humanizeCameraLabel, humanizeLocationLabel } from '@/lib/location-label';
 import { buildRecordingsQueryString } from '@/lib/recordings-query';
 import {
@@ -89,7 +89,7 @@ function normalizeCameraDisplayName<T extends { name?: string; cameraId?: string
   return humanizeCameraLabel(camera.name ?? camera.cameraId ?? camera.id, context);
 }
 
-function normalizeLiveCamera(camera: Camera): Camera {
+function normalizeLiveCamera(camera: LiveCamera): LiveCamera {
   const zoneName = humanizeLocationLabel(camera.zoneId, '');
   const floorName = humanizeLocationLabel(camera.agentId, '');
   const siteName = humanizeLocationLabel(camera.site, '');
@@ -201,12 +201,7 @@ function usePwaScope() {
   );
 }
 
-async function fetchJson<T>(
-  input: RequestInfo | URL,
-  init?: RequestInit,
-  _accessTokenOverride?: string,
-): Promise<T> {
-  void _accessTokenOverride;
+async function fetchJson<T>(input: RequestInfo | URL, init?: RequestInit): Promise<T> {
   const response = await fetch(input, {
     ...init,
     headers: {
@@ -222,10 +217,6 @@ async function fetchJson<T>(
   }
 
   return (await response.json()) as T;
-}
-
-function useAccessToken(): string | undefined {
-  return undefined;
 }
 
 function useDataLoader<T>(
@@ -387,7 +378,6 @@ export function useCameras(options?: {
   siteId?: string;
   useGlobalSiteFilter?: boolean;
 }) {
-  const accessToken = useAccessToken();
   const enabled = options?.enabled ?? true;
   const globalSiteId = useFiltersStore((state) => state.siteId);
   const selectedSiteId =
@@ -403,23 +393,19 @@ export function useCameras(options?: {
   const request = React.useCallback(() => {
     if (!enabled) {
       return Promise.resolve({
-        items: [] as Camera[],
+        items: [] as LiveCamera[],
       });
     }
-    return fetchJson<{ data?: Camera[] }>(
-      resolveApiUrl(`/api/live/cameras${queryString}`),
-      {
-        cache: 'no-store',
-      },
-      accessToken,
-    ).then((payload) => ({
+    return fetchJson<{ data?: LiveCamera[] }>(resolveApiUrl(`/api/live/cameras${queryString}`), {
+      cache: 'no-store',
+    }).then((payload) => ({
       items: (payload.data ?? []).map(normalizeLiveCamera),
     }));
-  }, [accessToken, enabled, queryString]);
+  }, [enabled, queryString]);
 
-  const fallback = { items: [] as Camera[] };
+  const fallback = { items: [] as LiveCamera[] };
 
-  const { data, ...rest } = useDataLoader<{ items: Camera[] }>(request, fallback);
+  const { data, ...rest } = useDataLoader<{ items: LiveCamera[] }>(request, fallback);
 
   return { cameras: data.items, ...rest };
 }
@@ -446,7 +432,6 @@ export type AlertsStatsFilter = {
 };
 
 export function useAlerts(filters?: AlertsFilter) {
-  const accessToken = useAccessToken();
   const shouldIncludeAlertFilter = (value?: string) => {
     if (!value) return false;
     const normalized = value.trim().toLowerCase();
@@ -514,14 +499,12 @@ export function useAlerts(filters?: AlertsFilter) {
   };
 
   const request = React.useCallback(async (): Promise<AlertsResult> => {
-    const payload = await fetchJson<ApiAlertResponse>(
-      resolveApiUrl(`/api/alerts?${queryString}`),
-      { cache: 'no-store' },
-      accessToken,
-    );
+    const payload = await fetchJson<ApiAlertResponse>(resolveApiUrl(`/api/alerts?${queryString}`), {
+      cache: 'no-store',
+    });
 
     return { source: 'api', payload };
-  }, [accessToken, queryString]);
+  }, [queryString]);
 
   const { data, ...rest } = useDataLoader<AlertsResult>(request, fallback, {
     cacheKey: `alerts:${queryString || 'default'}`,
@@ -589,15 +572,12 @@ export function useAlerts(filters?: AlertsFilter) {
 }
 
 export function useAlertTaxonomy() {
-  const accessToken = useAccessToken();
   const fallback = { items: [] as AlertTaxonomyEntry[] };
 
   const request = React.useCallback(async () => {
-    const payload = await fetchJson<unknown>(
-      resolveApiUrl('/api/alerts/taxonomy'),
-      { cache: 'no-store' },
-      accessToken,
-    );
+    const payload = await fetchJson<unknown>(resolveApiUrl('/api/alerts/taxonomy'), {
+      cache: 'no-store',
+    });
 
     return {
       items: normalizeArray<AlertTaxonomyEntry>(payload).map((entry) => {
@@ -608,7 +588,7 @@ export function useAlertTaxonomy() {
         };
       }),
     };
-  }, [accessToken]);
+  }, []);
 
   const { data, loading, error, refetch } = useDataLoader<{ items: AlertTaxonomyEntry[] }>(
     request,
@@ -631,7 +611,6 @@ export function useAlertTaxonomy() {
 }
 
 export function useAlertsStats(filters?: AlertsStatsFilter) {
-  const accessToken = useAccessToken();
   // total and byFloor are null only while no answer has arrived yet — before the first response,
   // or after a failure with no cached copy to fall back on. A real quiet site answers with the
   // number zero, so the dashboard can tell "nothing happened" from "nothing came back" and never
@@ -654,12 +633,10 @@ export function useAlertsStats(filters?: AlertsStatsFilter) {
 
   const request = React.useCallback(() => {
     const suffix = queryString ? `?${queryString}` : '';
-    return fetchJson<AlertsStatsResponse>(
-      resolveApiUrl(`/api/alerts/stats${suffix}`),
-      { cache: 'no-store' },
-      accessToken,
-    );
-  }, [accessToken, queryString]);
+    return fetchJson<AlertsStatsResponse>(resolveApiUrl(`/api/alerts/stats${suffix}`), {
+      cache: 'no-store',
+    });
+  }, [queryString]);
 
   const fallback: AlertsStatsResponse = {
     total: null,
@@ -686,8 +663,6 @@ export type RecordingsFilter = {
 };
 
 export function useRecordings(filters?: RecordingsFilter | string) {
-  const accessToken = useAccessToken();
-
   // Backwards-compatible: accept a plain cameraId string or a filter object
   const normalizedFilters: RecordingsFilter =
     typeof filters === 'string' ? { cameraId: filters } : (filters ?? {});
@@ -709,13 +684,9 @@ export function useRecordings(filters?: RecordingsFilter | string) {
     hasMedia?: boolean;
   };
   const request = React.useCallback(() => {
-    return fetchJson<{ data?: RawRecording[] }>(
-      resolveApiUrl(`/api/recordings${params}`),
-      {
-        cache: 'no-store',
-      },
-      accessToken,
-    ).then((payload) => ({
+    return fetchJson<{ data?: RawRecording[] }>(resolveApiUrl(`/api/recordings${params}`), {
+      cache: 'no-store',
+    }).then((payload) => ({
       items: (payload.data ?? []).map((item) => ({
         id: item.id ?? '',
         cameraId: item.cameraId ?? '',
@@ -731,7 +702,7 @@ export function useRecordings(filters?: RecordingsFilter | string) {
         meta: item.meta ?? {},
       })),
     }));
-  }, [accessToken, params]);
+  }, [params]);
 
   const fallback = { items: [] as RecordingSegment[] };
 
@@ -745,7 +716,6 @@ export function useRecordings(filters?: RecordingsFilter | string) {
 }
 
 export function useAgents(options?: { enabled?: boolean }) {
-  const accessToken = useAccessToken();
   const enabled = options?.enabled ?? true;
   type RawAgent = {
     id?: string;
@@ -766,7 +736,6 @@ export function useAgents(options?: { enabled?: boolean }) {
         {
           cache: 'no-store',
         },
-        accessToken,
       );
       const now = Date.now();
       const rawAgents = normalizeArray<RawAgent>(payload);
@@ -795,7 +764,7 @@ export function useAgents(options?: { enabled?: boolean }) {
       }
       throw error;
     }
-  }, [accessToken, enabled, thresholdMs]);
+  }, [enabled, thresholdMs]);
 
   const fallback = { items: [] as InventoryAgent[] };
 
@@ -809,7 +778,6 @@ export function useAgents(options?: { enabled?: boolean }) {
 }
 
 export function useInventoryCameras(options?: { enabled?: boolean }) {
-  const accessToken = useAccessToken();
   const enabled = options?.enabled ?? true;
   type RawCamera = {
     id?: string;
@@ -830,7 +798,6 @@ export function useInventoryCameras(options?: { enabled?: boolean }) {
     const payload = await fetchJson<{ data?: RawCamera[] }>(
       resolveApiUrl('/api/cameras?limit=200'),
       { cache: 'no-store' },
-      accessToken,
     );
 
     const rawCameras = normalizeArray<RawCamera>(payload);
@@ -863,14 +830,12 @@ export function useInventoryCameras(options?: { enabled?: boolean }) {
       } satisfies InventoryCamera;
     });
     return { items };
-  }, [accessToken]);
+  }, []);
 
   const fetchRegistry = React.useCallback(async () => {
-    const payload = await fetchJson<unknown>(
-      resolveApiUrl('/api/cameras/registry'),
-      { cache: 'no-store' },
-      accessToken,
-    );
+    const payload = await fetchJson<unknown>(resolveApiUrl('/api/cameras/registry'), {
+      cache: 'no-store',
+    });
 
     const items = normalizeArray<CameraRegistryItem>(payload).map((camera) => {
       const zoneName = humanizeLocationLabel(camera.zoneId, '');
@@ -886,7 +851,7 @@ export function useInventoryCameras(options?: { enabled?: boolean }) {
       };
     });
     return { items };
-  }, [accessToken]);
+  }, []);
 
   const request = React.useCallback(async () => {
     if (!enabled) {
@@ -928,7 +893,6 @@ export function useInventoryCameras(options?: { enabled?: boolean }) {
 }
 
 export function useWatchlist(options?: { personId?: string | null }) {
-  const accessToken = useAccessToken();
   type ApiWatchlistResponse = {
     data?: WatchlistPerson[];
     items?: WatchlistPerson[];
@@ -948,11 +912,9 @@ export function useWatchlist(options?: { personId?: string | null }) {
     const url = options?.personId
       ? `/api/watchlist?personId=${encodeURIComponent(options.personId)}`
       : '/api/watchlist';
-    const payload = await fetchJson<ApiWatchlistResponse>(
-      resolveApiUrl(url),
-      { cache: 'no-store' },
-      accessToken,
-    );
+    const payload = await fetchJson<ApiWatchlistResponse>(resolveApiUrl(url), {
+      cache: 'no-store',
+    });
 
     return {
       items: normalizeArray<WatchlistPerson>(payload.data ?? payload.items),
@@ -960,7 +922,7 @@ export function useWatchlist(options?: { personId?: string | null }) {
       whatsapp: normalizeArray<WhatsappSubscriber>(payload.whatsapp),
       summary: payload.summary,
     };
-  }, [accessToken, options?.personId]);
+  }, [options?.personId]);
 
   const fallback: WatchlistPayload = { items: [], matches: [], whatsapp: [], summary: undefined };
 
@@ -976,7 +938,6 @@ export function useWatchlist(options?: { personId?: string | null }) {
 }
 
 export function useSites(options?: { enabled?: boolean }) {
-  const accessToken = useAccessToken();
   const enabled = options?.enabled ?? true;
   type RawSite = { id?: string; name?: string; groupId?: string };
   const request = React.useCallback(async () => {
@@ -984,13 +945,9 @@ export function useSites(options?: { enabled?: boolean }) {
       return { items: [] as SiteNode[] };
     }
     try {
-      const payload = await fetchJson<{ data?: RawSite[] }>(
-        resolveApiUrl('/api/sites'),
-        {
-          cache: 'no-store',
-        },
-        accessToken,
-      );
+      const payload = await fetchJson<{ data?: RawSite[] }>(resolveApiUrl('/api/sites'), {
+        cache: 'no-store',
+      });
       return {
         items: normalizeArray<RawSite>(payload).map((site) => ({
           id: site.id ?? '',
@@ -1005,7 +962,7 @@ export function useSites(options?: { enabled?: boolean }) {
       }
       throw error;
     }
-  }, [accessToken, enabled]);
+  }, [enabled]);
 
   const fallback = { items: [] as SiteNode[] };
 
@@ -1019,14 +976,9 @@ export function useSites(options?: { enabled?: boolean }) {
 }
 
 export function useZonesRegistry() {
-  const accessToken = useAccessToken();
   const request = React.useCallback(async () => {
     try {
-      const payload = await fetchJson<unknown>(
-        resolveApiUrl('/api/zones'),
-        { cache: 'no-store' },
-        accessToken,
-      );
+      const payload = await fetchJson<unknown>(resolveApiUrl('/api/zones'), { cache: 'no-store' });
       return {
         items: normalizeArray<ZoneRegistryItem>(payload).map((zone) => ({
           ...zone,
@@ -1039,7 +991,7 @@ export function useZonesRegistry() {
       }
       return { items: [] as ZoneRegistryItem[] };
     }
-  }, [accessToken]);
+  }, []);
 
   const fallback = { items: [] as ZoneRegistryItem[] };
   const { data, ...rest } = useDataLoader<{ items: ZoneRegistryItem[] }>(request, fallback, {
@@ -1052,7 +1004,6 @@ export function useZonesRegistry() {
 }
 
 export function useDashboardSnapshot() {
-  const accessToken = useAccessToken();
   const { access, loading: accessLoading } = useEffectiveAccess();
   const canUseRealtimeDashboard = hasDirectAccess(access, DASHBOARD_NAV_ACCESS);
   const scope = usePwaScope();
@@ -1061,11 +1012,10 @@ export function useDashboardSnapshot() {
     const payload = await fetchJson<{ data?: MallOccupancySnapshot }>(
       resolveApiUrl('/api/dashboard/snapshot'),
       { cache: 'no-store' },
-      accessToken,
     );
 
     return normalizeOccupancySnapshot(payload.data ?? buildSnapshotFallback());
-  }, [accessToken]);
+  }, []);
 
   const fallback = React.useMemo(() => buildSnapshotFallback(), []);
   const [snapshot, setSnapshot] = React.useState<MallOccupancySnapshot>(fallback);
@@ -1241,15 +1191,13 @@ export function useDashboardSnapshot() {
 }
 
 export function useDashboardHistory() {
-  const accessToken = useAccessToken();
   const request = React.useCallback(async (): Promise<DashboardHistory> => {
     const payload = await fetchJson<{ data?: DashboardHistory }>(
       resolveApiUrl('/api/dashboard/history'),
       { cache: 'no-store' },
-      accessToken,
     );
     return payload.data ?? EMPTY_HISTORY;
-  }, [accessToken]);
+  }, []);
 
   const { data, ...rest } = useDataLoader<DashboardHistory>(request, EMPTY_HISTORY, {
     cacheKey: 'dashboard-history',

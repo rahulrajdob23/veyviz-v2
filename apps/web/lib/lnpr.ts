@@ -257,14 +257,12 @@ export type LnprQueryFilters = {
 
 export type LprVisitSummary = SharedLprVisitSummary;
 
-export type LnprCameraRecord = InventoryCamera & {
-  lnprEnabled?: boolean;
-  gateControlEnabled?: boolean;
-  streams?: {
-    hd?: string;
-    sd?: string;
-  };
-};
+// A camera as the LNPR screens read it. This is exactly `InventoryCamera` — the intersection
+// that used to sit here re-declared `lnprEnabled`, `gateControlEnabled` and `streams` with the
+// same types `InventoryCamera` already carries, so it narrowed nothing while reading as though
+// it did. Kept as a name because the LNPR helpers below are about LNPR cameras specifically; if
+// the wire ever sends an LNPR-only field, add it here and it will be a real difference again.
+export type LnprCameraRecord = InventoryCamera;
 
 const VALID_DIRECTIONS: LnprDirection[] = ['inbound', 'outbound', 'unknown'];
 const VALID_WATCHLIST_STATUSES: LnprWatchlistStatus[] = ['whitelisted', 'blacklisted', 'unknown'];
@@ -787,10 +785,6 @@ function normalizeLedgerEntry(raw: unknown): LnprVisitLedgerEntry | null {
   const recordingRecord =
     record.recording && typeof record.recording === 'object'
       ? (record.recording as Record<string, unknown>)
-      : undefined;
-  const relationRefs =
-    record.relationRefs && typeof record.relationRefs === 'object'
-      ? (record.relationRefs as Record<string, unknown>)
       : undefined;
   const recordingRef =
     recordingRecord?.owner === 'recordings' &&

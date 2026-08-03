@@ -10,7 +10,7 @@ export const RecordingSchema = z.object({
   tEnd: z.number().int(),
   vaultKey: z.string(),
   signedUrlExp: z.number().int().optional(),
-  meta: z.record(z.any()).optional(),
+  meta: z.record(z.unknown()).optional(),
   floorId: z.string().optional(),
   floorName: z.string().optional(),
   zoneId: z.string().optional(),

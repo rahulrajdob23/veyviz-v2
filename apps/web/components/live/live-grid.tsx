@@ -104,7 +104,7 @@ export function LiveGrid() {
         return;
       }
       const label =
-        (camera as { floorLabel?: string }).floorLabel?.trim() ??
+        camera.floorLabel?.trim() ??
         agentNameMap.get(id) ??
         agentNameMap.get(normalizeId(id)) ??
         formatFromSlug(id);
@@ -130,7 +130,7 @@ export function LiveGrid() {
       if (zoneId) {
         const normalized = normalizeId(zoneId);
         const label =
-          (camera as { zoneLabel?: string }).zoneLabel?.trim() ??
+          camera.zoneLabel?.trim() ??
           zoneNameMap.get(zoneId) ??
           zoneNameMap.get(normalized) ??
           formatFromSlug(zoneId);

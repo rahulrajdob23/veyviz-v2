@@ -766,12 +766,7 @@ export default function LnprPage() {
   });
 
   const lprCameras = React.useMemo(
-    () =>
-      cameras.filter(
-        (camera) =>
-          (camera as LnprCameraRecord).permitted !== false &&
-          isLnprCameraEnabled(camera as LnprCameraRecord),
-      ) as LnprCameraRecord[],
+    () => cameras.filter((camera) => camera.permitted !== false && isLnprCameraEnabled(camera)),
     [cameras],
   );
 
@@ -2718,7 +2713,7 @@ function LprVisitInspector({
                         onClick={() => policyOpen(selectedVisit, 'auto_allow')}
                         disabled={!canPolicies}
                       >
-                        {t('inspector.gateAutomationScaffold')}
+                        {t('inspector.allowEntry')}
                       </Button>
                       <Button
                         type="button"

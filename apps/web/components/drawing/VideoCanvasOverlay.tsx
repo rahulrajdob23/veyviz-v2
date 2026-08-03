@@ -6,7 +6,6 @@ import { useMessages } from 'next-intl';
 import type {
   AiRuleCriteria,
   AiRuleCriteriaSeverity,
-  CameraAiRuleIntent,
   CameraCalibrationModel,
   CameraCalibrationValidationError,
 } from '@veyviz/shared';
@@ -1217,8 +1216,7 @@ export default function VideoCanvasOverlay() {
     [cameras, selectedCameraId],
   );
   const selectedCameraAssignedIntents = useMemo(() => {
-    const intents = (selectedCamera as { enabledAiRuleIntents?: CameraAiRuleIntent[] } | undefined)
-      ?.enabledAiRuleIntents;
+    const intents = selectedCamera?.enabledAiRuleIntents;
     return new Set<CalibrationRuleIntent>(Array.isArray(intents) ? intents : []);
   }, [selectedCamera]);
   const isIntentAvailableForCamera = useCallback(
@@ -1228,7 +1226,7 @@ export default function VideoCanvasOverlay() {
       if (!selectedCameraId) return false;
       if (!selectedCameraAssignedIntents.has(intent)) return false;
       if (intent === 'lpr_gate') {
-        return (selectedCamera as { lnprEnabled?: boolean } | undefined)?.lnprEnabled === true;
+        return selectedCamera?.lnprEnabled === true;
       }
       return true;
     },
@@ -1269,7 +1267,7 @@ export default function VideoCanvasOverlay() {
 
   const sdCameraId = selectedCamera?.cameraId?.trim() || selectedCamera?.id || '';
   const sdAgentId = selectedCamera?.agentId?.trim();
-  const sdWhepUrl = (selectedCamera as { streams?: { sd?: string } } | undefined)?.streams?.sd;
+  const sdWhepUrl = selectedCamera?.streams?.sd;
   const hasSource = sourceType === 'camera' ? Boolean(selectedCameraId) : Boolean(rtspUrl);
   const calibrationRegistryId = useMemo(
     () => resolveCalibrationRegistryId(selectedCamera),
@@ -3814,10 +3812,7 @@ export default function VideoCanvasOverlay() {
                         <Switch
                           aria-label={UI_TEXT.automationAllowed}
                           checked={automationAllowed}
-                          disabled={
-                            (selectedCamera as { gateControlEnabled?: boolean } | undefined)
-                              ?.gateControlEnabled !== true
-                          }
+                          disabled={selectedCamera?.gateControlEnabled !== true}
                           title={UI_TEXT.gateAutomationRequestHint}
                           onCheckedChange={setAutomationAllowed}
                         />

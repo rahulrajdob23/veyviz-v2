@@ -53,7 +53,10 @@ type TooltipEntry = {
 
 type TooltipProps = {
   active?: boolean;
-  payload?: TooltipEntry[] | unknown;
+  // Recharts injects these; they stay `unknown` because nothing validates them before we do.
+  // Do NOT write `TooltipEntry[] | unknown` here — TypeScript collapses that union straight
+  // back to `unknown`, so the named half reads like a guarantee while proving nothing.
+  payload?: unknown;
   label?: unknown;
 };
 

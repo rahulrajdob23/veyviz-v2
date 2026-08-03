@@ -7,6 +7,7 @@ import { StatusDot } from '@/components/atoms/status-dot';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import type { Camera } from '@veyviz/shared';
+import type { LiveCamera } from '@/lib/live-camera';
 import type { StreamQuality } from '@/store/live-grid';
 import WebRTCPlayer from '@/components/webrtc/WebRTCPlayer';
 import SdPlaybackSurface from '@/components/live/sd-playback-surface';
@@ -25,7 +26,7 @@ function resolveSdCameraId(camera: Camera) {
 }
 
 export interface CameraCardProps {
-  camera: Camera;
+  camera: LiveCamera;
   quality: StreamQuality;
   onQualityChange?: (quality: StreamQuality) => void | boolean | Promise<void | boolean>;
   onFullscreen?: () => void;
@@ -182,22 +183,20 @@ export const CameraCard = React.forwardRef<HTMLDivElement, CameraCardProps>(
             >
               {camera.cameraId ?? camera.id}
             </Badge>
-            {((camera as Camera & { floorLabel?: string }).floorLabel || camera.agentId) && (
+            {(camera.floorLabel || camera.agentId) && (
               <Badge
                 variant="outline"
                 className="border-border/60 bg-muted/50 text-muted-foreground px-1.5 py-0 text-[10px] uppercase"
               >
-                {(camera as Camera & { floorLabel?: string }).floorLabel || camera.agentId}
+                {camera.floorLabel || camera.agentId}
               </Badge>
             )}
-            {((camera as Camera & { zoneLabel?: string }).zoneLabel || camera.zoneId) && (
+            {(camera.zoneLabel || camera.zoneId) && (
               <Badge
                 variant="outline"
                 className="border-primary/20 bg-primary/5 text-primary px-1.5 py-0 text-[10px] uppercase"
               >
-                {((camera as Camera & { zoneLabel?: string }).zoneLabel || camera.zoneId)
-                  ?.split(/[-_]/)
-                  .pop()}
+                {(camera.zoneLabel || camera.zoneId)?.split(/[-_]/).pop()}
               </Badge>
             )}
             <span aria-hidden className="text-muted-foreground/40">

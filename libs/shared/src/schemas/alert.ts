@@ -38,7 +38,7 @@ export const alertEventSchema = z.object({
       defaultLanguage: z.string().min(1).optional(),
     })
     .optional(),
-  payload: z.record(z.any()).default({}),
+  payload: z.record(z.unknown()).default({}),
   createdAt: z.string().datetime(),
 });
 

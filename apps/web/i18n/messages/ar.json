@@ -699,6 +699,9 @@
         "empty": "No watchlist people yet.",
         "noMatches": "No people match this search.",
         "noRecentLiveMatch": "No recent live match",
+        "photoAlt": "صورة وجه {name}",
+        "photoMissing": "لا توجد صورة وجه مسجّلة لـ {name}",
+        "photoUnavailable": "تعذّر تحميل صورة الوجه",
         "columns": {
           "name": "Name",
           "risk": "Risk",

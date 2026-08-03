@@ -49,11 +49,11 @@ import {
 import WatchlistPersonEditorSheet, {
   type WatchlistRecipientOption,
 } from '@/components/watchlist/watchlist-person-editor-sheet';
+import { PersonFacePhoto } from '@/components/watchlist/person-face-photo';
 import { AlertScopePicker } from '@/components/alerts/alert-scope-picker';
 import { WeekdaySelector, type WeekdayNumber } from '@/components/scheduling/weekday-selector';
 import {
   formatTimestamp,
-  getInitials,
   joinCommaList,
   normalizeWatchlistPolicyDays,
   requestJson,
@@ -189,22 +189,7 @@ function useCompactContextSurface() {
 }
 
 function PersonAvatar({ person }: { person: WatchlistPerson }) {
-  const firstFace = person.attachments?.[0];
-  if (firstFace?.url) {
-    return (
-      <img
-        src={firstFace.url}
-        alt={`${person.name} face preview`}
-        className="h-10 w-10 rounded-lg border object-cover"
-      />
-    );
-  }
-
-  return (
-    <div className="bg-muted text-muted-foreground flex h-10 w-10 items-center justify-center rounded-lg border text-sm font-semibold">
-      {getInitials(person.name)}
-    </div>
-  );
+  return <PersonFacePhoto person={person} className="h-10 w-10 rounded-lg text-sm" />;
 }
 
 function PersonContextContent({
