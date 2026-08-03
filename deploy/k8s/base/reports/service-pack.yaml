@@ -34,8 +34,9 @@ spec:
           port: 7001
       scaling:
         replicas: 1
-        reason: scheduled-report-generation-has-no-distributed-lock
-        mayScaleHorizontallyOnlyAfter: durable-distributed-lock-or-idempotent-job-runner
+        reason: one-replica-is-enough-and-cheaper-not-a-safety-limit
+        horizontalScalingSafe: true
+        horizontalScalingSafeBecause: scheduling-tick-leased-in-report-scheduled-ticks-and-delivery-claimed-in-notification-delivery-jobs
   routeConsumers:
     - name: api-gateway-core
       source: platform-core
@@ -165,7 +166,7 @@ spec:
     - smtp-placeholder-present-without-real-credentials
     - optional-llm-placeholder-disabled-by-default
     - clamav-upload-scan-placeholder-present
-    - singleton-replica-count-until-distributed-lock
+    - scheduling-tick-and-delivery-both-leased-so-replicas-are-safe
     - redis-not-durable-report-authority
     - ingress-deferred-to-connectivity-layer
   guardrails:
@@ -175,7 +176,7 @@ spec:
     realProjectIdsInBaseAllowed: false
     realBucketNamesInBaseAllowed: false
     realHostsInBaseAllowed: false
-    replicasMustRemainOneUntilDistributedLock: true
+    replicasMustRemainOneUntilDistributedLock: false
     redisDurableAuthorityAllowed: false
     reportSettingsAuthority: managed-mongodb
     reportObjectPointerAuthority: managed-mongodb

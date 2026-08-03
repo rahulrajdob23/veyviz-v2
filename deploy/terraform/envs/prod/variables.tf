@@ -364,8 +364,26 @@ variable "mongodb_backup_log_filter" {
 
 variable "monitoring_notification_channel_ids" {
   type        = list(string)
-  description = "Cloud Monitoring notification channel IDs the backup alert notifies. EMPTY MEANS THE ALERT NOTIFIES NOBODY - it only opens an incident in the console."
+  description = "Pre-existing Cloud Monitoring notification channel IDs the backup alert notifies, on top of monitoring_notification_email."
   default     = []
+}
+
+# Infrastructure alerts only (backups stopping). Product alerts - intrusion,
+# crowd threshold, fire detection - go to tenant recipients through the alerts
+# service and never reach this address. Per environment so production and
+# staging can differ.
+variable "monitoring_notification_email" {
+  type        = string
+  description = "Email address that receives infrastructure alerts. Terraform creates the Cloud Monitoring email channel. Null plus an empty monitoring_notification_channel_ids means the backup alert notifies nobody, and Terraform warns about it on every plan."
+  default     = null
+
+  validation {
+    condition = (
+      var.monitoring_notification_email == null ||
+      can(regex("^[^@[:space:]]+@[^@[:space:]]+\\.[^@[:space:]]+$", var.monitoring_notification_email))
+    )
+    error_message = "monitoring_notification_email must be an email address."
+  }
 }
 
 variable "create_global_edge" {

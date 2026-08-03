@@ -141,7 +141,8 @@ output "mongodb_durability" {
     snapshot_covered_disks     = try(module.foundation[0].mongodb_snapshot_attached_disks, [])
     gke_backup_plan_name       = try(module.foundation[0].mongodb_backup_plan_name, null)
     backup_alert_policy_name   = try(module.foundation[0].mongodb_backup_alert_policy_name, null)
-    backup_alert_notifies_none = length(var.monitoring_notification_channel_ids) == 0
+    backup_alert_email         = var.monitoring_notification_email
+    backup_alert_notifies_none = var.monitoring_notification_email == null && length(var.monitoring_notification_channel_ids) == 0
 
     mongodb_adopt_disk_values = {
       enabled   = var.mongodb_data_disk_enabled

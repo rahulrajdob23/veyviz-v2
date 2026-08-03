@@ -429,6 +429,124 @@ test('a failing index build aborts the run instead of being swallowed', () => {
   }
 });
 
+test('a failed replacement puts the old unique index back rather than leaving none', () => {
+  // The collection has a tenant uniqueness guard that is no longer unique. The
+  // replacement build fails - duplicate rows, bad options, a timeout, it does not
+  // matter which. What must NOT happen is the run ending with neither index
+  // present, because from that moment the database accepts records it should
+  // reject and nothing says so.
+  const declared = {
+    name: 'delivery_job_tenant_idempotency_unique',
+    key: [
+      ['tenantId', 1],
+      ['idempotencyKey', 1],
+    ],
+    options: { unique: true },
+  };
+  const original = FakeCollection.prototype.createIndex;
+  let target = null;
+  let refused = false;
+  FakeCollection.prototype.createIndex = function refuseTheNewGuard(key, options) {
+    target = this;
+    if (!refused && options.unique) {
+      refused = true;
+      const error = new Error('E11000 duplicate key error collection: notification_delivery_jobs');
+      error.code = 11000;
+      throw error;
+    }
+    return original.call(this, key, options);
+  };
+
+  try {
+    assert.throws(
+      () =>
+        runRunner({
+          payload: payloadOf([declared]),
+          collections: {
+            notification_delivery_jobs: [
+              { name: '_id_', key: { _id: 1 } },
+              {
+                name: 'delivery_job_tenant_idempotency_unique',
+                key: { tenantId: 1, idempotencyKey: 1 },
+              },
+            ],
+          },
+        }),
+      (error) => {
+        assert.match(error.message, /mongo-index-migration-failed/);
+        assert.match(error.message, /duplicate key/);
+        assert.match(error.message, /previousIndexesRestored=/);
+        return true;
+      },
+    );
+  } finally {
+    FakeCollection.prototype.createIndex = original;
+  }
+
+  assert.ok(target, 'the runner never reached the collection');
+  const survivor = target
+    .getIndexes()
+    .find((index) => index.name === 'delivery_job_tenant_idempotency_unique');
+  assert.ok(survivor, 'the guard the migration dropped was never put back');
+  assert.deepEqual(survivor.key, { tenantId: 1, idempotencyKey: 1 });
+  assert.equal(survivor.unique, undefined, 'the restored index must be the ORIGINAL spec');
+});
+
+test('a create that answers success without building the declared spec is caught', () => {
+  // MongoDB accepting the call is not proof the guard exists. If the rebuilt
+  // index is not the declared one, that is the same outage as a create that
+  // threw, and it has to be treated the same way.
+  const declared = {
+    name: 'delivery_job_tenant_idempotency_unique',
+    key: [
+      ['tenantId', 1],
+      ['idempotencyKey', 1],
+    ],
+    options: { unique: true },
+  };
+  const original = FakeCollection.prototype.createIndex;
+  let target = null;
+  let dropped = false;
+  FakeCollection.prototype.createIndex = function loseTheUniqueFlag(key, options) {
+    target = this;
+    if (!dropped && options.unique) {
+      dropped = true;
+      const { unique, ...rest } = options;
+      return original.call(this, key, rest);
+    }
+    return original.call(this, key, options);
+  };
+
+  try {
+    assert.throws(
+      () =>
+        runRunner({
+          payload: payloadOf([declared]),
+          collections: {
+            notification_delivery_jobs: [
+              { name: '_id_', key: { _id: 1 } },
+              {
+                name: 'delivery_job_tenant_idempotency_unique',
+                key: { tenantId: 1, idempotencyKey: 1 },
+                sparse: true,
+              },
+            ],
+          },
+        }),
+      /not present with the declared spec/,
+    );
+  } finally {
+    FakeCollection.prototype.createIndex = original;
+  }
+
+  const survivor = target
+    .getIndexes()
+    .find((index) => index.name === 'delivery_job_tenant_idempotency_unique');
+  assert.ok(survivor, 'the original index must be back');
+  assert.equal(survivor.sparse, true, 'the restored index must be the ORIGINAL spec');
+  assert.equal(survivor.unique, undefined);
+});
+
 test('a missing collection is created rather than skipped in silence', () => {
   const { log } = runRunner({
     payload: payloadOf([TTL_INDEX]),
@@ -512,6 +630,109 @@ test('the Job runs before application pods roll, and is credential-scoped per au
   for (const authority of ['ALERTS_URI', 'REPORTS_URI', 'MOBILE_EXPERIENCE_URI']) {
     assert.ok(container.args[0].includes(`/run/secrets/veyviz/${authority}`));
   }
+});
+
+test('MongoDB admits the migration Job, and admits it before the Job runs', () => {
+  // Without this the Job dials MongoDB, the NetworkPolicy drops the packets, the
+  // pre-upgrade hook sits there until activeDeadlineSeconds kills it, and Helm
+  // rolls the whole release back. It is not enough for the allowance to be in
+  // the ingress policy: Helm applies release manifests AFTER pre-upgrade hooks,
+  // so on the upgrade that introduces this Job the policy in force is still the
+  // previous release's. The allowance therefore has to be a hook of its own,
+  // weighted ahead of the Job.
+  const rendered = helmTemplate(['-s', 'templates/mongodb-network-policy.yaml']);
+  assert.equal(rendered.status, 0, rendered.stderr);
+  const policies = yaml.loadAll(rendered.stdout).filter(Boolean);
+
+  const job = renderMigrationJob();
+  const jobLabels = job.spec.template.metadata.labels;
+  const mongoPort = 27017;
+
+  const admits = (policy) =>
+    (policy.spec.ingress ?? []).some(
+      (rule) =>
+        (rule.from ?? []).some(
+          (peer) =>
+            peer.podSelector &&
+            Object.entries(peer.podSelector.matchLabels).every(
+              ([label, value]) => jobLabels[label] === value,
+            ),
+        ) && (rule.ports ?? []).some((port) => port.port === mongoPort),
+    );
+
+  const admitting = policies.filter(admits);
+  assert.ok(admitting.length > 0, 'nothing admits the index-migration Job to MongoDB');
+
+  const hook = admitting.find(
+    (policy) => policy.metadata.annotations?.['helm.sh/hook'] === 'pre-upgrade',
+  );
+  assert.ok(hook, 'the allowance must be a pre-upgrade hook, or it arrives after the Job');
+  assert.ok(
+    Number(hook.metadata.annotations['helm.sh/hook-weight']) <
+      Number(job.metadata.annotations['helm.sh/hook-weight']),
+    'the allowance must be weighted ahead of the Job it exists for',
+  );
+  assert.equal(
+    hook.metadata.annotations['helm.sh/hook-delete-policy'],
+    'before-hook-creation',
+    'hook-succeeded would delete the policy again before the Job had started',
+  );
+
+  // Narrow, not general: MongoDB pods only, this one Job only, MongoDB port only.
+  assert.deepEqual(hook.spec.podSelector.matchLabels, {
+    'app.kubernetes.io/name': 'mongodb',
+    'app.kubernetes.io/component': 'mongodb',
+  });
+  assert.equal(hook.spec.ingress.length, 1);
+  assert.deepEqual(hook.spec.ingress[0].from, [
+    {
+      podSelector: {
+        matchLabels: {
+          'app.kubernetes.io/name': 'mongodb-index-migrations',
+          'app.kubernetes.io/component': 'mongodb-index-migrations',
+        },
+      },
+    },
+  ]);
+  assert.deepEqual(hook.spec.ingress[0].ports, [{ protocol: 'TCP', port: mongoPort }]);
+
+  // And it must not outlive the feature it exists for.
+  const withoutMigrations = helmTemplate([
+    '-s',
+    'templates/mongodb-network-policy.yaml',
+    '--set',
+    'mongodbIndexMigrations.enabled=false',
+  ]);
+  assert.equal(withoutMigrations.status, 0, withoutMigrations.stderr);
+  assert.equal(
+    yaml.loadAll(withoutMigrations.stdout).filter(Boolean).filter(admits).length,
+    0,
+    'the allowance must disappear with the Job',
+  );
+});
+
+test('a failing migration fails the deploy instead of passing quietly', () => {
+  const job = renderMigrationJob();
+  const annotations = job.metadata.annotations;
+
+  // Helm creates a pre-upgrade hook Job and waits for it to reach Complete or
+  // Failed. Failed fails the upgrade - but only if nothing deletes the Job out
+  // from under that wait, and only if the Job is allowed to reach Failed at all.
+  assert.equal(annotations['helm.sh/hook'], 'pre-upgrade');
+  assert.doesNotMatch(
+    annotations['helm.sh/hook-delete-policy'],
+    /hook-failed/,
+    'hook-failed would delete the evidence and the failure with it',
+  );
+  assert.equal(job.spec.template.spec.restartPolicy, 'Never');
+  assert.ok(
+    job.spec.backoffLimit >= 0 && job.spec.backoffLimit <= 3,
+    'an unbounded backoffLimit retries past the Helm timeout instead of failing',
+  );
+  assert.ok(
+    job.spec.activeDeadlineSeconds > 0,
+    'without a deadline the wait-for-primary loop hangs the upgrade forever',
+  );
 });
 
 test('the Job disappears when switched off and refuses an unmountable credential', () => {

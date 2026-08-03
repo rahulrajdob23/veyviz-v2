@@ -5,12 +5,18 @@ import { fileURLToPath } from 'node:url';
 
 import yaml from 'js-yaml';
 
-const EXPECTED_PROJECT = 'veyviz-product';
+// The chart hard-codes this SecretProviderClass name, so it is a chart contract, not an
+// environment identity. Everything else below is checked for SHAPE and INTERNAL CONSISTENCY
+// (and, when the caller passes --project / --secret-prefix, against the target this run
+// declared) so any environment can be deployed from the same generator.
 const EXPECTED_PROVIDER_CLASS = 'tailscale-oauth';
-const EXPECTED_CLIENT_ID_SECRET = 'veyviz-product-premium-cell-tailscale-oauth-client-id';
-const EXPECTED_CLIENT_SECRET_SECRET = 'veyviz-product-premium-cell-tailscale-oauth-client-secret';
+const CLIENT_ID_SUFFIX = '-tailscale-oauth-client-id';
+const CLIENT_SECRET_SUFFIX = '-tailscale-oauth-client-secret';
+const PROJECT_ID_PATTERN = /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/u;
+const SERVICE_ACCOUNT_PATTERN =
+  /^([a-z][a-z0-9-]{4,28}[a-z0-9])@([a-z][a-z0-9-]{4,28}[a-z0-9])\.iam\.gserviceaccount\.com$/u;
 
-export function buildTailscaleRuntimeValues(terraformOutput) {
+export function buildTailscaleRuntimeValues(terraformOutput, expected = {}) {
   const wrapper = terraformOutput?.tailscale_operator_runtime;
   const runtime = wrapper && typeof wrapper === 'object' ? wrapper.value : terraformOutput;
   const issues = [];
@@ -44,7 +50,7 @@ export function buildTailscaleRuntimeValues(terraformOutput) {
     issues,
   );
   // Per-environment tailnet identity. Terraform owns the literals; this file only
-  // checks they are tag-shaped, so a new environment needs no change here.
+  // checks they are hostname/tag-shaped.
   const operatorHostname = requiredString(runtime.operator_hostname, 'operator_hostname', issues);
   const operatorTags = requiredTagList(runtime.operator_tags, 'operator_tags', issues);
   const proxyTag = requiredTag(runtime.proxy_tag, 'proxy_tag', issues);
@@ -53,21 +59,56 @@ export function buildTailscaleRuntimeValues(terraformOutput) {
     issues.push('operator_hostname must be a lowercase DNS label');
   }
 
-  if (projectId && projectId !== EXPECTED_PROJECT) issues.push('project_id must be veyviz-product');
+  if (projectId && !PROJECT_ID_PATTERN.test(projectId)) {
+    issues.push('project_id is not a GCP project id');
+  }
+  if (projectId && expected.project && projectId !== expected.project) {
+    issues.push(`project_id ${projectId} is not the deploy target ${expected.project}`);
+  }
+
+  // A cross-project or wrong-workload service account is the failure this guard exists for:
+  // it must live in the same project the output names, and be the Tailscale operator's own.
+  const serviceAccountMatch = serviceAccountEmail
+    ? SERVICE_ACCOUNT_PATTERN.exec(serviceAccountEmail)
+    : null;
+  if (serviceAccountEmail && !serviceAccountMatch) {
+    issues.push('service_account_email is not a GCP service account address');
+  } else if (serviceAccountMatch) {
+    const [, accountId, accountProject] = serviceAccountMatch;
+    if (projectId && accountProject !== projectId) {
+      issues.push(
+        `service_account_email belongs to project ${accountProject} but project_id is ${projectId}`,
+      );
+    }
+    if (!accountId.includes('tailscale')) {
+      issues.push('service_account_email is not the Terraform-owned Tailscale operator identity');
+    }
+  }
+
+  // Both secrets come from one Terraform secret_prefix, so they must agree with each other.
+  let secretPrefix = '';
+  if (clientIdSecret) {
+    if (!clientIdSecret.endsWith(CLIENT_ID_SUFFIX) || clientIdSecret === CLIENT_ID_SUFFIX) {
+      issues.push(`oauth_client_id_secret must be <secret-prefix>${CLIENT_ID_SUFFIX}`);
+    } else {
+      secretPrefix = clientIdSecret.slice(0, -CLIENT_ID_SUFFIX.length);
+    }
+  }
   if (
-    serviceAccountEmail &&
-    !/^veyviz-tailscale-[a-z0-9-]+@veyviz-product\.iam\.gserviceaccount\.com$/u.test(
-      serviceAccountEmail,
-    )
+    clientSecretSecret &&
+    secretPrefix &&
+    clientSecretSecret !== `${secretPrefix}${CLIENT_SECRET_SUFFIX}`
   ) {
-    issues.push('service_account_email is not the Terraform-owned Tailscale operator identity');
+    issues.push(
+      'oauth_client_secret_secret does not share the secret prefix of oauth_client_id_secret',
+    );
   }
-  if (clientIdSecret && clientIdSecret !== EXPECTED_CLIENT_ID_SECRET) {
-    issues.push('oauth_client_id_secret does not match the approved secret');
+  if (secretPrefix && expected.secretPrefix && secretPrefix !== expected.secretPrefix) {
+    issues.push(
+      `Tailscale OAuth secrets carry prefix ${secretPrefix} but this run targets ${expected.secretPrefix}`,
+    );
   }
-  if (clientSecretSecret && clientSecretSecret !== EXPECTED_CLIENT_SECRET_SECRET) {
-    issues.push('oauth_client_secret_secret does not match the approved secret');
-  }
+
   if (providerClass && providerClass !== EXPECTED_PROVIDER_CLASS) {
     issues.push('secret_provider_class_name must be tailscale-oauth');
   }
@@ -129,18 +170,26 @@ function requiredString(value, name, issues) {
   return value.trim();
 }
 
+const ARGUMENT_KEYS = new Map([
+  ['--input', 'input'],
+  ['--out', 'out'],
+  ['--project', 'project'],
+  ['--secret-prefix', 'secretPrefix'],
+]);
+
 export function parseArgs(argv) {
-  const args = { input: '', out: '', errors: [] };
+  const args = { input: '', out: '', project: '', secretPrefix: '', errors: [] };
   for (let index = 0; index < argv.length; index += 1) {
     const key = argv[index];
-    if (key !== '--input' && key !== '--out') {
+    const field = ARGUMENT_KEYS.get(key);
+    if (!field) {
       args.errors.push(`unknown argument ${key}`);
       continue;
     }
     const value = argv[index + 1] ?? '';
-    if (!value || value.startsWith('--')) args.errors.push(`${key} requires a path`);
+    if (!value || value.startsWith('--')) args.errors.push(`${key} requires a value`);
     else {
-      args[key.slice(2)] = value;
+      args[field] = value;
       index += 1;
     }
   }
@@ -153,7 +202,10 @@ async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.errors.length) throw new Error(args.errors.join('\n'));
   const input = JSON.parse(await fs.readFile(args.input, 'utf8'));
-  const result = buildTailscaleRuntimeValues(input);
+  const result = buildTailscaleRuntimeValues(input, {
+    project: args.project,
+    secretPrefix: args.secretPrefix,
+  });
   if (!result.valid) throw new Error(result.issues.join('\n'));
   await fs.writeFile(args.out, yaml.dump(result.values, { lineWidth: 120, noRefs: true }), 'utf8');
 }

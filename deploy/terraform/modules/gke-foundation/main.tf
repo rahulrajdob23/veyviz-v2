@@ -30,21 +30,48 @@ locals {
     var.mongodb_snapshot_disk_names,
   ))
 
-  # Log-based signal that a backup actually happened. Overridable with
-  # var.mongodb_backup_log_filter because these audit-log shapes are not verified
-  # against a live project in this repo.
-  mongodb_backup_default_log_filter = local.mongodb_gke_backup_mode ? join(" AND ", [
+  # Log-based signal that a backup actually FINISHED. Two things this filter has
+  # to get right, and the first version of it got both wrong:
+  #
+  #   1. Method names in Cloud Audit Logs carry an API version prefix. The real
+  #      entry reads "v1.compute.disks.createSnapshot", so an equality test
+  #      against "compute.disks.createSnapshot" matches nothing, forever - a
+  #      counter that can only ever read zero, i.e. an alarm permanently stuck on.
+  #      Substring match (":") is what survives v1/beta prefixes.
+  #
+  #   2. Snapshot and backup creation are long-running operations. The FIRST
+  #      audit entry only records that the request was accepted, and requests are
+  #      accepted almost always - including the twelve nights that produced a 5 KB
+  #      archive. operation.last=true selects the entry written when the operation
+  #      actually finished, and "no status code" on that entry is what a
+  #      successful finish looks like (a failure carries status.code != 0).
+  #
+  # Still not verified against a live project from this repo, which is what
+  # var.mongodb_backup_log_filter is for: override it rather than editing here if
+  # a real project's audit-log shape disagrees.
+  mongodb_backup_completed_predicates = [
+    "operation.last=true",
+    "NOT protoPayload.status.code:*",
+  ]
+  mongodb_backup_default_log_filter = local.mongodb_gke_backup_mode ? join(" AND ", concat([
     "protoPayload.serviceName=\"gkebackup.googleapis.com\"",
     "protoPayload.methodName:\"CreateBackup\"",
     "protoPayload.resourceName:\"backupPlans/${var.cluster_name}-mongodb\"",
-    "severity!=\"ERROR\"",
-    ]) : join(" AND ", concat([
-      "resource.type=\"gce_disk\"",
-      "protoPayload.methodName=\"compute.disks.createSnapshot\"",
-      "severity!=\"ERROR\"",
+    ], local.mongodb_backup_completed_predicates)) : join(" AND ", concat([
+    "resource.type=\"gce_disk\"",
+    "protoPayload.methodName:\"compute.disks.createSnapshot\"",
     ],
+    local.mongodb_backup_completed_predicates,
     length(local.mongodb_backup_disk_names) == 0 ? [] : ["protoPayload.resourceName=~\"disks/(${join("|", local.mongodb_backup_disk_names)})$\""],
   ))
+
+  # Every channel the backup alert notifies: whatever was passed in, plus the
+  # email channel Terraform owns.
+  monitoring_notification_channels = distinct(concat(
+    var.monitoring_notification_channel_ids,
+    google_monitoring_notification_channel.infrastructure_email[*].name,
+  ))
+  mongodb_backup_alert_created = var.mongodb_backup_alert_enabled && (local.mongodb_snapshot_enabled || local.mongodb_gke_backup_mode)
 
   required_services = toset(concat([
     "artifactregistry.googleapis.com",
@@ -719,8 +746,39 @@ resource "google_gke_backup_backup_plan" "mongodb" {
 # plain failure alert: a job that never runs emits no failure, so a
 # failure-triggered alert would have stayed quiet through exactly the incident
 # this replaces.
+resource "google_monitoring_notification_channel" "infrastructure_email" {
+  count = var.monitoring_notification_email == null ? 0 : 1
+
+  project      = var.gcp_project_id
+  display_name = "Veyviz ${var.environment} infrastructure alerts"
+  type         = "email"
+
+  labels = {
+    email_address = var.monitoring_notification_email
+  }
+
+  description = "Infrastructure alerts for ${var.cluster_name} (backups stopping). Not the product alert path - intrusion, crowd and fire alerts are delivered by the alerts service to tenant recipients."
+
+  depends_on = [time_sleep.api_propagation]
+}
+
+# An alert nobody receives is the failure this whole block exists to stop, so it
+# stays visible instead of passing quietly. A check block warns on every plan and
+# apply rather than erroring, because an environment that already has the alert
+# and no channel must still be able to run Terraform to fix it.
+check "mongodb_backup_alert_reaches_someone" {
+  assert {
+    condition = (
+      !local.mongodb_backup_alert_created ||
+      var.monitoring_notification_email != null ||
+      length(var.monitoring_notification_channel_ids) > 0
+    )
+    error_message = "The MongoDB backup-stopped alert for ${var.cluster_name} has no notification channel: set monitoring_notification_email (or monitoring_notification_channel_ids). Until then it only opens an incident in the Cloud Monitoring console and wakes nobody, which is how a nightly archive stayed empty for twelve days."
+  }
+}
+
 resource "google_logging_metric" "mongodb_backup_succeeded" {
-  count = var.mongodb_backup_alert_enabled && (local.mongodb_snapshot_enabled || local.mongodb_gke_backup_mode) ? 1 : 0
+  count = local.mongodb_backup_alert_created ? 1 : 0
 
   name    = "${var.cluster_name}-mongodb-backup-succeeded"
   project = var.gcp_project_id
@@ -738,7 +796,7 @@ resource "google_logging_metric" "mongodb_backup_succeeded" {
 }
 
 resource "google_monitoring_alert_policy" "mongodb_backup_stalled" {
-  count = var.mongodb_backup_alert_enabled && (local.mongodb_snapshot_enabled || local.mongodb_gke_backup_mode) ? 1 : 0
+  count = local.mongodb_backup_alert_created ? 1 : 0
 
   project      = var.gcp_project_id
   display_name = "${var.cluster_name} MongoDB backups have stopped"
@@ -770,7 +828,7 @@ resource "google_monitoring_alert_policy" "mongodb_backup_stalled" {
     }
   }
 
-  notification_channels = var.monitoring_notification_channel_ids
+  notification_channels = local.monitoring_notification_channels
 
   alert_strategy {
     auto_close = "604800s"

@@ -870,3 +870,69 @@ ${unattended.stderr}`;
   assert.match(runbook, /mongodb_backup_mode/);
   assert.match(runbook, /snapshot-and-restore\s+migration/);
 });
+
+test('the whole orchestrator parses, including Execute-only branches a dry run never reaches', () => {
+  // A dry run exercises only the preview branch, so a syntax error inside the Execute
+  // branch ships green: two Get-NativeValue calls were once written on one line with no
+  // separator, which PowerShell parses as the second call being arguments to the first.
+  // Only the parser itself proves the whole file, so ask PowerShell for its parse errors.
+  const probe = spawnSync(
+    'powershell',
+    [
+      '-NoProfile',
+      '-ExecutionPolicy',
+      'Bypass',
+      '-Command',
+      '$errors = $null; ' +
+        '[void][System.Management.Automation.Language.Parser]::ParseFile(' +
+        `'${scriptPath}', [ref]$null, [ref]$errors); ` +
+        'if ($errors) { $errors | ForEach-Object { Write-Output "$($_.Extent.StartLineNumber): $($_.Message)" } } ' +
+        "else { Write-Output 'PARSE_OK' }",
+    ],
+    { encoding: 'utf8' },
+  );
+  assert.equal(probe.status, 0, probe.stderr);
+  assert.match(probe.stdout, /PARSE_OK/, probe.stdout);
+
+  // The parser alone is not enough: `) $evidenceBucket = Get-NativeValue ...` PARSES,
+  // because PowerShell reads the second command as positional arguments to the first.
+  // It is only wrong at run time, in Execute mode, after Builds has already started.
+  // A closing paren followed by a variable assignment on the same line is always a
+  // missing statement separator, never a continuation.
+  const joined = source
+    .split(/\r?\n/)
+    .map((line, index) => [index + 1, line])
+    .filter(([, line]) => /^\s*\)\s+\$[A-Za-z_]\w*\s*=/.test(line));
+  assert.deepEqual(
+    joined,
+    [],
+    `statements share a line with no separator: ${joined.map(([n]) => n).join(', ')}`,
+  );
+});
+
+test('the infrastructure-only resume guard follows the target tfvars file', () => {
+  // AllowInfrastructureOnlyResume both permits and excludes the tenant tfvars file. Those
+  // two lists named veyviz-product outright, so a staging resume would have allowed
+  // production's file to change and skipped checking staging's own.
+  assert.doesNotMatch(
+    source,
+    /\$allowedChanges \+= @\(\s*\n\s*'deploy\/config\/tenants\/veyviz-product/,
+  );
+  assert.match(source, /\$allowedChanges \+= @\(\s*\n\s*\$tfvarsRepoPath,/);
+  assert.match(source, /\$excludedReleaseInputs \+= @\(\$tfvarsRepoPath\)/);
+  // And the repo-relative form is derived from the resolved path, not a literal.
+  assert.match(source, /\$tfvarsRepoPath = if \(\$tfvarsPath\.StartsWith/);
+  assert.equal(
+    source.split('deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json').length - 1,
+    0,
+  );
+});
+
+test('the Tailscale runtime overlay is generated for the target this run declared', () => {
+  // The generator used to compare Terraform output against production literals and threw
+  // before writing anything, so no staging overlay could ever exist.
+  assert.match(
+    source,
+    /generate-tailscale-runtime-values\.mjs'\),\s*\n\s*'--input', \$tailscaleRuntimePath, '--out', \$tailscaleRuntimeOverlayPath,\s*\n\s*'--project', \$project, '--secret-prefix', \$secretPrefix/,
+  );
+});

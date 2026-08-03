@@ -9174,6 +9174,7 @@ metadata:
     veyviz.io/service-pack: reports
   name: reports-service
 spec:
+  replicas: 1
   revisionHistoryLimit: 2
   selector:
     matchLabels:
@@ -9193,8 +9194,8 @@ spec:
         identity.veyviz.com/service-account-ref: reports-service
         llm.veyviz.com/provider-ref: reports-summary-llm
         redis.veyviz.com/durable-authority: forbidden
-        reports.veyviz.com/singleton: 'true'
-        reports.veyviz.com/singleton-reason: scheduled-report-generation-has-no-distributed-lock
+        reports.veyviz.com/replica-policy: one-replica-by-cost
+        reports.veyviz.com/replica-policy-reason: scheduling-tick-is-leased-in-report-scheduled-ticks-so-a-second-replica-is-safe
         secrets.veyviz.com/delivery: csi-file-mount
         secrets.veyviz.com/mount-path: /run/secrets/veyviz
         secrets.veyviz.com/placeholder-ref: reports-service-secret-manager-placeholder

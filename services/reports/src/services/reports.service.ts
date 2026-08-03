@@ -2,6 +2,7 @@ import { Injectable, Logger, Optional } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 // nodemailer costs roughly 13 MB of resident memory to load and is only reached
 // when a report is actually emailed, so it is loaded on the send path instead of
@@ -39,6 +40,7 @@ import { RecordingEntity } from '../models/recording.model';
 import { AgentEntity } from '../models/agent.model';
 import { PerimeterEntity } from '../models/perimeter.model';
 import { PerimeterEventEntity } from '../models/perimeter-event.model';
+import { ScheduledReportTickEntity } from '../models/scheduled-report-tick.model';
 import { createReportI18n } from '../i18n/report-i18n';
 import type { ReportTemplateData } from './report-contract';
 import {
@@ -69,6 +71,15 @@ const CAMERA_HEALTH_ONLINE_STATUSES = new Set(['online', 'up', 'healthy']);
 const SYSTEM_UPTIME_ONLINE_STATUSES = new Set(['online', 'degraded']);
 const REPORT_TENANT_CATALOG_ENV = 'REPORT_TENANT_CATALOG_JSON';
 const REPORT_IDENTITY_FIELD_MAX_LENGTH = 160;
+const MINUTE_MS = 60 * 1000;
+// Long enough for a full generate-render-store-enqueue pass on a slow tenant, short
+// enough that a pod killed mid-tick has its minute retaken while that minute is still
+// running. It only ever holds one tick, so an over-long lease cannot stall the next one.
+const SCHEDULED_TICK_LEASE_MS = 5 * MINUTE_MS;
+// The tick rows are a lock, not a record; Mongo's TTL monitor clears them. Kept long
+// enough that the collection is still readable when someone asks why a report ran twice.
+const SCHEDULED_TICK_RETENTION_MS = 7 * 24 * 60 * MINUTE_MS;
+const MONGO_DUPLICATE_KEY_CODE = 11000;
 
 type LiveStateSnapshot = Pick<LiveStateEntity, 'cameraId' | 'status' | 'updatedAt'>;
 type OfflineCameraEntry = NonNullable<TemplateData['analytics']['offlineCameras']>[number];
@@ -99,6 +110,10 @@ type QueueBreachReportEntry = {
   subjectCount?: number;
 };
 
+type ScheduledTickDecision =
+  | { due: false; legacyFallback: boolean }
+  | { due: true; legacyFallback: boolean; timezone: string; tickKey: string };
+
 type TenantReportIdentity = {
   siteName?: string;
   siteLocation?: string;
@@ -126,7 +141,10 @@ type TemplateData = ReportTemplateData;
 @Injectable()
 export class ReportsService {
   private readonly logger = new Logger(ReportsService.name);
-  private readonly scheduledRunKeys = new Map<string, string>();
+  // Identifies this replica in a claim token, so a pod whose lease has already been
+  // taken from it cannot release or complete the tick the new holder is running.
+  private readonly workerId = randomUUID();
+  private scheduledTickIndexesReady?: Promise<unknown>;
 
   constructor(
     @InjectModel(OccupancyEventEntity.name)
@@ -145,6 +163,8 @@ export class ReportsService {
     private readonly perimeterModel: Model<PerimeterEntity>,
     @InjectModel(PerimeterEventEntity.name)
     private readonly perimeterEventModel: Model<PerimeterEventEntity>,
+    @InjectModel(ScheduledReportTickEntity.name)
+    private readonly scheduledTickModel: Model<ScheduledReportTickEntity>,
     private readonly storage: StorageService,
     private readonly reportSettings: ReportSettingsService,
     private readonly reportSummaryLlm: ReportSummaryLlmService,
@@ -484,7 +504,11 @@ export class ReportsService {
     return minuteMatch && hourMatch && monthMatch && dayMatch;
   }
 
-  private shouldRunScheduledReport(tenantId: string, settings: ReportSettingsValue, now: number) {
+  private shouldRunScheduledReport(
+    tenantId: string,
+    settings: ReportSettingsValue,
+    now: number,
+  ): ScheduledTickDecision {
     const legacyFallback = this.isLegacyScheduledFallback(settings);
     if (!legacyFallback && settings.schedule?.enabled === false) {
       return { due: false, legacyFallback };
@@ -506,17 +530,16 @@ export class ReportsService {
         return { due: false, legacyFallback };
       }
 
-      const minuteKey = `${cronExpression}|${timezone}|${localTime.year}-${String(
+      // The identity of this firing. It used to be de-duplicated in a per-process Map,
+      // which only excluded a second run inside one pod; it is now the key of a durable
+      // lease (claimScheduledTick), so a second replica reaching the same minute loses.
+      const tickKey = `${cronExpression}|${timezone}|${localTime.year}-${String(
         localTime.month,
       ).padStart(2, '0')}-${String(localTime.dayOfMonth).padStart(2, '0')}T${String(
         localTime.hour,
       ).padStart(2, '0')}:${String(localTime.minute).padStart(2, '0')}`;
-      if (this.scheduledRunKeys.get(tenantId) === minuteKey) {
-        return { due: false, legacyFallback };
-      }
 
-      this.scheduledRunKeys.set(tenantId, minuteKey);
-      return { due: true, legacyFallback, timezone };
+      return { due: true, legacyFallback, timezone, tickKey };
     } catch (error) {
       this.logger.warn(
         `Scheduled report skipped for tenant ${tenantId}: invalid timezone or cron (${timezone}, ${cronExpression}) - ${(error as Error).message}`,
@@ -680,6 +703,95 @@ export class ReportsService {
     });
   }
 
+  /**
+   * The unique index is the lock, so a tick must not run before it exists. On a fresh
+   * collection two replicas would otherwise both insert and both send. Awaited once per
+   * process; a failed build is not cached, or one blip would leave the lock unbuilt for
+   * the life of the pod.
+   */
+  private ensureScheduledTickIndexes() {
+    if (!this.scheduledTickIndexesReady) {
+      this.scheduledTickIndexesReady = this.scheduledTickModel.createIndexes().catch((error) => {
+        this.scheduledTickIndexesReady = undefined;
+        throw error;
+      });
+    }
+    return this.scheduledTickIndexesReady;
+  }
+
+  /**
+   * Takes the lease on one scheduled firing. Returns the claim token when this replica
+   * won it and undefined when another replica holds it or has already finished it.
+   *
+   * The upsert is the lock: with `report_scheduled_tick_tenant_key_unique` in place, a
+   * replica whose filter does not match an existing row is pushed into an insert, and
+   * that insert loses with a duplicate key error. Matching the filter requires the tick
+   * to be unfinished and its claim to be absent or expired, so a crashed holder's minute
+   * is retaken once the lease runs out and a live holder's is not.
+   */
+  private async claimScheduledTick(tenantId: string, tickKey: string, now: number) {
+    const claimToken = `${this.workerId}:${randomUUID()}`;
+    const claimedAt = new Date(now);
+    try {
+      await this.ensureScheduledTickIndexes();
+      const claimed = await this.scheduledTickModel
+        .findOneAndUpdate(
+          {
+            tenantId,
+            tickKey,
+            completedAt: { $exists: false },
+            $or: [{ claimExpiresAt: { $exists: false } }, { claimExpiresAt: { $lte: claimedAt } }],
+          },
+          {
+            $set: {
+              claimToken,
+              claimedAt,
+              claimExpiresAt: new Date(now + SCHEDULED_TICK_LEASE_MS),
+            },
+            $setOnInsert: {
+              tenantId,
+              tickKey,
+              expiresAt: new Date(now + SCHEDULED_TICK_RETENTION_MS),
+            },
+          },
+          { upsert: true, new: true },
+        )
+        .lean()
+        .exec();
+      return claimed ? claimToken : undefined;
+    } catch (error) {
+      if ((error as { code?: number }).code === MONGO_DUPLICATE_KEY_CODE) {
+        return undefined;
+      }
+      // An unreadable lock is not permission to run: a scheduling tick that cannot prove
+      // it is alone must not send. The caller logs it as a failed tick.
+      throw error;
+    }
+  }
+
+  private async completeScheduledTick(tenantId: string, tickKey: string, claimToken: string) {
+    await this.scheduledTickModel
+      .updateOne(
+        { tenantId, tickKey, claimToken },
+        {
+          $set: { completedAt: new Date() },
+          $unset: { claimToken: '', claimExpiresAt: '' },
+        },
+      )
+      .exec();
+  }
+
+  private async releaseScheduledTick(tenantId: string, tickKey: string, claimToken: string) {
+    // `claimToken` in the filter is what stops a replica whose lease already expired from
+    // releasing the claim a second replica now holds.
+    await this.scheduledTickModel
+      .updateOne(
+        { tenantId, tickKey, claimToken },
+        { $unset: { claimToken: '', claimExpiresAt: '' } },
+      )
+      .exec();
+  }
+
   @Cron(CronExpression.EVERY_MINUTE)
   async runScheduled() {
     const windowMs = Number(process.env.REPORT_WINDOW_MS ?? 24 * 60 * 60 * 1000);
@@ -732,8 +844,42 @@ export class ReportsService {
           continue;
         }
 
+        // Everything above is a pure decision. The lease is taken here, immediately
+        // before the only side effect, so a replica that loses the race has done no work.
+        const claimToken = await this.claimScheduledTick(currentTenantId, schedule.tickKey, now);
+        if (!claimToken) {
+          continue;
+        }
+
         const tenantSite = this.resolveTenantReportSiteScope(currentTenantId, site);
-        await this.run(windowMs, tenantSite, sendEmail, currentTenantId, recipients, localeInput);
+        // The run identity is derived from the tick, not from Date.now(), so the delivery
+        // job's natural key (tenant + sourceId + channel + recipient) is the same value for
+        // every replica that runs this firing. The unique index on that key is what makes a
+        // duplicated tick collapse into one job instead of a second email.
+        const executionContext = this.buildExecutionContext({
+          windowMs,
+          site: tenantSite,
+          tenantId: currentTenantId,
+          localeInput,
+          now: Math.floor(now / MINUTE_MS) * MINUTE_MS,
+        });
+        try {
+          await this.run(
+            windowMs,
+            tenantSite,
+            sendEmail,
+            currentTenantId,
+            recipients,
+            localeInput,
+            executionContext,
+          );
+          await this.completeScheduledTick(currentTenantId, schedule.tickKey, claimToken);
+        } catch (error) {
+          // Hand the lease straight back rather than waiting it out: a transient failure
+          // should be retryable by whichever replica ticks next inside the same minute.
+          await this.releaseScheduledTick(currentTenantId, schedule.tickKey, claimToken);
+          throw error;
+        }
       } catch (error) {
         this.logger.error(
           `Scheduled report failed for tenant ${currentTenantId}: ${(error as Error).message}`,

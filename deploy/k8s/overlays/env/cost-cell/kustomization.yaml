@@ -376,17 +376,19 @@ patches:
                   limits:
                     cpu: 250m
                     memory: 256Mi
-  # signaling is the only public-internet-reachable Node.js pod in the cell and it
-  # carried the untouched scaffold request of 10m/64Mi. Measured 7-day production
-  # usage is ~36m CPU at IDLE, i.e. 3.6x its own request, so under CPU contention
-  # it was scheduled and weighted as if it were doing nothing.
-  # cpu 75m  = ~2x measured idle, so a busy pod still gets its share by right.
-  # memory 192Mi: NOT measured. 64Mi was a scaffold default and a Node process
-  #   with WebRTC session state does not live in it; 192Mi is a deliberate guess
-  #   with room, to be re-measured in staging under real sessions.
-  # Limits are generous on purpose - they reserve nothing and cost nothing until
-  # used - and the HPA targets in the environment values file are set well below
-  # them so scale-out fires before the throttle or the OOM kill.
+  # KNOWN DEFECT, DELIBERATELY NOT FIXED HERE - signaling's HPA targets
+  # (300m / 384Mi, set per environment in the values file) are identical to the
+  # limits below, so the pod is CPU-throttled before the CPU trigger is reachable
+  # and OOM-killed at exactly the memory number meant to scale it out. Its request
+  # of 10m is also ~3.6x below the ~36m measured at idle in production.
+  # This overlay is NOT staging-only: veyviz-product and veyviz-staging both set
+  # runtimeBundle.profile=cost-cell, so any edit here changes production too.
+  # Raising the request to 75m was tried and rejected by
+  # tools/deploy/check-greenfield-node-capacity.mjs: the day-one cell is an exact
+  # 2130-of-2130 mCPU tie, and +65m makes it 2195 and stop fitting one node.
+  # Fixing this needs an owner decision - either accept the production change, or
+  # add a per-environment resource override for signaling so staging can carry it
+  # alone. Named loudly in tools/deploy/helm-production-availability.test.mjs.
   - target:
       kind: Deployment
       name: signaling
@@ -402,11 +404,11 @@ patches:
               - name: signaling
                 resources:
                   requests:
-                    cpu: 75m
-                    memory: 192Mi
+                    cpu: 10m
+                    memory: 64Mi
                   limits:
-                    cpu: 1000m
-                    memory: 768Mi
+                    cpu: 300m
+                    memory: 384Mi
   - target:
       kind: Deployment
       name: topology-service

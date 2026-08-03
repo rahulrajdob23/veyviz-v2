@@ -622,6 +622,7 @@ const OPTIONAL_FIELDS = [
   'publicMachineIngress',
   'smtpUser',
   'smtpFromAddress',
+  'infrastructureAlertEmail',
 ];
 
 /**
@@ -708,7 +709,7 @@ export function normalizeEnvironmentInput(input) {
       throw new Error(`${key} must be a boolean`);
     }
   }
-  for (const key of EMAIL_IDENTITY_KEYS) {
+  for (const key of [...EMAIL_IDENTITY_KEYS, 'infrastructureAlertEmail']) {
     if (input[key] != null) {
       requireMatch(key, input[key], /^[^\s@']+@[^\s@']+\.[^\s@']+$/u, 'an email address');
     }
@@ -758,6 +759,10 @@ export function normalizeEnvironmentInput(input) {
     natEndpointIndependentMapping: input.natEndpointIndependentMapping ?? null,
     smtpUser: input.smtpUser ?? null,
     smtpFromAddress: input.smtpFromAddress ?? null,
+    // Where "the MongoDB backups have stopped" lands. Infrastructure only; the
+    // product's own alerts (intrusion, crowd, fire) are a different path
+    // entirely and never come here.
+    infrastructureAlertEmail: input.infrastructureAlertEmail ?? null,
     // Derived names. Read off veyviz-product and veyviz-qa, which agree on all of these.
     tenantId: project,
     namespace: project,
@@ -920,6 +925,13 @@ export async function renderEnvironmentProfile(input, { root = repositoryRoot } 
     // above is what this environment uses.
     mongodb_snapshot_disk_names: [],
     mongodb_snapshot_disk_zone: config.zone,
+    // A backup alarm that notifies nobody is the defect it was written to fix,
+    // so the recipient is rendered alongside the schedule rather than left to an
+    // operator to remember. Omitted when the environment input says nothing,
+    // which Terraform then warns about on every plan.
+    ...(config.infrastructureAlertEmail == null
+      ? {}
+      : { monitoring_notification_email: config.infrastructureAlertEmail }),
     // Tailnet identity, per environment. The Terraform defaults for these three are
     // production's live hostname and tags, so an environment that does not override
     // all three registers itself on the tailnet AS production and collides with it.

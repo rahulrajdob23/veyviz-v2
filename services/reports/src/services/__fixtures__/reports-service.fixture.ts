@@ -263,6 +263,8 @@ export type ReportsServiceFixtureOptions = {
   perimeterDocs?: AnyDoc[];
   perimeterEventDocs?: AnyDoc[];
   recordingsDocs?: AnyDoc[];
+  /** Pass one store to two fixtures to model two replicas against one database. */
+  scheduledTicks?: ReturnType<typeof createScheduledTickStore>;
 };
 
 function cloneDocs<T extends AnyDoc>(docs: ReadonlyArray<T>): T[] {
@@ -379,6 +381,100 @@ function aggregateResult(type: string, pipeline: AnyDoc[], docs: AnyDoc[]) {
   return matched;
 }
 
+/**
+ * A stand-in for the `report_scheduled_ticks` collection that keeps the one property
+ * the scheduling lock rests on: `report_scheduled_tick_tenant_key_unique`. An upsert
+ * whose filter does not match the stored row is pushed into an insert, and that insert
+ * fails with a duplicate key error — exactly what MongoDB does, and the whole reason two
+ * replicas cannot both run one firing.
+ *
+ * Shared between service instances on purpose: two ReportsService objects holding one
+ * store is two pods holding one database.
+ */
+export function createScheduledTickStore() {
+  const docs = new Map<string, AnyDoc>();
+  const keyOf = (filter: AnyDoc) => `${filter.tenantId}::${filter.tickKey}`;
+  // A collection with no unique index yet is not a lock, and modelling that is the point:
+  // a fresh deployment where the tick runs before the index is built has nothing stopping
+  // two replicas. The store only refuses a second claim once createIndexes() has run.
+  let indexBuilt = false;
+
+  function matchesTick(doc: AnyDoc, filter: AnyDoc): boolean {
+    return Object.entries(filter).every(([field, condition]) => {
+      if (field === '$or') {
+        return (condition as AnyDoc[]).some((clause) => matchesTick(doc, clause));
+      }
+      if (isPlainObject(condition)) {
+        if ('$exists' in condition) {
+          return (doc[field] !== undefined) === condition.$exists;
+        }
+        if ('$lte' in condition) {
+          return doc[field] !== undefined && doc[field] <= condition.$lte;
+        }
+      }
+      return doc[field] === condition;
+    });
+  }
+
+  function applyTickUpdate(doc: AnyDoc, update: AnyDoc) {
+    Object.assign(doc, update.$set ?? {});
+    for (const field of Object.keys(update.$unset ?? {})) delete doc[field];
+  }
+
+  const model = {
+    docs,
+    createIndexes: jest.fn(async () => {
+      indexBuilt = true;
+    }),
+    findOneAndUpdate: jest.fn((filter: AnyDoc, update: AnyDoc, options?: AnyDoc) => {
+      const key = keyOf(filter);
+      const existing = docs.get(key);
+      if (existing && matchesTick(existing, filter)) {
+        applyTickUpdate(existing, update);
+        return leanChain({ ...existing });
+      }
+      if (!options?.upsert) return leanChain(null);
+      if (existing && indexBuilt) {
+        // The unique index refuses the insert the upsert falls back to.
+        return leanChain(
+          null,
+          Object.assign(new Error('E11000 duplicate key error'), { code: 11000 }),
+        );
+      }
+      if (existing) {
+        // No index: the second writer simply wins the row, which is the duplicate report.
+        applyTickUpdate(existing, update);
+        return leanChain({ ...existing });
+      }
+      const created: AnyDoc = { ...(update.$setOnInsert ?? {}) };
+      applyTickUpdate(created, update);
+      docs.set(key, created);
+      return leanChain({ ...created });
+    }),
+    updateOne: jest.fn((filter: AnyDoc, update: AnyDoc) => {
+      const doc = docs.get(keyOf(filter));
+      if (!doc || !matchesTick(doc, filter)) {
+        return leanChain({ acknowledged: true, modifiedCount: 0 });
+      }
+      applyTickUpdate(doc, update);
+      return leanChain({ acknowledged: true, modifiedCount: 1 });
+    }),
+  };
+
+  return model;
+}
+
+function leanChain(value: unknown, failure?: Error) {
+  const chain = {
+    lean: () => chain,
+    exec: async () => {
+      if (failure) throw failure;
+      return value;
+    },
+  };
+  return chain;
+}
+
 // Mongoose query chains are self-referential (`select()`/`lean()` return the
 // chain), so the mock needs a declared type — inference alone is circular.
 type ModelQueryChain = {
@@ -444,6 +540,8 @@ export function createReportsServiceFixture(options: ReportsServiceFixtureOption
     generateSummary: jest.fn(async (): Promise<string | null> => options.summaryText ?? null),
   };
 
+  const scheduledTicks = options.scheduledTicks ?? createScheduledTickStore();
+
   const service = new ReportsService(
     occupancy.model as any,
     alerts.model as any,
@@ -453,6 +551,7 @@ export function createReportsServiceFixture(options: ReportsServiceFixtureOption
     cameras.model as any,
     perimeters.model as any,
     perimeterEvents.model as any,
+    scheduledTicks as any,
     {} as any,
     {} as any,
     reportSummaryLlm as any,
@@ -461,6 +560,7 @@ export function createReportsServiceFixture(options: ReportsServiceFixtureOption
   return {
     now: options.now ?? FIXED_NOW,
     service,
+    scheduledTicks,
     reportSummaryLlm,
     occupancy,
     alerts,

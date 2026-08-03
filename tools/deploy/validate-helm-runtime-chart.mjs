@@ -1127,19 +1127,35 @@ function validateMachineIngressContracts(documents) {
   const vernemqConfig = documents.find(
     (document) => document?.kind === 'ConfigMap' && document?.metadata?.name === 'vernemq-config',
   );
-  const vernemqRequiresClientCertificate = Object.entries(vernemqConfig?.data ?? {}).some(
-    ([key, value]) =>
-      /^DOCKER_VERNEMQ_LISTENER__SSL__[A-Z0-9_]+__REQUIRE_CERTIFICATE$/u.test(key) &&
-      ['on', 'true', '1'].includes(String(value).trim().toLowerCase()),
-  );
+
+  // Each proof is tied to a specific published port. Every port on the public
+  // address is checked, so adding one to machineIngress.publicLb.ports cannot
+  // ride in on the proof that covers a different port.
+  const publicPorts = machineIngressPublicService ? servicePorts(machineIngressPublicService) : [];
+  const publicIngressFailures = [];
+  if (publicPorts.includes(8554)) {
+    publicIngressFailures.push('it publishes plain RTSP 8554');
+  }
+  if (publicPorts.includes(8883) && !vernemqPortRequiresClientCertificate(vernemqConfig, 8883)) {
+    publicIngressFailures.push(
+      'the VerneMQ SSL listener serving 8883 does not set REQUIRE_CERTIFICATE',
+    );
+  }
+  // Anything else published here is terminated by the gateway itself (RTSPS on
+  // machineIngress.rtsps.port), so its own bind line has to verify the connector
+  // certificate against the device CA.
+  for (const port of publicPorts.filter((entry) => entry !== 8554 && entry !== 8883)) {
+    if (!haproxyBindVerifiesClientCertificates(gatewayHaproxyConfig, port)) {
+      publicIngressFailures.push(
+        `machine-ingress-tcp-gateway-config has no "bind *:${port} ssl ... ca-file ... verify required" frontend for published port ${port}`,
+      );
+    }
+  }
   const publicMachineIngressIsMutuallyAuthenticated =
-    Boolean(machineIngressPublicService) &&
-    !serviceHasPort(machineIngressPublicService, 8554) &&
-    /\bverify\s+required\b/u.test(gatewayHaproxyConfig) &&
-    (!serviceHasPort(machineIngressPublicService, 8883) || vernemqRequiresClientCertificate);
+    Boolean(machineIngressPublicService) && publicIngressFailures.length === 0;
   if (machineIngressPublicService && !publicMachineIngressIsMutuallyAuthenticated) {
     issues.push(
-      'machine-ingress-public is a public LoadBalancer, so it must publish no plain RTSP 8554, must terminate RTSPS with "verify required" in machine-ingress-tcp-gateway-config, and must only carry MQTT 8883 while VerneMQ sets REQUIRE_CERTIFICATE',
+      `machine-ingress-public is a public LoadBalancer, so every port it publishes must be mutually authenticated: ${publicIngressFailures.join('; ')}`,
     );
   }
 
@@ -2254,6 +2270,58 @@ function servicePorts(service) {
 
 function serviceHasPort(service, port) {
   return servicePorts(service).includes(port);
+}
+
+// Does the HAProxy frontend listening on this exact port verify the client
+// certificate? Tied to the port rather than searched for anywhere in the file:
+// "verify required" also appears on backend `server ... ssl verify required`
+// lines, which authenticate an upstream and say nothing about who may connect
+// inbound. A file-wide match let one of those vouch for a public bind.
+function haproxyBindVerifiesClientCertificates(haproxyConfig, port) {
+  const binds = String(haproxyConfig ?? '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => new RegExp(`^bind\\s+\\S*:${port}(?:\\s|$)`, 'u').test(line));
+  if (binds.length === 0) return false;
+  return binds.every(
+    (bind) =>
+      /\bssl\b/u.test(bind) && /\bca-file\s+\S+/u.test(bind) && /\bverify\s+required\b/u.test(bind),
+  );
+}
+
+function vernemqSslListenerNames(data) {
+  const prefix = 'DOCKER_VERNEMQ_LISTENER__SSL__';
+  return [
+    ...new Set(
+      Object.keys(data)
+        .filter((key) => key.startsWith(prefix))
+        .map((key) => key.slice(prefix.length).split('__')[0])
+        .filter(Boolean),
+    ),
+  ];
+}
+
+// Does the VerneMQ listener serving this port require a client certificate?
+//
+// Every SSL listener that is not provably bound to some OTHER port has to
+// require one. A listener whose address this validator cannot read counts as
+// serving the port, which is the fail-closed half: the previous check asked
+// whether ANY listener required certificates, so the internal 8884 listener
+// vouched for the public 8883 one and anonymous MQTT from the internet passed.
+function vernemqPortRequiresClientCertificate(vernemqConfig, port) {
+  const data = vernemqConfig?.data ?? {};
+  const serving = vernemqSslListenerNames(data).filter((name) => {
+    const declared = /:(\d+)$/u.exec(String(data[`DOCKER_VERNEMQ_LISTENER__SSL__${name}`] ?? ''));
+    return !declared || Number(declared[1]) === port;
+  });
+  if (serving.length === 0) return false;
+  return serving.every((name) =>
+    ['on', 'true', '1'].includes(
+      String(data[`DOCKER_VERNEMQ_LISTENER__SSL__${name}__REQUIRE_CERTIFICATE`] ?? '')
+        .trim()
+        .toLowerCase(),
+    ),
+  );
 }
 
 function serviceHasProtocolPort(service, port, protocol) {

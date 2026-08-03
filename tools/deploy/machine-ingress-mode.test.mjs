@@ -251,3 +251,101 @@ test('chart validator refuses a public machine-ingress Service without proven mu
   assert.doesNotMatch(proven.issues.join('\n'), /machine-ingress-public/);
   assert.doesNotMatch(proven.issues.join('\n'), /raw RTSP\/MQTT must not be exposed/);
 });
+
+// Both proofs above used to be searched for loosely: "verify required" anywhere
+// in the HAProxy text, and "some listener sets REQUIRE_CERTIFICATE" anywhere in
+// the VerneMQ ConfigMap. Neither said anything about the port actually published
+// on the public address, so evidence that belonged to a different port let the
+// public one through. These two are that hole, port by port.
+test('mutual-TLS proofs are tied to the published port, not found anywhere in the render', () => {
+  const publicService = [
+    'apiVersion: v1',
+    'kind: Service',
+    'metadata:',
+    '  name: machine-ingress-public',
+    'spec:',
+    '  type: LoadBalancer',
+    '  ports:',
+    '    - port: 8555',
+    '      protocol: TCP',
+    '    - port: 8883',
+    '      protocol: TCP',
+    '',
+  ].join('\n');
+
+  const gatewayConfig = (...lines) =>
+    [
+      'apiVersion: v1',
+      'kind: ConfigMap',
+      'metadata:',
+      '  name: machine-ingress-tcp-gateway-config',
+      'data:',
+      '  haproxy.cfg: |',
+      ...lines.map((line) => `    ${line}`),
+      '',
+    ].join('\n');
+
+  const vernemq = (defaultRequire, internalRequire) =>
+    [
+      'apiVersion: v1',
+      'kind: ConfigMap',
+      'metadata:',
+      '  name: vernemq-config',
+      'data:',
+      '  DOCKER_VERNEMQ_LISTENER__SSL__DEFAULT: 0.0.0.0:8883',
+      `  DOCKER_VERNEMQ_LISTENER__SSL__DEFAULT__REQUIRE_CERTIFICATE: '${defaultRequire}'`,
+      '  DOCKER_VERNEMQ_LISTENER__SSL__INTERNAL: 0.0.0.0:8884',
+      `  DOCKER_VERNEMQ_LISTENER__SSL__INTERNAL__REQUIRE_CERTIFICATE: '${internalRequire}'`,
+      '',
+    ].join('\n');
+
+  const verifiedBind =
+    'bind *:8555 ssl crt /run/haproxy-rtsps/server.pem ca-file /ca/DEVICE_CA_CERT verify required';
+  const upstreamVerifyLine =
+    'server mediamtx mediamtx:8554 ssl verify required ca-file /run/internal-http-pki/internal-http-ca.crt';
+
+  // Both listeners require certificates and the public bind verifies: accepted.
+  const proven = analyzeRenderedManifests(
+    [
+      publicService,
+      vernemq('on', 'on'),
+      gatewayConfig('frontend rtsps_publish', verifiedBind),
+    ].join('---\n'),
+  );
+  assert.doesNotMatch(proven.issues.join('\n'), /machine-ingress-public/);
+
+  // The public 8555 bind is server-authenticated only. "verify required" is
+  // still in the file -- on a backend line, where it authenticates MediaMTX to
+  // HAProxy and admits nobody. That must not count as inbound client
+  // verification for the published port.
+  const verifyOnTheWrongLine = analyzeRenderedManifests(
+    [
+      publicService,
+      vernemq('on', 'on'),
+      gatewayConfig(
+        'frontend rtsps_publish',
+        'bind *:8555 ssl crt /run/haproxy-rtsps/server.pem',
+        'backend mediamtx_rtsp',
+        upstreamVerifyLine,
+      ),
+    ].join('---\n'),
+  );
+  assert.equal(verifyOnTheWrongLine.valid, false);
+  assert.match(verifyOnTheWrongLine.issues.join('\n'), /no "bind \*:8555 .*verify required"/);
+
+  // The internal 8884 listener requires certificates; the public 8883 one does
+  // not. Anonymous MQTT from the internet, vouched for by a listener nothing on
+  // the load balancer can reach.
+  const wrongListenerVouches = analyzeRenderedManifests(
+    [
+      publicService,
+      vernemq('off', 'on'),
+      gatewayConfig('frontend rtsps_publish', verifiedBind),
+    ].join('---\n'),
+  );
+  assert.equal(wrongListenerVouches.valid, false);
+  assert.match(
+    wrongListenerVouches.issues.join('\n'),
+    /VerneMQ SSL listener serving 8883 does not set REQUIRE_CERTIFICATE/,
+  );
+});

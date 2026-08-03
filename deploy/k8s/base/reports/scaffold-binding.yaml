@@ -138,8 +138,8 @@ spec:
       redis: transient-cache-or-lease-only
   scheduling:
     replicas: 1
-    singletonRequiredUntil: distributed-lock-or-idempotent-durable-job-runner
-    reason: scheduled-report-generation-and-email-delivery-can-duplicate-with-multiple-pods
+    singletonRequired: false
+    reason: one-replica-by-cost-scheduled-runs-and-email-delivery-are-both-leased-per-tenant
   overlayReadiness:
     envOverlayPatches:
       - image-tags-or-digests

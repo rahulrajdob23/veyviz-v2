@@ -160,6 +160,14 @@ const SERVICE_PACKS_WITH_MODULE_GATES = new Set([
   'watchlist',
 ]);
 
+// Membership here deletes spec.replicas from the rendered Deployment, so a name
+// may only appear once an HPA actually owns it. reports-service is deliberately
+// absent, and the reason is COST, not safety: no environment values file declares
+// an HPA for it, so listing it here stripped the replica count from a workload
+// nothing then scaled. More than one reports replica is now safe -- the scheduling
+// tick is leased in report_scheduled_ticks and delivery is claimed in
+// notification_delivery_jobs, both on tenant-scoped unique indexes. Adding an HPA
+// is a spend decision for the owner, not a code blocker.
 export const HPA_MANAGED_DEPLOYMENTS = new Set([
   'alerts-service',
   'analytics-service',
@@ -176,7 +184,6 @@ export const HPA_MANAGED_DEPLOYMENTS = new Set([
   'policy-audit-service',
   'recordings-service',
   'redis-publisher-lifecycle-service',
-  'reports-service',
   'signaling',
   'topology-service',
   'turn',

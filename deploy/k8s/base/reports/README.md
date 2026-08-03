@@ -26,11 +26,18 @@ Storage and delivery placeholders:
   placeholder endpoint, model, and Secret Manager key material.
 - ClamAV is modeled as an upload-scan dependency placeholder for PDF uploads.
 
-Singleton caution:
+Replica policy:
 
-- Keep `reports-service` at one replica until a durable distributed lock or
-  idempotent report job runner exists. Scheduled runs and email delivery can
-  duplicate when more than one pod executes the cron loop.
+- `reports-service` runs at one replica for cost, not for safety. More than one
+  replica is safe: the scheduling tick is leased in `report_scheduled_ticks` by an
+  atomic upsert against the unique index
+  `report_scheduled_tick_tenant_key_unique` on `{ tenantId, tickKey }`, so the
+  loser of the race fails on duplicate key instead of running a second report, and
+  email delivery is claimed in `notification_delivery_jobs` by
+  `claimToken`/`claimExpiresAt`. Both are tenant-scoped unique indexes.
+- The Mongo user for reports must be able to create indexes on its own database:
+  the index is the lock, and the service awaits `createIndexes()` before its first
+  claim. It already can - `TenantIndexMaintenanceService` creates indexes at boot.
 - Redis must not be the durable authority for report settings, generated report
   records, object pointers, or report files. Redis may only be a future
   short-lived cache or lease layer with TTLs over MongoDB/GCS authority.
@@ -42,6 +49,5 @@ Deferred:
 - real Secret Manager secret names and versions
 - real MongoDB, GCS, SMTP, LLM, and ClamAV values
 - durable report-run record schema and retry/audit workflow
-- distributed lock or idempotent scheduled job coordination
 - production lifecycle, retention, archive, and restore policies for reports
 - production-grade probes, autoscaling, disruption budgets, and egress policy

@@ -86,6 +86,11 @@ spec:
               // not declare - including the tenant uniqueness guards that stop one
               // customer's records colliding with another's - and is not used here.
               //
+              // A replacement that fails restores what it dropped before it aborts, so a
+              // failed run never ends with a tenant uniqueness guard missing. See the
+              // comment on applyMigration for why MongoDB cannot simply build the new
+              // index first.
+              //
               // Live index state is the authority for what has to change. The ledger
               // collection records what was applied and when, and refuses concurrent
               // runs; it is an audit trail plus a lock, not a substitute for looking.
@@ -153,16 +158,18 @@ spec:
                     steps.push({ name: declared.name, action: 'skip', drop: [], key: key, options: options });
                     continue;
                   }
+                  // Holds the LIVE index documents, not just their names, because
+                  // putting one back after a failed replacement needs its full spec.
                   const drop = [];
                   if (live) {
-                    drop.push(declared.name);
+                    drop.push(live);
                   }
                   for (const other of liveIndexes) {
                     if (other.name === declared.name || other.name === '_id_') {
                       continue;
                     }
                     if (JSON.stringify(other.key) === JSON.stringify(key)) {
-                      drop.push(other.name);
+                      drop.push(other);
                     }
                   }
                   steps.push({
@@ -187,6 +194,38 @@ spec:
                 }
               }
 
+              // The options half of a live index document, in the shape createIndex
+              // wants it back. `v` is the server's own index version and `ns` is a
+              // pre-4.4 leftover; neither may be handed to createIndex.
+              function optionsOfLive(live) {
+                const options = {};
+                for (const field of Object.keys(live)) {
+                  if (field === 'v' || field === 'key' || field === 'ns') {
+                    continue;
+                  }
+                  options[field] = live[field];
+                }
+                options.name = live.name;
+                return options;
+              }
+
+              // Puts back, newest first, the indexes a failed replacement dropped.
+              // Returns the ones that could not be restored - an empty list means the
+              // collection is guarded exactly as it was before this step started.
+              function restoreIndexes(handle, collectionName, dropped) {
+                const failures = [];
+                for (let position = dropped.length - 1; position >= 0; position -= 1) {
+                  const live = dropped[position];
+                  try {
+                    handle.createIndex(live.key, optionsOfLive(live));
+                    print('mongo-index-restored collection=' + collectionName + ' index=' + live.name);
+                  } catch (error) {
+                    failures.push(live.name + ' (' + ((error && error.message) || String(error)) + ')');
+                  }
+                }
+                return failures;
+              }
+
               function applyMigration(database, migration) {
                 const changes = [];
                 for (const collection of migration.collections) {
@@ -197,21 +236,76 @@ spec:
                       print('mongo-index-unchanged collection=' + collection.name + ' index=' + step.name);
                       continue;
                     }
-                    for (const name of step.drop) {
-                      handle.dropIndex(name);
-                      print('mongo-index-dropped collection=' + collection.name + ' index=' + name);
-                    }
+                    const droppedNames = step.drop.map(function (live) { return live.name; });
                     const options = Object.assign({}, step.options, { name: step.name });
-                    handle.createIndex(step.key, options);
+
+                    // MongoDB cannot build the replacement alongside the index it
+                    // replaces. Two indexes may share neither a name nor a key
+                    // pattern, and a replacement has one or the other by definition,
+                    // so a temporary name does not help. There is also no
+                    // renameIndex command in any released server, 7.0 included.
+                    // collMod can change expireAfterSeconds and hidden in place, but
+                    // it needs the collMod privilege and every authority here holds
+                    // only readWrite, so that door is shut too.
+                    //
+                    // The safe equivalent is therefore: remember the full live spec
+                    // first, drop, create, CHECK the replacement is really there with
+                    // the declared spec, and put the old index back if any of that
+                    // fails. A failed migration then ends with the OLD uniqueness
+                    // guard in place and a loud error, instead of a collection with no
+                    // unique index quietly accepting records it should reject.
+                    for (const live of step.drop) {
+                      handle.dropIndex(live.name);
+                      print('mongo-index-dropped collection=' + collection.name + ' index=' + live.name);
+                    }
+
+                    try {
+                      handle.createIndex(step.key, options);
+                      // A create that answers without throwing but does not leave the
+                      // declared spec behind is the same outage as one that throws.
+                      const rebuilt = liveIndexesOf(handle).filter(function (index) {
+                        return index.name === step.name;
+                      })[0];
+                      if (!rebuilt || !sameSpec(rebuilt, step.key, step.options)) {
+                        throw new Error(
+                          'createIndex reported success but ' + step.name +
+                            ' is not present with the declared spec',
+                        );
+                      }
+                    } catch (error) {
+                      // Free the name and key slot before restoring, in case the
+                      // create did leave a partial or wrong-spec index behind.
+                      try {
+                        handle.dropIndex(step.name);
+                      } catch (ignored) {
+                        // Nothing to remove is the ordinary case.
+                      }
+                      const cause = (error && error.message) || String(error);
+                      const unrestored = restoreIndexes(handle, collection.name, step.drop);
+                      if (unrestored.length > 0) {
+                        throw new Error(
+                          'mongo-index-migration-failed collection=' + collection.name +
+                            ' index=' + step.name + ' cause=' + cause +
+                            ' AND the previous index could not be put back, so this' +
+                            ' collection is now missing: ' + unrestored.join(', '),
+                        );
+                      }
+                      throw new Error(
+                        'mongo-index-migration-failed collection=' + collection.name +
+                          ' index=' + step.name + ' cause=' + cause +
+                          ' previousIndexesRestored=' + JSON.stringify(droppedNames),
+                      );
+                    }
+
                     print(
                       'mongo-index-' + step.action + ' collection=' + collection.name +
-                        ' index=' + step.name + ' dropped=' + JSON.stringify(step.drop),
+                        ' index=' + step.name + ' dropped=' + JSON.stringify(droppedNames),
                     );
                     changes.push({
                       collection: collection.name,
                       index: step.name,
                       action: step.action,
-                      dropped: step.drop,
+                      dropped: droppedNames,
                     });
                   }
                 }

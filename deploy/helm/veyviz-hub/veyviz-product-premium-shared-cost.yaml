@@ -176,12 +176,7 @@ availability:
       api-gateway-core: {}
       api-gateway-alerts: {}
       topology-service: {}
-      # signaling runs at minReplicas 1. minAvailable: 1 on one replica allows no
-      # voluntary eviction at all, so it stalled every node drain and every node
-      # upgrade. maxUnavailable: 1 lets the drain proceed (a brief signaling gap)
-      # and still rolls one pod at a time once the HPA has scaled it out.
-      signaling:
-        maxUnavailable: 1
+      signaling: {}
       mobile-experience-service: {}
 
 autoscaling:
@@ -231,9 +226,12 @@ autoscaling:
         minReplicas: 1
         maxReplicas: 2
         cpuAverageValue: 150m
-      # reports-service has no HPA: scheduled report generation is process-local
-      # and has no distributed lock, so it stays a singleton on its declared
-      # replica count. An HPA with min 1 / max 1 cannot act, so it is not declared.
+      # reports-service has no HPA, and the reason is cost, not safety. A second
+      # replica is safe now: the scheduling tick is leased in report_scheduled_ticks
+      # and delivery is claimed in notification_delivery_jobs, both tenant-scoped
+      # unique indexes. One replica is enough for today's load, so it stays on its
+      # declared replica count and no HPA is declared. Adding one is a spend
+      # decision, not a code blocker.
       device-identity-service:
         minReplicas: 1
         maxReplicas: 4
@@ -265,16 +263,8 @@ autoscaling:
       signaling:
         minReplicas: 1
         maxReplicas: 4
-        # No cpuAverageValue/memoryAverageValue override on purpose. This used to
-        # target 300m / 384Mi, which were signaling's own container limits, so the
-        # pod was CPU-throttled and then OOM-killed at exactly the numbers that
-        # were supposed to scale it out: it died instead of growing.
-        # It now takes the shared defaults, 150m / 256Mi. Against the cost-cell
-        # limits (1000m / 768Mi) that is 15% and 33% of the limit; against the
-        # default profile's tighter limits (500m / 512Mi) it is 30% and 50%. Below
-        # the limit in both, so a pod crosses the trigger with room left to run
-        # while the replacement starts. Same margin web, topology-service,
-        # analytics-service and api-gateway-core already run with.
+        cpuAverageValue: 300m
+        memoryAverageValue: 384Mi
       mobile-experience-service:
         minReplicas: 1
         maxReplicas: 4

@@ -189,6 +189,15 @@ if ($TargetProfilePath) {
 if ($ProjectBootstrapTfvarsPath) {
   $ProjectBootstrapTfvarsPath = [System.IO.Path]::GetFullPath($ProjectBootstrapTfvarsPath)
 }
+# Repo-relative form of the resolved tfvars file. Assert-OrchestratorOnlyResume compares
+# against `git diff --name-only` and the release-config snapshot, both of which use forward
+# slashes relative to the repo root. It must follow the target, or a staging
+# infrastructure-only resume would allow and exclude PRODUCTION's tfvars file.
+$tfvarsRepoPath = if ($tfvarsPath.StartsWith($repoRoot.TrimEnd('\') + '\', [System.StringComparison]::OrdinalIgnoreCase)) {
+  $tfvarsPath.Substring($repoRoot.Length + 1).Replace('\', '/')
+} else {
+  'external/' + [System.IO.Path]::GetFileName($tfvarsPath)
+}
 $secretPrefix = if ($targetProfile) { [string]$targetProfile.secretPrefix } elseif ($environmentInput) { $environmentSecretPrefix } else { 'veyviz-product-premium-cell' }
 $baseDomain = if ($targetProfile) { [string]$targetProfile.baseDomain } elseif ($environmentInput) { $environmentBaseDomain } else { 'veyviz.com' }
 $appDomain = if ($targetProfile) { [string]$targetProfile.appDomain } elseif ($environmentInput) { $environmentAppDomain } else { 'hub.veyviz.com' }
@@ -636,7 +645,7 @@ function Assert-OrchestratorOnlyResume {
   )
   if ($AllowInfrastructureOnlyResume) {
     $allowedChanges += @(
-      'deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json',
+      $tfvarsRepoPath,
       'deploy/terraform/envs/prod/main.tf',
       'deploy/terraform/envs/prod/variables.tf',
       'deploy/terraform/modules/tenant-cell/main.tf',
@@ -660,9 +669,7 @@ function Assert-OrchestratorOnlyResume {
   $orchestratorPath = 'tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1'
   $excludedReleaseInputs = @($orchestratorPath)
   if ($AllowInfrastructureOnlyResume) {
-    $excludedReleaseInputs += @(
-      'deploy/config/tenants/veyviz-product.premium-shared-cost.tfvars.json'
-    )
+    $excludedReleaseInputs += @($tfvarsRepoPath)
   }
   $existingFiles = @($Existing.config.files.GetEnumerator() | Where-Object {
       $_.path -notin $excludedReleaseInputs -and
@@ -1470,7 +1477,8 @@ foreach ($currentPhase in $selectedPhases) {
         )
         $sourceStagingDir = Get-NativeValue -Stage $currentPhase -FilePath 'terraform' -Arguments @(
           "-chdir=$terraformDir", 'output', '-raw', 'cloud_build_release_source_staging_dir'
-        )        $evidenceBucket = Get-NativeValue -Stage $currentPhase -FilePath 'terraform' -Arguments @(
+        )
+        $evidenceBucket = Get-NativeValue -Stage $currentPhase -FilePath 'terraform' -Arguments @(
           "-chdir=$terraformDir", 'output', '-raw', 'cloud_build_release_evidence_bucket'
         )
       }
@@ -1539,7 +1547,8 @@ foreach ($currentPhase in $selectedPhases) {
       )
       Invoke-NativeCommand -Stage $currentPhase -FilePath 'node' -Arguments @(
         (Join-Path $repoRoot 'tools\deploy\generate-tailscale-runtime-values.mjs'),
-        '--input', $tailscaleRuntimePath, '--out', $tailscaleRuntimeOverlayPath
+        '--input', $tailscaleRuntimePath, '--out', $tailscaleRuntimeOverlayPath,
+        '--project', $project, '--secret-prefix', $secretPrefix
       )
 
       $temporaryRenderedManifestPath = Join-Path ([System.IO.Path]::GetTempPath()) `

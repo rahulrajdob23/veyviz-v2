@@ -33,8 +33,8 @@ spec:
         identity.veyviz.com/service-account-ref: reports-service
         identity.veyviz.com/service-account-template: <workload>
         llm.veyviz.com/provider-ref: reports-summary-llm
-        reports.veyviz.com/singleton: 'true'
-        reports.veyviz.com/singleton-reason: scheduled-report-generation-has-no-distributed-lock
+        reports.veyviz.com/replica-policy: one-replica-by-cost
+        reports.veyviz.com/replica-policy-reason: scheduling-tick-is-leased-in-report-scheduled-ticks-so-a-second-replica-is-safe
         redis.veyviz.com/durable-authority: forbidden
         secrets.veyviz.com/delivery: csi-file-mount
         secrets.veyviz.com/mount-path: /run/secrets/veyviz

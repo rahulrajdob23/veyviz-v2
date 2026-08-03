@@ -55,6 +55,7 @@ module "foundation" {
   mongodb_backup_alert_grace_hours         = var.mongodb_backup_alert_grace_hours
   mongodb_backup_log_filter                = var.mongodb_backup_log_filter
   monitoring_notification_channel_ids      = var.monitoring_notification_channel_ids
+  monitoring_notification_email            = var.monitoring_notification_email
   master_authorized_cidr_blocks            = var.master_authorized_cidr_blocks
   master_ipv4_cidr_block                   = var.master_ipv4_cidr_block
   network_name                             = var.network_name

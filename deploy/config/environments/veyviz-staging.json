@@ -8,6 +8,7 @@
   "displayName": "Veyviz Staging",
   "tailnetDomain": "tail4507f4.ts.net",
   "operatorIamMember": "user:product.services@veyviz.com",
+  "infrastructureAlertEmail": "product.services@veyviz.com",
   "zonalCluster": true,
   "spotSurgePool": true,
   "publicMachineIngress": true

@@ -78,5 +78,5 @@ spec:
     - reports-smtp-placeholder-present-without-real-credentials
     - reports-optional-llm-disabled-by-default
     - reports-clamav-dependency-placeholder-present
-    - reports-singleton-until-distributed-lock
+    - reports-scheduling-tick-and-delivery-are-leased-so-replicas-are-safe
     - redis-not-durable-authority-for-reports

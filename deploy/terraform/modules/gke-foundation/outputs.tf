@@ -86,8 +86,13 @@ output "mongodb_backup_plan_name" {
 }
 
 output "mongodb_backup_alert_policy_name" {
-  description = "Alert policy that fires when MongoDB backups stop. Null when disabled. An empty monitoring_notification_channel_ids means it notifies nobody."
+  description = "Alert policy that fires when MongoDB backups stop. Null when disabled."
   value       = length(google_monitoring_alert_policy.mongodb_backup_stalled) > 0 ? google_monitoring_alert_policy.mongodb_backup_stalled[0].name : null
+}
+
+output "monitoring_notification_channel_names" {
+  description = "Every channel the infrastructure alerts notify. An empty list on a created alert policy means it wakes nobody."
+  value       = local.monitoring_notification_channels
 }
 
 output "cloud_build_release_evidence_bucket" {

@@ -202,6 +202,29 @@ then apply. Switching is not free:
   also cannot fire before the first successful backup exists, so confirm that
   first one by hand.
 
+### Who receives the backups-stopped alarm
+
+Set it per environment, in the environment input, not in the generated tfvars:
+
+| Where                                             | Key                                   | Today                                           |
+| ------------------------------------------------- | ------------------------------------- | ----------------------------------------------- |
+| `deploy/config/environments/<env>.json`           | `infrastructureAlertEmail`            | `veyviz-staging`: `product.services@veyviz.com` |
+| generated `<env>.premium-shared-cost.tfvars.json` | `monitoring_notification_email`       | rendered from the key above - never hand-edit   |
+| any target, for an existing channel               | `monitoring_notification_channel_ids` | empty everywhere                                |
+
+Terraform creates the Cloud Monitoring email channel from
+`monitoring_notification_email`. A `check` block
+(`deploy/terraform/modules/gke-foundation/main.tf`, `mongodb_backup_alert_reaches_someone`)
+**warns on every plan and apply** when neither is set - deliberately a warning and
+not an error, so an environment already in that state can still run Terraform to
+fix it. Read the plan output; do not scroll past it.
+
+**`veyviz-product` sets neither today**, so its backups-stopped alarm opens an
+incident in the Cloud Monitoring console and wakes nobody. That is an owner
+decision (which address), not a code change: add `infrastructureAlertEmail` to a
+production environment input and re-render. This is the mechanism that would have
+caught a 5 KB nightly archive instead of it going unnoticed for twelve days.
+
 ### The named data disk is a migration, not a flag
 
 `mongodb_data_disk_enabled` (Terraform) and `mongodb.adoptDisk.enabled` (Helm)
@@ -405,14 +428,69 @@ allocatable (~1930 millicores / ~6.1 GiB) minus the DaemonSet set (kube-proxy,
 netd, CSI, logging, GMP collector, Tailscale operator). No rollout headroom is
 subtracted, because the 1-to-3 autoscaler supplies it.
 
-The chart does not pass this today. The rendered minimum is 2030 millicores and
-7488 MiB, which misses on both axes. Right-sizing plus the web and IAM replica
-decisions must land first; then re-render and re-check. If memory still misses
-after that, `e2-highmem-2` is the accepted escape hatch — the profile validator
-allows it. A fresh project does not change this arithmetic. It only moves the
-moment it bites from "the rollout fails" to "the first install fails".
+The chart does not pass this today. Measured on the current tree, 34 workloads:
 
-Re-run the gate after every resource or replica change.
+```
+budget:  cpuM 2130   memoryMi 10625
+product: cpuM 2130   memoryMi  7808
+fits:    true        exit 0
+```
+
+That `fits: true` is an **exact 2130-of-2130 tie against the `e2-standard-4`
+budget**: zero millicores of headroom. Against the `e2-standard-2` this profile
+actually provisions it misses on both axes. Right-sizing plus the web and IAM
+replica decisions must land first; then re-render and re-check. If memory still
+misses after that, `e2-highmem-2` is the accepted escape hatch — the profile
+validator allows it. A fresh project does not change this arithmetic. It only
+moves the moment it bites from "the rollout fails" to "the first install fails".
+
+Re-run the gate after every resource or replica change. Because the CPU total is
+an exact tie, **any** request increase anywhere fails the gate — raising
+`signaling` from 10m to 75m was tried and rejected for exactly this reason.
+
+### Reports service: one replica by cost, and why there is no render worker
+
+`reports-service` renders `replicas: 1` and declares no HPA. **The reason is cost,
+not safety.** It used to be safety, and every file that said so has been
+corrected — the pod annotation is now
+`reports.veyviz.com/replica-policy: one-replica-by-cost`, and
+`deploy/k8s/base/reports/README.md` carries the mechanism.
+
+A second replica is safe now: the scheduling tick is claimed by an atomic upsert
+against the unique index `report_scheduled_tick_tenant_key_unique` on
+`{ tenantId, tickKey }` in `report_scheduled_ticks`, so the loser of the race
+fails on duplicate key instead of running a second report; email delivery was
+already claimed in `notification_delivery_jobs` by `claimToken`/`claimExpiresAt`.
+Both are tenant-scoped unique indexes.
+
+Deploy-time consequences:
+
+- `report_scheduled_ticks` is a **new collection**. Nothing to migrate, nothing to
+  backfill. The service awaits `createIndexes()` on it before its first claim —
+  the index _is_ the lock, so a fresh install must not tick before it exists.
+- The reports Mongo user must be able to create indexes on its own database. It
+  already can; `TenantIndexMaintenanceService` does so at boot today.
+- Adding an HPA for reports is now a **spend decision for the owner**, not a code
+  blocker. It is not declared in any environment values file, and declaring one
+  would change production.
+
+**The PDF render worker is not implemented and no chart resource exists for it.**
+Do not look for one. Rendering runs in-process in the scheduler pod via headless
+Chromium (`REPORT_RENDERER` unset resolves to `html_playwright`). Moving it out
+cannot be done by deployment YAML: the delivery-job queue is _downstream_ of the
+render — a `notification_delivery_jobs` row is only created after the PDF already
+exists and is base64'd into the job payload — so a worker consuming that queue
+would find finished PDFs to email, never work to render. Splitting it needs a
+service-logic change plus a new governed internal command. The design, the sizing
+(request 250m/512Mi, limit 1000m/1Gi, `minReplicas: 1` — scale-to-zero is not
+reachable here) and the evidence are in `handoff-render-workers.md`.
+
+Two things follow for capacity planning. First, **there is no room for it today**:
+250m against a 2130-of-2130 tie is 315m over budget, so the split cannot ship
+without resizing the node or the scheduler giving back CPU. Second, the highest
+value change in that area needs no new workload at all — `renderReportPdf` has no
+timeout on `chromium.launch()`, `page.setContent()` or `page.pdf()`, so a hung
+Chromium wedges the scheduler indefinitely.
 
 ### Standing risks of the one-node shape
 

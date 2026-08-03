@@ -3,6 +3,7 @@ import {
   FIXED_FROM,
   FIXED_NOW,
   createReportsServiceFixture,
+  createScheduledTickStore,
 } from './__fixtures__/reports-service.fixture';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -1085,6 +1086,9 @@ describe('ReportsService regression coverage', () => {
         locale: 'ar',
         timezone: 'Asia/Calcutta',
       },
+      // Derived from the tick, not from Date.now(): the same firing produces the same
+      // run id on every replica, so the delivery outbox sees one natural key.
+      expect.objectContaining({ reportRunId: 'RPT-tenant1-20260325T120000-000' }),
     );
   });
 
@@ -1143,8 +1147,145 @@ describe('ReportsService regression coverage', () => {
       {
         timezone: 'Asia/Calcutta',
       },
+      expect.objectContaining({ reportRunId: 'RPT-tenant1-20260325T120000-000' }),
     );
     expect(distinct).not.toHaveBeenCalled();
     expect(runSpy).toHaveBeenCalledTimes(1);
+  });
+
+  describe('scheduled tick lease', () => {
+    const SCHEDULED_SETTINGS = {
+      emails: ['ops@example.com'],
+      delivery: {
+        email: {
+          enabled: true,
+          recipients: ['ops@example.com'],
+          useConfiguredRecipients: true,
+        },
+      },
+      schedule: {
+        enabled: true,
+        cron: '* * * * *',
+        timezone: 'UTC',
+      },
+    };
+
+    /**
+     * Two ReportsService instances sharing one tick store and one delivery job store:
+     * two replicas, one database. `run` stands in for the whole generate-and-enqueue
+     * path and writes the delivery job's natural key — tenant, sourceId, channel,
+     * recipient — into a store that enforces the same uniqueness the
+     * `delivery_job_tenant_idempotency_unique` index enforces in Mongo.
+     */
+    function createReplicas(count: number) {
+      const scheduledTicks = createScheduledTickStore();
+      const deliveryJobs = new Set<string>();
+      const replicas = Array.from({ length: count }, () => {
+        const { service } = createReportsServiceFixture({ scheduledTicks });
+        const access = reportsTestAccess(service);
+        access.logger = testLogger();
+        access.reportSettings = { getSettings: jest.fn(async () => SCHEDULED_SETTINGS) };
+        const runSpy = jest.spyOn(service, 'run').mockImplementation((async (
+          ...args: unknown[]
+        ) => {
+          const tenantId = args[3] as string;
+          const recipients = args[4] as string[];
+          const executionContext = args[6] as { reportRunId?: string } | undefined;
+          // What the real run() does: use the caller's run id, and mint one off the clock
+          // when there is none. Minting is what makes two runs of one firing two jobs.
+          const reportRunId = executionContext?.reportRunId ?? `RPT-minted-${Date.now()}`;
+          for (const recipient of recipients) {
+            deliveryJobs.add(`${tenantId}::${reportRunId}::email::${recipient}`);
+          }
+          return {
+            reportId: reportRunId,
+            filename: 'scheduled.pdf',
+            link: null,
+            window: { from: FIXED_FROM, to: FIXED_NOW },
+            site: 'all',
+          };
+        }) as never);
+        return { service, runSpy, access };
+      });
+      return { scheduledTicks, deliveryJobs, replicas };
+    }
+
+    /**
+     * Two pods never tick on the same millisecond. The clock advances on every read, so
+     * anything that takes its identity from the wall clock instead of from the firing
+     * itself produces two different values — which is what a duplicated report looks like.
+     * The steps stay well inside one minute, so the firing is still one firing.
+     */
+    function mockAdvancingClock() {
+      let clock = FIXED_NOW;
+      jest.spyOn(Date, 'now').mockImplementation(() => (clock += 137));
+    }
+
+    const withCatalog = <T>(fn: () => Promise<T>) =>
+      withEnv({ REPORT_TENANT_CATALOG_JSON: JSON.stringify({ 'tenant-1': {} }) }, fn);
+
+    it('lets exactly one replica run a firing when two tick at the same minute', async () => {
+      mockAdvancingClock();
+      const { replicas, deliveryJobs, scheduledTicks } = createReplicas(2);
+
+      await withCatalog(async () => {
+        await Promise.all(replicas.map(({ service }) => service.runScheduled()));
+      });
+
+      const runCount = replicas.reduce((total, { runSpy }) => total + runSpy.mock.calls.length, 0);
+      expect(runCount).toBe(1);
+      expect(deliveryJobs.size).toBe(1);
+      expect(scheduledTicks.docs.size).toBe(1);
+      const tick = Array.from(scheduledTicks.docs.values())[0];
+      expect(tick.completedAt).toBeInstanceOf(Date);
+      expect(tick.claimToken).toBeUndefined();
+    });
+
+    it('creates no second delivery job when a lapsed lease lets a second replica rerun the firing', async () => {
+      mockAdvancingClock();
+      const { replicas, deliveryJobs, scheduledTicks } = createReplicas(2);
+
+      await withCatalog(async () => {
+        await replicas[0].service.runScheduled();
+        // The holder is killed mid-tick: the lease is left behind, unfinished, and
+        // expires. Whoever ticks next inside the same minute retakes it.
+        for (const tick of scheduledTicks.docs.values()) {
+          delete tick.completedAt;
+          tick.claimExpiresAt = new Date(FIXED_NOW - 1);
+        }
+        await replicas[1].service.runScheduled();
+      });
+
+      expect(replicas[0].runSpy).toHaveBeenCalledTimes(1);
+      expect(replicas[1].runSpy).toHaveBeenCalledTimes(1);
+      // Both ran. The run identity is derived from the firing, so both produced the same
+      // natural key and the outbox's unique index has one job to show for it.
+      expect(deliveryJobs.size).toBe(1);
+    });
+
+    it('does not run the report when the lock cannot be read', async () => {
+      mockAdvancingClock();
+      const { replicas, deliveryJobs, scheduledTicks } = createReplicas(1);
+      scheduledTicks.findOneAndUpdate.mockImplementation(
+        () =>
+          ({
+            lean: () => ({
+              exec: async () => {
+                throw new Error('replica set unreachable');
+              },
+            }),
+          }) as never,
+      );
+
+      await withCatalog(async () => {
+        await replicas[0].service.runScheduled();
+      });
+
+      expect(replicas[0].runSpy).not.toHaveBeenCalled();
+      expect(deliveryJobs.size).toBe(0);
+      expect(replicas[0].access.logger.error).toHaveBeenCalledWith(
+        expect.stringContaining('replica set unreachable'),
+      );
+    });
   });
 });

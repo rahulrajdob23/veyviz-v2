@@ -399,6 +399,28 @@ variable "mongodb_backup_log_filter" {
 
 variable "monitoring_notification_channel_ids" {
   type        = list(string)
-  description = "Cloud Monitoring notification channel IDs (projects/<p>/notificationChannels/<id>) the backup alert notifies. EMPTY MEANS THE ALERT FIRES INTO NOTHING - it opens an incident in the console and notifies nobody."
+  description = "Pre-existing Cloud Monitoring notification channel IDs (projects/<p>/notificationChannels/<id>) the backup alert notifies, on top of monitoring_notification_email. Empty is fine when monitoring_notification_email is set."
   default     = []
+}
+
+# The address that actually gets woken up. This is the SYSTEM/infrastructure
+# alert path - backups stopping, and whatever else Terraform alerts on later. It
+# is not the product alert path: intrusion, crowd threshold and fire detection
+# are delivered by the alerts service to per-tenant recipients and never touch
+# this channel.
+#
+# Per environment on purpose, so production can name a different address from
+# staging without either of them inheriting the other's.
+variable "monitoring_notification_email" {
+  type        = string
+  description = "Email address that receives infrastructure alerts. Terraform creates the Cloud Monitoring email channel. Null creates no channel, which leaves monitoring_notification_channel_ids as the only way the alert can reach anyone."
+  default     = null
+
+  validation {
+    condition = (
+      var.monitoring_notification_email == null ||
+      can(regex("^[^@[:space:]]+@[^@[:space:]]+\\.[^@[:space:]]+$", var.monitoring_notification_email))
+    )
+    error_message = "monitoring_notification_email must be an email address."
+  }
 }

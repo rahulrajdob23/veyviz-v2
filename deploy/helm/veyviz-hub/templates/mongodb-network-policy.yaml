@@ -1,5 +1,7 @@
 {{- $networkPolicy := .Values.mongodb.networkPolicy | default dict -}}
 {{- $mode := $networkPolicy.mode | default "clients" -}}
+{{- $authPhase := (.Values.mongodb.auth | default dict).phase | default "disabled" -}}
+{{- $indexMigrations := .Values.mongodbIndexMigrations | default dict -}}
 {{- $bootstrapClients := list
       (dict "component" "mongodb" "name" .Values.mongodb.name)
       (dict "component" "mongodb" "name" (printf "%s-init" .Values.mongodb.name))
@@ -54,4 +56,48 @@ spec:
       ports:
         - protocol: TCP
           port: {{ .Values.mongodb.port }}
+{{- if and $indexMigrations.enabled (eq $authPhase "enforced") ($indexMigrations.authorities | default list) }}
+---
+# The index-migration Job (templates/mongodb-index-migrations.yaml) is a
+# pre-upgrade hook, and Helm runs pre-upgrade hooks BEFORE it applies the
+# release manifests. The mongodb-ingress policy above is a plain manifest, so
+# during that hook the policy still in force is the PREVIOUS release's copy.
+# Naming the Job in the client list above would therefore admit it on every
+# upgrade except the one that introduces it - where the Job would sit unable to
+# reach MongoDB until activeDeadlineSeconds killed it and Helm rolled back.
+#
+# So the allowance ships as its own pre-upgrade hook, at a weight below the
+# Job's, which makes Helm create it first. NetworkPolicies are additive in
+# Kubernetes, so this only ever adds this one Job on the MongoDB port; it
+# widens nothing else. hook-delete-policy is before-hook-creation and NOT
+# hook-succeeded, because a NetworkPolicy has no readiness to wait on and Helm
+# would delete it again before the Job it exists for had started.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mongodb-index-migrations-ingress
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mongodb
+  annotations:
+    "helm.sh/hook": pre-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation
+    "helm.sh/hook-weight": {{ sub ($indexMigrations.hookWeight | default -5) 1 | quote }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ .Values.mongodb.name }}
+      app.kubernetes.io/component: mongodb
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mongodb-index-migrations
+              app.kubernetes.io/component: mongodb-index-migrations
+      ports:
+        - protocol: TCP
+          port: {{ .Values.mongodb.port }}
+{{- end }}
 {{- end }}

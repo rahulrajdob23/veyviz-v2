@@ -15,6 +15,10 @@ import { ReportSettingsEntity, ReportSettingsSchema } from '../models/report-set
 import { DeliveryAttemptEntity, DeliveryAttemptSchema } from '../models/delivery-attempt.model';
 import { DeliveryJobEntity, DeliveryJobSchema } from '../models/delivery-job.model';
 import {
+  ScheduledReportTickEntity,
+  ScheduledReportTickSchema,
+} from '../models/scheduled-report-tick.model';
+import {
   ReportDeliveryEventEntity,
   ReportDeliveryEventSchema,
 } from '../models/report-delivery-event.model';
@@ -32,6 +36,7 @@ const MODEL_DEFINITIONS = [
   { name: DeliveryJobEntity.name, schema: DeliveryJobSchema },
   { name: DeliveryAttemptEntity.name, schema: DeliveryAttemptSchema },
   { name: ReportDeliveryEventEntity.name, schema: ReportDeliveryEventSchema },
+  { name: ScheduledReportTickEntity.name, schema: ScheduledReportTickSchema },
 ];
 
 export const DOMAIN_BASE_IMPORTS = [
