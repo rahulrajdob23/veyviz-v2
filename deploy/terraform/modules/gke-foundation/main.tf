@@ -500,6 +500,11 @@ resource "google_container_node_pool" "pool" {
     oauth_scopes    = ["https://www.googleapis.com/auth/cloud-platform"]
     service_account = google_service_account.node[0].email
 
+    # Spot pools are preemptible surge capacity. A pool that scales to zero costs
+    # nothing while it holds no node, so a Spot rollout buffer is billed only during
+    # a rollout. Taint such pools so ordinary workloads never land on them.
+    spot = each.value.spot
+
     shielded_instance_config {
       enable_integrity_monitoring = true
       enable_secure_boot          = true
@@ -522,4 +527,50 @@ resource "google_container_node_pool" "pool" {
       node_config[0].shielded_instance_config[0].enable_secure_boot,
     ]
   }
+}
+
+# MongoDB runs as a single-replica StatefulSet on one PersistentVolume, so a lost
+# disk or a lost zone is total loss of every service database. The nightly
+# mongodump CronJob is logical backup only. This is the block-level half.
+#
+# Snapshots are crash-consistent: guest_flush is deliberately unset because it
+# needs the Windows VSS agent, and WiredTiger recovers from its journal on start.
+# KEEP_AUTO_SNAPSHOTS means deleting the PVC (which makes the CSI driver delete
+# the disk) does not take the snapshots with it.
+resource "google_compute_resource_policy" "mongodb_snapshot" {
+  count = var.mongodb_snapshot_schedule_enabled ? 1 : 0
+
+  name        = "${var.cluster_name}-mongodb-daily-snapshot"
+  project     = var.gcp_project_id
+  region      = var.region
+  description = "Daily snapshot schedule for the Veyviz MongoDB persistent disk."
+
+  snapshot_schedule_policy {
+    schedule {
+      daily_schedule {
+        days_in_cycle = 1
+        start_time    = var.mongodb_snapshot_schedule_start_time
+      }
+    }
+
+    retention_policy {
+      max_retention_days    = var.mongodb_snapshot_retention_days
+      on_source_disk_delete = "KEEP_AUTO_SNAPSHOTS"
+    }
+
+    snapshot_properties {
+      labels = merge(local.common_labels, { component = "mongodb" })
+    }
+  }
+
+  depends_on = [time_sleep.api_propagation]
+}
+
+resource "google_compute_disk_resource_policy_attachment" "mongodb_snapshot" {
+  for_each = var.mongodb_snapshot_schedule_enabled ? toset(var.mongodb_snapshot_disk_names) : toset([])
+
+  name    = google_compute_resource_policy.mongodb_snapshot[0].name
+  disk    = each.key
+  project = var.gcp_project_id
+  zone    = coalesce(var.mongodb_snapshot_disk_zone, var.cluster_location)
 }

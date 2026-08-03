@@ -249,6 +249,36 @@ variable "cloud_build_release_evidence_bucket_name" {
   default     = null
 }
 
+variable "mongodb_snapshot_schedule_enabled" {
+  type        = bool
+  description = "Create the daily snapshot-schedule resource policy for the MongoDB persistent disk."
+  default     = false
+}
+
+variable "mongodb_snapshot_schedule_start_time" {
+  type        = string
+  description = "UTC start time for the daily MongoDB disk snapshot. Compute Engine only accepts 00:00, 04:00, 08:00, 12:00, 16:00 or 20:00 for a daily cycle. Defaults to 00:00 so it never overlaps the 20:17 UTC logical backup."
+  default     = "00:00"
+}
+
+variable "mongodb_snapshot_retention_days" {
+  type        = number
+  description = "How many days scheduled MongoDB disk snapshots are kept."
+  default     = 14
+}
+
+variable "mongodb_snapshot_disk_names" {
+  type        = list(string)
+  description = "Names of the CSI-created persistent disks (pvc-<uuid>) to attach the snapshot schedule to. Empty until the MongoDB PVC has bound; the schedule protects nothing while this is empty."
+  default     = []
+}
+
+variable "mongodb_snapshot_disk_zone" {
+  type        = string
+  description = "Zone the MongoDB persistent disks live in. Defaults to cluster_location, which is correct for a zonal cluster."
+  default     = null
+}
+
 variable "create_global_edge" {
   type        = bool
   description = "Create the production global HTTPS browser/admin and strict-mTLS ingest edges."
@@ -656,6 +686,7 @@ variable "node_pools" {
     max_surge            = optional(number, null)
     max_unavailable      = optional(number, null)
     node_locations       = optional(list(string), null)
+    spot                 = optional(bool, false)
     total_max_node_count = optional(number, null)
     total_min_node_count = optional(number, null)
     taints = list(object({

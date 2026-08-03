@@ -6,5 +6,8 @@
   "hubDomain": "staging.veyviz.com",
   "ingestDomain": "ingest-staging.veyviz.com",
   "displayName": "Veyviz Staging",
-  "tailnetDomain": "tail4507f4.ts.net"
+  "tailnetDomain": "tail4507f4.ts.net",
+  "operatorIamMember": "user:product.services@veyviz.com",
+  "zonalCluster": true,
+  "spotSurgePool": true
 }

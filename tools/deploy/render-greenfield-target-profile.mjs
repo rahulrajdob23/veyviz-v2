@@ -613,7 +613,19 @@ const OPTIONAL_FIELDS = [
   'profile',
   'statePrefix',
   'operatorIamMember',
+  'zonalCluster',
+  'spotSurgePool',
 ];
+
+// The two shape switches below exist because staging and production deliberately
+// differ. Both default to the inherited production shape, so an environment that
+// does not mention them renders exactly as before.
+const SURGE_POOL_NAME = 'rollout-e2';
+const SURGE_POOL_TAINT = {
+  effect: 'NO_SCHEDULE',
+  key: 'veyviz.com/rollout-surge',
+  value: 'true',
+};
 
 export function normalizeEnvironmentInput(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
@@ -660,6 +672,11 @@ export function normalizeEnvironmentInput(input) {
       'an IAM member',
     );
   }
+  for (const key of ['zonalCluster', 'spotSurgePool']) {
+    if (input[key] != null && typeof input[key] !== 'boolean') {
+      throw new Error(`${key} must be a boolean`);
+    }
+  }
   if (input.gcpProjectId === BASE.project) {
     throw new Error(`refusing to regenerate the ${BASE.project} base profile`);
   }
@@ -684,6 +701,8 @@ export function normalizeEnvironmentInput(input) {
     profile,
     statePrefix: input.statePrefix ?? profile,
     operatorIamMember: input.operatorIamMember ?? null,
+    zonalCluster: input.zonalCluster ?? false,
+    spotSurgePool: input.spotSurgePool ?? false,
     // Derived names. Read off veyviz-product and veyviz-qa, which agree on all of these.
     tenantId: project,
     namespace: project,
@@ -764,6 +783,30 @@ export async function renderEnvironmentProfile(input, { root = repositoryRoot } 
   ];
 
   const tfvars = substitute(JSON.parse(baseTfvarsText), replacements);
+
+  // Shape switches, applied to the inherited production pools before anything is
+  // derived from them. A zonal cluster cannot host a pool pinned to another zone,
+  // so collapsing node_locations is part of the same switch, not a separate one.
+  if (config.zonalCluster) {
+    for (const pool of Object.values(tfvars.node_pools ?? {})) {
+      pool.node_locations = [config.zone];
+    }
+  }
+  if (config.spotSurgePool) {
+    const surge = (tfvars.node_pools ?? {})[SURGE_POOL_NAME];
+    if (!surge) {
+      throw new Error(
+        `spotSurgePool is set but the base tfvars has no "${SURGE_POOL_NAME}" node pool`,
+      );
+    }
+    // Spot capacity that scales to zero is billed only while a rollout is holding a
+    // node. The taint is what keeps ordinary workloads off preemptible hardware.
+    surge.spot = true;
+    surge.initial_node_count = 0;
+    surge.total_min_node_count = 0;
+    surge.taints = [{ ...SURGE_POOL_TAINT }];
+  }
+
   // The load balancer looks for GKE NEGs in the zones the app pool actually runs
   // in. Read them off the inherited pools rather than assuming a single zone —
   // the production shape spans two.
@@ -792,6 +835,7 @@ export async function renderEnvironmentProfile(input, { root = repositoryRoot } 
     edge_hub_domains: [config.hubDomain],
     edge_backend_neg_zones: nodeZones.length ? nodeZones : [config.zone],
     edge_idp_admin_iap_members: config.operatorIamMember ? [config.operatorIamMember] : [],
+    ...(config.zonalCluster ? { cluster_location: config.zone } : {}),
     cloud_sql_zone: config.zone,
     redis_location_id: config.zone,
     mqtt_server_additional_dns_names: [`${config.project}-machine-ingress.${config.tailnetDomain}`],

@@ -1,3 +1,143 @@
+## 2026-08-03 (staging provisioning) First real attempt to stand up `veyviz-staging` — 41 resources exist, the cluster does not, and two blockers are outside this repo
+
+- **NOTHING IS DEPLOYED. No product is running in staging.** A Terraform apply ran and
+  **failed partway**, leaving **41 foundation resources** real in `veyviz-staging`: the VPC,
+  Artifact Registry, the KMS keyring + `cosign-release-signing` key, three buckets
+  (`-cloudbuild-release-source`, `-release-evidence`, tfstate), the node/release service
+  accounts, their IAM, and 15 enabled APIs. **No GKE cluster, no Cloud SQL, no Redis, no
+  images, no Helm release.** Cost of what exists is effectively nil.
+- **Where it stopped:** `google_service_networking_connection.private_service_access` —
+  `Error code 16 ... Request had invalid authentication credentials`. That is the private
+  services peering step failing seconds after its own API was switched on; it is a
+  propagation/credential race, **not a configuration error**. A re-run continues from there.
+- **`terraform apply` is now refused by the permission layer and was not retried.** The
+  remaining work needs the owner either to allow that action or to run the apply themselves.
+  **This is the only thing standing between the current state and a running staging stack
+  that is inside our control.**
+
+### The two blockers that are NOT ours to fix
+
+- **DNS.** `veyviz.com` is served by `ns1/ns2.dns-parking.com` (Hostinger), not Cloud DNS,
+  and **`staging.veyviz.com` does not exist at all**. Google-managed certificates will sit at
+  PROVISIONING forever until those records exist, so the `Certificates` and `Proof` phases
+  cannot pass and no browser can reach staging. Someone must add records at Hostinger — either
+  the A records the `Dns` phase emits, or an NS delegation for `staging.veyviz.com` to a Cloud
+  DNS zone. **One-time, manual, at the registrar.**
+- **Tailscale.** The deploy hard-requires a Tailscale OAuth client id + secret, and the
+  operator chart is installed **unconditionally with `--atomic --wait --timeout 20m`**, so a
+  wrong credential rolls the whole Runtime phase back after twenty minutes. We do not have
+  one. The private config written for staging carries deliberately-labelled
+  `PENDING-OWNER-...` values, so **the Tailscale operator will fail until those two Secret
+  Manager versions are replaced**. Three surfaces depend on it: the Keycloak admin console
+  tunnel, machine ingress, and the Redis publisher gateway. The staging tags
+  (`tag:veyviz-machine-ingress-staging` and friends) must also exist in the tailnet ACL.
+
+### The credential trap in the runbook is real, was confirmed live, and is now closed here
+
+- ADC on this host is a **user account with quota project `veyviz-product`**, and **Terraform
+  reads ADC, not the gcloud active configuration**. Worse: `deploy/terraform/envs/prod/.terraform/`
+  was initialised against **`veyviz-tfstate-veyviz-product`**, so a plan run in that directory
+  read production state. Both are fixed: the working directory is re-initialised against
+  `veyviz-tfstate-veyviz-staging`, and every Terraform call is made with
+  `GOOGLE_APPLICATION_CREDENTIALS=C:\secure\veyviz-staging-terraform-sa.json`
+  (`staging-admin-55@veyviz-staging`, which **cannot read `veyviz-product` at all** — verified
+  by a denied API call). `-GoogleCredentialsPath` is being added to the deploy script so this
+  cannot depend on an operator remembering.
+
+### What landed in source
+
+- **The owner's shape decisions are now GENERATED, not hand-edited.** `render-greenfield-target-profile.mjs`
+  gained two optional environment fields, `zonalCluster` and `spotSurgePool`, both defaulting
+  to the inherited production shape so no existing environment changes. `deploy/config/environments/veyviz-staging.json`
+  sets them plus `operatorIamMember: user:product.services@veyviz.com`.
+  `deploy:profile:check` reports **`veyviz-staging: up to date`**. My first pass hand-edited the
+  generated tfvars and **turned that committed gate red** — the fix was to teach the generator,
+  then re-render.
+- **Verified in a real plan (842 add / 0 change / 0 destroy):** cluster is **zonal**
+  (`asia-south1-a`), `rollout-e2` is **Spot, initial 0, min 0, max 1, NO_SCHEDULE tainted** —
+  so it costs nothing until a rollout needs it — and `edge_backend_neg_zones` collapsed to one
+  zone automatically because it derives from the pools.
+- **`spot` did not exist in the Terraform module at all.** Added to `node_pools` in both
+  variable files and to `node_config` in `gke-foundation`.
+- **A code comment was going to abort the Helm stage.** `templates/mongodb.yaml:179` said
+  `/tmp/mongodb-<port>.sock`; `validate-helm-runtime-chart.mjs --reject-placeholders` matches
+  angle brackets, so `deploy:readiness:static` failed **and the same check runs inside the real
+  deploy at `invoke-...ps1:1326-1331`**. Fixed, with a comment saying why angle brackets are
+  avoided there.
+
+### Corrections to earlier entries in this log
+
+- **"Signaling returns an EMPTY ICE list in production" is WRONG.** `ICE_STUNS`/`ICE_TURNS`
+  **are** set in the rendered Helm output, and `services/signaling/src/index.ts:225-233` is a
+  module-scope hard throw when `ICE_TURNS` is missing — so signaling crash-loops rather than
+  silently serving no ICE. The "day the phone app asks signaling for ICE, live video fails
+  with no explanatory error" claim does not hold.
+- **"Consolidating load balancers / P2P is free / in-cluster Redis saves money" — already
+  corrected on 2026-08-03.** Add: **staging already ships `redis_mode: in-cluster`** and
+  **`create_cloud_nat: false` with `enable_private_nodes: false`**, so the Cloud NAT
+  endpoint-independent-mapping question **does not arise for staging at all**. Separately,
+  `enable_endpoint_independent_mapping` **appears nowhere in this repo** — there is no variable
+  to flip; it needs a module edit before it can ever be set.
+- **A new IP can be spawned; the TURN-sharing workaround is unnecessary.** `veyviz-staging`
+  regional `asia-south1`: IN_USE_ADDRESSES **0/4**, STATIC_ADDRESSES 0/8, FORWARDING_RULES
+  0/15. Global IN_USE_ADDRESSES 0/4. Production being full at 4/4 is a production fact, not a
+  project-type limit.
+- **Helm 4 is not the risk it looked like.** On the host's v4.1.4 the chart **lints and
+  templates clean** (exit 0, 20,530 lines) for base+staging values in both
+  `mongodb.auth.phase=bootstrap` and `=enforced`. The live risk is narrower: **Helm 4 applies
+  server-side by default and this chart has never been applied that way.**
+
+### The one-click gap, and why the documented answer does not work
+
+- **The orchestrator is hard-wired to `veyviz-product` (`:37-51`) and its only override,
+  `-TargetProfilePath`, cannot express the committed staging files.** The portable renderer
+  forces `app.<baseDomain>`/`ingest.<baseDomain>` hostnames, derives state bucket
+  `<project>-veyviz-tfstate` against the committed `veyviz-tfstate-<project>`, demands a
+  non-null DNS managed zone, **refuses the `tail4507f4.ts.net` tailnet outright**, and asserts a
+  one-pool zonal e2-standard-2 day-one cluster. So the three "authoritative" staging files
+  **could not be consumed by the only supported entry point.** `-EnvironmentName` is being
+  added to close this, with Preflight re-running `--environments --check` so a hand-edited
+  tfvars can never deploy.
+- **Also found:** `deploy:greenfield:config:validate` hard-codes `PROJECT_ID = 'veyviz-product'`,
+  so a green `deploy:readiness:static` says **nothing** about any staging file. And
+  `check-greenfield-node-capacity.mjs` reads the **product** values file, so its green light is
+  a statement about production.
+- **No `gcloud` call in the script creates or mutates a cloud resource** — all 13 are
+  `config get-value`, `builds submit/describe`, `storage objects describe`,
+  `certificate-manager describe`, and `container clusters get-credentials` (local kubeconfig
+  only). That part of the design holds and should stay.
+
+### Other findings worth keeping
+
+- **15 of ~34 containers cannot be resized from any values file** — their requests/limits are
+  baked into the generated `templates/runtime-bundle-cost-cell.yaml`. Changing them means
+  editing `deploy/k8s/overlays/env/cost-cell/kustomization.yaml` and re-running
+  `render-helm-runtime-bundle.mjs`, or the parity test fails. Staging inherits
+  **2130m / 7808Mi**, which fits one e2-standard-4 with room — so right-sizing is not urgent
+  for staging, and the exact-tie problem is a production-shape problem.
+- **MongoDB has zero snapshot protection anywhere** — `google_compute_resource_policy` /
+  `snapshot_schedule_policy` / `resource_policies` return no matches in any `.tf`,
+  `.tfvars.json` or `.yaml`. Being fixed now; the hard part is that the PVC's disk is created
+  by the CSI driver, not Terraform.
+- **The reports every-minute sweep premise holds** — the tenant list already arrives as
+  `REPORT_TENANT_CATALOG_JSON`. **Correction: deleting the `distinct()` removes only ONE query
+  per minute**; the per-tenant settings reads in the loop remain.
+- **`edge_ingest_mtls_trust_anchor_pem_certificates` is `[]`** — the mTLS ingest edge has no
+  trust anchor, so LB+mTLS for cameras is declared but carries nothing yet.
+- **The audit's `machine-ingress` lane died** on a server error and was the one question I most
+  wanted answered: whether GCP can carry RTSP 8554 / MQTT 8883 with mTLS on an application load
+  balancer at all, or whether that needs a regional TCP passthrough LB with mTLS terminated by
+  MediaMTX/VerneMQ instead. **Unanswered. Do not assume LB+mTLS is a values change.**
+
+### NEXT STEPS
+
+1. **Owner: allow `terraform apply`, or run it.** The saved plan is valid and destroys nothing.
+2. **Owner: add DNS at Hostinger** for `staging.veyviz.com` (and `ingest-staging.veyviz.com`).
+3. **Owner: create a Tailscale OAuth client** and add the staging tags to the tailnet ACL, then
+   replace the two `PENDING-OWNER-...` Secret Manager versions.
+4. Re-run the killed `machine-ingress` audit before designing the camera ingest path.
+5. Finish and review the in-flight work: MongoDB snapshots, reports sweep, `-EnvironmentName`.
+
 ## 2026-08-03 (cost + resource correlation) First real per-service cost measurement — the bill is 5x what this log assumed, and six earlier claims are corrected
 
 - **No code changed. One production mutation, owner-authorised: `--enable-cost-allocation` on the cluster (verified `True`, control-plane only, no pod restarts).** Google writes per-namespace cost labels into the billing export from now; **no backfill**, so it confirms the arithmetic below in ~2 weeks.

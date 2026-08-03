@@ -1033,10 +1033,7 @@ describe('ReportsService regression coverage', () => {
 
   it('honors stored scheduling, locale, and delivery settings for scheduled runs', async () => {
     jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
-    const { service, agents } = createReportsServiceFixture();
-    (agents.model as unknown as { distinct: jest.Mock }).distinct = jest.fn(() => ({
-      exec: jest.fn(async () => ['tenant-1']),
-    }));
+    const { service } = createReportsServiceFixture();
     const serviceAccess = reportsTestAccess(service);
     serviceAccess.logger = testLogger();
     serviceAccess.reportSettings = {
@@ -1091,12 +1088,13 @@ describe('ReportsService regression coverage', () => {
     );
   });
 
-  it('discovers scheduled report tenants from the catalog when agent rows are absent', async () => {
+  it('discovers scheduled report tenants from the catalog without querying the agent collection', async () => {
     jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
     const { service, agents } = createReportsServiceFixture();
-    (agents.model as unknown as { distinct: jest.Mock }).distinct = jest.fn(() => ({
-      exec: jest.fn(async () => []),
+    const distinct = jest.fn(() => ({
+      exec: jest.fn(async () => ['tenant-from-db']),
     }));
+    (agents.model as unknown as { distinct: jest.Mock }).distinct = distinct;
     const serviceAccess = reportsTestAccess(service);
     serviceAccess.logger = testLogger();
     serviceAccess.reportSettings = {
@@ -1146,5 +1144,7 @@ describe('ReportsService regression coverage', () => {
         timezone: 'Asia/Calcutta',
       },
     );
+    expect(distinct).not.toHaveBeenCalled();
+    expect(runSpy).toHaveBeenCalledTimes(1);
   });
 });

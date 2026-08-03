@@ -248,17 +248,6 @@ export class ReportsService {
     return Object.keys(this.parseTenantReportCatalog());
   }
 
-  private async resolveScheduledTenantIds() {
-    const agentTenantIds = await this.agentModel
-      .distinct('tenantId', { tenantId: { $exists: true, $ne: '' } })
-      .exec();
-
-    return this.uniqueIds([
-      ...agentTenantIds.map((tenantId) => String(tenantId)),
-      ...this.resolveTenantIdsFromReportCatalog(),
-    ]);
-  }
-
   private resolveTenantReportIdentity(input: {
     tenantId: string;
     agents: AgentEntity[];
@@ -696,7 +685,9 @@ export class ReportsService {
     const windowMs = Number(process.env.REPORT_WINDOW_MS ?? 24 * 60 * 60 * 1000);
     const site = process.env.REPORT_SITE ?? 'all';
     const now = Date.now();
-    const tenants = await this.resolveScheduledTenantIds();
+    // Tenant enumeration comes from REPORT_TENANT_CATALOG_JSON (Helm-supplied, deploy-validated),
+    // not from a per-minute distinct() sweep of the agent collection.
+    const tenants = this.resolveTenantIdsFromReportCatalog();
     if (!tenants.length) {
       this.logger.warn('Scheduled report skipped: no tenants found');
       return;

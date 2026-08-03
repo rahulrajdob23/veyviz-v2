@@ -1284,9 +1284,22 @@ requireNotContains(
   'recording signed URL fallback must not return persisted publicUrl without tenant object validation',
 );
 
+// Scheduled tenant enumeration moved off the agent collection onto the deploy-validated
+// REPORT_TENANT_CATALOG_JSON. These three rules keep the same guarantee at the new source:
+// the list is the catalog, nothing rediscovers tenants from data, and blank ids never enter it.
 requireContains(
   'services/reports/src/services/reports.service.ts',
-  /\.distinct\('tenantId',\s*\{\s*tenantId:\s*\{\s*\$exists:\s*true,\s*\$ne:\s*''\s*\}\s*\}\)/,
+  /const tenants = this\.resolveTenantIdsFromReportCatalog\(\);/,
+  'scheduled reports must enumerate tenants only from the deployed report catalog',
+);
+requireNotContains(
+  'services/reports/src/services/reports.service.ts',
+  /\.distinct\(\s*'tenantId'/,
+  'scheduled reports must not rediscover tenants by sweeping the agent collection',
+);
+requireContains(
+  'services/reports/src/services/reports.service.ts',
+  /const normalizedTenant = normalizeReportIdentityField\(tenantId\);[\s\S]{0,240}?if \(!normalizedTenant[\s\S]{0,240}?continue;/,
   'scheduled reports must enumerate only non-empty tenant ids',
 );
 requireNotContains(

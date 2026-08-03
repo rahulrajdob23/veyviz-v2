@@ -56,6 +56,16 @@ output "cloud_build_release_source_staging_dir" {
   description = "Terraform-owned GCS prefix used to stage source for release builds."
   value       = "gs://${google_storage_bucket.release_build_source.name}/source"
 }
+output "mongodb_snapshot_policy_name" {
+  description = "Snapshot-schedule resource policy to attach the CSI-created MongoDB disk to: gcloud compute disks add-resource-policies <pvc-disk> --zone <zone> --resource-policies <this>."
+  value       = var.mongodb_snapshot_schedule_enabled ? google_compute_resource_policy.mongodb_snapshot[0].name : null
+}
+
+output "mongodb_snapshot_attached_disks" {
+  description = "Disks Terraform has actually attached the MongoDB snapshot schedule to. Empty means the schedule exists but protects nothing."
+  value       = sort(keys(google_compute_disk_resource_policy_attachment.mongodb_snapshot))
+}
+
 output "cloud_build_release_evidence_bucket" {
   description = "Terraform-owned versioned bucket that retains release SBOM, provenance, and vulnerability evidence."
   value       = google_storage_bucket.release_evidence.name

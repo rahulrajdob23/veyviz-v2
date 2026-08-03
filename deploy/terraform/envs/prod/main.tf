@@ -36,6 +36,11 @@ module "foundation" {
   release_signing_key_name                 = var.release_signing_key_name
   release_signing_location                 = var.release_signing_location
   release_signing_key_algorithm            = var.release_signing_key_algorithm
+  mongodb_snapshot_schedule_enabled        = var.mongodb_snapshot_schedule_enabled
+  mongodb_snapshot_schedule_start_time     = var.mongodb_snapshot_schedule_start_time
+  mongodb_snapshot_retention_days          = var.mongodb_snapshot_retention_days
+  mongodb_snapshot_disk_names              = var.mongodb_snapshot_disk_names
+  mongodb_snapshot_disk_zone               = var.mongodb_snapshot_disk_zone
   master_authorized_cidr_blocks            = var.master_authorized_cidr_blocks
   master_ipv4_cidr_block                   = var.master_ipv4_cidr_block
   network_name                             = var.network_name

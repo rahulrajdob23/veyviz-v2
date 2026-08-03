@@ -176,7 +176,9 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /data/db
-            # mongod creates and unlinks /tmp/mongodb-<port>.sock on every start and
+            # mongod creates and unlinks /tmp/mongodb-27017.sock on every start and
+            # (angle brackets are deliberately avoided here: the rendered manifest is
+            # scanned by validate-helm-runtime-chart.mjs --reject-placeholders)
             # aborts fatally if it cannot. That socket is the only thing it writes
             # outside its data volume, so this scratch mount is what lets the database
             # run with an otherwise read-only root filesystem.
