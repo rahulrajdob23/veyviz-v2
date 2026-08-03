@@ -173,6 +173,45 @@
   **5,760/day across four tenants**. The 180m CPU figure recorded earlier was never attributed
   between the two, so no CPU saving should be claimed until it is re-measured.
 
+### One-click targeting landed, and its review found the trap this session had already tripped over
+
+- **`-EnvironmentName veyviz-staging` now works end to end.** Dry run exits 0 with **90
+  staging references and zero production ones**, resolving project, cluster, namespace,
+  release, registry, state bucket, tfvars, values and secret prefix to the committed staging
+  files, and the proof base URL to `https://staging.veyviz.com`. **The default path is
+  unchanged** — no `-EnvironmentName` still resolves `veyviz-product` with zero staging
+  references. 23/23 tests pass. Preflight for an environment target now runs
+  `render-greenfield-target-profile.mjs --environments --check --env <name>`, so a hand-edited
+  tfvars cannot be deployed.
+- **`-GoogleCredentialsPath` pins `GOOGLE_APPLICATION_CREDENTIALS` and refuses a key whose
+  `project_id` does not match the resolved target.** Without it, `-Execute` warns and names the
+  target rather than hard-failing, because workload identity federation legitimately has no key.
+- **THE BLOCKER THE REVIEW FOUND, and it is the same hazard that was live in this working copy
+  today: the Terraform backend was never pinned for read-only phases.**
+  `deploy/terraform/envs/prod` is **one** working directory shared by `veyviz-product` and every
+  environment, and `.terraform/terraform.tfstate` remembers whichever backend was configured
+  last. Only Foundation and Edge ran `init -reconfigure`. **Builds, Runtime, Dns and Certificates
+  read state with `terraform output` and no init at all**, so they read whatever target the
+  directory happened to point at. This session began with that directory initialised against
+  `veyviz-tfstate-veyviz-product` while a staging deploy was being prepared — a Runtime run would
+  have fed **production** service URIs, secret references and the Tailscale runtime block into a
+  **staging** Helm release. Pinning credentials does not help: the credential can be right and
+  the backend still wrong. Those four phases now re-init against the resolved backend first, and
+  the dry run prints it. Fixed in `2e5c49a0`.
+- **Root cause behind a StrictMode symptom, also fixed:** the flat
+  `_tailscaleOAuthClientId` / `_tailscaleOAuthClientSecret` aliases were read as
+  `.Properties['x'].Value` with no null guard, so a private config that simply omits them died
+  with `The property 'Value' cannot be found on this object` instead of the actionable
+  "tailscale.clientId must be a non-empty, non-placeholder string" three lines below.
+- **Open from that review, recorded and NOT fixed:** the missing-input error names no remedy
+  where the renderer's own message says "run `pnpm run deploy:profile:render`"; and `baseDomain`
+  is derived as the longest shared label suffix of hub **and** ingest rather than the last two
+  labels of hub — untested, and it rejects an environment whose ingest host sits on a different
+  registrable domain. Also `tools/k8s/validate-production-day-one-parity.mjs` still runs in
+  Preflight for every target while hard-coding `veyviz-prod-premium-cell` and the production edge
+  IPs; it reads the `deploy/k8s/**` kustomize tree rather than the Helm/tfvars this orchestrator
+  deploys, so it proves nothing about an environment target.
+
 ### NEXT STEPS
 
 1. **Owner: allow `terraform apply`, or run it.** The saved plan is valid and destroys nothing.
