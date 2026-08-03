@@ -79,15 +79,23 @@ spec:
           ports:
             - name: http
               containerPort: 4012
+          # Liveness and readiness answer different questions and must not share a path.
+          # `/readyz` is false until a subscription config has loaded and one full poll has
+          # finished; `/livez` only asks whether the poll loop is still turning. They used to share
+          # `/`, which answered a delivery flag - so one CUSTOMER's webhook failing marked this pod
+          # unhealthy, failed liveness, and restarted us. Restarting cannot fix their server, and it
+          # stopped deliveries for every other customer. Pointing liveness at `/readyz` would
+          # reintroduce the same class of bug from the other end: the pod would be killed during a
+          # slow first poll, before it could ever become ready.
           readinessProbe:
             httpGet:
-              path: /
+              path: /readyz
               port: http
             initialDelaySeconds: 5
             periodSeconds: 10
           livenessProbe:
             httpGet:
-              path: /
+              path: /livez
               port: http
             initialDelaySeconds: 15
             periodSeconds: 20

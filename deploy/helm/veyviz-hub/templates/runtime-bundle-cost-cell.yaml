@@ -8221,7 +8221,7 @@ spec:
           imagePullPolicy: IfNotPresent
           livenessProbe:
             httpGet:
-              path: /
+              path: /livez
               port: http
             initialDelaySeconds: 15
             periodSeconds: 20
@@ -8231,7 +8231,7 @@ spec:
               name: http
           readinessProbe:
             httpGet:
-              path: /
+              path: /readyz
               port: http
             initialDelaySeconds: 5
             periodSeconds: 10
