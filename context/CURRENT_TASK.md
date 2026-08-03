@@ -51,6 +51,53 @@
 
 Full per-service proposed request/limit table and the current-vs-intended media-path diagram are in this session's transcript.
 
+## 2026-08-03 (late) Auth failures stopped buying ten minutes; three workflow runs killed mid-flight
+
+**Commits `d6c76bb9`, `8950b43e`, `a522beb5`, `20fd794d`, `e4ad223b`. No deploy, `NOT_READY` unchanged.**
+
+- **THREE CONSECUTIVE WORKFLOW RUNS WERE STOPPED MID-FLIGHT** (`wf_18429e18-cc4`,
+  `wf_c2d47c39-2b4`, `wf_622ef839-a2a`). Only the first died of a rate limit (reset 3:40am, ate
+  tracks 5 and 6 whole); the other two were external process exits with no throttling at all.
+  Pattern across all three: **edits survive on disk, agent reports do not.** Every commit tonight
+  is therefore salvage re-verified by hand, never a delivered agent report. The third run wrote
+  per-agent report files to `C:/Users/rahul/.claude/jobs/601c7091/tmp/` as a defence against
+  exactly this; exactly one survived.
+- **THE SECURITY FIX IS NOW COMPLETE.** C1 (a deleted device reading as an outage) closed in
+  `a522beb5`. C2 and C4 closed in `e4ad223b`: semantic 4xx now **fails closed with no stale
+  serving**, and only transport failures and 5xx may serve stale; the double registration across
+  `app.module.ts` and `api-domain.module.ts` that built two caches per process is fixed, with a
+  module-wiring spec. **Codex at xhigh had rejected the first attempt** — "C2 only syntactically
+  fixed; upstream authorization errors still become outages and serve stale."
+- **EVERY ERROR MESSAGE THE PRODUCT HAS EVER SHOWN WAS A MACHINE LABEL** (`8950b43e`). nestjs-i18n
+  namespaces each catalogue under its own filename, so the wording lives at
+  `common.problem.detail.*`; all 45 lookup sites omitted the `common.` prefix and `t()` was
+  configured to return the key it was handed. English and Arabic alike, every endpoint, browser and
+  phone. One-line fix, mutation-proven. **Needs a gateway deploy to reach production.**
+- **Recordings defect class fixed on both sides:** camera detail renders the `unavailable` list
+  instead of "No recordings for this camera yet"; the fullscreen Recordings button is
+  capability-gated (it navigated to an unregistered route and did nothing); `mobile-experience`
+  marks an unresolved-camera empty list instead of returning it bare.
+- **The deleted `App.tsx` proof is restored** into `src/native/App.contract.test.mjs` — lazy
+  `RedesignV2App`, `SafeAreaProvider`, exact safe-area edges, absence of the v1 WebView fallback.
+- **Measured baselines moved UP everywhere:** api-gateway **106 suites / 745 tests** (was 104/718),
+  alerts 32/186, analytics 21/228, mobile-experience 11/133, mobile contract **581** (was 563).
+  `checkV2Tokens` + `checkV2Contrast` pass. `eslint --max-warnings=0` clean on every changed file.
+- **TWO GATES CANNOT RUN IN THIS CHECKOUT AND THAT IS NOT A BREAK:** `apps/web` has no `next` and
+  `apps/mobile` has no react-navigation / gesture-handler / expo-google-fonts installed;
+  `package.json` is untouched in both. **Do NOT fix this with a workspace install** — pnpm wants to
+  delete and rebuild `node_modules` from scratch and would break three service packages that
+  currently test green.
+- **STILL OPEN.** T6 error handling and T5 type strengthening ran on only one lease before the
+  kill. The connector work is untouched: the shipped `dist/*.tar.gz` still lack the DNS fix, so a
+  clean-clone install reproduces the outage; `_ensure_magicdns` is still dead code; the boot race
+  still exits 0 silently. The Access Control 500 is still unproven — the messaging layer destroys
+  the reason before anything can log it, and settling it needs a live `/me` capture or the owner
+  reporting which screen they actually see.
+- **A killed `lint-staged` hook restored four `deploy/` files** into the working tree
+  (`veyviz-staging.premium-shared-cost.tfvars.json`, `envs/prod/variables.tf`,
+  `modules/gke-foundation/{main,variables}.tf`). Left unstaged and uncommitted deliberately —
+  provenance unknown, owner decision.
+
 ## 2026-08-03 Connector DNS fix reviewed, Recordings root cause DISPUTED, mTLS C1 closed and C2 still open
 
 **Nothing committed except this entry. `services/api-gateway/src/auth/mtls-certificate-status.service.ts`
