@@ -497,20 +497,29 @@ export default function WatchlistWorkspace() {
   const [watchlistQuery, setWatchlistQuery] = React.useState('');
   const [watchlistScope, setWatchlistScope] = React.useState('all');
   const [recipientOptions, setRecipientOptions] = React.useState<WatchlistRecipientOption[]>([]);
+  // An empty recipient list has two very different meanings. Without this flag a failed load
+  // reads as "nobody is configured" AND marks every already-saved recipient as missing, which
+  // offers the operator a Remove button for recipients that are in fact working.
+  const [recipientsUnavailable, setRecipientsUnavailable] = React.useState(false);
 
   React.useEffect(() => {
     if (!canConfigureAlerting) {
       setRecipientOptions([]);
+      setRecipientsUnavailable(false);
       return;
     }
     let cancelled = false;
     void requestJson<{ recipients?: unknown }>('/web-api/alerts/notification-routing')
       .then((payload) => {
-        if (!cancelled) setRecipientOptions(normalizeRecipientOptions(payload.recipients));
+        if (!cancelled) {
+          setRecipientOptions(normalizeRecipientOptions(payload.recipients));
+          setRecipientsUnavailable(false);
+        }
       })
       .catch((recipientError) => {
         if (!cancelled) {
           setRecipientOptions([]);
+          setRecipientsUnavailable(true);
           console.warn('Watchlist notification recipients load failed', recipientError);
         }
       });
@@ -1372,10 +1381,14 @@ export default function WatchlistWorkspace() {
                       ? current.filter((entry) => !sameRecipientContact(channel, entry, contact))
                       : [...current, contact],
                   );
-                const broken = selected.filter(
-                  (entry) =>
-                    !options.some((option) => sameRecipientContact(channel, entry, option.contact)),
-                );
+                const broken = recipientsUnavailable
+                  ? []
+                  : selected.filter(
+                      (entry) =>
+                        !options.some((option) =>
+                          sameRecipientContact(channel, entry, option.contact),
+                        ),
+                    );
                 return (
                   <fieldset
                     key={channel}
@@ -1403,7 +1416,11 @@ export default function WatchlistWorkspace() {
                         </label>
                       ))
                     ) : (
-                      <p className="text-muted-foreground text-xs">{t('policy.noRecipients')}</p>
+                      <p className="text-muted-foreground text-xs">
+                        {recipientsUnavailable
+                          ? t('policy.recipientsUnavailable')
+                          : t('policy.noRecipients')}
+                      </p>
                     )}
                     {broken.map((contact) => (
                       <div
@@ -1455,6 +1472,7 @@ export default function WatchlistWorkspace() {
           onSubmit={handleCreateOrUpdate}
           scopeOptions={{ sites, agents, cameras: inventoryCameras }}
           recipientOptions={recipientOptions}
+          recipientsUnavailable={recipientsUnavailable}
         />
 
         <Dialog

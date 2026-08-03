@@ -98,8 +98,8 @@ test('an unrecognised failure defaults to the harmless class', () => {
 
 // Objects returned across the vm sandbox boundary carry a different realm's
 // Object prototype, so a plain-literal deepEqual reports "same structure but
-// not reference-equal" even when correct. Normalize through JSON, matching
-// the pattern used by mobileScreenState.contract.test.mjs for the same loader.
+// not reference-equal" even when correct. Normalize through JSON, the same way
+// every other suite using mobileMediaTestLoader.mjs does.
 function plain(value) {
   return JSON.parse(JSON.stringify(value));
 }

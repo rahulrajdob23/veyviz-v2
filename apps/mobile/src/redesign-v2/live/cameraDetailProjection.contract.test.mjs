@@ -51,6 +51,31 @@ function baseInput(overrides) {
   };
 }
 
+// A read that failed is not an empty result. useCameraDetail turns a failed
+// recordings or alerts read into [] and names the source in `unavailable`, so
+// without consulting that list the screen answered "No recordings for this
+// camera yet." about footage it never managed to ask for - on the one screen an
+// owner opens looking for evidence of an incident.
+test('cameraSectionMessage says a source could not be read instead of claiming there is none', () => {
+  assert.equal(
+    m.cameraSectionMessage('recordings', ['recordings']),
+    'Recordings could not be loaded. Pull down to try again.',
+  );
+  assert.equal(
+    m.cameraSectionMessage('alerts', ['alerts']),
+    'Recent alerts could not be loaded. Pull down to try again.',
+  );
+
+  // A source that answered, with nothing to report, still says so plainly - and
+  // one source failing never silences the other.
+  assert.equal(m.cameraSectionMessage('recordings', []), 'No recordings for this camera yet.');
+  assert.equal(m.cameraSectionMessage('alerts', []), 'No recent alerts for this camera.');
+  assert.equal(
+    m.cameraSectionMessage('alerts', ['recordings', 'site names']),
+    'No recent alerts for this camera.',
+  );
+});
+
 // The Live tree already resolved this camera's health from a different endpoint
 // before the owner opened this screen. If the detail endpoint's own row is silent,
 // the screen must not contradict the tree it was just opened from.

@@ -158,3 +158,29 @@ export function cameraHealthPresentation(health: CameraHealth | null): {
   if (health === 'degraded') return { tone: 'warning', icon: 'warning', label };
   return { tone: 'neutral', icon: 'help-outline', label };
 }
+
+// Both lists on this screen arrive as [] whether the server answered "none" or
+// never answered at all: useCameraDetail.ts turns a failed read into an empty
+// array and records which source failed in `unavailable`. Nothing read that
+// field, so a recordings request that failed printed "No recordings for this
+// camera yet." - the app stating, in the one place an owner goes looking for
+// footage of an incident, a fact it does not have. The empty-state sentence is
+// only allowed once `unavailable` has been consulted.
+const SECTION_COPY = {
+  alerts: {
+    empty: 'No recent alerts for this camera.',
+    failed: 'Recent alerts could not be loaded. Pull down to try again.',
+  },
+  recordings: {
+    empty: 'No recordings for this camera yet.',
+    failed: 'Recordings could not be loaded. Pull down to try again.',
+  },
+} as const;
+
+export function cameraSectionMessage(
+  source: keyof typeof SECTION_COPY,
+  unavailable: readonly string[],
+): string {
+  const copy = SECTION_COPY[source];
+  return unavailable.includes(source) ? copy.failed : copy.empty;
+}

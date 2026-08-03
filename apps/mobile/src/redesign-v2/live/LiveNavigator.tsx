@@ -23,6 +23,7 @@ import type {
 import { RawLiveVideoView } from '../../native/media/NativeLiveVideoSurface';
 import { ErrorState, SecondaryButton } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
+import { useCapability } from '../state/CapabilityContext';
 import { useModalAnimationType } from '../state/ReduceMotionContext';
 import { useScope } from '../state/ScopeContext';
 import { useServices } from '../state/ServicesContext';
@@ -130,7 +131,9 @@ function FullscreenLiveOverlay({
 }: {
   camera: LiveCamera;
   onClose: () => void;
-  onOpenRecordings: () => void;
+  // Absent when this account has no recordings - the More tab does not register
+  // its Recordings screen then, so the action must not be drawn at all.
+  onOpenRecordings?: () => void;
   onOpenAlerts: () => void;
   onOpenDetails: () => void;
 }) {
@@ -202,6 +205,7 @@ function FullscreenLiveOverlay({
 // tab would silently keep its placeholder with every test still green.
 export default function LiveNavigator() {
   const services = useServices();
+  const recordingsEnabled = useCapability('recordings');
   const state = useLiveCameras();
   const [search, setSearch] = useState('');
   const [fullscreen, setFullscreen] = useState<LiveCamera | null>(null);
@@ -376,16 +380,24 @@ export default function LiveNavigator() {
               closeFullscreen();
               navigationRef.current?.navigate('CameraDetail', { cameraId: camera.cameraId });
             }}
-            onOpenRecordings={() => {
-              const camera = fullscreen;
-              closeFullscreen();
-              if (navigationRef.current) {
-                navigateAcrossTabs(navigationRef.current, 'More', 'Recordings', {
-                  cameraId: camera.cameraId,
-                  ...cameraNameParam(camera),
-                });
-              }
-            }}
+            // Undefined, not a no-op: MoreNavigator only registers the
+            // Recordings screen when this account has recordings, so without
+            // the capability this jump named a route that does not exist and
+            // the button sat there doing nothing. Hidden instead.
+            onOpenRecordings={
+              recordingsEnabled
+                ? () => {
+                    const camera = fullscreen;
+                    closeFullscreen();
+                    if (navigationRef.current) {
+                      navigateAcrossTabs(navigationRef.current, 'More', 'Recordings', {
+                        cameraId: camera.cameraId,
+                        ...cameraNameParam(camera),
+                      });
+                    }
+                  }
+                : undefined
+            }
           />
         ) : null}
       </Modal>

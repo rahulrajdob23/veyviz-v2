@@ -11,6 +11,7 @@ import {
   startAdaptivePoller,
   type AdaptivePoller,
 } from '@veyviz/shared/dist/domain/adaptive-poller';
+import { errorMessage } from '../observability/alerts-log-safety';
 import {
   AlertsOutboxStore,
   type ClaimedAlertCreatedWorkflowEvent,
@@ -63,8 +64,13 @@ export class AlertsWatchlistProjectionDispatcher
     try {
       const { claimedCount } = await this.dispatchDue();
       return claimedCount > 0;
-    } catch {
-      this.logger.warn('Watchlist projection drain failed');
+    } catch (error) {
+      // With the reason discarded, a projection that has been stalled for hours
+      // logged the same eight words every few seconds and never said whether the
+      // outbox, Mongo or the watchlist service was the thing that was down.
+      this.logger.warn(
+        `Watchlist projection drain failed: ${errorMessage(error)}`,
+      );
       return false;
     }
   }
@@ -133,8 +139,10 @@ export class AlertsWatchlistProjectionDispatcher
   }
 
   private requestDrain() {
-    void this.dispatchDue().catch(() =>
-      this.logger.warn('Watchlist projection drain failed'),
+    void this.dispatchDue().catch((error) =>
+      this.logger.warn(
+        `Watchlist projection drain failed: ${errorMessage(error)}`,
+      ),
     );
   }
   private intervalMs() {

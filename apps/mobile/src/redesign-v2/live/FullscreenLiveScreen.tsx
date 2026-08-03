@@ -47,7 +47,12 @@ export function FullscreenLiveScreen({
   cameraKnownOffline?: boolean;
   onClose: () => void;
   onRetry: () => void;
-  onOpenRecordings: () => void;
+  // Optional because the More tab only registers its Recordings screen when the
+  // account actually has recordings (MoreNavigator.tsx). Offered unconditionally,
+  // this action jumped to a route that does not exist for that account - a
+  // control that looks alive and does nothing. Omitted by the caller instead,
+  // matching BASELINE-001: unsupported controls are hidden, never left dead.
+  onOpenRecordings?: () => void;
   onOpenAlerts: () => void;
   onOpenDetails: () => void;
   // The decoded frames themselves come from the native WHEP/SDP surface, which
@@ -135,7 +140,7 @@ function FullscreenLiveChrome({
   onClose: () => void;
   onOpenAlerts: () => void;
   onOpenDetails: () => void;
-  onOpenRecordings: () => void;
+  onOpenRecordings?: () => void;
   onRetry: () => void;
   status: ReturnType<typeof previewStatusLabel>;
   videoSurface?: React.ReactNode;
@@ -210,11 +215,7 @@ function FullscreenLiveChrome({
                 </Text>
               </View>
             ) : (
-              <StatusPill
-                icon={status.icon}
-                label={status.label}
-                tone={status.tone}
-              />
+              <StatusPill icon={status.icon} label={status.label} tone={status.tone} />
             )}
           </View>
           <View style={styles.identity}>
@@ -322,12 +323,15 @@ function FullscreenLiveChrome({
         ]}
         testID="fullscreen-action-bar"
       >
-        <FullscreenAction
-          chrome={chrome}
-          icon="play-arrow"
-          label="Recordings"
-          onPress={onOpenRecordings}
-        />
+        {/* Only where the account really has recordings: see the prop's own note. */}
+        {onOpenRecordings ? (
+          <FullscreenAction
+            chrome={chrome}
+            icon="play-arrow"
+            label="Recordings"
+            onPress={onOpenRecordings}
+          />
+        ) : null}
         <FullscreenAction
           chrome={chrome}
           icon="notifications-none"

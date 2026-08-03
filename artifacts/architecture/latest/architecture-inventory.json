@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-08-02T06:36:16.300Z",
+  "generatedAt": "2026-08-02T23:24:22.526Z",
   "services": [
     {
       "id": "alerts",
@@ -1580,6 +1580,11 @@
       "file": "deploy/k8s/overlays/env/cost-cell/kustomization.yaml",
       "hasTcpSocketProbe": true,
       "hasNetConnectHealthCheck": false
+    },
+    {
+      "file": "deploy/onprem/docker-compose.onprem.yml",
+      "hasTcpSocketProbe": false,
+      "hasNetConnectHealthCheck": true
     },
     {
       "file": "docker-compose.vm.yml",

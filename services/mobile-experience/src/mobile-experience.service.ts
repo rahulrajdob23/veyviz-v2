@@ -1225,8 +1225,31 @@ function cameraSet(cameraIds: string[]) {
   return new Set(cameraIds.map((value) => value.trim().toLowerCase()).filter(Boolean));
 }
 
+// Returned without asking the owner anything, so the zero is not a count.
+// Unmarked, it claims "we looked and there is none" - which the phone renders
+// as "no recordings for this camera yet" for a business whose camera scope
+// simply failed to resolve. Same reasoning as emptyAlertsList below.
+//
+// The marker rides on p0State because that is one of the few meta fields the
+// gateway forwards to the device (see pageMeta in mobile-read.controller.ts);
+// any other key would be dropped in transit and mark nothing.
 function emptyList(query: MobileListQuery) {
-  return { rows: [], meta: { page: query.page, limit: query.limit, total: 0 } };
+  return {
+    rows: [],
+    meta: {
+      page: query.page,
+      limit: query.limit,
+      total: 0,
+      p0State: {
+        availability: 'unavailable' as const,
+        completeness: 'unavailable' as const,
+        sourceCount: 0,
+        projectedCount: 0,
+        rejectedCount: 0,
+        reasonCode: 'owner_not_queried',
+      },
+    },
+  };
 }
 
 function emptyAlertsList(query: MobileAlertsRequest['query']) {

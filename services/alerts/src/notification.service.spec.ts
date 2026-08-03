@@ -246,6 +246,41 @@ describe('NotificationService provider secrets', () => {
     );
   });
 
+  // The alert is written down before it is notified, so a delivery that cannot
+  // even be queued is the whole notification lost. `Promise.allSettled` used to
+  // discard that rejection, and `notify` returned as though the message had gone.
+  it('records a delivery that could not be queued at all', async () => {
+    const deliveryOutbox = {
+      registerAdapter: jest.fn(),
+      enqueueAndSend: jest.fn(async () => {
+        throw new Error('outbox write failed');
+      }),
+    };
+    const service = new (NotificationService as any)(
+      configFrom({
+        ALERTS_WHATSAPP_PROVIDER: 'aisensy',
+        AISENSY_API_CAMPAIGN_KEY: 'campaign-key',
+        AISENSY_DRY_RUN: 'true',
+      }),
+      deliveryOutbox,
+    );
+    service.logger = {
+      log: jest.fn(),
+      warn: jest.fn(),
+      error: jest.fn(),
+      verbose: jest.fn(),
+    };
+
+    await service.notify(alertEvent());
+
+    expect(deliveryOutbox.enqueueAndSend).toHaveBeenCalled();
+    const reported = service.logger.error.mock.calls.flat().join('\n');
+    expect(reported).toContain('whatsapp/aisensy');
+    expect(reported).toContain('errorType=Error');
+    // The number must not ride along into the log line.
+    expect(reported).not.toContain('919999999999');
+  });
+
   it('enqueues AiSensy delivery without storing the API key in outbox payload', async () => {
     const deliveryOutbox = {
       registerAdapter: jest.fn(),

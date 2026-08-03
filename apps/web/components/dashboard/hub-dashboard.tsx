@@ -1512,18 +1512,6 @@ function distributePositions(count: number, bounds: Bounds) {
   });
 }
 
-function seedSeries(length = 12, base = 40_000, jitter = 800) {
-  const now = Date.now();
-  return Array.from({ length }, (_, index) => {
-    const ts = now - (length - 1 - index) * 5 * 60 * 1000;
-    return {
-      t: formatTimelineLabel(ts),
-      v: Math.max(0, Math.round(base + (Math.random() - 0.5) * jitter)),
-      ts,
-    };
-  });
-}
-
 function buildFloors(
   agents: InventoryAgent[],
   cameras: InventoryCamera[],
@@ -2223,12 +2211,6 @@ export function HubDashboardExperience() {
     if (!playerCamId || !selectedFloor) return null;
     return selectedFloor.cameras.find((camera) => camera.id === playerCamId) ?? null;
   }, [playerCamId, selectedFloor]);
-
-  useEffect(() => {
-    if (process.env.NODE_ENV === 'development') {
-      runSmokeTests();
-    }
-  }, []);
 
   useEffect(() => {
     if (!floors.length) {
@@ -3309,19 +3291,6 @@ function FloatingPlayer({ camera, onClose }: { camera: InventoryCamera; onClose(
       </div>
     </div>
   );
-}
-
-function runSmokeTests() {
-  try {
-    console.assert(toneByPct(0) === 'safe', 'Tone safe check');
-    console.assert(toneByPct(69) === 'safe', 'Tone safe threshold');
-    console.assert(toneByPct(70) === 'attention', 'Tone attention threshold');
-    console.assert(toneByPct(90) === 'critical', 'Tone critical threshold');
-    const series = seedSeries(10, 10, 2);
-    console.assert(series.length === 10, 'Series seed length');
-  } catch (error) {
-    console.warn('Dashboard smoke tests failed', error);
-  }
 }
 
 export default HubDashboardExperience;

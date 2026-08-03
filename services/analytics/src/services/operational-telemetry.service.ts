@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { ClientProxy } from '@nestjs/microservices';
 import type { MallOccupancySnapshot } from '@veyviz/shared';
@@ -25,6 +30,9 @@ const DIRECT_FEED_DENY_REASON_MAX_LENGTH = 255;
 const DIRECT_FEED_JWKS_KID_MAX_LENGTH = 255;
 const DIRECT_FEED_APPLIED_CLIENTS_MAX_LENGTH = 128;
 const DIRECT_FEED_APPLIED_CLIENT_MAX_LENGTH = 255;
+
+/** Not everything thrown is an `Error`; `(error as Error).message` reads undefined off a string. */
+const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 type CameraReference = {
   tenantId: string;
@@ -80,6 +88,7 @@ type OperationalMessage = {
 
 @Injectable()
 export class OperationalTelemetryService {
+  private readonly logger = new Logger(OperationalTelemetryService.name);
   private readonly topologyClient: ClientProxy;
   private readonly onlineThresholdMs = Number(
     process.env.CAMERA_ONLINE_THRESHOLD_MS ??
@@ -432,6 +441,25 @@ export class OperationalTelemetryService {
     );
   }
 
+  /**
+   * The tenant's cameras, from Topology, with the local cache as the fallback.
+   *
+   * The `authContext` branch is the one that matters. A scoped read is Topology
+   * asking IAM which of these cameras this principal may see, so the local cache
+   * is not a substitute for it — the cache holds every camera in the tenant and
+   * the scoped read is precisely what removes the ones this person may not look
+   * at. Falling back to it would hand over cameras the principal has no grant
+   * for, so the read stays fail-closed.
+   *
+   * It now fails *loudly* rather than returning an empty list. An empty list is
+   * a real answer — "this account has been granted no cameras" — and the Live
+   * screen and the dashboard both render it as fact: "0 of 0 cameras online",
+   * every tile gone. That is indistinguishable from a site that has actually
+   * gone dark, which is the one event this product exists to report, and it was
+   * being produced by Topology or IAM simply being unreachable. Worse, the old
+   * `catch` swallowed the error without a single log line, so nothing anywhere
+   * recorded that it had happened.
+   */
   private async loadCameraReferences(tenantId: string, authContext?: DashboardAuthContext) {
     try {
       const response = (await firstValueFrom(
@@ -443,8 +471,20 @@ export class OperationalTelemetryService {
       const items = Array.isArray(response?.items) ? response.items : [];
       await this.backfillCameras(items);
       return items;
-    } catch {
-      if (authContext) return [];
+    } catch (error) {
+      if (authContext) {
+        this.logger.error(
+          `Scoped camera registry read failed for tenant "${tenantId}": ${errorMessage(error)}`,
+        );
+        throw new ServiceUnavailableException('camera inventory is temporarily unavailable');
+      }
+      // Unscoped reads may serve the cache: it is the same tenant-wide list the
+      // registry would have returned, only older. Say so, because a dashboard
+      // quietly serving yesterday's inventory looks exactly like a healthy one.
+      this.logger.warn(
+        `Camera registry read failed for tenant "${tenantId}"; serving the local ` +
+          `camera cache, which may be stale: ${errorMessage(error)}`,
+      );
       const cached = await this.cameraModel.find({ tenantId }).lean<CameraEntity[]>().exec();
       return cached.map((camera) => ({ ...camera, site: camera.siteId })) as CameraReference[];
     }
@@ -461,7 +501,13 @@ export class OperationalTelemetryService {
       const data = Array.isArray(response?.data) ? response.data : [];
       await this.backfillAgents(data);
       return data;
-    } catch {
+    } catch (error) {
+      // Tenant-wide, never principal-scoped, so the cache is a legitimate answer
+      // here — but a silent one was not.
+      this.logger.warn(
+        `Agent list read failed for tenant "${tenantId}"; serving the local agent ` +
+          `cache, which may be stale: ${errorMessage(error)}`,
+      );
       return this.agentModel.find({ tenantId }).lean<AgentEntity[]>().exec();
     }
   }

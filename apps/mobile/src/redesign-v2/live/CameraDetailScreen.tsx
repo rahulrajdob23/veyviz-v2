@@ -21,7 +21,11 @@ import { useTheme } from '../design-system/theme';
 import { RecordingCard } from '../more/components';
 import { formatFreshness } from '../state/freshness';
 import { useRefreshControl } from '../state/useRefreshControl';
-import { cameraHealthPresentation, type CameraDetailModel } from './cameraDetailProjection';
+import {
+  cameraHealthPresentation,
+  cameraSectionMessage,
+  type CameraDetailModel,
+} from './cameraDetailProjection';
 import type { LiveCamera } from './liveProjection';
 import { useCameraDetail } from './useCameraDetail';
 
@@ -274,7 +278,7 @@ function CameraDetailBody({
               fontFamily: theme.fontFamily.regular,
             }}
           >
-            No recent alerts for this camera.
+            {cameraSectionMessage('alerts', model.unavailable)}
           </Text>
         ) : (
           model.alerts.map((alert) => (
@@ -320,7 +324,7 @@ function CameraDetailBody({
               fontFamily: theme.fontFamily.regular,
             }}
           >
-            No recordings for this camera yet.
+            {cameraSectionMessage('recordings', model.unavailable)}
           </Text>
         ) : (
           model.recordings.map((recording) => (

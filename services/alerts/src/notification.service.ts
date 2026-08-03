@@ -398,7 +398,31 @@ export class NotificationService {
       return;
     }
 
-    await Promise.allSettled(tasks);
+    await this.settleAll(tasks, 'alert notification');
+  }
+
+  /**
+   * `Promise.allSettled` where the rejections are not thrown away.
+   *
+   * Settling rather than racing is right — one dead recipient must not stop the
+   * others — but the three call sites here then dropped every reason on the
+   * floor. The per-recipient sends log their own failures, so what was being
+   * lost is the failure that happens *around* them: a delivery job that cannot
+   * be written to the durable outbox at all, or the production guard that
+   * deliberately throws when the outbox is missing. Those left no line anywhere,
+   * and `notify` returned normally, so the alert read as notified.
+   *
+   * Errors are reported by type only, as the rest of this file does: a provider
+   * message can carry a recipient address or a credential.
+   */
+  private async settleAll(tasks: readonly Promise<unknown>[], stage: string) {
+    const results = await Promise.allSettled(tasks);
+    for (const result of results) {
+      if (result.status !== 'rejected') continue;
+      this.logger.error(
+        `${stage} dispatch failed ${sanitizeLogError(result.reason)}`,
+      );
+    }
   }
 
   private async sendWhatsapp(
@@ -516,7 +540,7 @@ export class NotificationService {
       }
     });
 
-    await Promise.allSettled(tasks);
+    await this.settleAll(tasks, `whatsapp/${activeWhatsappProvider}`);
   }
 
   private async sendEmail(
@@ -631,7 +655,7 @@ export class NotificationService {
       }
     });
 
-    await Promise.allSettled(tasks);
+    await this.settleAll(tasks, 'email/smtp');
   }
 
   private createTwilioWhatsappAdapter(): DeliveryProviderAdapter {

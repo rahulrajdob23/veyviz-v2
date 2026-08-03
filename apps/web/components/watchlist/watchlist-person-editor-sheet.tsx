@@ -77,6 +77,8 @@ type WatchlistPersonEditorSheetProps = {
     cameras: AlertScopeCameraOption[];
   };
   recipientOptions: WatchlistRecipientOption[];
+  /** True when the recipient list could not be loaded, so an empty list is not proof of "none configured". */
+  recipientsUnavailable?: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (values: WatchlistEditorSubmitValues) => Promise<void> | void;
 };
@@ -104,6 +106,7 @@ export default function WatchlistPersonEditorSheet({
   canManage,
   scopeOptions,
   recipientOptions,
+  recipientsUnavailable = false,
   onOpenChange,
   onSubmit,
 }: WatchlistPersonEditorSheetProps) {
@@ -535,7 +538,9 @@ export default function WatchlistPersonEditorSheet({
                               ))
                             ) : (
                               <p className="text-muted-foreground text-xs">
-                                {t('personPolicy.noRecipients')}
+                                {recipientsUnavailable
+                                  ? t('personPolicy.recipientsUnavailable')
+                                  : t('personPolicy.noRecipients')}
                               </p>
                             )}
                           </fieldset>

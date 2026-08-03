@@ -767,6 +767,7 @@
         "whatsappRecipients": "WhatsApp recipients",
         "whatsappPlaceholder": "+15551234567",
         "noRecipients": "No named recipients are configured in Settings.",
+        "recipientsUnavailable": "The recipient list could not be loaded, so it is not shown here. Saved recipients are unchanged.",
         "missingRecipient": "Not in the Settings recipient list",
         "removeRecipient": "Remove",
         "save": "Save policy",
@@ -809,6 +810,7 @@
         "whatsappRecipients": "WhatsApp recipients",
         "emailRecipients": "Email recipients",
         "noRecipients": "No named recipients are configured in Settings.",
+        "recipientsUnavailable": "The recipient list could not be loaded, so it is not shown here. Saved recipients are unchanged.",
         "globalFallback": "This person uses the global watchlist fallback policy.",
         "inheritingGlobalPolicy": "Inheriting global policy",
         "globalFallbackDetail": "This person uses the workspace default alert configuration. Enable the override above to change it."

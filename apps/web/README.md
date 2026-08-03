@@ -6,7 +6,7 @@ This guide is layered so anyone—from product folks to new developers—can und
 
 ## 1. High-Level Primer (Plain-Language)
 
-- **What is it?** The public-facing Veyviz dashboard built with Next.js 14.
+- **What is it?** The public-facing Veyviz dashboard built with Next.js 15.
 - **What does it show?** Device health snapshots, call-to-actions, and quick entry points into the platform.
 - **Who uses it?** End users and operators who need a visual overview of connected devices and services.
 - **Why keep it here?** It lives beside the backend so UI and API changes can ship together.
@@ -17,7 +17,7 @@ This guide is layered so anyone—from product folks to new developers—can und
 
 - **Framework**: Next.js App Router with TypeScript, Tailwind CSS, shadcn/ui components, and Radix primitives.
 - **Key folders**:
-  - `app/`: Routes and UI screens (`app/page.tsx`, `app/docs/page.tsx`, `app/devices/page.tsx`).
+  - `app/`: Routes and UI screens. Product screens live under the locale segment (`app/[locale]/dashboard/page.tsx`, `app/[locale]/devices/page.tsx`); `app/page.tsx` only redirects into the default locale.
   - `components/ui/`: Reusable shadcn-styled components (e.g., `button.tsx`).
   - `components/layout/`: Cross-cutting UI like the theme toggle.
   - `components/providers/`: React context providers (theme switching).
@@ -48,7 +48,7 @@ pnpm --filter @veyviz/web build   # Production build (generates .next)
 
 ### 3.3 Create a new page/route
 
-1. Inside `app/`, create a new folder named after the route (for `/reports`, create `app/reports/`).
+1. Inside `app/[locale]/`, create a new folder named after the route (for `/reports`, create `app/[locale]/reports/`).
 2. Add `page.tsx` with your React component.
 3. Export a default function; static data is fine while APIs are stubbed.
 4. If typedRoutes complains about missing links, ensure you reference the exact path (e.g., `<Link href="/reports" as={"/reports" satisfies Route}>`). For simple cases, matching the folder name is enough.
@@ -68,11 +68,11 @@ pnpm --filter @veyviz/web build   # Production build (generates .next)
 
 ## 4. Common Questions & Gotchas
 
-| Symptom                                         | Resolution                                                                                                    |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Lint fails with "Cannot find module '@/...'"    | Ensure `apps/web/tsconfig.json` still has `baseUrl: "."` and `paths: { "@/*": ["./*"] }`.                     |
-| Type errors about `/docs` or `/devices` route   | Those pages exist under `app/docs` and `app/devices`; keep them if you use the links, or update the href.     |
-| Symlink EPERM errors in `next build` on Windows | Use the Docker build (`docker compose ...`) which runs on Linux, or enable Developer Mode to permit symlinks. |
+| Symptom                                         | Resolution                                                                                                                                                                       |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lint fails with "Cannot find module '@/...'"    | Ensure `apps/web/tsconfig.json` still has `baseUrl: "."` and `paths: { "@/*": ["./*"] }`.                                                                                        |
+| Type errors about a route such as `/devices`    | Routes are locale-prefixed, so the page lives at `app/[locale]/devices`. Link with the locale segment, or drop the href if the page no longer exists (there is no `/docs` page). |
+| Symlink EPERM errors in `next build` on Windows | Use the Docker build (`docker compose ...`) which runs on Linux, or enable Developer Mode to permit symlinks.                                                                    |
 
 ---
 

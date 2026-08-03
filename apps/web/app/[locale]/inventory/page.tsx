@@ -256,6 +256,9 @@ function AuthorizedInventoryPage({
   };
   const [analyticsItems, setAnalyticsItems] = useState<AnalyticsItem[]>([]);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
+  // Without this, a failed read renders as "No perimeters or lines found in the database.",
+  // which tells the operator their configuration is gone when the request simply did not answer.
+  const [analyticsFailed, setAnalyticsFailed] = useState(false);
   const [hasLoadedAnalyticsItems, setHasLoadedAnalyticsItems] = useState(false);
 
   const syncInventoryHash = useCallback((tabId: InventoryTabId | null) => {
@@ -278,12 +281,14 @@ function AuthorizedInventoryPage({
   const fetchAnalyticsItems = useCallback(async () => {
     try {
       setAnalyticsLoading(true);
+      setAnalyticsFailed(false);
       const resp = await fetch(`/web-api/analytics/perimeters`, { headers: authHeaders });
       if (!resp.ok) throw new Error(`${resp.status}`);
       const data = await resp.json();
       setAnalyticsItems(data.items ?? []);
     } catch (err) {
       setAnalyticsItems([]);
+      setAnalyticsFailed(true);
       if (process.env.NODE_ENV !== 'production') {
         console.warn('[Analytics Data] fetch failed', err);
       }
@@ -1035,18 +1040,24 @@ function AuthorizedInventoryPage({
           <TabsContent value="analyticsData" className="mt-4 flex-1">
             <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap items-center gap-3">
-                <Badge variant="outline">
-                  {formatInventoryText(copy.analytics.countLabel, { count: analyticsItems.length })}
-                </Badge>
-                <span className="text-muted-foreground text-xs">
-                  {formatInventoryText(copy.analytics.perimeters, {
-                    count: analyticsItems.filter((i) => i.type === 'perimeter').length,
-                  })}{' '}
-                  ·{' '}
-                  {formatInventoryText(copy.analytics.lines, {
-                    count: analyticsItems.filter((i) => i.type === 'footfall').length,
-                  })}
-                </span>
+                {analyticsFailed ? null : (
+                  <>
+                    <Badge variant="outline">
+                      {formatInventoryText(copy.analytics.countLabel, {
+                        count: analyticsItems.length,
+                      })}
+                    </Badge>
+                    <span className="text-muted-foreground text-xs">
+                      {formatInventoryText(copy.analytics.perimeters, {
+                        count: analyticsItems.filter((i) => i.type === 'perimeter').length,
+                      })}{' '}
+                      ·{' '}
+                      {formatInventoryText(copy.analytics.lines, {
+                        count: analyticsItems.filter((i) => i.type === 'footfall').length,
+                      })}
+                    </span>
+                  </>
+                )}
               </div>
               <Button
                 variant="secondary"
@@ -1061,6 +1072,10 @@ function AuthorizedInventoryPage({
             {analyticsLoading && analyticsItems.length === 0 ? (
               <p className="text-muted-foreground py-8 text-center text-sm">
                 {copy.analytics.dataLoading}
+              </p>
+            ) : analyticsFailed ? (
+              <p className="text-destructive py-8 text-center text-sm">
+                {copy.analytics.loadFailed}
               </p>
             ) : analyticsItems.length === 0 ? (
               <p className="text-muted-foreground py-8 text-center text-sm">

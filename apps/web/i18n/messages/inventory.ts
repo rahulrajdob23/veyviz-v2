@@ -63,6 +63,7 @@ const INVENTORY_COPY = {
       lines: '{count} lines',
       loading: 'Loading...',
       empty: 'No perimeters or lines found in the database.',
+      loadFailed: 'Analytics data could not be loaded. Nothing has been deleted — try refresh.',
       headers: {
         name: 'Name',
         type: 'Type',
@@ -335,6 +336,7 @@ const INVENTORY_COPY = {
       lines: '{count} خط',
       loading: 'جارٍ التحميل...',
       empty: 'لم يتم العثور على أي محيطات أو خطوط في قاعدة البيانات.',
+      loadFailed: 'تعذّر تحميل بيانات التحليلات. لم يُحذف أي شيء — حاول التحديث.',
       headers: {
         name: 'الاسم',
         type: 'النوع',

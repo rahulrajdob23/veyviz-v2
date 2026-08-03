@@ -13,7 +13,6 @@ import { OidcGuard } from './auth/oidc.guard';
 import { LegalAcceptanceGuard } from './auth/legal-acceptance.guard';
 import { RolesGuard } from './auth/roles.guard';
 import { PermissionsGuard } from './auth/permissions.guard';
-import { MtlsCertificateStatusService } from './auth/mtls-certificate-status.service';
 import { SecurityAuditInterceptor } from './common/security-audit.interceptor';
 import { ProblemDetailsFilter } from './common/problem.filter';
 import { RequestLanguageResolver } from './i18n/request-language.resolver';
@@ -50,7 +49,12 @@ function resolveI18nPath() {
     ApiDomainModule,
   ],
   providers: [
-    MtlsCertificateStatusService,
+    // MtlsCertificateStatusService is deliberately NOT declared here. It is
+    // declared and exported by ApiDomainModule, which this module imports, so
+    // the APP_GUARD chain below resolves the same instance the controllers and
+    // DeviceMtlsGuard use. Declaring it here as well gave this module its own
+    // instance -- two independent certificate caches in one pod, so a subject
+    // refused on one request path stayed admitted on the other.
     JwtAssertionVerifierService,
     ProblemDetailsFilter,
     {

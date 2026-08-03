@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { of } from 'rxjs';
+import { ServiceUnavailableException } from '@nestjs/common';
+import { of, throwError } from 'rxjs';
 import { OperationalTelemetryService } from './operational-telemetry.service';
 
 function query<T>(value: T) {
@@ -147,6 +148,53 @@ describe('OperationalTelemetryService ownership', () => {
         }),
       }),
     ]);
+  });
+
+  // A principal-scoped registry read is the one Topology filters through IAM, so
+  // its failure cannot be answered from the local cache and must not be answered
+  // with an empty list either: "no cameras" is what a site that has gone dark
+  // looks like on the Live screen and on the dashboard.
+  it('fails a scoped camera read loudly instead of reporting an empty camera list', async () => {
+    const { service, cameraModel } = fixture();
+    (service as any).topologyClient = {
+      send: jest.fn().mockReturnValue(throwError(() => new Error('topology unreachable'))),
+    };
+
+    await expect(
+      service.listLiveCameras({
+        tenantId: 'tenant-a',
+        authContext: {
+          principalType: 'user',
+          principalIds: ['user-1'],
+          permissionId: 'camera.read',
+        },
+      }),
+    ).rejects.toBeInstanceOf(ServiceUnavailableException);
+    expect(cameraModel.find).not.toHaveBeenCalled();
+  });
+
+  it('serves the local camera cache when an unscoped registry read fails', async () => {
+    const { service, cameraModel } = fixture();
+    cameraModel.find.mockReturnValueOnce(
+      query([
+        {
+          tenantId: 'tenant-a',
+          id: 'agent-1-cam-1',
+          agentId: 'agent-1',
+          cameraId: 'cam-1',
+          name: 'Entrance',
+          siteId: 'site-1',
+        },
+      ]),
+    );
+    (service as any).topologyClient = {
+      send: jest.fn().mockReturnValue(throwError(() => new Error('topology unreachable'))),
+    };
+
+    await expect(service.listLiveCameras({ tenantId: 'tenant-a' })).resolves.toEqual([
+      expect.objectContaining({ id: 'agent-1-cam-1', status: 'offline' }),
+    ]);
+    expect(cameraModel.find).toHaveBeenCalledWith({ tenantId: 'tenant-a' });
   });
 
   it('persists and re-serves the connector-reported direct-feed listener', async () => {

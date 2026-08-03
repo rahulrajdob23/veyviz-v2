@@ -38,9 +38,10 @@ export type ResolveResourceInput<T> = {
 // A 401 means the session ended and the user can sign back in; a 403 means the
 // account is not allowed. Collapsing the first into the second (as an earlier
 // draft did) strands a signed-out user with a dead-end "not allowed" screen
-// and no path back to the login flow. Code fallbacks mirror the naming already
-// used across the mobile services (see mobileScreenState.mobileErrorScreen)
-// for error payloads that omit an HTTP status.
+// and no path back to the login flow. The code fallbacks below exist for error
+// payloads that carry no HTTP status at all, and match the code names that
+// actually reach here - the server's own, plus mobileApiClient.ts's
+// `HTTP_<status>` fallback and its LEGAL_ACCEPTANCE_REQUIRED.
 export function statusForError(error: MobileApiError): ResourceStatus {
   const code = error.code.trim().toUpperCase();
   if (error.status === 401 || /UNAUTHENTICATED|SESSION_EXPIRED|TOKEN_EXPIRED|HTTP_401/.test(code)) {

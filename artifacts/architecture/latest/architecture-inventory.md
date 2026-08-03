@@ -16,7 +16,7 @@ External AI and service-client ingest contracts remain stable. Any future extrac
 | Unsafe ALERTS_HOST/ALERTS_PORT fallbacks outside alerts | 0 |
 | Shared Mongo default findings | 4 |
 | Loose @Payload() types | 1 |
-| TCP-only health check findings | 25 |
+| TCP-only health check findings | 26 |
 
 
 ## Services
@@ -514,6 +514,7 @@ _None found._
 | deploy/k8s/base/runtime-config-controller/deployment.yaml | yes | no |
 | deploy/k8s/base/watchlist/watchlist-service/deployment.yaml | yes | no |
 | deploy/k8s/overlays/env/cost-cell/kustomization.yaml | yes | no |
+| deploy/onprem/docker-compose.onprem.yml | no | yes |
 | docker-compose.vm.yml | no | yes |
 
 

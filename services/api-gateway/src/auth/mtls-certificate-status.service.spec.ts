@@ -267,6 +267,42 @@ describe('MtlsCertificateStatusService', () => {
     },
   );
 
+  // A 4xx is an ANSWER, not an outage: the call reached Device Identity and
+  // came back with a stated reason. It must never be reported as an outage,
+  // because an outage is what opens the serve-stale path.
+  const AUTHORITY_REFUSAL_WIRE_SHAPES: Array<[string, unknown]> = [
+    [
+      'rotated internal service token',
+      { statusCode: 401, message: 'invalid internal service token' },
+    ],
+    ['semantic 400', { statusCode: 400, message: 'tenantId is required' }],
+    ['403 from the authority', { statusCode: 403, message: 'forbidden' }],
+    [
+      'no numeric status, token message only',
+      { status: 'error', message: 'invalid internal service token' },
+    ],
+  ];
+
+  it.each(AUTHORITY_REFUSAL_WIRE_SHAPES)(
+    'refuses outright when Device Identity refuses this gateway (%s)',
+    async (_label, rejection) => {
+      process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN =
+        'internal-test-token';
+      const service = new MtlsCertificateStatusService() as any;
+      service.identityClient = {
+        send: jest.fn().mockReturnValue(throwError(() => rejection)),
+      };
+
+      await expect(
+        (service as MtlsCertificateStatusService).assertDeviceCertificateActive(
+          'tenant-a',
+          'device-a',
+          'aabbcc',
+        ),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+    },
+  );
+
   it('reports authority outages as unavailable instead of falsely calling the certificate inactive', async () => {
     process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN = 'internal-test-token';
     const service = new MtlsCertificateStatusService() as any;
@@ -658,6 +694,91 @@ describe('MtlsCertificateStatusService certificate status cache', () => {
     await expect(
       service.assertServiceClientCertificateActive('t1', 'c1', 'aabbcc'),
     ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  // The other half of the security point of this file, and the half the
+  // deleted-subject tests above do not reach. Device Identity is HEALTHY here
+  // and has refused this gateway: a token rotation half-applied answers 401
+  // 'invalid internal service token', and a malformed payload answers a
+  // semantic 400. Both are answers, not outages. Serving the warm cached
+  // positive here would be answering an authentication failure from cached
+  // trust, which is the one thing this cache must never do.
+  const WARM_CACHE_REFUSALS: Array<[string, unknown]> = [
+    [
+      'rotated internal service token',
+      { statusCode: 401, message: 'invalid internal service token' },
+    ],
+    ['semantic 400', { statusCode: 400, message: 'tenantId is required' }],
+    [
+      'no numeric status, token message only',
+      { status: 'error', message: 'invalid internal service token' },
+    ],
+  ];
+
+  it.each(WARM_CACHE_REFUSALS)(
+    'fails closed on a warm cache when the authority refuses this gateway (%s)',
+    async (_label, rejection) => {
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+      const error = jest.spyOn(Logger.prototype, 'error').mockImplementation();
+      const { service, cache, advance, setAuthority } = buildService({
+        ttlMs: 30_000,
+        graceMs: 600_000,
+      });
+
+      await expect(
+        service.assertServiceClientCertificateActive('t1', 'c1', 'aabbcc'),
+      ).resolves.toEqual(PERMISSIONS);
+
+      setAuthority(() => {
+        throw rejection;
+      });
+      advance(30_000);
+
+      await expect(
+        service.assertServiceClientCertificateActive('t1', 'c1', 'aabbcc'),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      // Zero stale events: the grace window must not open for a refusal.
+      expect(
+        warn.mock.calls
+          .map((call) => String(call[0]))
+          .filter((message) =>
+            message.includes('mtls_certificate_status_stale_served'),
+          ),
+      ).toEqual([]);
+      // And the positive it was holding is dropped, so the refusal cannot be
+      // ridden out by waiting for the next request either.
+      expect(cache.size).toBe(0);
+      expect(
+        error.mock.calls
+          .map((call) => String(call[0]))
+          .filter((message) =>
+            message.includes('mtls_certificate_status_authority_refused'),
+          ),
+      ).toHaveLength(1);
+    },
+  );
+
+  // The documented remaining limit, pinned so nobody widens the fail-closed
+  // rule to 5xx by accident. A 5xx carries no decision about this subject --
+  // it says only that the authority could not complete the question, same as a
+  // timeout -- so it stays an outage and may still serve stale.
+  it('still serves stale when the authority answers 5xx on a bug of its own', async () => {
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    const { service, advance, setAuthority } = buildService({
+      ttlMs: 30_000,
+      graceMs: 600_000,
+    });
+
+    await service.assertServiceClientCertificateActive('t1', 'c1', 'aabbcc');
+
+    setAuthority(() => {
+      throw { statusCode: 500, message: 'unexpected token in JSON' };
+    });
+    advance(30_000);
+
+    await expect(
+      service.assertServiceClientCertificateActive('t1', 'c1', 'aabbcc'),
+    ).resolves.toEqual(PERMISSIONS);
   });
 
   it('does not serve stale when the failure is local rather than an authority outage', async () => {

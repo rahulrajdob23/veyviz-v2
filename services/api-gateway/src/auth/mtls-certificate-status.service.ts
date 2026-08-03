@@ -102,13 +102,26 @@ const HARD_MAX_ENTRIES = 100_000;
  * paying one RPC for each costs nothing worth having. Any cached positive for
  * a key is dropped the moment that key produces a rejection.
  *
- * WHAT COUNTS AS A REJECTION rather than an outage is decided in
- * isConfirmedMissingCertificate at the foot of this file, and it is the line
- * that keeps the paragraph below honest. Every NotFound-shaped answer from
- * Device Identity is a rejection: no active certificate, no such device, no
- * such service client. Deleting a device or a service client keeps that subject
- * out of the serve-stale path entirely, so its exposure stays bounded by the
- * TTL instead of widening to the grace window.
+ * WHAT COUNTS AS A REJECTION rather than an outage is decided by
+ * isConfirmedMissingCertificate and isAuthorityRefusal at the foot of this
+ * file, and those two lines are what keep the paragraph below honest. Two
+ * different things are rejections, and neither may serve stale:
+ *
+ *   - Every NotFound-shaped answer: no active certificate, no such device, no
+ *     such service client. Deleting a device or a service client keeps that
+ *     subject out of the serve-stale path entirely.
+ *   - Every other 4xx the authority answers with. A 4xx is a DECISION -- the
+ *     call reached Device Identity and came back with a stated reason -- so it
+ *     is not an outage however inconvenient it is. A 401 'invalid internal
+ *     service token' from a half-applied token rotation is the case that
+ *     actually happens, and it is an authentication failure, so it fails
+ *     closed. Serving cached trust on an authorization failure would turn this
+ *     cache from something that costs availability into an authentication
+ *     bypass.
+ *
+ * Either way the subject's exposure stays bounded by the TTL instead of
+ * widening to the grace window. Only a call that produced no answer at all
+ * (transport failure, timeout, connection refused) or a 5xx is an outage.
  *
  * It is NOT refused instantly, and an earlier draft of this comment said it
  * was. Read resolveStatus in order. A positive entry younger than the TTL is
@@ -122,8 +135,9 @@ const HARD_MAX_ENTRIES = 100_000;
  * grace window.
  *
  * SERVE-STALE ON AUTHORITY OUTAGE, BOUNDED. If the authority call failed with
- * ServiceUnavailable (never a rejection, and never a local failure such as a
- * missing internal service token) and we hold a positive result
+ * ServiceUnavailable (never a rejection, never an authority refusal, and never
+ * a local failure such as a missing internal service token) and we hold a
+ * positive result
  * confirmed within MTLS_CERT_STATUS_CACHE_GRACE_MS (default 600s, hard maximum
  * 900s), the request is admitted on cached trust and logged at WARN as
  * `mtls_certificate_status_stale_served`. Past the grace window the entry is
@@ -171,26 +185,30 @@ const HARD_MAX_ENTRIES = 100_000;
  * kind of false that a security reviewer would have taken at face value.
  * "Unreachable" means unreachable FROM THIS PROCESS, which is not the same as
  * Device Identity being down: the 2026-07-12 incident was a NetworkPolicy that
- * allowed 7001/8080 and not 7012 with the service healthy throughout, and a 401
- * on a mid-rotation internal token lands in this same branch (KNOWN LIMIT
- * below). An operator can record a revocation perfectly normally in every one
- * of those states. Assume the whole grace window is exposed.
+ * allowed 7001/8080 and not 7012 with the service healthy throughout. An
+ * operator can record a revocation perfectly normally in that state. Assume the
+ * whole grace window is exposed.
  *
  * The service-client runtime permission list is cached alongside the status,
  * so a permission grant or removal is subject to the same delay.
  *
- * KNOWN LIMIT, deliberate, and broader than one example: sendIdentity turns
- * EVERY error it cannot read as NotFound-shaped into ServiceUnavailable. So the
- * serve-stale branch does not mean "Device Identity was unreachable" -- it
- * means "the call failed and was not a rejection". A healthy Device Identity
- * refusing THIS gateway's internal service token (a rotation mid-flight,
- * answered 401 'invalid internal service token'), or answering 500 on a bug of
- * its own, is classified as an outage here and serves stale inside the grace
- * window. The alternative -- failing closed the instant a token rotation is
- * half-applied -- trades away the exact availability this cache exists to buy.
- * The grace bound still applies, so the exposure is the same ten minutes as a
- * real outage, not an open door. Do not read a stale_served log as evidence
- * that the authority was down.
+ * KNOWN LIMIT, narrowed but not gone. sendIdentity used to turn EVERY error it
+ * could not read as NotFound-shaped into ServiceUnavailable, so a healthy
+ * Device Identity refusing THIS gateway's internal service token (a rotation
+ * mid-flight, answered 401 'invalid internal service token') was classified as
+ * an outage and served stale for the whole grace window. That was an
+ * authentication failure being answered from cached trust, and it is fixed: any
+ * 4xx now fails closed, immediately, with no stale serving.
+ *
+ * What remains is the 5xx case. A Device Identity that answers 500 on a bug of
+ * its own is still classified as an outage here and still serves stale inside
+ * the grace window. That is deliberate: a 5xx carries no decision about this
+ * subject, it only says the authority could not complete the question, which is
+ * the same information a timeout carries. The grace bound applies, so the
+ * exposure is the same ten minutes as a real outage rather than an open door.
+ * So the serve-stale branch still does not mean "Device Identity was
+ * unreachable" -- it means "the call produced no usable answer". Do not read a
+ * stale_served log as evidence that the authority was down.
  *
  * Distinct from the above, and correctly handled: a token missing on OUR side
  * never reaches that branch at all. requireOwnerInternalToken throws a plain
@@ -206,16 +224,22 @@ const HARD_MAX_ENTRIES = 100_000;
  * revocation delay above: every instance is independently bounded by the same
  * TTL and grace.
  *
- * "PER PROCESS" is what this used to say, and it is wrong. The class is listed
- * in the providers array of BOTH app.module.ts and api-domain.module.ts, and
- * app.module.ts also imports ApiDomainModule. A Nest module that declares a
- * provider in its own providers array gets its own instance even when an
- * imported module exports the same token, so one pod holds TWO of these Maps
- * today: the app.module copy that the APP_GUARD chain resolves, and the
- * ApiDomainModule copy its controllers resolve. Every key is therefore fetched
- * and cold-missed twice and the hit rate is roughly halved. Bounds are
- * unaffected. Fixing it means dropping one of the two registrations, which is
- * a change to the module files rather than to this one.
+ * "PER PROCESS" is now true again, and it was not always. The class used to be
+ * listed in the providers array of BOTH app.module.ts and api-domain.module.ts
+ * while app.module.ts also imports ApiDomainModule. A Nest module that declares
+ * a provider in its own providers array gets its own instance even when an
+ * imported module exports the same token, so one pod held TWO of these Maps:
+ * the app.module copy that the APP_GUARD chain (OidcGuard) resolved, and the
+ * ApiDomainModule copy that its controllers and DeviceMtlsGuard resolved. Every
+ * key was fetched and cold-missed twice, the hit rate was roughly halved, and
+ * -- the reason it mattered beyond cost -- the `cache.delete(key)` that a
+ * rejection performs only emptied the Map of whichever instance saw the
+ * rejection, so a subject refused on one request path stayed admitted on the
+ * other until that second Map's own TTL lapsed. The duplicate registration in
+ * app.module.ts is gone; ApiDomainModule declares and exports it, and AppModule
+ * resolves that one instance through its import. Do not re-add it: a provider
+ * belongs in exactly one providers array. mtls-certificate-status.module-wiring
+ * .spec.ts fails if it comes back.
  *
  * MEMORY: bounded by MTLS_CERT_STATUS_CACHE_MAX_ENTRIES (default 5000, hard
  * maximum 100000). An entry is a few hundred bytes, so the default ceiling is
@@ -510,7 +534,8 @@ export class MtlsCertificateStatusService {
         this.identityClient.send<unknown>({ cmd }, payload),
       );
     } catch (error) {
-      if (isConfirmedMissingCertificate(error)) {
+      const upstream = readUpstreamError(error);
+      if (isConfirmedMissingCertificate(upstream)) {
         this.logger.warn(
           JSON.stringify({
             event: 'mtls_certificate_status_rejected',
@@ -519,6 +544,24 @@ export class MtlsCertificateStatusService {
           }),
         );
         throw new UnauthorizedException('mTLS certificate is not active');
+      }
+      if (isAuthorityRefusal(upstream)) {
+        // The authority ANSWERED and refused us. Not an outage, so it must not
+        // reach the serve-stale path -- an authorization failure served from
+        // cached trust is an authentication bypass. ERROR, not WARN: this one
+        // is nearly always our own internal service token, and nothing else in
+        // the system will tell an operator that.
+        this.logger.error(
+          JSON.stringify({
+            event: 'mtls_certificate_status_authority_refused',
+            reason: 'authority_refused_this_gateway',
+            status: upstream.status,
+            checkType: cmd,
+          }),
+        );
+        throw new UnauthorizedException(
+          'mTLS certificate status check was refused',
+        );
       }
       this.logger.warn(
         JSON.stringify({
@@ -679,20 +722,41 @@ function hasNotFoundMessage(value: string) {
 }
 
 /**
- * First candidate that is actually a number. Nest's own RPC error envelope
+ * Every 4xx-shaped refusal that is NOT a NotFound, in the shapes it reaches us
+ * in when the Nest envelope carries no numeric status to read. Same fallback
+ * the NotFound list above relies on, for the same reason: over Nest TCP an
+ * error the framework could not classify arrives as `{ status: 'error',
+ * message }`, and the message is then the only evidence left.
+ *
+ * 'internal service token' is the one that actually happens -- a token rotation
+ * half-applied, with Device Identity answering 401 'invalid internal service
+ * token' while it is otherwise perfectly healthy.
+ */
+const AUTHORITY_REFUSAL_MESSAGES = [
+  'internal service token',
+  'unauthorized',
+  'forbidden',
+];
+
+type UpstreamError = { status?: number; message: string };
+
+/**
+ * Everything worth reading off an error that came back from Device Identity,
+ * read ONCE so the two classification tests below cannot disagree about the
+ * same error.
+ *
+ * Only a NUMERIC candidate counts as the status. Nest's own RPC error envelope
  * carries `status: 'error'` (a string) for anything it could not classify, and
  * a plain `??` chain would stop on that string and never look at a numeric
  * `statusCode` sitting beside it -- reading a stated 404 as an outage.
  */
-function firstNumericStatus(...values: unknown[]) {
-  return values.find((value) => typeof value === 'number');
-}
-
-function isConfirmedMissingCertificate(error: unknown) {
+function readUpstreamError(error: unknown): UpstreamError {
   if (typeof error === 'string') {
-    return hasNotFoundMessage(error);
+    return { message: error };
   }
-  if (!error || typeof error !== 'object') return false;
+  if (!error || typeof error !== 'object') {
+    return { message: '' };
+  }
   const candidate = error as {
     getStatus?: () => number;
     status?: unknown;
@@ -701,14 +765,40 @@ function isConfirmedMissingCertificate(error: unknown) {
     error?: string;
     response?: { statusCode?: unknown; message?: string };
   };
-  const status = firstNumericStatus(
+  const status = [
     typeof candidate.getStatus === 'function'
       ? candidate.getStatus()
       : undefined,
     candidate.status,
     candidate.statusCode,
     candidate.response?.statusCode,
-  );
-  const message = `${candidate.message ?? ''} ${candidate.error ?? ''} ${candidate.response?.message ?? ''}`;
+  ].find((value): value is number => typeof value === 'number');
+  return {
+    status,
+    message: `${candidate.message ?? ''} ${candidate.error ?? ''} ${candidate.response?.message ?? ''}`,
+  };
+}
+
+function isConfirmedMissingCertificate({ status, message }: UpstreamError) {
   return status === 404 || hasNotFoundMessage(message);
+}
+
+/**
+ * The authority answered and refused THIS gateway. A 4xx is a decision, not an
+ * outage: the call reached Device Identity and came back with a stated reason,
+ * so there is nothing to wait out and no cached trust that may stand in for it.
+ * 401 'invalid internal service token' (a half-applied token rotation) and a
+ * semantic 400 both land here and both must fail closed.
+ *
+ * 5xx deliberately does NOT land here. A 5xx carries no decision about this
+ * subject -- it says only that the authority could not complete the question,
+ * which is the same information a timeout carries -- so it stays an outage and
+ * may still serve stale inside the grace window.
+ */
+function isAuthorityRefusal({ status, message }: UpstreamError) {
+  if (typeof status === 'number') {
+    return status >= 400 && status < 500;
+  }
+  const text = message.toLowerCase();
+  return AUTHORITY_REFUSAL_MESSAGES.some((fragment) => text.includes(fragment));
 }

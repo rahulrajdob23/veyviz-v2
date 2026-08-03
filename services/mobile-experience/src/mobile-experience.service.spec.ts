@@ -1159,6 +1159,21 @@ describe('MobileExperienceService tenant-safe composition', () => {
     expect(aggregate?.completeness).toBe('unavailable');
   });
 
+  it('marks an empty recordings page unavailable instead of claiming the site has no footage', async () => {
+    const { service, send } = createService();
+    const result = await service.recordings({
+      ...listRequest(principal({ allowedCameraIds: [] })),
+      query: { page: 1, limit: 20, order: 'startedAt_desc' },
+    });
+    expect(send).not.toHaveBeenCalled();
+    expect(result.rows).toEqual([]);
+    const meta = result.meta as { total: number; p0State?: Record<string, unknown> };
+    expect(meta.total).toBe(0);
+    expect(meta.p0State).toEqual(
+      expect.objectContaining({ availability: 'unavailable', completeness: 'unavailable' }),
+    );
+  });
+
   it('fails closed when a paged owner omits stable paging metadata', async () => {
     const { service } = createService(async () => ({ data: [], meta: { total: 0 } }));
     await expect(service.alerts(listRequest())).rejects.toMatchObject({
