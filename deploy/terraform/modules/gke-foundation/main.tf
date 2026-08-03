@@ -15,7 +15,38 @@ locals {
   cloud_build_release_member               = "serviceAccount:${google_service_account.release_build.email}"
   cloud_build_service_agent_member         = "serviceAccount:service-${data.google_project.current.number}@gcp-sa-cloudbuild.iam.gserviceaccount.com"
 
-  required_services = toset([
+  # MongoDB durability. Two mutually exclusive modes, see var.mongodb_backup_mode.
+  mongodb_snapshot_mode    = var.mongodb_backup_mode == "snapshot"
+  mongodb_gke_backup_mode  = var.mongodb_backup_mode == "gke-backup"
+  mongodb_snapshot_enabled = local.mongodb_snapshot_mode && var.mongodb_snapshot_schedule_enabled
+  mongodb_disk_zone        = var.mongodb_snapshot_disk_zone != null ? var.mongodb_snapshot_disk_zone : var.cluster_location
+  mongodb_data_disk_name   = coalesce(var.mongodb_data_disk_name, "${var.cluster_name}-mongodb-data")
+  mongodb_cluster_id       = var.create_cluster ? try(google_container_cluster.this[0].id, null) : "projects/${var.gcp_project_id}/locations/${coalesce(var.cluster_location, var.region)}/clusters/${var.cluster_name}"
+
+  # Every disk the snapshot schedule is meant to cover: the Terraform-owned named
+  # disk and any retrofitted CSI pvc-<uuid> disk.
+  mongodb_backup_disk_names = distinct(concat(
+    var.mongodb_data_disk_enabled ? [local.mongodb_data_disk_name] : [],
+    var.mongodb_snapshot_disk_names,
+  ))
+
+  # Log-based signal that a backup actually happened. Overridable with
+  # var.mongodb_backup_log_filter because these audit-log shapes are not verified
+  # against a live project in this repo.
+  mongodb_backup_default_log_filter = local.mongodb_gke_backup_mode ? join(" AND ", [
+    "protoPayload.serviceName=\"gkebackup.googleapis.com\"",
+    "protoPayload.methodName:\"CreateBackup\"",
+    "protoPayload.resourceName:\"backupPlans/${var.cluster_name}-mongodb\"",
+    "severity!=\"ERROR\"",
+    ]) : join(" AND ", concat([
+      "resource.type=\"gce_disk\"",
+      "protoPayload.methodName=\"compute.disks.createSnapshot\"",
+      "severity!=\"ERROR\"",
+    ],
+    length(local.mongodb_backup_disk_names) == 0 ? [] : ["protoPayload.resourceName=~\"disks/(${join("|", local.mongodb_backup_disk_names)})$\""],
+  ))
+
+  required_services = toset(concat([
     "artifactregistry.googleapis.com",
     "certificatemanager.googleapis.com",
     "cloudbuild.googleapis.com",
@@ -31,7 +62,7 @@ locals {
     "servicenetworking.googleapis.com",
     "sqladmin.googleapis.com",
     "storage.googleapis.com",
-  ])
+  ], local.mongodb_gke_backup_mode ? ["gkebackup.googleapis.com"] : []))
 }
 
 resource "google_project_service" "required" {
@@ -258,6 +289,10 @@ resource "google_compute_router_nat" "nat" {
   router                             = google_compute_router.nat[0].name
   nat_ip_allocate_option             = "AUTO_ONLY"
   source_subnetwork_ip_ranges_to_nat = "ALL_SUBNETWORKS_ALL_IP_RANGES"
+
+  # null is the same as omitting the argument, so an unset variable leaves this
+  # Optional + Computed field on whatever the live NAT already reports.
+  enable_endpoint_independent_mapping = var.nat_endpoint_independent_mapping
 }
 
 resource "google_compute_global_address" "private_service_access" {
@@ -538,7 +573,7 @@ resource "google_container_node_pool" "pool" {
 # KEEP_AUTO_SNAPSHOTS means deleting the PVC (which makes the CSI driver delete
 # the disk) does not take the snapshots with it.
 resource "google_compute_resource_policy" "mongodb_snapshot" {
-  count = var.mongodb_snapshot_schedule_enabled ? 1 : 0
+  count = local.mongodb_snapshot_enabled ? 1 : 0
 
   name        = "${var.cluster_name}-mongodb-daily-snapshot"
   project     = var.gcp_project_id
@@ -566,11 +601,196 @@ resource "google_compute_resource_policy" "mongodb_snapshot" {
   depends_on = [time_sleep.api_propagation]
 }
 
+# Attaches the schedule to every disk it is meant to cover:
+#   - the Terraform-owned named disk below (mongodb_data_disk_enabled), and
+#   - retrofitted CSI pvc-<uuid> disks named in mongodb_snapshot_disk_names,
+#     which is how veyviz-product's live disk gets covered without moving data.
+#
+# The disk name is known at plan time in both cases, so this needs no manual step
+# and lands in the same apply that creates the disk. The GA google provider does
+# not expose resource_policies on google_compute_disk (it is google-beta only),
+# so the attachment is a separate resource rather than a disk argument. Same
+# apply, one extra API call, no chicken and egg.
 resource "google_compute_disk_resource_policy_attachment" "mongodb_snapshot" {
-  for_each = var.mongodb_snapshot_schedule_enabled ? toset(var.mongodb_snapshot_disk_names) : toset([])
+  for_each = local.mongodb_snapshot_enabled ? toset(local.mongodb_backup_disk_names) : toset([])
 
   name    = google_compute_resource_policy.mongodb_snapshot[0].name
   disk    = each.key
   project = var.gcp_project_id
-  zone    = coalesce(var.mongodb_snapshot_disk_zone, var.cluster_location)
+  zone    = local.mongodb_disk_zone
+
+  depends_on = [google_compute_disk.mongodb_data]
+}
+
+# Option A, the default: Terraform owns the MongoDB data disk by name.
+#
+# The pd.csi.storage.gke.io driver names a dynamically provisioned disk
+# pvc-<uuid> at bind time, so Terraform can never name it at plan time and the
+# snapshot schedule above had nothing to attach to. Creating the disk here gives
+# it a deterministic name, so the attachment above runs on the first apply.
+#
+# The MongoDB StatefulSet adopts this disk through a statically provisioned
+# PersistentVolume with claimRef - see mongodb.adoptDisk in
+# deploy/helm/veyviz-hub/values.yaml. Both sides must be switched on together.
+#
+# prevent_destroy: this disk is every alert, camera, site, topology setting,
+# recording, report, user and legal record in the product. Terraform must never
+# be able to remove it, including by flipping mongodb_data_disk_enabled back to
+# false - that plan will fail rather than delete, which is the intent.
+resource "google_compute_disk" "mongodb_data" {
+  count = var.mongodb_data_disk_enabled ? 1 : 0
+
+  name        = local.mongodb_data_disk_name
+  project     = var.gcp_project_id
+  zone        = local.mongodb_disk_zone
+  type        = var.mongodb_data_disk_type
+  size        = var.mongodb_data_disk_size_gb
+  description = "Veyviz MongoDB data disk, adopted by the mongodb StatefulSet through a static PersistentVolume."
+  labels      = merge(local.common_labels, { component = "mongodb" })
+
+  lifecycle {
+    prevent_destroy = true
+
+    precondition {
+      condition     = local.mongodb_disk_zone != null
+      error_message = "mongodb_data_disk_enabled requires a zone: set mongodb_snapshot_disk_zone (a regional cluster_location cannot host a zonal persistent disk)."
+    }
+  }
+
+  depends_on = [time_sleep.api_propagation]
+}
+
+# Option B, opt-in: Backup for GKE. Mutually exclusive with Option A's snapshot
+# schedule by construction - google_compute_resource_policy.mongodb_snapshot is
+# only created when mongodb_backup_mode = "snapshot".
+#
+# Switching mongodb_backup_mode from "snapshot" to "gke-backup" DESTROYS the
+# snapshot resource policy and detaches it from the disk. Existing snapshots are
+# kept (on_source_disk_delete = KEEP_AUTO_SNAPSHOTS covers disk deletion, and
+# deleting a schedule never deletes snapshots it already took), but no NEW
+# snapshots are taken from that moment on, and the first GKE backup does not
+# exist until the plan's cron next fires. No data is deleted either way; the gap
+# is in coverage, not in the database. Switch back the same way.
+resource "google_gke_backup_backup_plan" "mongodb" {
+  count = local.mongodb_gke_backup_mode ? 1 : 0
+
+  name     = "${var.cluster_name}-mongodb"
+  project  = var.gcp_project_id
+  location = var.region
+  cluster  = local.mongodb_cluster_id
+  labels   = merge(local.common_labels, { component = "mongodb" })
+
+  backup_schedule {
+    cron_schedule = var.mongodb_gke_backup_cron
+    paused        = false
+  }
+
+  retention_policy {
+    backup_delete_lock_days = var.mongodb_gke_backup_delete_lock_days
+    backup_retain_days      = var.mongodb_gke_backup_retain_days
+  }
+
+  backup_config {
+    include_volume_data = true
+    include_secrets     = true
+
+    all_namespaces = length(var.mongodb_gke_backup_namespaces) == 0 ? true : null
+
+    dynamic "selected_namespaces" {
+      for_each = length(var.mongodb_gke_backup_namespaces) == 0 ? [] : [1]
+
+      content {
+        namespaces = var.mongodb_gke_backup_namespaces
+      }
+    }
+  }
+
+  depends_on = [time_sleep.api_propagation]
+}
+
+# The alarm. This work exists because a nightly archive was effectively empty for
+# twelve days and a human found it by reading logs. There is no Cloud Monitoring
+# metric for "age of newest snapshot" and none for "last GKE backup succeeded",
+# so the only signal that detects SILENCE rather than an explicit failure is a
+# log-based counter over the backup-creation audit log, alerted on absence.
+#
+# The condition is a threshold on a 24h rolling count with
+# evaluation_missing_data = EVALUATION_MISSING_DATA_ACTIVE, deliberately not a
+# plain failure alert: a job that never runs emits no failure, so a
+# failure-triggered alert would have stayed quiet through exactly the incident
+# this replaces.
+resource "google_logging_metric" "mongodb_backup_succeeded" {
+  count = var.mongodb_backup_alert_enabled && (local.mongodb_snapshot_enabled || local.mongodb_gke_backup_mode) ? 1 : 0
+
+  name    = "${var.cluster_name}-mongodb-backup-succeeded"
+  project = var.gcp_project_id
+  filter  = coalesce(var.mongodb_backup_log_filter, local.mongodb_backup_default_log_filter)
+
+  description = "One entry per successful MongoDB ${var.mongodb_backup_mode} backup. Absence of this metric is the backup-stopped alarm."
+
+  metric_descriptor {
+    metric_kind = "DELTA"
+    value_type  = "INT64"
+    unit        = "1"
+  }
+
+  depends_on = [time_sleep.api_propagation]
+}
+
+resource "google_monitoring_alert_policy" "mongodb_backup_stalled" {
+  count = var.mongodb_backup_alert_enabled && (local.mongodb_snapshot_enabled || local.mongodb_gke_backup_mode) ? 1 : 0
+
+  project      = var.gcp_project_id
+  display_name = "${var.cluster_name} MongoDB backups have stopped"
+  combiner     = "OR"
+  enabled      = true
+
+  conditions {
+    display_name = "No MongoDB ${var.mongodb_backup_mode} backup in the last 24h"
+
+    condition_threshold {
+      filter          = "metric.type=\"logging.googleapis.com/user/${google_logging_metric.mongodb_backup_succeeded[0].name}\""
+      comparison      = "COMPARISON_LT"
+      threshold_value = 1
+      duration        = "${var.mongodb_backup_alert_grace_hours * 3600}s"
+
+      aggregations {
+        alignment_period     = "86400s"
+        per_series_aligner   = "ALIGN_COUNT"
+        cross_series_reducer = "REDUCE_SUM"
+      }
+
+      trigger {
+        count = 1
+      }
+
+      # The point of the whole policy: fire when the metric stops producing data
+      # at all, not only when it produces a zero.
+      evaluation_missing_data = "EVALUATION_MISSING_DATA_ACTIVE"
+    }
+  }
+
+  notification_channels = var.monitoring_notification_channel_ids
+
+  alert_strategy {
+    auto_close = "604800s"
+  }
+
+  documentation {
+    mime_type = "text/markdown"
+    content   = <<-EOT
+      No successful MongoDB ${var.mongodb_backup_mode} backup has been recorded for ${var.cluster_name} in the last 24 hours.
+
+      MongoDB is a single-replica StatefulSet on one persistent disk holding every
+      alert, camera, site, topology setting, recording, report, user and legal
+      record. While this alert is open the product has no recent block-level
+      recovery point.
+
+      Check: `gcloud compute snapshots list --filter="sourceDisk~${local.mongodb_data_disk_name}"`
+      for snapshot mode, or `gcloud beta container backup-restore backups list
+      --backup-plan=${var.cluster_name}-mongodb --location=${var.region}` for gke-backup mode.
+    EOT
+  }
+
+  depends_on = [time_sleep.api_propagation]
 }

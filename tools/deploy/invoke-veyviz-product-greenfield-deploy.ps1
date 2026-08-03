@@ -13,6 +13,7 @@ param(
   [string]$GoogleCredentialsPath = '',
   [string]$ProjectBootstrapTfvarsPath = '',
   [string]$ExpectedOperatorAccount = '',
+  [string]$ConfirmBackupMode = '',
   [string]$RunId = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ'),
   [string]$BuildTag = '',
   [string]$DeclaredSourceRemote = 'origin',
@@ -316,6 +317,72 @@ if ($TerraformAction -eq 'ApplyApprovedPlan' -and $selectedTerraformPhases.Count
 }
 if ($TerraformAction -eq 'Plan' -and $ApprovedPlanDigest) {
   throw 'ApprovedPlanDigest is valid only with -TerraformAction ApplyApprovedPlan.'
+}
+
+# MongoDB backup gate. Foundation is the phase that creates whichever backup
+# mechanism this target is configured for, and the two mechanisms are mutually
+# exclusive: applying the other one deletes the mechanism in use and leaves a gap
+# until the new one first runs. So the operator states which one they mean instead
+# of inheriting it from a file they may not have read.
+#
+# The configured value is read from the target's OWN tfvars, never re-derived, so
+# the notice can never disagree with what Terraform applies. Missing key means the
+# Terraform default, which is snapshot.
+#
+# (Keep this file pure ASCII. PowerShell reads it as ANSI here, so a stray em-dash
+# is a parse error, not a typo.)
+if (($selectedPhases -contains 'Foundation') -and (Test-Path -LiteralPath $tfvarsPath -PathType Leaf)) {
+  $backupTfvars = Get-Content -LiteralPath $tfvarsPath -Raw | ConvertFrom-Json
+  $backupTfvarsField = {
+    param([string]$Name, [string]$Default = '')
+    $property = $backupTfvars.PSObject.Properties[$Name]
+    if ($property -and "$($property.Value)") { return [string]$property.Value }
+    return $Default
+  }
+  $configuredBackupMode = & $backupTfvarsField 'mongodb_backup_mode' 'snapshot'
+  $adoptsNamedDisk = (& $backupTfvarsField 'mongodb_data_disk_enabled' 'False') -eq 'True'
+
+  $backupModeMeaning = switch ($configuredBackupMode) {
+    'snapshot' {
+      'daily Compute Engine snapshots of the MongoDB disk, kept for the configured retention. Nothing under Backup for GKE is created.'
+    }
+    'gke-backup' {
+      'Backup for GKE. This enables the gkebackup API, bills per protected GiB, and creates NO disk snapshot schedule.'
+    }
+    default {
+      throw ("mongodb_backup_mode in $tfvarsPath is '$configuredBackupMode'. " +
+        'It must be snapshot or gke-backup. Fix the environment input and re-render; do not hand-edit the generated tfvars.')
+    }
+  }
+
+  Write-Output "MongoDB backup mode: $configuredBackupMode"
+  Write-Output "  What this creates: $backupModeMeaning"
+  Write-Output "  Read from: $tfvarsPath (mongodb_backup_mode)"
+  Write-Output '  The two modes are mutually exclusive. Switching a live environment stops the mechanism it is using now and leaves it uncovered until the new one first runs.'
+  if ($adoptsNamedDisk) {
+    Write-Output '  MongoDB will bind to the Terraform-owned named disk (mongodb_data_disk_enabled is true, paired with mongodb.adoptDisk in the Helm values).'
+    Write-Output '  That is safe ONLY on a first install into an empty namespace. An environment that already holds data would come up EMPTY, with the real disk left detached.'
+  }
+
+  if ($ConfirmBackupMode) {
+    if ($ConfirmBackupMode -ne $configuredBackupMode) {
+      throw ("-ConfirmBackupMode says '$ConfirmBackupMode' but $tfvarsPath is configured for " +
+        "'$configuredBackupMode'. Nothing was applied. Either confirm '$configuredBackupMode', or " +
+        "change the environment input to '$ConfirmBackupMode' and re-render the profile.")
+    }
+  } elseif ($preview) {
+    Write-Output "  Preview only. The Execute run of this phase requires -ConfirmBackupMode $configuredBackupMode, or an operator answering the prompt at the console."
+  } elseif (-not [Environment]::UserInteractive -or [Console]::IsInputRedirected) {
+    # Fail closed. An unattended run has nobody to ask, and silence is not consent.
+    throw ("MongoDB backup mode '$configuredBackupMode' needs an operator confirmation and this run " +
+      'has no interactive console. Read the notice above, then re-run with ' +
+      "-ConfirmBackupMode $configuredBackupMode.")
+  } else {
+    $backupModeAnswer = Read-Host "Type the backup mode to confirm you have read the above ($configuredBackupMode)"
+    if ("$backupModeAnswer".Trim() -ne $configuredBackupMode) {
+      throw ("Backup mode confirmation did not match '$configuredBackupMode'. Nothing was applied.")
+    }
+  }
 }
 
 $allowedRuntimeSecretNames = @(

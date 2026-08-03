@@ -33,6 +33,25 @@ variable "create_cloud_nat" {
   default     = true
 }
 
+variable "nat_endpoint_independent_mapping" {
+  type        = bool
+  description = <<-EOT
+    Cloud NAT endpoint-independent mapping. Without it Cloud NAT hands out a
+    different external port per destination (symmetric NAT), so a pod's
+    server-reflexive WebRTC candidate is useless to any peer and every session
+    falls back to a TURN relay. With it, one internal endpoint keeps one external
+    IP:port for every destination, which is the precondition for a direct path.
+
+    The google provider declares enable_endpoint_independent_mapping as
+    Optional + Computed (verified in the 6.50.0 provider schema), so there is NO
+    provider-side default. null therefore omits the argument entirely and keeps
+    whatever the live NAT already has, which is what every existing environment
+    gets on the next apply. Mutually exclusive with Dynamic Port Allocation per
+    the same provider schema; this module never sets that.
+  EOT
+  default     = null
+}
+
 variable "create_artifact_registry" {
   type    = bool
   default = true
@@ -244,18 +263,39 @@ variable "subnet_additional_secondary_ranges" {
   default     = []
 }
 
-# Scheduled disk snapshots for the MongoDB PersistentVolume.
+# MongoDB durability.
 #
-# The disk itself is created at runtime by the GKE pd.csi.storage.gke.io driver
-# when the StatefulSet's PVC binds, so Terraform never owns it and cannot name it
-# at plan time. The driver has no StorageClass parameter for resource policies
-# either (its parameter set is type, replication-type, disk-encryption-kms-key,
-# labels, resource-tags, provisioned-iops/throughput, storage-pools,
-# enable-confidential-storage, data-cache-*, enable-multi-zone-provisioning), so
-# a StorageClass cannot attach one. Terraform therefore owns the schedule, and
-# the CSI-created disk is attached to it by name once it exists — either through
-# mongodb_snapshot_disk_names below or with
-# `gcloud compute disks add-resource-policies`.
+# MongoDB is a single-replica StatefulSet on one persistent disk holding every
+# alert, camera, site, topology setting, recording, report, user and legal
+# record. Pod restart re-attaches the same disk; disk or zone loss is total loss.
+#
+# Two mutually exclusive modes:
+#
+#   snapshot   (default, Option A) - Terraform creates the data disk by name
+#                (mongodb_data_disk_enabled) and attaches a daily
+#                google_compute_resource_policy snapshot schedule to it at create
+#                time. The Helm chart adopts that disk through a static
+#                PersistentVolume (mongodb.adoptDisk).
+#   gke-backup (Option B)          - Backup for GKE backup plan instead. Requires
+#                gkebackup.googleapis.com, which this module then enables.
+#
+# The CSI driver names a dynamically provisioned disk pvc-<uuid> at bind time and
+# has no StorageClass parameter for resource policies, which is why a
+# Terraform-owned named disk is the default rather than a StorageClass tweak.
+# mongodb_snapshot_disk_names remains for the retrofit case only: an environment
+# that already has a live CSI disk with data on it (veyviz-product) attaches the
+# schedule to that disk by name and leaves mongodb_data_disk_enabled false.
+variable "mongodb_backup_mode" {
+  type        = string
+  description = "Which MongoDB block-level backup mechanism to create: snapshot (Compute Engine scheduled disk snapshots) or gke-backup (Backup for GKE). Mutually exclusive."
+  default     = "snapshot"
+
+  validation {
+    condition     = contains(["snapshot", "gke-backup"], var.mongodb_backup_mode)
+    error_message = "mongodb_backup_mode must be snapshot or gke-backup."
+  }
+}
+
 variable "mongodb_snapshot_schedule_enabled" {
   type        = bool
   description = "Create the daily snapshot-schedule resource policy for the MongoDB persistent disk."
@@ -281,12 +321,84 @@ variable "mongodb_snapshot_retention_days" {
 
 variable "mongodb_snapshot_disk_names" {
   type        = list(string)
-  description = "Names of the CSI-created persistent disks (pvc-<uuid>) to attach the snapshot schedule to. Empty until the MongoDB PVC has bound and its disk name is known; the schedule protects nothing while this is empty."
+  description = "Retrofit only: names of pre-existing CSI-created persistent disks (pvc-<uuid>) to attach the snapshot schedule to. Leave empty when mongodb_data_disk_enabled is true - the named disk is attached automatically."
   default     = []
 }
 
 variable "mongodb_snapshot_disk_zone" {
   type        = string
-  description = "Zone the MongoDB persistent disks live in. Defaults to cluster_location, which is correct for a zonal cluster."
+  description = "Zone the MongoDB persistent disk lives in. Defaults to cluster_location, which is correct for a zonal cluster. Required explicitly on a regional cluster, because a persistent disk is zonal."
   default     = null
+}
+
+variable "mongodb_data_disk_enabled" {
+  type        = bool
+  description = "Create the MongoDB data disk in Terraform with a deterministic name so the snapshot schedule can be attached at create time. Must be paired with mongodb.adoptDisk.enabled in the Helm values. NEVER enable for an environment that already has a live MongoDB disk with data - that is a snapshot-and-restore migration, not a flag."
+  default     = false
+}
+
+variable "mongodb_data_disk_name" {
+  type        = string
+  description = "Override the MongoDB data disk name. Null derives <cluster_name>-mongodb-data."
+  default     = null
+}
+
+variable "mongodb_data_disk_size_gb" {
+  type        = number
+  description = "Size of the Terraform-owned MongoDB data disk. Must be at least mongodb.storageSize in the Helm values."
+  default     = 50
+}
+
+variable "mongodb_data_disk_type" {
+  type        = string
+  description = "Persistent disk type for the MongoDB data disk. pd-balanced is what the standard-rwo StorageClass provisions today."
+  default     = "pd-balanced"
+}
+
+variable "mongodb_gke_backup_cron" {
+  type        = string
+  description = "Cron schedule for the Backup for GKE plan when mongodb_backup_mode = gke-backup."
+  default     = "0 1 * * *"
+}
+
+variable "mongodb_gke_backup_retain_days" {
+  type        = number
+  description = "How many days Backup for GKE keeps each MongoDB backup."
+  default     = 14
+}
+
+variable "mongodb_gke_backup_delete_lock_days" {
+  type        = number
+  description = "Minimum days a Backup for GKE backup cannot be deleted. 0 leaves backups deletable immediately."
+  default     = 0
+}
+
+variable "mongodb_gke_backup_namespaces" {
+  type        = list(string)
+  description = "Namespaces the Backup for GKE plan covers. Empty backs up all namespaces."
+  default     = []
+}
+
+variable "mongodb_backup_alert_enabled" {
+  type        = bool
+  description = "Create the log-based metric and alert policy that fire when MongoDB backups stop happening at all."
+  default     = true
+}
+
+variable "mongodb_backup_alert_grace_hours" {
+  type        = number
+  description = "How long the 24h rolling backup count must stay below one before the alert fires. Added on top of the 24h window, so 6 means roughly 30 hours of silence."
+  default     = 6
+}
+
+variable "mongodb_backup_log_filter" {
+  type        = string
+  description = "Override the Cloud Logging filter that counts successful MongoDB backups. Null derives one from mongodb_backup_mode. Override if the audit-log shape in a project does not match."
+  default     = null
+}
+
+variable "monitoring_notification_channel_ids" {
+  type        = list(string)
+  description = "Cloud Monitoring notification channel IDs (projects/<p>/notificationChannels/<id>) the backup alert notifies. EMPTY MEANS THE ALERT FIRES INTO NOTHING - it opens an incident in the console and notifies nobody."
+  default     = []
 }

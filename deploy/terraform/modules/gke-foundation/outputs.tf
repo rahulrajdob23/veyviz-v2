@@ -57,13 +57,37 @@ output "cloud_build_release_source_staging_dir" {
   value       = "gs://${google_storage_bucket.release_build_source.name}/source"
 }
 output "mongodb_snapshot_policy_name" {
-  description = "Snapshot-schedule resource policy to attach the CSI-created MongoDB disk to: gcloud compute disks add-resource-policies <pvc-disk> --zone <zone> --resource-policies <this>."
-  value       = var.mongodb_snapshot_schedule_enabled ? google_compute_resource_policy.mongodb_snapshot[0].name : null
+  description = "Snapshot-schedule resource policy. Attached automatically to the Terraform-owned data disk; for a retrofitted CSI disk use gcloud compute disks add-resource-policies <pvc-disk> --zone <zone> --resource-policies <this>."
+  value       = local.mongodb_snapshot_enabled ? google_compute_resource_policy.mongodb_snapshot[0].name : null
 }
 
 output "mongodb_snapshot_attached_disks" {
-  description = "Disks Terraform has actually attached the MongoDB snapshot schedule to. Empty means the schedule exists but protects nothing."
-  value       = sort(keys(google_compute_disk_resource_policy_attachment.mongodb_snapshot))
+  description = "Disks the MongoDB snapshot schedule actually covers. Empty means the schedule exists but protects nothing."
+  value = sort(distinct(concat(
+    keys(google_compute_disk_resource_policy_attachment.mongodb_snapshot),
+    local.mongodb_snapshot_enabled && var.mongodb_data_disk_enabled ? [local.mongodb_data_disk_name] : [],
+  )))
+}
+
+# Paste these three into mongodb.adoptDisk in the environment's Helm values.
+output "mongodb_data_disk_name" {
+  description = "Name of the Terraform-owned MongoDB data disk. Null when mongodb_data_disk_enabled is false."
+  value       = var.mongodb_data_disk_enabled ? google_compute_disk.mongodb_data[0].name : null
+}
+
+output "mongodb_data_disk_zone" {
+  description = "Zone of the Terraform-owned MongoDB data disk."
+  value       = var.mongodb_data_disk_enabled ? google_compute_disk.mongodb_data[0].zone : null
+}
+
+output "mongodb_backup_plan_name" {
+  description = "Backup for GKE plan protecting MongoDB. Null unless mongodb_backup_mode = gke-backup."
+  value       = local.mongodb_gke_backup_mode ? google_gke_backup_backup_plan.mongodb[0].name : null
+}
+
+output "mongodb_backup_alert_policy_name" {
+  description = "Alert policy that fires when MongoDB backups stop. Null when disabled. An empty monitoring_notification_channel_ids means it notifies nobody."
+  value       = length(google_monitoring_alert_policy.mongodb_backup_stalled) > 0 ? google_monitoring_alert_policy.mongodb_backup_stalled[0].name : null
 }
 
 output "cloud_build_release_evidence_bucket" {

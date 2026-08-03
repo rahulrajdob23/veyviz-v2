@@ -1106,9 +1106,49 @@ function validateMachineIngressContracts(documents) {
       document?.kind === 'Service' && document?.metadata?.name === 'machine-ingress-tailnet',
   );
 
+  // machineIngress.mode=public-lb puts the connector gateway on a real external
+  // load balancer. That is allowed only while every port on it is mutually
+  // authenticated, so the exemption below is earned by evidence in the same
+  // render, not by the Service's name:
+  //   - MQTT 8883 goes to VerneMQ, which must require a client certificate.
+  //   - RTSP is not published at all; RTSPS is, and the gateway's own HAProxy
+  //     config must verify the client certificate against the device CA.
+  // If either proof is missing the Service falls back into the ban below.
+  const machineIngressPublicService = documents.find(
+    (document) =>
+      document?.kind === 'Service' && document?.metadata?.name === 'machine-ingress-public',
+  );
+  const machineIngressGatewayConfig = documents.find(
+    (document) =>
+      document?.kind === 'ConfigMap' &&
+      document?.metadata?.name === 'machine-ingress-tcp-gateway-config',
+  );
+  const gatewayHaproxyConfig = String(machineIngressGatewayConfig?.data?.['haproxy.cfg'] ?? '');
+  const vernemqConfig = documents.find(
+    (document) => document?.kind === 'ConfigMap' && document?.metadata?.name === 'vernemq-config',
+  );
+  const vernemqRequiresClientCertificate = Object.entries(vernemqConfig?.data ?? {}).some(
+    ([key, value]) =>
+      /^DOCKER_VERNEMQ_LISTENER__SSL__[A-Z0-9_]+__REQUIRE_CERTIFICATE$/u.test(key) &&
+      ['on', 'true', '1'].includes(String(value).trim().toLowerCase()),
+  );
+  const publicMachineIngressIsMutuallyAuthenticated =
+    Boolean(machineIngressPublicService) &&
+    !serviceHasPort(machineIngressPublicService, 8554) &&
+    /\bverify\s+required\b/u.test(gatewayHaproxyConfig) &&
+    (!serviceHasPort(machineIngressPublicService, 8883) || vernemqRequiresClientCertificate);
+  if (machineIngressPublicService && !publicMachineIngressIsMutuallyAuthenticated) {
+    issues.push(
+      'machine-ingress-public is a public LoadBalancer, so it must publish no plain RTSP 8554, must terminate RTSPS with "verify required" in machine-ingress-tcp-gateway-config, and must only carry MQTT 8883 while VerneMQ sets REQUIRE_CERTIFICATE',
+    );
+  }
+
   const publicRawServices = documents.filter((document) => {
     if (document?.kind !== 'Service') return false;
     if (document?.metadata?.name === 'machine-ingress-tailnet') return false;
+    if (document === machineIngressPublicService && publicMachineIngressIsMutuallyAuthenticated) {
+      return false;
+    }
     const type = String(document?.spec?.type ?? '').trim();
     if (!['LoadBalancer', 'NodePort'].includes(type)) return false;
     return serviceHasPort(document, 8554) || serviceHasPort(document, 8883);

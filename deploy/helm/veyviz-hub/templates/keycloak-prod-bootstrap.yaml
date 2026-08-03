@@ -38,6 +38,7 @@ data:
     const bootstrapDisabledViewerUsernames = listEnv('KEYCLOAK_BOOTSTRAP_DISABLED_VIEWER_USERNAMES');
     const bootstrapLnprDeniedUsername = env('KEYCLOAK_BOOTSTRAP_LNPR_DENIED_USERNAME', '');
     const bootstrapLnprDeniedPassword = env('KEYCLOAK_BOOTSTRAP_LNPR_DENIED_PASSWORD', '');
+    const preserveExistingPasswords = env('KEYCLOAK_BOOTSTRAP_PRESERVE_EXISTING_PASSWORDS', 'false') === 'true';
     const mobileApiEnabled = env('MOBILE_API_V1_ENABLED', 'false') === 'true';
     const mobileNativeCredentialLoginEnabled = env('MOBILE_NATIVE_CREDENTIAL_CLIENT_ENABLED', 'false') === 'true';
     const mobileNativeCredentialLoginAllowedTenants = listEnv('MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS');
@@ -633,6 +634,7 @@ data:
           users = emailMatches;
         }
       }
+      let created = false;
       if (!Array.isArray(users) || !users[0]?.id) {
         await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/users`, {
           method: 'POST',
@@ -643,6 +645,7 @@ data:
           }),
         }, [201]);
         users = await adminFetch(usersPath);
+        created = true;
       } else {
         const updatePayload = {
           ...payload,
@@ -658,11 +661,18 @@ data:
       if (!userId) {
         throw new Error(`user ${username} was not created`);
       }
-      await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/users/${encodeURIComponent(userId)}/reset-password`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'password', value: password, temporary: false }),
-      }, [204]);
+      // A seeded password is set once, when the account is created. Re-asserting
+      // it on every upgrade would silently overwrite a password the operator
+      // changed themselves, because this Job is a post-upgrade hook too.
+      if (created || !preserveExistingPasswords) {
+        await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/users/${encodeURIComponent(userId)}/reset-password`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'password', value: password, temporary: false }),
+        }, [204]);
+      } else {
+        console.log(`keycloak-bootstrap: kept the existing password for ${username}`);
+      }
       for (const roleName of realmRoleNames) {
         const role = await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/roles/${encodeURIComponent(roleName)}`);
         const currentRoles = await adminFetch(`/admin/realms/${encodeURIComponent(realm)}/users/${encodeURIComponent(userId)}/role-mappings/realm`);
@@ -939,6 +949,8 @@ spec:
               value: {{ .Values.tenant.domains.hub | quote }}
             - name: MOBILE_API_V1_ENABLED
               value: {{ ternary "true" "false" (.Values.mobileApi.enabled | default false) | quote }}
+            - name: KEYCLOAK_BOOTSTRAP_PRESERVE_EXISTING_PASSWORDS
+              value: {{ ternary "true" "false" (.Values.keycloakBootstrap.preserveExistingPasswords | default false) | quote }}
             - name: KEYCLOAK_BOOTSTRAP_ADMIN_USERNAME
               value: {{ .Values.keycloakBootstrap.adminUsername | quote }}
             - name: KEYCLOAK_BOOTSTRAP_VIEWER_USERNAME
@@ -1178,6 +1190,8 @@ spec:
               value: {{ $.Values.tenant.domains.hub | quote }}
             - name: MOBILE_API_V1_ENABLED
               value: {{ ternary "true" "false" ($.Values.mobileApi.enabled | default false) | quote }}
+            - name: KEYCLOAK_BOOTSTRAP_PRESERVE_EXISTING_PASSWORDS
+              value: {{ ternary "true" "false" ($.Values.keycloakBootstrap.preserveExistingPasswords | default false) | quote }}
             - name: KEYCLOAK_BOOTSTRAP_ADMIN_USERNAME
               value: {{ default (printf "admin-%s@veyviz.com" $realm) $realmConfig.adminUsername | quote }}
             - name: KEYCLOAK_BOOTSTRAP_VIEWER_USERNAME

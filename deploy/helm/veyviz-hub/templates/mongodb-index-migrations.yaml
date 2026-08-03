@@ -1,0 +1,340 @@
+{{- $auth := .Values.mongodb.auth | default dict -}}
+{{- $authPhase := $auth.phase | default "disabled" -}}
+{{- $plan := .Values.mongodbIndexMigrations | default dict -}}
+{{- $authorities := $plan.authorities | default list -}}
+{{- if and .Values.mongodb.enabled $plan.enabled (eq $authPhase "enforced") $authorities }}
+{{- $known := dict -}}
+{{- range .Values.mongodb.userReconcile.users }}
+{{- $_ := set $known .secretPath .name -}}
+{{- end }}
+{{- range $authorities }}
+{{- if not (hasKey $known .secretPath) }}
+{{- fail (printf "mongodbIndexMigrations.authorities[%s]: secretPath %s is not one of mongodb.userReconcile.users[].secretPath, so the CSI volume would never mount that credential" .name .secretPath) }}
+{{- end }}
+{{- if not .migrations }}
+{{- fail (printf "mongodbIndexMigrations.authorities[%s]: declares no migrations" .name) }}
+{{- end }}
+{{- end }}
+# MongoDB index migrations.
+#
+# Mongoose autoIndex only ADDS indexes. It never changes and never removes one,
+# and the rejection is swallowed by mongoose itself
+# (node_modules/mongoose/lib/connection.js: `model.init().catch(function
+# $modelInitNoop() {})`), so changing a retention TTL from 30 days to 90 is
+# refused in silence while the pod still reports healthy. This Job is what makes
+# a declared index change actually take effect.
+#
+# It is a pre-upgrade hook so it runs BEFORE any application pod rolls, and a
+# failure here fails the Helm upgrade rather than being swallowed a second time.
+# It is deliberately NOT a pre-install hook: on a first install MongoDB has not
+# been created yet and there are no service credentials to authenticate with,
+# and there is nothing to migrate because autoIndex creates every index fresh.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: mongodb-index-migrations
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mongodb-index-migrations
+  annotations:
+    "helm.sh/hook": pre-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation
+    "helm.sh/hook-weight": {{ ($plan.hookWeight | default -5) | quote }}
+    secrets.veyviz.com/no-live-secret-values: "true"
+spec:
+  backoffLimit: {{ $plan.backoffLimit | default 1 }}
+  activeDeadlineSeconds: {{ $plan.activeDeadlineSeconds | default 900 }}
+  ttlSecondsAfterFinished: {{ $plan.ttlSecondsAfterFinished | default 86400 }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mongodb-index-migrations
+        app.kubernetes.io/component: mongodb-index-migrations
+        app.kubernetes.io/part-of: veyviz-hub
+    spec:
+      restartPolicy: Never
+      serviceAccountName: mongodb
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate-indexes
+          image: {{ include "veyviz-hub.image" (dict "root" . "name" "mongodb" "default" "mongo:7") }}
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: LOCK_TIMEOUT_MINUTES
+              value: {{ ($plan.lockTimeoutMinutes | default 15) | quote }}
+          command:
+            - /bin/sh
+            - -ec
+          args:
+            - |
+              cat >/tmp/apply-index-migrations.js <<'JS'
+              // Applies the declared index migrations against the database this shell is
+              // connected to. One invocation per service authority, using that authority's
+              // own credential, so no migration can reach another service's database.
+              //
+              // This runner NEVER drops an index it was not told about. It touches exactly:
+              //   1. an index carrying a declared name whose live spec no longer matches
+              //      the declaration (drop, then recreate), and
+              //   2. an index holding a declared key under a different name, which is the
+              //      case MongoDB refuses with IndexOptionsConflict (drop, then recreate).
+              // Everything else on the collection is left alone. That is the difference
+              // from mongoose syncIndexes(), which drops every index the live schema does
+              // not declare - including the tenant uniqueness guards that stop one
+              // customer's records colliding with another's - and is not used here.
+              //
+              // Live index state is the authority for what has to change. The ledger
+              // collection records what was applied and when, and refuses concurrent
+              // runs; it is an audit trail plus a lock, not a substitute for looking.
+              // A migration whose index someone dropped by hand is therefore re-applied
+              // rather than reported as already done.
+              const fs = require('fs');
+
+              const LEDGER = '_veyviz_index_migrations';
+              const LOCK_ID = '__runner_lock__';
+              // ponytail: only these index options are compared. collation, weights and
+              // wildcardProjection are not used by any schema in this repo; add them here
+              // the day a migration declares one, or a change to them reads as "no change".
+              const COMPARED_OPTIONS = [
+                'unique',
+                'sparse',
+                'expireAfterSeconds',
+                'partialFilterExpression',
+                'hidden',
+              ];
+
+              function normalizeOption(value) {
+                if (value === undefined || value === null || value === false) {
+                  return null;
+                }
+                return value;
+              }
+
+              // Index key order is significant to MongoDB, so a migration declares it as
+              // an ordered list of [field, direction] pairs. A YAML map would be reordered
+              // alphabetically on the way through Helm's toJson and would silently declare
+              // a different index.
+              function buildKey(pairs) {
+                const key = {};
+                for (const pair of pairs) {
+                  key[pair[0]] = pair[1];
+                }
+                return key;
+              }
+
+              function sameSpec(live, key, options) {
+                if (JSON.stringify(live.key) !== JSON.stringify(key)) {
+                  return false;
+                }
+                for (const option of COMPARED_OPTIONS) {
+                  const liveValue = JSON.stringify(normalizeOption(live[option]));
+                  const wanted = JSON.stringify(normalizeOption(options[option]));
+                  if (liveValue !== wanted) {
+                    return false;
+                  }
+                }
+                return true;
+              }
+
+              function planCollection(liveIndexes, declaredIndexes) {
+                const byName = {};
+                for (const live of liveIndexes) {
+                  byName[live.name] = live;
+                }
+                const steps = [];
+                for (const declared of declaredIndexes) {
+                  const key = buildKey(declared.key);
+                  const options = declared.options || {};
+                  const live = byName[declared.name];
+                  if (live && sameSpec(live, key, options)) {
+                    steps.push({ name: declared.name, action: 'skip', drop: [], key: key, options: options });
+                    continue;
+                  }
+                  const drop = [];
+                  if (live) {
+                    drop.push(declared.name);
+                  }
+                  for (const other of liveIndexes) {
+                    if (other.name === declared.name || other.name === '_id_') {
+                      continue;
+                    }
+                    if (JSON.stringify(other.key) === JSON.stringify(key)) {
+                      drop.push(other.name);
+                    }
+                  }
+                  steps.push({
+                    name: declared.name,
+                    action: live ? 'recreate' : 'create',
+                    drop: drop,
+                    key: key,
+                    options: options,
+                  });
+                }
+                return steps;
+              }
+
+              function liveIndexesOf(collection) {
+                try {
+                  return collection.getIndexes();
+                } catch (error) {
+                  if (error && (error.codeName === 'NamespaceNotFound' || error.code === 26)) {
+                    return [];
+                  }
+                  throw error;
+                }
+              }
+
+              function applyMigration(database, migration) {
+                const changes = [];
+                for (const collection of migration.collections) {
+                  const handle = database.getCollection(collection.name);
+                  const steps = planCollection(liveIndexesOf(handle), collection.indexes);
+                  for (const step of steps) {
+                    if (step.action === 'skip') {
+                      print('mongo-index-unchanged collection=' + collection.name + ' index=' + step.name);
+                      continue;
+                    }
+                    for (const name of step.drop) {
+                      handle.dropIndex(name);
+                      print('mongo-index-dropped collection=' + collection.name + ' index=' + name);
+                    }
+                    const options = Object.assign({}, step.options, { name: step.name });
+                    handle.createIndex(step.key, options);
+                    print(
+                      'mongo-index-' + step.action + ' collection=' + collection.name +
+                        ' index=' + step.name + ' dropped=' + JSON.stringify(step.drop),
+                    );
+                    changes.push({
+                      collection: collection.name,
+                      index: step.name,
+                      action: step.action,
+                      dropped: step.drop,
+                    });
+                  }
+                }
+                return changes;
+              }
+
+              const payload = JSON.parse(fs.readFileSync(process.env.MIGRATIONS_FILE, 'utf8'));
+              const ledger = db.getCollection(LEDGER);
+              const owner = payload.authority + '-' + new Date().toISOString() + '-' + Math.random().toString(36).slice(2);
+              const lockTimeoutMinutes = Number(process.env.LOCK_TIMEOUT_MINUTES || '15');
+              const staleBefore = new Date(Date.now() - lockTimeoutMinutes * 60000);
+
+              let locked = false;
+              let lockConflict = false;
+              try {
+                // The filter pins _id, so when another run already holds the lock this
+                // upsert cannot match and cannot insert either: MongoDB answers with a
+                // duplicate key error. That error IS the refusal to run two copies at once.
+                // A run killed mid-flight leaves the lock behind, so a heartbeat older than
+                // lockTimeoutMinutes may be taken over.
+                // ponytail: single lock document per database, taken for the whole run.
+                // Per-migration locks only matter if migrations ever run in parallel.
+                ledger.updateOne(
+                  {
+                    _id: LOCK_ID,
+                    $or: [{ heartbeatAt: { $lte: staleBefore } }, { heartbeatAt: null }],
+                  },
+                  { $set: { owner: owner, heartbeatAt: new Date() } },
+                  { upsert: true },
+                );
+                locked = true;
+              } catch (error) {
+                if (error && (error.code === 11000 || error.codeName === 'DuplicateKey')) {
+                  lockConflict = true;
+                } else {
+                  throw error;
+                }
+              }
+
+              if (lockConflict) {
+                print(
+                  'mongo-index-migration-refused authority=' + payload.authority +
+                    ' reason=another run holds the migration lock',
+                );
+                quit(2);
+              }
+
+              try {
+                for (const migration of payload.migrations) {
+                  const declaration = JSON.stringify(migration);
+                  const recorded = ledger.findOne({ _id: migration.id });
+                  const changes = applyMigration(db, migration);
+                  ledger.updateOne(
+                    { _id: migration.id },
+                    {
+                      $set: {
+                        authority: payload.authority,
+                        declaration: declaration,
+                        appliedAt: new Date(),
+                        lastChanges: changes,
+                        unchangedSincePreviousRun: Boolean(
+                          recorded && recorded.declaration === declaration && changes.length === 0,
+                        ),
+                      },
+                    },
+                    { upsert: true },
+                  );
+                  print(
+                    'mongo-index-migration-applied authority=' + payload.authority +
+                      ' id=' + migration.id + ' changes=' + changes.length +
+                      ' previouslyRecorded=' + (recorded ? 'yes' : 'no'),
+                  );
+                }
+              } finally {
+                if (locked) {
+                  ledger.deleteOne({ _id: LOCK_ID, owner: owner });
+                }
+              }
+              JS
+              {{- range $authorities }}
+              cat >/tmp/migrations-{{ .name }}.json <<'JSON'
+              {{ toJson (dict "authority" .name "migrations" .migrations) }}
+              JSON
+              AUTHORITY_URI="$(cat /run/secrets/veyviz/{{ .secretPath }})"
+              until mongosh "$AUTHORITY_URI" --quiet --eval "quit(db.hello().isWritablePrimary ? 0 : 1)" >/dev/null 2>&1; do
+                echo "waiting for a writable MongoDB primary for authority {{ .name }}"
+                sleep 5
+              done
+              MIGRATIONS_FILE=/tmp/migrations-{{ .name }}.json mongosh "$AUTHORITY_URI" --quiet /tmp/apply-index-migrations.js
+              unset AUTHORITY_URI
+              {{- end }}
+              echo "mongo-index-migrations complete authorities={{ len $authorities }}"
+          resources:
+            # Deliberately tiny requests: this is a pre-upgrade hook and must always find
+            # room to schedule, or no upgrade ever finishes. The limits only stop a
+            # runaway from taking the node down.
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            # The runner script and each authority's migration payload are written to
+            # /tmp before mongosh reads them, so /tmp stays writable while the root
+            # filesystem does not.
+            - name: tmp
+              mountPath: /tmp
+            - name: secret-manager-csi
+              mountPath: /run/secrets/veyviz
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: mongodb-authority-secret-manager
+{{- end }}

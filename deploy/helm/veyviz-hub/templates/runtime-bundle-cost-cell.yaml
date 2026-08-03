@@ -9647,11 +9647,11 @@ spec:
             periodSeconds: 10
           resources:
             limits:
-              cpu: 300m
-              memory: 384Mi
+              cpu: 1000m
+              memory: 768Mi
             requests:
-              cpu: 10m
-              memory: 64Mi
+              cpu: 75m
+              memory: 192Mi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

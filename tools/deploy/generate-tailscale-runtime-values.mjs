@@ -43,6 +43,15 @@ export function buildTailscaleRuntimeValues(terraformOutput) {
     'secret_provider_class_name',
     issues,
   );
+  // Per-environment tailnet identity. Terraform owns the literals; this file only
+  // checks they are tag-shaped, so a new environment needs no change here.
+  const operatorHostname = requiredString(runtime.operator_hostname, 'operator_hostname', issues);
+  const operatorTags = requiredTagList(runtime.operator_tags, 'operator_tags', issues);
+  const proxyTag = requiredTag(runtime.proxy_tag, 'proxy_tag', issues);
+
+  if (operatorHostname && !/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/u.test(operatorHostname)) {
+    issues.push('operator_hostname must be a lowercase DNS label');
+  }
 
   if (projectId && projectId !== EXPECTED_PROJECT) issues.push('project_id must be veyviz-product');
   if (
@@ -80,14 +89,36 @@ export function buildTailscaleRuntimeValues(terraformOutput) {
         },
       },
       operatorConfig: {
+        hostname: operatorHostname,
+        defaultTags: operatorTags,
         serviceAccountAnnotations: {
           'iam.gke.io/gcp-service-account': serviceAccountEmail,
         },
+      },
+      proxyConfig: {
+        defaultTags: proxyTag,
       },
     },
   };
 
   return { valid: issues.length === 0, issues, values: issues.length === 0 ? values : null };
+}
+
+function requiredTag(value, name, issues) {
+  const tag = requiredString(value, name, issues);
+  if (tag && !/^tag:[a-z0-9][a-z0-9-]*$/u.test(tag)) {
+    issues.push(`${name} must be a lowercase tag:name value`);
+    return '';
+  }
+  return tag;
+}
+
+function requiredTagList(value, name, issues) {
+  if (!Array.isArray(value) || value.length === 0) {
+    issues.push(`${name} must be a non-empty array`);
+    return [];
+  }
+  return value.map((entry, index) => requiredTag(entry, `${name}[${index}]`, issues));
 }
 
 function requiredString(value, name, issues) {

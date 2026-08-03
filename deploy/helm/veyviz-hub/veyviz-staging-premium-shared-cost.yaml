@@ -176,7 +176,12 @@ availability:
       api-gateway-core: {}
       api-gateway-alerts: {}
       topology-service: {}
-      signaling: {}
+      # signaling runs at minReplicas 1. minAvailable: 1 on one replica allows no
+      # voluntary eviction at all, so it stalled every node drain and every node
+      # upgrade. maxUnavailable: 1 lets the drain proceed (a brief signaling gap)
+      # and still rolls one pod at a time once the HPA has scaled it out.
+      signaling:
+        maxUnavailable: 1
       mobile-experience-service: {}
 
 autoscaling:
@@ -260,8 +265,16 @@ autoscaling:
       signaling:
         minReplicas: 1
         maxReplicas: 4
-        cpuAverageValue: 300m
-        memoryAverageValue: 384Mi
+        # No cpuAverageValue/memoryAverageValue override on purpose. This used to
+        # target 300m / 384Mi, which were signaling's own container limits, so the
+        # pod was CPU-throttled and then OOM-killed at exactly the numbers that
+        # were supposed to scale it out: it died instead of growing.
+        # It now takes the shared defaults, 150m / 256Mi. Against the cost-cell
+        # limits (1000m / 768Mi) that is 15% and 33% of the limit; against the
+        # default profile's tighter limits (500m / 512Mi) it is 30% and 50%. Below
+        # the limit in both, so a pod crosses the trigger with room left to run
+        # while the replacement starts. Same margin web, topology-service,
+        # analytics-service and api-gateway-core already run with.
       mobile-experience-service:
         minReplicas: 1
         maxReplicas: 4
@@ -315,6 +328,11 @@ autoscaling:
         blocker: no-durable-forensics-dispatch-backlog-metric-exposed
 
 mongodb:
+  adoptDisk:
+    enabled: true
+    diskName: veyviz-staging-gke-asia-south1-mongodb-data
+    zone: asia-south1-a
+    projectId: veyviz-staging
   auth:
     # Deployment must first override this to bootstrap, prove authenticated
     # service URIs, then apply this committed enforced state.
@@ -457,9 +475,9 @@ mongodb:
     # server can be dumped and reloaded. It proves nothing about the nightly backups.
     # THE veyviz-staging NIGHTLY ARCHIVES HAVE NEVER BEEN PROVEN RESTORABLE, and each one
     # is about 5 KB and has barely grown while the product took in gigabytes, so they very
-    # likely hold no customer data. Proving that is a manual job and this switch is not it:
-    # download the newest object from the bucket, restore it into a scratch MongoDB, and
-    # check its manifest hash and document counts against what the product should hold.
+    # likely hold no customer data. Proving that is a manual job and this switch is not it.
+    # The drill that does it, against a real object in the bucket, is one command:
+    #   node tools/deploy/run-mongodb-restore-drill.mjs --values <this file>
     proofJob:
       enabled: false
       runId: ''
@@ -736,19 +754,18 @@ runtimePlaceholders:
   report-summary-llm-enabled: 'false'
   report-summary-llm-model: gpt-4o-mini
   report-summary-llm-provider: openai
-  # EVERY WAY OF REACHING A CUSTOMER AWAY FROM THE APP IS SWITCHED OFF HERE. Scheduled
-  # report email (report-email-enabled, below), alert email (alerts-email-enabled), phone
-  # push (mobileApi.pushEnabled: false with pushProviderMode: no-send, above, and
-  # alerts-notification-provider-mode: no-send here) and WhatsApp (alerts-aisensy-dry-run:
-  # 'true', which records the job as a simulated test-mode send that no provider ever
-  # accepted, and delivers nothing). The one route left open is the in-app inbox:
-  # mobileApi.alertFactConsumerEnabled is true, so as committed an alert reaches a
-  # customer only if they open the app and look.
+  # WhatsApp is LIVE here, not dry-run: a dry-run send is recorded as a successful
+  # "simulated" submission that no provider ever accepted, so the product would report
+  # delivery and deliver nothing. It needs one Secret Manager version to work --
+  # veyviz-staging-premium-cell-alerts-aisensy-api-campaign-key -- and fails loudly without it.
   #
-  # Turning the outbound channels on is a go-live decision AND needs credentials first:
-  # Brevo SMTP password for the two email switches, AiSensy for WhatsApp, an Expo project
-  # and FCM/APNs identity for push. Email switched on without an SMTP password fails
-  # loudly on every delivery actually routed to email.
+  # Email is OFF because this environment has no sender identity of its own.
+  # Add smtpUser and smtpFromAddress to this environment input under
+  # deploy/config/environments/ and re-render -- do not hand-edit this file.
+  # The production Brevo login must never be inherited by a copied environment.
+  #
+  # Phone push stays off: it needs an Expo project plus an FCM/APNs identity, and
+  # neither exists for this environment yet.
   report-email-enabled: 'false'
   provider-delivery-callback-v1-enabled: 'false'
   provider-delivery-callback-v1-key-id: veyviz-provider-delivery-v1
@@ -757,12 +774,12 @@ runtimePlaceholders:
   notification-delivery-retention-days: '180'
   alerts-twilio-enabled: 'false'
   alerts-whatsapp-provider: aisensy
-  alerts-notification-provider-mode: no-send
+  alerts-notification-provider-mode: live
   alerts-smtp-user: ''
   alerts-aisensy-api-base-url: https://backend.aisensy.com/campaign/t1/api/v2
   alerts-aisensy-critical-alert-campaign: veyviz_critical_alert_v1
   alerts-aisensy-default-alert-campaign: veyviz_critical_alert_v1
-  alerts-aisensy-dry-run: 'true'
+  alerts-aisensy-dry-run: 'false'
   alerts-aisensy-high-alert-campaign: veyviz_critical_alert_v1
   alerts-aisensy-request-timeout-ms: '5000'
   alerts-aisensy-send-media-enabled: 'true'
@@ -993,6 +1010,7 @@ operationsLedgerSeed:
                 maxOccupancy: 25
 
 keycloakBootstrap:
+  preserveExistingPasswords: true
   adminUsername: kgf-studio-admin@veyviz.com
   viewerUsername: kgf-studio-user@veyviz.com
   lnprDeniedUsername: kgf-studio-lnpr-denied@veyviz.com
@@ -1034,13 +1052,16 @@ redisPublisherGateway:
     operatorNamespace: tailscale
 
 machineIngress:
+  mode: public-lb
+  rtsps:
+    enabled: true
   tailscale:
     enabled: true
     namespace: veyviz-machine-ingress
     hostname: veyviz-staging-machine-ingress
     tailnetDomain: tail4507f4.ts.net
-    rtspPublicBase: rtsp://veyviz-staging-machine-ingress.tail4507f4.ts.net:8554
-    mqttPublicUrl: mqtts://veyviz-staging-machine-ingress.tail4507f4.ts.net:8883
+    rtspPublicBase: rtsps://ingest-staging.veyviz.com:8555
+    mqttPublicUrl: mqtts://ingest-staging.veyviz.com:8883
     serviceTag: tag:veyviz-machine-ingress-staging
     proxyGroupName: veyviz-staging-machine-ingress
     proxyGroup:

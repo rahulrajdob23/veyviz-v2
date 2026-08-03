@@ -152,6 +152,77 @@ legitimately has no key file — but the run prints a warning naming the resolve
 target project. Confirm the ambient credentials belong to that project before
 approving or applying any plan. Keep the key file outside Git.
 
+## MongoDB backups (`-ConfirmBackupMode`)
+
+MongoDB is a single-replica StatefulSet on one persistent disk. Losing that disk
+or its zone loses every service database — alerts, cameras, sites, topology,
+recordings, users, legal records. The nightly `mongodb-logical-backup` CronJob is
+the logical half; this is the block-level half.
+
+`mongodb_backup_mode` in the target's tfvars picks **exactly one** mechanism:
+
+| Mode                 | What Terraform creates                                                                                   |
+| -------------------- | -------------------------------------------------------------------------------------------------------- |
+| `snapshot` (default) | A daily Compute Engine snapshot schedule attached to the MongoDB disk. Nothing under Backup for GKE.     |
+| `gke-backup`         | A Backup for GKE plan, and enables `gkebackup.googleapis.com`. **No** disk snapshot schedule is created. |
+
+The `Foundation` phase prints the configured mode in plain words before it plans
+anything. It reads the value from the target's own tfvars, so the notice cannot
+disagree with what is applied.
+
+An `-Execute` run of `Foundation` will not proceed until the operator confirms
+that mode:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\deploy\invoke-veyviz-product-greenfield-deploy.ps1 `
+  -Phase Foundation -EnvironmentName veyviz-staging `
+  -ConfirmBackupMode snapshot `
+  -PrivateConfigPath $privateConfig -Execute
+```
+
+- `-ConfirmBackupMode` must equal the configured mode. A disagreement stops the
+  run and names both values; nothing is applied.
+- Without the flag, the script prompts at the console.
+- With no interactive console — CI, a scheduled run, anything with redirected
+  input — it **refuses**. Silence is not consent and there is no default answer.
+- `-DryRun` prints the notice and never waits for input.
+
+### Switching a live environment between the two modes
+
+Change `mongodb_backup_mode` in that environment's input, re-render the profile,
+then apply. Switching is not free:
+
+- Moving to `gke-backup` **destroys the snapshot schedule**, so no new disk
+  snapshots are taken from that moment. Snapshots already taken are kept.
+- Moving to `snapshot` leaves existing GKE backups in place but takes no new disk
+  snapshot until the schedule's next daily window.
+- Either way there is a **coverage gap of up to a day**, not data deletion.
+- The backups-stopped alert notifies nobody until
+  `monitoring_notification_channel_ids` names a real Cloud Monitoring channel. It
+  also cannot fire before the first successful backup exists, so confirm that
+  first one by hand.
+
+### The named data disk is a migration, not a flag
+
+`mongodb_data_disk_enabled` (Terraform) and `mongodb.adoptDisk.enabled` (Helm)
+must be set together, and the rendered environment profile sets both. They bind
+the StatefulSet to a Terraform-owned disk named `<cluster_name>-mongodb-data`, so
+the snapshot schedule can attach at create time instead of waiting for a
+CSI-minted `pvc-<uuid>` name that does not exist until after the first apply.
+
+**Both are off for `veyviz-product` and must stay off.** Turning them on for an
+environment that already holds data does **not** move the data: the StatefulSet
+binds to a different, **empty** disk and the product comes up with no alerts,
+cameras, sites, users, recordings or legal records, while the real disk sits
+detached. Retrofitting an existing environment is a snapshot-and-restore
+migration with a planned outage. They are safe only on a first install into an
+empty namespace.
+
+Order within a first install: `terraform apply` first, so the disk exists, then
+Helm. Helm renders a pre-bound `PersistentVolume` over that disk with
+`persistentVolumeReclaimPolicy: Retain`, and fails loudly rather than rendering a
+broken volume if the disk name, zone or project is missing.
+
 ## Prerequisites
 
 1. Confirm the branch/commit and rollout approval.

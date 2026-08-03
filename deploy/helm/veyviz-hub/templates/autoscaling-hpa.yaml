@@ -104,7 +104,15 @@ metadata:
     app.kubernetes.io/component: {{ $name | quote }}
     availability.veyviz.com/profile: {{ $.Values.runtimeBundle.profile | default "default" | quote }}
 spec:
+{{- if $workload.maxUnavailable }}
+  {{- /* minAvailable: 1 on a workload whose minReplicas is 1 permits zero
+       voluntary evictions, so a node drain blocks forever. maxUnavailable is the
+       honest budget there: one pod at a time, which still rolls safely once the
+       HPA has scaled the workload out. */}}
+  maxUnavailable: {{ $workload.maxUnavailable }}
+{{- else }}
   minAvailable: {{ $workload.minAvailable | default ($critical.minAvailable | default 1) }}
+{{- end }}
   selector:
     matchLabels:
       app.kubernetes.io/name: {{ $name | quote }}

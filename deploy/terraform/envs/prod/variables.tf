@@ -172,6 +172,12 @@ variable "create_cloud_nat" {
   default     = true
 }
 
+variable "nat_endpoint_independent_mapping" {
+  type        = bool
+  description = "Cloud NAT endpoint-independent mapping. Only has any effect when create_cloud_nat is true. null omits the argument, keeping the live NAT's current value; the google provider declares no default for it."
+  default     = null
+}
+
 variable "create_artifact_registry" {
   type        = bool
   description = "Create the Artifact Registry repository for production images."
@@ -269,14 +275,97 @@ variable "mongodb_snapshot_retention_days" {
 
 variable "mongodb_snapshot_disk_names" {
   type        = list(string)
-  description = "Names of the CSI-created persistent disks (pvc-<uuid>) to attach the snapshot schedule to. Empty until the MongoDB PVC has bound; the schedule protects nothing while this is empty."
+  description = "Retrofit only: names of pre-existing CSI-created persistent disks (pvc-<uuid>) to attach the snapshot schedule to. Leave empty when mongodb_data_disk_enabled is true."
   default     = []
 }
 
 variable "mongodb_snapshot_disk_zone" {
   type        = string
-  description = "Zone the MongoDB persistent disks live in. Defaults to cluster_location, which is correct for a zonal cluster."
+  description = "Zone the MongoDB persistent disk lives in. Defaults to cluster_location, which is correct for a zonal cluster. Required explicitly on a regional cluster."
   default     = null
+}
+
+variable "mongodb_backup_mode" {
+  type        = string
+  description = "MongoDB block-level backup mechanism: snapshot (Compute Engine scheduled disk snapshots, default) or gke-backup (Backup for GKE). Mutually exclusive."
+  default     = "snapshot"
+
+  validation {
+    condition     = contains(["snapshot", "gke-backup"], var.mongodb_backup_mode)
+    error_message = "mongodb_backup_mode must be snapshot or gke-backup."
+  }
+}
+
+variable "mongodb_data_disk_enabled" {
+  type        = bool
+  description = "Create the MongoDB data disk in Terraform with a deterministic name so the snapshot schedule attaches at create time. Must be paired with mongodb.adoptDisk.enabled in the Helm values. NEVER enable for an environment that already has a live MongoDB disk with data on it - veyviz-product does."
+  default     = false
+}
+
+variable "mongodb_data_disk_name" {
+  type        = string
+  description = "Override the MongoDB data disk name. Null derives <cluster_name>-mongodb-data."
+  default     = null
+}
+
+variable "mongodb_data_disk_size_gb" {
+  type        = number
+  description = "Size of the Terraform-owned MongoDB data disk. Must be at least mongodb.storageSize in the Helm values."
+  default     = 50
+}
+
+variable "mongodb_data_disk_type" {
+  type        = string
+  description = "Persistent disk type for the MongoDB data disk. pd-balanced matches what standard-rwo provisions today."
+  default     = "pd-balanced"
+}
+
+variable "mongodb_gke_backup_cron" {
+  type        = string
+  description = "Cron schedule for the Backup for GKE plan when mongodb_backup_mode = gke-backup."
+  default     = "0 1 * * *"
+}
+
+variable "mongodb_gke_backup_retain_days" {
+  type        = number
+  description = "How many days Backup for GKE keeps each MongoDB backup."
+  default     = 14
+}
+
+variable "mongodb_gke_backup_delete_lock_days" {
+  type        = number
+  description = "Minimum days a Backup for GKE backup cannot be deleted."
+  default     = 0
+}
+
+variable "mongodb_gke_backup_namespaces" {
+  type        = list(string)
+  description = "Namespaces the Backup for GKE plan covers. Empty backs up all namespaces."
+  default     = []
+}
+
+variable "mongodb_backup_alert_enabled" {
+  type        = bool
+  description = "Create the log-based metric and alert policy that fire when MongoDB backups stop happening at all."
+  default     = true
+}
+
+variable "mongodb_backup_alert_grace_hours" {
+  type        = number
+  description = "Hours the 24h rolling backup count must stay below one before the alert fires, on top of the 24h window."
+  default     = 6
+}
+
+variable "mongodb_backup_log_filter" {
+  type        = string
+  description = "Override the Cloud Logging filter counting successful MongoDB backups. Null derives one from mongodb_backup_mode."
+  default     = null
+}
+
+variable "monitoring_notification_channel_ids" {
+  type        = list(string)
+  description = "Cloud Monitoring notification channel IDs the backup alert notifies. EMPTY MEANS THE ALERT NOTIFIES NOBODY - it only opens an incident in the console."
+  default     = []
 }
 
 variable "create_global_edge" {
@@ -991,4 +1080,43 @@ variable "workload_project_iam_roles" {
   type        = map(list(string))
   description = "Project-level IAM roles granted to workload Google service accounts, keyed by workload service account name."
   default     = {}
+}
+
+# Tailscale identity is per environment. The defaults below are veyviz-product's
+# live identity and must not change: they are the tags and hostname the production
+# tailnet policy already authorises. Every non-production target must override all
+# three, or it registers itself as production.
+variable "tailscale_operator_hostname" {
+  type        = string
+  description = "Tailnet device hostname for the Tailscale Kubernetes operator. Must be unique per cluster."
+  default     = "veyviz-tailscale-operator"
+
+  validation {
+    condition     = can(regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$", var.tailscale_operator_hostname))
+    error_message = "tailscale_operator_hostname must be a lowercase DNS label."
+  }
+}
+
+variable "tailscale_operator_tags" {
+  type        = list(string)
+  description = "ACL tags the Tailscale operator registers itself with. The OAuth client is scoped to these tags, so a mismatch makes Tailscale refuse registration."
+  default     = ["tag:veyviz-k8s-operator"]
+
+  validation {
+    condition = length(var.tailscale_operator_tags) > 0 && alltrue([
+      for tag in var.tailscale_operator_tags : can(regex("^tag:[a-z0-9][a-z0-9-]*$", tag))
+    ])
+    error_message = "tailscale_operator_tags must be a non-empty list of lowercase tag:name values."
+  }
+}
+
+variable "tailscale_proxy_tag" {
+  type        = string
+  description = "ACL tag applied to Tailscale proxy devices the operator creates for this cluster."
+  default     = "tag:veyviz-k8s-prod-proxy"
+
+  validation {
+    condition     = can(regex("^tag:[a-z0-9][a-z0-9-]*$", var.tailscale_proxy_tag))
+    error_message = "tailscale_proxy_tag must be a lowercase tag:name value."
+  }
 }

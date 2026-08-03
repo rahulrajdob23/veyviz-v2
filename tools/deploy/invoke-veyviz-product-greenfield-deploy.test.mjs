@@ -773,3 +773,100 @@ test('runbook documents guarded execution, resume artifacts, DNS handoff, and ro
   assert.match(runbook, /No `kubectl` mutation/i);
   assert.match(runbook, /No local Docker/i);
 });
+
+function stagingPrivateConfig() {
+  const secretPrefix = 'veyviz-staging-premium-cell';
+  return {
+    _tailscaleOAuthClientId: 'ts-client-value-must-not-print',
+    _tailscaleOAuthClientSecret: 'ts-secret-value-must-not-print',
+    ...Object.fromEntries(
+      requiredRuntimeSecrets
+        .map((name) => name.replace('veyviz-product-premium-cell', secretPrefix))
+        .map((name) => [name, `${name}-value-must-not-print`]),
+    ),
+  };
+}
+
+test('the MongoDB backup mode must be confirmed by an operator, and never assumed', () => {
+  const environmentArgs = (runId, extra = []) => [
+    '-Phase',
+    'All',
+    '-DryRun',
+    '-RunId',
+    runId,
+    '-EnvironmentName',
+    'veyviz-staging',
+    '-PrivateConfigPath',
+    '<PRIVATE_CONFIG>',
+    ...extra,
+  ];
+
+  // A DryRun must SHOW the notice and never block: a preview that waits on stdin
+  // hangs forever in every automated context that runs one.
+  const preview = runScript(environmentArgs('backup-mode-preview'), stagingPrivateConfig());
+  const previewOutput = `${preview.stdout}
+${preview.stderr}`;
+  assert.equal(preview.status, 0, previewOutput);
+  assert.match(previewOutput, /MongoDB backup mode: snapshot/);
+  assert.match(previewOutput, /Preview only\./);
+  // The notice is read from the target's own tfvars, so it can never disagree
+  // with what Terraform is about to apply.
+  assert.match(
+    previewOutput,
+    /veyviz-staging\.premium-shared-cost\.tfvars\.json \(mongodb_backup_mode\)/,
+  );
+  // Adopting the Terraform-owned disk is the setting that can bring an
+  // environment up empty, so the preview has to say so out loud.
+  assert.match(previewOutput, /come up EMPTY/);
+
+  // A stated confirmation that disagrees with the configured mode is refused, and
+  // the message names BOTH values so the operator can see which one is wrong.
+  const mismatch = runScript(
+    environmentArgs('backup-mode-mismatch', ['-ConfirmBackupMode', 'gke-backup']),
+    stagingPrivateConfig(),
+  );
+  assert.notEqual(mismatch.status, 0);
+  const mismatchOutput = `${mismatch.stdout}
+${mismatch.stderr}`;
+  assert.match(mismatchOutput, /-ConfirmBackupMode says 'gke-backup'/);
+  assert.match(mismatchOutput, /configured for\s+'snapshot'/);
+  assert.match(mismatchOutput, /Nothing was applied/);
+
+  // Fail closed. An unattended run (CI, scheduler) has nobody to prompt, so it
+  // refuses rather than defaulting to yes. spawnSync redirects stdin, which is
+  // exactly the shape being tested.
+  const unattended = runScript(
+    [
+      '-Phase',
+      'Foundation',
+      '-Execute',
+      '-RunId',
+      'backup-mode-unattended',
+      '-EnvironmentName',
+      'veyviz-staging',
+      '-PrivateConfigPath',
+      '<PRIVATE_CONFIG>',
+    ],
+    stagingPrivateConfig(),
+  );
+  assert.notEqual(unattended.status, 0);
+  const unattendedOutput = `${unattended.stdout}
+${unattended.stderr}`;
+  assert.match(
+    unattendedOutput,
+    /needs an operator confirmation and this run\s+has no interactive console/,
+  );
+  assert.match(unattendedOutput, /-ConfirmBackupMode snapshot/);
+  // It must refuse BEFORE anything reaches the cloud.
+  assert.doesNotMatch(unattendedOutput, /terraform .*plan/);
+
+  // The interactive branch cannot be exercised without a real console, so pin its
+  // shape in source: prompt, compare, refuse.
+  assert.match(source, /\$backupModeAnswer = Read-Host/);
+  assert.match(source, /Backup mode confirmation did not match/);
+
+  // The operator has to be able to find out what they are confirming.
+  assert.match(runbook, /-ConfirmBackupMode/);
+  assert.match(runbook, /mongodb_backup_mode/);
+  assert.match(runbook, /snapshot-and-restore\s+migration/);
+});

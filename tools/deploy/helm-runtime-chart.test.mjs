@@ -109,6 +109,45 @@ test('QA pre-onboarding values reject degraded outbox fallback and historical pr
   assert.doesNotMatch(serialized, /veyviz-prod/);
 });
 
+test('seeded Keycloak passwords can be preserved across a Helm upgrade', () => {
+  // The bootstrap Job carries post-install AND post-upgrade hooks and PUTs
+  // /reset-password with temporary:false for every seeded account, so an
+  // operator who changes their own password loses it on the next upgrade.
+  const bootstrap = fs
+    .readFileSync('deploy/helm/veyviz-hub/templates/keycloak-prod-bootstrap.yaml', 'utf8')
+    .replace(/\r\n/g, '\n');
+  assert.match(
+    bootstrap,
+    /if \(created \|\| !preserveExistingPasswords\) \{\n\s*await adminFetch\([^\n]*reset-password/,
+    'reset-password must be guarded by the preserve switch',
+  );
+
+  const envOf = (documents) =>
+    documents
+      .filter((document) => document.kind === 'Job')
+      .filter((document) => String(document.metadata?.name).startsWith('keycloak-prod-bootstrap'))
+      .map(
+        (document) =>
+          document.spec.template.spec.containers[0].env.find(
+            (entry) => entry.name === 'KEYCLOAK_BOOTSTRAP_PRESERVE_EXISTING_PASSWORDS',
+          )?.value,
+      );
+
+  // Default, and production, keep the historical re-seed-every-upgrade behaviour.
+  const byDefault = envOf(renderHelmChart({ production: true }));
+  assert.ok(byDefault.length >= 1, 'no keycloak bootstrap Job rendered');
+  assert.deepEqual(new Set(byDefault), new Set(['false']));
+
+  // Every bootstrap Job honours the switch, not just the default realm's.
+  const preserved = envOf(
+    renderHelmChart({
+      production: true,
+      set: ['keycloakBootstrap.preserveExistingPasswords=true'],
+    }),
+  );
+  assert.deepEqual(new Set(preserved), new Set(['true']));
+});
+
 test('production-candidate Helm values reject standalone Mongo outbox fallback', () => {
   const productionCandidateValues = [
     'deploy/helm/veyviz-hub/values.yaml',

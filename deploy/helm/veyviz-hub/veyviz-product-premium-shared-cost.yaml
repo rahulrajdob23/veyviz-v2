@@ -176,7 +176,12 @@ availability:
       api-gateway-core: {}
       api-gateway-alerts: {}
       topology-service: {}
-      signaling: {}
+      # signaling runs at minReplicas 1. minAvailable: 1 on one replica allows no
+      # voluntary eviction at all, so it stalled every node drain and every node
+      # upgrade. maxUnavailable: 1 lets the drain proceed (a brief signaling gap)
+      # and still rolls one pod at a time once the HPA has scaled it out.
+      signaling:
+        maxUnavailable: 1
       mobile-experience-service: {}
 
 autoscaling:
@@ -260,8 +265,16 @@ autoscaling:
       signaling:
         minReplicas: 1
         maxReplicas: 4
-        cpuAverageValue: 300m
-        memoryAverageValue: 384Mi
+        # No cpuAverageValue/memoryAverageValue override on purpose. This used to
+        # target 300m / 384Mi, which were signaling's own container limits, so the
+        # pod was CPU-throttled and then OOM-killed at exactly the numbers that
+        # were supposed to scale it out: it died instead of growing.
+        # It now takes the shared defaults, 150m / 256Mi. Against the cost-cell
+        # limits (1000m / 768Mi) that is 15% and 33% of the limit; against the
+        # default profile's tighter limits (500m / 512Mi) it is 30% and 50%. Below
+        # the limit in both, so a pod crosses the trigger with room left to run
+        # while the replacement starts. Same margin web, topology-service,
+        # analytics-service and api-gateway-core already run with.
       mobile-experience-service:
         minReplicas: 1
         maxReplicas: 4
@@ -457,9 +470,9 @@ mongodb:
     # server can be dumped and reloaded. It proves nothing about the nightly backups.
     # THE veyviz-product NIGHTLY ARCHIVES HAVE NEVER BEEN PROVEN RESTORABLE, and each one
     # is about 5 KB and has barely grown while the product took in gigabytes, so they very
-    # likely hold no customer data. Proving that is a manual job and this switch is not it:
-    # download the newest object from the bucket, restore it into a scratch MongoDB, and
-    # check its manifest hash and document counts against what the product should hold.
+    # likely hold no customer data. Proving that is a manual job and this switch is not it.
+    # The drill that does it, against a real object in the bucket, is one command:
+    #   node tools/deploy/run-mongodb-restore-drill.mjs --values <this file>
     proofJob:
       enabled: false
       runId: ''

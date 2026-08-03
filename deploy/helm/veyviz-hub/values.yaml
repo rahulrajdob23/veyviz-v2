@@ -167,6 +167,66 @@ images:
   web: {}
 
 machineIngress:
+  # How the camera/connector fleet reaches the hub.
+  #   tailscale  - today's shape. The gateway sits on the tailnet, so the
+  #                transport is already authenticated and encrypted by
+  #                Tailscale and the ports behind it may be plain TCP.
+  #   public-lb  - a real Google passthrough Network Load Balancer with an
+  #                external IP. Nothing on that address is protected by the
+  #                network, so every exposed port must be mutually
+  #                authenticated. The chart refuses to render otherwise.
+  # Production and every existing environment stay on "tailscale".
+  mode: tailscale
+  rtsps:
+    # RTSPS publish listener with client-certificate verification, checked
+    # against the same live-video device CA that VerneMQ already uses for MQTT
+    # client certificates (DEVICE_CA_CERT).
+    #
+    # Termination happens in the gateway, not in MediaMTX, because MediaMTX
+    # cannot do it. The pinned bluenviron/mediamtx:1.15.5 reference config
+    # exposes rtspEncryption, rtspsAddress, rtspServerKey, rtspServerCert and
+    # rtspAuthMethods, and has no client-CA or verify key anywhere in the file,
+    # so an RTSPS listener served by MediaMTX would accept any client. HAProxy
+    # does `bind ... ssl crt <pem> ca-file <ca> verify required` natively, so
+    # the gateway verifies the connector certificate and forwards plaintext to
+    # mediamtx:8554 inside the cluster.
+    #
+    # Enabling this moves the gateway into the release namespace: the device CA
+    # and the server certificate live in Secret Manager, and the only
+    # workload identity allowed to read them binds to a service account in the
+    # release namespace.
+    enabled: false
+    port: 8555
+    # Server certificate presented to connectors. Both entries are paths inside
+    # the CSI mount below; the init container concatenates them into the single
+    # cert+key PEM HAProxy wants. The MQTT server certificate is reused on
+    # purpose: it is issued by the same CA and its SAN list already carries the
+    # machine-ingress hostname the connectors dial.
+    serverCertName: MQTT_SERVER_CERT
+    serverKeyName: MQTT_SERVER_KEY
+    clientCaName: DEVICE_CA_CERT
+    # Service account in the release namespace whose workload identity may read
+    # the three secrets above. Reused rather than newly minted, because a new
+    # Google service account and its secret-accessor bindings are Terraform
+    # objects, not chart objects.
+    serviceAccountName: mediamtx
+  publicLb:
+    # Named ports published on the external load balancer. Only mutually
+    # authenticated ports may appear here: "rtsps" is verified by HAProxy above,
+    # "mqtts" is verified by VerneMQ (REQUIRE_CERTIFICATE=on, CAFILE=the same
+    # device CA bundle). Adding "rtsp" would publish unauthenticated 8554 to the
+    # internet and lets anyone push video into the hub, so the chart fails
+    # rendering instead.
+    ports:
+      - rtsps
+      - mqtts
+    # Empty means an ephemeral regional address. Set it to a reserved static
+    # address when connectors are pinned to an IP rather than to DNS; the
+    # reservation itself is a Terraform object, this only consumes it.
+    loadBalancerIP: ''
+    # Extra annotations for the LoadBalancer Service (for example
+    # cloud.google.com/l4-rbs: "enabled").
+    annotations: {}
   tailscale:
     enabled: false
     namespace: veyviz-machine-ingress
@@ -486,6 +546,23 @@ mongodb:
   replicas: 1
   storageSize: 50Gi
   storageClassName: standard-rwo
+  # Bind the StatefulSet to a Terraform-created, named persistent disk
+  # (google_compute_disk "<cluster>-mongodb-data") instead of letting the CSI
+  # driver mint an anonymous pvc-<uuid> disk. Terraform can then attach the
+  # snapshot schedule to it at create time.
+  #
+  # OFF everywhere. NEVER turn this on for an environment that already has a
+  # live MongoDB disk carrying data - veyviz-product does. Turning it on there
+  # does NOT move the data: the StatefulSet binds to a different, EMPTY disk and
+  # the product comes up with no alerts, cameras, sites, users, recordings or
+  # legal records, while the real disk sits detached. Retrofitting an existing
+  # environment is a snapshot-and-restore migration with an outage, not a flag.
+  # Safe only on a first install into an empty namespace.
+  adoptDisk:
+    enabled: false
+    diskName: ''
+    zone: ''
+    projectId: ''
   nodeSelector: {}
   port: 27017
   replicaSetName: rs0
@@ -529,6 +606,116 @@ mongodb:
     periodSeconds: 20
     timeoutSeconds: 5
     failureThreshold: 3
+
+# MongoDB index migrations, applied by templates/mongodb-index-migrations.yaml as
+# a pre-upgrade hook before any application pod rolls.
+#
+# Mongoose autoIndex only ADDS indexes. It never changes and never removes one,
+# and mongoose swallows the rejection, so changing an index - for example moving
+# a retention TTL from 30 days to 90 - is refused in silence while the pod still
+# reports healthy. Every index change that is not a pure addition has to be
+# declared here as well as in the schema, or it does not happen.
+#
+# Rules for adding one:
+#   - `key` is an ORDERED list of [field, direction] pairs. It is not a map,
+#     because a YAML map is reordered alphabetically on the way through Helm's
+#     toJson and would declare a different index.
+#   - The declaration must match the service schema's own .index() call exactly,
+#     otherwise the migration and autoIndex fight each other on every deploy.
+#   - Applied in list order, once per authority, using that authority's own
+#     credential from mongodb.userReconcile.users[].secretPath. A secretPath not
+#     in that list fails `helm template`, because its credential is never mounted.
+#   - Indexes not named here are never touched. This is not syncIndexes().
+mongodbIndexMigrations:
+  enabled: true
+  hookWeight: -5
+  backoffLimit: 1
+  activeDeadlineSeconds: 900
+  ttlSecondsAfterFinished: 86400
+  # A run killed mid-flight leaves its lock behind; another run may take it over
+  # after this many minutes.
+  lockTimeoutMinutes: 15
+  authorities:
+    # The delivery outbox lives in three separate databases under three separate
+    # authorities (alerts, reports, mobile-experience) with identical schemas, so
+    # the same declaration is anchored once and referenced three times.
+    - name: alerts
+      secretPath: ALERTS_URI
+      migrations: &deliveryOutboxIndexMigrations
+        - id: 20260704-notification-report-delivery-outbox-indexes
+          collections:
+            - name: notification_delivery_jobs
+              indexes:
+                - name: delivery_job_tenant_idempotency_unique
+                  key:
+                    - [tenantId, 1]
+                    - [idempotencyKey, 1]
+                  options:
+                    unique: true
+                - name: delivery_job_due_claim
+                  key:
+                    - [tenantId, 1]
+                    - [status, 1]
+                    - [retryAfter, 1]
+                    - [updatedAt, 1]
+                - name: delivery_job_stale_claim
+                  key:
+                    - [status, 1]
+                    - [claimExpiresAt, 1]
+                - name: delivery_job_tenant_source
+                  key:
+                    - [tenantId, 1]
+                    - [sourceDomain, 1]
+                    - [sourceId, 1]
+                - name: delivery_job_tenant_source_recipient
+                  key:
+                    - [tenantId, 1]
+                    - [sourceDomain, 1]
+                    - [sourceId, 1]
+                    - [channel, 1]
+                    - [recipientHash, 1]
+                - name: delivery_job_expires_ttl
+                  key:
+                    - [expiresAt, 1]
+                  options:
+                    expireAfterSeconds: 0
+                - name: delivery_job_provider_due_claim
+                  key:
+                    - [channel, 1]
+                    - [provider, 1]
+                    - [status, 1]
+                    - [retryAfter, 1]
+                    - [createdAt, 1]
+            - name: notification_delivery_attempts
+              indexes:
+                - name: delivery_attempt_job_number
+                  key:
+                    - [tenantId, 1]
+                    - [deliveryJobId, 1]
+                    - [attemptNumber, 1]
+                  options:
+                    unique: true
+                - name: delivery_attempt_tenant_status_time
+                  key:
+                    - [tenantId, 1]
+                    - [status, 1]
+                    - [attemptedAt, -1]
+                - name: delivery_attempt_tenant_source
+                  key:
+                    - [tenantId, 1]
+                    - [sourceDomain, 1]
+                    - [sourceId, 1]
+                - name: delivery_attempt_expires_ttl
+                  key:
+                    - [expiresAt, 1]
+                  options:
+                    expireAfterSeconds: 0
+    - name: reports
+      secretPath: REPORTS_URI
+      migrations: *deliveryOutboxIndexMigrations
+    - name: mobile-experience
+      secretPath: MOBILE_EXPERIENCE_URI
+      migrations: *deliveryOutboxIndexMigrations
 
 workloadResources:
   web:
@@ -663,6 +850,14 @@ keycloakBootstrap:
   viewerUsername: viewer@veyviz.com
   lnprDeniedUsername: lnpr-denied@veyviz.com
   extraRealms: []
+  # The bootstrap Job is a post-install AND post-upgrade hook, and it PUTs
+  # /reset-password with temporary:false for every seeded account on each run.
+  # So an operator who changes their own password silently loses it on the next
+  # `helm upgrade`. Set this true to seed a password only when the account is
+  # created and leave an existing account's password alone. Default false keeps
+  # the historical behaviour, which some environments rely on to re-seed
+  # accounts, so this must be opted into per environment.
+  preserveExistingPasswords: false
   backoffLimit: 3
   ttlSecondsAfterFinished: 3600
 

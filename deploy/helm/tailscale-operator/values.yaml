@@ -8,6 +8,11 @@ oauthSecretManager:
 
 tailscale-operator:
   oauthSecretVolume: {}
+  # hostname and both defaultTags below are veyviz-product's identity and are the
+  # DEFAULT only. Every deploy overrides them from the Terraform output
+  # tailscale_operator_runtime via tools/deploy/generate-tailscale-runtime-values.mjs,
+  # which is what gives staging its own tailnet identity. Do not add a second
+  # environment's tags here - set the tailscale_* Terraform variables instead.
   operatorConfig:
     hostname: veyviz-tailscale-operator
     defaultTags:

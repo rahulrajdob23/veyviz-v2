@@ -590,6 +590,9 @@ export const ENVIRONMENTS_DIRECTORY = 'deploy/config/environments';
 const SCRUBBED_PLACEHOLDERS = [
   'alerts-smtp-user',
   'smtp-from-address',
+  // Every entry below stays scrubbed unconditionally. The two SMTP identities
+  // above are scrubbed first and then re-emitted from smtpUser/smtpFromAddress
+  // when the environment input supplies its own -- see EMAIL_IDENTITY_KEYS.
   'forensics-processor-base-url',
   'forensics-approved-processor-base-urls',
   'integration-sync-allowed-webhook-base-urls',
@@ -615,7 +618,30 @@ const OPTIONAL_FIELDS = [
   'operatorIamMember',
   'zonalCluster',
   'spotSurgePool',
+  'natEndpointIndependentMapping',
+  'publicMachineIngress',
+  'smtpUser',
+  'smtpFromAddress',
 ];
+
+/**
+ * Outbound notification channels for a copied environment.
+ *
+ * WhatsApp is switched from dry-run to live unconditionally. Dry-run is not a
+ * safety setting, it is a lie: the AiSensy adapter records the job as a
+ * `simulated` submission that no provider ever accepted, so the product reports
+ * a successful send and delivers nothing. Turning it off cannot break a
+ * deployment that was working, because the adapter already throws
+ * `AiSensy API campaign key unavailable` before it looks at dry-run -- without
+ * the key the send fails either way, and with the key it now actually sends.
+ *
+ * Email is different: it needs a sender identity that lives in Git, and a
+ * copied environment must never inherit production's Brevo login. So both email
+ * switches stay 'false' until the environment input names its own smtpUser and
+ * smtpFromAddress. Empty identity plus 'false' is fail-closed; empty identity
+ * plus 'true' would be a channel that throws on every alert.
+ */
+const EMAIL_IDENTITY_KEYS = ['smtpUser', 'smtpFromAddress'];
 
 // The two shape switches below exist because staging and production deliberately
 // differ. Both default to the inherited production shape, so an environment that
@@ -672,10 +698,29 @@ export function normalizeEnvironmentInput(input) {
       'an IAM member',
     );
   }
-  for (const key of ['zonalCluster', 'spotSurgePool']) {
+  for (const key of [
+    'zonalCluster',
+    'spotSurgePool',
+    'natEndpointIndependentMapping',
+    'publicMachineIngress',
+  ]) {
     if (input[key] != null && typeof input[key] !== 'boolean') {
       throw new Error(`${key} must be a boolean`);
     }
+  }
+  for (const key of EMAIL_IDENTITY_KEYS) {
+    if (input[key] != null) {
+      requireMatch(key, input[key], /^[^\s@']+@[^\s@']+\.[^\s@']+$/u, 'an email address');
+    }
+  }
+  // Half an email identity is worse than none: a sender with no SMTP login, or a
+  // login with no From address, switches the channel on and then throws on every
+  // delivery. Refuse the half-configured case outright.
+  if (
+    EMAIL_IDENTITY_KEYS.some((key) => input[key] != null) !==
+    EMAIL_IDENTITY_KEYS.every((key) => input[key] != null)
+  ) {
+    throw new Error(`${EMAIL_IDENTITY_KEYS.join(' and ')} must be supplied together or not at all`);
   }
   if (input.gcpProjectId === BASE.project) {
     throw new Error(`refusing to regenerate the ${BASE.project} base profile`);
@@ -703,6 +748,16 @@ export function normalizeEnvironmentInput(input) {
     operatorIamMember: input.operatorIamMember ?? null,
     zonalCluster: input.zonalCluster ?? false,
     spotSurgePool: input.spotSurgePool ?? false,
+    // Camera/connector ingress on a public Google load balancer with mutual TLS
+    // instead of the Tailscale tailnet. Default false, so production and every
+    // already-rendered environment keep the tailnet shape.
+    publicMachineIngress: input.publicMachineIngress ?? false,
+    // Tri-state on purpose: null means "say nothing", which is the only value
+    // that leaves an existing NAT untouched. false is a real instruction to
+    // turn endpoint-independent mapping off.
+    natEndpointIndependentMapping: input.natEndpointIndependentMapping ?? null,
+    smtpUser: input.smtpUser ?? null,
+    smtpFromAddress: input.smtpFromAddress ?? null,
     // Derived names. Read off veyviz-product and veyviz-qa, which agree on all of these.
     tenantId: project,
     namespace: project,
@@ -808,7 +863,7 @@ export async function renderEnvironmentProfile(input, { root = repositoryRoot } 
   }
 
   // The load balancer looks for GKE NEGs in the zones the app pool actually runs
-  // in. Read them off the inherited pools rather than assuming a single zone —
+  // in. Read them off the inherited pools rather than assuming a single zone --
   // the production shape spans two.
   const nodeZones = [
     ...new Set(Object.values(tfvars.node_pools ?? {}).flatMap((pool) => pool.node_locations ?? [])),
@@ -846,13 +901,40 @@ export async function renderEnvironmentProfile(input, { root = repositoryRoot } 
     mongodb_snapshot_schedule_enabled: true,
     mongodb_snapshot_schedule_start_time: '00:00',
     mongodb_snapshot_retention_days: 14,
-    // The disk is created by the GKE CSI driver when the PVC binds, so its
-    // pvc-<uuid> name does not exist until after the first apply. Until this list
-    // is filled in, the schedule exists and protects NOTHING — the module's
-    // mongodb_snapshot_attached_disks output is empty for exactly that reason.
+    mongodb_backup_mode: 'snapshot',
+    // Terraform creates the data disk itself, named <cluster_name>-mongodb-data, so
+    // the snapshot schedule attaches to it in the same apply. The alternative is to
+    // let the GKE CSI driver mint an anonymous pvc-<uuid> disk, whose name does not
+    // exist until after the first apply -- which leaves a schedule protecting
+    // nothing until somebody looks the name up and re-applies.
+    //
+    // This is paired with mongodb.adoptDisk in the Helm values below and the two
+    // must agree. Safe here because a rendered environment is always a first
+    // install into an empty namespace. NEVER set either on an environment that
+    // already holds data: the StatefulSet would bind to a different, EMPTY disk and
+    // the product would come up with no alerts, cameras, sites, users, recordings
+    // or legal records. veyviz-product is never rendered by this tool, and its
+    // retrofit is a snapshot-and-restore migration with an outage, not a flag.
+    mongodb_data_disk_enabled: true,
+    // Retrofit list for pre-existing CSI disks. Empty here because the named disk
+    // above is what this environment uses.
     mongodb_snapshot_disk_names: [],
     mongodb_snapshot_disk_zone: config.zone,
-    mqtt_server_additional_dns_names: [`${config.project}-machine-ingress.${config.tailnetDomain}`],
+    // Tailnet identity, per environment. The Terraform defaults for these three are
+    // production's live hostname and tags, so an environment that does not override
+    // all three registers itself on the tailnet AS production and collides with it.
+    tailscale_operator_hostname: `${config.project}-tailscale-operator`,
+    tailscale_operator_tags: [`tag:veyviz-k8s-${config.environment}-operator`],
+    tailscale_proxy_tag: `tag:veyviz-k8s-${config.environment}-proxy`,
+    // SAN list for the live-video MQTT server certificate. That one certificate
+    // is what connectors validate on both machine-ingress ports: VerneMQ serves
+    // it on 8883, and the HAProxy RTSPS listener serves it on 8555. So a
+    // public-load-balancer environment has to carry the public ingest hostname
+    // here as well, or every connector rejects the hub on hostname mismatch.
+    mqtt_server_additional_dns_names: [
+      `${config.project}-machine-ingress.${config.tailnetDomain}`,
+      ...(config.publicMachineIngress ? [config.ingestDomain] : []),
+    ],
     release_signing_key_ring_name: `${config.project}-release-signing`,
     cloud_build_release_service_account_id: `${config.project}-release-build`,
     cloud_build_release_source_bucket_name: `${config.project}-cloudbuild-release-source`,
@@ -867,6 +949,13 @@ export async function renderEnvironmentProfile(input, { root = repositoryRoot } 
     cloud_sql_deletion_protection: false,
     enable_private_nodes: false,
     create_cloud_nat: false,
+    // Only reaches a real resource in an environment that has also flipped
+    // create_cloud_nat back to true above; with no NAT there is nothing to map.
+    // Omitted entirely when the environment input says nothing, so an
+    // already-rendered environment does not gain a key.
+    ...(config.natEndpointIndependentMapping == null
+      ? {}
+      : { nat_endpoint_independent_mapping: config.natEndpointIndependentMapping }),
   });
 
   let helm = baseHelmText.replace(/\r\n?/gu, '\n');
@@ -897,6 +986,131 @@ export async function renderEnvironmentProfile(input, { root = repositoryRoot } 
       `runtimePlaceholders.${key}`,
     );
   }
+
+  // Bind MongoDB to the Terraform-owned disk named in the tfvars above
+  // (mongodb_data_disk_enabled). Both halves are rendered from one place so they
+  // cannot drift: Terraform creating a named disk nothing binds to would leave the
+  // snapshot schedule protecting an empty disk while the real data sat on an
+  // anonymous one. The disk name and zone are derived, not read back from a
+  // Terraform output, because the module derives them the same way
+  // (<cluster_name>-mongodb-data in mongodb_snapshot_disk_zone).
+  //
+  // ORDER MATTERS: terraform apply first, so the disk exists, then helm. And see
+  // the tfvars comment -- this is safe only on a first install into an empty
+  // namespace.
+  helm = replaceLines(
+    helm,
+    /^mongodb:$/gmu,
+    [
+      'mongodb:',
+      '  adoptDisk:',
+      '    enabled: true',
+      `    diskName: ${config.cluster}-mongodb-data`,
+      `    zone: ${config.zone}`,
+      `    projectId: ${config.project}`,
+    ].join('\n'),
+    'mongodb.adoptDisk',
+  );
+
+  // The bootstrap Job is a post-upgrade hook and re-asserts every seeded
+  // password with temporary:false on each run, so an operator who changes their
+  // own password loses it on the next `helm upgrade`. A copied environment seeds
+  // on create only. Production keeps the historical behaviour: this key is
+  // inserted here rather than edited into the base values file.
+  helm = replaceLines(
+    helm,
+    /^keycloakBootstrap:$/gmu,
+    'keycloakBootstrap:\n  preserveExistingPasswords: true',
+    'keycloakBootstrap.preserveExistingPasswords',
+  );
+
+  // Camera/connector ingress. The inherited shape is Tailscale: a private
+  // tailnet address carrying plain RTSP on 8554 and mTLS MQTT on 8883, which is
+  // safe only because the tailnet itself authenticates the transport.
+  //
+  // publicMachineIngress swaps that for a real Google passthrough load balancer
+  // with a public IP. Nothing on a public address is protected by the network,
+  // so both halves have to be mutually authenticated before the chart will
+  // render it: MQTT already is (VerneMQ REQUIRE_CERTIFICATE=on), and RTSP
+  // becomes RTSPS on 8555 with the gateway verifying the connector certificate
+  // against the same device CA. Plain 8554 is never published.
+  //
+  // The publish URL handed to connectors moves with it. rtsps:// and the public
+  // ingest hostname are the only things a connector sees change; the hostname is
+  // in the server certificate's SAN list because the tfvars above put it there.
+  if (config.publicMachineIngress) {
+    helm = replaceLines(
+      helm,
+      /^machineIngress:$/gmu,
+      ['machineIngress:', '  mode: public-lb', '  rtsps:', '    enabled: true'].join('\n'),
+      'machineIngress.mode',
+    );
+    helm = replaceLines(
+      helm,
+      /^ {4}rtspPublicBase: .*$/gmu,
+      `    rtspPublicBase: rtsps://${config.ingestDomain}:8555`,
+      'machineIngress.tailscale.rtspPublicBase',
+    );
+    helm = replaceLines(
+      helm,
+      /^ {4}mqttPublicUrl: .*$/gmu,
+      `    mqttPublicUrl: mqtts://${config.ingestDomain}:8883`,
+      'machineIngress.tailscale.mqttPublicUrl',
+    );
+  }
+
+  // Outbound notification channels. See EMAIL_IDENTITY_KEYS for why WhatsApp is
+  // switched on unconditionally and email is not.
+  const emailEnabled = Boolean(config.smtpUser && config.smtpFromAddress);
+  const notificationSwitches = {
+    'alerts-aisensy-dry-run': "'false'",
+    'alerts-notification-provider-mode': 'live',
+    'alerts-email-enabled': `'${emailEnabled}'`,
+    'report-email-enabled': `'${emailEnabled}'`,
+    ...(emailEnabled
+      ? { 'alerts-smtp-user': config.smtpUser, 'smtp-from-address': config.smtpFromAddress }
+      : {}),
+  };
+  for (const [key, value] of Object.entries(notificationSwitches)) {
+    helm = replaceLines(
+      helm,
+      new RegExp(`^ {2}${key}: .*$`, 'gmu'),
+      `  ${key}: ${value}`,
+      `runtimePlaceholders.${key}`,
+    );
+  }
+
+  // The base file's paragraph about the outbound channels describes production,
+  // where all four are off. Leaving it in a rendered environment would be a
+  // committed comment that contradicts the lines directly underneath it.
+  helm = replaceLines(
+    helm,
+    /^ {2}# EVERY WAY OF REACHING A CUSTOMER AWAY FROM THE APP IS SWITCHED OFF HERE\..*(?:\n {2}#.*)*$/gmu,
+    [
+      '  # WhatsApp is LIVE here, not dry-run: a dry-run send is recorded as a successful',
+      '  # "simulated" submission that no provider ever accepted, so the product would report',
+      '  # delivery and deliver nothing. It needs one Secret Manager version to work --',
+      `  # ${config.secretPrefix}-alerts-aisensy-api-campaign-key -- and fails loudly without it.`,
+      '  #',
+      ...(emailEnabled
+        ? [
+            '  # Email is ON and the sender identity below belongs to this environment. It',
+            `  # still needs ${config.secretPrefix}-alerts-smtp-password and`,
+            `  # ${config.secretPrefix}-reports-smtp-user / -reports-smtp-pass to send.`,
+          ]
+        : [
+            '  # Email is OFF because this environment has no sender identity of its own.',
+            '  # Add smtpUser and smtpFromAddress to this environment input under',
+            '  # deploy/config/environments/ and re-render -- do not hand-edit this file.',
+            '  # The production Brevo login must never be inherited by a copied environment.',
+          ]),
+      '  #',
+      '  # Phone push stays off: it needs an Expo project plus an FCM/APNs identity, and',
+      '  # neither exists for this environment yet.',
+    ].join('\n'),
+    'runtimePlaceholders outbound-notification comment',
+  );
+
   if (!helm.endsWith('\n')) helm += '\n';
   yaml.load(helm); // parse proof: never write a file Helm cannot read
 
@@ -946,7 +1160,7 @@ export async function processEnvironment(fileName, { root = repositoryRoot, chec
     if (check) {
       const actual = await readFile(absolute, 'utf8').catch(() => null);
       if (actual === null) {
-        problems.push(`${relativePath}: missing — run pnpm run deploy:profile:render`);
+        problems.push(`${relativePath}: missing -- run pnpm run deploy:profile:render`);
       } else if (actual.replace(/\r\n?/gu, '\n') !== expected) {
         problems.push(
           `${relativePath}: differs from the generated profile\n${firstDifference(expected, actual.replace(/\r\n?/gu, '\n'))}`,

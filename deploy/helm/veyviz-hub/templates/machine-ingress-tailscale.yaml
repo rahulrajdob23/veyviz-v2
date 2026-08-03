@@ -1,7 +1,50 @@
 {{- $machineIngress := .Values.machineIngress | default dict -}}
 {{- $tailscale := $machineIngress.tailscale | default dict -}}
 {{- if $tailscale.enabled }}
-{{- $namespace := $tailscale.namespace | default "veyviz-machine-ingress" -}}
+{{- $mode := $machineIngress.mode | default "tailscale" -}}
+{{- if not (has $mode (list "tailscale" "public-lb")) -}}
+{{- fail (printf "machineIngress.mode must be \"tailscale\" or \"public-lb\" (got %q)" $mode) -}}
+{{- end -}}
+{{- $rtsps := $machineIngress.rtsps | default dict -}}
+{{- $rtspsEnabled := and (hasKey $rtsps "enabled") $rtsps.enabled -}}
+{{- $rtspsPort := int ($rtsps.port | default 8555) -}}
+{{- $publicLb := $machineIngress.publicLb | default dict -}}
+{{- $publicPortNames := $publicLb.ports | default (list "rtsps" "mqtts") -}}
+{{- /*
+  Ports that carry a mutually authenticated protocol, and therefore the only
+  ports that may ever be published on a public address:
+    rtsps - TLS terminated by this gateway with `verify required` against the
+            live-video device CA (see the rtsps frontend below).
+    mqtts - TLS terminated by VerneMQ with REQUIRE_CERTIFICATE=on and CAFILE
+            pointed at a bundle built from the same device CA.
+  Plain "rtsp" (8554) is deliberately absent. It authenticates the publisher
+  with a hub-minted ticket carried inside the RTSP session, which is fine behind
+  a tailnet but is not a network-level identity: anything that can reach the
+  port can speak to MediaMTX.
+*/ -}}
+{{- $mtlsPorts := dict "rtsps" $rtspsPort "mqtts" 8883 -}}
+{{- if eq $mode "public-lb" -}}
+{{- if not $rtspsEnabled -}}
+{{- fail "machineIngress.mode=public-lb puts the connector gateway on a public Google load balancer, where RTSP publish must be mutually authenticated. Set machineIngress.rtsps.enabled=true, or keep machineIngress.mode=tailscale. Refusing to render an ingress that would accept unauthenticated RTSP publishes from the internet." -}}
+{{- end -}}
+{{- range $publicPortNames -}}
+{{- if not (hasKey $mtlsPorts .) -}}
+{{- fail (printf "machineIngress.publicLb.ports may only contain mutually authenticated ports (rtsps, mqtts); %q is not one of them. Publishing it on a public load balancer would let anyone on the internet push video into the hub." .) -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- /*
+  Where the gateway pods live.
+
+  RTSPS termination needs the live-video device CA and a server certificate, both
+  of which live in Secret Manager and are readable only by a workload identity
+  bound to a service account in the release namespace. So enabling rtsps moves
+  the gateway there. With rtsps off the gateway keeps its dedicated namespace and
+  renders exactly as it did before this switch existed, which is what production
+  uses.
+*/ -}}
+{{- $dedicatedNamespace := $tailscale.namespace | default "veyviz-machine-ingress" -}}
+{{- $namespace := ternary .Release.Namespace $dedicatedNamespace $rtspsEnabled -}}
 {{- $gateway := $tailscale.gateway | default dict -}}
 {{- $image := $gateway.image | default dict -}}
 {{- $proxyGroup := $tailscale.proxyGroup | default dict -}}
@@ -9,9 +52,21 @@
 {{- if hasKey $proxyGroup "enabled" -}}
 {{- $proxyGroupEnabled = $proxyGroup.enabled -}}
 {{- end -}}
+{{- if ne $mode "tailscale" -}}
+{{- $proxyGroupEnabled = false -}}
+{{- end -}}
 {{- $proxyGroupName := $tailscale.proxyGroupName | default "veyviz-machine-ingress-prod" -}}
 {{- $clusterDnsIp := include "veyviz-hub.runtimeValue" (dict "root" . "name" "cluster-dns-ip") -}}
 {{- $clusterPodCidr := include "veyviz-hub.runtimeValue" (dict "root" . "name" "cluster-pod-cidr") -}}
+{{- $secretPrefix := include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") -}}
+{{- $projectId := include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") -}}
+{{- $secretVersion := include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") -}}
+{{- $clientCaName := $rtsps.clientCaName | default "DEVICE_CA_CERT" -}}
+{{- $serverCertName := $rtsps.serverCertName | default "MQTT_SERVER_CERT" -}}
+{{- $serverKeyName := $rtsps.serverKeyName | default "MQTT_SERVER_KEY" -}}
+{{- $secretMountPath := "/run/secrets/veyviz/machine-ingress" -}}
+{{- $rtspsPemPath := "/run/haproxy-rtsps/server.pem" -}}
+{{- $secretProviderClassName := "machine-ingress-rtsps-secret-provider" -}}
 {{- $catalogImage := index (.Values.images | default dict) "haproxy" | default dict -}}
 {{- $imageRepository := ((index $catalogImage "repository") | default $image.repository | default "docker.io/library/haproxy") -}}
 {{- $imageTag := ((index $catalogImage "tag") | default $image.tag | default "2.9-alpine") -}}
@@ -20,6 +75,7 @@
 {{- if $imageDigest -}}
 {{- $imageRef = printf "%s@%s" $imageRepository $imageDigest -}}
 {{- end -}}
+{{- if not $rtspsEnabled }}
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -32,6 +88,33 @@ metadata:
     pod-security.kubernetes.io/audit: restricted
     pod-security.kubernetes.io/warn: restricted
 ---
+{{- end }}
+{{- if $rtspsEnabled }}
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: {{ $secretProviderClassName | quote }}
+  namespace: {{ $namespace | quote }}
+  labels:
+    app.kubernetes.io/name: machine-ingress-tcp-gateway
+    app.kubernetes.io/part-of: veyviz-hub
+    security.veyviz.com/surface: secret-delivery
+  annotations:
+    secrets.veyviz.com/delivery: csi-file-mount
+    secrets.veyviz.com/no-live-secret-values: "true"
+    secrets.veyviz.com/provider: google-secret-manager
+spec:
+  provider: gke
+  parameters:
+    secrets: |
+      - resourceName: "projects/{{ $projectId }}/secrets/{{ $secretPrefix }}-live-video-device-ca-cert/versions/{{ $secretVersion }}"
+        path: {{ $clientCaName | quote }}
+      - resourceName: "projects/{{ $projectId }}/secrets/{{ $secretPrefix }}-live-video-mqtt-server-cert/versions/{{ $secretVersion }}"
+        path: {{ $serverCertName | quote }}
+      - resourceName: "projects/{{ $projectId }}/secrets/{{ $secretPrefix }}-live-video-mqtt-server-key/versions/{{ $secretVersion }}"
+        path: {{ $serverKeyName | quote }}
+---
+{{- end }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -46,6 +129,9 @@ data:
     global
       log stdout format raw local0
       maxconn 4096
+{{- if $rtspsEnabled }}
+      ssl-default-bind-options ssl-min-ver TLSv1.2 no-tls-tickets
+{{- end }}
 
     defaults
       log global
@@ -59,7 +145,15 @@ data:
       bind *:8554
       default_backend mediamtx_rtsp
 
-    backend mediamtx_rtsp
+    {{ if $rtspsEnabled }}# RTSPS publish. MediaMTX 1.15.5 can serve RTSPS but cannot verify a client
+    # certificate -- its config exposes rtspServerCert/rtspServerKey and no
+    # client-CA or verify key at all -- so the mutual half is done here and the
+    # last hop to MediaMTX stays inside the cluster.
+    frontend rtsps_publish
+      bind *:{{ $rtspsPort }} ssl crt {{ $rtspsPemPath }} ca-file {{ printf "%s/%s" $secretMountPath $clientCaName }} verify required
+      default_backend mediamtx_rtsp
+
+    {{ end }}backend mediamtx_rtsp
       server mediamtx mediamtx.{{ .Release.Namespace }}.svc.cluster.local:8554 check
 
     frontend mqtt_tls
@@ -90,7 +184,17 @@ spec:
         app.kubernetes.io/name: machine-ingress-tcp-gateway
         app.kubernetes.io/part-of: veyviz-hub
         connectivity.veyviz.com/private-machine-media: rtsp-mqtt-tcp-gateway
+        {{- if $rtspsEnabled }}
+        # Sharing the release namespace with MediaMTX and VerneMQ means their
+        # ingress boundary decides whether this gateway may reach them at all.
+        # live-video-private-first-boundary admits TCP 8554/8883 from pods
+        # carrying this service-pack label and from nothing else in-namespace.
+        veyviz.io/service-pack: live-video
+        {{- end }}
     spec:
+      {{- if $rtspsEnabled }}
+      serviceAccountName: {{ $rtsps.serviceAccountName | default "mediamtx" | quote }}
+      {{- end }}
       automountServiceAccountToken: false
       affinity:
         podAntiAffinity:
@@ -101,6 +205,45 @@ spec:
                 labelSelector:
                   matchLabels:
                     app.kubernetes.io/name: machine-ingress-tcp-gateway
+      {{- if $rtspsEnabled }}
+      initContainers:
+        # HAProxy wants one PEM holding certificate then key; the CSI mount
+        # delivers them as two read-only files.
+        - name: build-rtsps-server-pem
+          image: {{ $imageRef | quote }}
+          imagePullPolicy: {{ $image.pullPolicy | default "IfNotPresent" | quote }}
+          command:
+            - /bin/sh
+            - '-ec'
+            - |
+              cat {{ printf "%s/%s" $secretMountPath $serverCertName }} > {{ $rtspsPemPath }}
+              printf '\n' >> {{ $rtspsPemPath }}
+              cat {{ printf "%s/%s" $secretMountPath $serverKeyName }} >> {{ $rtspsPemPath }}
+              chmod 0400 {{ $rtspsPemPath }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          volumeMounts:
+            - name: machine-ingress-secrets
+              mountPath: {{ $secretMountPath | quote }}
+              readOnly: true
+            - name: rtsps-server-pem
+              mountPath: {{ dir $rtspsPemPath | quote }}
+      {{- end }}
       containers:
         - name: haproxy
           image: {{ $imageRef | quote }}
@@ -115,6 +258,11 @@ spec:
             - name: rtsp
               containerPort: 8554
               protocol: TCP
+            {{- if $rtspsEnabled }}
+            - name: rtsps
+              containerPort: {{ $rtspsPort }}
+              protocol: TCP
+            {{- end }}
             - name: mqtts
               containerPort: 8883
               protocol: TCP
@@ -144,10 +292,28 @@ spec:
             - name: haproxy-config
               mountPath: /usr/local/etc/haproxy
               readOnly: true
+            {{- if $rtspsEnabled }}
+            - name: machine-ingress-secrets
+              mountPath: {{ $secretMountPath | quote }}
+              readOnly: true
+            - name: rtsps-server-pem
+              mountPath: {{ dir $rtspsPemPath | quote }}
+              readOnly: true
+            {{- end }}
       volumes:
         - name: haproxy-config
           configMap:
             name: machine-ingress-tcp-gateway-config
+        {{- if $rtspsEnabled }}
+        - name: rtsps-server-pem
+          emptyDir: {}
+        - name: machine-ingress-secrets
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: {{ $secretProviderClassName | quote }}
+        {{- end }}
 ---
 apiVersion: policy/v1
 kind: PodDisruptionBudget
@@ -165,6 +331,7 @@ spec:
       app.kubernetes.io/name: machine-ingress-tcp-gateway
       app.kubernetes.io/part-of: veyviz-hub
 ---
+{{- if eq $mode "tailscale" }}
 {{- if $proxyGroupEnabled }}
 apiVersion: tailscale.com/v1alpha1
 kind: ProxyGroup
@@ -211,6 +378,42 @@ spec:
       protocol: TCP
       port: 8883
       targetPort: mqtts
+{{- else }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: machine-ingress-public
+  namespace: {{ $namespace | quote }}
+  labels:
+    app.kubernetes.io/name: machine-ingress-tcp-gateway
+    app.kubernetes.io/part-of: veyviz-hub
+    connectivity.veyviz.com/private-machine-media: public-mtls-load-balancer
+    connectivity.veyviz.com/public-service: "true"
+    connectivity.veyviz.com/public-service-mtls-only: "true"
+  annotations:
+    # Every port below is mutually authenticated; the chart refuses to render if
+    # that ever stops being true. See machineIngress.publicLb.ports.
+    connectivity.veyviz.com/mtls-terminator: {{ printf "rtsps=%d:haproxy-verify-required,mqtts=8883:vernemq-require-certificate" (int $rtspsPort) | quote }}
+    {{- range $key, $value := ($publicLb.annotations | default dict) }}
+    {{ $key }}: {{ $value | quote }}
+    {{- end }}
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Local
+  {{- if $publicLb.loadBalancerIP }}
+  loadBalancerIP: {{ $publicLb.loadBalancerIP | quote }}
+  {{- end }}
+  selector:
+    app.kubernetes.io/name: machine-ingress-tcp-gateway
+    app.kubernetes.io/part-of: veyviz-hub
+  ports:
+    {{- range $publicPortNames }}
+    - name: {{ . }}
+      protocol: TCP
+      port: {{ index $mtlsPorts . }}
+      targetPort: {{ . }}
+    {{- end }}
+{{- end }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -229,6 +432,7 @@ spec:
     - Ingress
     - Egress
   ingress:
+{{- if eq $mode "tailscale" }}
     - from:
         - namespaceSelector:
             matchLabels:
@@ -239,8 +443,25 @@ spec:
       ports:
         - protocol: TCP
           port: 8554
+        {{- if $rtspsEnabled }}
+        - protocol: TCP
+          port: {{ $rtspsPort }}
+        {{- end }}
         - protocol: TCP
           port: 8883
+{{- else }}
+    # Public load balancer: only the mutually authenticated ports are reachable
+    # from the internet. Plain 8554 is not listed, so even though the container
+    # still binds it for in-cluster use, nothing outside can speak to it.
+    - from:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        {{- range $publicPortNames }}
+        - protocol: TCP
+          port: {{ index $mtlsPorts . }}
+        {{- end }}
+{{- end }}
   egress:
     - to:
         - namespaceSelector:

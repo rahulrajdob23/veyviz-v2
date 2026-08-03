@@ -376,6 +376,17 @@ patches:
                   limits:
                     cpu: 250m
                     memory: 256Mi
+  # signaling is the only public-internet-reachable Node.js pod in the cell and it
+  # carried the untouched scaffold request of 10m/64Mi. Measured 7-day production
+  # usage is ~36m CPU at IDLE, i.e. 3.6x its own request, so under CPU contention
+  # it was scheduled and weighted as if it were doing nothing.
+  # cpu 75m  = ~2x measured idle, so a busy pod still gets its share by right.
+  # memory 192Mi: NOT measured. 64Mi was a scaffold default and a Node process
+  #   with WebRTC session state does not live in it; 192Mi is a deliberate guess
+  #   with room, to be re-measured in staging under real sessions.
+  # Limits are generous on purpose - they reserve nothing and cost nothing until
+  # used - and the HPA targets in the environment values file are set well below
+  # them so scale-out fires before the throttle or the OOM kill.
   - target:
       kind: Deployment
       name: signaling
@@ -391,11 +402,11 @@ patches:
               - name: signaling
                 resources:
                   requests:
-                    cpu: 10m
-                    memory: 64Mi
+                    cpu: 75m
+                    memory: 192Mi
                   limits:
-                    cpu: 300m
-                    memory: 384Mi
+                    cpu: 1000m
+                    memory: 768Mi
   - target:
       kind: Deployment
       name: topology-service

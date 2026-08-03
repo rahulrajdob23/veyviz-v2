@@ -332,6 +332,46 @@ test('an environment is the production profile with its own names', async () => 
   assert.doesNotMatch(helm, /product\.services@veyviz\.com/u);
 });
 
+test('a copied environment sends WhatsApp for real instead of simulating it', async () => {
+  const { files } = await renderEnvironmentProfile(environmentInput);
+  const helm = files['deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml'];
+
+  // Dry-run is not a safety setting. The AiSensy adapter answers a dry-run send
+  // with submission: 'simulated', which the delivery outbox records as a
+  // success - so the product tells an operator the WhatsApp went out when no
+  // provider ever saw it. A copied environment must not inherit that.
+  assert.match(helm, /^ {2}alerts-aisensy-dry-run: 'false'$/mu);
+  assert.match(helm, /^ {2}alerts-notification-provider-mode: live$/mu);
+  assert.doesNotMatch(helm, /IS SWITCHED OFF HERE/u);
+});
+
+test('email stays off until the environment brings its own sender identity', async () => {
+  const withoutIdentity = await renderEnvironmentProfile(environmentInput);
+  const off =
+    withoutIdentity.files['deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml'];
+  assert.match(off, /^ {2}alerts-email-enabled: 'false'$/mu);
+  assert.match(off, /^ {2}report-email-enabled: 'false'$/mu);
+  assert.match(off, /^ {2}alerts-smtp-user: ''$/mu);
+  assert.match(off, /^ {2}smtp-from-address: ''$/mu);
+
+  const withIdentity = await renderEnvironmentProfile({
+    ...environmentInput,
+    smtpUser: 'staging-login@smtp.example.net',
+    smtpFromAddress: 'staging-alerts@example.net',
+  });
+  const on = withIdentity.files['deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml'];
+  assert.match(on, /^ {2}alerts-email-enabled: 'true'$/mu);
+  assert.match(on, /^ {2}report-email-enabled: 'true'$/mu);
+  assert.match(on, /^ {2}alerts-smtp-user: staging-login@smtp\.example\.net$/mu);
+  assert.match(on, /^ {2}smtp-from-address: staging-alerts@example\.net$/mu);
+
+  // Half an identity switches the channel on and then throws on every delivery.
+  assert.throws(
+    () => normalizeEnvironmentInput({ ...environmentInput, smtpFromAddress: 'a@example.net' }),
+    /must be supplied together or not at all/u,
+  );
+});
+
 test('an environment keeps the production cluster, SQL and Redis shape', async () => {
   const { files } = await renderEnvironmentProfile(environmentInput);
   const tfvars = JSON.parse(
@@ -359,6 +399,63 @@ test('an environment keeps the production cluster, SQL and Redis shape', async (
   assert.equal(tfvars.cloud_sql_deletion_protection, false);
   assert.equal(tfvars.enable_private_nodes, false);
   assert.equal(tfvars.create_cloud_nat, false);
+});
+
+test('an environment gets its own tailnet identity instead of production tags', async () => {
+  const { files } = await renderEnvironmentProfile(environmentInput);
+  const tfvars = JSON.parse(
+    files['deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json'],
+  );
+  const base = JSON.parse(await readFile(resolve(repositoryRoot, BASE_FILES[0]), 'utf8'));
+
+  // The Terraform defaults for these three ARE production's live identity, so an
+  // environment that omits them registers itself on the tailnet as production.
+  assert.equal(tfvars.tailscale_operator_hostname, 'veyviz-staging-tailscale-operator');
+  assert.deepEqual(tfvars.tailscale_operator_tags, ['tag:veyviz-k8s-staging-operator']);
+  assert.equal(tfvars.tailscale_proxy_tag, 'tag:veyviz-k8s-staging-proxy');
+
+  // Production's own tfvars must stay silent on all three: adding a hostname key
+  // there would re-register the live operator as a new tailnet device.
+  for (const key of [
+    'tailscale_operator_hostname',
+    'tailscale_operator_tags',
+    'tailscale_proxy_tag',
+  ]) {
+    assert.equal(base[key], undefined, `${key} must not be pinned in the base profile`);
+  }
+
+  // Nothing production-shaped may survive anywhere in the rendered inputs.
+  const all = Object.values(files).join('\n');
+  assert.doesNotMatch(all, /tag:veyviz-k8s-prod-proxy/u);
+  assert.doesNotMatch(all, /tag:veyviz-k8s-operator\b/u);
+});
+
+test('an environment owns its MongoDB disk, and Terraform and Helm agree on which one', async () => {
+  const { files } = await renderEnvironmentProfile(environmentInput);
+  const tfvars = JSON.parse(
+    files['deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json'],
+  );
+  const helm = yaml.load(files['deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml']);
+
+  assert.equal(tfvars.mongodb_backup_mode, 'snapshot');
+  assert.equal(tfvars.mongodb_data_disk_enabled, true);
+  assert.deepEqual(tfvars.mongodb_snapshot_disk_names, [], 'retrofit list is for existing disks');
+
+  // The whole point of the named disk is that the snapshot schedule can attach to
+  // it at create time. If the StatefulSet does not adopt it, Terraform snapshots an
+  // empty disk while the data sits on an anonymous CSI one - so these must agree,
+  // and the disk name must be exactly what the module derives.
+  assert.deepEqual(helm.mongodb.adoptDisk, {
+    enabled: true,
+    diskName: `${tfvars.cluster_name}-mongodb-data`,
+    zone: tfvars.mongodb_snapshot_disk_zone,
+    projectId: tfvars.gcp_project_id,
+  });
+
+  // The PV is provisioned at mongodb.storageSize, so the disk cannot be smaller.
+  // 50 is the module default for mongodb_data_disk_size_gb.
+  const storageSize = helm.mongodb.storageSize ?? '50Gi';
+  assert.equal(storageSize, '50Gi');
 });
 
 test('--check detects a hand edit to a generated environment file', async () => {

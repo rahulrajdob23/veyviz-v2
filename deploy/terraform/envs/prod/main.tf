@@ -24,6 +24,7 @@ module "foundation" {
   cluster_name                             = var.cluster_name
   create_artifact_registry                 = var.create_artifact_registry
   create_cloud_nat                         = var.create_cloud_nat
+  nat_endpoint_independent_mapping         = var.nat_endpoint_independent_mapping
   create_cluster                           = var.create_gke_cluster
   create_network                           = var.create_gke_network
   create_private_service_access            = var.create_private_service_access
@@ -41,6 +42,19 @@ module "foundation" {
   mongodb_snapshot_retention_days          = var.mongodb_snapshot_retention_days
   mongodb_snapshot_disk_names              = var.mongodb_snapshot_disk_names
   mongodb_snapshot_disk_zone               = var.mongodb_snapshot_disk_zone
+  mongodb_backup_mode                      = var.mongodb_backup_mode
+  mongodb_data_disk_enabled                = var.mongodb_data_disk_enabled
+  mongodb_data_disk_name                   = var.mongodb_data_disk_name
+  mongodb_data_disk_size_gb                = var.mongodb_data_disk_size_gb
+  mongodb_data_disk_type                   = var.mongodb_data_disk_type
+  mongodb_gke_backup_cron                  = var.mongodb_gke_backup_cron
+  mongodb_gke_backup_retain_days           = var.mongodb_gke_backup_retain_days
+  mongodb_gke_backup_delete_lock_days      = var.mongodb_gke_backup_delete_lock_days
+  mongodb_gke_backup_namespaces            = var.mongodb_gke_backup_namespaces
+  mongodb_backup_alert_enabled             = var.mongodb_backup_alert_enabled
+  mongodb_backup_alert_grace_hours         = var.mongodb_backup_alert_grace_hours
+  mongodb_backup_log_filter                = var.mongodb_backup_log_filter
+  monitoring_notification_channel_ids      = var.monitoring_notification_channel_ids
   master_authorized_cidr_blocks            = var.master_authorized_cidr_blocks
   master_ipv4_cidr_block                   = var.master_ipv4_cidr_block
   network_name                             = var.network_name

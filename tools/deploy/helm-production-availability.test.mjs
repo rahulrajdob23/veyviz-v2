@@ -63,12 +63,72 @@ function findDocument(documents, kind, name) {
   return document;
 }
 
+// An absolute HPA target at or above the container's own limit cannot fire: the
+// pod is CPU-throttled below a cpu target it can never reach, and OOM-killed at
+// exactly the memory number that was supposed to scale it out. Anything under
+// this ceiling is a judgement call; at or over it is a workload that dies
+// instead of growing. Ceiling is deliberately loose (90%) so this only catches
+// the broken shape, not tuning.
+const HPA_TARGET_LIMIT_CEILING = 0.9;
+// Named, not silently skipped: same defect, still unfixed, because nobody has
+// measured what these two actually use. Delete an entry when it is sized.
+const UNFIXED_HPA_TARGETS_AT_LIMIT = new Set(['mqtt-bridge', 'turn']);
+// Every critical workload runs at minReplicas 1, so every one of these PDBs
+// blocks a node drain. Only signaling has been fixed. These five are named, not
+// silently skipped, because changing an availability budget for the web and
+// gateway front doors is an owner decision, not a drive-by.
+const UNFIXED_SINGLE_REPLICA_PDBS = new Set([
+  'api-gateway-alerts',
+  'api-gateway-core',
+  'mobile-experience-service',
+  'topology-service',
+  'web',
+]);
+
+const toMilliCpu = (value) =>
+  String(value).endsWith('m') ? Number(String(value).slice(0, -1)) : Number(value) * 1000;
+const toMebibytes = (value) => {
+  const text = String(value);
+  if (text.endsWith('Gi')) return Number(text.slice(0, -2)) * 1024;
+  if (text.endsWith('Mi')) return Number(text.slice(0, -2));
+  if (text.endsWith('Ki')) return Number(text.slice(0, -2)) / 1024;
+  throw new Error(`unsupported memory quantity: ${text}`);
+};
 
 test('runtime bundle generator covers every configured HPA target', () => {
   const configuredTargets = Object.keys(productValues.autoscaling.hpa.workloads).sort();
   assert.deepEqual([...HPA_MANAGED_DEPLOYMENTS].sort(), configuredTargets);
 });
 for (const profile of ['default', 'cost-cell']) {
+  test(`${profile} absolute HPA targets stay below the container limit`, () => {
+    const documents = render(profile);
+    const hpas = documents.filter((document) => document.kind === 'HorizontalPodAutoscaler');
+    assert.ok(hpas.length > 0, 'production render must include HPAs');
+    let checked = 0;
+
+    for (const hpa of hpas) {
+      const target = hpa.spec.scaleTargetRef;
+      if (UNFIXED_HPA_TARGETS_AT_LIMIT.has(target.name)) continue;
+      const workload = findDocument(documents, target.kind, target.name);
+      const containers = workload.spec.template.spec.containers;
+      const container = containers.find((entry) => entry.name === target.name) ?? containers[0];
+      for (const metric of hpa.spec.metrics) {
+        const resource = metric.resource;
+        if (resource?.target?.type !== 'AverageValue') continue;
+        const limit = container.resources?.limits?.[resource.name];
+        assert.ok(limit, `${target.name}/${container.name} needs a ${resource.name} limit`);
+        const convert = resource.name === 'cpu' ? toMilliCpu : toMebibytes;
+        const targetValue = convert(resource.target.averageValue);
+        const limitValue = convert(limit);
+        assert.ok(
+          targetValue <= limitValue * HPA_TARGET_LIMIT_CEILING,
+          `${target.name} ${resource.name} HPA target ${resource.target.averageValue} is not below its limit ${limit}: the pod is throttled or OOM-killed at the number meant to scale it out`,
+        );
+        checked += 1;
+      }
+    }
+    assert.ok(checked > 0, 'no absolute HPA targets were checked');
+  });
   test(profile + ' HPA targets leave replica ownership to the autoscaler', () => {
     const documents = render(profile);
     const hpas = documents.filter((document) => document.kind === 'HorizontalPodAutoscaler');
@@ -96,9 +156,30 @@ for (const profile of ['default', 'cost-cell']) {
       .sort();
     assert.deepEqual(pdbNames, CRITICAL_WORKLOADS.map((name) => `${name}-pdb`).sort());
 
+    const hpaMinReplicas = new Map(
+      documents
+        .filter((document) => document.kind === 'HorizontalPodAutoscaler')
+        .map((document) => [document.spec.scaleTargetRef.name, document.spec.minReplicas]),
+    );
+
     for (const name of CRITICAL_WORKLOADS) {
       const pdb = findDocument(documents, 'PodDisruptionBudget', `${name}-pdb`);
-      assert.equal(pdb.spec.minAvailable, 1);
+      // minAvailable: 1 against a floor of one replica permits zero voluntary
+      // evictions, so `kubectl drain` and every GKE node upgrade block forever.
+      // maxUnavailable is the only budget that is both honest at one replica and
+      // still safe once the HPA has scaled the workload out.
+      const singleReplicaFloor = (hpaMinReplicas.get(name) ?? 1) < 2;
+      if (singleReplicaFloor && !UNFIXED_SINGLE_REPLICA_PDBS.has(name)) {
+        assert.equal(
+          Object.hasOwn(pdb.spec, 'minAvailable'),
+          false,
+          `${name} runs at one replica: a minAvailable PDB blocks every node drain`,
+        );
+        assert.equal(pdb.spec.maxUnavailable, 1);
+      } else {
+        assert.equal(pdb.spec.minAvailable, 1);
+        assert.equal(Object.hasOwn(pdb.spec, 'maxUnavailable'), false);
+      }
       assert.equal(pdb.spec.selector.matchLabels['app.kubernetes.io/name'], name);
 
       const deployment = findDocument(documents, 'Deployment', name);

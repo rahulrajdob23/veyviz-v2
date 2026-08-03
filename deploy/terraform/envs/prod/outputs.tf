@@ -121,6 +121,34 @@ output "tailscale_operator_runtime" {
     oauth_client_id_secret     = "${coalesce(var.secret_prefix, "veyviz-${var.environment}-${var.tenant_isolation_tier}")}-tailscale-oauth-client-id"
     oauth_client_secret_secret = "${coalesce(var.secret_prefix, "veyviz-${var.environment}-${var.tenant_isolation_tier}")}-tailscale-oauth-client-secret"
     secret_provider_class_name = "tailscale-oauth"
+    operator_hostname          = var.tailscale_operator_hostname
+    operator_tags              = var.tailscale_operator_tags
+    proxy_tag                  = var.tailscale_proxy_tag
+  }
+  sensitive = false
+}
+
+# Paste mongodb_adopt_disk_values straight into mongodb.adoptDisk in the
+# environment's Helm values file. Nulls mean mongodb_data_disk_enabled is false
+# and the StatefulSet keeps provisioning its own anonymous CSI disk.
+output "mongodb_durability" {
+  description = "MongoDB durability wiring: the Terraform-owned data disk, the active backup mechanism, and whether the backup-stopped alert can reach anyone."
+  value = {
+    backup_mode                = var.mongodb_backup_mode
+    data_disk_name             = try(module.foundation[0].mongodb_data_disk_name, null)
+    data_disk_zone             = try(module.foundation[0].mongodb_data_disk_zone, null)
+    snapshot_policy_name       = try(module.foundation[0].mongodb_snapshot_policy_name, null)
+    snapshot_covered_disks     = try(module.foundation[0].mongodb_snapshot_attached_disks, [])
+    gke_backup_plan_name       = try(module.foundation[0].mongodb_backup_plan_name, null)
+    backup_alert_policy_name   = try(module.foundation[0].mongodb_backup_alert_policy_name, null)
+    backup_alert_notifies_none = length(var.monitoring_notification_channel_ids) == 0
+
+    mongodb_adopt_disk_values = {
+      enabled   = var.mongodb_data_disk_enabled
+      diskName  = try(module.foundation[0].mongodb_data_disk_name, null)
+      zone      = try(module.foundation[0].mongodb_data_disk_zone, null)
+      projectId = var.gcp_project_id
+    }
   }
   sensitive = false
 }
