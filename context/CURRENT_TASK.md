@@ -1,3 +1,160 @@
+## 2026-08-03 (RESUME POINT — read this first) Four tracks committed and UNREVIEWED; the deploy is one approval away
+
+**Commits `fe7a3a32` (36 files, +4,311/−354) and `8d7c123b`. Nothing deployed. `NOT_READY`
+unchanged. Reviews for EVERY track died on the session limit — resets 9pm Asia/Calcutta.**
+
+### THE ONE THING BLOCKING THE DEPLOY
+
+**`terraform apply` is refused by the permission layer.** The owner authorised it in words; the
+harness blocks the action. Attempted twice, then stopped. An earlier partial apply DID run and
+failed on `google_service_networking_connection.private_service_access` —
+`Error code 16 ... invalid authentication credentials`, a propagation race seconds after that
+API was enabled, **not** a config error. A re-run continues from there.
+
+**41 foundation resources are REAL in `veyviz-staging` now:** VPC, Artifact Registry, KMS
+keyring + `cosign-release-signing`, three buckets, node/release service accounts, IAM, 15 APIs.
+**No cluster, no Cloud SQL, no Redis, no images, no Helm release.** Cost effectively nil.
+Plan is valid: **842 add / 0 change / 0 destroy.**
+
+One-click path now works and is the sanctioned route:
+
+```
+tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1 -Phase Foundation `
+  -EnvironmentName veyviz-staging -TerraformAction Plan `
+  -PrivateConfigPath C:/secure/veyviz-staging-greenfield.private.json `
+  -GoogleCredentialsPath C:/secure/veyviz-staging-terraform-sa.json -Execute
+```
+
+### COMMITTED BUT NEVER REVIEWED — five review agents all died on the session limit
+
+Two workflow runs. `wf_3dc61895-3b4`: 3/3 implementers, **0/3 reviews**. `wf_768362e7-f65`:
+4/4 implementers, **0/5 reviews**. **Re-run reviews with Codex before trusting any of it.**
+
+1. **Per-environment Tailscale identity.** The operator chart hard-coded
+   `tag:veyviz-k8s-operator` and `tag:veyviz-k8s-prod-proxy`, so **staging would have registered
+   as PRODUCTION** and either environment could forge the other's devices. Tags + operator
+   hostname now ride the Terraform `tailscale_operator_runtime` output. **Trace end to end:**
+   tfvars → Terraform output → `generate-tailscale-runtime-values.mjs` → the chart key the
+   operator reads. A break means staging registers as production, or Tailscale refuses it and
+   the Helm install rolls back after its 20-minute `--atomic --wait`.
+2. **MongoDB on a pre-created named disk** `<cluster>-mongodb-data`, snapshot schedule attached
+   at create time, plus a statically provisioned PV with `claimRef`. **Verify the StatefulSet
+   actually binds it** — `storageClassName`, `claimRef`, `volumeName`, capacity. A silent
+   dynamic provision means the product runs on an EMPTY database while the schedule protects a
+   disk nothing uses. Off for production by design; switching a live DB is a migration.
+3. **Backup for GKE as a per-environment mode** (default `snapshot`), a backup freshness alarm,
+   and an operator confirmation gate in the orchestrator that fails closed with no console.
+4. **RTSP mutual TLS + machine ingress switchable to a public GCP load balancer.**
+5. **Cloud NAT endpoint-independent mapping** as a real Terraform input.
+6. **Mongo index migration runner + pre-upgrade Helm hook**, so an index CHANGE (a retention
+   edit) applies instead of being silently refused.
+7. **signaling** sized off measurement with HPA targets unpinned from its own limits.
+
+### THE RTSP ANSWER, ESTABLISHED FROM THE PINNED VERSION — do not re-litigate
+
+- **MediaMTX 1.15.5 CANNOT verify client certificates.** Proven by reading that exact tag's
+  reference `mediamtx.yml` (761 lines): the RTSP block documents `rtspEncryption`,
+  `rtspsAddress`, `rtspServerKey`, `rtspServerCert`, `rtspAuthMethods` and nothing else — a
+  case-insensitive grep for `clientca|client_ca|verifyclient|mutual|clientAuth` returns **zero
+  matches**. An RTSPS listener it served would accept any client certificate, or none.
+- **So mTLS is terminated by HAProxy at the machine-ingress gateway**, which forwards plaintext
+  to `mediamtx:8554` inside the cluster:
+  `bind *:8555 ssl crt ... ca-file .../DEVICE_CA_CERT verify required`. Same device CA VerneMQ
+  already uses — not a second trust store.
+- **MQTT was already correct and untouched.** VerneMQ enforces `REQUIRE_CERTIFICATE: 'on'`,
+  `CAFILE` = our client CA bundle, `USE_IDENTITY_AS_USERNAME: 'on'`, and both plain TCP
+  listeners are bound to `127.0.0.1:0`. Live in production today.
+- **No new Terraform and no new IAM were needed.** The gateway runs under the existing
+  `mediamtx` KSA, whose GSA already holds secretAccessor on the device CA and MQTT server
+  cert/key.
+- **Fail-closed guard, proven firing three ways:** `mode=public-lb` with `rtsps.enabled=false`
+  refuses to render; adding `rtsp` to `publicLb.ports` refuses; an unknown mode refuses.
+  `validate-helm-runtime-chart.mjs` grants the public Service an exemption only on **evidence in
+  the same render** — no 8554 published, a `verify required` bind present, and
+  `REQUIRE_CERTIFICATE` set if 8883 is published. Remove any one and it is rejected.
+
+### VERIFIED BY HAND ON `8d7c123b` — and this is ALL that is verified
+
+```
+terraform validate                        Success
+render ... --environments --check         veyviz-staging: up to date
+orchestrator non-ASCII count              0
+veyviz-product tfvars diff                empty
+helm-runtime-chart                        PASS      machine-ingress-mode        PASS
+machine-ingress-profile                   PASS      mongodb-index-migrations    PASS
+run-mongodb-restore-drill                 PASS      render-greenfield-target-profile PASS
+invoke-veyviz-product-greenfield-deploy   PASS      generate-tailscale-runtime-values PASS
+helm-production-availability              **FAIL**
+```
+
+**The one failing gate, diagnosed but NOT fixed:**
+`tools/deploy/helm-production-availability.test.mjs:157` asserts the rendered
+PodDisruptionBudget names equal `CRITICAL_WORKLOADS`. Rendered output now contains
+**`reports-service`**, which is not in that list. Nothing in this diff adds a PDB
+(`git diff HEAD -- deploy/` shows no new `PodDisruptionBudget`), so either the test was
+retargeted at different values by the signaling track, or a reports PDB is rendered from a path
+not yet traced. **This matters:** a PDB on a single-replica `reports-service` stalls node drains
+— exactly the defect the signaling track was told to fix, and reports-service deliberately has
+no HPA because its scheduler is process-local with no distributed lock.
+
+### FACTS ESTABLISHED — do not re-derive
+
+- **Scaling is NOT missing.** signaling has an HPA (min 1 / max 4). Its triggers
+  (`cpuAverageValue: 300m`, `memoryAverageValue: 384Mi`) were **identical to its own limits**, so
+  it throttled before the CPU trigger and was OOM-killed at exactly the memory number that would
+  scale it. Requests were 10m against ~36m measured.
+- **`enable_endpoint_independent_mapping` existed nowhere in this repo.** Now added — but it
+  **changes nothing for staging**, which sets `create_cloud_nat: false` and
+  `enable_private_nodes: false`. It only ever matters for production.
+- **Staging needs three public IPs, not four:** app, ingest, TURN. asia-south1 IN_USE 0/4,
+  STATIC 0/8, FORWARDING_RULES 0/15; global IN_USE 0/4. A new IP can be spawned — the
+  TURN-sharing workaround is unnecessary. **The IP does not exist yet**: it is created by the
+  **Edge** phase near the end, and surfaces as `veyviz-staging-browser-admin-ip` under
+  VPC network → IP addresses.
+- **Credential trap closed.** ADC here is a user account with quota project `veyviz-product`, and
+  **Terraform reads ADC, not the gcloud active configuration**. The Terraform directory was found
+  initialised against `veyviz-tfstate-veyviz-product` while a staging deploy was being prepared.
+  Backend re-initialised to staging; `-GoogleCredentialsPath` now refuses a key whose
+  `project_id` does not match the target; the four state-reading phases re-init the backend first.
+- **`invoke-veyviz-product-greenfield-deploy.ps1` must stay pure ASCII.** PowerShell reads it as
+  ANSI; one em-dash caused six cascading parser errors and a script that would not load. Pinned
+  by test.
+- **`wip` is not an allowed commit type** — commitlint rejects it. Use `chore`.
+
+### STILL BLOCKED ON THE OWNER
+
+1. **Allow `terraform apply`, or run it.** Everything is downstream of this.
+2. **DNS at Hostinger.** `veyviz.com` is served by `ns1/ns2.dns-parking.com`;
+   `staging.veyviz.com` does not exist. Certificates sit at PROVISIONING forever until records
+   exist, so `Certificates` and `Proof` cannot pass and no browser reaches staging.
+3. **Tailscale OAuth client id + secret.** The owner has ALREADY updated the tailnet policy:
+   `tag:veyviz-k8s-staging-operator` owns the three staging tags, autoApprovers wired, and the
+   OAuth client is scoped to that tag. **The two credential values have not been handed over**,
+   so `C:/secure/veyviz-staging-greenfield.private.json` still carries deliberately-labelled
+   `PENDING-OWNER-...` values and the Tailscale operator will fail until those Secret Manager
+   versions are replaced.
+
+### NEXT STEPS, in order
+
+1. **Codex reviews of all seven tracks** — the owner asked for `codex exec` (gpt-5.6-sol)
+   specifically, because five Claude review agents died on the session limit.
+2. Fix `helm-production-availability` and whatever the reviews reject.
+3. Owner: the three blockers above.
+4. Foundation apply → Builds → Runtime → Edge → Dns handoff.
+
+### PROCESS CORRECTION DEMANDED BY THE OWNER, IN FORCE
+
+`context/CURRENT_TASK.md` mixes **built**, **decided** and **proposed** in the same prose, so
+reading it as a status report makes unbuilt decisions look done. The owner lost a day to that:
+the "intended media architecture" was a recorded decision with **no code**, and the audit meant
+to establish whether GCP could carry RTSP with certificates had **died and was never re-run** —
+neither surfaced until three questions later. **Label every claim built /
+decided-not-built / investigated-and-unanswered, in the first sentence, at the top.** Subagents
+must return a separate `notImplemented` field; implementers reliably describe designs in prose
+that reads as delivery.
+
+---
+
 ## RESUME HERE — staging readiness run `wf_965bacd1-ec9` was in flight at 20:33
 
 **Written as a deliberate stop-point ahead of a usage reset. NOTHING FROM THIS RUN IS COMMITTED.**
