@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { authorizeLiveClientRequest } from '@/lib/auth/live-client-auth';
+import { buildIceServers } from '@/lib/live/ice-servers';
 import { createTurnCredentials, readSecretValue } from '@/lib/live/turn-credentials';
 
 export const dynamic = 'force-dynamic';
@@ -26,17 +27,11 @@ export async function GET(req: NextRequest) {
     ? createTurnCredentials(turnStaticAuthSecret, auth.subject)
     : { username: fallbackTurnUser ?? '', credential: fallbackTurnPass ?? '', expiresAt: null };
 
-  const iceServers = [
-    { urls: ['stun:stun.l.google.com:19302'] },
-    {
-      urls: [
-        `turn:${turnExternalIp}:3478?transport=udp`,
-        `turn:${turnExternalIp}:3478?transport=tcp`,
-      ],
-      username: turnCredentials.username,
-      credential: turnCredentials.credential,
-    },
-  ];
+  const iceServers = buildIceServers({
+    turnExternalIp,
+    username: turnCredentials.username,
+    credential: turnCredentials.credential,
+  });
 
   return NextResponse.json(
     {
