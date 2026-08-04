@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-FROM node@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS base
+FROM node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 AS base
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 ENV HUSKY=0
@@ -135,7 +135,7 @@ COPY apps/web ./apps/web
 COPY libs/shared ./libs/shared
 RUN pnpm --filter @veyviz/shared build && pnpm --filter @veyviz/web build
 
-FROM node@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS runtime-prep
+FROM node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 AS runtime-prep
 WORKDIR /out
 COPY docker/prune-node-runtime.sh /usr/local/bin/prune-node-runtime
 RUN chmod +x /usr/local/bin/prune-node-runtime
@@ -151,7 +151,7 @@ RUN find /out -name '*.js.map' -delete
 # `.next/server` tree copied above.
 RUN find /out -name '*.nft.json' -delete
 
-FROM node@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS runner
+FROM node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000

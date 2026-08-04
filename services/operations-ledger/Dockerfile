@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-FROM node@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS builder
+FROM node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 AS builder
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 ENV HUSKY=0
@@ -27,7 +27,7 @@ RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-run
   pnpm --filter @veyviz/operations-ledger deploy --prod /out \
   && sh /prune-node-runtime.sh /out
 
-FROM node@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS runner
+FROM node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 # `pnpm deploy --prod /out` already carries dist/, so copying it again only
