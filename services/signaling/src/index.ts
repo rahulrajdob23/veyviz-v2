@@ -13,6 +13,7 @@ import { readFileSync } from 'node:fs';
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 import { isAllowedOrigin, parseAllowedOrigins, validateWsOriginHeader } from './ws-origin-policy';
+import { resolveConnectorJoin } from './connector-peer-authority.js';
 import {
   createWsMessagePolicyState,
   defaultWsMessagePolicyConfig,
@@ -299,6 +300,11 @@ type AlertRealtimeEnvelope = {
 
 type TenantAwareWebSocket = WebSocket & {
   tenantId?: string;
+  // Canonical permission keys (libs/shared permission catalog) carried by the
+  // verified websocket ticket. Absent means none: a connector introduction is
+  // refused rather than skipped. See issueSignalingWsTicket for why this is
+  // empty today.
+  principalPermissions?: string[];
 };
 
 const rooms = new Map<string, Map<string, Participant>>();
@@ -905,6 +911,13 @@ async function issueSignalingWsTicket(
   if (!tenantId) {
     throw new Error('tenant_required');
   }
+  // Deliberately NO `permissions` claim. This service has no permission source:
+  // canonical keys such as camera.streams.read live in IAM's database and are
+  // resolved by the api-gateway, while `user.roles` here are Keycloak realm
+  // roles (prod.admin, prod.viewer) and are NOT permissions. Putting roles in a
+  // permissions claim would authorise a connector introduction against a name
+  // that never means what it says. Until the gateway supplies a resolved
+  // permission set, connector introductions are refused with permission_denied.
   const ticket = await new SignJWT({
     tenantId,
     roles: user.roles,
@@ -924,7 +937,7 @@ async function issueSignalingWsTicket(
 async function verifySignalingWsTicketScope(
   ticket: string,
   expectedScope: AlertsTicketScope,
-): Promise<{ tenantId: string }> {
+): Promise<{ tenantId: string; permissions: string[] }> {
   const { payload } = await jwtVerify(ticket, SIGNALING_WS_TICKET_KEY, {
     issuer: SIGNALING_WS_TICKET_ISSUER,
     audience: SIGNALING_WS_TICKET_AUDIENCE,
@@ -948,7 +961,14 @@ async function verifySignalingWsTicketScope(
   if (!tenantId) {
     throw new Error('tenant_required');
   }
-  return { tenantId };
+  // A malformed or absent claim reads as "no permissions", never as "check
+  // skipped". Nothing issues this claim today (see issueSignalingWsTicket).
+  const permissions = Array.isArray(payload.permissions)
+    ? payload.permissions.filter(
+        (entry): entry is string => typeof entry === 'string' && !!entry.trim(),
+      )
+    : [];
+  return { tenantId, permissions };
 }
 
 function parseCsv(v?: string): string[] {
@@ -1255,7 +1275,10 @@ function rejectUpgrade(socket: import('stream').Duplex, code: number, reason: st
 async function validateTicketUpgrade(
   req: IncomingMessage,
   scope: 'signaling-events' | 'alerts',
-): Promise<{ ok: true; tenantId: string } | { ok: false; code: number; reason: string }> {
+): Promise<
+  | { ok: true; tenantId: string; permissions: string[] }
+  | { ok: false; code: number; reason: string }
+> {
   const originValidation = validateWsOriginHeader(req.headers.origin, corsAllowedOrigins);
   if (!originValidation.ok) {
     return originValidation;
@@ -1272,7 +1295,7 @@ async function validateTicketUpgrade(
   }
   try {
     const verified = await verifySignalingWsTicketScope(auth.value, scope);
-    return { ok: true, tenantId: verified.tenantId };
+    return { ok: true, tenantId: verified.tenantId, permissions: verified.permissions };
   } catch {
     return { ok: false, code: 401, reason: 'invalid_ticket' };
   }
@@ -1294,6 +1317,7 @@ server.on('upgrade', (req, socket, head) => {
       }
       wss.handleUpgrade(req, socket, head, (ws) => {
         (ws as TenantAwareWebSocket).tenantId = validation.tenantId;
+        (ws as TenantAwareWebSocket).principalPermissions = validation.permissions;
         wss.emit('connection', ws, req);
       });
     })().catch(() => {
@@ -1404,7 +1428,7 @@ wss.on('connection', (ws) => {
           send(ws, { type: 'error', payload: { reason: 'tenant_required' } });
           return;
         }
-        const room = typeof payload?.room === 'string' ? payload.room.trim() : '';
+        let room = typeof payload?.room === 'string' ? payload.room.trim() : '';
         if (!room) {
           send(ws, { type: 'error', payload: { reason: 'room_required' } });
           return;
@@ -1423,6 +1447,31 @@ wss.on('connection', (ws) => {
         if (metaTenantId && metaTenantId !== tenantId) {
           send(ws, { type: 'error', payload: { reason: 'tenant_mismatch' } });
           return;
+        }
+
+        // A connector introduction is authorised HERE, before a room exists.
+        // Creating the room and then rejecting the offer would disclose whether
+        // that camera exists to a principal not allowed to know: the refusal
+        // must be indistinguishable from the same refusal for a camera that was
+        // never there. Nothing below this point may run on a refusal.
+        const connectorJoin = resolveConnectorJoin({
+          tenantId,
+          room,
+          peerType: typeof payload?.peerType === 'string' ? payload.peerType : undefined,
+          cameraId: typeof payload?.cameraId === 'string' ? payload.cameraId : undefined,
+          principalPermissions: (ws as TenantAwareWebSocket).principalPermissions ?? [],
+        });
+        if (connectorJoin.connector) {
+          if (!connectorJoin.decision.allowed) {
+            log('warn', 'connector_join_refused', {
+              tenantId,
+              reason: connectorJoin.decision.reason,
+            });
+            send(ws, { type: 'error', payload: { reason: connectorJoin.decision.reason } });
+            return;
+          }
+          // Pinned to the room the authority computed, never the one asked for.
+          room = connectorJoin.decision.room;
         }
 
         const roomKey = tenantRoomKey(tenantId, room);
