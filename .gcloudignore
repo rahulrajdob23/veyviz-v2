@@ -27,6 +27,14 @@ outputs
 # source archive, which is how this was found.
 .claude
 **/.claude/worktrees
+
+# Local developer-tool indexes. NOT build inputs, and enormous: measured
+# 2026-08-04 at .archex/index.db 256.5 MB and .tokensave 73 MB, which was
+# 330 MB of a 383 MB source archive. Excluding them cut the upload by 86%.
+.archex
+.tokensave
+**/.archex
+**/.tokensave
 **/.terraform
 *.tfplan
 terraform.tfstate
