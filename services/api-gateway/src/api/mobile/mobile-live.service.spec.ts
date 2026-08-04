@@ -218,6 +218,9 @@ describe('MobileLiveService', () => {
       streamToken: 'short-lived-media-ticket',
       expiresAt: '2026-07-13T00:01:00.000Z',
       expiresInSec: 60,
+      // Still an exact shape assertion: nothing beyond these fields may leak.
+      // The cap itself is pinned against a frozen clock further down.
+      viewerLease: { expiresAtMs: expect.any(Number) },
     });
     expect(JSON.stringify(result)).not.toMatch(/rtsp:|internal\.invalid/i);
   });
@@ -753,5 +756,90 @@ describe('MobileLiveService', () => {
         { method: 'POST' },
       ),
     ).rejects.toBeInstanceOf(BadGatewayException);
+  });
+
+  describe('relay session caps', () => {
+    it('caps a relayed HD session at three minutes', () => {
+      const { service } = createService();
+
+      const lease = service.resolveViewerLease({
+        route: 'relay',
+        quality: 'hd',
+        nowMs: 1_000,
+      });
+
+      expect(lease.expiresAtMs).toBe(1_000 + 3 * 60 * 1_000);
+    });
+
+    it('caps a relayed SD session at five minutes', () => {
+      const { service } = createService();
+
+      const lease = service.resolveViewerLease({
+        route: 'relay',
+        quality: 'sd',
+        nowMs: 1_000,
+      });
+
+      expect(lease.expiresAtMs).toBe(1_000 + 5 * 60 * 1_000);
+    });
+
+    it('does not cap a direct session', () => {
+      // A direct session costs us nothing. Capping it would make the cheaper
+      // path feel worse than the expensive one.
+      const { service } = createService();
+
+      const lease = service.resolveViewerLease({
+        route: 'host',
+        quality: 'hd',
+        nowMs: 1_000,
+      });
+
+      expect(lease.expiresAtMs).toBeNull();
+    });
+
+    it('does not cap a hole-punched session either', () => {
+      const { service } = createService();
+
+      const lease = service.resolveViewerLease({
+        route: 'srflx',
+        quality: 'sd',
+        nowMs: 1_000,
+      });
+
+      expect(lease.expiresAtMs).toBeNull();
+    });
+
+    it('caps an unknown route, because unknown may be relayed', () => {
+      const { service } = createService();
+
+      const lease = service.resolveViewerLease({
+        route: 'unknown',
+        quality: 'sd',
+        nowMs: 1_000,
+      });
+
+      expect(lease.expiresAtMs).toBe(1_000 + 5 * 60 * 1_000);
+    });
+
+    it('caps every session issued on the cloud WHEP path, which is relayed by construction', async () => {
+      // This gateway path proxies to the cloud MediaMTX, whose local WebRTC
+      // addresses are pinned blank by a committed build gate, so it can never
+      // offer a host candidate and every one of its sessions is relayed. The
+      // cap therefore has to appear here, or the only mobile live path in the
+      // product is the one path that is never capped.
+      const { service } = createService();
+      jest.spyOn(Date, 'now').mockReturnValue(1_000);
+
+      const result = await service.issueWhepSession(
+        'kgf',
+        user,
+        undefined,
+        'camera-1',
+      );
+
+      expect(result.viewerLease).toEqual({
+        expiresAtMs: 1_000 + 5 * 60 * 1_000,
+      });
+    });
   });
 });

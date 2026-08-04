@@ -241,6 +241,18 @@ export class MobileLiveService {
       streamToken: issued.password,
       expiresAt: issued.expiresAt,
       expiresInSec: issued.expiresInSec,
+      // Route is 'relay' here as a fact, not a guess: this endpoint proxies to
+      // the cloud MediaMTX, whose webrtcLocalUDPAddress/webrtcLocalTCPAddress
+      // are pinned blank by tools/deploy/validate-helm-runtime-chart.mjs, so it
+      // can never offer a host candidate and every session it serves is relayed
+      // through coturn. Quality is 'sd' because this path only ever issues the
+      // sd / sd_h264 variants - an HD viewer arrives by a different route and
+      // must ask for its own lease.
+      viewerLease: this.resolveViewerLease({
+        route: 'relay',
+        quality: 'sd',
+        nowMs: Date.now(),
+      }),
       ...(compatibilityLease
         ? {
             compatibilityLease: {
@@ -251,6 +263,28 @@ export class MobileLiveService {
           }
         : {}),
     };
+  }
+
+  /**
+   * How long a viewer session may run.
+   *
+   * Only the relayed path is capped: every byte of it is billed as internet
+   * egress, and a forgotten tab is otherwise an open tap. A direct session
+   * costs nothing, so capping it would make the cheap path feel worse than the
+   * expensive one. An unknown route is treated as relayed, because assuming
+   * "direct" on an unsettled negotiation is how an uncapped relay session gets
+   * created.
+   */
+  resolveViewerLease(input: {
+    route: 'host' | 'srflx' | 'relay' | 'unknown';
+    quality: 'sd' | 'hd';
+    nowMs: number;
+  }): { expiresAtMs: number | null } {
+    if (input.route === 'host' || input.route === 'srflx') {
+      return { expiresAtMs: null };
+    }
+    const minutes = input.quality === 'hd' ? 3 : 5;
+    return { expiresAtMs: input.nowMs + minutes * 60 * 1_000 };
   }
 
   async renewCompatibilityLease(
