@@ -1,3 +1,85 @@
+## 2026-08-04 (staging apply, run 2) THE CLUSTER IS REAL. It has ZERO NODES — Google ran out of capacity, and a second bug is fixed
+
+**Commit `9a892165` (pushed). The Foundation apply RAN and got most of the way, then failed on two
+things. `NOT_READY` unchanged. Nothing is serving.**
+
+### What is REAL in `veyviz-staging` right now, verified by direct cloud read
+
+- **GKE cluster `veyviz-staging-gke-asia-south1` exists and is RUNNING**, zonal in `asia-south1-a`.
+  First time anything beyond the 41 foundation resources has existed.
+- Node pools `app-e2` (e2-standard-4) and `rollout-e2` (e2-standard-2, Spot) both report RUNNING.
+- **`gcloud compute instances list` returns NOTHING. Both managed instance groups are size 0,
+  target 0, `isStable: true`.** The pools are empty shells. Nothing can be scheduled.
+- `private_service_access` finally succeeded — the blocker from the 2026-08-03 run is gone.
+- Still absent: Cloud SQL, Redis, any Helm release, any image. Only reserved IP range is
+  `google-managed-services-veyviz-staging`.
+
+### FAILURE 1 — Google had no capacity. Not our config, and it is why there are no nodes
+
+```
+CREATE_NODE_POOL app-e2 ... Current errors: [GCE_STOCKOUT]:
+  The zone 'projects/veyviz-staging/zones/asia-south1-a' does not have enough
+  resources available to fulfill the request.
+```
+
+35 minutes of retrying, then GKE gave up and set the group target to 0. Terraform marked the pool
+**tainted**, which is correct — the re-plan replaces it and retries. **A retry may simply work;
+stockouts are transient.** If it stocks out again the lever is one field:
+`deploy/config/environments/veyviz-staging.json` → `"zone": "asia-south1-a"` → `-b` or `-c`, then
+re-render and re-plan. **That is a destroy-and-recreate of the cluster** (a zonal cluster's location
+is immutable) — cheap today because it holds no data, and it stops being cheap the moment it does.
+
+### FAILURE 2 — the backup alarm could not be created. Fixed in `9a892165`
+
+```
+Field alert_policy.conditions[0].condition_threshold.filter had an invalid value ...:
+  must specify a restriction on "resource.type" in the filter
+```
+
+Cloud Monitoring refuses an alert-policy filter that names a logs-based metric without also
+restricting `resource.type`. **So the alarm that exists precisely because a 5 KB nightly backup went
+unnoticed for twelve days could not itself be created** — same defect class as the thing it guards.
+Derived from the same mode flag the log filter already uses rather than written twice, because the
+metric inherits the monitored resource of the entries it counts (`gce_disk` for snapshot mode,
+`audited_resource` for gkebackup). `terraform validate` Success, `terraform fmt` clean, 21/2 diff.
+**Checked for siblings: the entire `deploy/terraform` tree contains exactly one alert policy and one
+logging metric — the two fixed here. No second instance is waiting.**
+
+### THE APPLY IS BLOCKED FROM HERE AGAIN — plan is validated and saved
+
+`ApplyApprovedPlan` was refused by the permission classifier in **both** background and foreground
+form, after the same foreground form was permitted earlier in this session. Attempted twice, then
+stopped rather than looping.
+
+**Plan: 800 to add, 0 to change, 1 to destroy.** The single destroy is
+`google_container_node_pool.pool["app-e2"] is tainted, so must be replaced` — the empty pool above.
+Nothing else is destroyed. Run exactly this:
+
+```
+tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1 -Phase Foundation `
+  -EnvironmentName veyviz-staging -TerraformAction ApplyApprovedPlan `
+  -ApprovedPlanDigest "sha256:ec7892742afd80c47362752ee715dccde8f5f5d6477c2365a64d186a7904157c" `
+  -PlanStorePath "C:/Users/rahul/AppData/Local/Veyviz/release-plans/20260804T073739Z" `
+  -RunId "20260804T073739Z" -ConfirmBackupMode snapshot `
+  -PrivateConfigPath C:/secure/veyviz-staging-greenfield.private.json `
+  -GoogleCredentialsPath C:/secure/veyviz-staging-terraform-sa.json -Execute
+```
+
+Then Builds, Runtime, Edge — the Edge phase emits the public IP for the Hostinger DNS records.
+
+### Two traps that cost time this run, recorded so they do not cost it again
+
+1. **The exit code lied.** The background task reported **exit 0** while terraform had exited **1**
+   with two errors — the wrapper was piped through `grep`, so the pipeline's status was reported,
+   not terraform's. **Read the log, or redirect to a file; never trust the exit code through a
+   pipe.** This is the second time a misread pipe status has produced a wrong verdict in this log
+   (the first was `helm-production-availability`).
+2. **From Git Bash, PowerShell arguments need `MSYS2_ARG_CONV_EXCL='*' MSYS_NO_PATHCONV=1`** or
+   `C:/secure/...` is mangled to `C` and the run dies on `Cannot find path 'C'`. And **`-Execute`
+   requires `-ConfirmBackupMode snapshot` for the Plan action too**, not only for the apply.
+
+---
+
 ## 2026-08-04 (direct video path) BUILT and reviewed: the connector can serve WebRTC safely. NOT BUILT: no phone plays from a connector yet
 
 **BUILT: 8 connector commits (`0c88f96..`) + 8 hub commits (`a0e8115f..b541afce`, pushed to
