@@ -113,14 +113,14 @@ steps:
       [
         'pull',
         '--platform=linux/amd64',
-        'docker.io/clamav/clamav@sha256:e2a4608d88aa6b9fc13700316a34570e16dee6e400824f0409e279673d0d0a65',
+        'docker.io/clamav/clamav@sha256:d06c1d6a451d616e1dd79b42f44c8c8c291bba9cf4e75ebc4d0e43c1c6dd87bb',
       ]
   - id: tag-clamav
     name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'tag',
-        'docker.io/clamav/clamav@sha256:e2a4608d88aa6b9fc13700316a34570e16dee6e400824f0409e279673d0d0a65',
+        'docker.io/clamav/clamav@sha256:d06c1d6a451d616e1dd79b42f44c8c8c291bba9cf4e75ebc4d0e43c1c6dd87bb',
         '${_REGISTRY}/clamav:${_MIRROR_TAG}',
       ]
   - id: pull-cloud-sql-proxy
