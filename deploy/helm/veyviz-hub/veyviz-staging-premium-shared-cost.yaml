@@ -321,7 +321,7 @@ mongodb:
   adoptDisk:
     enabled: true
     diskName: veyviz-staging-gke-asia-south1-mongodb-data
-    zone: asia-south1-a
+    zone: asia-south1-b
     projectId: veyviz-staging
   auth:
     # Deployment must first override this to bootstrap, prove authenticated

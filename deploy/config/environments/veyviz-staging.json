@@ -2,7 +2,7 @@
   "environment": "staging",
   "gcpProjectId": "veyviz-staging",
   "region": "asia-south1",
-  "zone": "asia-south1-a",
+  "zone": "asia-south1-b",
   "hubDomain": "staging.veyviz.com",
   "ingestDomain": "ingest-staging.veyviz.com",
   "displayName": "Veyviz Staging",
