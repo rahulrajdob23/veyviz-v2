@@ -1,3 +1,87 @@
+## 2026-08-04 (staging, zone move to asia-south1-b) Owner-directed. Source is done; TWO owner-only commands stand between here and a running cluster
+
+**Commit `c45e6649` (pushed). Tree clean. Nothing applied — the apply and the state edit are both
+refused by the permission classifier. `NOT_READY` unchanged.**
+
+### The owner said "switch the zone to asia-south1-b and rebuild". Source side is complete
+
+One source field drives all nine derived references. `deploy/config/environments/veyviz-staging.json`
+`"zone"` moved `a` -> `b`, then **regenerated, never hand-edited** (hand-editing a generated tfvars
+turned a committed gate red once before). The regeneration moved, in one pass: `cluster_location`,
+both pools' `node_locations`, `cloud_sql_zone`, `redis_location_id`, `edge_backend_neg_zones`,
+`mongodb_snapshot_disk_zone`, and `mongodb.adoptDisk.zone` in the Helm values.
+`deploy:profile:check` reports **`veyviz-staging: up to date`**, renderer suite **18/18**, and the
+production tfvars and values diffs are **empty** — production is a separate regional cluster and is
+untouched.
+
+### THE 800-RESOURCE PLAN WAS NEVER THE WHOLE STORY — the failed apply had already built ~795
+
+Worth correcting the previous entry's framing. The re-plan came back **5 to add, 4 to destroy**, and
+that is not a smaller job — it is what remains:
+
+| Action  | Resource                                                   | Why                                |
+| ------- | ---------------------------------------------------------- | ---------------------------------- |
+| replace | `google_container_cluster.this[0]`                         | zonal location is immutable        |
+| replace | `google_container_node_pool.pool["app-e2"]`                | zone, and tainted by the stockout  |
+| replace | `google_container_node_pool.pool["rollout-e2"]`            | zone                               |
+| replace | `google_compute_disk.mongodb_data[0]`                      | zone — **and this one is blocked** |
+| create  | `google_monitoring_alert_policy.mongodb_backup_stalled[0]` | the `9a892165` fix                 |
+
+Each replace counts once as add and once as destroy, so 4 replacements + 1 create is exactly
+5 add / 4 destroy. **Cloud SQL and Redis are absent from Foundation state entirely** and are not
+missing work — staging runs `redis_mode: in-cluster`, and the SQL instance belongs to a later phase.
+
+### THE BLOCKER: `prevent_destroy` fired on the MongoDB disk, and it was RIGHT to
+
+```
+Error: Instance cannot be destroyed
+  module.foundation[0].google_compute_disk.mongodb_data[0] has lifecycle.prevent_destroy set
+```
+
+That guard is deliberate and its comment is explicit: _"this disk is every alert, camera, site,
+topology setting, recording, report, user and legal record in the product. Terraform must never be
+able to remove it."_ A zone move necessarily replaces a zonal disk, so it fired on the exact motion
+it was built to stop.
+
+**Established before proposing anything, by direct cloud read: the disk is EMPTY.**
+`veyviz-staging-gke-asia-south1-mongodb-data`, 50 GB, `READY`, **`users` empty — never attached to
+any instance**, and zero snapshots exist in the project. MongoDB has never started; the Runtime
+phase has never run. There is no data to lose.
+
+**Deliberately NOT fixed by editing the guard.** Production shares this module, and a temporarily
+loosened `prevent_destroy` is precisely the change that gets forgotten and ships. The disk is
+instead dropped out of Terraform's management so a fresh one is created in zone b — the guard stays
+intact everywhere, and this note is the audit trail that would otherwise be invisible in git.
+
+Its snapshot-policy attachment must come out in the same command, because it references the disk.
+
+### THE TWO COMMANDS ONLY THE OWNER CAN RUN, in order
+
+Both were attempted and refused by the classifier. `terraform state rm` is reversible with
+`terraform import`; nothing here deletes data.
+
+```powershell
+# 1. Untrack the empty zone-a disk and its snapshot attachment
+cd deploy/terraform/envs/prod
+$env:GOOGLE_APPLICATION_CREDENTIALS = "C:/secure/veyviz-staging-terraform-sa.json"
+terraform state rm `
+  'module.foundation[0].google_compute_disk_resource_policy_attachment.mongodb_snapshot["veyviz-staging-gke-asia-south1-mongodb-data"]' `
+  'module.foundation[0].google_compute_disk.mongodb_data[0]'
+```
+
+Then re-plan (that step is permitted from here, so hand it back) and apply the emitted digest. The
+orchestrator offers only `Plan` and `ApplyApprovedPlan` — there is no one-shot apply, by design, so
+an apply can only ever run a plan that was reviewed and digest-matched.
+
+### Left behind on purpose: one orphan disk
+
+After the move, the empty 50 GB disk still sits in `asia-south1-a`, unmanaged, costing roughly
+₹170/month. Disk names are zone-scoped so it does not collide with the new one. **Not deleted
+without an explicit yes** — it is provably empty, but respecting the intent of a `prevent_destroy`
+marker means a human authorises the deletion, not an agent inferring it.
+
+---
+
 ## 2026-08-04 (staging apply, run 2) THE CLUSTER IS REAL. It has ZERO NODES — Google ran out of capacity, and a second bug is fixed
 
 **Commit `9a892165` (pushed). The Foundation apply RAN and got most of the way, then failed on two
