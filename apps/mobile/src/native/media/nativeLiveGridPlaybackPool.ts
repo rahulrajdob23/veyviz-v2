@@ -45,6 +45,11 @@ export class NativeLiveGridPlaybackPool {
   async start(
     camera: GridCameraIdentity,
     onRemoteStreamUrl: (streamUrl: string | undefined) => void,
+    // Called instead of a failure when a relayed session simply used up the time
+    // it was given. Optional so the callers that predate the cap keep working;
+    // one that does not pass it sees the picture end with no explanation, which
+    // is exactly the complaint this exists to answer.
+    onRelayTimeUp?: () => void,
   ): Promise<MobileApiResult<{ cameraId: string; status: 'connected' }>> {
     const cameraId = camera.cameraId?.trim();
     const key = gridKey(camera);
@@ -88,6 +93,17 @@ export class NativeLiveGridPlaybackPool {
       // presenting the token captured at start, so the picture died the moment that token
       // expired - anywhere between a minute and an hour after it came up.
       resolveAccessToken: () => this.options.session()?.accessToken,
+      // The slot goes back to the budget here rather than waiting for the card to
+      // scroll away: a session that has run out of time holds no stream, and one
+      // of the six is all it would otherwise keep holding. The teardown that
+      // follows reports its own `undefined` stream url, which this slot no longer
+      // accepts - the watcher has already been told, and told it in the one word
+      // that separates "your time is up" from "the camera failed".
+      onViewerLeaseExpired: () => {
+        if (this.active.get(key) !== slot) return;
+        this.active.delete(key);
+        onRelayTimeUp?.();
+      },
       mediaAdapter: createReactNativeWebRtcVideoAdapter({
         onRemoteStreamUrl: (streamUrl) => {
           if (this.active.get(key) === slot) onRemoteStreamUrl(streamUrl);

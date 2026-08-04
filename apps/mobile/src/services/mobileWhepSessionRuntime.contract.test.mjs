@@ -766,3 +766,191 @@ test('native WHEP releases compatibility demand when ICE or WebRTC startup fails
   assert.ok(calls.at(-1).url.endsWith('/compatibility-leases/sdh_early_failure'));
   assert.equal(runtime.hasActiveSession(), false);
 });
+
+// The relayed path is the one that costs internet bandwidth on every byte, so a
+// viewing on it runs for five minutes and then stops. What must not happen is the
+// picture simply going: the owner has to be told, in the same instant, that their
+// time is up rather than that something broke.
+function cappedSessionRuntime(loadedModule, { viewerLease, onViewerLeaseExpired }) {
+  const calls = [];
+  let remoteListener;
+  let detached = 0;
+  const peer = {
+    createOffer: async () => ({ type: 'offer', sdp: 'v=0\r\n' }),
+    setLocalDescription: async () => {},
+    getLocalDescription: () => ({ type: 'offer', sdp: 'v=0\r\n' }),
+    waitForIceGatheringComplete: async () => {},
+    setRemoteDescription: async () => remoteListener?.({ id: 'remote-stream' }),
+    subscribeToRemoteStream: (listener) => {
+      remoteListener = listener;
+      return () => {};
+    },
+    waitForRenderableMedia: async () => {},
+    close: async () => {},
+  };
+  const runtime = new loadedModule.NativeMobileWhepSessionRuntime({
+    baseUrl: 'https://hub.veyviz.com',
+    onViewerLeaseExpired,
+    createPeerConnection: () => peer,
+    videoPlayback: {
+      attachRemoteStream: async () => {},
+      detachRemoteStream: async () => {
+        detached += 1;
+      },
+    },
+    fetchImpl: async (url, init) => {
+      calls.push({ url: String(url), init });
+      if (init.method === 'GET')
+        return Response.json({ iceServers: [{ urls: 'stun:turn.veyviz.com:3478' }] });
+      if (init.method === 'POST') {
+        return new Response('v=0\r\n', {
+          status: 201,
+          headers: {
+            location:
+              '/api/mobile/v1/live/whep/tenants/kgf/agents/agent-1/camera-1/sd/whep/session-cap',
+          },
+        });
+      }
+      return new Response(null, { status: 204 });
+    },
+  });
+  const issuedAt = Date.now();
+  return {
+    runtime,
+    calls,
+    detachedCount: () => detached,
+    stream: {
+      ...stream,
+      expiresAt: new Date(issuedAt + 60_000).toISOString(),
+      expiresInSec: 60,
+      viewerLease,
+    },
+  };
+}
+
+test('a relayed viewing is ended at its time limit, and the reason is reported first', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const settle = async () => {
+    for (let turn = 0; turn < 12; turn += 1) await new Promise((resolve) => setImmediate(resolve));
+  };
+  const expired = [];
+  const capped = cappedSessionRuntime(module, {
+    viewerLease: { expiresAtMs: Date.now() + 300_000 },
+    onViewerLeaseExpired: (cameraId) => expired.push(cameraId),
+  });
+
+  const started = await capped.runtime.startLiveSession({
+    session,
+    cameraId: 'camera-1',
+    stream: capped.stream,
+  });
+  assert.equal(started.ok, true);
+  // Nothing about the limit reaches the owner through the start result: five
+  // minutes of video is still five minutes of video.
+  assert.doesNotMatch(JSON.stringify(started.data), /lease|expires/i);
+
+  // Four minutes in, the picture is still up. A cap that fires early is worse
+  // than no cap: it takes video away that was paid for.
+  t.mock.timers.tick(240_000);
+  await settle();
+  assert.deepEqual(expired, []);
+  assert.equal(capped.runtime.hasActiveSession(), true);
+  assert.equal(capped.detachedCount(), 0);
+
+  t.mock.timers.tick(60_000);
+  await settle();
+  // Named camera, exactly once: the screen showing this camera is the one that
+  // has to change its words, and a second call would be a second message.
+  assert.deepEqual(expired, ['camera-1']);
+  // Told, then torn down - in that order, so no frozen last frame is left with
+  // nothing to explain it.
+  assert.equal(capped.runtime.hasActiveSession(), false);
+  assert.equal(capped.detachedCount(), 1);
+  // And ended at the server too, not merely abandoned on the phone: an
+  // abandoned session keeps paying for the relay this cap exists to bound.
+  assert.equal(capped.calls.at(-1).init.method, 'DELETE');
+  assert.match(capped.calls.at(-1).url, /\/whep\/session-cap$/);
+});
+
+test('a session the server did not cap is never cut off by this phone', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const settle = async () => {
+    for (let turn = 0; turn < 12; turn += 1) await new Promise((resolve) => setImmediate(resolve));
+  };
+  const expired = [];
+  // `null` is the server saying this one costs no relay bandwidth. Capping it
+  // anyway would make the cheap path feel worse than the expensive one.
+  const capped = cappedSessionRuntime(module, {
+    viewerLease: { expiresAtMs: null },
+    onViewerLeaseExpired: (cameraId) => expired.push(cameraId),
+  });
+
+  assert.equal(
+    (
+      await capped.runtime.startLiveSession({
+        session,
+        cameraId: 'camera-1',
+        stream: capped.stream,
+      })
+    ).ok,
+    true,
+  );
+  t.mock.timers.tick(3_600_000);
+  await settle();
+  assert.deepEqual(expired, []);
+  assert.equal(capped.runtime.hasActiveSession(), true);
+  assert.equal(capped.detachedCount(), 0);
+});
+
+test('the time limit is measured on the server clock, never on this handset', () => {
+  // A phone with a wrong clock is ordinary. Comparing the server's absolute
+  // deadline against Date.now() would let a fast handset kill every picture the
+  // instant it appeared, and a slow one never stop anything at all.
+  const serverNow = 1_800_000_000_000;
+  const descriptor = {
+    ...stream,
+    expiresAt: new Date(serverNow + 60_000).toISOString(),
+    expiresInSec: 60,
+    viewerLease: { expiresAtMs: serverNow + 300_000 },
+  };
+  assert.equal(module.resolveViewerLeaseMs(descriptor, serverNow + 3_600_000), 300_000);
+  assert.equal(module.resolveViewerLeaseMs(descriptor, serverNow - 3_600_000), 300_000);
+
+  // Where the server states the duration outright it is taken as given, and no
+  // clock of either side is consulted at all.
+  assert.equal(
+    module.resolveViewerLeaseMs(
+      {
+        ...descriptor,
+        viewerLease: { expiresAtMs: serverNow + 9_000_000, maxDurationMs: 180_000 },
+      },
+      serverNow + 3_600_000,
+    ),
+    180_000,
+  );
+  // Both null is the server saying this session costs it nothing.
+  assert.equal(
+    module.resolveViewerLeaseMs(
+      { ...descriptor, viewerLease: { expiresAtMs: null, maxDurationMs: null } },
+      serverNow,
+    ),
+    undefined,
+  );
+
+  // No cap at all, and a server too old to send one, are both "do not cut this off".
+  assert.equal(
+    module.resolveViewerLeaseMs({ ...descriptor, viewerLease: { expiresAtMs: null } }, serverNow),
+    undefined,
+  );
+  assert.equal(module.resolveViewerLeaseMs(stream, serverNow), undefined);
+
+  // Only where the server sent no token times to measure against does this fall
+  // back to the handset's own clock.
+  assert.equal(
+    module.resolveViewerLeaseMs(
+      { ...stream, expiresAt: undefined, viewerLease: { expiresAtMs: serverNow + 300_000 } },
+      serverNow,
+    ),
+    300_000,
+  );
+});

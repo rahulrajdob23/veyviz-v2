@@ -187,6 +187,15 @@ export type MobileWhepSessionDescriptor = {
   streamToken: string;
   expiresAt?: string;
   expiresInSec?: number;
+  // How long the server will stand behind THIS session. `null` in either field
+  // means nothing caps it, which is what a direct session gets because it costs
+  // no relay bandwidth. Absent entirely when the server is older than the cap.
+  //
+  // Two statements of the same limit: `expiresAtMs` is a moment on the SERVER's
+  // clock, `maxDurationMs` is how long from when it answered. The duration is
+  // the one worth having on a handset, whose own clock may be wrong by any
+  // amount, and it is optional because the server shipped the moment first.
+  viewerLease?: { expiresAtMs: number | null; maxDurationMs?: number | null };
   compatibilityLease?: {
     leaseId: string;
     expiresAt: string;

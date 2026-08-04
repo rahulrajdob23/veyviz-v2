@@ -72,9 +72,12 @@ test('our own video connection failing never accuses the camera of being down', 
 
 test('no failure copy leaks a machine term at the owner', () => {
   // Never WHEP/SDP/ICE/TURN/STUN/RTSP or a codec name - the owner sees plain English.
-  const forbidden = /whep|sdp|\bice\b|turn|stun|rtsp|h264|codec|websocket|socket/i;
+  // `relay` is on the list for the same reason as the rest: it is our word for
+  // our plumbing. An owner who is told their "relay time" is up has been handed
+  // an internal cost decision to interpret.
+  const forbidden = /whep|sdp|\bice\b|turn|stun|rtsp|h264|codec|websocket|socket|relay/i;
   for (const known of [true, false]) {
-    for (const status of ['idle', 'connecting', 'live', 'stale', 'unavailable']) {
+    for (const status of ['idle', 'connecting', 'live', 'stale', 'unavailable', 'relay-time-up']) {
       const label = previewStatusLabel({ active: true, reason: 'streaming' }, status, known);
       assert.equal(forbidden.test(label.label), false, label.label);
     }
@@ -104,11 +107,33 @@ test('a healthy running preview reads as live', () => {
 });
 
 test('every member of the real status union has a label, so none can fall through', () => {
-  // The union is five members, not three.
-  for (const status of ['idle', 'connecting', 'live', 'stale', 'unavailable']) {
+  // The union is six members, not three.
+  for (const status of ['idle', 'connecting', 'live', 'stale', 'unavailable', 'relay-time-up']) {
     const label = previewStatusLabel({ active: true, reason: 'streaming' }, status);
     assert.ok(label.label.length > 0, status);
   }
+});
+
+// A viewing that used up its allowed time is the one ending that is neither a
+// failure nor a pause the owner chose. Told as a failure it sends them looking
+// for a fault that is not there; told as a pause it blames them for a limit they
+// were never offered a say in.
+test('a viewing that reached its time limit is neither a failure nor a pause', () => {
+  const label = previewStatusLabel({ active: true, reason: 'streaming' }, 'relay-time-up');
+  assert.equal(label.label, 'Viewing time is up');
+  assert.equal(label.tone, 'neutral');
+  assert.notEqual(label.label, 'Unable to connect right now');
+  assert.notEqual(label.label, 'Live view paused');
+  assert.notEqual(label.label, 'Reconnecting');
+});
+
+// The camera is fine, so it must not be accused - this is the same false-alarm
+// trap the 'unavailable' branch already guards, on the one status where the
+// session ended on purpose.
+test('a viewing that reached its time limit never blames the camera', () => {
+  const label = previewStatusLabel({ active: true, reason: 'streaming' }, 'relay-time-up', true);
+  assert.notEqual(label.label, 'Camera unavailable');
+  assert.notEqual(label.tone, 'danger');
 });
 
 // The phone runs six live streams at once. A seventh camera in front of the owner is

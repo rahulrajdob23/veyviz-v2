@@ -74,6 +74,31 @@ describe('v2 FullscreenLiveScreen', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
+  // A viewing that used up its allowed time must never look like a fault. The
+  // owner is told what happened, in words that do not accuse the camera or the
+  // connection, and the way back is one press.
+  it('says a viewing reached its time limit, and offers to watch again', () => {
+    const view = render(screen(streaming, 'relay-time-up'));
+    expect(view.getByText('Viewing time is up')).toBeTruthy();
+    // Matched loosely on purpose: the sentence is one JSX text node that
+    // prettier is free to re-wrap, and this test is about what it tells the
+    // owner, not about where the line breaks fall in the source.
+    expect(view.getByText(/reached its time limit/)).toBeTruthy();
+    expect(view.getByText(/Nothing went wrong/)).toBeTruthy();
+    expect(view.getByText('Watch again')).toBeTruthy();
+    // Never the failure wording, and never the retry word: nothing failed.
+    expect(view.queryByText('Try again')).toBeNull();
+    expect(view.queryByText('Unable to connect right now')).toBeNull();
+    expect(view.queryByText('Camera unavailable')).toBeNull();
+  });
+
+  it('starts a fresh viewing when Watch again is pressed', () => {
+    const onRetry = jest.fn();
+    const view = render(screen(streaming, 'relay-time-up', { onRetry }));
+    fireEvent.press(view.getByText('Watch again'));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
   it('shows the Recordings, Alerts and Details actions', () => {
     const view = render(screen(streaming, 'live'));
     expect(view.getByText('Recordings')).toBeTruthy();

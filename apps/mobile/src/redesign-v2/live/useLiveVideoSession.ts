@@ -45,26 +45,42 @@ export function useLiveVideoSession({
     const identity = { resourceId, cameraId, agentId: agentId ?? undefined };
     let disposed = false;
     let pictured = false;
+    // Latched, because the teardown that follows a time-up reports the picture
+    // going away exactly as a dropped connection does. Without this the screen
+    // says "time is up" and then corrects itself to "Reconnecting" a frame later,
+    // over a session nothing is going to reconnect.
+    let timeUp = false;
     setSession({ status: 'connecting' });
 
     const deadline = setTimeout(() => {
-      if (disposed || pictured) return;
+      if (disposed || pictured || timeUp) return;
       setSession({ status: 'unavailable' });
     }, FIRST_PICTURE_DEADLINE_MS);
 
     void (async () => {
       try {
-        const started = await livePool.start(identity, (streamUrl) => {
-          if (disposed) return;
-          if (streamUrl) {
-            pictured = true;
-            setSession({ status: 'live', streamUrl });
-            return;
-          }
-          // The picture went away. After one has arrived that is a feed recovering;
-          // before one it is still the first connection being made.
-          setSession({ status: pictured ? 'stale' : 'connecting' });
-        });
+        const started = await livePool.start(
+          identity,
+          (streamUrl) => {
+            if (disposed || timeUp) return;
+            if (streamUrl) {
+              pictured = true;
+              setSession({ status: 'live', streamUrl });
+              return;
+            }
+            // The picture went away. After one has arrived that is a feed recovering;
+            // before one it is still the first connection being made.
+            setSession({ status: pictured ? 'stale' : 'connecting' });
+          },
+          () => {
+            if (disposed) return;
+            timeUp = true;
+            // No streamUrl carried through: the session behind it is being torn
+            // down, and a surface still pointed at it is the frozen last frame an
+            // owner reads as a camera that is still watching.
+            setSession({ status: 'relay-time-up' });
+          },
+        );
         // The tile may have scrolled away while the peer was still negotiating.
         // Stopping again is what keeps an orphan session from holding one of the six.
         if (disposed) {

@@ -47,6 +47,11 @@ export type NativeMobileWhepSessionRuntimeOptions = {
   // The access token as it stands now, not as it stood when the session was negotiated.
   // A live stream routinely outlives the token that opened it.
   resolveAccessToken?: () => string | undefined;
+  // Called once, at the moment a relayed session's allowed time runs out, and
+  // never for any other ending. The picture is torn down immediately afterwards,
+  // so whoever is watching has to be told the difference between "your time is
+  // up" and "the stream broke" - they look identical on screen otherwise.
+  onViewerLeaseExpired?: (cameraId: string) => void;
 };
 
 export type StartLiveWhepSessionInput = {
@@ -87,6 +92,7 @@ type ActiveSession = {
   compatibilityRenewAfterMs?: number;
   compatibilityRenewTimer?: ReturnType<typeof setTimeout>;
   compatibilityRenewFailures?: number;
+  viewerLeaseTimer?: ReturnType<typeof setTimeout>;
 };
 
 export class NativeMobileWhepSessionRuntime {
@@ -261,6 +267,11 @@ export class NativeMobileWhepSessionRuntime {
         compatibilityRenewAfterMs: descriptor.data.compatibilityLease?.renewAfterMs,
       };
       this.scheduleCompatibilityRenewal(this.active);
+      this.scheduleViewerLeaseCutoff(
+        this.active,
+        resolveViewerLeaseMs(descriptor.data),
+        Date.now() - startedAt,
+      );
       // Deliberately not awaited: the picture is already up, and a statistics
       // read must never delay or fail playback.
       void this.reportRoute(peer, descriptor.data.cameraId, Date.now() - startedAt);
@@ -343,6 +354,7 @@ export class NativeMobileWhepSessionRuntime {
     const active = this.active;
     this.active = undefined;
     if (active?.compatibilityRenewTimer) clearTimeout(active.compatibilityRenewTimer);
+    if (active?.viewerLeaseTimer) clearTimeout(active.viewerLeaseTimer);
 
     pending?.unsubscribe?.();
     pending?.connectionFailureUnsubscribe?.();
@@ -399,10 +411,24 @@ export class NativeMobileWhepSessionRuntime {
   }
 
   // Records whether the picture that just appeared came direct or through the
-  // relay. There is no logger in this app, so this uses the same console.warn
-  // the two diagnostics in this file use - but NOT behind `__DEV__`, because a
-  // release build is the only place the answer is worth having, and a release
-  // build is exactly where `__DEV__` is false.
+  // relay.
+  //
+  // NOT REPORTED ANYWHERE. This line is `console.warn` and nothing else, so the
+  // answer exists only while a developer has this handset on a cable. On a
+  // customer's phone in a release build nothing collects it, which means the
+  // question this measurement was added to settle - how often a session really
+  // goes direct, and therefore what the relay costs - cannot be answered from
+  // the field at all.
+  //
+  // It is not written to the server because there is nothing to write it to.
+  // Every one of the thirty-two mobile endpoints is a read or an action the
+  // owner took; the API carries no route by which this app reports anything
+  // about itself. The nearest thing, `/api/heartbeats`, is machine telemetry
+  // behind device mTLS and is deliberately closed to human sessions, and the
+  // compatibility lease's release `reason` is a fixed word list that exists only
+  // for H264 sessions and only at teardown. Sending this needs a new endpoint
+  // and a decision about what a viewer's network path is allowed to reveal,
+  // which is server work and not this file's to invent.
   //
   // `statsAvailable=false` is not the same as `route=unknown`: the first means
   // this build cannot measure at all, the second means the negotiation had not
@@ -480,6 +506,34 @@ export class NativeMobileWhepSessionRuntime {
       'cache-control': 'no-store',
       ...extra,
     };
+  }
+
+  // Ends a relayed session at the moment the server said it may run until, and
+  // says WHY before the picture goes. Without this the owner watches the video
+  // stop with no explanation - or, if the server enforces the cap first, reads
+  // "Unable to connect right now" about a stream that did exactly what it was
+  // told. `undefined` means nothing caps this session: a direct one costs no
+  // relay bandwidth, so capping it would make the cheap path feel worse.
+  private scheduleViewerLeaseCutoff(
+    active: ActiveSession,
+    leaseMs: number | undefined,
+    negotiationMs: number,
+  ) {
+    if (leaseMs === undefined) return;
+    // The clock started when the server issued the lease, not when the picture
+    // finally appeared, so the seconds spent negotiating are already spent.
+    // Never below a second: a timer due in the past would fire before the first
+    // frame is drawn, and the owner would be told their time was up by a session
+    // they never saw.
+    const delayMs = Math.max(1_000, leaseMs - Math.max(0, negotiationMs));
+    active.viewerLeaseTimer = setTimeout(() => {
+      if (this.active !== active) return;
+      // Told first, torn down second. The other order shows a picture vanishing
+      // and explains afterwards, which is the frozen-then-broken experience this
+      // exists to prevent.
+      this.options.onViewerLeaseExpired?.(active.cameraId);
+      void this.stopLiveSession();
+    }, delayMs);
   }
 
   private scheduleCompatibilityRenewal(active: ActiveSession, retryDelayMs?: number) {
@@ -611,6 +665,49 @@ export class NativeMobileWhepSessionRuntime {
       return unavailable('Mobile live network credentials are unavailable.');
     }
   }
+}
+
+/**
+ * How long this session may run, in milliseconds, or `undefined` when nothing
+ * caps it.
+ *
+ * A duration, never a comparison against this phone's clock. A handset with a
+ * wrong clock is ordinary, and comparing the server's absolute deadline against
+ * `Date.now()` would put that wrong clock in charge of the cap: one set an hour
+ * fast would cut every picture off the instant it appeared, one set an hour slow
+ * would never cut anything off at all.
+ *
+ * Read in order of how directly each answer is stated:
+ *   1. `maxDurationMs`, the server saying the duration outright;
+ *   2. the deadline minus the moment the server answered - recoverable because
+ *      the stream token's expiry arrives twice, once absolute and once as a
+ *      duration, which is that same clock stated two ways;
+ *   3. the deadline minus this phone's clock, which is the best available answer
+ *      when a server sends neither, and is bounded below by the caller so the
+ *      worst a wrong clock can do is end a session early with an honest message
+ *      rather than kill it before it starts.
+ */
+export function resolveViewerLeaseMs(
+  descriptor: MobileWhepSessionDescriptor,
+  nowMs = Date.now(),
+): number | undefined {
+  const lease = descriptor.viewerLease;
+  if (typeof lease?.maxDurationMs === 'number' && Number.isFinite(lease.maxDurationMs)) {
+    return lease.maxDurationMs;
+  }
+  const expiresAtMs = lease?.expiresAtMs;
+  if (typeof expiresAtMs !== 'number' || !Number.isFinite(expiresAtMs)) return undefined;
+  const issuedAtMs = serverAnsweredAtMs(descriptor);
+  return expiresAtMs - (issuedAtMs ?? nowMs);
+}
+
+function serverAnsweredAtMs(descriptor: MobileWhepSessionDescriptor) {
+  const expiresAtMs = descriptor.expiresAt ? Date.parse(descriptor.expiresAt) : Number.NaN;
+  const ttlSec = descriptor.expiresInSec;
+  if (!Number.isFinite(expiresAtMs) || typeof ttlSec !== 'number' || !Number.isFinite(ttlSec)) {
+    return undefined;
+  }
+  return expiresAtMs - ttlSec * 1_000;
 }
 
 function normalizeIceServers(value: unknown): MobileIceServer[] {

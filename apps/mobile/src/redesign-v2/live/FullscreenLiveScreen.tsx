@@ -84,14 +84,20 @@ export function FullscreenLiveScreen({
 
   const isLive = decision.active && feedStatus === 'live';
   const status = previewStatusLabel(decision, feedStatus, cameraKnownOffline);
+  // A viewing that used up its allowed time is the one case where pressing the
+  // control is not a retry at all: nothing failed, and the owner is starting a
+  // fresh viewing. "Try again" over a session that worked perfectly reads as an
+  // apology for a fault, and sends them looking for one.
+  const timeUp = decision.active && feedStatus === 'relay-time-up';
   // Retry only helps a real, in-flight failure. It is never offered for a pause
   // the app itself chose (offscreen/backgrounded/capability-gated), for a camera
   // with no agent id at all, or for a camera the server says is offline - none of
   // those is fixed by trying again, and offering it implies otherwise.
   const canRetry =
-    decision.active &&
-    !cameraKnownOffline &&
-    (feedStatus === 'unavailable' || feedStatus === 'stale');
+    timeUp ||
+    (decision.active &&
+      !cameraKnownOffline &&
+      (feedStatus === 'unavailable' || feedStatus === 'stale'));
 
   return (
     // A fixed dark scheme, not the ambient one: this chrome sits directly over
@@ -114,6 +120,7 @@ export function FullscreenLiveScreen({
         onOpenRecordings={onOpenRecordings}
         onRetry={onRetry}
         status={status}
+        timeUp={timeUp}
         videoSurface={videoSurface}
       />
     </ThemeProvider>
@@ -131,6 +138,7 @@ function FullscreenLiveChrome({
   onOpenRecordings,
   onRetry,
   status,
+  timeUp,
   videoSurface,
 }: {
   camera: FullscreenLiveCamera;
@@ -143,6 +151,7 @@ function FullscreenLiveChrome({
   onOpenRecordings?: () => void;
   onRetry: () => void;
   status: ReturnType<typeof previewStatusLabel>;
+  timeUp: boolean;
   videoSurface?: React.ReactNode;
 }) {
   const chrome = useTheme();
@@ -273,9 +282,34 @@ function FullscreenLiveChrome({
           </Text>
         ) : null}
 
+        {/* One sentence, because the pill above is four words and four words
+            cannot say that nothing went wrong. It sits with the control that acts
+            on it, so the owner reads what happened and what to press without
+            looking in two places. It says nothing about recording: whether this
+            camera records at all is a per-site setting this screen has never been
+            told, and a reassurance we cannot stand behind is worse than none. */}
+        {timeUp ? (
+          <Text
+            style={[
+              styles.timeUpNote,
+              {
+                color: chrome.color.text,
+                fontFamily: chrome.fontFamily.medium,
+                fontSize: chrome.fontSize.label,
+                left: 14 + (insets?.left ?? 0),
+                right: 14 + (insets?.right ?? 0),
+              },
+            ]}
+            testID="fullscreen-time-up-note"
+          >
+            This viewing reached its time limit. Nothing went wrong - press Watch again to keep
+            watching.
+          </Text>
+        ) : null}
+
         {canRetry ? (
           <Pressable
-            accessibilityLabel="Try again"
+            accessibilityLabel={timeUp ? 'Watch again' : 'Try again'}
             accessibilityRole="button"
             onPress={onRetry}
             style={({ pressed }) => [
@@ -299,7 +333,7 @@ function FullscreenLiveChrome({
                 fontFamily: chrome.fontFamily.medium,
               }}
             >
-              Try again
+              {timeUp ? 'Watch again' : 'Try again'}
             </Text>
           </Pressable>
         ) : null}
@@ -420,6 +454,10 @@ const styles = StyleSheet.create({
   },
   liveDot: { width: 8, height: 8, borderRadius: 4 },
   clock: { position: 'absolute', bottom: 16, left: 14 },
+  // Directly above the Watch again control, never over it: the control is 48dp
+  // tall sitting 16 off the bottom, so anything lower than this lands on the one
+  // thing the owner is being asked to press.
+  timeUpNote: { position: 'absolute', bottom: 72, textAlign: 'center' },
   retry: {
     position: 'absolute',
     bottom: 16,

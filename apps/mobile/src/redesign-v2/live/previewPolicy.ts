@@ -13,7 +13,16 @@ export type PreviewDecision = { active: boolean; reason: PreviewReason };
 // an unrecognised member as failure would paint every tile red before the first frame
 // ever arrives. Every member is matched explicitly in previewStatusLabel below for that
 // reason; add a member here and that function must gain a branch for it.
-export type PreviewFeedStatus = 'idle' | 'connecting' | 'live' | 'stale' | 'unavailable';
+export type PreviewFeedStatus =
+  | 'idle'
+  | 'connecting'
+  | 'live'
+  | 'stale'
+  | 'unavailable'
+  // The session ran for as long as it was allowed to and was then ended on
+  // purpose. Nothing is broken, so this must never be told as a failure - and it
+  // must never be told as a pause either, because the owner did not choose it.
+  | 'relay-time-up';
 
 // A tile streams only while all five conditions hold. Anything else stops the socket,
 // which is what keeps unwatched cameras from costing bandwidth and server work.
@@ -67,6 +76,15 @@ export function previewStatusLabel(
     return { label: 'Live view paused', tone: 'neutral', icon: 'pause-circle-outline' };
   }
   if (feedStatus === 'live') return { label: 'Live', tone: 'healthy', icon: 'fiber-manual-record' };
+  // Watched for as long as one viewing is allowed to run, then stopped on
+  // purpose. Said in the owner's own terms - no mention of a relay, which is our
+  // plumbing and not their concern - and kept apart from every failure wording
+  // below it, because "Unable to connect right now" over a session that worked
+  // perfectly for five minutes sends an owner looking for a fault that is not
+  // there. Watching again is one press away, so the tone is neutral.
+  if (feedStatus === 'relay-time-up') {
+    return { label: 'Viewing time is up', tone: 'neutral', icon: 'timer-off' };
+  }
   // 'idle' and 'connecting' are the states the hook occupies before its first frame.
   // They are progress, not failure, and are matched explicitly so that no future
   // member of the union can silently fall through to the danger branch.
