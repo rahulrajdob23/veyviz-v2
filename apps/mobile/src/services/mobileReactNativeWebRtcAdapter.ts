@@ -123,6 +123,11 @@ function adaptPeer(
       if (closed) throw new Error('Native WebRTC peer is closed.');
       await peer.setRemoteDescription(toNativeDescription(description, SessionDescription));
     },
+    // Passed straight through so the session runtime can tell a direct session
+    // from a relayed one. Undefined when the installed runtime does not expose
+    // statistics at all: the caller reports that as "cannot measure", never as a
+    // route, because a guess here would make every unmeasured session look direct.
+    getStats: peer.getStats ? () => peer.getStats!() : undefined,
     subscribeToRemoteStream(listener) {
       if (closed) return () => undefined;
       let subscribed = true;

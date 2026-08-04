@@ -23,6 +23,13 @@ export type NativeWhepPeerAdapter = {
   subscribeToConnectionFailure?(
     listener: (state: 'failed' | 'disconnected' | 'closed') => void,
   ): () => void;
+  /**
+   * The WebRTC statistics report, used to answer one question: did this session
+   * play direct or through our paid relay. Optional because a build without a
+   * native WebRTC runtime has no statistics to give -- and "cannot measure" must
+   * stay distinguishable from "measured, and it was direct".
+   */
+  getStats?(): Promise<unknown>;
   close(): void | Promise<void>;
 };
 

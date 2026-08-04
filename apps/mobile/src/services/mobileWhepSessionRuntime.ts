@@ -8,6 +8,8 @@ import type {
   NativeWhepPeerAdapter,
   WhepPeerDescription,
 } from './mobileNativeMediaAdapter';
+import { selectLivePath } from './mobileLivePathSelection';
+import { resolveWhepRoute } from './mobileWhepRouteTelemetry';
 import type { AuthSession, MobileWhepSessionDescriptor } from './veyvizPorts';
 
 export type {
@@ -118,7 +120,8 @@ export class NativeMobileWhepSessionRuntime {
     const pending: PendingSession = { generation, controller };
     this.pending = pending;
     const timeoutMs = Math.max(1_000, Math.min(this.options.startupTimeoutMs ?? 15_000, 15_000));
-    const startupDeadline = Date.now() + timeoutMs;
+    const startedAt = Date.now();
+    const startupDeadline = startedAt + timeoutMs;
     let rejectStartup: ((error: Error) => void) | undefined;
     const startupFailed = new Promise<never>((_resolve, reject) => {
       rejectStartup = reject;
@@ -258,6 +261,9 @@ export class NativeMobileWhepSessionRuntime {
         compatibilityRenewAfterMs: descriptor.data.compatibilityLease?.renewAfterMs,
       };
       this.scheduleCompatibilityRenewal(this.active);
+      // Deliberately not awaited: the picture is already up, and a statistics
+      // read must never delay or fail playback.
+      void this.reportRoute(peer, descriptor.data.cameraId, Date.now() - startedAt);
       return {
         ok: true,
         data: {
@@ -390,6 +396,45 @@ export class NativeMobileWhepSessionRuntime {
 
   hasActiveSession() {
     return Boolean(this.active);
+  }
+
+  // Records whether the picture that just appeared came direct or through the
+  // relay. There is no logger in this app, so this uses the same console.warn
+  // the two diagnostics in this file use - but NOT behind `__DEV__`, because a
+  // release build is the only place the answer is worth having, and a release
+  // build is exactly where `__DEV__` is false.
+  //
+  // `statsAvailable=false` is not the same as `route=unknown`: the first means
+  // this build cannot measure at all, the second means the negotiation had not
+  // settled. Both are kept because collapsing them would make an unmeasurable
+  // build indistinguishable from a measured relay session.
+  private async reportRoute(peer: NativeWhepPeerAdapter, cameraId: string, connectedInMs: number) {
+    const readStats = peer.getStats;
+    let stats: unknown;
+    try {
+      stats = typeof readStats === 'function' ? await readStats.call(peer) : undefined;
+    } catch {
+      stats = undefined;
+    }
+    const route = resolveWhepRoute(stats);
+    // Which PEER this session played from, as opposed to `route`, which is which
+    // CANDIDATE PAIR won between that peer and this phone. They answer different
+    // questions and both are needed: a connector session that still relayed is a
+    // cost problem, and a cloud session that went direct is not.
+    //
+    // Both inputs are false today, and that is the honest answer rather than a
+    // placeholder: nothing in this app negotiates with a connector, so none was
+    // available and none was attempted. It is computed instead of written as the
+    // literal 'cloud' so the day a connector peer lands the split and its
+    // fallback are already recorded on this line, and today's numbers are on the
+    // same scale as tomorrow's.
+    const path = selectLivePath({
+      connectorPeerAvailable: false,
+      connectorAttemptFailed: false,
+    });
+    console.warn(
+      `Veyviz WHEP route: camera=${cameraId} path=${path} route=${route.kind} local=${route.localCandidateType || 'none'} remote=${route.remoteCandidateType || 'none'} connectedInMs=${connectedInMs} statsAvailable=${typeof readStats === 'function'}`,
+    );
   }
 
   private resolveEndpoint(value: string) {
