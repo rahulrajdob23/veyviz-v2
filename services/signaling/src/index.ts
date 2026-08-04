@@ -13,7 +13,14 @@ import { readFileSync } from 'node:fs';
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 import { isAllowedOrigin, parseAllowedOrigins, validateWsOriginHeader } from './ws-origin-policy';
-import { resolveConnectorJoin } from './connector-peer-authority.js';
+import {
+  CONNECTOR_PEER_READ_PERMISSION,
+  resolveConnectorJoin,
+} from './connector-peer-authority.js';
+import {
+  activePrincipalPermissions,
+  PrincipalPermissionResolver,
+} from './principal-permissions.js';
 import {
   createWsMessagePolicyState,
   defaultWsMessagePolicyConfig,
@@ -302,10 +309,17 @@ type TenantAwareWebSocket = WebSocket & {
   tenantId?: string;
   // Canonical permission keys (libs/shared permission catalog) carried by the
   // verified websocket ticket. Absent means none: a connector introduction is
-  // refused rather than skipped. See issueSignalingWsTicket for why this is
-  // empty today.
+  // refused rather than skipped. See issueSignalingWsTicket for where these come
+  // from.
   principalPermissions?: string[];
+  // When the above stops being honoured: the issuing ticket's own expiry, not
+  // the socket's lifetime, which has no bound. Read through
+  // activePrincipalPermissions, never directly -- a missing expiry must read as
+  // already stale. See principal-permissions.ts for the exact window.
+  principalPermissionsExpireAtMs?: number;
 };
+
+const principalPermissionResolver = new PrincipalPermissionResolver();
 
 const rooms = new Map<string, Map<string, Participant>>();
 const sockets = new WeakMap<WebSocket, Participant>();
@@ -898,8 +912,23 @@ function consumeTicketJtiOnce(jti: string, expSeconds?: number): boolean {
   return true;
 }
 
+/**
+ * The permission keys this service is willing to carry in a ticket.
+ *
+ * Least privilege on the wire: a resolved principal may hold fifty permissions,
+ * and none but these are anyone's business here or belong in a header that
+ * travels as a websocket subprotocol.
+ *
+ * ADD TO THIS LIST WHEN YOU ADD A CHECK. A check whose permission is not named
+ * here refuses everyone, always, and a refusal from a claim that was silently
+ * filtered away looks exactly like a correctly denied request -- which is the
+ * same trap the unconditional refusal this replaced used to sit in.
+ */
+const SIGNALING_TICKET_PERMISSIONS: readonly string[] = [CONNECTOR_PEER_READ_PERMISSION];
+
 async function issueSignalingWsTicket(
   user: VerifiedUser,
+  bearer: string,
   scope: AlertsTicketScope,
   ttlMs = SIGNALING_WS_TICKET_TTL_MS,
 ): Promise<{ ticket: string; expiresInMs: number }> {
@@ -911,16 +940,39 @@ async function issueSignalingWsTicket(
   if (!tenantId) {
     throw new Error('tenant_required');
   }
-  // Deliberately NO `permissions` claim. This service has no permission source:
-  // canonical keys such as camera.streams.read live in IAM's database and are
-  // resolved by the api-gateway, while `user.roles` here are Keycloak realm
-  // roles (prod.admin, prod.viewer) and are NOT permissions. Putting roles in a
-  // permissions claim would authorise a connector introduction against a name
-  // that never means what it says. Until the gateway supplies a resolved
-  // permission set, connector introductions are refused with permission_denied.
+  // The `permissions` claim is resolved here, once, from the api-gateway's
+  // /api/iam/me using the caller's own bearer -- which is IAM's answer, since
+  // the gateway resolves it through the governed iam.permissions.* commands.
+  // `user.roles` is NOT that answer and is never used for it: those are Keycloak
+  // realm roles (prod.admin, prod.viewer), and authorising a connector
+  // introduction against a name that never means what it says is the defect this
+  // claim exists to avoid.
+  //
+  // A permission source that is unreachable, that rejects the bearer, or that
+  // answers something unreadable yields NO permissions and a logged reason, so a
+  // connector introduction is refused. It is never an outage for the socket
+  // itself: this same ticket carries live video and alerts for every tenant, and
+  // refusing to mint it at all would take those down to protect one introduction
+  // that would have been refused anyway.
+  //
+  // The claim's staleness window is this ticket's own lifetime -- 60 s by
+  // default, 5 minutes at most (see activePrincipalPermissions). There is no
+  // cache beyond it.
+  const resolved = await principalPermissionResolver.resolve(bearer);
+  if (!resolved.ok) {
+    log('warn', 'principal_permissions_unresolved', {
+      tenantId,
+      scope,
+      reason: resolved.reason,
+    });
+  }
+  const permissions = resolved.ok
+    ? resolved.permissions.filter((permission) => SIGNALING_TICKET_PERMISSIONS.includes(permission))
+    : [];
   const ticket = await new SignJWT({
     tenantId,
     roles: user.roles,
+    permissions,
     scope,
   })
     .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
@@ -937,7 +989,7 @@ async function issueSignalingWsTicket(
 async function verifySignalingWsTicketScope(
   ticket: string,
   expectedScope: AlertsTicketScope,
-): Promise<{ tenantId: string; permissions: string[] }> {
+): Promise<{ tenantId: string; permissions: string[]; permissionsExpireAtMs: number }> {
   const { payload } = await jwtVerify(ticket, SIGNALING_WS_TICKET_KEY, {
     issuer: SIGNALING_WS_TICKET_ISSUER,
     audience: SIGNALING_WS_TICKET_AUDIENCE,
@@ -962,13 +1014,20 @@ async function verifySignalingWsTicketScope(
     throw new Error('tenant_required');
   }
   // A malformed or absent claim reads as "no permissions", never as "check
-  // skipped". Nothing issues this claim today (see issueSignalingWsTicket).
+  // skipped".
   const permissions = Array.isArray(payload.permissions)
     ? payload.permissions.filter(
         (entry): entry is string => typeof entry === 'string' && !!entry.trim(),
       )
     : [];
-  return { tenantId, permissions };
+  // The claim is honoured only as long as the ticket that carried it. A ticket
+  // without a readable `exp` yields 0, which activePrincipalPermissions reads as
+  // already stale -- so a permission set can never outlive its own ticket.
+  const permissionsExpireAtMs =
+    typeof payload.exp === 'number' && Number.isFinite(payload.exp)
+      ? Math.floor(payload.exp * 1000)
+      : 0;
+  return { tenantId, permissions, permissionsExpireAtMs };
 }
 
 function parseCsv(v?: string): string[] {
@@ -1118,7 +1177,7 @@ app.post('/signaling/ws-ticket', async (req, res) => {
   const ttlMs =
     req.body && typeof req.body.ttlMs === 'number' ? req.body.ttlMs : SIGNALING_WS_TICKET_TTL_MS;
   try {
-    const issued = await issueSignalingWsTicket(user, scope, ttlMs);
+    const issued = await issueSignalingWsTicket(user, bearer, scope, ttlMs);
     return res.json({ ticket: issued.ticket, expiresInMs: issued.expiresInMs });
   } catch (error) {
     if (error instanceof Error && error.message === 'tenant_required') {
@@ -1276,7 +1335,7 @@ async function validateTicketUpgrade(
   req: IncomingMessage,
   scope: 'signaling-events' | 'alerts',
 ): Promise<
-  | { ok: true; tenantId: string; permissions: string[] }
+  | { ok: true; tenantId: string; permissions: string[]; permissionsExpireAtMs: number }
   | { ok: false; code: number; reason: string }
 > {
   const originValidation = validateWsOriginHeader(req.headers.origin, corsAllowedOrigins);
@@ -1295,7 +1354,12 @@ async function validateTicketUpgrade(
   }
   try {
     const verified = await verifySignalingWsTicketScope(auth.value, scope);
-    return { ok: true, tenantId: verified.tenantId, permissions: verified.permissions };
+    return {
+      ok: true,
+      tenantId: verified.tenantId,
+      permissions: verified.permissions,
+      permissionsExpireAtMs: verified.permissionsExpireAtMs,
+    };
   } catch {
     return { ok: false, code: 401, reason: 'invalid_ticket' };
   }
@@ -1318,6 +1382,8 @@ server.on('upgrade', (req, socket, head) => {
       wss.handleUpgrade(req, socket, head, (ws) => {
         (ws as TenantAwareWebSocket).tenantId = validation.tenantId;
         (ws as TenantAwareWebSocket).principalPermissions = validation.permissions;
+        (ws as TenantAwareWebSocket).principalPermissionsExpireAtMs =
+          validation.permissionsExpireAtMs;
         wss.emit('connection', ws, req);
       });
     })().catch(() => {
@@ -1454,18 +1520,27 @@ wss.on('connection', (ws) => {
         // that camera exists to a principal not allowed to know: the refusal
         // must be indistinguishable from the same refusal for a camera that was
         // never there. Nothing below this point may run on a refusal.
+        const carriedPermissions = (ws as TenantAwareWebSocket).principalPermissions ?? [];
+        const livePermissions = activePrincipalPermissions({
+          permissions: carriedPermissions,
+          expiresAtMs: (ws as TenantAwareWebSocket).principalPermissionsExpireAtMs,
+        });
         const connectorJoin = resolveConnectorJoin({
           tenantId,
           room,
           peerType: typeof payload?.peerType === 'string' ? payload.peerType : undefined,
           cameraId: typeof payload?.cameraId === 'string' ? payload.cameraId : undefined,
-          principalPermissions: (ws as TenantAwareWebSocket).principalPermissions ?? [],
+          principalPermissions: livePermissions,
         });
         if (connectorJoin.connector) {
           if (!connectorJoin.decision.allowed) {
             log('warn', 'connector_join_refused', {
               tenantId,
               reason: connectorJoin.decision.reason,
+              // Separates "this operator was never allowed" from "this ticket's
+              // permission window has passed, ask for a fresh one". Both refuse
+              // the client identically; only the log tells them apart.
+              permissionsStale: carriedPermissions.length > 0 && livePermissions.length === 0,
             });
             send(ws, { type: 'error', payload: { reason: connectorJoin.decision.reason } });
             return;

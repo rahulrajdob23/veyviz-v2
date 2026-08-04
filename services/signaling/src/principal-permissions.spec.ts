@@ -1,0 +1,247 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import {
+  CONNECTOR_PEER_READ_PERMISSION,
+  resolveConnectorPeer,
+} from './connector-peer-authority.ts';
+import {
+  activePrincipalPermissions,
+  PrincipalPermissionResolver,
+  type PrincipalPermissionsResult,
+} from './principal-permissions.ts';
+
+const BASE_URL = 'http://api-gateway-core:3001';
+
+function jsonResponse(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
+}
+
+function resolverReturning(
+  respond: (url: string, init?: RequestInit) => Promise<Response>,
+): PrincipalPermissionResolver {
+  return new PrincipalPermissionResolver({
+    baseUrl: BASE_URL,
+    fetch: ((input: RequestInfo | URL, init?: RequestInit) =>
+      respond(String(input), init)) as typeof fetch,
+  });
+}
+
+/**
+ * The two halves are tested together because either one alone proves nothing:
+ * a resolver that returns the right strings is worthless if the authority is
+ * never handed them, and the authority already had tests against hand-written
+ * arrays that no wire response could ever produce.
+ */
+function admitted(result: PrincipalPermissionsResult): boolean {
+  const decision = resolveConnectorPeer({
+    tenantId: 'kgf-studio',
+    cameraId: 'cam-01',
+    principalPermissions: result.ok ? result.permissions : [],
+  });
+  return decision.allowed;
+}
+
+test('the gateway is asked for the caller own access with the caller own bearer', async () => {
+  let seenUrl = '';
+  let seenAuthorization = '';
+  const resolver = resolverReturning(async (url, init) => {
+    seenUrl = url;
+    seenAuthorization = String(
+      (init?.headers as Record<string, string> | undefined)?.authorization ?? '',
+    );
+    return jsonResponse(200, { permissions: [] });
+  });
+
+  await resolver.resolve('keycloak-access-token');
+
+  assert.equal(seenUrl, `${BASE_URL}/api/iam/me`);
+  assert.equal(seenAuthorization, 'Bearer keycloak-access-token');
+});
+
+test('a principal who holds camera.streams.read is introduced to the connector', async () => {
+  const resolver = resolverReturning(async () =>
+    jsonResponse(200, {
+      permissions: ['alerts.alerts.read', CONNECTOR_PEER_READ_PERMISSION],
+      scopedPermissions: [],
+    }),
+  );
+
+  const result = await resolver.resolve('token');
+
+  assert.deepEqual(result, {
+    ok: true,
+    permissions: ['alerts.alerts.read', 'camera.streams.read'],
+  });
+  assert.equal(admitted(result), true);
+});
+
+test('a principal without camera.streams.read is refused', async () => {
+  const resolver = resolverReturning(async () =>
+    jsonResponse(200, { permissions: ['alerts.alerts.read'], scopedPermissions: [] }),
+  );
+
+  const result = await resolver.resolve('token');
+
+  assert.deepEqual(result, { ok: true, permissions: ['alerts.alerts.read'] });
+  assert.equal(admitted(result), false);
+});
+
+test('a site-scoped camera.streams.read is not read as a tenant-wide grant', async () => {
+  // /api/iam/me reports a permission held only inside some site scope in a
+  // separate field, and the connector authority's guarantee is tenant-wide.
+  // Reading scopedPermissions here would widen one site's grant to every camera
+  // in the tenant.
+  const resolver = resolverReturning(async () =>
+    jsonResponse(200, {
+      permissions: [],
+      scopedPermissions: [CONNECTOR_PEER_READ_PERMISSION],
+    }),
+  );
+
+  const result = await resolver.resolve('token');
+
+  assert.deepEqual(result, { ok: true, permissions: [] });
+  assert.equal(admitted(result), false);
+});
+
+test('an IAM outage refuses rather than admits', async () => {
+  const resolver = resolverReturning(async () => {
+    throw new Error('ECONNREFUSED');
+  });
+
+  const result = await resolver.resolve('token');
+
+  assert.deepEqual(result, { ok: false, reason: 'permission_source_unavailable' });
+  assert.equal(admitted(result), false);
+});
+
+test('an upstream 5xx refuses and is reported as unavailable, not as an empty grant', async () => {
+  const resolver = resolverReturning(async () => jsonResponse(503, { error: 'iam_unavailable' }));
+
+  const result = await resolver.resolve('token');
+
+  assert.deepEqual(result, { ok: false, reason: 'permission_source_unavailable' });
+  assert.equal(admitted(result), false);
+});
+
+test('a rejected bearer is reported as unauthorized, not as an outage', async () => {
+  for (const status of [401, 403]) {
+    const resolver = resolverReturning(async () => jsonResponse(status, { error: 'nope' }));
+    const result = await resolver.resolve('token');
+    assert.deepEqual(result, { ok: false, reason: 'permission_source_unauthorized' });
+    assert.equal(admitted(result), false);
+  }
+});
+
+test('an absent bearer never reaches the gateway', async () => {
+  let called = false;
+  const resolver = resolverReturning(async () => {
+    called = true;
+    return jsonResponse(200, { permissions: [CONNECTOR_PEER_READ_PERMISSION] });
+  });
+
+  assert.deepEqual(await resolver.resolve(''), {
+    ok: false,
+    reason: 'permission_source_unauthorized',
+  });
+  assert.deepEqual(await resolver.resolve(undefined), {
+    ok: false,
+    reason: 'permission_source_unauthorized',
+  });
+  assert.equal(called, false);
+});
+
+test('a malformed answer refuses and is distinguishable from an empty grant', async () => {
+  // Every one of these is a 200. Reading any of them as "this operator holds
+  // nothing" is the failure-rendered-as-successful-empty-result defect: the
+  // door shuts either way, but the log must say which happened.
+  const malformed: unknown[] = [
+    { permissions: 'camera.streams.read' },
+    { permissions: { 0: 'camera.streams.read' } },
+    { permissions: [{ id: 'camera.streams.read' }] },
+    { permissions: ['camera.streams.read', 7] },
+    { roles: ['prod.admin'] },
+    ['camera.streams.read'],
+    'camera.streams.read',
+    null,
+  ];
+
+  for (const body of malformed) {
+    const resolver = resolverReturning(async () => jsonResponse(200, body));
+    const result = await resolver.resolve('token');
+    assert.deepEqual(
+      result,
+      { ok: false, reason: 'permission_source_malformed' },
+      `expected malformed for ${JSON.stringify(body)}`,
+    );
+    assert.equal(admitted(result), false);
+  }
+});
+
+test('a 200 that is not JSON at all refuses as malformed', async () => {
+  const resolver = resolverReturning(
+    async () => new Response('<html>proxy error</html>', { status: 200 }),
+  );
+
+  const result = await resolver.resolve('token');
+
+  assert.deepEqual(result, { ok: false, reason: 'permission_source_malformed' });
+  assert.equal(admitted(result), false);
+});
+
+test('an unusable base URL disables the source and refuses, it does not throw', async () => {
+  for (const baseUrl of ['', 'not-a-url', 'ftp://gateway', 'http://gateway/api', 'http://u:p@gw']) {
+    const resolver = new PrincipalPermissionResolver({
+      baseUrl,
+      fetch: (() => {
+        throw new Error('must not be called');
+      }) as unknown as typeof fetch,
+    });
+    const result = await resolver.resolve('token');
+    assert.deepEqual(
+      result,
+      { ok: false, reason: 'permission_source_unconfigured' },
+      `expected unconfigured for ${baseUrl || '(empty)'}`,
+    );
+    assert.equal(admitted(result), false);
+  }
+});
+
+test('permissions are honoured until the ticket expires and not one moment longer', () => {
+  const state = { permissions: [CONNECTOR_PEER_READ_PERMISSION], expiresAtMs: 1_000 };
+
+  assert.deepEqual(activePrincipalPermissions(state, 999), ['camera.streams.read']);
+  assert.deepEqual(activePrincipalPermissions(state, 1_000), []);
+  assert.deepEqual(activePrincipalPermissions(state, 1_001), []);
+});
+
+test('a permission set carrying no expiry is already stale', () => {
+  const permissions = [CONNECTOR_PEER_READ_PERMISSION];
+
+  assert.deepEqual(activePrincipalPermissions({ permissions }, 0), []);
+  assert.deepEqual(activePrincipalPermissions({ permissions, expiresAtMs: Number.NaN }, 0), []);
+  assert.deepEqual(
+    activePrincipalPermissions({ permissions, expiresAtMs: Number.POSITIVE_INFINITY }, 0),
+    [],
+  );
+});
+
+test('a stale permission set is refused by the connector authority', () => {
+  const stale = activePrincipalPermissions(
+    { permissions: [CONNECTOR_PEER_READ_PERMISSION], expiresAtMs: 1_000 },
+    5_000,
+  );
+
+  assert.deepEqual(
+    resolveConnectorPeer({
+      tenantId: 'kgf-studio',
+      cameraId: 'cam-01',
+      principalPermissions: stale,
+    }),
+    { allowed: false, reason: 'permission_denied' },
+  );
+});

@@ -12,13 +12,17 @@
  * does NOT ask whether the principal may see THAT PARTICULAR camera -- the
  * platform does model per-camera scope (resolveAllowedCameraIds, used across the
  * gateway's alerts and analytics routes) and it is not consulted here. So a
- * principal restricted to one site would, the moment a permission set is ever
- * supplied, be introduced to any camera in their tenant. Passing the resolved
+ * principal restricted to one site, who nonetheless holds this permission
+ * tenant-wide, is introduced to any camera in their tenant. Passing the resolved
  * allowed-camera set in and refusing outside it is the work that closes this.
  *
- * Today the gap is theoretical: signalling issues no permissions claim at all,
- * so every introduction is refused. It stops being theoretical on the day one is
- * issued, which is why it is written down here rather than left to be noticed.
+ * The gap is no longer theoretical. Signalling now issues a permissions claim:
+ * principal-permissions.ts resolves it from the api-gateway's /api/iam/me, which
+ * is IAM's own answer, and it deliberately reads only the TENANT-WIDE grant set
+ * -- a camera.streams.read held inside a single site scope arrives in a separate
+ * field and is not read, so such a principal is refused here rather than widened
+ * to the whole tenant. A principal who holds the permission tenant-wide is now
+ * admitted to any camera in their tenant, exactly as described above.
  *
  * Every refusal is total: the caller must not create the room, must not join it
  * and must not report whether it already existed. Creating the room and then
