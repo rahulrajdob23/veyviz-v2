@@ -14,6 +14,7 @@ import {
   View,
   type AppStateStatus,
 } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type {
   NativeStackNavigationProp,
@@ -199,6 +200,27 @@ function FullscreenLiveOverlay({
   );
 }
 
+// `screenFocused` has to answer "is the owner looking at this grid", and that is a
+// different question from "is the fullscreen overlay closed". Leaving the Live tab
+// altogether used to answer yes: react-navigation keeps a blurred tab mounted, so every
+// tile kept its socket and its relay slot open behind whatever the owner had moved on
+// to - paid for, watched by nobody, and still running when they came back.
+//
+// useIsFocused is read HERE, inside the stack screen, rather than in LiveNavigator: it
+// reports true only when this screen is focused in its own stack AND in every navigator
+// above it, so one call covers both leaving the tab and pushing Camera detail on top.
+// Called in LiveNavigator instead it would run before any Stack.Navigator exists and
+// throw for want of a navigation context.
+function LiveGridRoute({
+  fullscreenOpen,
+  ...rest
+}: Omit<React.ComponentProps<typeof LiveGridScreen>, 'screenFocused'> & {
+  fullscreenOpen: boolean;
+}) {
+  const focused = useIsFocused();
+  return <LiveGridScreen {...rest} screenFocused={focused && !fullscreenOpen} />;
+}
+
 // A DEFAULT export taking no props: everything comes from useServices(), so
 // nothing can be threaded in wrong. navigation/tabs/LiveTab.tsx re-exports this
 // default, and a named-only export would make that re-export undefined - the
@@ -315,17 +337,16 @@ export default function LiveNavigator() {
           {({ navigation }: NativeStackScreenProps<LiveStackParamList, 'LiveGrid'>) => {
             navigationRef.current = navigation;
             return (
-              <LiveGridScreen
+              <LiveGridRoute
                 appActive={appActive}
+                fullscreenOpen={fullscreen !== null}
                 onOpenCamera={setFullscreen}
                 onReauthenticate={services.onRequestReauth}
                 onRetry={state.reload}
                 onSearchChange={setSearch}
                 search={search}
                 // Fullscreen is a Modal, not a pushed screen, so navigation focus never
-                // changes when it opens. Saying so here is what stops the tiles behind
-                // it from holding sockets nobody is watching.
-                screenFocused={fullscreen === null}
+                // changes when it opens - LiveGridRoute combines that with real focus.
                 state={state}
               />
             );
