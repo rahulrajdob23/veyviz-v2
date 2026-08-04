@@ -25,7 +25,26 @@ param(
   [switch]$Execute,
   [switch]$DryRun,
   [switch]$AllowOrchestratorOnlyResume,
-  [switch]$AllowInfrastructureOnlyResume
+  [switch]$AllowInfrastructureOnlyResume,
+  # Submit Cloud Build from a `git archive HEAD` tarball instead of letting
+  # gcloud walk and tar the working directory itself.
+  #
+  # Why this exists: gcloud's own source archiver is broken on Windows. It dies
+  # with `PermissionError [WinError 32] ... file.tgz` while gzipping, holding
+  # its own temp file. Measured 2026-08-04 across seven runs: it fails at 431
+  # MB, 383 MB and 54 MB alike, on C: and on a fresh directory on E:, with an
+  # antivirus exclusion in place, before and after a full SDK update
+  # (563.0.0 -> 579.0.0), using its own bundled interpreter. Size, scanner,
+  # temp location and SDK version are all ruled out.
+  #
+  # Why it is not merely a workaround: this phase already refuses a dirty
+  # worktree and an unpushed HEAD so that image provenance is reproducible.
+  # gcloud walks the WORKING DIRECTORY, which can sweep in files that are not
+  # in the commit. `git archive HEAD` is exactly the commit and nothing else,
+  # so the tarball matches the provenance the phase already claims.
+  #
+  # Off by default: the default path stays byte-identical to what has shipped.
+  [switch]$UseGitArchiveSource
 )
 
 $ErrorActionPreference = 'Stop'
@@ -1497,8 +1516,30 @@ foreach ($currentPhase in $selectedPhases) {
         "_REGISTRY=$registry", "_MIRROR_TAG=$BuildTag", "_RELEASE_SERVICE_ACCOUNT=$releaseServiceAccount",
         "_SOURCE_REVISION=$sourceRevision", "_RELEASE_CONFIG_DIGEST=$($script:releaseConfigSnapshot.digest)"
       ) -join ','
+      # What we hand gcloud as "source". Default is the working directory, which
+      # is what has always shipped. -UseGitArchiveSource hands it a tarball of
+      # exactly HEAD instead; see the switch's own comment for why.
+      $firstPartySource = $repoRoot
+      if ($UseGitArchiveSource) {
+        $gitArchivePath = Join-Path $artifactDir 'cloudbuild-source.tar.gz'
+        # HEAD, not the worktree. SourceProvenance has already refused a dirty
+        # worktree and an unpushed HEAD by this point, so HEAD is the commit
+        # this release claims to be built from.
+        Invoke-NativeCommand -Stage $currentPhase -FilePath 'git' -Arguments @(
+          '-C', $repoRoot, 'archive', '--format=tar.gz', '-o', $gitArchivePath, $sourceRevision
+        )
+        if (-not (Test-Path -LiteralPath $gitArchivePath)) {
+          throw "Builds could not create the git archive source at $gitArchivePath."
+        }
+        $archiveBytes = (Get-Item -LiteralPath $gitArchivePath).Length
+        if ($archiveBytes -le 0) {
+          throw "Builds created an EMPTY git archive at $gitArchivePath; refusing to submit it."
+        }
+        Write-Output "Builds source: git archive of $sourceRevision ($archiveBytes bytes)"
+        $firstPartySource = $gitArchivePath
+      }
       Invoke-NativeCapture -Stage $currentPhase -FilePath $gcloudCommand -Arguments @(
-        'builds', 'submit', $repoRoot, "--project=$project", "--region=$region",
+        'builds', 'submit', $firstPartySource, "--project=$project", "--region=$region",
         "--service-account=$releaseServiceAccount", "--gcs-source-staging-dir=$sourceStagingDir",
         "--config=$firstPartyCloudBuildConfigPath", "--substitutions=$firstPartySubstitutions",
         '--format=json', '--quiet'
