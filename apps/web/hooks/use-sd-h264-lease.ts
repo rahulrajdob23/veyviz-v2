@@ -123,6 +123,38 @@ async function releaseSdH264Lease(leaseId: string, reason: SdH264LeaseStopReason
   }
 }
 
+/**
+ * Wires the browser's page-teardown events to a lease release.
+ *
+ * React's unmount cleanup does not run when the tab is closed or hard-refreshed,
+ * so without this the lease sat until its TTL expired and the cloud transcoder
+ * kept running for a viewer who had already gone. Both events are wired for the
+ * same reason `use-viewer-hd-lease.ts` wires both: `beforeunload` never fires
+ * when a backgrounded tab is discarded, and `pagehide` is the one browsers
+ * agree on, so neither alone catches every way a page ends.
+ *
+ * Exported so the wiring itself is testable — the web suite runs in a node
+ * environment with no DOM.
+ */
+export function installSdH264LeaseUnloadRelease(target: Window, release: () => void) {
+  const handlePageHide = (event: PageTransitionEvent) => {
+    // A bfcache'd page can come straight back with its video intact.
+    if (event.persisted) {
+      return;
+    }
+    release();
+  };
+  const handleBeforeUnload = () => {
+    release();
+  };
+  target.addEventListener('pagehide', handlePageHide);
+  target.addEventListener('beforeunload', handleBeforeUnload);
+  return () => {
+    target.removeEventListener('pagehide', handlePageHide);
+    target.removeEventListener('beforeunload', handleBeforeUnload);
+  };
+}
+
 export function useSdH264Lease() {
   const activeLeasesRef = React.useRef<Map<string, ActiveSdH264Lease>>(new Map());
   const renewTimerRef = React.useRef<ReturnType<typeof setInterval> | null>(null);
@@ -236,6 +268,27 @@ export function useSdH264Lease() {
     },
     [clearRenewTimer, enqueue],
   );
+
+  const releaseAllForPageUnload = React.useCallback(() => {
+    const leases = Array.from(activeLeasesRef.current.values());
+    // Clearing first makes the second teardown event a no-op, so no once-flag is
+    // needed. Released outside the command queue and never awaited: an unload
+    // handler that waits on anything either delays the page or is killed
+    // mid-flight. releaseSdH264Lease already sends keepalive, which is what lets
+    // the DELETE outlive the document.
+    activeLeasesRef.current.clear();
+    clearRenewTimer();
+    for (const lease of leases) {
+      void releaseSdH264Lease(lease.leaseId, 'page_unload').catch(() => undefined);
+    }
+  }, [clearRenewTimer]);
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined') {
+      return undefined;
+    }
+    return installSdH264LeaseUnloadRelease(window, releaseAllForPageUnload);
+  }, [releaseAllForPageUnload]);
 
   React.useEffect(() => {
     disposedRef.current = false;

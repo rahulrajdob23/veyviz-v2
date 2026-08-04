@@ -8,6 +8,7 @@ import type { CapturedVideoFrame, WebRTCPlaybackState } from '@/components/webrt
 import type { Stats } from '@/components/webrtc/WebRTCPlayer';
 import {
   resolveSdCameraId,
+  resolveSdH264DemandStopReason,
   sdCodecRequiresBrowserProbe,
   shouldKeepSdH264LeaseForPlayback,
   type SdPlaybackCameraLike,
@@ -210,7 +211,11 @@ export default function SdPlaybackSurface({
 
   React.useEffect(() => {
     if (!effectiveDemandActive || !resolvedAgentId || !resolvedCameraId) {
-      void sdH264Lease.stop('route_changed');
+      void sdH264Lease.stop(
+        resolveSdH264DemandStopReason(
+          typeof document === 'undefined' ? undefined : document.visibilityState,
+        ),
+      );
       return;
     }
     const needsCompatibility = shouldKeepSdH264LeaseForPlayback(

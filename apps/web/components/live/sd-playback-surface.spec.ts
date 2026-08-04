@@ -1,4 +1,23 @@
-import { resolveSdCameraId, shouldKeepSdH264LeaseForPlayback } from './sd-playback-utils';
+import {
+  resolveSdCameraId,
+  resolveSdH264DemandStopReason,
+  shouldKeepSdH264LeaseForPlayback,
+} from './sd-playback-utils';
+
+describe('resolveSdH264DemandStopReason', () => {
+  it('reports the tab-hidden timeout when demand lapsed with the tab in the background', () => {
+    expect(resolveSdH264DemandStopReason('hidden')).toBe('tab_hidden_timeout');
+  });
+
+  it('reports a route change when the viewer simply scrolled the camera away', () => {
+    expect(resolveSdH264DemandStopReason('visible')).toBe('route_changed');
+  });
+
+  it('reports a route change when the document cannot be asked, as on the server', () => {
+    expect(resolveSdH264DemandStopReason(undefined)).toBe('route_changed');
+    expect(resolveSdH264DemandStopReason(null)).toBe('route_changed');
+  });
+});
 
 describe('SdPlaybackSurface helpers', () => {
   it('normalizes composite registry ids before building stream paths', () => {
