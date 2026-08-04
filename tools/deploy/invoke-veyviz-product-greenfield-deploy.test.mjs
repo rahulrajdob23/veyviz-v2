@@ -936,3 +936,29 @@ test('the Tailscale runtime overlay is generated for the target this run declare
     /generate-tailscale-runtime-values\.mjs'\),\s*\n\s*'--input', \$tailscaleRuntimePath, '--out', \$tailscaleRuntimeOverlayPath,\s*\n\s*'--project', \$project, '--secret-prefix', \$secretPrefix/,
   );
 });
+
+test('the default Builds source is still the worktree, so the shipped path is unchanged', () => {
+  // -UseGitArchiveSource exists because gcloud's own archiver is broken on
+  // Windows. It must stay OPT-IN: the default has to submit exactly what it
+  // always did, or every environment inherits an untested source shape.
+  assert.match(source, /\$firstPartySource = \$repoRoot/);
+  assert.match(source, /'builds', 'submit', \$firstPartySource,/);
+  // The literal $repoRoot must no longer be passed straight to submit.
+  assert.equal(source.includes("'builds', 'submit', $repoRoot,"), false);
+});
+
+test('the git archive source is the verified commit, not a second read of HEAD', () => {
+  // SourceProvenance resolves and verifies the commit (clean worktree, pushed,
+  // reachable from the declared origin). Archiving a bare 'HEAD' here would
+  // re-read the ref and could disagree with the commit the release claims.
+  assert.match(source, /'archive', '--format=tar\.gz', '-o', \$gitArchivePath, \$sourceRevision/);
+  assert.equal(source.includes("'-o', $gitArchivePath, 'HEAD'"), false);
+});
+
+test('an empty or missing git archive is refused rather than submitted', () => {
+  // Submitting a zero-byte tarball would produce a Cloud Build that succeeds
+  // against no source at all - this repo's signature defect, applied to a
+  // release image.
+  assert.match(source, /if \(-not \(Test-Path -LiteralPath \$gitArchivePath\)\) \{\s*\n\s*throw/);
+  assert.match(source, /if \(\$archiveBytes -le 0\) \{\s*\n\s*throw/);
+});
