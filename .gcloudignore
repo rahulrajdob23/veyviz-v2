@@ -21,6 +21,12 @@ rendered
 outputs
 .tmp
 .worktrees
+# Agent scratch space, never a build input. `.worktrees` above does NOT match
+# this: an isolated agent worktree lands at .claude/worktrees/<id> and is a
+# SECOND FULL COPY OF THE REPO. One left behind put 65 MB into the Cloud Build
+# source archive, which is how this was found.
+.claude
+**/.claude/worktrees
 **/.terraform
 *.tfplan
 terraform.tfstate
