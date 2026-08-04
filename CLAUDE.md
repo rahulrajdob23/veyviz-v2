@@ -205,27 +205,29 @@ when asked. A session can end without warning, and an uncommitted handoff is a l
 `context/CURRENT_TASK.md` is the compressed current state and is always loaded.
 
 Full history lives in `context/CURRENT_TASK.archive.md` — 2026-05-17 to 2026-08-03. It is **not** auto-loaded. Read only the slice that matches
-the task, by line range. **Line numbers below shifted +1234 on 2026-08-05** when the Aug 1–3
-entries were relocated; if a range looks wrong, re-derive it with `grep -n "^## "` rather than
-trusting a stale figure:
+the task, by line range. **Every number below was re-derived from the file on 2026-08-05**, not
+shifted by arithmetic — the Aug 1–3 relocation moved them, and the pre-commit formatter then
+moved them again. If a range still looks wrong, re-derive rather than trust it:
+`grep -n "^## " context/CURRENT_TASK.archive.md`. Note `## 2026-07-19 HD_AI production closure`
+appears **twice** (lines 1456 and 2378); the row boundary is the second one.
 
 | Lines       | Topic                                                                                                                                                              |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 3–1236      | Dated entries Aug 1–Aug 3, relocated 2026-08-05 (staging provisioning + first apply, track-6 sweep + review, cost measurement, connector DNS, two-shapes decision) |
-| 1237–2380   | Dated entries Jul 18–Aug 1 + full mobile-v2 session log, relocated 2026-08-01 (web simplification, cost & fit, mobile-v2 redesign)                                 |
-| 2381–3120   | Mobile V1/V2, HD_AI policy, greenfield `veyviz-product` deploy, Device Identity, Mongo authority, Operations Ledger (Jul 10–19)                                    |
-| 3121–3206   | Report email scheduler, recording upload URL IAM (Jul 6–8)                                                                                                         |
-| 3207–4643   | Vendor readiness/evidence gates, SMTP preflight, provider canary, dashboard alert window (Jun 30)                                                                  |
-| 4644–5061   | MQTT ACL convergence, VerneMQ rollout wait, device bootstrap (Jun 30)                                                                                              |
-| 5062–5914   | Two-tenant data-plane/visual proofs, recordings ingest+playback, topology occupancy, external Redis publisher (Jun 29–30)                                          |
-| 5915–6553   | Dashboard/analytics drilldowns, alert stats, LPR outbox, analytics Redis stream hydration (Jun 29)                                                                 |
-| 6554–6978   | Alert media signed upload URL, external AI service-client proof, watchlist Mongo authority (Jun 28)                                                                |
-| 6979–10250  | Redis publisher activation, Tailnet, PKI, and evidence-reference hardening (Jun 27) — largest block                                                                |
-| 10251–11902 | Vendor evidence pack, return checklist, correction reports, mock canaries (Jun 26)                                                                                 |
-| 11903–12170 | Vendor strict gates, service-client settings, ingest mTLS edge proof (Jun 25)                                                                                      |
-| 12171–12385 | `vevyiz-tenants` tenant-isolation gate and worklist (Jun 24)                                                                                                       |
-| 12386–13552 | Older: GKE migration, connector mTLS/RTSP, AI rules & scene calibration, Keycloak/tenant discovery, cost-cell profile, UAT (May)                                   |
-| 13553–13562 | Runtime Config + Signaling deployment closure (Jul 10)                                                                                                             |
-| 13563–13576 | Mobile v2 session — workflow run log and checkpoint-discipline incident (Jul 29). Was uncovered by this table before 2026-08-05.                                   |
+| 1237–2377   | Dated entries Jul 18–Aug 1 + full mobile-v2 session log, relocated 2026-08-01 (web simplification, cost & fit, mobile-v2 redesign)                                 |
+| 2378–3117   | Mobile V1/V2, HD_AI policy, greenfield `veyviz-product` deploy, Device Identity, Mongo authority, Operations Ledger (Jul 10–19)                                    |
+| 3118–3203   | Report email scheduler, recording upload URL IAM (Jul 6–8)                                                                                                         |
+| 3204–4640   | Vendor readiness/evidence gates, SMTP preflight, provider canary, dashboard alert window (Jun 30)                                                                  |
+| 4641–5058   | MQTT ACL convergence, VerneMQ rollout wait, device bootstrap (Jun 30)                                                                                              |
+| 5059–5911   | Two-tenant data-plane/visual proofs, recordings ingest+playback, topology occupancy, external Redis publisher (Jun 29–30)                                          |
+| 5912–6550   | Dashboard/analytics drilldowns, alert stats, LPR outbox, analytics Redis stream hydration (Jun 29)                                                                 |
+| 6551–6975   | Alert media signed upload URL, external AI service-client proof, watchlist Mongo authority (Jun 28)                                                                |
+| 6976–10247  | Redis publisher activation, Tailnet, PKI, and evidence-reference hardening (Jun 27) — largest block                                                                |
+| 10248–11899 | Vendor evidence pack, return checklist, correction reports, mock canaries (Jun 26)                                                                                 |
+| 11900–12167 | Vendor strict gates, service-client settings, ingest mTLS edge proof (Jun 25)                                                                                      |
+| 12168–12382 | `vevyiz-tenants` tenant-isolation gate and worklist (Jun 24)                                                                                                       |
+| 12383–13549 | Older: GKE migration, connector mTLS/RTSP, AI rules & scene calibration, Keycloak/tenant discovery, cost-cell profile, UAT (May)                                   |
+| 13550–13559 | Runtime Config + Signaling deployment closure (Jul 10)                                                                                                             |
+| 13560–13574 | Mobile v2 session — workflow run log and checkpoint-discipline incident (Jul 29). Was uncovered by this table before 2026-08-05.                                   |
 
 Read it with `Read` plus `offset`/`limit`. Do not load the whole file.
