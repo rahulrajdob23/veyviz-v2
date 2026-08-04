@@ -600,7 +600,11 @@ export class NativeMobileWhepSessionRuntime {
       if (superseded()) return undefined;
 
       await peer.waitForRenderableMedia(Math.max(1, remaining()));
-      if (superseded() || !remoteStream) {
+      // Being superseded is NOT the connector failing: the owner scrolled, or
+      // opened another camera. Remembering it as a failure would put a working
+      // camera on the paid relay for the next minute for nothing.
+      if (superseded()) return undefined;
+      if (!remoteStream) {
         recordConnectorAttemptFailure(cameraId);
         return undefined;
       }

@@ -340,11 +340,11 @@ export async function openConnectorSession(input: {
         payload: {
           room: input.connector.room,
           role: 'viewer',
+          peerType: 'connector',
           // Both fields are load-bearing. Signalling authorises a connector
           // introduction on the room name AND on `peerType`, and refuses a join
           // whose room and cameraId disagree, so sending the camera the server
           // named is what makes the room the server named usable.
-          peerType: 'connector',
           cameraId: input.cameraId,
         },
       });
@@ -441,6 +441,10 @@ function isAgentParticipant(
   return Boolean(value && value.role === 'agent' && readShortString(value.id, 160));
 }
 
+// Twin of `normalizedBaseUrl` in mobileWhepSessionRuntime.ts, kept separate
+// rather than shared because that module imports this one and moving it would
+// only relocate the same eight lines. Both must stay https-only: a bearer token
+// is presented on every call built from it.
 function secureBaseUrl(baseUrl: string) {
   const parsed = new URL(baseUrl);
   if (parsed.protocol !== 'https:') throw new Error('secure base URL required');
