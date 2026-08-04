@@ -56,16 +56,15 @@ export interface RuntimeConfigAuthorityStore {
 }
 
 /**
- * DECOY WARNING. `on_demand` is accepted from the operator (gateway camera
- * update -> topology -> this store) and is honoured by every read below, but
- * NOTHING TURNS SD OFF TODAY: `SdDemandController` is the only writer of
- * `sdEnabled` and it is never constructed — `startup.ts` does not wire it, for
- * the reasons documented on `sd-demand-controller.ts`. A camera set to
- * `on_demand` keeps `sdEnabled: true` (defaulted true at every write site) and
- * streams exactly like `always`, with no warning on any surface. Closing this
- * needs the signaling viewer-demand endpoint that TODO describes — or the
- * setting removed from the gateway. Do not read the plumbing below as evidence
- * the feature works.
+ * `on_demand` is accepted from the operator (gateway camera update -> topology
+ * -> this store) and honoured by every read below.
+ *
+ * WHETHER IT DOES ANYTHING IS A DEPLOYMENT SETTING. `SdDemandController` is the
+ * only writer of `sdEnabled`, and `startup.ts` constructs it only when
+ * `RUNTIME_CONFIG_SD_DEMAND_ENABLED` is true. With that switch off — the
+ * default — an `on_demand` camera keeps `sdEnabled: true` and streams exactly
+ * like `always`, with no warning on any surface. Check the switch before
+ * reading the plumbing below as evidence the feature is doing something.
  */
 export type CameraSdMode = 'always' | 'on_demand';
 
@@ -188,8 +187,25 @@ type StreamPolicyOutboxDocument = Document &
     publishedAt?: string;
   };
 
+export interface MongoRuntimeConfigAuthorityStoreOptions {
+  /**
+   * Rule-5 switch, off by default; see `RuntimeConfigSdDemandConfig`. It only
+   * ever changes the seed for a camera that has NEVER had a stream policy —
+   * every seed below is a `$setOnInsert` — so an existing camera's stored
+   * policy is untouched in either position.
+   */
+  seedSdOnDemand?: boolean;
+}
+
 export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityStore {
-  constructor(private readonly db: Db) {}
+  private readonly seedSdOnDemand: boolean;
+
+  constructor(
+    private readonly db: Db,
+    options: MongoRuntimeConfigAuthorityStoreOptions = {},
+  ) {
+    this.seedSdOnDemand = options.seedSdOnDemand === true;
+  }
 
   async initialize(): Promise<void> {
     await Promise.all([
@@ -280,7 +296,14 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
           cameraRecordId,
           cameraId,
           agentId,
-          sdEnabled: camera.streamPolicy?.sdEnabled !== false,
+          // A stored `sdEnabled` always wins in either position. Only a camera
+          // that carries no value at all is decided by the switch: off, it
+          // streams (the 707acd50 default — a new camera is never dark); on, it
+          // waits for a viewer, which is only safe because the switch cannot be
+          // set unless the demand controller is also running to turn it on.
+          sdEnabled: this.seedSdOnDemand
+            ? camera.streamPolicy?.sdEnabled === true
+            : camera.streamPolicy?.sdEnabled !== false,
           // Missing or malformed `aiHdEnabled` defaults to false instead of
           // skipping the camera. Skipping is what turned a legacy row — one
           // written before this field existed — into a permanently dark camera.
@@ -291,7 +314,7 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
           // defaults true here exactly as it does in `setCameraStreamPolicy`
           // and in that bootstrap.
           aiHdEnabled: storedAiHdEnabled === true,
-          sdMode: 'always',
+          sdMode: this.seedSdOnDemand ? 'on_demand' : 'always',
           version: Math.max(1, Number(camera.streamPolicy?.version) || 1),
           updatedAt: Number(camera.streamPolicy?.updatedAt) || Date.now(),
           updatedBy: camera.streamPolicy?.updatedBy?.trim() || 'topology-snapshot-migration',

@@ -970,3 +970,126 @@ test('a camera with no id or no agent is refused at error and does not abort the
   assert.equal(logs[0].tenantId, 'tenant-a');
   assert.equal(logs[0].impact, 'no_stream_policy_published_camera_will_not_stream');
 });
+
+test('SEED SWITCH OFF (the default): a brand new camera is seeded streaming and always-on', async () => {
+  const db = new MemoryDb();
+  const store = new MongoRuntimeConfigAuthorityStore(db);
+  await store.initialize();
+  await store.publishSnapshot({
+    tenantId: 'tenant-a',
+    version: 1,
+    sourceEventId: 'seed-default-1',
+    snapshot: {
+      cameras: [
+        { tenantId: 'tenant-a', id: 'camera-record-new', cameraId: 'cam-new', agentId: 'agent-1' },
+      ],
+    },
+  });
+
+  await store.initialize();
+  const pending = await store.listPendingStreamPolicies();
+
+  assert.equal(pending.length, 1);
+  assert.equal(pending[0].sdEnabled, true, 'a new camera must never be dark by default');
+  assert.equal(pending[0].sdMode, 'always');
+  assert.deepEqual(await store.listSdOnDemandStreamPolicies(), []);
+});
+
+test('SEED SWITCH ON: a brand new camera is seeded on_demand and waits for a viewer', async () => {
+  const db = new MemoryDb();
+  const store = new MongoRuntimeConfigAuthorityStore(db, { seedSdOnDemand: true });
+  await store.initialize();
+  await store.publishSnapshot({
+    tenantId: 'tenant-a',
+    version: 1,
+    sourceEventId: 'seed-on-demand-1',
+    snapshot: {
+      cameras: [
+        { tenantId: 'tenant-a', id: 'camera-record-new', cameraId: 'cam-new', agentId: 'agent-1' },
+      ],
+    },
+  });
+
+  await store.initialize();
+  const pending = await store.listPendingStreamPolicies();
+
+  assert.equal(pending.length, 1, 'the camera is still seeded and queued, not skipped');
+  assert.equal(pending[0].sdEnabled, false);
+  assert.equal(pending[0].sdMode, 'on_demand');
+  assert.equal(
+    pending[0].aiHdEnabled,
+    false,
+    'AI-HD is untouched by this switch and still starts no billed feed nobody enabled',
+  );
+  assert.deepEqual(
+    (await store.listSdOnDemandStreamPolicies()).map((record) => record.cameraId),
+    ['cam-new'],
+    'the demand controller now owns it and will turn it on when somebody watches',
+  );
+});
+
+test('the seed switch never overrides a camera that already carries a stored sdEnabled', async () => {
+  for (const seedSdOnDemand of [false, true]) {
+    const db = new MemoryDb();
+    const store = new MongoRuntimeConfigAuthorityStore(db, { seedSdOnDemand });
+    await store.initialize();
+    await store.publishSnapshot({
+      tenantId: 'tenant-a',
+      version: 1,
+      sourceEventId: `seed-explicit-${seedSdOnDemand}`,
+      snapshot: {
+        cameras: [
+          {
+            tenantId: 'tenant-a',
+            id: 'camera-record-on',
+            cameraId: 'cam-on',
+            agentId: 'agent-1',
+            streamPolicy: { aiHdEnabled: false, sdEnabled: true },
+          },
+          {
+            tenantId: 'tenant-a',
+            id: 'camera-record-off',
+            cameraId: 'cam-off',
+            agentId: 'agent-1',
+            streamPolicy: { aiHdEnabled: false, sdEnabled: false },
+          },
+        ],
+      },
+    });
+
+    await store.initialize();
+    const pending = await store.listPendingStreamPolicies();
+
+    assert.deepEqual(
+      pending.map((record) => [record.cameraId, record.sdEnabled]).sort(),
+      [
+        ['cam-off', false],
+        ['cam-on', true],
+      ],
+      `stored values win in both switch positions (seedSdOnDemand=${seedSdOnDemand})`,
+    );
+  }
+});
+
+test('the seed switch never rewrites a camera that already has a policy row', async () => {
+  const db = new MemoryDb();
+  await new MongoRuntimeConfigAuthorityStore(db).initialize();
+  await new MongoRuntimeConfigAuthorityStore(db).publishSnapshot({
+    tenantId: 'tenant-a',
+    version: 1,
+    sourceEventId: 'seed-existing-1',
+    snapshot: {
+      cameras: [
+        { tenantId: 'tenant-a', id: 'camera-record-new', cameraId: 'cam-new', agentId: 'agent-1' },
+      ],
+    },
+  });
+  await new MongoRuntimeConfigAuthorityStore(db).initialize();
+
+  // The switch is turned on later, with the camera already seeded always-on.
+  await new MongoRuntimeConfigAuthorityStore(db, { seedSdOnDemand: true }).initialize();
+
+  const [record] = await new MongoRuntimeConfigAuthorityStore(db).listPendingStreamPolicies();
+  assert.equal(record.sdMode, 'always', 'an existing policy is authoritative, not re-seeded');
+  assert.equal(record.sdEnabled, true);
+});

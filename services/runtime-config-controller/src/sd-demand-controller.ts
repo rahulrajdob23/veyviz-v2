@@ -4,45 +4,53 @@ import type { RuntimeConfigController } from './controller';
 const DEFAULT_HOLD_DOWN_MS = 600_000;
 const SD_DEMAND_ACTOR_ID = 'runtime-config-controller.sd-demand';
 
+/** The four fields a demand read needs. `cameraRecordId` is this service's own
+ * key; `agentId`/`cameraId` are what signaling and the media paths use. */
+export type SdDemandCamera = Pick<
+  CameraStreamPolicyRecord,
+  'tenantId' | 'cameraRecordId' | 'cameraId' | 'agentId'
+>;
+
 /**
  * Aggregate live-viewer demand per camera, keyed `${tenantId}:${cameraRecordId}`.
- * A camera absent from the map has zero demand.
  *
- * TODO(sd-demand-port): no implementation exists yet, and that is deliberate —
- * this module is NOT wired into `startup.ts`. The only demand signal available
- * today is the signaling `sd_h264` lease, and a controller driven by it alone
- * would black-hole cold tiles and cut live viewers:
- *   - web plays raw SD WHEP by default and leases only on the `sd_h264`
- *     fallback (`apps/web/components/live/sd-playback-surface.tsx`);
- *   - mobile leases only when `variant === 'sd_h264'`
- *     (`services/api-gateway/src/api/mobile/mobile-live.service.ts`);
- *   - mqtt-bridge `/ws/sd` JPEG viewers register nothing in signaling at all.
- * A correct aggregate is signaling viewer-sessions (`viewer-session-store.ts`,
- * fed by the gateway WHEP proxy's reader registration) + `sd_h264` leases + a
- * to-be-built `/ws/sd` viewer signal. Any enumeration endpoint must live on
- * signaling's internal-token-only router (`services/signaling/src/
- * live-control-http.ts:19-29`), keyed by the `(tenantId, agentId, cameraId)` it
- * already stores — never a gateway route group, never a cross-tenant join.
- * It must be a POLL: SD leases expire passively (`expiresAt` checks,
- * prune-on-next-create) and no event fires on expiry.
+ * The shipped implementation is `SignalingSdDemandSource`, which asks signaling
+ * (`services/signaling/src/sd-demand.ts`) for the union of three viewer
+ * signals: registered WHEP/RTSP viewer sessions, `sd_h264` transcode leases,
+ * and the mqtt-bridge `/ws/sd` JPEG preview sessions. No single one of those
+ * sees every viewer, and a controller driven by one alone would cut live
+ * viewers off.
+ *
+ * It is a POLL by necessity: viewer leases and `/ws/sd` sessions expire
+ * passively in Redis and fire no event when they do.
  */
 export interface SdDemandSource {
   /**
-   * CONTRACT AN IMPLEMENTER MUST NOT BREAK: throw on any failure. Never return
-   * an empty map to mean "could not read". `runTick` fails open on a throw and
-   * writes nothing, but it cannot tell a successful "nobody is watching
-   * anywhere" — which is the normal 4am answer and must still turn SD off —
-   * from a request that failed and was rendered as an empty result. A source
-   * that swallows an outage into `new Map()` blacks out every `on_demand`
-   * camera in the product one hold-down later, with `sd_demand_write_failed`
-   * never logged because nothing failed.
+   * CONTRACT AN IMPLEMENTER MUST NOT BREAK: throw on any failure, and answer
+   * for every camera asked about. Never return an empty map, or a short one, to
+   * mean "could not read". `runTick` fails open on a throw and writes nothing,
+   * but it cannot tell a successful "nobody is watching anywhere" — which is
+   * the normal 4am answer and must still turn SD off — from a request that
+   * failed and was rendered as an empty result. A source that swallows an
+   * outage into `new Map()` blacks out every `on_demand` camera in the product
+   * one hold-down later, with `sd_demand_write_failed` never logged because
+   * nothing failed.
+   *
+   * A camera absent from the returned map is treated as zero demand, which is
+   * why a source must never omit one it was asked about.
    */
-  readActiveDemand(): Promise<Map<string, number>>;
+  readActiveDemand(cameras: readonly SdDemandCamera[]): Promise<Map<string, number>>;
 }
 
 export interface SdDemandControllerOptions {
   holdDownMs?: number;
   now?: () => number;
+  /**
+   * Empty or omitted means every tenant. A non-empty list restricts demand
+   * control to those tenants; every other tenant keeps today's always-on SD
+   * because it is never listed, never read and never written.
+   */
+  tenantIds?: readonly string[];
 }
 
 /**
@@ -60,6 +68,7 @@ export class SdDemandController {
   private readonly idleSince = new Map<string, number>();
   private readonly holdDownMs: number;
   private readonly now: () => number;
+  private readonly tenantIds: ReadonlySet<string> | null;
   private inFlight: Promise<void> | null = null;
 
   constructor(
@@ -70,6 +79,7 @@ export class SdDemandController {
   ) {
     this.holdDownMs = options.holdDownMs ?? DEFAULT_HOLD_DOWN_MS;
     this.now = options.now ?? Date.now;
+    this.tenantIds = options.tenantIds?.length ? new Set(options.tenantIds) : null;
   }
 
   /**
@@ -93,12 +103,22 @@ export class SdDemandController {
   }
 
   private async runTick(): Promise<void> {
+    const records = (await this.authority.listSdOnDemandStreamPolicies()).filter(
+      (record) => !this.tenantIds || this.tenantIds.has(record.tenantId),
+    );
+
     let demand: Map<string, number>;
     try {
-      demand = await this.source.readActiveDemand();
+      // Ask only about the cameras this controller may act on. That keeps the
+      // read bounded by the on_demand fleet and stops signaling ever being
+      // asked to enumerate a tenant across the whole platform.
+      demand = await this.source.readActiveDemand(records);
     } catch (error) {
-      // Fail open. Unknown demand is not zero demand: reading a signaling
-      // outage as "no viewers anywhere" would kill SD fleet-wide ten minutes
+      // FAIL SAFE, and this is the rule the whole feature rests on: any
+      // uncertainty resolves to KEEP STREAMING. A camera turned off wrongly is
+      // a customer with a dark tile on the phone; a camera left on wrongly
+      // costs pennies. Unknown demand is not zero demand — reading a signaling
+      // outage as "no viewers anywhere" would kill SD fleet-wide one hold-down
       // into the incident. Drop every armed hold-down so recovery serves a
       // fresh window, and write nothing.
       this.idleSince.clear();
@@ -107,7 +127,7 @@ export class SdDemandController {
     }
 
     const observed = new Set<string>();
-    for (const record of await this.authority.listSdOnDemandStreamPolicies()) {
+    for (const record of records) {
       const key = `${record.tenantId}:${record.cameraRecordId}`;
       observed.add(key);
       await this.evaluate(record, key, demand.get(key) ?? 0);

@@ -29,6 +29,8 @@ import {
   RuntimeConfigStreamPolicyPublisher,
   type CameraStreamPolicyPublisher,
 } from './stream-policy-owner';
+import { SdDemandController, type SdDemandSource } from './sd-demand-controller';
+import { SignalingSdDemandSource } from './sd-demand-source';
 
 export interface RuntimeConfigControllerLogger {
   log(message: string): void;
@@ -66,7 +68,12 @@ export interface StartRuntimeConfigControllerInput {
   env?: NodeJS.ProcessEnv;
   config?: RuntimeConfigControllerStartupConfig;
   topologySource?: RuntimeConfigTopologySource;
-  createTopologySource?: (env: NodeJS.ProcessEnv) => Promise<RuntimeConfigTopologySourceHandle>;
+  createTopologySource?: (
+    env: NodeJS.ProcessEnv,
+    config: RuntimeConfigControllerStartupConfig,
+  ) => Promise<RuntimeConfigTopologySourceHandle>;
+  sdDemandSource?: SdDemandSource;
+  createSdDemandSource?: (env: NodeJS.ProcessEnv) => SdDemandSource;
   createKubernetesAdapter?: (
     input: CreateRuntimeConfigControllerKubernetesAdapterInput,
   ) => Promise<RuntimeConfigControllerKubernetesAdapter>;
@@ -88,6 +95,8 @@ export interface RuntimeConfigControllerHandle {
   controller: RuntimeConfigController;
   state: HealthServerState;
   reconcileNow(): Promise<void>;
+  /** Present only when the SD demand controller is switched on and started. */
+  sdDemandTickNow?: () => Promise<void>;
   stop(): Promise<void>;
 }
 
@@ -174,8 +183,14 @@ export async function startRuntimeConfigController(
     });
   const createTopologySource =
     input.createTopologySource ??
-    ((env: NodeJS.ProcessEnv) => createMongoRuntimeConfigTopologySource({ env }));
-  const topologyHandle = input.topologySource ? null : await createTopologySource(runtimeEnv);
+    ((env: NodeJS.ProcessEnv, startupConfig: RuntimeConfigControllerStartupConfig) =>
+      createMongoRuntimeConfigTopologySource({
+        env,
+        seedSdOnDemand: startupConfig.sdDemand.seedNewCamerasOnDemand,
+      }));
+  const topologyHandle = input.topologySource
+    ? null
+    : await createTopologySource(runtimeEnv, config);
   const topologySource = input.topologySource ?? topologyHandle!.source;
   const createAdapter = input.createKubernetesAdapter ?? defaultCreateKubernetesAdapter;
   const createClient = input.createKubernetesClient ?? defaultCreateKubernetesClient;
@@ -269,6 +284,54 @@ export async function startRuntimeConfigController(
 
   state.reconcileNow = reconcileNow;
 
+  // THE MASTER SWITCH (`RUNTIME_CONFIG_SD_DEMAND_ENABLED`, default off). Off,
+  // nothing below is constructed: no poll runs, no demand command is sent, and
+  // every camera keeps streaming exactly as it does today.
+  //
+  // It also only starts with a REAL source. A demand controller running on a
+  // half-built source is worse than one that never starts, because a source
+  // that cannot see viewers reports zero and turns cameras off under them. So a
+  // source that will not construct is logged loudly and the controller is left
+  // unstarted, which leaves SD on — the safe side.
+  const sdDemand = (() => {
+    if (!config.sdDemand.enabled) return null;
+    const authority = topologyHandle?.authority;
+    if (!authority) {
+      errorJson(logger, 'sd_demand_controller_not_started', {
+        reason: 'authority_store_unavailable',
+        impact: 'sd_stays_on_for_every_camera',
+      });
+      return null;
+    }
+    try {
+      const source =
+        input.sdDemandSource ??
+        (input.createSdDemandSource ?? SignalingSdDemandSource.createFromEnv)(runtimeEnv);
+      return new SdDemandController(authority, controller, source, {
+        holdDownMs: config.sdDemand.holdDownMs,
+        tenantIds: config.sdDemand.tenantIds,
+      });
+    } catch (error) {
+      errorJson(logger, 'sd_demand_controller_not_started', {
+        reason: errorMessage(error),
+        impact: 'sd_stays_on_for_every_camera',
+      });
+      return null;
+    }
+  })();
+  let sdDemandInterval: RuntimeConfigControllerTimer | null = null;
+
+  async function runSdDemandTick(): Promise<void> {
+    if (stopped || !sdDemand) return;
+    try {
+      await sdDemand.tick();
+    } catch (error) {
+      // The controller already fails open on a source failure; this catch is
+      // for the authority read above it. Same direction: log, write nothing.
+      errorJson(logger, 'sd_demand_tick_failed', { error: errorMessage(error) });
+    }
+  }
+
   server.listen(config.httpPort, config.httpHost, () => {
     logJson(logger, 'runtime_config_controller_started', {
       namespace: config.namespace,
@@ -281,16 +344,34 @@ export async function startRuntimeConfigController(
   interval = setIntervalFn(() => {
     void reconcileNow();
   }, config.reconcileIntervalMs);
+  if (sdDemand) {
+    logJson(logger, 'sd_demand_controller_started', {
+      pollIntervalMs: config.sdDemand.pollIntervalMs,
+      holdDownMs: config.sdDemand.holdDownMs,
+      tenantIds: config.sdDemand.tenantIds ?? null,
+    });
+    // No tick before the first interval: the very first pass only arms
+    // hold-downs, so starting it here would buy nothing and would run against a
+    // signaling service that may still be coming up in the same rollout.
+    sdDemandInterval = setIntervalFn(() => {
+      void runSdDemandTick();
+    }, config.sdDemand.pollIntervalMs);
+  }
 
   return {
     controller,
     state,
     reconcileNow,
+    sdDemandTickNow: sdDemand ? runSdDemandTick : undefined,
     async stop() {
       stopped = true;
       if (interval) {
         clearIntervalFn(interval);
         interval = null;
+      }
+      if (sdDemandInterval) {
+        clearIntervalFn(sdDemandInterval);
+        sdDemandInterval = null;
       }
       await closeServer(server);
       await streamPolicyPublisher?.close?.();

@@ -241,3 +241,144 @@ test('production startup rejects the generic internal service token', async () =
     /runtime_config_internal_token_required/,
   );
 });
+
+function fakeTopologyHandle(policies) {
+  const authority = {
+    calls: 0,
+    async loadSnapshot() {
+      return new StaticTopologySource().loadSnapshot();
+    },
+    async listSdOnDemandStreamPolicies() {
+      authority.calls += 1;
+      return policies;
+    },
+  };
+  return { source: authority, authority, close: async () => {} };
+}
+
+const ON_DEMAND_POLICY = {
+  tenantId: 'tenant-demo',
+  cameraRecordId: 'camera-record-1',
+  cameraId: 'cam-1',
+  agentId: 'agent-1',
+  sdEnabled: true,
+  aiHdEnabled: false,
+  sdMode: 'on_demand',
+  version: 1,
+  updatedAt: 0,
+  updatedBy: 'operator',
+};
+
+async function startWithSdDemand({ env = {}, sdDemandSource, createSdDemandSource } = {}) {
+  const adapter = new FakeKubernetesAdapter(requestConfigMap());
+  const health = {};
+  const timers = [];
+  const logs = [];
+  const handle = await startRuntimeConfigController({
+    env: {
+      RUNTIME_CONFIG_K8S_NAMESPACE: 'tenant-demo',
+      RUNTIME_CONFIG_CONTROLLER_HTTP_PORT: '0',
+      RUNTIME_CONFIG_CONTROLLER_RECONCILE_MS: '2500',
+      RUNTIME_CONFIG_PROCESSOR_ROLLOUT_TIMEOUT_MS: '1000',
+      ...env,
+    },
+    createTopologySource: async () => fakeTopologyHandle([ON_DEMAND_POLICY]),
+    streamPolicyPublisher: { publish: async () => {} },
+    sdDemandSource,
+    createSdDemandSource,
+    createKubernetesAdapter: async () => adapter,
+    createHealthServer: (state) => {
+      health.state = state;
+      return fakeHealthServer(health);
+    },
+    logger: { log: (line) => logs.push(line), error: (line) => logs.push(line) },
+    setInterval: (callback, ms) => {
+      timers.push({ callback, ms });
+      return { id: timers.length };
+    },
+    clearInterval: () => {},
+  });
+  return { handle, timers, logs: logs.map((line) => JSON.parse(line)) };
+}
+
+test('MASTER SWITCH OFF: no demand poll is scheduled and the source is never built', async () => {
+  const { handle, timers, logs } = await startWithSdDemand({
+    createSdDemandSource: () => {
+      throw new Error('the source must not be constructed when the switch is off');
+    },
+  });
+
+  assert.equal(timers.length, 1, 'only the reconcile interval');
+  assert.equal(handle.sdDemandTickNow, undefined);
+  assert.deepEqual(
+    logs.filter((line) => String(line.event).startsWith('sd_demand_')),
+    [],
+    // Not merely "did not start": with the switch off nothing about SD demand
+    // is even attempted, so there is no refusal to log either. A refusal here
+    // would mean the switch was read as on and the source simply failed.
+    'the switch being off is silent, not a swallowed failure',
+  );
+  await handle.stop();
+});
+
+test('MASTER SWITCH ON: the demand poll is scheduled and drives the real source', async () => {
+  const asked = [];
+  const { handle, timers, logs } = await startWithSdDemand({
+    env: {
+      RUNTIME_CONFIG_SD_DEMAND_ENABLED: 'true',
+      RUNTIME_CONFIG_SD_DEMAND_POLL_MS: '15000',
+      RUNTIME_CONFIG_SD_DEMAND_HOLD_DOWN_MS: '120000',
+    },
+    sdDemandSource: {
+      readActiveDemand: async (cameras) => {
+        asked.push(cameras.map((camera) => camera.cameraId));
+        return new Map([['tenant-demo:camera-record-1', 1]]);
+      },
+    },
+  });
+
+  const started = logs.find((line) => line.event === 'sd_demand_controller_started');
+  assert.equal(started.pollIntervalMs, 15000);
+  assert.equal(started.holdDownMs, 120000);
+  assert.equal(timers.length, 2);
+  assert.equal(timers[1].ms, 15000);
+
+  await handle.sdDemandTickNow();
+  assert.deepEqual(asked, [['cam-1']]);
+  await handle.stop();
+});
+
+test('a source that will not construct leaves the controller unstarted and SD on', async () => {
+  const { handle, timers, logs } = await startWithSdDemand({
+    env: { RUNTIME_CONFIG_SD_DEMAND_ENABLED: 'true' },
+    createSdDemandSource: () => {
+      throw new Error('signaling_internal_token_required');
+    },
+  });
+
+  const refusal = logs.find((line) => line.event === 'sd_demand_controller_not_started');
+  assert.match(refusal.reason, /signaling_internal_token_required/);
+  assert.equal(refusal.impact, 'sd_stays_on_for_every_camera');
+  assert.equal(timers.length, 1, 'no demand poll is scheduled');
+  assert.equal(handle.sdDemandTickNow, undefined);
+  await handle.stop();
+});
+
+test('a demand tick that throws is logged and never kills the reconcile loop', async () => {
+  const { handle, logs } = await startWithSdDemand({
+    env: { RUNTIME_CONFIG_SD_DEMAND_ENABLED: 'true' },
+    sdDemandSource: {
+      readActiveDemand: async () => {
+        throw new Error('signaling unreachable');
+      },
+    },
+  });
+
+  await handle.sdDemandTickNow();
+  assert.equal(
+    logs.some((line) => line.event === 'sd_demand_tick_failed'),
+    false,
+    'the controller already fails open on a source failure, so nothing reaches this catch',
+  );
+  await handle.stop();
+});

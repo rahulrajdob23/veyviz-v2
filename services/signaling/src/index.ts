@@ -38,6 +38,7 @@ import { MediaReadinessService } from './media-readiness.js';
 import { PublisherControlService } from './publisher-control.js';
 import { LiveProjectionService } from './live-projection.js';
 import { MediaMtxReaderControl } from './mediamtx-reader-control.js';
+import { SdDemandAggregator, createSdDemandRouter } from './sd-demand.js';
 import { ViewerReaderAuthority, ViewerReaderScheduler } from './viewer-reader-authority.js';
 import { createViewerReaderRouter, createViewerSecurityDrainRouter } from './viewer-reader-http.js';
 import {
@@ -1925,6 +1926,24 @@ const viewerSecurityScheduler = new ViewerSecurityEventScheduler(
 app.use(
   '/internal/live-control',
   createViewerReaderRouter(viewerReaderAuthority, SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN),
+);
+// Mounted separately from `createLiveControlRouter` only because the viewer
+// session store is constructed after it. Same path prefix, same internal token.
+app.use(
+  '/internal/live-control',
+  createSdDemandRouter(
+    new SdDemandAggregator(
+      viewerSessionStore,
+      liveControlStore,
+      { scard: (key: string) => requireRedis('sd-demand').scard(key) },
+      {
+        fallbackDemandKeyPrefix: process.env.MQTT_BRIDGE_FALLBACK_DEMAND_KEY_PREFIX,
+        viewerSessionPageSize: Number(process.env.SD_DEMAND_VIEWER_PAGE_SIZE ?? 500),
+        viewerSessionMaxPages: Number(process.env.SD_DEMAND_VIEWER_MAX_PAGES ?? 200),
+      },
+    ),
+    SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN,
+  ),
 );
 app.use(
   '/internal/live-reader',

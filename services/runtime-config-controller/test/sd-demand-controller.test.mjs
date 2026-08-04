@@ -21,7 +21,12 @@ function policy(overrides = {}) {
   };
 }
 
-function harness({ records = [policy()], demand = new Map(), holdDownMs = HOLD_DOWN_MS } = {}) {
+function harness({
+  records = [policy()],
+  demand = new Map(),
+  holdDownMs = HOLD_DOWN_MS,
+  tenantIds = undefined,
+} = {}) {
   const state = {
     clock: 0,
     writes: [],
@@ -64,14 +69,19 @@ function harness({ records = [policy()], demand = new Map(), holdDownMs = HOLD_D
     },
   };
   const source = {
-    readActiveDemand: async () => {
+    readActiveDemand: async (cameras) => {
       state.readCalls += 1;
+      state.asked = cameras.map((camera) => `${camera.tenantId}:${camera.cameraRecordId}`);
       if (state.failSource) throw new Error('signaling_unreachable');
+      // Deliberately answers with the whole map, including cameras it was not
+      // asked about, so the tests below prove the controller ignores those
+      // rather than the fake hiding them.
       return new Map(state.demand);
     },
   };
   state.controller = new SdDemandController(authority, controller, source, {
     holdDownMs,
+    tenantIds,
     now: () => state.clock,
   });
   return state;
@@ -177,7 +187,10 @@ test('a demand source failure writes nothing and resets every armed hold-down', 
   state.failSource = true;
   await state.controller.tick();
   assert.deepEqual(state.writes, []);
-  assert.equal(state.listCalls, 1, 'a failed demand read must not even list policies');
+  // The list comes first now — the source is asked about exactly the cameras
+  // this controller may act on — so a failed read costs one authority pass and
+  // still writes nothing.
+  assert.equal(state.listCalls, 2);
 
   state.failSource = false;
   state.clock = HOLD_DOWN_MS;
@@ -297,6 +310,91 @@ test('a tick that starts while another is running joins it instead of racing it'
     [false, true],
   );
   assert.equal(record.sdEnabled, true);
+});
+
+test('the source is asked about exactly the on_demand cameras, never an always one', async () => {
+  const state = harness({
+    records: [
+      policy({ cameraRecordId: 'a' }),
+      policy({ cameraRecordId: 'b', sdMode: 'always' }),
+      policy({ tenantId: 'sparemate', cameraRecordId: 'c' }),
+    ],
+  });
+
+  await state.controller.tick();
+
+  assert.deepEqual(state.asked, ['kgf-studio:a', 'sparemate:c']);
+});
+
+test('a tenant allowlist keeps every other tenant on today always-on behaviour', async () => {
+  const state = harness({
+    records: [
+      policy({ cameraRecordId: 'a' }),
+      policy({ tenantId: 'sparemate', cameraRecordId: 'c' }),
+    ],
+    tenantIds: ['kgf-studio'],
+  });
+
+  await state.controller.tick();
+  assert.deepEqual(state.asked, ['kgf-studio:a'], 'an unlisted tenant is not even read');
+
+  state.clock = HOLD_DOWN_MS;
+  await state.controller.tick();
+
+  assert.deepEqual(
+    state.writes.map((write) => `${write.tenantId}:${write.cameraId}`),
+    ['kgf-studio:a'],
+    'an unlisted tenant camera is never turned off',
+  );
+});
+
+test('an empty tenant allowlist means every tenant, not no tenant', async () => {
+  const state = harness({
+    records: [
+      policy({ cameraRecordId: 'a' }),
+      policy({ tenantId: 'sparemate', cameraRecordId: 'c' }),
+    ],
+    tenantIds: [],
+  });
+
+  await state.controller.tick();
+  state.clock = HOLD_DOWN_MS;
+  await state.controller.tick();
+
+  assert.deepEqual(state.writes.map((write) => `${write.tenantId}:${write.cameraId}`).sort(), [
+    'kgf-studio:a',
+    'sparemate:c',
+  ]);
+});
+
+test('REFERENCE COUNT: SD only stops when the last viewer of that camera is gone', async () => {
+  // The whole safety rule, end to end. Two viewers, then one, then none. One
+  // person closing their app must never cut the other person off.
+  const state = harness({ records: [policy({ sdEnabled: true })] });
+  const key = 'kgf-studio:agent-1-cam-01';
+
+  state.demand.set(key, 2);
+  await state.controller.tick();
+  state.clock = HOLD_DOWN_MS * 5;
+  await state.controller.tick();
+  assert.deepEqual(state.writes, [], 'two viewers: nothing is turned off');
+
+  state.demand.set(key, 1);
+  state.clock = HOLD_DOWN_MS * 10;
+  await state.controller.tick();
+  assert.deepEqual(state.writes, [], 'ONE VIEWER LEFT: the other viewer keeps the stream up');
+
+  state.demand.set(key, 0);
+  await state.controller.tick();
+  assert.deepEqual(state.writes, [], 'the last viewer just left: the hold-down arms, no write yet');
+
+  state.clock = HOLD_DOWN_MS * 11;
+  await state.controller.tick();
+  assert.deepEqual(
+    state.writes.map((write) => write.sdEnabled),
+    [false],
+    'only now, with nobody watching for the whole hold-down, does SD stop',
+  );
 });
 
 test('the store lists only on_demand policies, platform-wide', async () => {

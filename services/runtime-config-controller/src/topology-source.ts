@@ -17,6 +17,10 @@ export interface CreateMongoRuntimeConfigTopologySourceInput {
   uri?: string;
   dbName?: string;
   env?: NodeJS.ProcessEnv;
+  /** See `RuntimeConfigSdDemandConfig.seedNewCamerasOnDemand`. Resolved by the
+   * caller because it is only safe when the demand controller is also running,
+   * and this function cannot see that. */
+  seedSdOnDemand?: boolean;
 }
 
 export interface RuntimeConfigTopologySourceHandle {
@@ -106,6 +110,7 @@ export async function createMongoRuntimeConfigTopologySource({
   uri,
   dbName,
   env = process.env,
+  seedSdOnDemand,
 }: CreateMongoRuntimeConfigTopologySourceInput = {}): Promise<RuntimeConfigTopologySourceHandle> {
   const mongoUri = cleanSecretValue(uri) ?? resolveMongoUriFromEnv(env);
   const mongoDbName =
@@ -116,7 +121,7 @@ export async function createMongoRuntimeConfigTopologySource({
   const client = new MongoClient(mongoUri);
   await client.connect();
   const db = client.db(mongoDbName);
-  const authority = new MongoRuntimeConfigAuthorityStore(db);
+  const authority = new MongoRuntimeConfigAuthorityStore(db, { seedSdOnDemand });
   await authority.initialize();
 
   return {

@@ -64,6 +64,32 @@ export function loadControllerConfig(
   };
 }
 
+export interface RuntimeConfigSdDemandConfig {
+  /**
+   * THE MASTER SWITCH. Default false. False is exactly today's product: SD is
+   * always on, `SdDemandController` is never constructed, no demand poll runs
+   * and no demand command is ever sent to a connector. Turning it on is the
+   * only thing that lets an `on_demand` camera's SD stream stop.
+   */
+  enabled: boolean;
+  /**
+   * Default false, and forced false whenever `enabled` is false. False keeps
+   * the behaviour commit 707acd50 shipped: a camera that has never had a stream
+   * policy is seeded `always`/streaming, so it can never sit dark. True seeds it
+   * `on_demand`/not-streaming instead, so a brand new camera stays off until
+   * somebody actually opens it. Forced off with the master switch because a
+   * camera seeded on-demand with no demand controller running would never be
+   * turned on by anything.
+   */
+  seedNewCamerasOnDemand: boolean;
+  /** How long a camera must have had zero viewers before SD is turned off. */
+  holdDownMs: number;
+  /** How often demand is polled. */
+  pollIntervalMs: number;
+  /** Empty means every tenant. */
+  tenantIds?: string[];
+}
+
 export interface RuntimeConfigControllerStartupConfig extends RuntimeConfigControllerConfig {
   namespace: string;
   httpHost: string;
@@ -72,6 +98,26 @@ export interface RuntimeConfigControllerStartupConfig extends RuntimeConfigContr
   statusConfigMapName?: string;
   waitOptions: RuntimeConfigApplyWaitOptions;
   rolloutPollIntervalMs: number;
+  sdDemand: RuntimeConfigSdDemandConfig;
+}
+
+export function loadSdDemandConfig(
+  env: NodeJS.ProcessEnv = process.env,
+): RuntimeConfigSdDemandConfig {
+  const enabled = parseOptionalBoolean(env.RUNTIME_CONFIG_SD_DEMAND_ENABLED) ?? false;
+  return {
+    enabled,
+    seedNewCamerasOnDemand:
+      enabled && (parseOptionalBoolean(env.RUNTIME_CONFIG_SD_SEED_ON_DEMAND) ?? false),
+    // 600s, not the browser's 120s tab-hidden grace
+    // (`apps/web/hooks/use-stream-viewport-demand.ts`). The browser is
+    // releasing a decode; this releases a camera's whole SD feed, and starting
+    // it again costs a connector round trip, so the cost of waiting longer is
+    // much smaller than the cost of blanking a tile somebody comes back to.
+    holdDownMs: parsePositiveNumber(env.RUNTIME_CONFIG_SD_DEMAND_HOLD_DOWN_MS, 600_000),
+    pollIntervalMs: parsePositiveNumber(env.RUNTIME_CONFIG_SD_DEMAND_POLL_MS, 30_000),
+    tenantIds: cleanCsv(env.RUNTIME_CONFIG_SD_DEMAND_TENANTS),
+  };
 }
 
 function optionalWorkload(
@@ -112,6 +158,7 @@ export function loadControllerStartupConfig(
       transcoderGraceMs: parseNonNegativeNumber(env.RUNTIME_CONFIG_TRANSCODER_GRACE_MS, 0),
     },
     rolloutPollIntervalMs: parsePositiveNumber(env.RUNTIME_CONFIG_PROCESSOR_ROLLOUT_POLL_MS, 1000),
+    sdDemand: loadSdDemandConfig(env),
     workloads: {
       acl: optionalWorkload(env.RUNTIME_CONFIG_MQTT_WORKLOAD, {
         kind: 'StatefulSet',
