@@ -1,7 +1,45 @@
 ## 2026-08-04 (direct video path) BUILT and reviewed: the connector can serve WebRTC safely. NOT BUILT: no phone plays from a connector yet
 
-**BUILT: 8 connector commits (`0c88f96..`) + 7 hub commits (`a0e8115f..f38ff407`). Both trees
-clean. Nothing deployed yet. `NOT_READY` unchanged.**
+**BUILT: 8 connector commits (`0c88f96..`) + 8 hub commits (`a0e8115f..b541afce`, pushed to
+origin). Both trees clean. `NOT_READY` unchanged.**
+
+### THE STAGING DEPLOY IS ONE COMMAND AWAY, AND THAT COMMAND IS BLOCKED FROM HERE
+
+Everything upstream of the apply is now done and green. **`terraform apply` was refused by the
+permission classifier again**, on the sanctioned orchestrator path, with the owner's authorization
+restated. Attempted once, then stopped rather than looping.
+
+**A validated plan is saved and waiting. Run exactly this — no re-plan needed:**
+
+```
+tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1 -Phase Foundation `
+  -EnvironmentName veyviz-staging -TerraformAction ApplyApprovedPlan `
+  -ApprovedPlanDigest "sha256:10d1f0a20318eb76534a0124dcdd72e3b7ff30aae136a0d999101c1443e132a6" `
+  -PlanStorePath "C:/Users/rahul/AppData/Local/Veyviz/release-plans/20260804T015739Z" `
+  -ConfirmBackupMode snapshot `
+  -PrivateConfigPath C:/secure/veyviz-staging-greenfield.private.json `
+  -GoogleCredentialsPath C:/secure/veyviz-staging-terraform-sa.json -Execute
+```
+
+**Plan: 808 to add, 0 to change, 0 to destroy.** Target verified as
+`project=veyviz-staging cluster=veyviz-staging-gke-asia-south1 namespace=veyviz-staging`, zero
+production references. `ApplyApprovedPlan` refuses any plan whose digest does not match, so this
+applies exactly the plan above and nothing else. Then: Builds, Runtime, Edge, and the Edge phase
+emits the public IP for the Hostinger DNS records.
+
+**Three preconditions now CLEARED that used to block this** (each fails late and confusingly, so
+they are recorded): the worktree is clean (`-Execute` refuses a dirty one); HEAD is pushed to
+origin (Builds refuses an unpushed HEAD, for image provenance); Tailscale credentials are real in
+`C:/secure/veyviz-staging-greenfield.private.json` — no `PENDING-OWNER` values remain. And
+`-ConfirmBackupMode snapshot` is mandatory or the run dies on a confirmation prompt with no console.
+
+**Still owner-only, unchanged:** DNS at Hostinger. `staging.veyviz.com` does not exist and
+`veyviz.com` is served by `ns1/ns2.dns-parking.com`, so certificates sit at PROVISIONING forever
+and the `Certificates` and `Proof` phases cannot pass until records exist.
+
+**Nothing is deployed. `veyviz-staging` today holds the same 41 foundation resources as before
+plus nothing new** — verified by direct cloud read: no cluster, no Cloud SQL, no Redis, no Helm
+release, one reserved peering range.
 
 ### What is BUILT and proven
 
