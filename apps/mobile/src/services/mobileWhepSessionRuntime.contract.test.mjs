@@ -954,3 +954,282 @@ test('the time limit is measured on the server clock, never on this handset', ()
     300_000,
   );
 });
+
+// The direct path: the phone plays from the box that already serves the camera,
+// and pays no relay bandwidth for it. Everything below drives the real
+// signalling message contract - join, joined, offer, answer - through a fake
+// socket. NOTHING HERE HAS EVER TALKED TO A REAL CONNECTOR; no connector in the
+// field serves WebRTC yet, so none of it is evidence that a phone and a box can
+// actually reach each other.
+const DIRECT_ROOM = 'connector:kgf:camera-1';
+const DIRECT_SIGNALING_URL = 'wss://hub.veyviz.com/ws/live';
+
+function directCapableRuntime(loadedModule, options = {}) {
+  const calls = [];
+  const attached = [];
+  const sockets = [];
+  let detached = 0;
+  let remoteListener;
+  let socket;
+
+  const deliver = (message) =>
+    setTimeout(() => socket?.onmessage?.({ data: JSON.stringify(message) }), 0);
+
+  const createSignalingSocket = (url, protocols) => {
+    socket = {
+      url,
+      protocols,
+      closed: 0,
+      onopen: null,
+      onmessage: null,
+      onerror: null,
+      onclose: null,
+      send(raw) {
+        const message = JSON.parse(raw);
+        if (message.type === 'join') {
+          deliver({
+            type: 'joined',
+            payload: {
+              room: message.payload.room,
+              id: 'viewer-1',
+              role: 'viewer',
+              participants: [{ id: 'agent-1', role: 'agent', meta: {} }],
+            },
+          });
+        }
+        if (message.type === 'signal' && message.payload?.data?.type === 'offer') {
+          deliver({
+            type: 'signal',
+            payload: {
+              room: message.payload.room,
+              from: message.payload.targetId,
+              data: { type: 'answer', sdp: 'v=0\r\nanswer\r\n' },
+            },
+          });
+        }
+      },
+      close() {
+        this.closed += 1;
+      },
+    };
+    sockets.push(socket);
+    setTimeout(() => socket.onopen?.(), 0);
+    return socket;
+  };
+
+  const peer = {
+    createOffer: async () => ({ type: 'offer', sdp: 'v=0\r\n' }),
+    setLocalDescription: async () => {},
+    getLocalDescription: () => ({ type: 'offer', sdp: 'v=0\r\n' }),
+    waitForIceGatheringComplete: async () => {},
+    setRemoteDescription: async () => remoteListener?.({ id: 'remote-stream' }),
+    subscribeToRemoteStream: (listener) => {
+      remoteListener = listener;
+      return () => {};
+    },
+    subscribeToConnectionFailure: () => () => {},
+    waitForRenderableMedia: async () => {},
+    close: async () => {},
+  };
+
+  const runtime = new loadedModule.NativeMobileWhepSessionRuntime({
+    baseUrl: 'https://hub.veyviz.com',
+    onViewerLeaseExpired: options.onViewerLeaseExpired,
+    createSignalingSocket: options.withoutSocket ? undefined : createSignalingSocket,
+    createPeerConnection: () => peer,
+    videoPlayback: {
+      attachRemoteStream: async (value) => attached.push(value),
+      detachRemoteStream: async () => {
+        detached += 1;
+      },
+    },
+    fetchImpl: async (url, init) => {
+      const href = String(url);
+      calls.push({ url: href, init });
+      if (href.includes('/api/mobile/v1/live/peer')) {
+        return Response.json({
+          data: {
+            resourceId: 'resource-1',
+            agentId: 'agent-1',
+            cameraId: 'camera-1',
+            connector: options.connector ?? {
+              available: true,
+              room: DIRECT_ROOM,
+              signalingUrl: DIRECT_SIGNALING_URL,
+            },
+            iceServers: options.iceServers ?? [
+              {
+                urls: ['stun:turn.veyviz.com:3478', 'turns:turn.veyviz.com:5349'],
+                username: 'ephemeral-user',
+                credential: 'ephemeral-credential',
+              },
+            ],
+            turnCredentialExpiresAt: null,
+            relay: { maxDurationMs: 300_000 },
+          },
+          meta: {},
+        });
+      }
+      if (href.includes('/signaling/ws-ticket')) {
+        return Response.json({ ticket: 'ws-ticket-value', expiresInMs: 60_000 });
+      }
+      if (href.includes('/signaling/ice')) {
+        return Response.json({ iceServers: [{ urls: 'stun:turn.veyviz.com:3478' }] });
+      }
+      if (init.method === 'POST') {
+        return new Response('v=0\r\n', {
+          status: 201,
+          headers: {
+            location:
+              '/api/mobile/v1/live/whep/tenants/kgf/agents/agent-1/camera-1/sd/whep/session-cloud',
+          },
+        });
+      }
+      return new Response(null, { status: 204 });
+    },
+  });
+
+  const issuedAt = Date.now();
+  return {
+    runtime,
+    calls,
+    attached,
+    sockets,
+    detachedCount: () => detached,
+    stream: {
+      ...stream,
+      expiresAt: new Date(issuedAt + 60_000).toISOString(),
+      expiresInSec: 60,
+      viewerLease: options.viewerLease,
+    },
+  };
+}
+
+test('plays a camera from its own connector when the server names one', async () => {
+  const direct = directCapableRuntime(module);
+  const result = await direct.runtime.startLiveSession({
+    session,
+    cameraId: 'camera-1',
+    stream: direct.stream,
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.data.transport, 'direct');
+  // The relay was never asked for a session at all, so no relayed byte is billed
+  // for this viewing.
+  assert.equal(
+    direct.calls.some((call) => call.url.includes('/api/mobile/v1/live/whep/')),
+    false,
+  );
+  assert.equal(direct.sockets[0].url, DIRECT_SIGNALING_URL);
+  assert.deepEqual(
+    direct.attached.map((value) => value.id),
+    ['remote-stream'],
+  );
+  // Nothing an operator sees may carry the room, the ticket or the signalling
+  // address.
+  assert.doesNotMatch(JSON.stringify(result.data), /connector:|wss:|ticket/i);
+
+  // Hanging up closes the introduction and sends no relay teardown, because
+  // there is no relay session to end.
+  await direct.runtime.handleNavigationAway();
+  assert.equal(direct.sockets[0].closed >= 1, true);
+  assert.equal(
+    direct.calls.some((call) => call.init.method === 'DELETE'),
+    false,
+  );
+});
+
+test('a direct viewing is never cut off, while a relayed one still is', async () => {
+  // The five-minute cap exists because relayed bytes are billed to us as
+  // internet egress. A direct session never leaves the customer own network, so
+  // capping it would make the cheap route feel worse than the expensive one.
+  const directExpiries = [];
+  const relayExpiries = [];
+  const cap = { expiresAtMs: null, maxDurationMs: 20 };
+  const direct = directCapableRuntime(module, {
+    viewerLease: cap,
+    onViewerLeaseExpired: (cameraId) => directExpiries.push(cameraId),
+  });
+  const relayed = directCapableRuntime(module, {
+    viewerLease: cap,
+    // No connector, so the same descriptor with the same cap goes to the relay.
+    connector: { available: false, reason: 'connector_not_reporting' },
+    onViewerLeaseExpired: (cameraId) => relayExpiries.push(cameraId),
+  });
+
+  const directStart = await direct.runtime.startLiveSession({
+    session,
+    cameraId: 'camera-1',
+    stream: direct.stream,
+  });
+  const relayedStart = await relayed.runtime.startLiveSession({
+    session,
+    cameraId: 'camera-1',
+    stream: relayed.stream,
+  });
+  assert.equal(directStart.data.transport, 'direct');
+  assert.equal(relayedStart.data.transport, 'whep');
+
+  // The cutoff is never scheduled sooner than a second after the picture appears.
+  await new Promise((resolve) => setTimeout(resolve, 1_400));
+  assert.deepEqual(relayExpiries, ['camera-1']);
+  assert.deepEqual(directExpiries, []);
+  assert.equal(direct.runtime.hasActiveSession(), true);
+
+  await direct.runtime.handleNavigationAway();
+  await relayed.runtime.handleNavigationAway();
+});
+
+test('a camera with no connector reaches the cloud with nothing shown in between', async () => {
+  const fallback = directCapableRuntime(module, {
+    connector: { available: false, reason: 'connector_listener_not_running' },
+  });
+  const result = await fallback.runtime.startLiveSession({
+    session,
+    cameraId: 'camera-1',
+    stream: fallback.stream,
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.data.transport, 'whep');
+  // One picture, attached once, and nothing was ever torn off the screen on the
+  // way: a route decision the watcher did not make must not flash a tile.
+  assert.equal(fallback.attached.length, 1);
+  assert.equal(fallback.detachedCount(), 0);
+  assert.equal(fallback.sockets.length, 0);
+  await fallback.runtime.handleNavigationAway();
+});
+
+test('an empty network-credential list is refused rather than tried without one', async () => {
+  // No STUN means this phone cannot learn its own address, and no relay means
+  // there is nothing to fall back to. The public server that used to stand in
+  // for this told a third party every viewer address and could never have
+  // completed a connection.
+  const noIce = directCapableRuntime(module, { iceServers: [] });
+  const result = await noIce.runtime.startLiveSession({
+    session,
+    cameraId: 'camera-1',
+    stream: noIce.stream,
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.data.transport, 'whep');
+  assert.equal(noIce.sockets.length, 0);
+  await noIce.runtime.handleNavigationAway();
+});
+
+test('a build with no websocket asks nothing and goes straight to the cloud', async () => {
+  const noSocket = directCapableRuntime(module, { withoutSocket: true });
+  const result = await noSocket.runtime.startLiveSession({
+    session,
+    cameraId: 'camera-1',
+    stream: noSocket.stream,
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.data.transport, 'whep');
+  assert.equal(
+    noSocket.calls.some((call) => call.url.includes('/api/mobile/v1/live/peer')),
+    false,
+  );
+  await noSocket.runtime.handleNavigationAway();
+});

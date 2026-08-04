@@ -22,6 +22,7 @@ type NativePeerConnection = {
   createOffer(options?: Record<string, unknown>): Promise<{ type?: string; sdp?: string }>;
   setLocalDescription(description: NativeSessionDescription): Promise<void>;
   setRemoteDescription(description: NativeSessionDescription): Promise<void>;
+  addIceCandidate?(candidate: unknown): Promise<void>;
   getStats?(): Promise<unknown>;
   addEventListener?(type: string, listener: (event: NativePeerEvent) => void): void;
   removeEventListener?(type: string, listener: (event: NativePeerEvent) => void): void;
@@ -35,6 +36,7 @@ type NativePeerEvent = NativeTrackEvent | Record<string, unknown>;
 type ReactNativeWebRtcModule = {
   RTCPeerConnection?: new (configuration?: Record<string, unknown>) => NativePeerConnection;
   RTCSessionDescription?: new (description: WhepPeerDescription) => NativeSessionDescription;
+  RTCIceCandidate?: new (candidate: unknown) => unknown;
 };
 
 declare const require: (specifier: string) => unknown;
@@ -59,7 +61,7 @@ export function createReactNativeWebRtcVideoAdapter(
           iceServers: normalizeIceServers(iceServers),
         });
         peer.addTransceiver?.('video', { direction: 'recvonly' });
-        return adaptPeer(peer, module.RTCSessionDescription);
+        return adaptPeer(peer, module.RTCSessionDescription, module.RTCIceCandidate);
       } catch {
         return null;
       }
@@ -80,6 +82,7 @@ export function createReactNativeWebRtcVideoAdapter(
 function adaptPeer(
   peer: NativePeerConnection,
   SessionDescription?: new (description: WhepPeerDescription) => NativeSessionDescription,
+  IceCandidate?: new (candidate: unknown) => unknown,
 ): NativeWhepPeerAdapter {
   const unsubscribers = new Set<() => void>();
   let closed = false;
@@ -123,6 +126,18 @@ function adaptPeer(
       if (closed) throw new Error('Native WebRTC peer is closed.');
       await peer.setRemoteDescription(toNativeDescription(description, SessionDescription));
     },
+    // Only the connector path uses this - the cloud path gathers everything into
+    // one offer and is answered the same way. A runtime with no such method is
+    // left without one here rather than given a no-op, so a caller can tell
+    // "this build cannot take late candidates" from "it took them".
+    ...(peer.addIceCandidate
+      ? {
+          addIceCandidate: async (candidate: unknown) => {
+            if (closed) throw new Error('Native WebRTC peer is closed.');
+            await peer.addIceCandidate!(IceCandidate ? new IceCandidate(candidate) : candidate);
+          },
+        }
+      : {}),
     // Passed straight through so the session runtime can tell a direct session
     // from a relayed one. Undefined when the installed runtime does not expose
     // statistics at all: the caller reports that as "cannot measure", never as a

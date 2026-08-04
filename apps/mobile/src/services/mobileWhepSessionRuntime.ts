@@ -1,5 +1,6 @@
 import { type MobileApiResult } from './mobileApiClient';
 import { resolveMobileApiBaseUrl } from './mobileServerEndpoints';
+import { normalizeIceServers } from './mobileNativeMediaAdapter';
 import type {
   MobileIceServer,
   NativeRemoteMediaStream,
@@ -8,7 +9,17 @@ import type {
   NativeWhepPeerAdapter,
   WhepPeerDescription,
 } from './mobileNativeMediaAdapter';
-import { selectLivePath } from './mobileLivePathSelection';
+import {
+  CONNECTOR_ATTEMPT_TIMEOUT_MS,
+  connectorAttemptRecentlyFailed,
+  fetchLivePeer,
+  openConnectorSession,
+  recordConnectorAttemptFailure,
+  type ConnectorSessionHandle,
+  type ConnectorSocket,
+  type ConnectorSocketFactory,
+} from './mobileConnectorLiveSession';
+import { selectLivePath, type LivePath } from './mobileLivePathSelection';
 import { resolveWhepRoute } from './mobileWhepRouteTelemetry';
 import type { AuthSession, MobileWhepSessionDescriptor } from './veyvizPorts';
 
@@ -33,7 +44,10 @@ export type WhepSessionState = {
   cameraId: string;
   sessionId: string;
   status: 'connected';
-  transport: 'whep';
+  // Which peer the picture is coming from. `direct` is the camera's own
+  // connector and costs no relay bandwidth; `whep` is the cloud relay. Not shown
+  // to anyone - the two look identical on screen, which is the point.
+  transport: 'whep' | 'direct';
 };
 
 export type NativeMobileWhepSessionRuntimeOptions = {
@@ -47,6 +61,10 @@ export type NativeMobileWhepSessionRuntimeOptions = {
   // The access token as it stands now, not as it stood when the session was negotiated.
   // A live stream routinely outlives the token that opened it.
   resolveAccessToken?: () => string | undefined;
+  // Opens the signalling websocket for a connector introduction. Absent means
+  // this build has no websocket at all, and the direct path is skipped entirely
+  // rather than half-attempted.
+  createSignalingSocket?: ConnectorSocketFactory;
   // Called once, at the moment a relayed session's allowed time runs out, and
   // never for any other ending. The picture is torn down immediately afterwards,
   // so whoever is watching has to be told the difference between "your time is
@@ -93,6 +111,9 @@ type ActiveSession = {
   compatibilityRenewTimer?: ReturnType<typeof setTimeout>;
   compatibilityRenewFailures?: number;
   viewerLeaseTimer?: ReturnType<typeof setTimeout>;
+  // Present only on a session playing from the camera's own connector. Its
+  // presence is what tells teardown there is no cloud session to hang up.
+  direct?: ConnectorSessionHandle;
 };
 
 export class NativeMobileWhepSessionRuntime {
@@ -101,6 +122,7 @@ export class NativeMobileWhepSessionRuntime {
     iceServers?: MobileIceServer[],
   ) => NativeWhepPeerAdapter | null;
   private readonly videoPlayback: NativeVideoPlaybackAdapter;
+  private readonly createSignalingSocket?: ConnectorSocketFactory;
   private active?: ActiveSession;
   private pending?: PendingSession;
   private operationGeneration = 0;
@@ -112,6 +134,7 @@ export class NativeMobileWhepSessionRuntime {
       ((iceServers) => options.mediaAdapter?.createPeerConnection(iceServers) ?? null);
     this.videoPlayback =
       options.videoPlayback ?? options.mediaAdapter?.videoPlayback ?? missingPlayback();
+    this.createSignalingSocket = options.createSignalingSocket ?? defaultSignalingSocketFactory();
   }
 
   async startLiveSession(
@@ -120,6 +143,13 @@ export class NativeMobileWhepSessionRuntime {
     const descriptor = validateDescriptor(input.cameraId, input.stream);
     if (!descriptor.ok) return descriptor;
     await this.stopLiveSession();
+
+    // Tried first, and invisibly: nothing is attached to the screen until a
+    // direct session has produced a decodable frame, so a connector that is
+    // missing, refuses, or is simply slow costs the watcher a slightly longer
+    // wait and never an error, a flash or a blank tile.
+    const direct = await this.startDirectSession(input, descriptor.data);
+    if (direct) return direct;
 
     const generation = ++this.operationGeneration;
     const controller = new AbortController();
@@ -274,7 +304,7 @@ export class NativeMobileWhepSessionRuntime {
       );
       // Deliberately not awaited: the picture is already up, and a statistics
       // read must never delay or fail playback.
-      void this.reportRoute(peer, descriptor.data.cameraId, Date.now() - startedAt);
+      void this.reportRoute(peer, descriptor.data.cameraId, Date.now() - startedAt, 'cloud');
       return {
         ok: true,
         data: {
@@ -316,7 +346,15 @@ export class NativeMobileWhepSessionRuntime {
     input: PatchLiveWhepSessionInput,
   ): Promise<MobileApiResult<{ patched: true }>> {
     const active = this.active;
-    if (!active || active.sessionId !== input.sessionId || !input.sdpFragment.trim()) {
+    // A direct session has no HTTP session to patch: its candidates travel over
+    // the signalling socket, and the connector's own arrive there too. Refused
+    // rather than posted to an endpoint a direct session does not have.
+    if (
+      !active ||
+      active.direct ||
+      active.sessionId !== input.sessionId ||
+      !input.sdpFragment.trim()
+    ) {
       return validationFailure('No matching mobile WHEP session is active.');
     }
     try {
@@ -360,11 +398,16 @@ export class NativeMobileWhepSessionRuntime {
     pending?.connectionFailureUnsubscribe?.();
     active?.unsubscribe?.();
     active?.connectionFailureUnsubscribe?.();
+    active?.direct?.close();
     if (pending?.peer) await closePeer(pending.peer);
     if (active?.peer && active.peer !== pending?.peer) await closePeer(active.peer);
     if (pending || active) await this.videoPlayback.detachRemoteStream();
 
-    if (active) {
+    // A direct session has no cloud session to hang up: closing the signalling
+    // socket and the peer above is the whole of its teardown, and there is no
+    // endpoint to send a DELETE to. Its transcode slot was already released the
+    // moment the direct route won.
+    if (active && !active.direct) {
       await Promise.all([
         this.runBoundedCleanup(
           this.fetchImpl(active.endpoint, {
@@ -434,7 +477,16 @@ export class NativeMobileWhepSessionRuntime {
   // this build cannot measure at all, the second means the negotiation had not
   // settled. Both are kept because collapsing them would make an unmeasurable
   // build indistinguishable from a measured relay session.
-  private async reportRoute(peer: NativeWhepPeerAdapter, cameraId: string, connectedInMs: number) {
+  private async reportRoute(
+    peer: NativeWhepPeerAdapter,
+    cameraId: string,
+    connectedInMs: number,
+    // Which PEER this session played from, as opposed to `route` below, which is
+    // which CANDIDATE PAIR won between that peer and this phone. They answer
+    // different questions and both are needed: a connector session that still
+    // relayed is a cost problem, and a cloud session that went direct is not.
+    path: LivePath,
+  ) {
     const readStats = peer.getStats;
     let stats: unknown;
     try {
@@ -443,24 +495,160 @@ export class NativeMobileWhepSessionRuntime {
       stats = undefined;
     }
     const route = resolveWhepRoute(stats);
-    // Which PEER this session played from, as opposed to `route`, which is which
-    // CANDIDATE PAIR won between that peer and this phone. They answer different
-    // questions and both are needed: a connector session that still relayed is a
-    // cost problem, and a cloud session that went direct is not.
-    //
-    // Both inputs are false today, and that is the honest answer rather than a
-    // placeholder: nothing in this app negotiates with a connector, so none was
-    // available and none was attempted. It is computed instead of written as the
-    // literal 'cloud' so the day a connector peer lands the split and its
-    // fallback are already recorded on this line, and today's numbers are on the
-    // same scale as tomorrow's.
-    const path = selectLivePath({
-      connectorPeerAvailable: false,
-      connectorAttemptFailed: false,
-    });
     console.warn(
       `Veyviz WHEP route: camera=${cameraId} path=${path} route=${route.kind} local=${route.localCandidateType || 'none'} remote=${route.remoteCandidateType || 'none'} connectedInMs=${connectedInMs} statsAvailable=${typeof readStats === 'function'}`,
     );
+  }
+
+  /**
+   * Tries to play this camera from the connector that already serves it, and
+   * gives up quietly rather than showing anything.
+   *
+   * `undefined` means "use the cloud" and is the answer to EVERY unhappy path
+   * here - no connector, an older server that has no such endpoint, a refusal, a
+   * network that never completes, a build with no websocket. The watcher is
+   * never told a route decision was made on their behalf, because there is
+   * nothing they could do about it and the picture is identical either way.
+   *
+   * Nothing is attached to the screen until this session has produced a
+   * decodable frame, so a failed attempt cannot flash a tile or blank one that
+   * the cloud path then has to fill again.
+   *
+   * A DIRECT SESSION IS NOT CAPPED. The five-minute relay cap exists because
+   * relayed bytes are billed to us as internet egress; a direct session never
+   * leaves the customer's own network, so `scheduleViewerLeaseCutoff` is
+   * deliberately not called here and "Viewing time is up" can never appear on
+   * one.
+   */
+  private async startDirectSession(
+    input: StartLiveWhepSessionInput,
+    descriptor: MobileWhepSessionDescriptor,
+  ): Promise<MobileApiResult<WhepSessionState> | undefined> {
+    const createSocket = this.createSignalingSocket;
+    if (!createSocket) return undefined;
+
+    const cameraId = descriptor.cameraId.trim();
+    const generation = ++this.operationGeneration;
+    const controller = new AbortController();
+    const startedAt = Date.now();
+    const timeout = setTimeout(() => controller.abort(), CONNECTOR_ATTEMPT_TIMEOUT_MS);
+    const remaining = () => startedAt + CONNECTOR_ATTEMPT_TIMEOUT_MS - Date.now();
+    const superseded = () => this.operationGeneration !== generation;
+
+    let peer: NativeWhepPeerAdapter | undefined;
+    let unsubscribe: (() => void) | undefined;
+    let connectionFailureUnsubscribe: (() => void) | undefined;
+    let handle: ConnectorSessionHandle | undefined;
+    let started = false;
+    try {
+      const lookup = await fetchLivePeer({
+        baseUrl: this.options.baseUrl,
+        accessToken: this.currentAccessToken(input.session.accessToken),
+        camera: {
+          cameraId,
+          agentId: descriptor.agentId,
+          resourceId: descriptor.resourceId,
+        },
+        fetchImpl: this.fetchImpl,
+        signal: controller.signal,
+      });
+      if (!lookup.ok || superseded()) return undefined;
+
+      const connector = lookup.peer.connector;
+      const path = selectLivePath({
+        connectorPeerAvailable: connector.available,
+        connectorAttemptFailed: connectorAttemptRecentlyFailed(cameraId),
+      });
+      if (path !== 'connector' || !connector.available) return undefined;
+      // An empty list is refused rather than worked around. Without a STUN server
+      // this phone cannot learn its own address, and without a relay there is
+      // nothing to fall back to - and the public STUN server that used to stand
+      // in for this told a third party every viewer's IP address while never
+      // being able to complete a connection.
+      if (!lookup.peer.iceServers.length) return undefined;
+
+      peer = this.createPeerConnection(lookup.peer.iceServers) ?? undefined;
+      if (!peer) return undefined;
+
+      // Held, not attached. Attaching here is what would make a failed attempt
+      // visible.
+      let remoteStream: NativeRemoteMediaStream | undefined;
+      unsubscribe = peer.subscribeToRemoteStream?.((stream) => {
+        remoteStream = stream;
+      });
+      if (!unsubscribe || !peer.waitForRenderableMedia) return undefined;
+      connectionFailureUnsubscribe = peer.subscribeToConnectionFailure?.(() => {
+        if (this.active?.peer === peer) void this.stopLiveSession();
+      });
+
+      const negotiated = await openConnectorSession({
+        baseUrl: this.options.baseUrl,
+        accessToken: this.currentAccessToken(input.session.accessToken),
+        connector,
+        cameraId,
+        peer,
+        fetchImpl: this.fetchImpl,
+        createSocket,
+        timeoutMs: remaining(),
+        signal: controller.signal,
+      });
+      if (!negotiated.ok) {
+        recordConnectorAttemptFailure(cameraId);
+        return undefined;
+      }
+      handle = negotiated.handle;
+      if (superseded()) return undefined;
+
+      await peer.waitForRenderableMedia(Math.max(1, remaining()));
+      if (superseded() || !remoteStream) {
+        recordConnectorAttemptFailure(cameraId);
+        return undefined;
+      }
+      await this.videoPlayback.attachRemoteStream(remoteStream);
+
+      started = true;
+      this.active = {
+        cameraId,
+        sessionId: DIRECT_SESSION_ID,
+        endpoint: '',
+        streamToken: descriptor.streamToken,
+        accessToken: input.session.accessToken,
+        peer,
+        unsubscribe,
+        connectionFailureUnsubscribe,
+        direct: handle,
+      };
+      // The cloud session's transcode slot was taken before this attempt and is
+      // now unused. Released rather than left to expire, because the hub pays
+      // for it for as long as it is held.
+      await this.releaseCompatibilityLease(
+        input.session.accessToken,
+        descriptor.compatibilityLease?.leaseId,
+        'route_changed',
+      );
+      void this.reportRoute(peer, cameraId, Date.now() - startedAt, 'connector');
+      return {
+        ok: true,
+        data: {
+          cameraId,
+          sessionId: DIRECT_SESSION_ID,
+          status: 'connected',
+          transport: 'direct',
+        },
+        meta: {},
+      };
+    } catch {
+      recordConnectorAttemptFailure(cameraId);
+      return undefined;
+    } finally {
+      clearTimeout(timeout);
+      if (!started) {
+        unsubscribe?.();
+        connectionFailureUnsubscribe?.();
+        handle?.close();
+        if (peer) await closePeer(peer);
+      }
+    }
   }
 
   private resolveEndpoint(value: string) {
@@ -710,33 +898,30 @@ function serverAnsweredAtMs(descriptor: MobileWhepSessionDescriptor) {
   return expiresAtMs - ttlSec * 1_000;
 }
 
-function normalizeIceServers(value: unknown): MobileIceServer[] {
-  if (!Array.isArray(value)) return [];
-  return value.slice(0, 8).flatMap((entry) => {
-    if (!entry || typeof entry !== 'object') return [];
-    const candidate = entry as Record<string, unknown>;
-    const rawUrls =
-      typeof candidate.urls === 'string'
-        ? [candidate.urls]
-        : Array.isArray(candidate.urls)
-          ? candidate.urls
-          : [];
-    const urls = rawUrls
-      .filter((url): url is string => typeof url === 'string')
-      .map((url) => url.trim())
-      .filter((url) => /^(?:stun|turn|turns):/i.test(url) && url.length <= 2048)
-      .slice(0, 8);
-    if (!urls.length) return [];
-    const username =
-      typeof candidate.username === 'string' && candidate.username.length <= 512
-        ? candidate.username
-        : undefined;
-    const credential =
-      typeof candidate.credential === 'string' && candidate.credential.length <= 1024
-        ? candidate.credential
-        : undefined;
-    return [{ urls, ...(username ? { username } : {}), ...(credential ? { credential } : {}) }];
-  });
+/**
+ * The one session id a direct session ever carries.
+ *
+ * A cloud session's id is assigned by the relay and is meaningless off it; a
+ * direct session has no such server, so it is named rather than invented. It is
+ * never shown to anyone.
+ */
+const DIRECT_SESSION_ID = 'direct';
+
+/**
+ * This app's own websocket, or nothing at all.
+ *
+ * `undefined` disables the direct path outright rather than half-attempting it,
+ * which is the honest answer for a build with no websocket runtime - a contract
+ * test host, for one.
+ */
+function defaultSignalingSocketFactory(): ConnectorSocketFactory | undefined {
+  const WebSocketImpl = (
+    globalThis as {
+      WebSocket?: new (url: string, protocols?: string[]) => unknown;
+    }
+  ).WebSocket;
+  if (typeof WebSocketImpl !== 'function') return undefined;
+  return (url, protocols) => new WebSocketImpl(url, protocols) as ConnectorSocket;
 }
 
 function summarizeIceCandidates(sdp: string) {
