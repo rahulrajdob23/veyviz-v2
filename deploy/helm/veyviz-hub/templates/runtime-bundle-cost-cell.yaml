@@ -944,6 +944,7 @@ data:
   MOBILE_EXPERIENCE_SERVICE_HOST: mobile-experience-service
   MOBILE_EXPERIENCE_SERVICE_PORT: '7001'
   MOBILE_EXPERIENCE_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "mobile-experience-service-tls-enabled") | quote }}
+  MOBILE_LIVE_SIGNALING_PUBLIC_URL: wss://{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "hub-domain-overlay") }}/signaling/events
   MOBILE_LNPR_ENABLED: {{ ternary "true" "false" (.Values.mobileApi.lnprEnabled | default false) | quote }}
   MOBILE_NATIVE_CREDENTIAL_LOGIN_ALLOWED_TENANTS: {{ join "," (.Values.mobileApi.nativeCredentialLoginAllowedTenants | default list) | quote }}
   MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED: {{ ternary "true" "false" (.Values.mobileApi.nativeCredentialLoginEnabled | default false) | quote }}
@@ -986,6 +987,7 @@ data:
   TOPOLOGY_SERVICE_ENDPOINT_REF: topology-service-http
   TOPOLOGY_SERVICE_HOST: topology-service
   TOPOLOGY_SERVICE_PORT: '7001'
+  TURN_EXTERNAL_IP: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "turn-external-ip-overlay-only") | quote }}
   VV_TENANT_MENU_CONFIG_JSON: {{ include "veyviz-hub.tenantMenuConfigJson" . | quote }}
   WATCHLIST_SERVICE_HOST: watchlist-service
   WATCHLIST_SERVICE_PORT: '7001'
@@ -7463,7 +7465,7 @@ spec:
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-api-gateway-core-config: sha256:f0311289667da3ff521274fc881be054ed20e074020533c654098e3e7406e732
+        checksum.veyviz.com/configmap-api-gateway-core-config: sha256:259a227a5c79fe9ca8e9e6662f7326888dbfb1fe2a804a18e7d2f13a8101cc24
         checksum.veyviz.com/secretproviderclass-api-gateway-core-secret-manager-owner-v2: sha256:c19603e2c95da6e9ac4c747f7fcd4af4cacdd13f1543885281c99f5d91762ff8
       labels:
         app.kubernetes.io/component: platform-core
@@ -7515,6 +7517,8 @@ spec:
               value: /run/secrets/veyviz/FORENSICS_SERVICE_JWT_SECRETS
             - name: MOBILE_OIDC_NATIVE_CLIENT_SECRET_FILE
               value: /run/secrets/veyviz/KEYCLOAK_MOBILE_NATIVE_DIRECT_CLIENT_SECRET
+            - name: TURN_STATIC_AUTH_SECRET_FILE
+              value: /run/secrets/veyviz-live-video/TURN_STATIC_AUTH_SECRET
             - name: KEYCLOAK_ADMIN
               valueFrom:
                 secretKeyRef:
@@ -7572,6 +7576,9 @@ spec:
             - mountPath: /run/secrets/veyviz
               name: secret-manager-csi
               readOnly: true
+            - mountPath: /run/secrets/veyviz-live-video
+              name: live-video-turn-secret
+              readOnly: true
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -7584,6 +7591,13 @@ spec:
         - name: internal-http-pki
           secret:
             secretName: '{{ .Values.internalHttpPki.secretName }}'
+        - name: live-video-turn-secret
+          secret:
+            items:
+              - key: TURN_STATIC_AUTH_SECRET
+                path: TURN_STATIC_AUTH_SECRET
+            optional: true
+            secretName: live-video-runtime-secrets
         - csi:
             driver: secrets-store-gke.csi.k8s.io
             readOnly: true

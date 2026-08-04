@@ -92,6 +92,17 @@ spec:
               value: /run/secrets/veyviz/FORENSICS_SERVICE_JWT_SECRETS
             - name: MOBILE_OIDC_NATIVE_CLIENT_SECRET_FILE
               value: /run/secrets/veyviz/KEYCLOAK_MOBILE_NATIVE_DIRECT_CLIENT_SECRET
+            # The gateway mints the phone's coturn credential with the same HMAC
+            # recipe the browser BFF uses, so it needs the same shared secret.
+            # Read from the live-video Secret the CSI driver already materialises
+            # for mediamtx and friends: no second Secret Manager grant needed.
+            # Deliberately a file and not a secretKeyRef env: that Secret does not
+            # exist until the first live-video pod mounts its provider class, and
+            # an env is fixed at container start, so a gateway that won the race
+            # would answer 503 for ever. A volume is re-synced by kubelet, so the
+            # value arrives on its own once live-video is up.
+            - name: TURN_STATIC_AUTH_SECRET_FILE
+              value: /run/secrets/veyviz-live-video/TURN_STATIC_AUTH_SECRET
             - name: KEYCLOAK_ADMIN
               valueFrom:
                 secretKeyRef:
@@ -148,12 +159,22 @@ spec:
             - name: secret-manager-csi
               mountPath: /run/secrets/veyviz
               readOnly: true
+            - name: live-video-turn-secret
+              mountPath: /run/secrets/veyviz-live-video
+              readOnly: true
       volumes:
         - name: tmp
           emptyDir: {}
         - name: internal-http-pki
           secret:
             secretName: internal-http-pki-placeholder
+        - name: live-video-turn-secret
+          secret:
+            secretName: live-video-runtime-secrets
+            optional: true
+            items:
+              - key: TURN_STATIC_AUTH_SECRET
+                path: TURN_STATIC_AUTH_SECRET
         - name: secret-manager-csi
           csi:
             driver: secrets-store-gke.csi.k8s.io

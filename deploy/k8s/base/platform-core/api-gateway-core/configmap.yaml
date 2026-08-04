@@ -77,6 +77,15 @@ data:
   MQTT_BRIDGE_INTERNAL_BASE: http://mqtt-bridge:4000
   SIGNALING_INTERNAL_BASE_URL: http://signaling:5000
   SIGNALING_INTERNAL_ALLOWED_BASE_URLS: http://signaling:5000
+  # Handed to the phone by GET /api/mobile/v1/live/peer so it can join the
+  # connector's signalling room. Public because the phone is off-cluster, and
+  # wss: because the gateway refuses anything else. Path must match the
+  # websocket upgrade signalling accepts (services/signaling/src/index.ts) and
+  # the /signaling prefix the global edge routes to it.
+  MOBILE_LIVE_SIGNALING_PUBLIC_URL: wss://<hub-domain-overlay>/signaling/events
+  # Same coturn address the browser is given. Without it the gateway refuses
+  # the whole peer lookup rather than hand the phone an ICE list it cannot use.
+  TURN_EXTERNAL_IP: <turn-external-ip-overlay-only>
   MEDIA_MTX_CONTROL_API_BASE: http://mediamtx:9997
   LIVE_TRANSCODER_OWNERSHIP_REQUIRED: <live-transcoder-ownership-required>
   MEDIA_MTX_VIEWER_USERNAME: viewer
