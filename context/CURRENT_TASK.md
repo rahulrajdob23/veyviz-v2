@@ -1,4 +1,136 @@
-## 2026-08-03 (RESUME POINT — read this first) Four tracks committed and UNREVIEWED; the deploy is one approval away
+## 2026-08-04 (direct video path) BUILT and reviewed: the connector can serve WebRTC safely. NOT BUILT: no phone plays from a connector yet
+
+**BUILT: 8 connector commits (`0c88f96..`) + 7 hub commits (`a0e8115f..f38ff407`). Both trees
+clean. Nothing deployed yet. `NOT_READY` unchanged.**
+
+### What is BUILT and proven
+
+- **The measurement the engineers demanded, run twice.** Four assumptions were about to carry an
+  implementation and all four were written from memory. Measured against the real binary — the
+  Windows build first, then **the shipped `bin/x86_64/mediamtx` v1.18.1 under Docker** once its
+  engine came back. Every answer agrees across both builds.
+  `docs/DIRECT_FEED_WEBRTC_STEP0.md` + committed raw artifacts.
+  - W1 the auth hook **does** fire for a WebRTC read — 15–17 `read/webrtc` POSTs per run.
+  - W2 a wrong or absent ticket **is** refused — 401, _before_ the SDP is parsed.
+  - W3 `/v3/webrtcsessions/list` and `/kick/{uuid}` **exist** — 200 / 400 non-UUID / 404 unknown.
+  - W4 **the hook id IS the session id — the opposite of RTSP.** This is the one that would have
+    cost us: for RTSP the hook gets a _connection_ id and only a different session id is kickable;
+    getting that backwards already shipped once and made the feed dead **for authorised clients
+    only**. WebRTC has one id space and no `conns` field at all.
+- **Two findings no plan could have anticipated.** `id` arrives as JSON `null` on the WHEP
+  preflight (~7 of 17 read POSTs). And **WHEP never sends `WWW-Authenticate`** — no challenge, no
+  retry, so a reader gets exactly one attempt and must carry its ticket up front, **as the HTTP
+  Basic password specifically**: Bearer populates only `token`, and a query string is not parsed
+  into user/password at all.
+- **The session kicker sees WebRTC readers**, and three review findings were fixed in it that were
+  each worse than the original gap — see below.
+- **WebRTC serves on the tailnet surface**, on the existing `DirectFeedRelayConfig` (the plan asked
+  for a second class; that would have been dead code nothing ever started). Every address pinned,
+  `webrtcIPsFromInterfaces: no` so the customer's LAN addressing is never advertised as a
+  candidate, and `authHTTPExclude` written down rather than inherited — byte-identical to
+  MediaMTX's default today, so it changes nothing now; the point is that a future release adding
+  `read` to that default cannot silently open every camera on the port. YAML syntax confirmed by
+  loading it into the shipped binary.
+- **Google's public STUN is gone from `apps/web` entirely** — zero references. Both credential
+  routes build from one function, and a credential outage now **fails loudly** instead of falling
+  back to a Google-only list that leaked every viewer's IP and could never have connected anyway.
+- Mobile route telemetry, the live-path decision function, and the relayed-session lease
+  calculation, all tested.
+
+### NOT BUILT — say this plainly, it is most of the feature
+
+**No phone can play from a connector today, and nothing in these commits changes that.** Three
+things stand between here and that, in order:
+
+1. **Signalling refuses every connector introduction, by design.** The canonical permission is
+   `camera.streams.read` (the plan's `live.streams.read` does not exist). It lives in IAM's
+   database. Signalling has **no permission source** — its websocket ticket carries Keycloak realm
+   _roles_, which are not permissions. Rather than pretend roles are permissions, it issues no
+   claim and refuses. **The gateway must resolve and supply a permission set before this can ever
+   succeed.**
+2. **The phone has no connector-peer client.** `selectLivePath` is called with
+   `connectorPeerAvailable: false`, so one of its two branches is unreachable and behaviour is
+   unchanged.
+3. **A connector must actually be serving WebRTC on a device.** It is off by default and nothing
+   has run on real hardware.
+
+**Also reported-not-enforced, and deliberately so:**
+
+- The relayed-session lease is **computed and returned, never enforced.** Nothing cuts a stream at
+  `expiresAtMs` and the phone does not read the field.
+- The SD viewer lease **enforces nothing** — see the review fix below for why enforcing it would
+  have been an outage.
+- Route telemetry currently ends in a `console.warn`. `apps/mobile` has no logger or telemetry
+  sink, so in a release build on a customer's phone **nothing collects it**. It answers the
+  question on an attached device only.
+- The connector advertises **only its tailnet address** as a candidate and ships no ICE servers,
+  so even fully switched on it is **tailnet-peer-only** until the hub supplies STUN/TURN.
+
+### Review found five HIGH issues. All fixed. Three would have been live defects
+
+Three reviewers ran (connector security / hub security / completeness); all returned
+`changes-required`, and two found the same two independently.
+
+1. **A regression on every existing site, including ones that will never enable WebRTC.** MediaMTX
+   registers a protocol's API routes **only when that protocol is on**. With `webrtc: no` —
+   the default, and what every deployed box runs — `/v3/webrtcsessions/list` answers
+   **`404 page not found`**, indistinguishable from an unreachable API. Asking anyway reported
+   `direct_auth_api_unreachable` every tick **and suppressed the pruning below it**, quietly
+   retiring the RTSP revocation that already worked. **Confirmed by running the shipped binary,
+   not from docs.** `enforce_sessions` now takes `webrtc_enabled`.
+2. **The feature could not have served a single viewer.** One WHEP viewer costs **two** hook calls
+   carrying the **same** ticket — the preflight, then the POST. The `jti` replay guard burned the
+   ticket on the preflight, so the request that mattered read as a replay: **every authorised
+   WebRTC viewer refused, and only the authorised ones.** A hook call with no session id no longer
+   spends the ticket. MediaMTX assigns the id, not the client, so an id-less call can never open a
+   session however often it is repeated.
+3. **The SD viewer cap would have taken cameras dark.** `sd_expired` gated the SD source _and_ the
+   SD sink — and that sink is what the **hub** consumes. Capping one viewer's relay bandwidth
+   would have stopped recording and AI for that camera. HD only survives the same cap because it
+   is already split into a viewer sink and an `hd_ai` sink. Now reported, not enforced.
+4. The browser's Google-STUN fallback (above).
+5. A session state that was neither `read` nor `publish` was silently dropped from the listing —
+   a fail-open on the only revocation mechanism there is. Unknown states are now kept, judged and
+   logged; `publish` is still dropped, because it is our own publisher and keeping it would read
+   as an intruder and kick every camera on the box.
+
+Also corrected: `connector-peer-authority`'s header claimed it authenticates "a human against the
+one camera they asked for". It does not — `camera.streams.read` is **tenant-wide** and per-camera
+scope is never consulted. Reworded to the guarantee the code actually makes.
+
+### Verified by hand on the committed trees
+
+```
+connector   334 passed, 6 skipped, 26 subtests   (baseline 306)
+apps/web    426 tests, 0 fail                    (baseline 423)
+apps/mobile 606 pass, 0 fail                     (baseline 597)
+signaling   11 suites / 117 tests, 0 fail
+api-gateway relay-cap specs green, mutation-proven
+prettier / eslint --max-warnings=0 / check:i18n   all clean
+deploy:config:test  480/480          helm parity byteDelta 0
+```
+
+### CORRECTION to this log: `helm-production-availability` PASSES
+
+It was recorded as **FAIL** and diagnosed as a `reports-service` PDB. Wrong. It exits **0** with
+**0 failures** and 6 `todo`-marked known items (turn's HPA target sitting at its own container
+limit, an owner decision because raising the limit is a production change). The earlier FAIL was a
+misread pipe exit status, not the test.
+
+### Still not measured, and it decides whether any of this is worth shipping
+
+- **The ARM64 binary was never executed** — the host is x86_64 and no emulation was used. A
+  Raspberry Pi is an ARM host, so this gap sits on the deployment target.
+- **Whether a Pi 3B+ can serve WebRTC at all.** WebRTC encrypts every packet where the current
+  RTSP-over-TCP direct feed does not, and that cost is unquantified on the real hardware.
+- **Whether a phone can reach a Pi across two home routers, and how often.** Every candidate in
+  the measurement was `127.0.0.1`. No NAT was traversed. This is the question that decides whether
+  the feature works in the field, and no claim about saving relay cost should be made until the
+  route telemetry has run there.
+
+---
+
+## 2026-08-03 (RESUME POINT) Four tracks committed and UNREVIEWED; the deploy is one approval away
 
 **Commits `fe7a3a32` (36 files, +4,311/−354) and `8d7c123b`. Nothing deployed. `NOT_READY`
 unchanged. Reviews for EVERY track died on the session limit — resets 9pm Asia/Calcutta.**
