@@ -1,3 +1,90 @@
+## 2026-08-04 (late) BUILDS IS UNBLOCKED. The gcloud Windows bug is gone, and one OpenSSL flaw was refusing three images
+
+**Commits `803e53c4`, `83c1e340`, `6821e4f8`, `c3b697a8`, `af86ca42`, `68deffc3` — all pushed.
+`NOT_READY` unchanged. Nothing is serving yet.**
+
+### THE GCLOUD ARCHIVE CRASH IS SOLVED, AND THE ENTRY ABOVE IS SUPERSEDED
+
+No Defender exclusion and no WSL was needed. `gcloud builds submit` crashes gzipping a
+**directory** on this host; it does not crash uploading a **file**. `-UseGitArchiveSource`
+(off by default, `invoke-veyviz-product-greenfield-deploy.ps1`) hands it a
+`git archive` tarball of the pushed revision instead of the worktree. Source went
+**382.9 MiB -> 13.1 MiB** and the crash has not recurred in four runs.
+
+Two junk sources were also found and excluded from `.gcloudignore`: `.claude/worktrees`
+(a second full copy of the repo, ~65 MB) and the `.archex`/`.tokensave` index databases.
+
+### ONE CVE WAS REFUSING THREE IMAGES — CVE-2026-34182, OpenSSL
+
+The release scanner runs `grype --fail-on critical` on every image. Three separately-pinned
+bases all carried the same flaw. Measured with the same grype digest Cloud Build runs, never
+assumed:
+
+| base                 | before                   | after                                    |
+| -------------------- | ------------------------ | ---------------------------------------- |
+| `node` (22 services) | 3 critical               | 0 (`node@sha256:c610fcdf`, Node 22.23.2) |
+| `clamav/clamav`      | 51 findings / 2 critical | 4 / **0** (`@sha256:d06c1d6a`)           |
+| `chainguard/python`  | 233 / 2 critical         | 3 / **0**                                |
+
+**A correction worth keeping: the first python re-pin took `:latest` and broke the build.**
+That is the _runtime_ image — no shell, no `apk` — and both python Dockerfiles `apk add`
+ffmpeg. `exec: "/bin/sh": stat /bin/sh: no such file or directory`. The correct pin is
+`:latest-dev` (`@sha256:a024538d`), which is what the previous pins had always been.
+Verified by building **both images locally** rather than by another Cloud Build round trip:
+`docker build` exit 0 each, then scanned — cloud-processor 33 findings / **0 critical**,
+live-transcoder 20 / **0 critical**.
+
+`live-transcoder` pinned an _older_ python digest than `cloud-processor` and its signing
+build had not been reached when the run stopped; it would have failed next. Both now share
+one pin.
+
+### TWO TRAPS THAT COST TIME, RECORDED
+
+1. **`; echo "EXIT=$?"` after a redirect reports the echo, not the command.** A staging
+   Builds run was reported to the owner as exit 0 when the orchestrator had thrown. This is
+   the **third** time a misread exit status has produced a wrong verdict in this log.
+2. **A second session is committing into this same worktree.** Two `docs(context)` commits
+   (`1aeba1b2`, `cf2b99aa`) appeared on top of mine and Builds refused HEAD:
+   `Builds refuses HEAD ... because it is not pushed/reachable from origin`. With the
+   orchestrator output buffered this looked exactly like a hang, and was diagnosed as one
+   for twenty minutes. **Read `builds*.err`, not just the size of `builds*.out`.**
+
+### MOBILE — the Live tab held streams for a tab nobody was on
+
+`screenFocused` was answering "is the fullscreen overlay closed", which is a different
+question. React Navigation keeps a blurred tab mounted, so leaving Live left all four tiles
+holding WHEP sessions — four relay slots and four decoders, watched by nobody, still running
+on return. The file's own comment already claimed otherwise. `useIsFocused` is now read
+**inside the stack screen** (`LiveGridRoute`), where it is true only when focused in its own
+stack _and_ every navigator above it, so one call covers leaving the tab and pushing Camera
+detail. Called in `LiveNavigator` it would run before any `Stack.Navigator` exists and throw.
+
+Verified in `E:/vzm` (the only checkout with react-navigation installed): live-navigator,
+live-grid and nav-cross-tab render suites **48 pass / 0 fail**; `tsc` reports 63 errors, all
+pre-existing `URL` typing in `src/services/*`, **none** in the changed file.
+
+**NOT claimed:** that this is the whole of the "Unable to connect right now" complaint. It
+removes sessions that provably should not be open; whether stale leases caused the refusals
+is still unproven.
+
+**On the handset:** clean release APK rebuilt from the committed tree and installed
+(`adb install -r`, Success, 106.7 MB). Verified against the shipped bundle — the diagnostic
+string `Veyviz GRID surface layout` is **absent** (0 matches) and `live/peer` +
+"Viewing time is up" are **present**. The phone now runs committed code with the Live fix.
+
+### STATE OF THE STAGING BUILD
+
+- Foundation: applied. Cluster, Cloud SQL, MongoDB disk, two public IPs — unchanged.
+- Builds: first-party image build `aefb4ae1` running against `cf2b99aa`. An earlier
+  first-party build `0810fba8` already **SUCCEEDED** with the fixed bases, so the images
+  themselves are proven to build; what remains is digest capture plus **37 signing/scan
+  builds**, of which only 5 had ever been submitted.
+- Runtime, Edge: not started. **Edge is the phase that emits the INGEST ip the owner needs
+  for Hostinger.** `staging.veyviz.com` -> 8.233.188.49 and TURN -> 34.14.139.242 already
+  exist; the ingest address does not.
+
+---
+
 ## 2026-08-04 (FOUNDATION IS DEPLOYED) Staging has a real cluster and database. BUILDS is blocked on a Windows gcloud bug, not on us
 
 **13 commits, all pushed, tree clean. `NOT_READY` unchanged — nothing is serving yet.**
