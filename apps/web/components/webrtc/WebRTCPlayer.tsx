@@ -82,7 +82,13 @@ export const STREAM_START_DEADLINE_MS = 15_000;
 export const STREAM_CONNECT_ATTEMPT_MS = 3_000;
 const WHEP_RETRY_INTERVAL_MS = Number(process.env.NEXT_PUBLIC_WHEP_RETRY_INTERVAL_MS || 800);
 const WHEP_START_DELAY_MS = Number(process.env.NEXT_PUBLIC_WHEP_START_DELAY_MS || 1200);
-const FALLBACK_ICE_SERVERS: RTCIceServer[] = [{ urls: ['stun:stun.l.google.com:19302'] }];
+// There is deliberately no fallback ICE list. The previous one was Google's
+// public STUN and nothing else, which was wrong twice over: it disclosed the IP
+// address of every viewer to a third party on exactly the path where our own
+// credentials had just failed, and it could never work anyway -- the cloud media
+// server has no public candidate, so a STUN-only list has no route to offer and
+// the session dies with a generic ICE failure instead of the real reason. A
+// credential outage now fails loudly and says so.
 const WHEP_LOOKUP_CACHE_TTL_MS = 2_000;
 const WHEP_LOOKUP_CACHE = new Map<string, { value: string; expiresAt: number }>();
 const FALLBACK_KEY_SUFFIX = 'anon';
@@ -272,9 +278,10 @@ function isAbortError(error: unknown) {
   return error instanceof Error && error.name === 'AbortError';
 }
 
-function parseIceServers(iceServers: unknown): RTCIceServer[] {
+/** null means "no usable ICE list", which the caller must treat as a failure. */
+function parseIceServers(iceServers: unknown): RTCIceServer[] | null {
   if (!Array.isArray(iceServers)) {
-    return FALLBACK_ICE_SERVERS;
+    return null;
   }
 
   const normalized = iceServers
@@ -301,7 +308,7 @@ function parseIceServers(iceServers: unknown): RTCIceServer[] {
     })
     .filter((item): item is RTCIceServer => item !== null);
 
-  return normalized.length ? normalized : FALLBACK_ICE_SERVERS;
+  return normalized.length ? normalized : null;
 }
 
 function toProxyWhepUrl(rawUrl: string): string | null {
@@ -921,6 +928,14 @@ export default function WebRTCPlayer({
       );
       throwIfStopped();
       const iceServers = parseIceServers(credentials?.iceServers);
+      if (!iceServers) {
+        // Connecting anyway used to mean falling back to Google's public STUN,
+        // which leaks the viewer's address and cannot reach our media server in
+        // any case. Stopping here turns a silent no-video into a named failure.
+        setStatus('failed');
+        setReason('media_server_unavailable');
+        return;
+      }
       setStatus('connecting');
       setReason('');
       await sleep(Math.min(whepStartupDelayMs, Math.max(0, startupDeadline - Date.now())));

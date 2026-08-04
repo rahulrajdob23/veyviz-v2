@@ -3,9 +3,22 @@
  * connector.
  *
  * This is the check the vendors got wrong. Hikvision's rendezvous authenticated
- * a device serial; ours authenticates a logged-in human against the one camera
- * they asked for. Nothing here touches media -- it only decides whether two
- * peers are allowed to learn about each other.
+ * a device serial; ours authenticates a logged-in human. Nothing here touches
+ * media -- it only decides whether two peers may learn about each other.
+ *
+ * STATE THE GUARANTEE EXACTLY, because it is narrower than it reads: this admits
+ * a signed-in principal OF THIS TENANT who holds camera.streams.read, to a
+ * syntactically valid camera id. That permission is TENANT-WIDE. This function
+ * does NOT ask whether the principal may see THAT PARTICULAR camera -- the
+ * platform does model per-camera scope (resolveAllowedCameraIds, used across the
+ * gateway's alerts and analytics routes) and it is not consulted here. So a
+ * principal restricted to one site would, the moment a permission set is ever
+ * supplied, be introduced to any camera in their tenant. Passing the resolved
+ * allowed-camera set in and refusing outside it is the work that closes this.
+ *
+ * Today the gap is theoretical: signalling issues no permissions claim at all,
+ * so every introduction is refused. It stops being theoretical on the day one is
+ * issued, which is why it is written down here rather than left to be noticed.
  *
  * Every refusal is total: the caller must not create the room, must not join it
  * and must not report whether it already existed. Creating the room and then
