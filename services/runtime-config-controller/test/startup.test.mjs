@@ -245,12 +245,37 @@ test('production startup rejects the generic internal service token', async () =
 function fakeTopologyHandle(policies) {
   const authority = {
     calls: 0,
+    sdWrites: [],
     async loadSnapshot() {
       return new StaticTopologySource().loadSnapshot();
     },
     async listSdOnDemandStreamPolicies() {
       authority.calls += 1;
       return policies;
+    },
+    async listPendingStreamPolicies() {
+      return [];
+    },
+    async setCameraSdEnabled(input) {
+      authority.sdWrites.push(input);
+      const record = policies.find(
+        (policy) => policy.tenantId === input.tenantId && policy.cameraRecordId === input.cameraId,
+      );
+      if (!record) throw new Error('runtime_config_camera_not_found');
+      const changed = record.sdEnabled !== input.sdEnabled;
+      record.sdEnabled = input.sdEnabled;
+      return { record: { ...record }, changed };
+    },
+    async markStreamPolicyPublished() {},
+    async markStreamPolicyFailed() {},
+    async requestRefresh() {
+      return {
+        generation: 1,
+        targets: [],
+        requestedAt: new Date(0).toISOString(),
+        requestedByActions: [],
+        mode: 'enforce',
+      };
     },
   };
   return { source: authority, authority, close: async () => {} };
@@ -269,11 +294,18 @@ const ON_DEMAND_POLICY = {
   updatedBy: 'operator',
 };
 
-async function startWithSdDemand({ env = {}, sdDemandSource, createSdDemandSource } = {}) {
+async function startWithSdDemand({
+  env = {},
+  sdDemandSource,
+  createSdDemandSource,
+  policies = [{ ...ON_DEMAND_POLICY }],
+} = {}) {
   const adapter = new FakeKubernetesAdapter(requestConfigMap());
   const health = {};
   const timers = [];
   const logs = [];
+  const seenConfigs = [];
+  const topologyHandle = fakeTopologyHandle(policies);
   const handle = await startRuntimeConfigController({
     env: {
       RUNTIME_CONFIG_K8S_NAMESPACE: 'tenant-demo',
@@ -282,7 +314,10 @@ async function startWithSdDemand({ env = {}, sdDemandSource, createSdDemandSourc
       RUNTIME_CONFIG_PROCESSOR_ROLLOUT_TIMEOUT_MS: '1000',
       ...env,
     },
-    createTopologySource: async () => fakeTopologyHandle([ON_DEMAND_POLICY]),
+    createTopologySource: async (_env, startupConfig) => {
+      seenConfigs.push(startupConfig);
+      return topologyHandle;
+    },
     streamPolicyPublisher: { publish: async () => {} },
     sdDemandSource,
     createSdDemandSource,
@@ -298,7 +333,14 @@ async function startWithSdDemand({ env = {}, sdDemandSource, createSdDemandSourc
     },
     clearInterval: () => {},
   });
-  return { handle, timers, logs: logs.map((line) => JSON.parse(line)) };
+  return {
+    handle,
+    timers,
+    policies,
+    authority: topologyHandle.authority,
+    seenConfigs,
+    logs: logs.map((line) => JSON.parse(line)),
+  };
 }
 
 test('MASTER SWITCH OFF: no demand poll is scheduled and the source is never built', async () => {
@@ -361,6 +403,99 @@ test('a source that will not construct leaves the controller unstarted and SD on
   assert.equal(refusal.impact, 'sd_stays_on_for_every_camera');
   assert.equal(timers.length, 1, 'no demand poll is scheduled');
   assert.equal(handle.sdDemandTickNow, undefined);
+  await handle.stop();
+});
+
+test('MASTER SWITCH OFF: a camera left stopped by the feature is turned back ON at startup', async () => {
+  // Rule 4: the master toggle returns EXACTLY always-on. `sdEnabled: false` is
+  // a durable policy row and a retained MQTT payload, seeding is $setOnInsert
+  // and cannot repair it, and the demand controller is the only writer -- so
+  // without this the toggle is a one-way door and that camera never streams
+  // again.
+  const { handle, authority, policies, logs } = await startWithSdDemand({
+    policies: [
+      { ...ON_DEMAND_POLICY, cameraRecordId: 'stopped', sdEnabled: false },
+      { ...ON_DEMAND_POLICY, cameraRecordId: 'streaming', sdEnabled: true },
+    ],
+  });
+
+  assert.deepEqual(
+    authority.sdWrites.map((write) => `${write.cameraId}:${write.sdEnabled}`),
+    ['stopped:true'],
+    'only the stopped camera is written, and only back ON',
+  );
+  assert.equal(policies[0].sdEnabled, true);
+  assert.equal(
+    authority.sdWrites[0].actorId,
+    'runtime-config-controller.sd-demand-restore',
+    'a restore is distinguishable from a demand decision in the audit trail',
+  );
+  assert.equal(logs.find((line) => line.event === 'sd_demand_always_on_restored').restored, 1);
+  await handle.stop();
+});
+
+test('MASTER SWITCH ON: a managed camera is left alone, an unlisted tenant is restored', async () => {
+  // A tenant dropped from the allowlist has no controller watching it either,
+  // so the same rule applies: if nothing here can turn it back on, it must not
+  // be left off.
+  const { handle, authority } = await startWithSdDemand({
+    env: {
+      RUNTIME_CONFIG_SD_DEMAND_ENABLED: 'true',
+      RUNTIME_CONFIG_SD_DEMAND_TENANTS: 'tenant-demo',
+    },
+    policies: [
+      { ...ON_DEMAND_POLICY, cameraRecordId: 'managed', sdEnabled: false },
+      {
+        ...ON_DEMAND_POLICY,
+        tenantId: 'tenant-other',
+        cameraRecordId: 'unlisted',
+        sdEnabled: false,
+      },
+    ],
+    sdDemandSource: { readActiveDemand: async () => new Map() },
+  });
+
+  assert.deepEqual(
+    authority.sdWrites.map((write) => `${write.tenantId}:${write.cameraId}`),
+    ['tenant-other:unlisted'],
+  );
+  await handle.stop();
+});
+
+test('SEED ORDER: off-seeding is refused when the demand source will not construct', async () => {
+  // Seeding on-demand persists and publishes `sdEnabled: false`. If the source
+  // that is meant to turn it back on never constructs, a brand new camera is
+  // dark with nothing able to wake it -- while startup logs that SD stays on.
+  const { handle, seenConfigs, logs } = await startWithSdDemand({
+    env: {
+      RUNTIME_CONFIG_SD_DEMAND_ENABLED: 'true',
+      RUNTIME_CONFIG_SD_SEED_ON_DEMAND: 'true',
+    },
+    createSdDemandSource: () => {
+      throw new Error('signaling_internal_token_required');
+    },
+  });
+
+  assert.equal(
+    seenConfigs[0].sdDemand.seedNewCamerasOnDemand,
+    false,
+    'the topology store must never be told to seed off when nothing can seed on',
+  );
+  const downgraded = logs.find((line) => line.event === 'sd_demand_seed_on_demand_disabled');
+  assert.equal(downgraded.impact, 'new_cameras_are_seeded_always_on');
+  await handle.stop();
+});
+
+test('SEED ORDER: off-seeding survives when the demand source does construct', async () => {
+  const { handle, seenConfigs } = await startWithSdDemand({
+    env: {
+      RUNTIME_CONFIG_SD_DEMAND_ENABLED: 'true',
+      RUNTIME_CONFIG_SD_SEED_ON_DEMAND: 'true',
+    },
+    sdDemandSource: { readActiveDemand: async () => new Map() },
+  });
+
+  assert.equal(seenConfigs[0].sdDemand.seedNewCamerasOnDemand, true);
   await handle.stop();
 });
 

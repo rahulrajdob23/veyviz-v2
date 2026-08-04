@@ -119,6 +119,9 @@ const HELM_VALUE_PLACEHOLDERS = new Map([
   ['web-bff-rate-limit-enabled', '.Values.runtime.webBffRateLimitEnabled'],
   ['web-bff-rate-limit-limit', '.Values.runtime.webBffRateLimitLimit'],
   ['web-bff-rate-limit-window-ms', '.Values.runtime.webBffRateLimitWindowMs'],
+  ['runtime-config-sd-demand-enabled', '.Values.runtime.sdDemandEnabled'],
+  ['runtime-config-sd-seed-on-demand', '.Values.runtime.sdDemandSeedOnDemand'],
+  ['runtime-config-sd-demand-tenants', '.Values.runtime.sdDemandTenants'],
 ]);
 
 const HELM_QUOTED_VALUE_PLACEHOLDERS = new Set([

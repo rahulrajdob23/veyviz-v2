@@ -34,6 +34,7 @@ function harness({
     listCalls: 0,
     readCalls: 0,
     failSource: false,
+    failAuthority: false,
     // Set by the overlap test to hold one write open. Consumed once.
     writeGate: null,
     onWriteEntered: null,
@@ -41,6 +42,7 @@ function harness({
   const authority = {
     listSdOnDemandStreamPolicies: async () => {
       state.listCalls += 1;
+      if (state.failAuthority) throw new Error('mongo_unreachable');
       // `always` cameras are excluded by the store filter, so the controller
       // never sees them. The fake mirrors that contract.
       return records
@@ -201,6 +203,62 @@ test('a demand source failure writes nothing and resets every armed hold-down', 
   await state.controller.tick();
   assert.equal(state.writes.length, 1);
   assert.equal(state.writes[0].sdEnabled, false);
+});
+
+test('WAKE EVERYTHING: a demand source outage turns stopped cameras back ON', async () => {
+  // "I do not know" must mean wake everything up, not change nothing. Clearing
+  // the hold-downs is not enough on its own: a camera already stopped stays
+  // stopped, so somebody opening the app during a signaling outage gets a dark
+  // tile and nothing in the product ever fixes it.
+  const state = harness({
+    records: [
+      policy({ cameraRecordId: 'stopped', sdEnabled: false }),
+      policy({ cameraRecordId: 'streaming', sdEnabled: true }),
+    ],
+  });
+
+  state.failSource = true;
+  await state.controller.tick();
+
+  assert.deepEqual(
+    state.writes,
+    [
+      {
+        tenantId: 'kgf-studio',
+        cameraId: 'stopped',
+        sdEnabled: true,
+        actorId: 'runtime-config-controller.sd-demand',
+      },
+    ],
+    'only the stopped camera is written, and it is written ON',
+  );
+});
+
+test('WAKE EVERYTHING: an authority outage wakes the last fleet this controller saw', async () => {
+  const state = harness({ records: [policy({ cameraRecordId: 'a', sdEnabled: false })] });
+
+  state.failAuthority = true;
+  await state.controller.tick();
+  assert.deepEqual(state.writes, [], 'nothing has ever been listed, so there is nothing to wake');
+
+  state.failAuthority = false;
+  await state.controller.tick();
+  assert.deepEqual(state.writes, [], 'a healthy tick with no demand only arms the hold-down');
+
+  state.failAuthority = true;
+  await state.controller.tick();
+  assert.deepEqual(
+    state.writes.map((write) => `${write.cameraId}:${write.sdEnabled}`),
+    ['a:true'],
+    'the fleet is remembered, so the outage can still wake it',
+  );
+});
+
+test('WAKE EVERYTHING writes nothing when every camera is already streaming', async () => {
+  const state = harness({ records: [policy({ sdEnabled: true })] });
+  state.failSource = true;
+  await state.controller.tick();
+  assert.deepEqual(state.writes, [], 'an outage must not churn versions on healthy cameras');
 });
 
 test('a lease that expired is indistinguishable from one that was released', async () => {

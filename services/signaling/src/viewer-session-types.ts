@@ -138,10 +138,16 @@ export type ViewerSessionStore = {
     rolloutEpoch?: string,
     correlationId?: string,
   ): Promise<boolean>;
-  /** Cursor pagination makes large revocations exhaustive without a single huge Redis read. */
+  /**
+   * Cursor pagination makes large revocations exhaustive without a single huge
+   * Redis read. `strict` refuses a page holding a session record that is present
+   * but unreadable, for readers that count viewers rather than revoke them --
+   * see the implementation for why absent records are not refused.
+   */
   listPage?(
     selector: ViewerSessionSelector,
     cursor: string | undefined,
     limit: number,
+    options?: { strict?: boolean },
   ): Promise<{ records: ViewerSessionRecord[]; cursor?: string }>;
 };

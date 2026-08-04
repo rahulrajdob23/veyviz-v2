@@ -1409,6 +1409,88 @@ test('runtime-config controller receives profile-owned optional processor worklo
   );
 });
 
+test('SD on demand is switchable through Helm, and OFF everywhere until it is switched', () => {
+  // Both toggles shipped with no env var and no token mount at all, so they
+  // were operational decoys: nothing an operator could set through the approved
+  // Helm path reached the container. This asserts the values actually arrive.
+  const envOf = (documents) =>
+    documents
+      .find(
+        (document) =>
+          document.kind === 'Deployment' && document.metadata?.name === 'runtime-config-controller',
+      )
+      ?.spec?.template?.spec?.containers?.find(
+        (container) => container.name === 'runtime-config-controller',
+      )?.env ?? [];
+  const value = (env, name) => env.find((entry) => entry.name === name)?.value;
+
+  for (const production of [false, true]) {
+    const env = envOf(renderHelmChart({ production }));
+    assert.equal(
+      value(env, 'RUNTIME_CONFIG_SD_DEMAND_ENABLED'),
+      'false',
+      'the master switch must ship OFF, including in the production values',
+    );
+    assert.equal(value(env, 'RUNTIME_CONFIG_SD_SEED_ON_DEMAND'), 'false');
+    assert.equal(value(env, 'RUNTIME_CONFIG_SD_DEMAND_TENANTS'), '');
+    assert.equal(
+      value(env, 'SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN_FILE'),
+      '/run/secrets/veyviz/SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN',
+      'without the token the demand source refuses to construct and the toggle does nothing',
+    );
+  }
+
+  const switchedOn = envOf(
+    renderHelmChart({
+      set: [
+        'runtime.sdDemandEnabled=true',
+        'runtime.sdDemandSeedOnDemand=true',
+        'runtime.sdDemandTenants=kgf-studio\\,sparemate',
+      ],
+    }),
+  );
+  assert.equal(value(switchedOn, 'RUNTIME_CONFIG_SD_DEMAND_ENABLED'), 'true');
+  assert.equal(value(switchedOn, 'RUNTIME_CONFIG_SD_SEED_ON_DEMAND'), 'true');
+  assert.equal(value(switchedOn, 'RUNTIME_CONFIG_SD_DEMAND_TENANTS'), 'kgf-studio,sparemate');
+
+  // The token has to be delivered too, or the switch is still a decoy.
+  for (const templatePath of [
+    'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',
+    'deploy/helm/veyviz-hub/templates/runtime-bundle-cost-cell.yaml',
+  ]) {
+    const secretProvider = fs
+      .readFileSync(templatePath, 'utf8')
+      .split(/\r?\n---\r?\n/)
+      .find(
+        (document) =>
+          /kind: SecretProviderClass/.test(document) &&
+          /name: runtime-config-controller-secret-manager-owner-v2/.test(document),
+      );
+    assert.match(secretProvider, /signaling-live-control-internal-service-token/);
+    assert.match(secretProvider, /SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN/);
+  }
+});
+
+test('every environment grants runtime-config-controller the signaling token it now mounts', () => {
+  // The CSI volume is all-or-nothing at pod start, so a mounted secret without
+  // its secretAccessor binding is a ContainerCreating outage, not a disabled
+  // feature. Terraform runs before Helm in the sanctioned pipeline; this keeps
+  // the two halves from drifting apart.
+  for (const tenantFile of fs
+    .readdirSync('deploy/config/tenants')
+    .filter((name) => name.endsWith('.tfvars.json'))) {
+    const tfvars = JSON.parse(fs.readFileSync(`deploy/config/tenants/${tenantFile}`, 'utf8'));
+    const secret = Object.keys(tfvars.secret_access_bindings ?? {}).find((name) =>
+      name.endsWith('-signaling-live-control-internal-service-token'),
+    );
+    if (!secret) continue;
+    assert.ok(
+      tfvars.secret_access_bindings[secret].includes('runtime-config-controller'),
+      `${tenantFile} must grant runtime-config-controller ${secret}`,
+    );
+  }
+});
+
 test('runtime bundles expose the runtime-config owner through a least-privilege internal contract', () => {
   for (const templatePath of [
     'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',

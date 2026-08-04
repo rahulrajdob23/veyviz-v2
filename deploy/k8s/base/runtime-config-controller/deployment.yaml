@@ -68,6 +68,18 @@ spec:
               value: <runtime-config-processor-workload-optional>
             - name: RUNTIME_CONFIG_INTERNAL_TOKEN_FILE
               value: /run/secrets/veyviz/RUNTIME_CONFIG_INTERNAL_SERVICE_TOKEN
+            # SD on demand. Both toggles default false, so this block changes
+            # nothing until an operator sets them. The token is what lets this
+            # controller ask signaling "who is watching this camera"; without it
+            # the demand source refuses to construct, which leaves SD on.
+            - name: RUNTIME_CONFIG_SD_DEMAND_ENABLED
+              value: <runtime-config-sd-demand-enabled>
+            - name: RUNTIME_CONFIG_SD_SEED_ON_DEMAND
+              value: <runtime-config-sd-seed-on-demand>
+            - name: RUNTIME_CONFIG_SD_DEMAND_TENANTS
+              value: <runtime-config-sd-demand-tenants>
+            - name: SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN
             - name: AI_REDIS_URL_FILE
               value: /run/secrets/veyviz/AI_REDIS_URL
             - name: MQTT_BRIDGE_INTERNAL_BASE

@@ -1935,11 +1935,17 @@ app.use(
     new SdDemandAggregator(
       viewerSessionStore,
       liveControlStore,
-      { scard: (key: string) => requireRedis('sd-demand').scard(key) },
+      {
+        scard: (key: string) => requireRedis('sd-demand').scard(key),
+        get: (key: string) => requireRedis('sd-demand').get(key),
+        set: (key: string, value: string, mode: 'NX') =>
+          requireRedis('sd-demand').set(key, value, mode),
+      },
       {
         fallbackDemandKeyPrefix: process.env.MQTT_BRIDGE_FALLBACK_DEMAND_KEY_PREFIX,
         viewerSessionPageSize: Number(process.env.SD_DEMAND_VIEWER_PAGE_SIZE ?? 500),
         viewerSessionMaxPages: Number(process.env.SD_DEMAND_VIEWER_MAX_PAGES ?? 200),
+        storeSettleMs: Number(process.env.SD_DEMAND_STORE_SETTLE_MS ?? 600_000),
       },
     ),
     SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN,

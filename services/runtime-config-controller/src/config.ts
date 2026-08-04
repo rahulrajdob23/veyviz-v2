@@ -73,7 +73,8 @@ export interface RuntimeConfigSdDemandConfig {
    */
   enabled: boolean;
   /**
-   * Default false, and forced false whenever `enabled` is false. False keeps
+   * Default false, and forced false whenever `enabled` is false or a tenant
+   * allowlist is set (seeding has no per-tenant setting). False keeps
    * the behaviour commit 707acd50 shipped: a camera that has never had a stream
    * policy is seeded `always`/streaming, so it can never sit dark. True seeds it
    * `on_demand`/not-streaming instead, so a brand new camera stays off until
@@ -105,10 +106,18 @@ export function loadSdDemandConfig(
   env: NodeJS.ProcessEnv = process.env,
 ): RuntimeConfigSdDemandConfig {
   const enabled = parseOptionalBoolean(env.RUNTIME_CONFIG_SD_DEMAND_ENABLED) ?? false;
+  const tenantIds = cleanCsv(env.RUNTIME_CONFIG_SD_DEMAND_TENANTS);
   return {
     enabled,
+    // Also forced off by a tenant allowlist. Seeding is platform-wide and has no
+    // per-tenant setting, so a staged rollout would otherwise seed a brand new
+    // camera in an UNLISTED tenant dark with no controller watching that tenant
+    // to turn it on. That is the wrong-off this whole feature must avoid, and it
+    // costs only the small saving of a camera nobody has opened yet.
     seedNewCamerasOnDemand:
-      enabled && (parseOptionalBoolean(env.RUNTIME_CONFIG_SD_SEED_ON_DEMAND) ?? false),
+      enabled &&
+      !tenantIds?.length &&
+      (parseOptionalBoolean(env.RUNTIME_CONFIG_SD_SEED_ON_DEMAND) ?? false),
     // 600s, not the browser's 120s tab-hidden grace
     // (`apps/web/hooks/use-stream-viewport-demand.ts`). The browser is
     // releasing a decode; this releases a camera's whole SD feed, and starting
@@ -116,7 +125,7 @@ export function loadSdDemandConfig(
     // much smaller than the cost of blanking a tile somebody comes back to.
     holdDownMs: parsePositiveNumber(env.RUNTIME_CONFIG_SD_DEMAND_HOLD_DOWN_MS, 600_000),
     pollIntervalMs: parsePositiveNumber(env.RUNTIME_CONFIG_SD_DEMAND_POLL_MS, 30_000),
-    tenantIds: cleanCsv(env.RUNTIME_CONFIG_SD_DEMAND_TENANTS),
+    tenantIds,
   };
 }
 

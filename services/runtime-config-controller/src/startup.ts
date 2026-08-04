@@ -32,6 +32,10 @@ import {
 import { SdDemandController, type SdDemandSource } from './sd-demand-controller';
 import { SignalingSdDemandSource } from './sd-demand-source';
 
+/** Distinct from the demand controller's own actor id so an audit can tell a
+ * demand decision from a master-switch-off restore. */
+const SD_DEMAND_RESTORE_ACTOR_ID = 'runtime-config-controller.sd-demand-restore';
+
 export interface RuntimeConfigControllerLogger {
   log(message: string): void;
   error(message: string): void;
@@ -169,12 +173,52 @@ export async function startRuntimeConfigController(
   input: StartRuntimeConfigControllerInput = {},
 ): Promise<RuntimeConfigControllerHandle> {
   const runtimeEnv = input.env ?? process.env;
-  const config = input.config ?? loadControllerStartupConfig(runtimeEnv);
+  const loadedConfig = input.config ?? loadControllerStartupConfig(runtimeEnv);
   const internalToken = resolveInternalToken(runtimeEnv);
   if (!internalToken && runtimeEnv.NODE_ENV === 'production') {
     throw new Error('runtime_config_internal_token_required');
   }
   const logger = input.logger ?? console;
+
+  // THE DEMAND SOURCE IS BUILT FIRST, BEFORE THE TOPOLOGY STORE, AND THE ORDER
+  // IS THE POINT. Seeding new cameras `on_demand` persists and publishes
+  // `sdEnabled: false` — a camera that starts dark and waits for a viewer. Only
+  // the demand controller ever writes it back to true, so seeding before the
+  // source is proven means one construction failure leaves brand new cameras
+  // off with nothing in the product able to turn them on, while startup happily
+  // logs that SD stays on for everything.
+  //
+  // A source that will not construct is logged loudly and the second toggle is
+  // forced off for this process, which leaves every new camera streaming: the
+  // safe side.
+  const sdDemandSource = (() => {
+    if (!loadedConfig.sdDemand.enabled) return null;
+    try {
+      return (
+        input.sdDemandSource ??
+        (input.createSdDemandSource ?? SignalingSdDemandSource.createFromEnv)(runtimeEnv)
+      );
+    } catch (error) {
+      errorJson(logger, 'sd_demand_controller_not_started', {
+        reason: errorMessage(error),
+        impact: 'sd_stays_on_for_every_camera',
+      });
+      return null;
+    }
+  })();
+  const seedNewCamerasOnDemand =
+    loadedConfig.sdDemand.seedNewCamerasOnDemand && sdDemandSource !== null;
+  if (loadedConfig.sdDemand.seedNewCamerasOnDemand && !seedNewCamerasOnDemand) {
+    errorJson(logger, 'sd_demand_seed_on_demand_disabled', {
+      reason: 'demand_source_unavailable',
+      impact: 'new_cameras_are_seeded_always_on',
+    });
+  }
+  const config: RuntimeConfigControllerStartupConfig = {
+    ...loadedConfig,
+    sdDemand: { ...loadedConfig.sdDemand, seedNewCamerasOnDemand },
+  };
+
   const setIntervalFn = input.setInterval ?? ((callback, ms) => setInterval(callback, ms));
   const clearIntervalFn =
     input.clearInterval ??
@@ -288,13 +332,12 @@ export async function startRuntimeConfigController(
   // nothing below is constructed: no poll runs, no demand command is sent, and
   // every camera keeps streaming exactly as it does today.
   //
-  // It also only starts with a REAL source. A demand controller running on a
-  // half-built source is worse than one that never starts, because a source
-  // that cannot see viewers reports zero and turns cameras off under them. So a
-  // source that will not construct is logged loudly and the controller is left
-  // unstarted, which leaves SD on — the safe side.
+  // It also only starts with a REAL source (built above, before any seeding).
+  // A demand controller running on a half-built source is worse than one that
+  // never starts, because a source that cannot see viewers reports zero and
+  // turns cameras off under them, so an absent source leaves SD on.
   const sdDemand = (() => {
-    if (!config.sdDemand.enabled) return null;
+    if (!config.sdDemand.enabled || !sdDemandSource) return null;
     const authority = topologyHandle?.authority;
     if (!authority) {
       errorJson(logger, 'sd_demand_controller_not_started', {
@@ -303,23 +346,62 @@ export async function startRuntimeConfigController(
       });
       return null;
     }
-    try {
-      const source =
-        input.sdDemandSource ??
-        (input.createSdDemandSource ?? SignalingSdDemandSource.createFromEnv)(runtimeEnv);
-      return new SdDemandController(authority, controller, source, {
-        holdDownMs: config.sdDemand.holdDownMs,
-        tenantIds: config.sdDemand.tenantIds,
-      });
-    } catch (error) {
-      errorJson(logger, 'sd_demand_controller_not_started', {
-        reason: errorMessage(error),
-        impact: 'sd_stays_on_for_every_camera',
-      });
-      return null;
-    }
+    return new SdDemandController(authority, controller, sdDemandSource, {
+      holdDownMs: config.sdDemand.holdDownMs,
+      tenantIds: config.sdDemand.tenantIds,
+    });
   })();
   let sdDemandInterval: RuntimeConfigControllerTimer | null = null;
+
+  /**
+   * TURNING THE MASTER SWITCH OFF PUTS THE PRODUCT BACK EXACTLY WHERE IT WAS.
+   *
+   * `sdEnabled: false` is durable: it is a stored policy row and a retained MQTT
+   * payload, and the demand controller is the only thing that ever writes it
+   * back to true. Seeding cannot repair it either, because every seed is a
+   * `$setOnInsert` and these rows already exist. So without this, a camera that
+   * happened to be idle when the switch was turned off stays dark forever and
+   * the switch is a one-way door.
+   *
+   * The same applies to any camera this process will NOT manage — an
+   * `on_demand` camera in a tenant dropped from the allowlist has no controller
+   * watching it either. Both cases are the same rule: if nothing here can turn
+   * a camera back on, it must not be left off.
+   */
+  async function restoreUnmanagedAlwaysOnSd(): Promise<void> {
+    const authority = topologyHandle?.authority;
+    if (!authority) return;
+    const managedTenants = config.sdDemand.tenantIds?.length
+      ? new Set(config.sdDemand.tenantIds)
+      : null;
+    try {
+      const records = await authority.listSdOnDemandStreamPolicies();
+      let restored = 0;
+      let failed = 0;
+      for (const record of records) {
+        const managed = sdDemand && (!managedTenants || managedTenants.has(record.tenantId));
+        if (managed || record.sdEnabled !== false) continue;
+        try {
+          await controller.setCameraSdEnabled({
+            tenantId: record.tenantId,
+            cameraId: record.cameraRecordId,
+            sdEnabled: true,
+            actorId: SD_DEMAND_RESTORE_ACTOR_ID,
+          });
+          restored += 1;
+        } catch {
+          failed += 1;
+        }
+      }
+      if (restored || failed) {
+        logJson(logger, 'sd_demand_always_on_restored', { restored, failed });
+      }
+    } catch (error) {
+      // Never fatal: failing to restore leaves cameras exactly as they were,
+      // and the next start tries again.
+      errorJson(logger, 'sd_demand_always_on_restore_failed', { error: errorMessage(error) });
+    }
+  }
 
   async function runSdDemandTick(): Promise<void> {
     if (stopped || !sdDemand) return;
@@ -341,6 +423,7 @@ export async function startRuntimeConfigController(
   });
 
   await reconcileNow();
+  await restoreUnmanagedAlwaysOnSd();
   interval = setIntervalFn(() => {
     void reconcileNow();
   }, config.reconcileIntervalMs);

@@ -67,10 +67,7 @@ describe('RedisViewerSessionStore', () => {
     assert.equal(String(args[10]).endsWith(':active'), true);
     assert.equal(JSON.stringify(args).includes('raw-user-subject'), false);
     assert.equal(String(args[11]).endsWith(':quota:human:tenant:tenant-a'), true);
-    assert.equal(
-      String(args[12]).endsWith(`:quota:human:subject:tenant-a:${digest('a')}`),
-      true,
-    );
+    assert.equal(String(args[12]).endsWith(`:quota:human:subject:tenant-a:${digest('a')}`), true);
     assert.equal(
       String(args[13]).endsWith(`:quota:surface:web:subject:tenant-a:${digest('a')}`),
       true,
@@ -95,10 +92,7 @@ describe('RedisViewerSessionStore', () => {
     assert.equal(args[1], 12);
     assert.equal(String(args[10]).endsWith(':active'), true);
     assert.equal(String(args[11]).endsWith(':quota:human:tenant:tenant-a'), true);
-    assert.equal(
-      String(args[12]).endsWith(`:quota:human:subject:tenant-a:${digest('a')}`),
-      true,
-    );
+    assert.equal(String(args[12]).endsWith(`:quota:human:subject:tenant-a:${digest('a')}`), true);
     assert.equal(
       String(args[13]).endsWith(`:quota:surface:web:subject:tenant-a:${digest('a')}`),
       true,
@@ -137,7 +131,19 @@ describe('RedisViewerSessionStore', () => {
       },
     };
     const store = new RedisViewerSessionStore(() => redis as never);
-    await store.claimSecurityEvent({ eventId: 'event-c', type: 'iam.live-reader.principal-authorization-invalidated.v1', tenantId: 'tenant-a', issuedAt: Date.now(), authzVersion: 5, principalIdHash: digest('a'), reason: 'binding_removed', signature: 'signed' }, 86_400_000);
+    await store.claimSecurityEvent(
+      {
+        eventId: 'event-c',
+        type: 'iam.live-reader.principal-authorization-invalidated.v1',
+        tenantId: 'tenant-a',
+        issuedAt: Date.now(),
+        authzVersion: 5,
+        principalIdHash: digest('a'),
+        reason: 'binding_removed',
+        signature: 'signed',
+      },
+      86_400_000,
+    );
     assert.match(script, /version < current/);
     assert.doesNotMatch(script, /version <= current/);
   });
@@ -186,12 +192,57 @@ describe('RedisViewerSessionStore', () => {
     assert.equal(page?.records.length, 1);
   });
 
+  it('strict listPage refuses an unreadable row but still treats an expired one as gone', async () => {
+    // Revocation must keep terminating what it can read; a viewer COUNT must
+    // not read "one row I cannot parse" as "one fewer viewer", because that is
+    // how a watched camera reaches zero and goes dark.
+    const second = '00000000-0000-4000-8000-000000000002';
+    const redis = (values: (string | null)[]) => ({
+      sscan: async () => ['0', [id, second]],
+      mget: async () => values,
+      sadd: async () => 1,
+      pttl: async () => -2,
+      pexpire: async () => 1,
+    });
+    const store = (values: (string | null)[]) =>
+      new RedisViewerSessionStore(() => redis(values) as never);
+    const selector = { kind: 'tenant', tenantId: 'tenant-a' } as const;
+
+    const lenient = await store([JSON.stringify(record()), '{ not json']).listPage?.(
+      selector,
+      undefined,
+      100,
+    );
+    assert.equal(lenient?.records.length, 1, 'revocation behaviour is unchanged');
+
+    await assert.rejects(
+      store([JSON.stringify(record()), '{ not json']).listPage?.(selector, undefined, 100, {
+        strict: true,
+      }) as Promise<unknown>,
+      /viewer session record could not be read/,
+    );
+
+    const expired = await store([JSON.stringify(record()), null]).listPage?.(
+      selector,
+      undefined,
+      100,
+      { strict: true },
+    );
+    assert.equal(
+      expired?.records.length,
+      1,
+      'an index member whose session key has expired is the ordinary way a viewer leaves',
+    );
+  });
+
   it('does not shorten a shared index owned by a longer machine lease', async () => {
     const long = record();
     long.leaseClass = 'machine';
     long.clientSurface = 'machine';
     long.expiresAt = Date.now() + 3_600_000;
-    const pexpire = async () => { throw new Error('shared TTL must not be shortened'); };
+    const pexpire = async () => {
+      throw new Error('shared TTL must not be shortened');
+    };
     const redis = {
       smembers: async () => [id],
       mget: async () => [JSON.stringify(long)],

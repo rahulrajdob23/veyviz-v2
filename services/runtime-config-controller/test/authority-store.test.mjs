@@ -198,10 +198,14 @@ test('camera stream policy is versioned in Runtime Config authority and overlays
   });
   const snapshot = await store.loadSnapshot();
 
-  assert.equal(first.version, 1);
-  assert.equal(second.version, 2);
+  // publishSnapshot now seeds the authoritative policy at version 1, so the
+  // first operator write is version 2. Before that, a camera added while the
+  // service was running had no policy row and no retained publish until the
+  // next controller restart.
+  assert.equal(first.version, 2);
+  assert.equal(second.version, 3);
   assert.equal(snapshot.cameras[0].streamPolicy.aiHdEnabled, false);
-  assert.equal(snapshot.cameras[0].streamPolicy.version, 2);
+  assert.equal(snapshot.cameras[0].streamPolicy.version, 3);
   await assert.rejects(
     store.setCameraStreamPolicy({
       tenantId: 'tenant-b',
@@ -426,7 +430,7 @@ test('sdMode write persists and bumps version', async () => {
   });
 
   assert.equal(record.sdMode, 'on_demand');
-  assert.equal(record.version, 1);
+  assert.equal(record.version, 2, 'version 1 is the seed publishSnapshot wrote');
 });
 
 test('an aiHdEnabled-only write preserves a previously set sdMode (replaceOne carry-forward)', async () => {
@@ -464,7 +468,7 @@ test('an aiHdEnabled-only write preserves a previously set sdMode (replaceOne ca
 
   assert.equal(second.sdMode, 'on_demand');
   assert.equal(second.aiHdEnabled, false);
-  assert.equal(second.version, 2);
+  assert.equal(second.version, 3, 'version 1 is the seed publishSnapshot wrote');
 });
 
 test('a record written before sdMode existed reads back as always from listCameraStreamPolicies and loadSnapshot', async () => {
@@ -582,7 +586,7 @@ test('an ai_hd direct write persists delivery and the authorized service clients
 
   assert.equal(record.aiHdDelivery, 'direct');
   assert.deepEqual(record.aiHdAllowedClients, ['pukalakkatt-ai-runtime-prod-v2']);
-  assert.equal(record.version, 1);
+  assert.equal(record.version, 2, 'version 1 is the seed publishSnapshot wrote');
 
   const listed = await store.listCameraStreamPolicies('tenant-a');
   assert.equal(listed[0].aiHdDelivery, 'direct');
@@ -610,7 +614,7 @@ test('an aiHdEnabled-only write does not silently revert direct delivery back to
   assert.equal(second.aiHdEnabled, false);
   assert.equal(second.aiHdDelivery, 'direct');
   assert.deepEqual(second.aiHdAllowedClients, ['pukalakkatt-ai-runtime-prod-v2', 'kgf-ai-runtime']);
-  assert.equal(second.version, 2);
+  assert.equal(second.version, 3, 'version 1 is the seed publishSnapshot wrote');
 });
 
 test('a policy written without ai_hd delivery fields reads back without them (absent == cloud)', async () => {
@@ -720,8 +724,91 @@ test('ai_hd direct-feed inputs outside the contract fail closed', async () => {
     'more than 16 authorized clients is rejected',
   );
 
+  // The camera now carries the policy publishSnapshot seeded, so "nothing
+  // reached the collection" is proven by that seed being untouched rather than
+  // by an empty list: same version, same author, and none of the rejected
+  // ai_hd fields present.
   const listed = await store.listCameraStreamPolicies('tenant-a');
-  assert.deepEqual(listed, [], 'no rejected write reached the authority collection');
+  assert.equal(listed.length, 1);
+  assert.equal(listed[0].version, 1);
+  assert.equal(listed[0].updatedBy, 'topology-snapshot-migration');
+  assert.equal(listed[0].aiHdEnabled, false);
+  assert.equal(listed[0].aiHdDelivery, undefined);
+  assert.equal(listed[0].aiHdAllowedClients, undefined);
+});
+
+test('a camera added while the service is running gets its policy and its retained publish', async () => {
+  // Seeding used to run only in initialize(). A camera installed at a customer
+  // site therefore got neither toggle until the next controller restart -- and
+  // with the seed switch on, "no policy row" means it is not in the on_demand
+  // fleet the demand controller polls, so nothing would ever turn its SD on.
+  const db = new MemoryDb();
+  const store = new MongoRuntimeConfigAuthorityStore(db, { seedSdOnDemand: true });
+  await store.initialize();
+  await store.publishSnapshot({
+    tenantId: 'tenant-a',
+    version: 1,
+    sourceEventId: 'runtime-camera-1',
+    snapshot: {
+      cameras: [
+        { tenantId: 'tenant-a', id: 'camera-record-1', cameraId: 'cam-1', agentId: 'agent-1' },
+      ],
+    },
+  });
+
+  const seeded = policyRow(db);
+  assert.equal(seeded.sdMode, 'on_demand', 'the second toggle reaches a runtime-added camera');
+  assert.equal(seeded.sdEnabled, false);
+  assert.equal(seeded.version, 1);
+  assert.equal(outboxRow(db, 1).status, 'pending', 'and it is queued for its retained publish');
+  assert.deepEqual(
+    (await store.listSdOnDemandStreamPolicies()).map((row) => row.cameraRecordId),
+    ['camera-record-1'],
+    'so the demand controller can see it without a restart',
+  );
+});
+
+test('a later snapshot does not requeue a camera that already has a policy', async () => {
+  // Every topology edit would otherwise republish the whole fleet.
+  const db = new MemoryDb();
+  const store = new MongoRuntimeConfigAuthorityStore(db);
+  await store.initialize();
+  const publish = (version, sourceEventId, extraCamera = []) =>
+    store.publishSnapshot({
+      tenantId: 'tenant-a',
+      version,
+      sourceEventId,
+      snapshot: {
+        cameras: [
+          { tenantId: 'tenant-a', id: 'camera-record-1', cameraId: 'cam-1', agentId: 'agent-1' },
+          ...extraCamera,
+        ],
+      },
+    });
+
+  await publish(1, 'requeue-guard-1');
+  await store.setCameraStreamPolicy({
+    tenantId: 'tenant-a',
+    cameraId: 'cam-1',
+    aiHdEnabled: true,
+    actorId: 'admin-1',
+  });
+  await store.markStreamPolicyPublished(policyRow(db));
+  await publish(2, 'requeue-guard-2', [
+    { tenantId: 'tenant-a', id: 'camera-record-2', cameraId: 'cam-2', agentId: 'agent-1' },
+  ]);
+
+  assert.equal(
+    outboxRow(db, 2).status,
+    'published',
+    'the existing camera is not dragged back to pending',
+  );
+  assert.equal(
+    db.collection('runtime_config_stream_policy_outbox').rows.get('tenant-a:camera-record-2:1')
+      .status,
+    'pending',
+    'the new camera is queued',
+  );
 });
 
 test('an sd demand write flips sdEnabled and carries every other policy field forward', async () => {
@@ -756,10 +843,10 @@ test('an sd demand write flips sdEnabled and carries every other policy field fo
   // ai_hd field. This assertion is the one that fails if that carry-forward is dropped.
   assert.deepEqual(record.aiHdAllowedClients, ['pukalakkatt-ai-runtime-prod-v2']);
   assert.equal(record.reason, 'sd_demand');
-  assert.equal(record.version, 2);
+  assert.equal(record.version, 3, 'version 1 is the seed publishSnapshot wrote');
   assert.equal(record.updatedBy, 'sd-demand-controller');
   assert.equal(policyRow(db).sdEnabled, false);
-  assert.equal(outboxRow(db, 2).reason, 'sd_demand');
+  assert.equal(outboxRow(db, 3).reason, 'sd_demand');
 });
 
 test('an sd demand write is a no-op on an always camera', async () => {
@@ -780,8 +867,8 @@ test('an sd demand write is a no-op on an always camera', async () => {
 
   assert.equal(changed, false);
   assert.equal(record.sdEnabled, true, 'the stored value is untouched');
-  assert.equal(policyRow(db).version, 1, 'no version bump');
-  assert.equal(outboxRow(db, 2), undefined, 'no outbox row');
+  assert.equal(policyRow(db).version, 2, 'no version bump past the operator write');
+  assert.equal(outboxRow(db, 3), undefined, 'no outbox row');
 });
 
 test('an sd demand write repeated at the same value writes nothing', async () => {
@@ -806,17 +893,20 @@ test('an sd demand write repeated at the same value writes nothing', async () =>
 
   assert.equal(first.changed, true);
   assert.equal(second.changed, false);
-  assert.equal(policyRow(db).version, 2, 'a steady-state poll bumps no version');
-  assert.equal(outboxRow(db, 3), undefined, 'a steady-state poll queues no publish');
+  assert.equal(policyRow(db).version, 3, 'a steady-state poll bumps no version');
+  assert.equal(outboxRow(db, 4), undefined, 'a steady-state poll queues no publish');
 });
 
 test('an sd demand write for a camera with no policy record fails closed', async () => {
   const { store } = await seedCameraStore('sd-demand-missing-1');
 
+  // A camera that is not in the snapshot at all, so nothing seeded a policy for
+  // it. Demand only ever acts on cameras it listed from this collection, so an
+  // absent record is a race, never a camera to create.
   await assert.rejects(
     store.setCameraSdEnabled({
       tenantId: 'tenant-a',
-      cameraId: 'cam-1',
+      cameraId: 'cam-not-in-any-snapshot',
       sdEnabled: true,
       actorId: 'sd-demand-controller',
     }),

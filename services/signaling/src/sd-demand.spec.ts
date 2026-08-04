@@ -6,6 +6,9 @@ import type { ViewerSessionRecord, ViewerSessionSelector } from './viewer-sessio
 type Session = Pick<ViewerSessionRecord, 'tenantId' | 'agentId' | 'cameraId'> &
   Partial<ViewerSessionRecord>;
 
+const NOW = 1_000_000;
+const STORE_EPOCH_KEY = 'live:sd-demand:store-epoch:v1';
+
 function harness({
   sessions = [] as Session[],
   leases = {} as Record<string, string[]>,
@@ -15,19 +18,31 @@ function harness({
   failViewers = false,
   failLeases = false,
   failFallback = false,
+  // A store that has stood since well before the settle window. Absent means an
+  // instance that was just wiped or has never been used.
+  storeEpoch = '1000' as string | null,
 } = {}) {
+  const keys = new Map<string, string>(storeEpoch === null ? [] : [[STORE_EPOCH_KEY, storeEpoch]]);
   const state = {
     sessions,
     leases,
     fallback,
+    keys,
     scardKeys: [] as string[],
     listedTenants: [] as string[],
+    strictPages: [] as boolean[],
     pages: 0,
   };
   const sessionStore = {
-    async listPage(selector: ViewerSessionSelector, cursor: string | undefined, limit: number) {
+    async listPage(
+      selector: ViewerSessionSelector,
+      cursor: string | undefined,
+      limit: number,
+      options: { strict?: boolean } = {},
+    ) {
       if (failViewers) throw new Error('redis down');
       state.pages += 1;
+      state.strictPages.push(options.strict === true);
       if (selector.kind !== 'tenant') throw new Error('unexpected selector');
       if (!cursor) state.listedTenants.push(selector.tenantId);
       const rows = state.sessions.filter((row) => row.tenantId === selector.tenantId);
@@ -57,11 +72,19 @@ function harness({
       state.scardKeys.push(key);
       return state.fallback[key] ?? 0;
     },
+    async get(key: string) {
+      return keys.get(key) ?? null;
+    },
+    async set(key: string, value: string, _mode: 'NX') {
+      if (keys.has(key)) return null;
+      keys.set(key, value);
+      return 'OK';
+    },
   };
   const aggregator = new SdDemandAggregator(sessionStore, leaseStore, redis, {
     viewerSessionPageSize: pageSize,
     viewerSessionMaxPages: maxPages,
-    now: () => 1_000,
+    now: () => NOW,
   });
   return { state, aggregator };
 }
@@ -72,7 +95,7 @@ test('a camera nobody is watching reports zero from every signal', async () => {
   const { aggregator } = harness();
   const result = await aggregator.read([CAM]);
   assert.deepEqual(result.entries, [
-    { ...CAM, viewers: 0, sdH264Leases: 0, fallbackClients: 0, demand: 0 },
+    { ...CAM, viewers: 0, machineViewers: 0, sdH264Leases: 0, fallbackClients: 0, demand: 0 },
   ]);
 });
 
@@ -106,8 +129,10 @@ test('a customised mqtt-bridge key prefix is honoured', async () => {
     { listCameraLeaseIds: async () => [] },
     {
       scard: async (key: string) => (key === 'other:group:kgf-studio:agent-1:cam-01' ? 4 : 0),
+      get: async () => '1000',
+      set: async () => null,
     },
-    { fallbackDemandKeyPrefix: 'other' },
+    { fallbackDemandKeyPrefix: 'other', now: () => NOW },
   );
   assert.equal((await aggregator.read([CAM])).entries[0].fallbackClients, 0);
   assert.equal((await custom.read([CAM])).entries[0].fallbackClients, 4);
@@ -177,6 +202,81 @@ test('FAIL SAFE: any signal failing rejects the whole read, never a partial coun
     const { aggregator } = harness({ [failure]: true });
     await assert.rejects(aggregator.read([CAM]), /redis down/, failure);
   }
+});
+
+test('FAIL SAFE: a wiped store cannot answer zero, and re-arms its own settle window', async () => {
+  // The fleet-killer. Flush the Redis and every signal still SUCCEEDS with an
+  // empty result, so without this the very next poll reports "nobody is
+  // watching anywhere" and one hold-down later every camera in every tenant is
+  // dark with every health signal green.
+  const wiped = harness({ sessions: [{ ...CAM }], storeEpoch: null });
+  await assert.rejects(wiped.aggregator.read([CAM]), /not been used|only just established/);
+  assert.equal(
+    wiped.state.keys.get(STORE_EPOCH_KEY),
+    String(NOW),
+    'the reader plants the epoch it will later require',
+  );
+
+  // Still inside the settle window: refused again, not counted.
+  const settling = harness({ storeEpoch: String(NOW - 599_999) });
+  await assert.rejects(settling.aggregator.read([CAM]), /sd demand store has not stood/);
+
+  // One millisecond past it, the same empty store is finally allowed to say zero.
+  const settled = harness({ storeEpoch: String(NOW - 600_000) });
+  assert.equal((await settled.aggregator.read([CAM])).entries[0].demand, 0);
+});
+
+test('FAIL SAFE: an epoch that cannot be read is a store we do not vouch for', async () => {
+  // Number(null) and Number('') are both 0, which would otherwise read as an
+  // epoch established at the beginning of time and therefore settled forever.
+  for (const epoch of ['', '   ', 'not-a-number', '0', '-1', String(NOW + 1)]) {
+    const { aggregator } = harness({ storeEpoch: epoch });
+    await assert.rejects(aggregator.read([CAM]), /sd_demand_store_not_settled|has not stood/);
+  }
+});
+
+test('the viewer page is read in strict mode, so an unreadable row is not a missing viewer', async () => {
+  const { aggregator, state } = harness({ sessions: [{ ...CAM }] });
+  await aggregator.read([CAM]);
+  assert.deepEqual(state.strictPages, [true]);
+});
+
+test('a machine reader is reported but does not hold SD up on its own', async () => {
+  // The AI service client on hd_ai is always-on by design; letting it count as
+  // demand would mean SD never stops on any camera an AI vendor is attached to,
+  // which is the whole saving. The transcoder is the other machine reader and
+  // it cannot hold a read ticket without a live sd_h264/hd lease, so the human
+  // behind it is still counted through signal 2.
+  const { aggregator } = harness({
+    sessions: [
+      { ...CAM, clientSurface: 'machine' },
+      { ...CAM, clientSurface: 'machine' },
+    ],
+  });
+  const entry = (await aggregator.read([CAM])).entries[0];
+  assert.equal(entry.machineViewers, 2, 'the exclusion is visible, not silent');
+  assert.equal(entry.viewers, 0);
+  assert.equal(entry.demand, 0);
+
+  const withHuman = harness({
+    sessions: [
+      { ...CAM, clientSurface: 'machine' },
+      { ...CAM, clientSurface: 'web' },
+    ],
+  });
+  const shared = (await withHuman.aggregator.read([CAM])).entries[0];
+  assert.equal(shared.viewers, 1);
+  assert.equal(shared.demand, 1, 'a person watching still holds the stream up');
+});
+
+test('a machine reader serving a human is still counted through its lease', async () => {
+  const { aggregator } = harness({
+    sessions: [{ ...CAM, clientSurface: 'machine' }],
+    leases: { 'sd_h264|kgf-studio|agent-1|cam-01': ['lease-a'] },
+  });
+  const entry = (await aggregator.read([CAM])).entries[0];
+  assert.equal(entry.viewers, 0);
+  assert.equal(entry.demand, 1, 'the transcoder cannot read without this lease being live');
 });
 
 test('a malformed entry is refused rather than counted as zero', async () => {

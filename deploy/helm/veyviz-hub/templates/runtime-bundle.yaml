@@ -9355,7 +9355,7 @@ spec:
         veyviz.io/gitops-entrypoint: env-prod
         veyviz.io/scaffold: 'true'
         veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
-        checksum.veyviz.com/secretproviderclass-runtime-config-controller-secr-45fdd5fe0f20: sha256:2356dd6b9cc31be5bd257dca63cb7766102ff7b61ff8d7dcb8fc0185278909e4
+        checksum.veyviz.com/secretproviderclass-runtime-config-controller-secr-45fdd5fe0f20: sha256:3b03fd36c51834d9d9e85425a1baf72ff8ace532ed4bcfce842ecf989412ca61
       labels:
         app.kubernetes.io/component: runtime-config
         app.kubernetes.io/name: runtime-config-controller
@@ -9398,6 +9398,14 @@ spec:
               value: {{ (not .Values.cloudProcessor.enabled) | quote }}
             - name: RUNTIME_CONFIG_INTERNAL_TOKEN_FILE
               value: /run/secrets/veyviz/RUNTIME_CONFIG_INTERNAL_SERVICE_TOKEN
+            - name: RUNTIME_CONFIG_SD_DEMAND_ENABLED
+              value: {{ .Values.runtime.sdDemandEnabled | default "" | quote }}
+            - name: RUNTIME_CONFIG_SD_SEED_ON_DEMAND
+              value: {{ .Values.runtime.sdDemandSeedOnDemand | default "" | quote }}
+            - name: RUNTIME_CONFIG_SD_DEMAND_TENANTS
+              value: {{ .Values.runtime.sdDemandTenants | default "" | quote }}
+            - name: SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN
             - name: AI_REDIS_URL_FILE
               value: /run/secrets/veyviz/AI_REDIS_URL
             - name: MQTT_BRIDGE_INTERNAL_BASE
@@ -12353,6 +12361,13 @@ spec:
         path: "AI_REDIS_URL"
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-live-video-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "MQTT_BRIDGE_INTERNAL_TOKEN"
+      # Read-only, and mounted unconditionally rather than behind the SD demand
+      # toggle: the CSI volume is all-or-nothing at pod start, so a secret that
+      # appears only when a Helm value flips would turn that value into a
+      # ContainerCreating outage on any cluster whose Terraform had not run
+      # first. The matching secretAccessor binding is in the tenant tfvars.
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-signaling-live-control-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "SIGNALING_LIVE_CONTROL_INTERNAL_SERVICE_TOKEN"
   provider: gke
 ---
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "live-video")) "true" }}

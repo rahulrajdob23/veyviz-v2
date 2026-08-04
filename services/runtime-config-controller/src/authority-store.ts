@@ -175,6 +175,8 @@ type SnapshotDocument = Document &
     updatedAt: string;
   };
 
+type SnapshotCamera = NonNullable<RuntimeConfigTopologySnapshot['cameras']>[number];
+
 type StreamPolicyDocument = Document & CameraStreamPolicyRecord & { _id: string };
 
 type StreamPolicyOutboxDocument = Document &
@@ -254,93 +256,112 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
       .collection<SnapshotDocument>(SNAPSHOT_COLLECTION)
       .find({})
       .toArray();
-    const policies = this.db.collection<StreamPolicyDocument>(STREAM_POLICY_COLLECTION);
-    const outbox = this.db.collection<StreamPolicyOutboxDocument>(STREAM_POLICY_OUTBOX_COLLECTION);
 
     for (const snapshot of snapshots) {
       for (const camera of snapshot.snapshot.cameras ?? []) {
-        const tenantId = optionalString(snapshot.tenantId);
-        const cameraRecordId = optionalString(camera.id) ?? optionalString(camera.cameraId);
-        const cameraId = optionalString(camera.cameraId) ?? optionalString(camera.id);
-        const agentId = optionalString(camera.agentId);
-        // A row with no tenant, no camera id or no agent cannot address a
-        // publish at all, so it gets no policy — but it is refused by name, not
-        // dropped. This is the only skip left in this loop.
-        if (!tenantId || !cameraRecordId || !cameraId || !agentId) {
-          logStreamPolicyRequeueIssue('runtime_config_stream_policy_requeue_refused', {
-            tenantId: tenantId ?? null,
-            cameraId: cameraId ?? null,
-            cameraRecordId: cameraRecordId ?? null,
-            field: !tenantId ? 'tenantId' : !cameraRecordId || !cameraId ? 'cameraId' : 'agentId',
-            impact: 'no_stream_policy_published_camera_will_not_stream',
-          });
-          continue;
-        }
-        const storedAiHdEnabled: unknown = camera.streamPolicy?.aiHdEnabled;
-        if (
-          storedAiHdEnabled !== undefined &&
-          storedAiHdEnabled !== null &&
-          typeof storedAiHdEnabled !== 'boolean'
-        ) {
-          logStreamPolicyRequeueIssue('runtime_config_stream_policy_requeue_field_invalid', {
-            tenantId,
-            cameraId,
-            cameraRecordId,
-            field: 'streamPolicy.aiHdEnabled',
-            defaultedTo: false,
-          });
-        }
-        const id = `${tenantId}:${cameraRecordId}`;
-        const seeded: CameraStreamPolicyRecord = {
-          tenantId,
-          cameraRecordId,
-          cameraId,
-          agentId,
-          // A stored `sdEnabled` always wins in either position. Only a camera
-          // that carries no value at all is decided by the switch: off, it
-          // streams (the 707acd50 default — a new camera is never dark); on, it
-          // waits for a viewer, which is only safe because the switch cannot be
-          // set unless the demand controller is also running to turn it on.
-          sdEnabled: this.seedSdOnDemand
-            ? camera.streamPolicy?.sdEnabled === true
-            : camera.streamPolicy?.sdEnabled !== false,
-          // Missing or malformed `aiHdEnabled` defaults to false instead of
-          // skipping the camera. Skipping is what turned a legacy row — one
-          // written before this field existed — into a permanently dark camera.
-          // False is the same default `services/topology/src/services/
-          // day-one-topology-bootstrap.ts:233` writes, and it is the safe
-          // direction of the two: true would start a billed HD AI feed nobody
-          // enabled, while false still leaves SD running, because `sdEnabled`
-          // defaults true here exactly as it does in `setCameraStreamPolicy`
-          // and in that bootstrap.
-          aiHdEnabled: storedAiHdEnabled === true,
-          sdMode: this.seedSdOnDemand ? 'on_demand' : 'always',
-          version: Math.max(1, Number(camera.streamPolicy?.version) || 1),
-          updatedAt: Number(camera.streamPolicy?.updatedAt) || Date.now(),
-          updatedBy: camera.streamPolicy?.updatedBy?.trim() || 'topology-snapshot-migration',
-        };
-        await policies.updateOne(
-          { _id: id },
-          { $setOnInsert: { _id: id, ...seeded } },
-          { upsert: true },
-        );
-        const current = (await policies.findOne({ _id: id }))!;
-        const { _id: _policyDocumentId, ...authoritativePolicy } = current;
-        await outbox.updateOne(
-          { _id: `${id}:${current.version}` },
-          {
-            $set: {
-              ...authoritativePolicy,
-              status: 'pending',
-              attempts: 0,
-              nextAttemptAt: new Date(0).toISOString(),
-            },
-            $unset: { publishedAt: '', lastFailureReason: '' },
-          },
-          { upsert: true },
-        );
+        await this.seedCameraStreamPolicy(snapshot.tenantId, camera, { requeueExisting: true });
       }
     }
+  }
+
+  /**
+   * Seed one camera's authoritative stream policy and queue it for publication.
+   *
+   * `requeueExisting` is the whole difference between the two callers.
+   * `initialize()` republishes every camera so a retained MQTT payload exists
+   * after a broker or controller restart. `publishSnapshot` must publish only a
+   * camera that had NO policy at all, or every topology edit anywhere would
+   * republish the entire fleet.
+   */
+  private async seedCameraStreamPolicy(
+    rawTenantId: unknown,
+    camera: SnapshotCamera,
+    { requeueExisting }: { requeueExisting: boolean },
+  ): Promise<void> {
+    const policies = this.db.collection<StreamPolicyDocument>(STREAM_POLICY_COLLECTION);
+    const outbox = this.db.collection<StreamPolicyOutboxDocument>(STREAM_POLICY_OUTBOX_COLLECTION);
+    const tenantId = optionalString(rawTenantId);
+    const cameraRecordId = optionalString(camera.id) ?? optionalString(camera.cameraId);
+    const cameraId = optionalString(camera.cameraId) ?? optionalString(camera.id);
+    const agentId = optionalString(camera.agentId);
+    // A row with no tenant, no camera id or no agent cannot address a publish at
+    // all, so it gets no policy — but it is refused by name, not dropped. This
+    // is the only skip left here.
+    if (!tenantId || !cameraRecordId || !cameraId || !agentId) {
+      logStreamPolicyRequeueIssue('runtime_config_stream_policy_requeue_refused', {
+        tenantId: tenantId ?? null,
+        cameraId: cameraId ?? null,
+        cameraRecordId: cameraRecordId ?? null,
+        field: !tenantId ? 'tenantId' : !cameraRecordId || !cameraId ? 'cameraId' : 'agentId',
+        impact: 'no_stream_policy_published_camera_will_not_stream',
+      });
+      return;
+    }
+    const storedAiHdEnabled: unknown = camera.streamPolicy?.aiHdEnabled;
+    if (
+      storedAiHdEnabled !== undefined &&
+      storedAiHdEnabled !== null &&
+      typeof storedAiHdEnabled !== 'boolean'
+    ) {
+      logStreamPolicyRequeueIssue('runtime_config_stream_policy_requeue_field_invalid', {
+        tenantId,
+        cameraId,
+        cameraRecordId,
+        field: 'streamPolicy.aiHdEnabled',
+        defaultedTo: false,
+      });
+    }
+    const id = `${tenantId}:${cameraRecordId}`;
+    const seeded: CameraStreamPolicyRecord = {
+      tenantId,
+      cameraRecordId,
+      cameraId,
+      agentId,
+      // A stored `sdEnabled` always wins in either position. Only a camera
+      // that carries no value at all is decided by the switch: off, it
+      // streams (the 707acd50 default — a new camera is never dark); on, it
+      // waits for a viewer, which is only safe because the switch cannot be
+      // set unless the demand controller is also running to turn it on.
+      sdEnabled: this.seedSdOnDemand
+        ? camera.streamPolicy?.sdEnabled === true
+        : camera.streamPolicy?.sdEnabled !== false,
+      // Missing or malformed `aiHdEnabled` defaults to false instead of
+      // skipping the camera. Skipping is what turned a legacy row — one
+      // written before this field existed — into a permanently dark camera.
+      // False is the same default `services/topology/src/services/
+      // day-one-topology-bootstrap.ts:233` writes, and it is the safe
+      // direction of the two: true would start a billed HD AI feed nobody
+      // enabled, while false still leaves SD running, because `sdEnabled`
+      // defaults true here exactly as it does in `setCameraStreamPolicy`
+      // and in that bootstrap.
+      aiHdEnabled: storedAiHdEnabled === true,
+      sdMode: this.seedSdOnDemand ? 'on_demand' : 'always',
+      version: Math.max(1, Number(camera.streamPolicy?.version) || 1),
+      updatedAt: Number(camera.streamPolicy?.updatedAt) || Date.now(),
+      updatedBy: camera.streamPolicy?.updatedBy?.trim() || 'topology-snapshot-migration',
+    };
+    const upsert = await policies.updateOne(
+      { _id: id },
+      { $setOnInsert: { _id: id, ...seeded } },
+      { upsert: true },
+    );
+    const inserted = 'upsertedCount' in upsert && upsert.upsertedCount === 1;
+    if (!inserted && !requeueExisting) return;
+    const current = (await policies.findOne({ _id: id }))!;
+    const { _id: _policyDocumentId, ...authoritativePolicy } = current;
+    await outbox.updateOne(
+      { _id: `${id}:${current.version}` },
+      {
+        $set: {
+          ...authoritativePolicy,
+          status: 'pending',
+          attempts: 0,
+          nextAttemptAt: new Date(0).toISOString(),
+        },
+        $unset: { publishedAt: '', lastFailureReason: '' },
+      },
+      { upsert: true },
+    );
   }
 
   async requestRefresh(input: {
@@ -437,6 +458,9 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
       existing.sourceEventId === sourceEventId &&
       existing.contentHash === contentHash
     ) {
+      // Even an idempotent re-publish seeds, because the first attempt may have
+      // written the snapshot and then died before the policy rows existed.
+      await this.seedSnapshotCameras(tenantId, mergedSnapshot);
       return { tenantId, version: existing.version, sourceEventId, contentHash, idempotent: true };
     }
     if (existing && input.version <= existing.version) {
@@ -460,7 +484,25 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
       throw new Error('runtime_config_snapshot_version_conflict');
     }
 
+    // A camera added while this service is running gets its policy row and its
+    // retained publish HERE. Without it, seeding only ever ran in
+    // `initialize()`, so a camera installed at a customer site got neither
+    // toggle until the next controller restart — and with the second toggle on,
+    // "neither toggle" means it is not in the on_demand fleet the demand
+    // controller polls, so nothing would ever have turned its SD on.
+    await this.seedSnapshotCameras(tenantId, mergedSnapshot);
+
     return { tenantId, version: input.version, sourceEventId, contentHash, idempotent: false };
+  }
+
+  /** Seed-and-enqueue only cameras that had no policy at all. */
+  private async seedSnapshotCameras(
+    tenantId: string,
+    snapshot: RuntimeConfigTopologySnapshot,
+  ): Promise<void> {
+    for (const camera of snapshot.cameras ?? []) {
+      await this.seedCameraStreamPolicy(tenantId, camera, { requeueExisting: false });
+    }
   }
 
   async loadSnapshot(): Promise<RuntimeConfigTopologySnapshot> {

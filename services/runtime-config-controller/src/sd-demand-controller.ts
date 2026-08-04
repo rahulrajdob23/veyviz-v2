@@ -70,6 +70,10 @@ export class SdDemandController {
   private readonly now: () => number;
   private readonly tenantIds: ReadonlySet<string> | null;
   private inFlight: Promise<void> | null = null;
+  // The last fleet this controller could see. Only used to wake cameras back up
+  // when the authority itself cannot be read, which is the one failure where
+  // there is no fresh list to work from.
+  private lastKnownRecords: readonly CameraStreamPolicyRecord[] = [];
 
   constructor(
     private readonly authority: Pick<RuntimeConfigAuthorityStore, 'listSdOnDemandStreamPolicies'>,
@@ -103,9 +107,23 @@ export class SdDemandController {
   }
 
   private async runTick(): Promise<void> {
-    const records = (await this.authority.listSdOnDemandStreamPolicies()).filter(
-      (record) => !this.tenantIds || this.tenantIds.has(record.tenantId),
-    );
+    let records: CameraStreamPolicyRecord[];
+    try {
+      records = (await this.authority.listSdOnDemandStreamPolicies()).filter(
+        (record) => !this.tenantIds || this.tenantIds.has(record.tenantId),
+      );
+    } catch (error) {
+      // The authority is the only place the fleet is written down, so a failed
+      // read is the deepest "I do not know" there is. Wake from the last list
+      // this controller saw: those writes go to the same store that just
+      // failed and will mostly fail too, which is why they are counted and
+      // summarised rather than logged one per camera.
+      logWarning('sd_demand_authority_unavailable', error);
+      this.idleSince.clear();
+      await this.wakeEverything('authority_unavailable', error, this.lastKnownRecords);
+      return;
+    }
+    this.lastKnownRecords = records;
 
     let demand: Map<string, number>;
     try {
@@ -119,10 +137,16 @@ export class SdDemandController {
       // a customer with a dark tile on the phone; a camera left on wrongly
       // costs pennies. Unknown demand is not zero demand — reading a signaling
       // outage as "no viewers anywhere" would kill SD fleet-wide one hold-down
-      // into the incident. Drop every armed hold-down so recovery serves a
-      // fresh window, and write nothing.
+      // into the incident.
+      //
+      // Clearing the hold-downs is not enough on its own: a camera already
+      // turned off stays off, so a viewer arriving during the outage opens a
+      // dark tile and nothing in the system will fix it until demand can be
+      // read again. "I do not know" therefore means WAKE EVERYTHING UP, not
+      // "change nothing".
       this.idleSince.clear();
       logWarning('sd_demand_source_unavailable', error);
+      await this.wakeEverything('source_unavailable', error, records);
       return;
     }
 
@@ -165,7 +189,36 @@ export class SdDemandController {
     if (await this.publish(record, false)) this.idleSince.delete(key);
   }
 
-  private async publish(record: CameraStreamPolicyRecord, sdEnabled: boolean): Promise<boolean> {
+  /**
+   * Turn SD back on for every camera believed to be off, and report one line
+   * for the whole pass. Cameras already streaming are skipped, and the store
+   * no-ops on a value that already matches, so a prolonged outage does not
+   * churn versions or the outbox.
+   */
+  private async wakeEverything(
+    reason: string,
+    error: unknown,
+    records: readonly CameraStreamPolicyRecord[],
+  ): Promise<void> {
+    const off = records.filter((record) => record.sdEnabled === false);
+    if (!off.length) return;
+    let enabled = 0;
+    for (const record of off) {
+      if (await this.publish(record, true, { quiet: true })) enabled += 1;
+    }
+    logWarning('sd_demand_wake_all', error, {
+      reason,
+      cameras: off.length,
+      enabled,
+      failed: off.length - enabled,
+    });
+  }
+
+  private async publish(
+    record: CameraStreamPolicyRecord,
+    sdEnabled: boolean,
+    options: { quiet?: boolean } = {},
+  ): Promise<boolean> {
     try {
       // The store no-ops (no version bump, no outbox row) when the camera is not
       // `on_demand` or already holds this value, so a losing race costs nothing.
@@ -178,11 +231,15 @@ export class SdDemandController {
       return true;
     } catch (error) {
       // One camera racing a delete or a mode change must not abort the fleet.
-      logWarning('sd_demand_write_failed', error, {
-        tenantId: record.tenantId,
-        cameraRecordId: record.cameraRecordId,
-        sdEnabled,
-      });
+      // `quiet` is for the fleet-wide wake-up, where the store is usually the
+      // thing that failed and one line per camera would bury the incident.
+      if (!options.quiet) {
+        logWarning('sd_demand_write_failed', error, {
+          tenantId: record.tenantId,
+          cameraRecordId: record.cameraRecordId,
+          sdEnabled,
+        });
+      }
       return false;
     }
   }

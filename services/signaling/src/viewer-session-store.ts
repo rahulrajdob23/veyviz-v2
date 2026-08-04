@@ -278,8 +278,27 @@ export class RedisViewerSessionStore implements ViewerSessionStore {
   /**
    * Security revocation must be exhaustive. SSCAN avoids an unbounded SMEMBERS
    * operation and lets the authority continue past a single failed termination.
+   *
+   * `strict` exists for the SD demand poll, which turns a camera off when this
+   * page reports nobody. Default (revocation) behaviour is unchanged and must
+   * stay unchanged: revocation has to keep terminating the sessions it CAN read
+   * even when one row is unreadable, because stopping there would leave a
+   * revoked viewer streaming. A counter needs the opposite -- a page it cannot
+   * fully read is not a page of zero viewers -- so under `strict` an indexed id
+   * whose stored record is present but unreadable fails the whole read.
+   *
+   * An id whose record is ABSENT is not corruption and is not refused in either
+   * mode: the session key's own TTL is what expires a viewer, and the index
+   * member outlives it until the set's TTL catches up, so a missing key is the
+   * ordinary way a viewer stops being a viewer. Refusing on that would refuse
+   * every page forever and the feature would never turn anything off.
    */
-  async listPage(selector: ViewerSessionSelector, cursor: string | undefined, limit: number) {
+  async listPage(
+    selector: ViewerSessionSelector,
+    cursor: string | undefined,
+    limit: number,
+    options: { strict?: boolean } = {},
+  ) {
     const [next, ids] = await this.redisProvider().sscan(
       selectorKey(selector),
       cursor ?? '0',
@@ -290,10 +309,21 @@ export class RedisViewerSessionStore implements ViewerSessionStore {
       return { records: [], ...(next !== '0' ? { cursor: next } : {}) };
     }
     const values = await this.redisProvider().mget(ids.map(sessionKey));
-    const records = values
-      .map(parseRecord)
-      .filter((value): value is ViewerSessionRecord => Boolean(value))
-      .filter((record) => matchesSelector(record, selector) && record.state !== 'terminated');
+    const records: ViewerSessionRecord[] = [];
+    for (const value of values) {
+      const record = parseRecord(value);
+      if (!record) {
+        if (options.strict && value !== null && value !== undefined) {
+          throw new ViewerAuthorityError(
+            503,
+            'viewer session record could not be read',
+            'viewer_session_record_unreadable',
+          );
+        }
+        continue;
+      }
+      if (matchesSelector(record, selector) && record.state !== 'terminated') records.push(record);
+    }
     await this.backfillIndexes(records);
     return { records, ...(next !== '0' ? { cursor: next } : {}) };
   }

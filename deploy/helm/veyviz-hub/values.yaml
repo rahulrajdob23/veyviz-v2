@@ -374,6 +374,23 @@ runtime:
   webBffRateLimitEnabled: 'true'
   webBffRateLimitLimit: '240'
   webBffRateLimitWindowMs: '60000'
+  # SD-on-demand, both toggles OFF and both governed from here.
+  #
+  # `sdDemandEnabled` is the master switch. False is exactly today's product:
+  # every camera's SD stream is always on, the demand poll never runs and no
+  # demand command is ever sent to a connector. Turning it OFF again restores
+  # always-on SD on the next controller start, so it is not a one-way door.
+  #
+  # `sdDemandSeedOnDemand` only decides what a camera that has NEVER had a
+  # stream policy starts as. False (and it is forced false whenever the master
+  # switch is off, or whenever the demand source will not construct) seeds a new
+  # camera streaming, so it can never sit dark.
+  #
+  # `sdDemandTenants` is the staged-rollout lever: a comma-separated allowlist.
+  # EMPTY MEANS EVERY TENANT, not none.
+  sdDemandEnabled: 'false'
+  sdDemandSeedOnDemand: 'false'
+  sdDemandTenants: ''
   runtimeConfigRefreshBackend: k8s
   authRedisRole: current-auth-session-ttl-state
   watchlistDurableAuthority: mongodb
