@@ -71,7 +71,23 @@ locals {
     var.monitoring_notification_channel_ids,
     google_monitoring_notification_channel.infrastructure_email[*].name,
   ))
-  mongodb_backup_alert_created = var.mongodb_backup_alert_enabled && (local.mongodb_snapshot_enabled || local.mongodb_gke_backup_mode)
+  # Cloud Monitoring REFUSES an alert-policy filter that names a logs-based
+  # metric without also restricting resource.type. Measured, not read: the
+  # 2026-08-04 veyviz-staging Foundation apply failed with
+  #   "must specify a restriction on \"resource.type\" in the filter".
+  #
+  # A logs-based metric inherits the monitored resource of the entries it counts,
+  # so this has to track mongodb_backup_default_log_filter above and is derived
+  # from the same mode flag rather than written out twice. Snapshot mode counts
+  # gce_disk audit entries -- and asserts that resource type in its own filter,
+  # so that half is self-proving. The gkebackup API writes its audit entries
+  # against audited_resource.
+  #
+  # If var.mongodb_backup_log_filter is ever overridden with a filter over some
+  # other resource, this stops matching and the alarm silently counts nothing.
+  # Give it its own variable at that point; there is no such override today.
+  mongodb_backup_metric_resource_type = local.mongodb_gke_backup_mode ? "audited_resource" : "gce_disk"
+  mongodb_backup_alert_created        = var.mongodb_backup_alert_enabled && (local.mongodb_snapshot_enabled || local.mongodb_gke_backup_mode)
 
   required_services = toset(concat([
     "artifactregistry.googleapis.com",
@@ -807,7 +823,10 @@ resource "google_monitoring_alert_policy" "mongodb_backup_stalled" {
     display_name = "No MongoDB ${var.mongodb_backup_mode} backup in the last 24h"
 
     condition_threshold {
-      filter          = "metric.type=\"logging.googleapis.com/user/${google_logging_metric.mongodb_backup_succeeded[0].name}\""
+      filter = join(" AND ", [
+        "metric.type=\"logging.googleapis.com/user/${google_logging_metric.mongodb_backup_succeeded[0].name}\"",
+        "resource.type=\"${local.mongodb_backup_metric_resource_type}\"",
+      ])
       comparison      = "COMPARISON_LT"
       threshold_value = 1
       duration        = "${var.mongodb_backup_alert_grace_hours * 3600}s"
