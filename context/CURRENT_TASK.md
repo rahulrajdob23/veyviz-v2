@@ -1,3 +1,91 @@
+## 2026-08-04 (FOUNDATION IS DEPLOYED) Staging has a real cluster and database. BUILDS is blocked on a Windows gcloud bug, not on us
+
+**13 commits, all pushed, tree clean. `NOT_READY` unchanged — nothing is serving yet.**
+
+### THE DEPLOY PERMISSION WAS THE REAL BLOCKER AND IT IS HALF-SOLVED
+
+The owner added Bash permission rules. `Plan` now passes the classifier. **`ApplyApprovedPlan`
+is still refused** — the classifier blocks specifically on the destructive action, so the owner
+ran the apply themselves by pasting it with the `!` prefix. That worked. Foundation applied.
+
+Also learned: the orchestrator's `-Execute` refuses a dirty worktree, and background agents kept
+re-dirtying it. **Fix that worked: give writing agents `isolation: "worktree"`.** A detached
+worktree does NOT work for running the deploy from — `Get-SourceProvenance` reads
+`symbolic-ref --quiet --short HEAD`, which a detached checkout has none of.
+
+### FOUNDATION IS REAL, verified by direct cloud read not by exit code
+
+- **Cluster `veyviz-staging-gke-asia-south1` RUNNING in `asia-south1-b`, 1 node.** The zone-a
+  cluster is GONE. The `GCE_STOCKOUT` that blocked zone-a did not recur in zone-b.
+- **Cloud SQL `veyviz-veyviz-staging-keycloak-pg` RUNNABLE, POSTGRES_16.** First database ever.
+- MongoDB data disk in zone b with the daily snapshot policy attached.
+- Tailscale operator resolved to **staging** tags (`tag:veyviz-k8s-staging-operator`), not
+  production — the cross-environment identity hazard did not fire.
+- **Two public IPs exist.** `veyviz-staging-browser-admin-ip` = **8.233.188.49** (this is the
+  one `staging.veyviz.com` points at, confirmed against `global-edge` outputs), and
+  `veyviz-veyviz-staging-turn-ip` = **34.14.139.242**. The INGEST ip does not exist yet; it is
+  created in the Edge phase.
+
+### BUILDS IS BLOCKED. FOUR ATTEMPTS, SAME ERROR, STOPPED
+
+```
+ERROR: gcloud crashed (PermissionError): [WinError 32] The process cannot access the file
+because it is being used by another process: 'C:\...\Temp\tmpXXXX\file.tgz'
+RuntimeError: lost gzip_file
+```
+
+gcloud crashes while gzipping the Cloud Build source archive. Attempts: plain, retry, with
+`TMPDIR`/`TEMP`/`TMP` redirected to `E:\gcloudtmp`, and again after shrinking the source.
+**The redirect does not work — gcloud still writes under `AppData\Local\Temp`.** This is a
+gcloud-on-Windows fault plus something on the host grabbing the temp file mid-write; a virus
+scanner is the usual cause. **Owner action: add a Defender folder exclusion for
+`C:\Users\rahul\AppData\Local\Temp`, or run the Builds phase from WSL.**
+
+**Found and fixed while diagnosing, worth keeping:** an isolated agent worktree lands at
+`.claude/worktrees/<id>` and is a SECOND FULL COPY OF THE REPO. `.gcloudignore`'s `.worktrees`
+entry does not match that path, so 65 MB of duplicate checkout was being uploaded. Now excluded.
+Source went 8872 files / 431.2 MiB -> **4483 files / 382.9 MiB**. Still far too big; the
+remaining bulk is unidentified because every `du`/`find` over this tree times out.
+
+### WHAT LANDED IN CODE TODAY - 13 commits
+
+Direct video path: signalling resolves real permissions so a connector introduction can succeed
+(117->131); gateway answers which connector serves a camera and ENFORCES the 5-minute relay cap
+by kicking the session (34->48); the phone asks for a connector and tries it first, uncapped,
+falling back invisibly (578->598); the phone says "Viewing time is up" instead of freezing.
+
+Safety: a camera with a legacy field no longer goes dark forever (95->98); upgrading a working
+site can no longer turn its cameras off; closing a browser tab no longer holds a cloud
+transcoder; the gateway now actually receives the TURN secret and signalling URL it reads.
+
+SD demand: wired, then Codex found FIVE CRITICALS and all five are fixed (119->133 / 143->149).
+The two that mattered: the master switch was a ONE-WAY DOOR (off left every already-stopped
+camera off forever), and an empty Redis was a CONFIDENT FLEET-WIDE ZERO that would have taken
+every camera dark ten minutes later with every health signal green.
+
+**The whole SD feature is OFF by default in every environment and stays off.**
+
+### STILL TRUE, STATED PLAINLY
+
+- **No phone and no connector have ever exchanged a packet.** Every test drives a fake socket.
+- **Two things will stop a real handset**, both server-side: signalling refuses a websocket
+  upgrade carrying no `Origin` header and React Native does not send one; and the signalling URL
+  must resolve to `/signaling/events` through the ingress.
+- **Relay usage is still not metered.** Design is done, nothing records bytes.
+- **Route telemetry still ends in `console.warn`** - no endpoint accepts it, so the
+  direct-vs-relay question stays unanswerable from the field.
+
+### NEXT, IN ORDER
+
+1. Owner: Defender exclusion (or WSL) so Builds can run.
+2. Builds -> Runtime -> Edge. Edge emits the INGEST ip.
+3. Owner: add the three DNS records at Hostinger. Certificates cannot issue until then.
+4. Then and only then: `/qa`, `/design-review`, `/devex-review` against a live
+   `https://staging.veyviz.com`. Running them earlier would fabricate findings.
+5. Sign-in tests need real staging credentials from the owner; they are deliberately not in the repo.
+
+---
+
 ## 2026-08-04 (staging, zone move to asia-south1-b) Owner-directed. Source is done; TWO owner-only commands stand between here and a running cluster
 
 **Commit `c45e6649` (pushed). Tree clean. Nothing applied — the apply and the state edit are both
