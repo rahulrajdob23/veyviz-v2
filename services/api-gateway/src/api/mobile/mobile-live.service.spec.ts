@@ -86,17 +86,41 @@ function createService() {
   };
 }
 
+const MANAGED_ENV_KEYS = [
+  'MEDIA_MTX_WHEP_BASE',
+  'MEDIA_MTX_CONTROL_API_BASE',
+  'MOBILE_LIVE_SIGNALING_PUBLIC_URL',
+  'TURN_EXTERNAL_IP',
+  'TURN_STATIC_AUTH_SECRET',
+  'TURN_STATIC_AUTH_SECRET_FILE',
+  'TURN_USER',
+  'TURN_PASS',
+  'TURN_PASS_FILE',
+  'APP_HOST',
+] as const;
+
 describe('MobileLiveService', () => {
-  const originalWhepBase = process.env.MEDIA_MTX_WHEP_BASE;
+  const originalEnv = Object.fromEntries(
+    MANAGED_ENV_KEYS.map((key) => [key, process.env[key]]),
+  );
 
   beforeEach(() => {
+    for (const key of MANAGED_ENV_KEYS) delete process.env[key];
     process.env.MEDIA_MTX_WHEP_BASE = 'http://mediamtx:8889';
+    process.env.MEDIA_MTX_CONTROL_API_BASE = 'http://mediamtx:9997';
+    process.env.MOBILE_LIVE_SIGNALING_PUBLIC_URL =
+      'wss://hub.veyviz.com/ws/live';
+    process.env.TURN_EXTERNAL_IP = '34.14.194.77';
+    process.env.TURN_STATIC_AUTH_SECRET = 'turn-secret';
   });
 
   afterEach(() => {
     jest.restoreAllMocks();
-    if (originalWhepBase === undefined) delete process.env.MEDIA_MTX_WHEP_BASE;
-    else process.env.MEDIA_MTX_WHEP_BASE = originalWhepBase;
+    jest.useRealTimers();
+    for (const key of MANAGED_ENV_KEYS) {
+      if (originalEnv[key] === undefined) delete process.env[key];
+      else process.env[key] = originalEnv[key];
+    }
   });
 
   it('projects authorized live telemetry without exposing owner stream coordinates', async () => {
@@ -220,7 +244,10 @@ describe('MobileLiveService', () => {
       expiresInSec: 60,
       // Still an exact shape assertion: nothing beyond these fields may leak.
       // The cap itself is pinned against a frozen clock further down.
-      viewerLease: { expiresAtMs: expect.any(Number) },
+      viewerLease: {
+        expiresAtMs: expect.any(Number),
+        maxDurationMs: 5 * 60 * 1_000,
+      },
     });
     expect(JSON.stringify(result)).not.toMatch(/rtsp:|internal\.invalid/i);
   });
@@ -839,7 +866,342 @@ describe('MobileLiveService', () => {
 
       expect(result.viewerLease).toEqual({
         expiresAtMs: 1_000 + 5 * 60 * 1_000,
+        maxDurationMs: 5 * 60 * 1_000,
       });
+    });
+  });
+
+  // The half that was missing: the number above was reported and nothing acted
+  // on it. These pin that the server ENDS the session, that it ends exactly one
+  // viewer's session, and that the phone can tell "your relay time is up" from
+  // "the stream broke".
+  describe('relay session cap enforcement', () => {
+    const SESSION_ID = '11111111-2222-4333-8444-555555555555';
+    const SESSION_PATH = `tenants/kgf/agents/agent-1/camera-1/sd/whep/${SESSION_ID}`;
+
+    async function createRelaySession(service: MobileLiveService) {
+      const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue(
+        new Response('v=0\r\n', {
+          status: 201,
+          headers: { location: `http://mediamtx:8889/${SESSION_PATH}` },
+        }),
+      );
+      await service.proxyWhep(
+        'kgf',
+        user,
+        undefined,
+        'tenants/kgf/agents/agent-1/camera-1/sd/whep',
+        'short-lived-media-ticket',
+        { method: 'POST', body: Buffer.from('v=0\r\n') },
+      );
+      fetchSpy.mockClear();
+      return fetchSpy;
+    }
+
+    it('ends exactly one viewer WebRTC session when the cap expires', async () => {
+      // The scope assertion is the point. The last attempt at a viewer cap
+      // gated a stream SINK the hub itself consumes, which would have taken the
+      // camera dark for recording and AI. This kicks one WebRTC READER by the
+      // id MediaMTX gave that one phone: no path, no publisher, no other
+      // viewer of the same camera is addressed.
+      jest.useFakeTimers();
+      const { service } = createService();
+      const fetchSpy = await createRelaySession(service);
+      fetchSpy.mockResolvedValue(new Response(null, { status: 200 }));
+
+      expect(fetchSpy).not.toHaveBeenCalled();
+      await jest.advanceTimersByTimeAsync(5 * 60 * 1_000);
+
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      const kickUrl = String(fetchSpy.mock.calls[0]?.[0]);
+      expect(kickUrl).toBe(
+        `http://mediamtx:9997/v3/webrtcsessions/kick/${SESSION_ID}`,
+      );
+      expect(kickUrl).not.toMatch(/rtspsessions|\/v3\/paths|\/v3\/config/);
+      expect(fetchSpy.mock.calls[0]?.[1]?.method).toBe('POST');
+    });
+
+    it('does not end the session one tick early', async () => {
+      jest.useFakeTimers();
+      const { service } = createService();
+      const fetchSpy = await createRelaySession(service);
+
+      await jest.advanceTimersByTimeAsync(5 * 60 * 1_000 - 1);
+
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it('tells the phone its relay time is up, not that the stream broke', async () => {
+      jest.useFakeTimers();
+      const { service } = createService();
+      const fetchSpy = await createRelaySession(service);
+      fetchSpy.mockResolvedValue(new Response(null, { status: 200 }));
+      await jest.advanceTimersByTimeAsync(5 * 60 * 1_000);
+      fetchSpy.mockClear();
+
+      await expect(
+        service.proxyWhep(
+          'kgf',
+          user,
+          undefined,
+          SESSION_PATH,
+          'short-lived-media-ticket',
+          { method: 'PATCH', body: Buffer.from('a=candidate\r\n') },
+        ),
+      ).rejects.toMatchObject({
+        status: 410,
+        message: expect.stringContaining('relay session time limit reached'),
+      });
+      // Refused here, so MediaMTX is never asked to keep the session alive.
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it('answers a hang-up on an already ended session as done', async () => {
+      // The phone tearing down a session the cap already ended is tidy-up, not
+      // an error. Refusing it leaves the phone retrying a session that is gone.
+      jest.useFakeTimers();
+      const { service } = createService();
+      const fetchSpy = await createRelaySession(service);
+      fetchSpy.mockResolvedValue(new Response(null, { status: 200 }));
+      await jest.advanceTimersByTimeAsync(5 * 60 * 1_000);
+      fetchSpy.mockClear();
+
+      const result = await service.proxyWhep(
+        'kgf',
+        user,
+        undefined,
+        SESSION_PATH,
+        'short-lived-media-ticket',
+        { method: 'DELETE' },
+      );
+
+      expect(result.status).toBe(204);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it('stops the cap when the phone hangs up first', async () => {
+      jest.useFakeTimers();
+      const { service } = createService();
+      const fetchSpy = await createRelaySession(service);
+      fetchSpy.mockResolvedValue(new Response(null, { status: 204 }));
+
+      await service.proxyWhep(
+        'kgf',
+        user,
+        undefined,
+        SESSION_PATH,
+        'short-lived-media-ticket',
+        { method: 'DELETE' },
+      );
+      fetchSpy.mockClear();
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1_000);
+
+      // Only the phone's own DELETE went upstream; no kick followed it.
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it('caps only the session it created, leaving other viewers alone', async () => {
+      jest.useFakeTimers();
+      const { service } = createService();
+      const fetchSpy = await createRelaySession(service);
+      fetchSpy.mockResolvedValue(new Response(null, { status: 200 }));
+      await jest.advanceTimersByTimeAsync(5 * 60 * 1_000);
+      fetchSpy.mockClear();
+
+      // A different phone on the same camera is untouched by the first one's
+      // expiry: its own session id was never registered, so nothing refuses it.
+      const other = `tenants/kgf/agents/agent-1/camera-1/sd/whep/99999999-2222-4333-8444-555555555555`;
+      fetchSpy.mockResolvedValue(new Response(null, { status: 204 }));
+      const result = await service.proxyWhep(
+        'kgf',
+        user,
+        undefined,
+        other,
+        'short-lived-media-ticket',
+        { method: 'PATCH' },
+      );
+
+      expect(result.status).toBe(204);
+    });
+
+    it('promises no cap it cannot enforce', async () => {
+      // MediaMTX assigns the session id and answers 400 on /kick for anything
+      // that is not a UUID. Registering an unkickable id would report a cap
+      // that could never fire.
+      jest.useFakeTimers();
+      const { service } = createService();
+      const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue(
+        new Response('v=0\r\n', {
+          status: 201,
+          headers: {
+            location:
+              'http://mediamtx:8889/tenants/kgf/agents/agent-1/camera-1/sd/whep/not-a-uuid',
+          },
+        }),
+      );
+      await service.proxyWhep(
+        'kgf',
+        user,
+        undefined,
+        'tenants/kgf/agents/agent-1/camera-1/sd/whep',
+        'short-lived-media-ticket',
+        { method: 'POST', body: Buffer.from('v=0\r\n') },
+      );
+      fetchSpy.mockClear();
+
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1_000);
+
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('connector peer discovery', () => {
+    function cameraRow(directFeed?: Record<string, unknown>) {
+      return {
+        id: 'registry-camera-1',
+        agentId: 'agent-1',
+        cameraId: 'camera-1',
+        name: 'Entrance',
+        ...(directFeed ? { streamRuntime: { directFeed } } : {}),
+      };
+    }
+
+    it('offers the camera own connector, in the room signalling computes', async () => {
+      const { service, live } = createService();
+      live.listCameras.mockResolvedValue([
+        cameraRow({
+          running: true,
+          bindHost: '100.83.4.11',
+          rtspPort: 8554,
+        }),
+      ]);
+
+      const result = await service.resolveLivePeer('kgf', user, undefined, {
+        resourceId: 'registry-camera-1',
+        agentId: 'agent-1',
+        cameraId: 'camera-1',
+      });
+
+      // Byte-identical to resolveConnectorPeer in the signalling service. A
+      // room this gateway invents is a room no connector ever joins.
+      expect(result.connector).toEqual({
+        available: true,
+        room: 'connector:kgf:camera-1',
+        signalingUrl: 'wss://hub.veyviz.com/ws/live',
+      });
+      // The connector's address is never on the wire: the phone is introduced,
+      // it does not dial. Leaking it would disclose the customer's LAN.
+      expect(JSON.stringify(result)).not.toMatch(/100\.83\.4\.11|8554/);
+    });
+
+    it('says why there is no connector rather than returning a bare no', async () => {
+      const { service, live } = createService();
+
+      live.listCameras.mockResolvedValue([cameraRow()]);
+      await expect(
+        service.resolveLivePeer('kgf', user, undefined, 'camera-1'),
+      ).resolves.toMatchObject({
+        connector: { available: false, reason: 'connector_not_reporting' },
+      });
+
+      live.listCameras.mockResolvedValue([cameraRow({ running: false })]);
+      await expect(
+        service.resolveLivePeer('kgf', user, undefined, 'camera-1'),
+      ).resolves.toMatchObject({
+        connector: {
+          available: false,
+          reason: 'connector_listener_not_running',
+        },
+      });
+
+      live.listCameras.mockResolvedValue([cameraRow({ running: true })]);
+      delete process.env.MOBILE_LIVE_SIGNALING_PUBLIC_URL;
+      await expect(
+        service.resolveLivePeer('kgf', user, undefined, 'camera-1'),
+      ).resolves.toMatchObject({
+        connector: { available: false, reason: 'signaling_not_configured' },
+      });
+    });
+
+    it('refuses to advertise a room signalling would reject', async () => {
+      // Gateway ids may carry a colon; signalling room names are colon
+      // delimited and its authority refuses them. Advertising one anyway is a
+      // stall the operator reads as a broken camera.
+      const { service, live } = createService();
+      live.listCameras.mockResolvedValue([
+        {
+          id: 'registry-camera-1',
+          agentId: 'agent-1',
+          cameraId: 'camera:1',
+          streamRuntime: { directFeed: { running: true } },
+        },
+      ]);
+
+      const result = await service.resolveLivePeer(
+        'kgf',
+        user,
+        undefined,
+        'camera:1',
+      );
+
+      expect(result.connector).toEqual({
+        available: false,
+        reason: 'connector_room_id_unsupported',
+      });
+    });
+
+    it('hands out our own STUN and TURN, never a public third party', async () => {
+      const { service, live } = createService();
+      live.listCameras.mockResolvedValue([cameraRow({ running: true })]);
+
+      const result = await service.resolveLivePeer(
+        'kgf',
+        user,
+        undefined,
+        'camera-1',
+      );
+
+      const urls = result.iceServers.flatMap((server) => server.urls);
+      expect(urls).toContain('stun:34.14.194.77:3478');
+      expect(urls).toContain('turn:34.14.194.77:3478?transport=udp');
+      expect(urls).toContain('turn:34.14.194.77:3478?transport=tcp');
+      expect(urls.some((url) => url.includes('google'))).toBe(false);
+      expect(result.iceServers[1]).toMatchObject({
+        username: expect.stringMatching(/^\d+:viewer-1$/),
+        credential: expect.any(String),
+      });
+      expect(result.turnCredentialExpiresAt).toEqual(expect.any(Number));
+      expect(result.relay).toEqual({ maxDurationMs: 5 * 60 * 1_000 });
+    });
+
+    it('fails loudly when the relay credentials are missing', async () => {
+      // An empty ICE list is the silent no-video path this product has shipped
+      // before: the phone fails several seconds later with a generic error that
+      // reads as a bad customer network.
+      const { service, live } = createService();
+      live.listCameras.mockResolvedValue([cameraRow({ running: true })]);
+      delete process.env.TURN_STATIC_AUTH_SECRET;
+
+      await expect(
+        service.resolveLivePeer('kgf', user, undefined, 'camera-1'),
+      ).rejects.toMatchObject({
+        status: 503,
+        message: expect.stringContaining('live relay credentials'),
+      });
+    });
+
+    it('never resolves a camera outside the caller tenant inventory', async () => {
+      const { service, live } = createService();
+      live.listCameras.mockResolvedValue([]);
+
+      await expect(
+        service.resolveLivePeer('kgf', user, '203.0.113.10', 'other-camera'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(live.listCameras).toHaveBeenCalledWith(
+        'kgf',
+        user,
+        '203.0.113.10',
+      );
     });
   });
 });

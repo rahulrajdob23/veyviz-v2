@@ -55,6 +55,47 @@ describe('MobileLiveController', () => {
     expect(JSON.stringify(result.data)).not.toMatch(/rtsp:|mediamtx/i);
   });
 
+  it('envelopes the connector peer answer and never caches it', async () => {
+    // The answer carries a TURN credential that expires in five minutes, and a
+    // cached "no connector" would keep a site on the relay after its box
+    // came back.
+    const mobileLive = {
+      resolveLivePeer: jest.fn().mockResolvedValue({
+        cameraId: 'camera-1',
+        connector: { available: false, reason: 'connector_not_reporting' },
+        iceServers: [{ urls: ['stun:34.14.194.77:3478'] }],
+        turnCredentialExpiresAt: 1_800_000_000,
+        relay: { maxDurationMs: 300_000 },
+      }),
+    };
+    const controller = new MobileLiveController(
+      mobileLive as never,
+      wsTickets() as never,
+    );
+
+    const result = await controller.peer(
+      { cameraId: 'camera-1', agentId: 'agent-1', resourceId: 'resource-1' },
+      'kgf',
+      { user: { sub: 'viewer-1' }, id: 'request-1' } as never,
+    );
+
+    expect(mobileLive.resolveLivePeer).toHaveBeenCalledWith(
+      'kgf',
+      { sub: 'viewer-1' },
+      undefined,
+      { cameraId: 'camera-1', agentId: 'agent-1', resourceId: 'resource-1' },
+    );
+    expect(result.data).toMatchObject({
+      connector: { available: false, reason: 'connector_not_reporting' },
+    });
+    expect(
+      Reflect.getMetadata(
+        HEADERS_METADATA,
+        MobileLiveController.prototype.peer,
+      ),
+    ).toEqual([{ name: 'Cache-Control', value: 'no-store' }]);
+  });
+
   it('envelopes tenant-scoped live camera telemetry', async () => {
     const mobileLive = {
       listCameras: jest

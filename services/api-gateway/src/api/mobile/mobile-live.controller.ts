@@ -99,6 +99,14 @@ const MobileLiveCamerasQuerySchema = z
   .object({ siteId: z.string().trim().min(1).max(160).optional() })
   .strict();
 type MobileLiveCamerasQuery = z.infer<typeof MobileLiveCamerasQuerySchema>;
+const MobileLivePeerQuerySchema = z
+  .object({
+    cameraId: z.string().trim().min(1).max(255),
+    agentId: z.string().trim().min(1).max(160).optional(),
+    resourceId: z.string().trim().min(1).max(255).optional(),
+  })
+  .strict();
+type MobileLivePeerQuery = z.infer<typeof MobileLivePeerQuerySchema>;
 @ApiTags('mobile')
 @Controller('api/mobile/v1/live')
 @UseGuards(MobileAvailabilityGuard)
@@ -125,6 +133,38 @@ export class MobileLiveController {
         req.user,
         requestIp(req),
         query.siteId,
+      ),
+      req,
+    );
+  }
+
+  /**
+   * Which peer to play this camera from, and what is needed to reach it.
+   *
+   * Not cacheable: it carries a TURN credential that expires in five minutes,
+   * and a cached "no connector" answer would keep a site on the relay after its
+   * box came back.
+   */
+  @Get('peer')
+  @Roles('admin', 'viewer')
+  @RequirePermission('camera.streams.read')
+  @Header('Cache-Control', 'no-store')
+  async peer(
+    @Query(new ZodValidationPipe(MobileLivePeerQuerySchema))
+    query: MobileLivePeerQuery,
+    @Tenant() tenantId: string,
+    @Req() req: MobileRequest,
+  ) {
+    return mobileEnvelope(
+      await this.mobileLive.resolveLivePeer(
+        tenantId,
+        req.user,
+        requestIp(req),
+        {
+          cameraId: query.cameraId,
+          agentId: query.agentId,
+          resourceId: query.resourceId,
+        },
       ),
       req,
     );

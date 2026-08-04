@@ -1,14 +1,21 @@
+import { createHmac } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import {
   BadGatewayException,
   BadRequestException,
   ForbiddenException,
+  GoneException,
   Injectable,
+  Logger,
+  ServiceUnavailableException,
   UnauthorizedException,
+  type OnModuleDestroy,
 } from '@nestjs/common';
 import {
   MobileLiveTargetSchema,
   type MobileLiveTarget,
 } from '@veyviz/contracts';
+import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 import type { RequestUser } from '../../auth/types';
 import { fetchWithTimeoutAndRetry } from '../../common/internal-fetch';
 import { resolveAllowlistedBaseUrl } from '../../common/outbound-target-policy';
@@ -53,20 +60,129 @@ export type MobileWhepProxyResponse = {
   body: Buffer;
 };
 
+/**
+ * Why a camera has no connector to play from.
+ *
+ * Every one of these is a fact about this tenant's own enrolment, never a
+ * guess: the phone falls back to the cloud path on any of them, and an operator
+ * asking "why is this camera not direct?" gets an answer instead of silence.
+ */
+export type MobileConnectorUnavailableReason =
+  | 'connector_not_reporting'
+  | 'connector_listener_not_running'
+  | 'connector_room_id_unsupported'
+  | 'signaling_not_configured';
+
+export type MobileConnectorPeer =
+  | { available: true; room: string; signalingUrl: string }
+  | { available: false; reason: MobileConnectorUnavailableReason };
+
+export type MobileIceServer = {
+  urls: string[];
+  username?: string;
+  credential?: string;
+};
+
+export type MobileLivePeerResponse = {
+  resourceId: string;
+  agentId: string;
+  cameraId: string;
+  connector: MobileConnectorPeer;
+  iceServers: MobileIceServer[];
+  turnCredentialExpiresAt: number | null;
+  relay: { maxDurationMs: number };
+};
+
 const MOBILE_WHEP_PROXY_PREFIX = '/api/mobile/v1/live/whep/';
 const MOBILE_WHEP_ALLOWED_BASE_URLS = [
   'http://mediamtx:8889',
   'https://mediamtx:8889',
 ];
 const MOBILE_WHEP_MAX_RESPONSE_BYTES = 1_000_000;
+const MEDIAMTX_CONTROL_ALLOWED_BASE_URLS = [
+  'http://mediamtx:9997',
+  'https://mediamtx:9997',
+];
+
+/**
+ * PRODUCT OWNER DECISION, 2026-08-04: a RELAYED viewer session runs for at most
+ * five minutes. Every byte of a relayed session is billed to us as internet
+ * egress, and a phone left on a camera is otherwise an open tap.
+ *
+ * This is a product decision, not a tuning knob. Do not move it into runtime
+ * config, do not widen it and do not "tidy" it into a shared timeout constant
+ * without the owner. A DIRECT session costs us nothing and is deliberately
+ * uncapped - see `resolveViewerLease`.
+ */
+const RELAY_SESSION_SD_CAP_MS = 5 * 60 * 1_000;
+
+/**
+ * HD relays at roughly three times the bitrate of SD, so the same egress budget
+ * buys a shorter session. Predates the owner's five-minute decision and is left
+ * stricter rather than relaxed on our own initiative.
+ */
+const RELAY_SESSION_HD_CAP_MS = 3 * 60 * 1_000;
+
+/**
+ * How long an ended session is remembered after its cap fires.
+ *
+ * Long enough that a phone which reconnects gets "your relay time is up"
+ * instead of a bare upstream 404 that reads as "the stream broke".
+ */
+const ENDED_RELAY_SESSION_RETENTION_MS = 10 * 60 * 1_000;
+
+/**
+ * MediaMTX assigns the WHEP session id and answers 400 on `/kick/{id}` for
+ * anything that is not a UUID, so a malformed tail is dropped here rather than
+ * turned into a failing control call every time a session expires.
+ */
+const MEDIAMTX_SESSION_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/**
+ * The signalling room namespace is colon-delimited, so `connector-peer-authority.ts`
+ * in the signalling service refuses any identifier outside this set. The gateway
+ * checks the same shape before advertising a room, because advertising one that
+ * signalling will refuse produces a stall the operator reads as a broken camera.
+ */
+const SIGNALING_SAFE_IDENTIFIER = /^[A-Za-z0-9._-]+$/;
+
+type RelaySession = {
+  /** Upstream WHEP session path; also the map key. */
+  upstreamPath: string;
+  sessionId: string;
+  expiresAtMs: number;
+  endedAtMs?: number;
+  timer: ReturnType<typeof setTimeout>;
+};
 
 @Injectable()
-export class MobileLiveService {
+export class MobileLiveService implements OnModuleDestroy {
+  private readonly logger = new Logger(MobileLiveService.name);
+
+  /**
+   * Live relayed sessions this replica created, keyed by upstream WHEP session
+   * path.
+   *
+   * ponytail: in-process map, per replica. A pod restart forgets the caps it
+   * was holding, so those sessions run uncapped until the phone hangs up. That
+   * is a cost control failing open, not an authorization one. Upgrade path is
+   * the Redis the gateway already runs for rate limiting, if restarts ever turn
+   * out to matter.
+   */
+  private readonly relaySessions = new Map<string, RelaySession>();
+
   constructor(
     private readonly liveService: LiveService,
     private readonly rtspAuth: RtspAuthService,
     private readonly sdH264Leases: LiveSdTranscodeLeaseService,
   ) {}
+
+  onModuleDestroy() {
+    for (const session of this.relaySessions.values()) {
+      clearTimeout(session.timer);
+    }
+    this.relaySessions.clear();
+  }
 
   async listCameras(
     tenantId: string,
@@ -146,6 +262,47 @@ export class MobileLiveService {
         }) satisfies MobileLiveTarget,
       ];
     });
+  }
+
+  /**
+   * Answers "which peer do I play this camera from, and what do I need to
+   * reach it?" for one camera the caller is already authorized to see.
+   *
+   * The connector half is resolved from the camera's OWN enrolment - the box
+   * that serves it reports whether its direct relay is running, and that report
+   * arrives on the camera row the tenant-scoped inventory already returns.
+   * Nothing here names a site, a box or a tenant, so a customer enrolled
+   * tomorrow works with no code change. It fails closed: no report, no running
+   * listener, or no place to be introduced means `available: false` with the
+   * reason, never a bare object and never an optimistic yes.
+   *
+   * The ICE half fails LOUDLY instead, because there is no honest fallback: a
+   * viewer handed an empty ICE list gets a generic connection failure minutes
+   * later that reads as a bad customer network, which is the exact silent
+   * no-video path this product has shipped before.
+   */
+  async resolveLivePeer(
+    tenantId: string,
+    user: RequestUser | undefined,
+    sourceIp: string | undefined,
+    requestedTarget: string | MobileLiveTargetRequest,
+  ): Promise<MobileLivePeerResponse> {
+    const target = await this.resolveTarget(
+      tenantId,
+      user,
+      sourceIp,
+      requestedTarget,
+    );
+    const turn = this.mintTurnCredentials(user);
+    return {
+      resourceId: target.resourceId,
+      agentId: target.agentId,
+      cameraId: target.cameraId,
+      connector: this.resolveConnectorPeer(tenantId, target),
+      iceServers: buildIceServers(turn),
+      turnCredentialExpiresAt: turn.expiresAt,
+      relay: { maxDurationMs: RELAY_SESSION_SD_CAP_MS },
+    };
   }
 
   async issueWhepSession(
@@ -279,12 +436,15 @@ export class MobileLiveService {
     route: 'host' | 'srflx' | 'relay' | 'unknown';
     quality: 'sd' | 'hd';
     nowMs: number;
-  }): { expiresAtMs: number | null } {
+  }): { expiresAtMs: number | null; maxDurationMs: number | null } {
     if (input.route === 'host' || input.route === 'srflx') {
-      return { expiresAtMs: null };
+      return { expiresAtMs: null, maxDurationMs: null };
     }
-    const minutes = input.quality === 'hd' ? 3 : 5;
-    return { expiresAtMs: input.nowMs + minutes * 60 * 1_000 };
+    const maxDurationMs =
+      input.quality === 'hd'
+        ? RELAY_SESSION_HD_CAP_MS
+        : RELAY_SESSION_SD_CAP_MS;
+    return { expiresAtMs: input.nowMs + maxDurationMs, maxDurationMs };
   }
 
   async renewCompatibilityLease(
@@ -360,6 +520,21 @@ export class MobileLiveService {
       protocol: 'webrtc',
     });
 
+    // The relay cap, refusing to keep an over-run session alive. Answered after
+    // authorization so it cannot be used to probe which sessions exist. A
+    // DELETE is the phone hanging up on a session the cap may already have
+    // ended, so it is answered as done rather than refused - a teardown that
+    // errors leaves the phone retrying a session that is already gone.
+    if (this.relaySessions.get(target.upstreamPath)?.endedAtMs) {
+      this.relaySessions.delete(target.upstreamPath);
+      if (request.method === 'DELETE') {
+        return { status: 204, body: Buffer.alloc(0) };
+      }
+      throw new GoneException(
+        'relay session time limit reached; start a new session to keep watching',
+      );
+    }
+
     const upstreamBase = this.whepBase();
     const upstreamUrl = new URL(`${upstreamBase}/${target.upstreamPath}`);
     let upstream: Response;
@@ -419,6 +594,14 @@ export class MobileLiveService {
         'mobile WHEP upstream created a session without a location',
       );
     }
+    if (request.method === 'POST' && upstream.ok && location) {
+      this.startRelaySessionCap(
+        location.slice(MOBILE_WHEP_PROXY_PREFIX.length),
+      );
+    }
+    if (request.method === 'DELETE') {
+      this.releaseRelaySession(target.upstreamPath);
+    }
     return {
       status:
         request.method === 'DELETE' &&
@@ -429,6 +612,238 @@ export class MobileLiveService {
       etag: upstream.headers.get('etag') ?? undefined,
       location,
       body,
+    };
+  }
+
+  /**
+   * Starts the clock on one relayed viewer session.
+   *
+   * Scope matters more than anything else here, because the last attempt at a
+   * viewer cap gated a stream SINK the hub itself consumes and would have taken
+   * the camera dark for recording and AI. This ends exactly one WebRTC READER
+   * session, addressed by the id MediaMTX assigned to that one phone. The
+   * publisher, the sd sink the hub reads, and every other viewer of the same
+   * camera are untouched, and there is no path from here to any of them.
+   */
+  private startRelaySessionCap(upstreamSessionPath: string) {
+    const sessionId = upstreamSessionPath.split('/').pop()?.trim() ?? '';
+    if (!MEDIAMTX_SESSION_ID.test(sessionId)) {
+      // Nothing kickable, so nothing to promise. Recording a session we could
+      // never end would report a cap that does not exist.
+      this.logger.warn(
+        'mobile relay session cap skipped: MediaMTX returned a session id that cannot be kicked',
+      );
+      return;
+    }
+    this.pruneRelaySessions();
+    const existing = this.relaySessions.get(upstreamSessionPath);
+    if (existing) clearTimeout(existing.timer);
+    const expiresAtMs = Date.now() + RELAY_SESSION_SD_CAP_MS;
+    const timer = setTimeout(() => {
+      void this.endRelaySession(upstreamSessionPath);
+    }, RELAY_SESSION_SD_CAP_MS);
+    // The cap must not be the reason a process refuses to exit.
+    timer.unref?.();
+    this.relaySessions.set(upstreamSessionPath, {
+      upstreamPath: upstreamSessionPath,
+      sessionId,
+      expiresAtMs,
+      timer,
+    });
+  }
+
+  /** The phone hung up: the cap has nothing left to end. */
+  private releaseRelaySession(upstreamSessionPath: string) {
+    const session = this.relaySessions.get(upstreamSessionPath);
+    if (!session) return;
+    clearTimeout(session.timer);
+    this.relaySessions.delete(upstreamSessionPath);
+  }
+
+  private async endRelaySession(upstreamSessionPath: string) {
+    const session = this.relaySessions.get(upstreamSessionPath);
+    if (!session || session.endedAtMs) return;
+    // Marked ended BEFORE the kick, and left marked even if the kick fails.
+    // The mark is what makes the phone's next call say "your relay time is up"
+    // rather than surface a bare upstream error as a broken stream.
+    session.endedAtMs = Date.now();
+    try {
+      const response = await fetchWithTimeoutAndRetry(
+        `${this.mediamtxControlBase()}/v3/webrtcsessions/kick/${encodeURIComponent(
+          session.sessionId,
+        )}`,
+        {
+          method: 'POST',
+          cache: 'no-store',
+          redirect: 'manual',
+          timeoutMs: 5_000,
+          retries: 1,
+          policy: {
+            label: 'mobile relay session kick',
+            allowedBaseUrls: MEDIAMTX_CONTROL_ALLOWED_BASE_URLS,
+          },
+        },
+      );
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+    } catch (error) {
+      // Logged at error level because the customer is still being billed for a
+      // session the product believes it stopped.
+      this.logger.error(
+        `mobile relay session cap could not end session ${session.sessionId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+  }
+
+  private pruneRelaySessions() {
+    const cutoff = Date.now() - ENDED_RELAY_SESSION_RETENTION_MS;
+    for (const [key, session] of this.relaySessions) {
+      if (session.expiresAtMs < cutoff) {
+        clearTimeout(session.timer);
+        this.relaySessions.delete(key);
+      }
+    }
+  }
+
+  private mediamtxControlBase() {
+    return resolveAllowlistedBaseUrl(
+      'mobile relay session kick',
+      [process.env.MEDIA_MTX_CONTROL_API_BASE],
+      'https://mediamtx:9997',
+      MEDIAMTX_CONTROL_ALLOWED_BASE_URLS,
+    );
+  }
+
+  /**
+   * Whether this camera's own connector can be introduced to the phone.
+   *
+   * `streamRuntime.directFeed` is the connector's own report of its direct
+   * relay, carried on the tenant-scoped camera row. It is routing telemetry and
+   * never an authorization input: the introduction itself is authorized by
+   * signalling against `camera.streams.read`, and the media by the connector's
+   * own ticket check. Same fail-closed reading as `resolveDirectReadTarget` in
+   * `rtsp-auth.service.ts` - a connector that is not reporting a running
+   * listener is not offered - except that a refusal here is a normal answer the
+   * phone acts on by using the cloud, not an outage, so it is reported rather
+   * than thrown.
+   *
+   * The connector's address is deliberately NOT returned. The phone reaches the
+   * connector by being introduced in a signalling room, so a bind host on the
+   * wire would leak the customer's internal addressing for nothing.
+   */
+  private resolveConnectorPeer(
+    tenantId: string,
+    target: {
+      cameraId: string;
+      streamRuntime?: LiveCameraRow['streamRuntime'];
+    },
+  ): MobileConnectorPeer {
+    const reported = target.streamRuntime?.directFeed;
+    if (!reported) {
+      return { available: false, reason: 'connector_not_reporting' };
+    }
+    if (reported.running !== true) {
+      return { available: false, reason: 'connector_listener_not_running' };
+    }
+    const trimmedTenantId = tenantId.trim();
+    if (
+      !SIGNALING_SAFE_IDENTIFIER.test(trimmedTenantId) ||
+      !SIGNALING_SAFE_IDENTIFIER.test(target.cameraId)
+    ) {
+      return { available: false, reason: 'connector_room_id_unsupported' };
+    }
+    const signalingUrl = this.resolveSignalingUrl();
+    if (!signalingUrl) {
+      return { available: false, reason: 'signaling_not_configured' };
+    }
+    // Byte-identical to `resolveConnectorPeer` in the signalling service's
+    // connector-peer-authority.ts, which owns this format. Pinned by a test:
+    // a room this gateway invents is a room no connector ever joins.
+    return {
+      available: true,
+      room: `connector:${trimmedTenantId}:${target.cameraId}`,
+      signalingUrl,
+    };
+  }
+
+  private resolveSignalingUrl() {
+    const configured = process.env.MOBILE_LIVE_SIGNALING_PUBLIC_URL?.trim();
+    if (!configured) return undefined;
+    try {
+      const parsed = new URL(configured);
+      if (parsed.protocol !== 'wss:') {
+        throw new Error(`protocol ${parsed.protocol} is not wss:`);
+      }
+      return parsed.toString();
+    } catch (error) {
+      // Reported once at error level rather than swallowed: a deployment that
+      // sets this wrongly would otherwise look identical to one that never set
+      // it, and every camera would silently stay on the relay.
+      this.logger.error(
+        `MOBILE_LIVE_SIGNALING_PUBLIC_URL is not a usable wss:// URL: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return undefined;
+    }
+  }
+
+  /**
+   * The same coturn credential the browser is issued, minted here because a
+   * service cannot import the Next.js BFF that owns `lib/live/turn-credentials.ts`.
+   * Keep the HMAC recipe identical to that file - coturn only accepts
+   * `sha1(secret, "<unixExpiry>:<subject>")`, so a drift is a total relay
+   * outage on one client and not the other.
+   */
+  private mintTurnCredentials(user: RequestUser | undefined): TurnCredentials {
+    const host = (
+      process.env.TURN_EXTERNAL_IP ||
+      process.env.APP_HOST ||
+      ''
+    ).trim();
+    const staticAuthSecret = resolveSecretEnvValue({
+      fileKeys: ['TURN_STATIC_AUTH_SECRET_FILE'],
+      valueKeys: ['TURN_STATIC_AUTH_SECRET'],
+      readFile: safeReadFile,
+      rejectSentinel: true,
+    });
+    const fallbackUser = process.env.TURN_USER?.trim();
+    const fallbackPass = resolveSecretEnvValue({
+      fileKeys: ['TURN_PASS_FILE'],
+      valueKeys: ['TURN_PASS'],
+      readFile: safeReadFile,
+      rejectSentinel: true,
+    });
+    if (!host || (!staticAuthSecret && (!fallbackUser || !fallbackPass))) {
+      throw new ServiceUnavailableException(
+        'live relay credentials are not configured',
+      );
+    }
+    if (staticAuthSecret) {
+      const subject =
+        (user?.sub?.trim() || '')
+          .replace(/[^A-Za-z0-9_.@-]/g, '_')
+          .slice(0, 80) || 'viewer';
+      const expiresAt =
+        Math.floor(Date.now() / 1_000) + TURN_CREDENTIAL_TTL_SEC;
+      const username = `${expiresAt}:${subject}`;
+      return {
+        host,
+        username,
+        credential: createHmac('sha1', staticAuthSecret)
+          .update(username)
+          .digest('base64'),
+        expiresAt,
+      };
+    }
+    return {
+      host,
+      username: fallbackUser as string,
+      credential: fallbackPass,
+      expiresAt: null,
     };
   }
 
@@ -478,6 +893,7 @@ export class MobileLiveService {
       agentId,
       cameraId: resolvedCameraId,
       streamCapabilities: target.streamCapabilities,
+      streamRuntime: target.streamRuntime,
     };
   }
 
@@ -563,6 +979,54 @@ export class MobileLiveService {
       throw new BadRequestException(`${field} is invalid`);
     }
     return normalized;
+  }
+}
+
+type TurnCredentials = {
+  host: string;
+  username: string;
+  credential: string;
+  expiresAt: number | null;
+};
+
+/**
+ * Matches the browser's TTL in `apps/web/lib/live/turn-credentials.ts`. coturn
+ * rejects a refresh once the timestamp in the username has passed, so this is
+ * also the outer bound on how long a stolen credential is worth anything.
+ */
+const TURN_CREDENTIAL_TTL_SEC = 5 * 60;
+
+/**
+ * The ICE list handed to the phone: our own coturn for STUN and for TURN, never
+ * a public third party. A public STUN server has no SLA and would be told the
+ * IP address of every viewer for no benefit.
+ *
+ * There is deliberately no empty-list path and deliberately no second guard
+ * here: `mintTurnCredentials` is the only caller and refuses to return an
+ * incomplete credential, so a check in this function would be an untestable
+ * branch that reads like protection. A viewer handed no ICE servers fails to
+ * connect several seconds later with a generic error that reads as a bad
+ * customer network, which is why the refusal happens at the source.
+ */
+function buildIceServers(turn: TurnCredentials): MobileIceServer[] {
+  return [
+    { urls: [`stun:${turn.host}:3478`] },
+    {
+      urls: [
+        `turn:${turn.host}:3478?transport=udp`,
+        `turn:${turn.host}:3478?transport=tcp`,
+      ],
+      username: turn.username,
+      credential: turn.credential,
+    },
+  ];
+}
+
+function safeReadFile(filePath: string): string | undefined {
+  try {
+    return readFileSync(filePath, 'utf8');
+  } catch {
+    return undefined;
   }
 }
 
