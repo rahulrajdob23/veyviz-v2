@@ -27,6 +27,16 @@ const SD_DEMAND_ACTOR_ID = 'runtime-config-controller.sd-demand';
  * prune-on-next-create) and no event fires on expiry.
  */
 export interface SdDemandSource {
+  /**
+   * CONTRACT AN IMPLEMENTER MUST NOT BREAK: throw on any failure. Never return
+   * an empty map to mean "could not read". `runTick` fails open on a throw and
+   * writes nothing, but it cannot tell a successful "nobody is watching
+   * anywhere" — which is the normal 4am answer and must still turn SD off —
+   * from a request that failed and was rendered as an empty result. A source
+   * that swallows an outage into `new Map()` blacks out every `on_demand`
+   * camera in the product one hold-down later, with `sd_demand_write_failed`
+   * never logged because nothing failed.
+   */
   readActiveDemand(): Promise<Map<string, number>>;
 }
 

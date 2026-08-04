@@ -851,3 +851,122 @@ test('an operator write after a demand write publishes as an operator toggle aga
   assert.equal(operator.sdEnabled, false, 'the demand-set SD state survives an operator toggle');
   assert.equal(operator.sdMode, 'on_demand');
 });
+
+async function captureErrorLogs(run) {
+  const lines = [];
+  const original = console.error;
+  console.error = (line) => lines.push(line);
+  try {
+    await run();
+  } finally {
+    console.error = original;
+  }
+  return lines.map((line) => JSON.parse(line));
+}
+
+test('a camera whose snapshot has no aiHdEnabled is still queued, not silently skipped', async () => {
+  const db = new MemoryDb();
+  const store = new MongoRuntimeConfigAuthorityStore(db);
+  await store.initialize();
+  await store.publishSnapshot({
+    tenantId: 'tenant-a',
+    version: 1,
+    sourceEventId: 'legacy-camera-snapshot-1',
+    snapshot: {
+      cameras: [
+        {
+          tenantId: 'tenant-a',
+          id: 'camera-record-legacy',
+          cameraId: 'cam-legacy',
+          agentId: 'agent-1',
+        },
+      ],
+    },
+  });
+
+  const logs = await captureErrorLogs(() => store.initialize());
+  const pending = await store.listPendingStreamPolicies();
+
+  assert.equal(pending.length, 1, 'a legacy camera must still receive a retained stream policy');
+  assert.equal(pending[0].cameraId, 'cam-legacy');
+  assert.equal(pending[0].aiHdEnabled, false, 'the safe default: no billed HD AI feed is started');
+  assert.equal(pending[0].sdEnabled, true, 'SD stays on, so the camera is not dark');
+  assert.deepEqual(logs, [], 'an absent legacy field is the documented shape, not a data defect');
+});
+
+test('a camera with a malformed aiHdEnabled is still queued and the bad field is logged at error', async () => {
+  const db = new MemoryDb();
+  const store = new MongoRuntimeConfigAuthorityStore(db);
+  await store.initialize();
+  await store.publishSnapshot({
+    tenantId: 'tenant-a',
+    version: 1,
+    sourceEventId: 'malformed-camera-snapshot-1',
+    snapshot: {
+      cameras: [
+        {
+          tenantId: 'tenant-a',
+          id: 'camera-record-malformed',
+          cameraId: 'cam-malformed',
+          agentId: 'agent-1',
+          streamPolicy: { aiHdEnabled: 'true' },
+        },
+      ],
+    },
+  });
+
+  const logs = await captureErrorLogs(() => store.initialize());
+  const pending = await store.listPendingStreamPolicies();
+
+  assert.equal(pending.length, 1);
+  assert.equal(pending[0].cameraId, 'cam-malformed');
+  assert.equal(pending[0].aiHdEnabled, false);
+  assert.equal(logs.length, 1, 'corrupt stored data is never coerced silently');
+  assert.equal(logs[0].event, 'runtime_config_stream_policy_requeue_field_invalid');
+  assert.equal(logs[0].tenantId, 'tenant-a');
+  assert.equal(logs[0].cameraId, 'cam-malformed');
+  assert.equal(logs[0].field, 'streamPolicy.aiHdEnabled');
+  assert.equal(logs[0].defaultedTo, false);
+});
+
+test('a camera with no id or no agent is refused at error and does not abort the requeue pass', async () => {
+  const db = new MemoryDb();
+  const store = new MongoRuntimeConfigAuthorityStore(db);
+  await store.initialize();
+  await store.publishSnapshot({
+    tenantId: 'tenant-a',
+    version: 1,
+    sourceEventId: 'unaddressable-camera-snapshot-1',
+    snapshot: {
+      cameras: [
+        { tenantId: 'tenant-a', id: 'camera-record-no-agent', cameraId: 'cam-no-agent' },
+        { tenantId: 'tenant-a', agentId: 'agent-1', streamPolicy: { aiHdEnabled: true } },
+        {
+          tenantId: 'tenant-a',
+          id: 'camera-record-good',
+          cameraId: 'cam-good',
+          agentId: 'agent-1',
+        },
+      ],
+    },
+  });
+
+  const logs = await captureErrorLogs(() => store.initialize());
+  const pending = await store.listPendingStreamPolicies();
+
+  assert.deepEqual(
+    pending.map((record) => record.cameraId),
+    ['cam-good'],
+    'the healthy camera behind two bad rows still gets its policy',
+  );
+  assert.deepEqual(
+    logs.map((line) => [line.event, line.field, line.cameraId]),
+    [
+      ['runtime_config_stream_policy_requeue_refused', 'agentId', 'cam-no-agent'],
+      ['runtime_config_stream_policy_requeue_refused', 'cameraId', null],
+    ],
+    'each refusal names the tenant, the camera and the exact field',
+  );
+  assert.equal(logs[0].tenantId, 'tenant-a');
+  assert.equal(logs[0].impact, 'no_stream_policy_published_camera_will_not_stream');
+});

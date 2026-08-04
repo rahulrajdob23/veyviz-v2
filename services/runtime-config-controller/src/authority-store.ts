@@ -220,6 +220,19 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
     await this.requeueAuthoritativeStreamPolicies();
   }
 
+  /**
+   * Seed and requeue an authoritative stream policy for every camera in every
+   * tenant snapshot, so a retained MQTT payload exists after a broker or
+   * controller restart.
+   *
+   * EVERY camera must come out of here with a policy row. A connector running
+   * SD on demand starts with SD off and turns it on only when a retained policy
+   * says so, so a camera this pass skips is a camera that never streams again —
+   * with no error, and every health signal still green. That is why a malformed
+   * row is logged and stepped over rather than thrown: a throw here aborts the
+   * whole pass (`initialize()` -> `createMongoRuntimeConfigTopologySource`),
+   * leaving every camera behind the bad one with no retained policy either.
+   */
   private async requeueAuthoritativeStreamPolicies(): Promise<void> {
     const snapshots = await this.db
       .collection<SnapshotDocument>(SNAPSHOT_COLLECTION)
@@ -230,21 +243,58 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
 
     for (const snapshot of snapshots) {
       for (const camera of snapshot.snapshot.cameras ?? []) {
-        if (typeof camera.streamPolicy?.aiHdEnabled !== 'boolean') continue;
-        const cameraRecordId = required(camera.id ?? camera.cameraId, 'cameraId');
-        const cameraId = required(camera.cameraId ?? camera.id, 'cameraId');
-        const id = `${snapshot.tenantId}:${cameraRecordId}`;
+        const tenantId = optionalString(snapshot.tenantId);
+        const cameraRecordId = optionalString(camera.id) ?? optionalString(camera.cameraId);
+        const cameraId = optionalString(camera.cameraId) ?? optionalString(camera.id);
+        const agentId = optionalString(camera.agentId);
+        // A row with no tenant, no camera id or no agent cannot address a
+        // publish at all, so it gets no policy — but it is refused by name, not
+        // dropped. This is the only skip left in this loop.
+        if (!tenantId || !cameraRecordId || !cameraId || !agentId) {
+          logStreamPolicyRequeueIssue('runtime_config_stream_policy_requeue_refused', {
+            tenantId: tenantId ?? null,
+            cameraId: cameraId ?? null,
+            cameraRecordId: cameraRecordId ?? null,
+            field: !tenantId ? 'tenantId' : !cameraRecordId || !cameraId ? 'cameraId' : 'agentId',
+            impact: 'no_stream_policy_published_camera_will_not_stream',
+          });
+          continue;
+        }
+        const storedAiHdEnabled: unknown = camera.streamPolicy?.aiHdEnabled;
+        if (
+          storedAiHdEnabled !== undefined &&
+          storedAiHdEnabled !== null &&
+          typeof storedAiHdEnabled !== 'boolean'
+        ) {
+          logStreamPolicyRequeueIssue('runtime_config_stream_policy_requeue_field_invalid', {
+            tenantId,
+            cameraId,
+            cameraRecordId,
+            field: 'streamPolicy.aiHdEnabled',
+            defaultedTo: false,
+          });
+        }
+        const id = `${tenantId}:${cameraRecordId}`;
         const seeded: CameraStreamPolicyRecord = {
-          tenantId: snapshot.tenantId,
+          tenantId,
           cameraRecordId,
           cameraId,
-          agentId: required(camera.agentId, 'agentId'),
-          sdEnabled: camera.streamPolicy.sdEnabled !== false,
-          aiHdEnabled: camera.streamPolicy.aiHdEnabled,
+          agentId,
+          sdEnabled: camera.streamPolicy?.sdEnabled !== false,
+          // Missing or malformed `aiHdEnabled` defaults to false instead of
+          // skipping the camera. Skipping is what turned a legacy row — one
+          // written before this field existed — into a permanently dark camera.
+          // False is the same default `services/topology/src/services/
+          // day-one-topology-bootstrap.ts:233` writes, and it is the safe
+          // direction of the two: true would start a billed HD AI feed nobody
+          // enabled, while false still leaves SD running, because `sdEnabled`
+          // defaults true here exactly as it does in `setCameraStreamPolicy`
+          // and in that bootstrap.
+          aiHdEnabled: storedAiHdEnabled === true,
           sdMode: 'always',
-          version: Math.max(1, Number(camera.streamPolicy.version) || 1),
-          updatedAt: Number(camera.streamPolicy.updatedAt) || Date.now(),
-          updatedBy: camera.streamPolicy.updatedBy?.trim() || 'topology-snapshot-migration',
+          version: Math.max(1, Number(camera.streamPolicy?.version) || 1),
+          updatedAt: Number(camera.streamPolicy?.updatedAt) || Date.now(),
+          updatedBy: camera.streamPolicy?.updatedBy?.trim() || 'topology-snapshot-migration',
         };
         await policies.updateOne(
           { _id: id },
@@ -761,10 +811,22 @@ function parseAiHdAllowedClients(value: unknown): string[] | undefined {
   return names;
 }
 
-function required(value: unknown, field: string) {
+function optionalString(value: unknown): string | undefined {
   const normalized = typeof value === 'string' ? value.trim() : '';
+  return normalized || undefined;
+}
+
+function required(value: unknown, field: string) {
+  const normalized = optionalString(value);
   if (!normalized) throw new Error(`runtime_config_${field}_required`);
   return normalized;
+}
+
+/** One JSON line on stderr, the same shape `sd-demand-controller.ts` logs. The
+ * store takes no logger and threading one through every construction site to
+ * carry two events would be a larger change than the defect. */
+function logStreamPolicyRequeueIssue(event: string, fields: Record<string, unknown>): void {
+  console.error(JSON.stringify({ event, ...fields }));
 }
 
 function normalizeSdMode(value: unknown): CameraSdMode | undefined {
