@@ -30,6 +30,21 @@ test('reports Dockerfile copies data-authority source before build', () => {
   assert.match(source, /COPY libs\/data-authority \.\/libs\/data-authority/);
 });
 
+test('reports runner gives Chromium a writable HOME', () => {
+  const source = readRequiredSource(reportsDockerfilePath);
+  const runnerIndex = source.indexOf('AS runner');
+  assert.notEqual(runnerIndex, -1, 'runner stage must exist');
+
+  // The chart runs this container as uid 10001, which has no /etc/passwd entry,
+  // so HOME resolves to `/`. Chromium builds its crash-dumps directory from HOME,
+  // cannot create /.config, and passes an empty --database= to
+  // chrome_crashpad_handler; the handler refuses, the browser dies on SIGTRAP,
+  // and the boot render probe kills the pod with a message that never says HOME.
+  // Measured against the built image: uid 10001 fails, the image's own node uid
+  // succeeds, read-only root filesystem makes no difference either way.
+  assert.match(source.slice(runnerIndex), /^ENV HOME=\/tmp$/m);
+});
+
 test('reports Dockerfile builds data-authority before reports', () => {
   const source = readRequiredSource(reportsDockerfilePath);
   const dataAuthorityBuildIndex = source.indexOf('pnpm --filter @veyviz/data-authority build');
