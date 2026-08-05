@@ -132,6 +132,21 @@ spec:
             capabilities:
               drop:
                 - ALL
+              # NET_BIND_SERVICE is required to START coturn, not to bind a port.
+              # coturn/coturn ships /usr/bin/turnserver with a file capability
+              # xattr requesting cap_net_bind_service. Linux refuses execve of a
+              # file-capability binary whose requested caps are not in the
+              # bounding set, so dropping ALL without adding this back fails the
+              # container at exec with EPERM (exit 126) before turnserver runs a
+              # single line. TURN listens on 3478/5349 and needs no privileged
+              # port, which is why removing this looks safe and is not.
+              # Proven on GKE 2026-08-05 by a five-pod securityContext matrix in
+              # veyviz-staging: this add is the ONLY variable that changes the
+              # outcome; allowPrivilegeEscalation and readOnlyRootFilesystem are
+              # each independently irrelevant to it, so both stay hardened. Does
+              # not reproduce under Docker Desktop; do not "verify" locally.
+              add:
+                - NET_BIND_SERVICE
           volumeMounts:
             - name: tmp
               mountPath: /tmp

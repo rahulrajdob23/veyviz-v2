@@ -671,10 +671,26 @@ test('turn relays public media as a non-root container with no privilege escalat
   assert.equal(container.securityContext?.allowPrivilegeEscalation, false);
   assert.equal(container.securityContext?.readOnlyRootFilesystem, true);
   assert.deepEqual(container.securityContext?.capabilities?.drop, ['ALL']);
-  // coturn binds 3478/5349 and relays 49152-50175, all above 1024, so no capability
-  // may be added back. NET_BIND_SERVICE here would be an unearned grant on the only
-  // internet-exposed media path.
-  assert.equal(container.securityContext?.capabilities?.add, undefined);
+  // NET_BIND_SERVICE is an exec precondition here, not a port grant, and this
+  // assertion exists because the opposite one shipped and broke TURN.
+  //
+  // It USED to read `capabilities.add === undefined`, reasoning that coturn binds
+  // 3478/5349 and relays 49152-50175, all above 1024, so nothing needs adding
+  // back. Every word of that is true and the conclusion is still wrong:
+  // coturn/coturn ships /usr/bin/turnserver carrying a cap_net_bind_service file
+  // capability xattr, and Linux refuses to execve such a binary when the
+  // requested capability is outside the bounding set. Dropping ALL alone kills
+  // the container at exec with EPERM (exit 126) before turnserver parses its
+  // config, so nothing in the logs points at capabilities.
+  //
+  // Established on GKE 2026-08-05 by a five-pod matrix in veyviz-staging that
+  // varied one securityContext field at a time against the same image: this add
+  // is the only field that changes the outcome. allowPrivilegeEscalation: true
+  // did not rescue it and readOnlyRootFilesystem: false did not rescue it, which
+  // is why both stay hardened above. It does not reproduce under Docker Desktop,
+  // so a passing local run is not evidence -- if you are about to remove this,
+  // deploy it to a real cluster first.
+  assert.deepEqual(container.securityContext?.capabilities?.add, ['NET_BIND_SERVICE']);
 });
 
 test('both Redis stores run as the image redis user, not root', () => {
