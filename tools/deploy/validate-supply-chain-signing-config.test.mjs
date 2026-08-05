@@ -200,3 +200,36 @@ test('vulnerability acceptances must each carry a reason', async () => {
   assert.equal(result.valid, false);
   assert.match(result.issues.join('\n'), /missing reason/);
 });
+
+test('a first-party image takes an acceptance only when the entry opts in by name', async () => {
+  const fixture = await checkedInFixture();
+  const policyStep = fixture.cloudBuildConfig.steps.find(
+    (step) => step.id === 'write-vulnerability-policy',
+  );
+  const script = policyStep.args.find((arg) => typeof arg === 'string' && arg.includes('ACCEPTED'));
+  const accepted = JSON.parse(/const ACCEPTED = (\[[\s\S]*?\n\]);/u.exec(script)[1]);
+
+  // We build our own images, so a fixable critical in one of ours is our problem.
+  // The single exception is Keycloak, where the flaw sits in a vendor binary we only
+  // copy themes into - and it has to say so explicitly to be picked up at all.
+  const firstParty = accepted.filter((entry) => entry.firstParty === true);
+  assert.deepEqual(
+    firstParty.map((entry) => entry.image),
+    ['keycloak'],
+    'a new first-party acceptance is a deliberate decision, not a default',
+  );
+  for (const entry of firstParty) {
+    assert.ok(
+      entry.reason.length > 80,
+      `${entry.image} must justify why our own image carries a vendor flaw`,
+    );
+  }
+
+  // The filter must be an exclusive either/or, not an "also include". Otherwise a
+  // mirrored image would inherit first-party exceptions and vice versa.
+  assert.match(
+    script,
+    /classification === 'mirrored-support' \? !entry\.firstParty : entry\.firstParty === true/u,
+    'first-party and mirrored-support acceptances must not leak into each other',
+  );
+});

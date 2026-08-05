@@ -118,13 +118,19 @@ steps:
           {"image":"vernemq","package":"libssl3","vulnerability":"CVE-2026-34182","expires":"2026-09-04","reason":"SHORT EXPIRY, ACTIONABLE. Same unrebuilt Alpine openssl in the VerneMQ image."},
           {"image":"vernemq","package":"erlang","vulnerability":"CVE-2026-23941","expires":"2026-09-04","reason":"SHORT EXPIRY, ACTIONABLE. Alpine has published a fixed erlang; VerneMQ has not rebuilt."},
           {"image":"vernemq","package":"erlang","vulnerability":"CVE-2026-28808","expires":"2026-09-04","reason":"SHORT EXPIRY, ACTIONABLE. Alpine has published a fixed erlang; VerneMQ has not rebuilt."},
-          {"image":"vernemq","package":"erlang","vulnerability":"CVE-2026-55953","expires":"2026-09-04","reason":"SHORT EXPIRY, ACTIONABLE. Alpine has published a fixed erlang; VerneMQ has not rebuilt."}
+          {"image":"vernemq","package":"erlang","vulnerability":"CVE-2026-55953","expires":"2026-09-04","reason":"SHORT EXPIRY, ACTIONABLE. Alpine has published a fixed erlang; VerneMQ has not rebuilt."},
+          {"image":"keycloak","firstParty":true,"package":"bcprov-jdk18on","vulnerability":"GHSA-574f-3g2m-x479","expires":"2026-11-03","reason":"The ONLY first-party acceptance, and it needs the firstParty opt-in below to apply at all. Our Dockerfile is FROM quay.io/keycloak/keycloak plus a COPY of themes - we do not build Keycloak or bundle Bouncy Castle, so this is a vendor-base flaw in an image we only add files to. No Keycloak release before 26.7 fixes it, and 26.7 was trialled on staging on 2026-08-05 and failed on a breaking hostname-admin config change. The fix is that upgrade, done properly, not a rebuild."}
         ];
         const [classification, imageRef, out] = process.argv.slice(1);
-        const applicable =
-          classification === 'mirrored-support'
-            ? ACCEPTED.filter((entry) => imageRef.includes('/' + entry.image + '@'))
-            : [];
+        // A first-party image gets an acceptance ONLY when the entry opts in explicitly.
+        // We build those, so the default has to stay empty; but Keycloak is a vendor
+        // binary we add themes to, and refusing to name that honestly would just push
+        // someone toward the blunter fix of turning the gate down for everything.
+        const applicable = ACCEPTED.filter(
+          (entry) =>
+            imageRef.includes('/' + entry.image + '@') &&
+            (classification === 'mirrored-support' ? !entry.firstParty : entry.firstParty === true),
+        );
         const expired = applicable.filter((entry) => entry.expires < new Date().toISOString().slice(0, 10));
         if (expired.length > 0) {
           throw new Error(

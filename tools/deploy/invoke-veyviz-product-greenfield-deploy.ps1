@@ -1534,21 +1534,23 @@ foreach ($currentPhase in $selectedPhases) {
           $evidenceBucket -ne $releaseEvidenceBucket) {
         throw 'Builds requires Terraform outputs for the dedicated release service account and source staging bucket.'
       }
-      # Keycloak 26.7 clears the critical Bouncy Castle flaw that 24.0.4 carries and
-      # that no intermediate release fixes. Jumping two majors on the identity server
-      # can migrate realm and session storage, so staging - which has no accounts to
-      # lose - proves the upgrade before production is offered it. Production keeps
-      # the cloudbuild.images.yaml default until someone changes it deliberately.
-      $firstPartySubstitutionList = [System.Collections.Generic.List[string]]::new()
-      $firstPartySubstitutionList.AddRange([string[]]@(
+      # The staging Keycloak 26.7 trial ran on 2026-08-05 and FAILED, which is what a
+      # staging trial is for. 26 rejects the config 24 accepts:
+      #   ERROR: Provided hostname-admin is not a valid URL
+      # `hostname-admin` took a bare hostname in 24 and must be a full URL from 25 on -
+      # part of the hostname v2 rework. That value is rendered by the shared chart, so
+      # fixing it correctly means making it version-aware for two Keycloak majors at
+      # once, and the hostname option is only the first thing 26 changed. Owner decision
+      # the same day: revert staging, unblock everything else, and schedule the upgrade
+      # as its own piece of work with its own testing.
+      #
+      # Both environments therefore build the cloudbuild.images.yaml default, 24.0.4,
+      # and no environment overrides the base image. Its Bouncy Castle critical is
+      # carried by a dated acceptance in cloudbuild.sign-image.yaml, not ignored.
+      $firstPartySubstitutions = @(
         "_REGISTRY=$registry", "_TAG=$BuildTag", "_RELEASE_SERVICE_ACCOUNT=$releaseServiceAccount",
         "_SOURCE_REVISION=$sourceRevision", "_RELEASE_CONFIG_DIGEST=$($script:releaseConfigSnapshot.digest)"
-      ))
-      if ($EnvironmentName -eq 'veyviz-staging') {
-        $firstPartySubstitutionList.Add(
-          '_KEYCLOAK_BASE_IMAGE=quay.io/keycloak/keycloak@sha256:26939e1318d6f008fc2ee6e10cec1cf8f1ba8a21846c1bc81b91ed0506bc2a7a')
-      }
-      $firstPartySubstitutions = $firstPartySubstitutionList -join ','
+      ) -join ','
       $externalSubstitutions = @(
         "_REGISTRY=$registry", "_MIRROR_TAG=$BuildTag", "_RELEASE_SERVICE_ACCOUNT=$releaseServiceAccount",
         "_SOURCE_REVISION=$sourceRevision", "_RELEASE_CONFIG_DIGEST=$($script:releaseConfigSnapshot.digest)"
