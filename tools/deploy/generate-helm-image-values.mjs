@@ -35,7 +35,7 @@ export const EXPECTED_EXTERNAL_SOURCES = new Map([
   ],
   [
     'cloud-sql-proxy',
-    'gcr.io/cloud-sql-connectors/cloud-sql-proxy@sha256:2eb10ca8e8a8ba90fa7a93c7fff4f2bcabf4e1e6aa7e153b72bf926b628472c6',
+    'gcr.io/cloud-sql-connectors/cloud-sql-proxy@sha256:48db501efb291f48f26f1d2cdb341e847a6264da9c29fa4187eb2e50e4ef43bd',
   ],
   [
     'coturn',
@@ -43,7 +43,7 @@ export const EXPECTED_EXTERNAL_SOURCES = new Map([
   ],
   [
     'haproxy',
-    'docker.io/library/haproxy@sha256:45ea835f850da6ba34d5756b0010e202750aa5011a80c99d9b72ff26fc90dbcc',
+    'docker.io/library/haproxy@sha256:c7f5037a567378929d0aba734eb78b73497209c72456519420ce5e68a42d60ac',
   ],
   [
     'kubectl',
@@ -51,7 +51,7 @@ export const EXPECTED_EXTERNAL_SOURCES = new Map([
   ],
   [
     'mediamtx',
-    'docker.io/bluenviron/mediamtx@sha256:383ac8566c17a6a6bc2eef092ef46d489176b8713869d091fc3506af375e284c',
+    'docker.io/bluenviron/mediamtx@sha256:54657b8fa8f4db2494ec09fa436a52c3f33e72faa66486a98466f37b208be2de',
   ],
   [
     'mongodb',
@@ -63,11 +63,11 @@ export const EXPECTED_EXTERNAL_SOURCES = new Map([
   ],
   [
     'tailscale-operator',
-    'docker.io/tailscale/k8s-operator@sha256:8f32c872f3bf2e072e4e96ecf0aeae2c9993d1850f11c29616fe98828bca1a0a',
+    'docker.io/tailscale/k8s-operator@sha256:28684309879d438c69687e0d551226b798eeac9de9a6c2f22923e0fbae457560',
   ],
   [
     'tailscale-proxy',
-    'docker.io/tailscale/tailscale@sha256:b5b24d7e6a1e99bf5b418f2f7cb890e4afa6ec12848f9c26a29730bb6c7acc8a',
+    'docker.io/tailscale/tailscale@sha256:86cb1780f73dc7ff3f8de24d132e00319d61b49a94e5adcc050660ddd4d7d5cf',
   ],
   [
     'vernemq',
