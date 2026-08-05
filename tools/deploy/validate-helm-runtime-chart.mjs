@@ -2640,7 +2640,21 @@ function validateForensicsJwtContract(documents) {
 }
 
 function collectUnresolvedPlaceholders(text) {
-  return [...new Set(text.match(PLACEHOLDER_PATTERN) ?? [])].sort();
+  // Helm carries template comments straight into its output, and chart comments
+  // legitimately write things like `google_compute_disk "<cluster>-mongodb-data"`
+  // when they explain what a value is supposed to look like. Those are prose, not
+  // a value that failed to render, and treating them as unresolved blocked a
+  // deploy over three lines of documentation.
+  //
+  // Only whole-line comments are dropped. A line whose first non-space character
+  // is `#` is unambiguously a comment in YAML, whereas a `#` further along a line
+  // can sit inside a quoted string - so an inline `<placeholder>` still fails,
+  // which is the case that would actually reach the cluster.
+  const scannable = text
+    .split('\n')
+    .filter((line) => !/^\s*#/u.test(line))
+    .join('\n');
+  return [...new Set(scannable.match(PLACEHOLDER_PATTERN) ?? [])].sort();
 }
 
 function countKinds(documents) {

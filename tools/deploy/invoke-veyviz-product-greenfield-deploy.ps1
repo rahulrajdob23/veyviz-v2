@@ -690,7 +690,14 @@ function Assert-OrchestratorOnlyResume {
       'deploy/terraform/modules/tenant-cell/variables.tf',
       'tools/deploy/validate-veyviz-product-greenfield-config.mjs',
       'tools/deploy/validate-veyviz-product-greenfield-config.test.mjs',
-      'tools/deploy/secret-security-boundaries.test.mjs'
+      'tools/deploy/secret-security-boundaries.test.mjs',
+      # A validator decides whether a run may proceed; it is not an input to what
+      # gets deployed. The images and the chart are unchanged from what this run
+      # already recorded, so allowing a validator fix here does not let a resume
+      # deploy anything the manifest did not describe. Same precedent as
+      # validate-veyviz-product-greenfield-config.mjs directly above.
+      'tools/deploy/validate-helm-runtime-chart.mjs',
+      'tools/deploy/helm-runtime-chart.test.mjs'
     )
   }
   $changedPaths = @(
