@@ -4910,3 +4910,41 @@ test('redis_mode=in-cluster still emits a redis main host and port for the Helm 
     /-redis-url" => "redis:\/\/.*@\$\{local\.redis_in_cluster_host\}:\$\{local\.redis_in_cluster_port\}\/\$\{db\}"/,
   );
 });
+
+test('a placeholder written in a chart comment is documentation, not an unresolved value', () => {
+  const rendered = [
+    '# the disk is named google_compute_disk "<cluster>-mongodb-data"',
+    '  # and the claim it binds is data-<mongodb.name>-0',
+    'apiVersion: v1',
+    'kind: ConfigMap',
+    'metadata:',
+    '  name: veyviz-example',
+    'data:',
+    '  region: asia-south1',
+  ].join('\n');
+
+  const result = analyzeRenderedManifests(rendered, { rejectPlaceholders: true });
+
+  assert.equal(
+    result.issues.filter((issue) => issue.includes('unresolved placeholders')).length,
+    0,
+    'whole-line comments explaining a naming convention must not block a deploy',
+  );
+});
+
+test('a placeholder that would reach the cluster still fails', () => {
+  const rendered = [
+    'apiVersion: v1',
+    'kind: ConfigMap',
+    'metadata:',
+    '  name: veyviz-example',
+    'data:',
+    // Not a comment: a value that never rendered. This is the case the check exists for.
+    '  clusterName: <cluster>',
+    '  note: "text # <uuid> still inside a quoted string"',
+  ].join('\n');
+
+  const result = analyzeRenderedManifests(rendered, { rejectPlaceholders: true });
+
+  assert.match(result.issues.join('\n'), /unresolved placeholders: <cluster>, <uuid>/u);
+});

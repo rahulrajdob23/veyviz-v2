@@ -63,6 +63,12 @@ $preview = -not $Execute
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $project = 'veyviz-product'
 $region = 'asia-south1'
+# Where the CLUSTER lives, which is not always the region. A regional cluster's
+# location is the region; a zonal one's is a single zone, and `get-credentials`
+# refuses to find it by region ("Could not find [...] in [asia-south1]. Did you
+# mean [...] in [asia-south1-b]?"). Production is regional so the two match;
+# staging is zonal, so it must be told the zone.
+$clusterLocation = 'asia-south1'
 $cluster = 'veyviz-product-gke-asia-south1'
 $namespace = 'veyviz-product'
 $release = 'veyviz-product'
@@ -118,6 +124,8 @@ if ($TargetProfilePath) {
   }
   $project = [string]$targetProfile.project
   $region = [string]$targetProfile.region
+  $clusterLocation = if ($targetProfile.PSObject.Properties['clusterLocation'] -and
+    "$($targetProfile.clusterLocation)") { [string]$targetProfile.clusterLocation } else { $region }
   $cluster = [string]$targetProfile.cluster
   $namespace = [string]$targetProfile.namespace
   $release = [string]$targetProfile.release
@@ -162,6 +170,17 @@ if ($TargetProfilePath) {
   }
   $project = & $environmentField 'gcpProjectId'
   $region = & $environmentField 'region'
+  # A zonal cluster is addressed by its zone, not the region it sits in. Reading
+  # this from the same `zone` field the Terraform inputs are rendered from keeps
+  # one source of truth for the location.
+  $environmentZone = & $environmentField 'zone'
+  $clusterLocation = if ((& $environmentField 'zonalCluster') -eq 'True' -or
+    (& $environmentField 'zonalCluster') -eq 'true') {
+    if (-not $environmentZone) {
+      throw "Environment input $environmentInputPath sets zonalCluster but no zone."
+    }
+    $environmentZone
+  } else { $region }
   $isolationTier = & $environmentField 'isolationTier' 'premium-cell'
   $environmentProfile = & $environmentField 'profile' 'premium-shared-cost'
   $artifactRegistryRepository = & $environmentField 'artifactRegistryRepository' 'veyviz'
@@ -671,7 +690,14 @@ function Assert-OrchestratorOnlyResume {
       'deploy/terraform/modules/tenant-cell/variables.tf',
       'tools/deploy/validate-veyviz-product-greenfield-config.mjs',
       'tools/deploy/validate-veyviz-product-greenfield-config.test.mjs',
-      'tools/deploy/secret-security-boundaries.test.mjs'
+      'tools/deploy/secret-security-boundaries.test.mjs',
+      # A validator decides whether a run may proceed; it is not an input to what
+      # gets deployed. The images and the chart are unchanged from what this run
+      # already recorded, so allowing a validator fix here does not let a resume
+      # deploy anything the manifest did not describe. Same precedent as
+      # validate-veyviz-product-greenfield-config.mjs directly above.
+      'tools/deploy/validate-helm-runtime-chart.mjs',
+      'tools/deploy/helm-runtime-chart.test.mjs'
     )
   }
   $changedPaths = @(
@@ -1608,7 +1634,7 @@ foreach ($currentPhase in $selectedPhases) {
       try {
         Invoke-NativeCommand -Stage $currentPhase -FilePath $gcloudCommand -Arguments @(
           'container', 'clusters', 'get-credentials', $cluster,
-          "--region=$region", "--project=$project", '--quiet'
+          "--location=$clusterLocation", "--project=$project", '--quiet'
         )
         Invoke-NativeCommand -Stage $currentPhase -FilePath 'helm' -Arguments @(
           'upgrade', '--install', 'tailscale-operator', $tailscaleChartPath,
