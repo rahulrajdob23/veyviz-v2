@@ -31,7 +31,7 @@ export const EXPECTED_EXTERNAL_SOURCES = new Map([
   ],
   [
     'cloud-sdk',
-    'gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:5690e4ba4f96c2709edaaa2bc96ead50615fc1b55774e86dda78e50d801f7521',
+    'gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0',
   ],
   [
     'cloud-sql-proxy',
@@ -39,7 +39,7 @@ export const EXPECTED_EXTERNAL_SOURCES = new Map([
   ],
   [
     'coturn',
-    'docker.io/coturn/coturn@sha256:0af754b429a67dad88c22cc1557d87fd3721d96c6f3b7a65e0e2087f82450676',
+    'docker.io/coturn/coturn@sha256:0d2550a1c0d3d28660b08b8cef0b6f02fcefe4f438bb4eaf66b76eb06d8ca709',
   ],
   [
     'haproxy',
@@ -47,7 +47,7 @@ export const EXPECTED_EXTERNAL_SOURCES = new Map([
   ],
   [
     'kubectl',
-    'registry.k8s.io/kubectl@sha256:ff356990e02178e814b92ff1ba27895231804ab2294a8873f4e7e1d66f1e3f93',
+    'registry.k8s.io/kubectl@sha256:3aa73a9c4cf5a830a02ee108238011b7f8d9084b9b88432b7851e489420bacc6',
   ],
   [
     'mediamtx',
@@ -71,7 +71,7 @@ export const EXPECTED_EXTERNAL_SOURCES = new Map([
   ],
   [
     'vernemq',
-    'docker.io/vernemq/vernemq@sha256:00db31560102dc2d198607dc65fbb5b1eb73d9e6fb286b89b9a5ef9d6b0acebe',
+    'docker.io/vernemq/vernemq@sha256:8dd22d25b24d2876298b65ca5649e5c8410b0efc38d588df76b5ca9e948d34af',
   ],
 ]);
 const SHA256_DIGEST = /^sha256:[a-f0-9]{64}$/;

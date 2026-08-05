@@ -26,6 +26,7 @@ export function validateSupplyChainSigningConfig({
   prodTfvars,
   provenanceGenerator,
   packageJson,
+  today = new Date().toISOString().slice(0, 10),
 }) {
   const issues = [];
   const cloudBuildText = serialized(cloudBuildConfig);
@@ -90,7 +91,9 @@ export function validateSupplyChainSigningConfig({
     !cloudBuildText.includes('_PROVENANCE_PREDICATE') ||
     !cloudBuildText.includes('_VULNERABILITY_REPORT')
   ) {
-    issues.push('signing Cloud Build config must create SBOM, provenance, and vulnerability evidence');
+    issues.push(
+      'signing Cloud Build config must create SBOM, provenance, and vulnerability evidence',
+    );
   }
   for (const required of [
     '_SOURCE_REVISION',
@@ -244,10 +247,75 @@ export function validateSupplyChainSigningConfig({
     issues.push('release image signing must not depend on Codex or Keycloak identity');
   }
 
+  issues.push(...vulnerabilityPolicyIssues(cloudBuildConfig, today));
+
   return {
     valid: issues.length === 0,
     issues,
   };
+}
+
+/**
+ * The scan gate filters two classes of critical finding: ones with no published
+ * fix anywhere, and a named list of vendor-only findings in images we mirror but
+ * do not build. That second list is the dangerous one - an allowlist nobody
+ * revisits stops being a decision and becomes a hole. Every entry therefore
+ * carries an expiry, and this check turns the expiry into a failing gate rather
+ * than a comment.
+ */
+export function vulnerabilityPolicyIssues(cloudBuildConfig, today) {
+  const issues = [];
+  const policyStep = cloudBuildConfig?.steps?.find(
+    (candidate) => candidate.id === 'write-vulnerability-policy',
+  );
+  if (!policyStep) {
+    issues.push('signing Cloud Build config missing write-vulnerability-policy');
+    return issues;
+  }
+  const scanStep = cloudBuildConfig.steps?.find(
+    (candidate) => candidate.id === 'scan-image-vulnerabilities',
+  );
+  if (!scanStep?.args?.includes('-c') || !scanStep.args.includes('${_VULNERABILITY_POLICY}')) {
+    issues.push('vulnerability scan must run under the generated grype policy');
+  }
+  if (!scanStep?.waitFor?.includes('write-vulnerability-policy')) {
+    issues.push('vulnerability scan must wait for the generated grype policy');
+  }
+
+  const script = policyStep.args?.find(
+    (arg) => typeof arg === 'string' && arg.includes('ACCEPTED'),
+  );
+  const match = /const ACCEPTED = (\[[\s\S]*?\n\]);/u.exec(script ?? '');
+  if (!match) {
+    issues.push('write-vulnerability-policy must declare a parseable ACCEPTED list');
+    return issues;
+  }
+  let accepted;
+  try {
+    accepted = JSON.parse(match[1]);
+  } catch {
+    issues.push('write-vulnerability-policy ACCEPTED list must be strict JSON');
+    return issues;
+  }
+
+  for (const entry of accepted) {
+    const label = `${entry?.image ?? '?'} ${entry?.vulnerability ?? '?'}`;
+    for (const field of ['image', 'package', 'vulnerability', 'expires', 'reason']) {
+      if (typeof entry?.[field] !== 'string' || entry[field].length === 0) {
+        issues.push(`vulnerability acceptance ${label} missing ${field}`);
+      }
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/u.test(entry?.expires ?? '')) {
+      issues.push(`vulnerability acceptance ${label} needs an ISO expiry date`);
+      continue;
+    }
+    if (entry.expires < today) {
+      issues.push(
+        `vulnerability acceptance ${label} expired on ${entry.expires}; re-scan and either drop it or record a fresh decision`,
+      );
+    }
+  }
+  return issues;
 }
 
 async function readText(relativePath) {

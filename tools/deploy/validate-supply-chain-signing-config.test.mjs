@@ -142,7 +142,10 @@ test('supply-chain signing validator rejects missing critical vulnerability scan
   const result = validateSupplyChainSigningConfig(fixture);
 
   assert.equal(result.valid, false);
-  assert.match(result.issues.join('\n'), /scan-image-vulnerabilities|critical image vulnerabilities/u);
+  assert.match(
+    result.issues.join('\n'),
+    /scan-image-vulnerabilities|critical image vulnerabilities/u,
+  );
 });
 
 test('supply-chain validator rejects an ephemeral release evidence store', async () => {
@@ -156,4 +159,44 @@ test('supply-chain validator rejects an ephemeral release evidence store', async
 
   assert.equal(result.valid, false);
   assert.match(result.issues.join('\n'), /release_evidence|release evidence/u);
+});
+test('vulnerability acceptances stop being accepted once they expire', async () => {
+  const fixture = await checkedInFixture();
+
+  // Every entry is dated. Asked from far enough in the future, all of them are
+  // stale, and the gate must say so rather than keep waving them through.
+  const result = validateSupplyChainSigningConfig({ ...fixture, today: '2099-01-01' });
+
+  assert.equal(result.valid, false);
+  assert.match(result.issues.join('\n'), /expired on \d{4}-\d{2}-\d{2}/);
+});
+
+test('supply-chain signing validator rejects a scan that ignores the generated policy', async () => {
+  const fixture = await checkedInFixture();
+  const scanStep = fixture.cloudBuildConfig.steps.find(
+    (step) => step.id === 'scan-image-vulnerabilities',
+  );
+  scanStep.args = scanStep.args.filter((arg) => arg !== '-c' && arg !== '${_VULNERABILITY_POLICY}');
+
+  const result = validateSupplyChainSigningConfig(fixture);
+
+  assert.equal(result.valid, false);
+  assert.match(result.issues.join('\n'), /must run under the generated grype policy/);
+});
+
+test('vulnerability acceptances must each carry a reason', async () => {
+  const fixture = await checkedInFixture();
+  const policyStep = fixture.cloudBuildConfig.steps.find(
+    (step) => step.id === 'write-vulnerability-policy',
+  );
+  policyStep.args = policyStep.args.map((arg) =>
+    typeof arg === 'string' && arg.includes('ACCEPTED')
+      ? arg.replace(/"reason":"[^"]*"/u, '"reason":""')
+      : arg,
+  );
+
+  const result = validateSupplyChainSigningConfig(fixture);
+
+  assert.equal(result.valid, false);
+  assert.match(result.issues.join('\n'), /missing reason/);
 });

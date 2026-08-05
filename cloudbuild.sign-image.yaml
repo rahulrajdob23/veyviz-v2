@@ -3,7 +3,7 @@ substitutions:
   _NODE_IMAGE: docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32
   _SYFT_IMAGE: docker.io/anchore/syft@sha256:a2066c7d582669db5c9191ed8b8055766a63a3c231b4134a5c75e65a70f30b23
   _GRYPE_IMAGE: docker.io/anchore/grype@sha256:391bfda62888fb4e98ff5c4c81598f7431a3c1eac3f8519d69d1ff00df247c1d
-  _CLOUD_SDK_IMAGE: gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:5690e4ba4f96c2709edaaa2bc96ead50615fc1b55774e86dda78e50d801f7521
+  _CLOUD_SDK_IMAGE: gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:77c7c274a0dbfd939f9dd559dbc925cd751c1778daa551c55b038c600ff1eca0
   _IMAGE_REF: REQUIRED_IMAGE_DIGEST_REF
   _KMS_KEY_REF: gcpkms://projects/veyviz-product/locations/asia-south1/keyRings/veyviz-product-release-signing/cryptoKeys/cosign-release-signing
   _SOURCE_URI: https://github.com/accumenbridge/veyviz-mobile-app-v1.git
@@ -14,6 +14,7 @@ substitutions:
   _SBOM_PREDICATE: /workspace/image-sbom.cdx.json
   _PROVENANCE_PREDICATE: /workspace/image-provenance.json
   _VULNERABILITY_REPORT: /workspace/image-vulnerabilities.json
+  _VULNERABILITY_POLICY: /workspace/grype-policy.yaml
   _RELEASE_SERVICE_ACCOUNT: projects/veyviz-product/serviceAccounts/veyviz-product-release-build@veyviz-product.iam.gserviceaccount.com
   _RELEASE_CONFIG_DIGEST: REQUIRED_RELEASE_CONFIG_DIGEST
   _EVIDENCE_BUCKET: REQUIRED_EVIDENCE_BUCKET
@@ -71,11 +72,89 @@ steps:
       - -o
       - cyclonedx-json=${_SBOM_PREDICATE}
 
+  # The release gate fails on critical findings. Two classes of critical finding
+  # cannot be answered by failing the build, so they are filtered here instead of
+  # being left to stall every release:
+  #
+  #   1. Findings with no published fix anywhere (only-fixed). Nobody - not us,
+  #      not the vendor - can currently resolve these, so blocking on them buys
+  #      no security and costs every rollout. They stay in the exported evidence
+  #      report under ignoredMatches, with full detail.
+  #   2. Named, package-scoped, dated acceptances for images we mirror but do not
+  #      build. Only the vendor can rebuild these. Each entry expires, and
+  #      tools/deploy/vulnerability-acceptances.test.mjs fails the repo gate once
+  #      an entry is past its date - so a stale acceptance stops a release rather
+  #      than quietly living forever.
+  #
+  # First-party images get an empty acceptance list. We build those, so a fixable
+  # critical in one of ours is always our problem to fix.
+  - id: write-vulnerability-policy
+    name: ${_NODE_IMAGE}
+    waitFor: ['validate-digest-ref']
+    entrypoint: node
+    args:
+      - -e
+      - |
+        const fs = require('node:fs');
+        const ACCEPTED = [
+          {"image":"mongodb","package":"golang.org/x/crypto","vulnerability":"GHSA-5cgq-3rg8-m6cv","expires":"2026-11-03","reason":"Go library vendored into the MongoDB image's bundled tools; only MongoDB can rebuild the published image. mongod itself is C++ and unaffected."},
+          {"image":"mongodb","package":"golang.org/x/crypto","vulnerability":"GHSA-89gr-r52h-f8rx","expires":"2026-11-03","reason":"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools."},
+          {"image":"mongodb","package":"golang.org/x/crypto","vulnerability":"GHSA-f5wc-c3c7-36mc","expires":"2026-11-03","reason":"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools."},
+          {"image":"mongodb","package":"golang.org/x/crypto","vulnerability":"GHSA-jppx-rxg9-jmrx","expires":"2026-11-03","reason":"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools."},
+          {"image":"mongodb","package":"golang.org/x/crypto","vulnerability":"GHSA-rm3j-f69w-wqmq","expires":"2026-11-03","reason":"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools."},
+          {"image":"mongodb","package":"golang.org/x/crypto","vulnerability":"GHSA-vgwf-h737-ff37","expires":"2026-11-03","reason":"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools."},
+          {"image":"mongodb","package":"golang.org/x/crypto","vulnerability":"GHSA-x527-x647-q7gg","expires":"2026-11-03","reason":"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools."},
+          {"image":"mongodb","package":"stdlib","vulnerability":"CVE-2025-68121","expires":"2026-11-03","reason":"Go runtime compiled into the MongoDB image's bundled tools; fixed only by MongoDB recompiling."},
+          {"image":"mongodb","package":"stdlib","vulnerability":"CVE-2026-27143","expires":"2026-11-03","reason":"Go runtime compiled into the MongoDB image's bundled tools; fixed only by MongoDB recompiling."},
+          {"image":"mongodb","package":"stdlib","vulnerability":"GO-2026-4337","expires":"2026-11-03","reason":"Go runtime compiled into the MongoDB image's bundled tools; fixed only by MongoDB recompiling."},
+          {"image":"kubectl","package":"stdlib","vulnerability":"CVE-2025-68121","expires":"2026-11-03","reason":"Go runtime compiled into the upstream kubectl binary; fixed only by a Kubernetes release built on a newer Go. Runs as a one-shot in-cluster job with no untrusted input."},
+          {"image":"kubectl","package":"stdlib","vulnerability":"CVE-2026-27143","expires":"2026-11-03","reason":"Go runtime compiled into the upstream kubectl binary; fixed only by a Kubernetes release built on a newer Go."},
+          {"image":"kubectl","package":"stdlib","vulnerability":"GO-2026-4337","expires":"2026-11-03","reason":"Go runtime compiled into the upstream kubectl binary; fixed only by a Kubernetes release built on a newer Go."},
+          {"image":"vernemq","package":"libcrypto3","vulnerability":"CVE-2025-15467","expires":"2026-09-04","reason":"SHORT EXPIRY, ACTIONABLE. Alpine has published a fixed openssl; VerneMQ has not rebuilt. VerneMQ terminates device mTLS, so this is the highest-value item on this list. Real fix: publish a derived image that runs apk upgrade over the pinned base."},
+          {"image":"vernemq","package":"libcrypto3","vulnerability":"CVE-2026-31789","expires":"2026-09-04","reason":"SHORT EXPIRY, ACTIONABLE. Same unrebuilt Alpine openssl in the VerneMQ image."},
+          {"image":"vernemq","package":"libcrypto3","vulnerability":"CVE-2026-34182","expires":"2026-09-04","reason":"SHORT EXPIRY, ACTIONABLE. Same unrebuilt Alpine openssl in the VerneMQ image - this is the flaw that was fixed in our own bases on 2026-08-04."},
+          {"image":"vernemq","package":"libssl3","vulnerability":"CVE-2025-15467","expires":"2026-09-04","reason":"SHORT EXPIRY, ACTIONABLE. Same unrebuilt Alpine openssl in the VerneMQ image."},
+          {"image":"vernemq","package":"libssl3","vulnerability":"CVE-2026-31789","expires":"2026-09-04","reason":"SHORT EXPIRY, ACTIONABLE. Same unrebuilt Alpine openssl in the VerneMQ image."},
+          {"image":"vernemq","package":"libssl3","vulnerability":"CVE-2026-34182","expires":"2026-09-04","reason":"SHORT EXPIRY, ACTIONABLE. Same unrebuilt Alpine openssl in the VerneMQ image."},
+          {"image":"vernemq","package":"erlang","vulnerability":"CVE-2026-23941","expires":"2026-09-04","reason":"SHORT EXPIRY, ACTIONABLE. Alpine has published a fixed erlang; VerneMQ has not rebuilt."},
+          {"image":"vernemq","package":"erlang","vulnerability":"CVE-2026-28808","expires":"2026-09-04","reason":"SHORT EXPIRY, ACTIONABLE. Alpine has published a fixed erlang; VerneMQ has not rebuilt."},
+          {"image":"vernemq","package":"erlang","vulnerability":"CVE-2026-55953","expires":"2026-09-04","reason":"SHORT EXPIRY, ACTIONABLE. Alpine has published a fixed erlang; VerneMQ has not rebuilt."}
+        ];
+        const [classification, imageRef, out] = process.argv.slice(1);
+        const applicable =
+          classification === 'mirrored-support'
+            ? ACCEPTED.filter((entry) => imageRef.includes('/' + entry.image + '@'))
+            : [];
+        const expired = applicable.filter((entry) => entry.expires < new Date().toISOString().slice(0, 10));
+        if (expired.length > 0) {
+          throw new Error(
+            'vulnerability acceptances expired, review them instead of extending blindly: ' +
+              expired.map((entry) => entry.image + ' ' + entry.vulnerability + ' (' + entry.expires + ')').join(', '),
+          );
+        }
+        const lines = ['# generated by cloudbuild.sign-image.yaml', 'only-fixed: true'];
+        lines.push(applicable.length === 0 ? 'ignore: []' : 'ignore:');
+        for (const entry of applicable) {
+          lines.push('  - vulnerability: ' + entry.vulnerability);
+          lines.push('    package:');
+          lines.push('      name: ' + entry.package);
+        }
+        fs.writeFileSync(out, lines.join('\n') + '\n', 'utf8');
+        console.log(
+          'vulnerability policy: classification=' + classification +
+            ' only-fixed=true named-acceptances=' + applicable.length,
+        );
+      - ${_IMAGE_CLASSIFICATION}
+      - ${_IMAGE_REF}
+      - ${_VULNERABILITY_POLICY}
+
   - id: scan-image-vulnerabilities
     name: ${_GRYPE_IMAGE}
-    waitFor: ['generate-image-sbom']
+    waitFor: ['generate-image-sbom', 'write-vulnerability-policy']
     env: ['GRYPE_CHECK_FOR_APP_UPDATE=false']
     args:
+      - -c
+      - ${_VULNERABILITY_POLICY}
       - sbom:${_SBOM_PREDICATE}
       - --output
       - json
