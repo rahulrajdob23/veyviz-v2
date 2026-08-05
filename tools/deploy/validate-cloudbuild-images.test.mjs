@@ -141,3 +141,52 @@ test('the shared package-manager strip removes npm tooling and fails closed', as
   assert.match(strip, /\/usr\/local\/bin\/npx\b/u);
   assert.match(strip, /exit 1/u);
 });
+
+test('every image build reuses and refreshes its own registry layer cache', async () => {
+  const config = yaml.load(await fs.readFile('cloudbuild.images.yaml', 'utf8'));
+  const steps = config.steps ?? [];
+
+  // Without this the whole 25-image set recompiles from zero on every run, which
+  // is what a one-package security patch used to cost: ~40 minutes of rebuilding
+  // 24 images that did not change.
+  const builder = steps.find((step) => step.id === 'buildx-init');
+  assert.ok(builder, 'cloudbuild.images.yaml must create the buildx builder');
+  assert.ok(
+    builder.args.includes('docker-container'),
+    'the default docker driver cannot export a mode=max cache',
+  );
+  assert.match(
+    builder.args.join(' '),
+    /image=moby\/buildkit@sha256:[a-f0-9]{64}/u,
+    'the buildkit image must be pinned by digest like every other builder image here',
+  );
+
+  for (const step of steps) {
+    const tagIndex = step.args?.indexOf('-t') ?? -1;
+    if (tagIndex === -1) continue;
+    const name = /\$\{_REGISTRY\}\/([a-z0-9-]+):\$\{_TAG\}/u.exec(step.args[tagIndex + 1])?.[1];
+    assert.ok(name, `cannot read the image name for step ${step.id}`);
+
+    const args = step.args.join(' ');
+    const ref = `type=registry,ref=\${_REGISTRY}/${name}:\${_CACHE_TAG}`;
+    assert.ok(
+      step.args.includes('buildx'),
+      `${step.id} must build through buildx to use the cache`,
+    );
+    // Scoped to its own image: a cache ref pointing at another image would feed
+    // one service's layers into another's build.
+    assert.ok(step.args.includes(ref), `${step.id} must read its own layer cache`);
+    assert.ok(
+      step.args.includes(`${ref},mode=max,image-manifest=true`),
+      `${step.id} must write its own layer cache, including intermediate stages`,
+    );
+    assert.ok(
+      step.args.includes('--load'),
+      `${step.id} must load the result into the daemon so the top-level images list can push it`,
+    );
+    assert.ok(
+      !args.includes('--push'),
+      `${step.id} must not push directly; provenance needs images`,
+    );
+  }
+});

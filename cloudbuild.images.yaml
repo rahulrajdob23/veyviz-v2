@@ -11,6 +11,11 @@ substitutions:
   # where it is until a staging trial says the jump is safe; the orchestrator
   # passes the newer digest for veyviz-staging only. See context/CURRENT_TASK.md.
   _KEYCLOAK_BASE_IMAGE: quay.io/keycloak/keycloak@sha256:3c61867657b3f649a804e2e506168a6fa87dd872324ae99f92c4d02bb3f3b4d4
+  # Layer cache for the image builds below. mode=max keeps intermediate build
+  # stages, not just the final layer - 22 of these 25 Dockerfiles are multi-stage
+  # and do their expensive work (dependency install, compile) in a stage that an
+  # inline cache would throw away.
+  _CACHE_TAG: buildcache
 
 serviceAccount: '${_RELEASE_SERVICE_ACCOUNT}'
 
@@ -32,11 +37,36 @@ steps:
           *) echo "release service account must belong to ${PROJECT_ID}" >&2; exit 2 ;;
         esac
   - name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
+    id: buildx-init
+    args: [
+        'buildx',
+        'create',
+        '--name',
+        'veyviz',
+        # The default docker driver cannot export a mode=max registry cache;
+        # the docker-container driver can. Its buildkit image is pinned by
+        # digest for the same reason every builder image here is.
+        '--driver',
+        'docker-container',
+        '--driver-opt',
+        'image=moby/buildkit@sha256:de10faf919fc71ba4eb1dd7bd6449566d012b0c9436b1c61bfee21d621b009aa',
+        '--use',
+        '--bootstrap',
+      ]
+  - name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     id: alerts-service
     env: ['DOCKER_BUILDKIT=1']
     args:
       [
+        'buildx',
         'build',
+        '--builder',
+        'veyviz',
+        '--cache-from',
+        'type=registry,ref=${_REGISTRY}/alerts-service:${_CACHE_TAG}',
+        '--cache-to',
+        'type=registry,ref=${_REGISTRY}/alerts-service:${_CACHE_TAG},mode=max,image-manifest=true',
+        '--load',
         '-f',
         'services/alerts/Dockerfile',
         '-t',
@@ -48,7 +78,15 @@ steps:
     env: ['DOCKER_BUILDKIT=1']
     args:
       [
+        'buildx',
         'build',
+        '--builder',
+        'veyviz',
+        '--cache-from',
+        'type=registry,ref=${_REGISTRY}/analytics-service:${_CACHE_TAG}',
+        '--cache-to',
+        'type=registry,ref=${_REGISTRY}/analytics-service:${_CACHE_TAG},mode=max,image-manifest=true',
+        '--load',
         '-f',
         'services/analytics/Dockerfile',
         '-t',
@@ -60,7 +98,15 @@ steps:
     env: ['DOCKER_BUILDKIT=1']
     args:
       [
+        'buildx',
         'build',
+        '--builder',
+        'veyviz',
+        '--cache-from',
+        'type=registry,ref=${_REGISTRY}/api-gateway:${_CACHE_TAG}',
+        '--cache-to',
+        'type=registry,ref=${_REGISTRY}/api-gateway:${_CACHE_TAG},mode=max,image-manifest=true',
+        '--load',
         '-f',
         'services/api-gateway/Dockerfile',
         '-t',
@@ -72,7 +118,15 @@ steps:
     env: ['DOCKER_BUILDKIT=1']
     args:
       [
+        'buildx',
         'build',
+        '--builder',
+        'veyviz',
+        '--cache-from',
+        'type=registry,ref=${_REGISTRY}/cloud-processor:${_CACHE_TAG}',
+        '--cache-to',
+        'type=registry,ref=${_REGISTRY}/cloud-processor:${_CACHE_TAG},mode=max,image-manifest=true',
+        '--load',
         '-f',
         'services/cloud-processor/Dockerfile',
         '-t',
@@ -84,7 +138,15 @@ steps:
     env: ['DOCKER_BUILDKIT=1']
     args:
       [
+        'buildx',
         'build',
+        '--builder',
+        'veyviz',
+        '--cache-from',
+        'type=registry,ref=${_REGISTRY}/device-identity-service:${_CACHE_TAG}',
+        '--cache-to',
+        'type=registry,ref=${_REGISTRY}/device-identity-service:${_CACHE_TAG},mode=max,image-manifest=true',
+        '--load',
         '-f',
         'services/device-identity/Dockerfile',
         '-t',
@@ -96,7 +158,15 @@ steps:
     env: ['DOCKER_BUILDKIT=1']
     args:
       [
+        'buildx',
         'build',
+        '--builder',
+        'veyviz',
+        '--cache-from',
+        'type=registry,ref=${_REGISTRY}/forensics-service:${_CACHE_TAG}',
+        '--cache-to',
+        'type=registry,ref=${_REGISTRY}/forensics-service:${_CACHE_TAG},mode=max,image-manifest=true',
+        '--load',
         '-f',
         'services/forensics/Dockerfile',
         '-t',
@@ -108,7 +178,15 @@ steps:
     env: ['DOCKER_BUILDKIT=1']
     args:
       [
+        'buildx',
         'build',
+        '--builder',
+        'veyviz',
+        '--cache-from',
+        'type=registry,ref=${_REGISTRY}/integration-dispatcher:${_CACHE_TAG}',
+        '--cache-to',
+        'type=registry,ref=${_REGISTRY}/integration-dispatcher:${_CACHE_TAG},mode=max,image-manifest=true',
+        '--load',
         '-f',
         'services/integration-dispatcher/Dockerfile',
         '-t',
@@ -118,13 +196,37 @@ steps:
   - name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     id: iam-service
     env: ['DOCKER_BUILDKIT=1']
-    args: ['build', '-f', 'services/iam/Dockerfile', '-t', '${_REGISTRY}/iam-service:${_TAG}', '.']
+    args:
+      [
+        'buildx',
+        'build',
+        '--builder',
+        'veyviz',
+        '--cache-from',
+        'type=registry,ref=${_REGISTRY}/iam-service:${_CACHE_TAG}',
+        '--cache-to',
+        'type=registry,ref=${_REGISTRY}/iam-service:${_CACHE_TAG},mode=max,image-manifest=true',
+        '--load',
+        '-f',
+        'services/iam/Dockerfile',
+        '-t',
+        '${_REGISTRY}/iam-service:${_TAG}',
+        '.',
+      ]
   - name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     id: keycloak
     env: ['DOCKER_BUILDKIT=1']
     args:
       [
+        'buildx',
         'build',
+        '--builder',
+        'veyviz',
+        '--cache-from',
+        'type=registry,ref=${_REGISTRY}/keycloak:${_CACHE_TAG}',
+        '--cache-to',
+        'type=registry,ref=${_REGISTRY}/keycloak:${_CACHE_TAG},mode=max,image-manifest=true',
+        '--load',
         '--build-arg',
         'KEYCLOAK_BASE_IMAGE=${_KEYCLOAK_BASE_IMAGE}',
         '-f',
@@ -136,18 +238,57 @@ steps:
   - name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     id: lpr-service
     env: ['DOCKER_BUILDKIT=1']
-    args: ['build', '-f', 'services/lpr/Dockerfile', '-t', '${_REGISTRY}/lpr-service:${_TAG}', '.']
+    args:
+      [
+        'buildx',
+        'build',
+        '--builder',
+        'veyviz',
+        '--cache-from',
+        'type=registry,ref=${_REGISTRY}/lpr-service:${_CACHE_TAG}',
+        '--cache-to',
+        'type=registry,ref=${_REGISTRY}/lpr-service:${_CACHE_TAG},mode=max,image-manifest=true',
+        '--load',
+        '-f',
+        'services/lpr/Dockerfile',
+        '-t',
+        '${_REGISTRY}/lpr-service:${_TAG}',
+        '.',
+      ]
   - name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     id: legal-service
     env: ['DOCKER_BUILDKIT=1']
     args:
-      ['build', '-f', 'services/legal/Dockerfile', '-t', '${_REGISTRY}/legal-service:${_TAG}', '.']
+      [
+        'buildx',
+        'build',
+        '--builder',
+        'veyviz',
+        '--cache-from',
+        'type=registry,ref=${_REGISTRY}/legal-service:${_CACHE_TAG}',
+        '--cache-to',
+        'type=registry,ref=${_REGISTRY}/legal-service:${_CACHE_TAG},mode=max,image-manifest=true',
+        '--load',
+        '-f',
+        'services/legal/Dockerfile',
+        '-t',
+        '${_REGISTRY}/legal-service:${_TAG}',
+        '.',
+      ]
   - name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     id: policy-audit-service
     env: ['DOCKER_BUILDKIT=1']
     args:
       [
+        'buildx',
         'build',
+        '--builder',
+        'veyviz',
+        '--cache-from',
+        'type=registry,ref=${_REGISTRY}/policy-audit-service:${_CACHE_TAG}',
+        '--cache-to',
+        'type=registry,ref=${_REGISTRY}/policy-audit-service:${_CACHE_TAG},mode=max,image-manifest=true',
+        '--load',
         '-f',
         'services/policy-audit/Dockerfile',
         '-t',
@@ -159,7 +300,15 @@ steps:
     env: ['DOCKER_BUILDKIT=1']
     args:
       [
+        'buildx',
         'build',
+        '--builder',
+        'veyviz',
+        '--cache-from',
+        'type=registry,ref=${_REGISTRY}/redis-publisher-bridge:${_CACHE_TAG}',
+        '--cache-to',
+        'type=registry,ref=${_REGISTRY}/redis-publisher-bridge:${_CACHE_TAG},mode=max,image-manifest=true',
+        '--load',
         '-f',
         'services/redis-publisher-bridge/Dockerfile',
         '-t',
@@ -171,7 +320,15 @@ steps:
     env: ['DOCKER_BUILDKIT=1']
     args:
       [
+        'buildx',
         'build',
+        '--builder',
+        'veyviz',
+        '--cache-from',
+        'type=registry,ref=${_REGISTRY}/redis-publisher-lifecycle-service:${_CACHE_TAG}',
+        '--cache-to',
+        'type=registry,ref=${_REGISTRY}/redis-publisher-lifecycle-service:${_CACHE_TAG},mode=max,image-manifest=true',
+        '--load',
         '-f',
         'services/redis-publisher-lifecycle/Dockerfile',
         '-t',
@@ -183,7 +340,15 @@ steps:
     env: ['DOCKER_BUILDKIT=1']
     args:
       [
+        'buildx',
         'build',
+        '--builder',
+        'veyviz',
+        '--cache-from',
+        'type=registry,ref=${_REGISTRY}/live-transcoder:${_CACHE_TAG}',
+        '--cache-to',
+        'type=registry,ref=${_REGISTRY}/live-transcoder:${_CACHE_TAG},mode=max,image-manifest=true',
+        '--load',
         '-f',
         'services/live-transcoder/Dockerfile',
         '-t',
@@ -195,7 +360,15 @@ steps:
     env: ['DOCKER_BUILDKIT=1']
     args:
       [
+        'buildx',
         'build',
+        '--builder',
+        'veyviz',
+        '--cache-from',
+        'type=registry,ref=${_REGISTRY}/mqtt-bridge:${_CACHE_TAG}',
+        '--cache-to',
+        'type=registry,ref=${_REGISTRY}/mqtt-bridge:${_CACHE_TAG},mode=max,image-manifest=true',
+        '--load',
         '-f',
         'services/mqtt-bridge/Dockerfile',
         '-t',
@@ -207,7 +380,15 @@ steps:
     env: ['DOCKER_BUILDKIT=1']
     args:
       [
+        'buildx',
         'build',
+        '--builder',
+        'veyviz',
+        '--cache-from',
+        'type=registry,ref=${_REGISTRY}/operations-ledger-service:${_CACHE_TAG}',
+        '--cache-to',
+        'type=registry,ref=${_REGISTRY}/operations-ledger-service:${_CACHE_TAG},mode=max,image-manifest=true',
+        '--load',
         '-f',
         'services/operations-ledger/Dockerfile',
         '-t',
@@ -219,7 +400,15 @@ steps:
     env: ['DOCKER_BUILDKIT=1']
     args:
       [
+        'buildx',
         'build',
+        '--builder',
+        'veyviz',
+        '--cache-from',
+        'type=registry,ref=${_REGISTRY}/mobile-experience-service:${_CACHE_TAG}',
+        '--cache-to',
+        'type=registry,ref=${_REGISTRY}/mobile-experience-service:${_CACHE_TAG},mode=max,image-manifest=true',
+        '--load',
         '-f',
         'services/mobile-experience/Dockerfile',
         '-t',
@@ -231,7 +420,15 @@ steps:
     env: ['DOCKER_BUILDKIT=1']
     args:
       [
+        'buildx',
         'build',
+        '--builder',
+        'veyviz',
+        '--cache-from',
+        'type=registry,ref=${_REGISTRY}/recordings-service:${_CACHE_TAG}',
+        '--cache-to',
+        'type=registry,ref=${_REGISTRY}/recordings-service:${_CACHE_TAG},mode=max,image-manifest=true',
+        '--load',
         '-f',
         'services/recordings/Dockerfile',
         '-t',
@@ -243,7 +440,15 @@ steps:
     env: ['DOCKER_BUILDKIT=1']
     args:
       [
+        'buildx',
         'build',
+        '--builder',
+        'veyviz',
+        '--cache-from',
+        'type=registry,ref=${_REGISTRY}/reports-service:${_CACHE_TAG}',
+        '--cache-to',
+        'type=registry,ref=${_REGISTRY}/reports-service:${_CACHE_TAG},mode=max,image-manifest=true',
+        '--load',
         '-f',
         'services/reports/Dockerfile',
         '-t',
@@ -255,7 +460,15 @@ steps:
     env: ['DOCKER_BUILDKIT=1']
     args:
       [
+        'buildx',
         'build',
+        '--builder',
+        'veyviz',
+        '--cache-from',
+        'type=registry,ref=${_REGISTRY}/runtime-config-controller:${_CACHE_TAG}',
+        '--cache-to',
+        'type=registry,ref=${_REGISTRY}/runtime-config-controller:${_CACHE_TAG},mode=max,image-manifest=true',
+        '--load',
         '-f',
         'services/runtime-config-controller/Dockerfile',
         '-t',
@@ -266,13 +479,36 @@ steps:
     id: signaling
     env: ['DOCKER_BUILDKIT=1']
     args:
-      ['build', '-f', 'services/signaling/Dockerfile', '-t', '${_REGISTRY}/signaling:${_TAG}', '.']
+      [
+        'buildx',
+        'build',
+        '--builder',
+        'veyviz',
+        '--cache-from',
+        'type=registry,ref=${_REGISTRY}/signaling:${_CACHE_TAG}',
+        '--cache-to',
+        'type=registry,ref=${_REGISTRY}/signaling:${_CACHE_TAG},mode=max,image-manifest=true',
+        '--load',
+        '-f',
+        'services/signaling/Dockerfile',
+        '-t',
+        '${_REGISTRY}/signaling:${_TAG}',
+        '.',
+      ]
   - name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     id: topology-service
     env: ['DOCKER_BUILDKIT=1']
     args:
       [
+        'buildx',
         'build',
+        '--builder',
+        'veyviz',
+        '--cache-from',
+        'type=registry,ref=${_REGISTRY}/topology-service:${_CACHE_TAG}',
+        '--cache-to',
+        'type=registry,ref=${_REGISTRY}/topology-service:${_CACHE_TAG},mode=max,image-manifest=true',
+        '--load',
         '-f',
         'services/topology/Dockerfile',
         '-t',
@@ -284,7 +520,15 @@ steps:
     env: ['DOCKER_BUILDKIT=1']
     args:
       [
+        'buildx',
         'build',
+        '--builder',
+        'veyviz',
+        '--cache-from',
+        'type=registry,ref=${_REGISTRY}/watchlist-service:${_CACHE_TAG}',
+        '--cache-to',
+        'type=registry,ref=${_REGISTRY}/watchlist-service:${_CACHE_TAG},mode=max,image-manifest=true',
+        '--load',
         '-f',
         'services/watchlist/Dockerfile',
         '-t',
@@ -294,7 +538,23 @@ steps:
   - name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     id: web
     env: ['DOCKER_BUILDKIT=1']
-    args: ['build', '-f', 'apps/web/Dockerfile', '-t', '${_REGISTRY}/web:${_TAG}', '.']
+    args:
+      [
+        'buildx',
+        'build',
+        '--builder',
+        'veyviz',
+        '--cache-from',
+        'type=registry,ref=${_REGISTRY}/web:${_CACHE_TAG}',
+        '--cache-to',
+        'type=registry,ref=${_REGISTRY}/web:${_CACHE_TAG},mode=max,image-manifest=true',
+        '--load',
+        '-f',
+        'apps/web/Dockerfile',
+        '-t',
+        '${_REGISTRY}/web:${_TAG}',
+        '.',
+      ]
 
 images:
   - ${_REGISTRY}/alerts-service:${_TAG}
