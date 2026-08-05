@@ -962,3 +962,37 @@ test('an empty or missing git archive is refused rather than submitted', () => {
   assert.match(source, /if \(-not \(Test-Path -LiteralPath \$gitArchivePath\)\) \{\s*\n\s*throw/);
   assert.match(source, /if \(\$archiveBytes -le 0\) \{\s*\n\s*throw/);
 });
+
+test('cluster credentials are fetched by cluster location, not by region', () => {
+  const script = readFileSync(scriptPath, 'utf8');
+
+  // A zonal cluster cannot be found by region. Staging is zonal in
+  // asia-south1-b, and asking for it by asia-south1 failed the Runtime phase
+  // with "Could not find [...] in [asia-south1]. Did you mean [...] in
+  // [asia-south1-b]?" - after every image had already been built and signed.
+  assert.match(
+    script,
+    /get-credentials.*\n\s*"--location=\$clusterLocation"/u,
+    'get-credentials must address the cluster by its own location',
+  );
+  assert.doesNotMatch(
+    script,
+    /get-credentials.*\n\s*"--region=\$region"/u,
+    'region is the wrong location for a zonal cluster',
+  );
+  assert.match(
+    script,
+    /\$clusterLocation = if \(\(& \$environmentField 'zonalCluster'\)/u,
+    'the zonal case must read the location from the environment input',
+  );
+});
+
+test('a zonal environment without a zone is refused rather than guessed', () => {
+  const script = readFileSync(scriptPath, 'utf8');
+
+  assert.match(
+    script,
+    /sets zonalCluster but no zone/u,
+    'defaulting a missing zone to the region would reintroduce the same failure',
+  );
+});
