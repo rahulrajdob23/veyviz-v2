@@ -1,3 +1,126 @@
+## 2026-08-06 TWO CRASH-LOOPS ROOT-CAUSED BY EXPERIMENT, NOT BY READING. Builds is re-running; Runtime and Edge still not done
+
+**Commits `c1dd86af`, `a121fb9d` — pushed. `NOT_READY` unchanged. Nothing is serving. The
+ingest IP the owner needs for Hostinger still does not exist; it comes out of the Edge phase.**
+
+### CORRECTION FIRST: I TOLD THE OWNER PRODUCTION WAS IMPLICATED IN THE TURN FAILURE. IT IS NOT
+
+The owner pushed back — "this product is working in our production with no issue for coturn" —
+and they were right. **Production was last deployed 19 July; the commit that broke TURN
+(`2cffe7c2`) landed 31 July. Production has never run it.** I also gave a mechanism
+(`allowPrivilegeEscalation`) that the experiment below disproves. Both claims were wrong and
+both are withdrawn.
+
+### TURN: ONE MISSING CAPABILITY, AND THE ONLY WAY TO SEE IT WAS TO RUN IT ON THE CLUSTER
+
+`2cffe7c2` dropped ALL Linux capabilities from the TURN container, reasoning that coturn binds
+3478/5349 and relays 49152-50175 — none privileged, so nothing needs granting. Every word true;
+conclusion wrong. **coturn/coturn ships `/usr/bin/turnserver` stamped with a
+`cap_net_bind_service` file capability, and Linux refuses to `execve` such a binary when that
+capability is outside the bounding set.** The container died at exec with EPERM (exit 126)
+before turnserver parsed a line of config, so nothing in the logs pointed at capabilities.
+
+Settled by five throwaway pods in `veyviz-staging`, same image, same `sh -ec 'exec turnserver
+-h'`, one field changed at a time:
+
+| escalation | read-only root | capabilities        | result       |
+| ---------- | -------------- | ------------------- | ------------ |
+| false      | true           | drop ALL            | **exit 126** |
+| **true**   | true           | drop ALL            | exit 126     |
+| false      | **false**      | drop ALL            | exit 126     |
+| true       | true           | drop ALL + NET_BIND | **exit 0**   |
+| **false**  | true           | drop ALL + NET_BIND | **exit 0**   |
+
+The capability is the only variable. **Every other hardening control stays exactly as it was** —
+non-root 65534, read-only root filesystem, no privilege escalation, seccomp RuntimeDefault.
+Fixed in `deploy/k8s/base/live-video/turn/workload.yaml`, bundles regenerated (parity byteDelta
+0 both profiles). **It does not reproduce under Docker Desktop**, which is why a six-way local
+matrix earlier the same day returned exit 0 for every combination and sent me down the wrong
+path. The chart test used to assert the defect (`capabilities.add === undefined`); it now
+asserts the fix, with the measurement written beside it.
+
+### reports-service: CHROMIUM COULD NOT START BECAUSE uid 10001 HAS NO HOME
+
+`chrome_crashpad_handler: --database is required`, then SIGTRAP, then the boot-time render probe
+takes the pod down with "this image cannot launch Chromium". The message never mentions the
+cause. The chart runs every first-party container as `runAsUser: 10001`; that uid has no
+`/etc/passwd` entry in the image, so **`HOME` resolves to `/`**. Chromium derives its
+crash-dumps directory from HOME, cannot create `/.config`, and hands the crashpad handler an
+empty `--database=`.
+
+Measured against the built staging image, pulled locally, not reasoned about:
+
+| uid              | root fs   | result                       |
+| ---------------- | --------- | ---------------------------- |
+| `node` (image)   | writable  | PDF rendered, 3200 bytes     |
+| 10001            | writable  | launch fails                 |
+| 10001            | read-only | launch fails                 |
+| 10001, HOME=/tmp | read-only | **PDF rendered, 3200 bytes** |
+
+So the uid is the variable and the read-only root filesystem is not — it stays. `ENV HOME=/tmp`
+added to the runner stage of `services/reports/Dockerfile` (not to the chart, so compose and
+on-prem get it too). `/tmp` is the emptyDir the pod already mounts.
+
+### runtime-config-controller: ONE MISSING IAM MEMBER. NEEDS A TERRAFORM APPLY, NOT A BUILD
+
+The pod is Pending, `FailedMount ... PermissionDenied ... secretmanager.versions.access` on
+`veyviz-staging-premium-cell-signaling-live-control-internal-service-token`.
+
+**The secret exists and the binding is declared in the tfvars.** Its accessor list names five
+service accounts; the live IAM policy on the secret holds four. runtime-config-controller is
+missing from that one secret and present on all five of its others — a partial apply, not a
+config gap. **Nothing to fix in the repo; the next Foundation apply converges it.**
+`ApplyApprovedPlan` is refused from here, so this one is the owner's.
+
+### KEYCLOAK IS BACK ON 24 — the 26.7 trial failed and the owner chose to revert
+
+`ERROR: Provided hostname-admin is not a valid URL`. KC 24 accepts a bare hostname there; KC 25+
+requires a full URL. Reverted in `89507d37`, with a narrow, dated, tested acceptance for the one
+bcprov CVE that KC 24 carries. The upgrade is its own project, not a side quest.
+
+### BUILDS: 37 OF 39 GREEN FIRST TIME. THE TWO FAILURES WERE SIGSTORE, NOT US
+
+First-party build SUCCESS (all 25 images, including the reverted Keycloak and the fixed reports
+image). External mirror SUCCESS. **35 of 37 signing builds SUCCESS.** `web` and
+`watchlist-service` both failed identically inside `cosign sign`:
+
+```
+Signature already exists. Fetching and verifying inclusion proof.
+signing digest: [GET /api/v1/log/entries/{entryUUID}][404] getLogEntryByUuidNotFound
+```
+
+The public Rekor transparency log told cosign the entry already existed (409) and then could not
+serve it (404). **Both re-signed SUCCESS on an immediate retry with identical substitutions**,
+so it is transient inconsistency in Rekor, not a deterministic dead end and not a scan finding.
+Neither image had a `.sig` tag in the registry, so nothing was deleted and nothing was
+weakened — the gate ran in full both times. Builds is now re-running end to end so the release
+record is complete and self-consistent.
+
+**Trap recorded:** `rekor.sigstore.dev/api/v1/index/retrieve` returns **502 by design** — that
+search endpoint is retired. It is not evidence of an outage; `/api/v1/log` was 200 throughout.
+I nearly diagnosed a sigstore outage from it.
+
+### WHAT STANDS BETWEEN HERE AND THE INGEST IP
+
+1. **Builds** re-running now.
+2. **Foundation apply — owner only.** Adds the one missing IAM member above.
+3. **The Helm release must be cleared before Runtime.** `veyviz-staging` is `failed` at
+   revision 1, so `helm upgrade --install` will refuse with _"has no deployed releases"_.
+   `helm uninstall` is required first. **Checked before proposing it:** the MongoDB PV reclaim
+   policy is `Retain`, StatefulSet PVCs are not deleted by Helm at all, and staging holds no
+   data — MongoDB has never completed its two-pass bootstrap. Redis PVs are `Delete`, which is
+   correct: Redis is transient by design here.
+4. **Runtime**, then **Edge**. Edge emits the ingest IP.
+5. Owner: the three Hostinger DNS records. Certificates cannot issue until then.
+
+### STILL TRUE
+
+No device has connected to the new VerneMQ (base OS changed debian -> alpine on 2026-08-05) and
+no TURN relay has carried a packet. The capability fix proves coturn starts; it proves nothing
+about media.
+
+---
+
 ## 2026-08-05 ALL TWELVE OFF-THE-SHELF IMAGES NOW PASS THE SCAN GATE. Nine were failing; the rule itself was also wrong
 
 **Commits `395cf4d3`, `cadc1fae` — both pushed. `NOT_READY` unchanged. Nothing is serving yet.**
