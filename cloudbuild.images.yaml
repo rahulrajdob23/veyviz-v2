@@ -4,6 +4,13 @@ substitutions:
   _RELEASE_SERVICE_ACCOUNT: projects/veyviz-product/serviceAccounts/veyviz-product-release-build@veyviz-product.iam.gserviceaccount.com
   _SOURCE_REVISION: REQUIRED_SOURCE_REVISION
   _RELEASE_CONFIG_DIGEST: REQUIRED_RELEASE_CONFIG_DIGEST
+  # Keycloak 24.0.4. Two majors behind, and it carries a critical Bouncy Castle
+  # flaw (GHSA-574f-3g2m-x479, bcprov-jdk18on 1.77, fixed in 1.80.2) that no
+  # 24.x, 25.x or 26.0-26.4 release resolves - only 26.7 does. Upgrading the
+  # identity server can migrate realm and session storage, so this default stays
+  # where it is until a staging trial says the jump is safe; the orchestrator
+  # passes the newer digest for veyviz-staging only. See context/CURRENT_TASK.md.
+  _KEYCLOAK_BASE_IMAGE: quay.io/keycloak/keycloak@sha256:3c61867657b3f649a804e2e506168a6fa87dd872324ae99f92c4d02bb3f3b4d4
 
 serviceAccount: '${_RELEASE_SERVICE_ACCOUNT}'
 
@@ -119,7 +126,7 @@ steps:
       [
         'build',
         '--build-arg',
-        'KEYCLOAK_BASE_IMAGE=quay.io/keycloak/keycloak@sha256:3c61867657b3f649a804e2e506168a6fa87dd872324ae99f92c4d02bb3f3b4d4',
+        'KEYCLOAK_BASE_IMAGE=${_KEYCLOAK_BASE_IMAGE}',
         '-f',
         'docker/keycloak/Dockerfile',
         '-t',

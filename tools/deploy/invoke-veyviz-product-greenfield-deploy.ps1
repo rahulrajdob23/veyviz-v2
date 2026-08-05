@@ -1508,10 +1508,21 @@ foreach ($currentPhase in $selectedPhases) {
           $evidenceBucket -ne $releaseEvidenceBucket) {
         throw 'Builds requires Terraform outputs for the dedicated release service account and source staging bucket.'
       }
-      $firstPartySubstitutions = @(
+      # Keycloak 26.7 clears the critical Bouncy Castle flaw that 24.0.4 carries and
+      # that no intermediate release fixes. Jumping two majors on the identity server
+      # can migrate realm and session storage, so staging - which has no accounts to
+      # lose - proves the upgrade before production is offered it. Production keeps
+      # the cloudbuild.images.yaml default until someone changes it deliberately.
+      $firstPartySubstitutionList = [System.Collections.Generic.List[string]]::new()
+      $firstPartySubstitutionList.AddRange([string[]]@(
         "_REGISTRY=$registry", "_TAG=$BuildTag", "_RELEASE_SERVICE_ACCOUNT=$releaseServiceAccount",
         "_SOURCE_REVISION=$sourceRevision", "_RELEASE_CONFIG_DIGEST=$($script:releaseConfigSnapshot.digest)"
-      ) -join ','
+      ))
+      if ($EnvironmentName -eq 'veyviz-staging') {
+        $firstPartySubstitutionList.Add(
+          '_KEYCLOAK_BASE_IMAGE=quay.io/keycloak/keycloak@sha256:26939e1318d6f008fc2ee6e10cec1cf8f1ba8a21846c1bc81b91ed0506bc2a7a')
+      }
+      $firstPartySubstitutions = $firstPartySubstitutionList -join ','
       $externalSubstitutions = @(
         "_REGISTRY=$registry", "_MIRROR_TAG=$BuildTag", "_RELEASE_SERVICE_ACCOUNT=$releaseServiceAccount",
         "_SOURCE_REVISION=$sourceRevision", "_RELEASE_CONFIG_DIGEST=$($script:releaseConfigSnapshot.digest)"
