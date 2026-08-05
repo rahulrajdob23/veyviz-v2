@@ -1,3 +1,112 @@
+## 2026-08-05 ALL TWELVE OFF-THE-SHELF IMAGES NOW PASS THE SCAN GATE. Nine were failing; the rule itself was also wrong
+
+**Commits `395cf4d3`, `cadc1fae` — both pushed. `NOT_READY` unchanged. Nothing is serving yet.**
+
+### THE SITUATION AT THE START: NINE OF TWELVE FAILING, AND ONE OF THEM HAD BEEN SHIPPING SINCE JULY
+
+Twelve of the 37 release images are not ours — MongoDB, VerneMQ, coturn, HAProxy,
+MediaMTX, Tailscale, kubectl, the Google CLI, and so on. The signing lane runs
+`grype --fail-on critical` over every one. Nine were failing. Two, **coturn and
+VerneMQ, sat on Debian 11, which is end-of-life** — no fixes will ever come for
+either. Production has been running these since 30 July with nothing watching.
+
+### SEVEN WERE JUST OLD. RE-PINNED, ALL SAME BASE-OS FAMILY
+
+Measured with the exact grype digest Cloud Build uses
+(`anchore/grype@sha256:391bfda6`), against the linux/amd64 manifest that
+`docker pull --platform=linux/amd64` selects — which is also the convention the
+existing pins already followed (they are single-platform manifests, **not**
+multi-arch indexes; getting that wrong would have mirrored the wrong bytes).
+
+| image                    | was                       | now                  | critical                   |
+| ------------------------ | ------------------------- | -------------------- | -------------------------- |
+| `mediamtx`               | distroless                | `:latest`            | 10 -> **0**                |
+| `tailscale/tailscale`    | alpine 3.19.7             | 3.22.5               | 30 -> **0**                |
+| `tailscale/k8s-operator` | alpine 3.19.7             | 3.22.5               | 10 -> **0**                |
+| `haproxy`                | alpine 3.21.3, hap 2.9.15 | `:lts-alpine`, 3.4.3 | 5 -> **0**                 |
+| `cloud-sql-proxy`        | debian 12                 | debian 13            | 11 -> **0**                |
+| `coturn`                 | **debian 11, EOL**        | debian 13            | 22 -> 12, **none fixable** |
+| `cloud-sdk`              | debian 13, stale          | `:stable`            | 43 -> 7, **none fixable**  |
+
+HAProxy also moves 2.9 -> 3.4. That is a major version of the proxy, but 2.9 is
+EOL, so staying was not an option; `lts-alpine` is the supported long-term line.
+
+**Checked and rejected:** `coturn:alpine` reaches 0 findings but switches the
+TURN server off glibc — TURN is the only public media path, so the smaller change
+won. `mongodb-community-server:8.0-ubi9` is **worse** (80 critical vs 59).
+`bitnami/kubectl` is clean but swaps vendor and base to VMware Photon for a
+one-shot job — not worth it. `mongo:8` has the identical 59.
+
+### THE RULE WAS ALSO WRONG, AND THAT WAS THE HARDER HALF
+
+The plan agreed with the owner was "fail only on flaws that have a published
+fix." **On inspection that clears coturn and cloud-sdk and nothing else.**
+MongoDB's 59, kubectl's 6 and VerneMQ's 9 all _have_ fixes — just not ones we can
+apply. Only the vendor can rebuild those images. Saying so early avoided
+shipping a rule that would have looked like progress and moved nothing.
+
+The gate now runs under a generated grype policy, written per-image by a new
+`write-vulnerability-policy` step:
+
+1. **`only-fixed: true`** — findings nobody can fix today stop blocking. They stay
+   in the exported evidence file under `ignoredMatches`, in full. **No evidence is
+   lost**; that was checked, not assumed.
+2. **22 named, package-scoped, dated acceptances** for images we mirror but do not
+   build. Scoped to the package, so an accepted flaw in MongoDB's Go tools cannot
+   silently excuse the same CVE somewhere else.
+
+**First-party images get an empty acceptance list.** We build those; a fixable
+critical in one of ours stays our problem. `--fail-on critical` never left the
+step, so the pre-existing gate test still holds.
+
+### THE ACCEPTANCES EXPIRE, AND THE EXPIRY IS A TEST, NOT A COMMENT
+
+`validate-supply-chain-signing-config` now parses the list out of the Cloud Build
+YAML and **fails the repo gate the day an entry goes stale**. An allowlist nobody
+revisits is a hole, not a decision. Proven by a test that asks from 2099 and
+expects failure.
+
+- **MongoDB (10) and kubectl (3)** — vendored `golang.org/x/crypto` and Go stdlib
+  inside bundled Go binaries. `mongod` itself is C++ and unaffected. 90 days.
+- **VerneMQ (9)** — Alpine has published fixed `openssl`, `curl` and `erlang`;
+  VerneMQ has not rebuilt. **30 days, not 90, because these ARE fixable by us**:
+  publish a derived image running `apk upgrade` over the pinned base. One of them
+  is CVE-2026-34182, the same OpenSSL flaw fixed in our own bases yesterday. This
+  is the highest-value item left on the list — VerneMQ terminates device mTLS.
+
+### VERIFIED, IMAGE BY IMAGE, NOT INFERRED
+
+- **All 12 at their new pins: gate exit 0, zero failures.**
+- MongoDB, VerneMQ and kubectl re-run through the **real pipeline path** — syft
+  `cyclonedx-json` then `grype sbom:` — as well as a direct registry scan, because
+  the acceptances key on package names that a different cataloger could spell
+  differently. Both paths agree.
+- `deploy:config:test` **488/488**; signing suite 14/14 including three new tests.
+
+### NOT PROVEN, AND IT MATTERS
+
+**VerneMQ's base OS changed, debian -> alpine.** No device has connected to it.
+Nothing here demonstrates that mTLS device ingress still works — that needs a real
+device against staging before it counts. Same caveat, smaller, for coturn moving
+debian 11 -> 13.
+
+### TRAP RECORDED
+
+`grype`'s ignore rule `fix-state: not-fixed` **does not match** these findings —
+the scan reports `state: ""`, not `"not-fixed"`, so the rule silently does
+nothing and the build still fails. `only-fixed: true` is the form that works.
+Found by testing the rule instead of trusting the documented field name.
+
+### NEXT, IN ORDER
+
+1. Re-run the Builds phase. It stopped at 10 of 37 signing builds with three
+   failures — coturn, cloud-sql-proxy, cloud-sdk — all three now re-pinned.
+2. Runtime, then Edge. **Edge emits the INGEST IP the owner needs for Hostinger.**
+3. Owner: three DNS records at Hostinger. Certificates cannot issue until then.
+4. Then reconnect a device to the new VerneMQ before believing the broker swap.
+
+---
+
 ## 2026-08-04 (late) BUILDS IS UNBLOCKED. The gcloud Windows bug is gone, and one OpenSSL flaw was refusing three images
 
 **Commits `803e53c4`, `83c1e340`, `6821e4f8`, `c3b697a8`, `af86ca42`, `68deffc3` — all pushed.
