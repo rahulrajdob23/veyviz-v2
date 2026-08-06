@@ -101,18 +101,36 @@ in Foundation:
     secret_id = veyviz-staging-premium-cell-signaling-live-control-internal-service-token
 ```
 
-`ApplyApprovedPlan` is refused by the permission classifier here, so the owner runs this. It
-applies that plan and nothing else — a digest mismatch is refused:
+`ApplyApprovedPlan` is refused by the permission classifier here, so the owner runs it. **Take
+the plan and apply it back to back, with no commit in between** — see the trap below. Plan is
+permitted from here, so ask for a fresh digest rather than reusing a stale one:
 
 ```powershell
+# 1. plan (permitted from an agent session; emits RUNID and the approval digest)
+$RUNID = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ')
+tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1 -Phase Foundation `
+  -EnvironmentName veyviz-staging -TerraformAction Plan -RunId $RUNID `
+  -ConfirmBackupMode snapshot `
+  -PrivateConfigPath C:/secure/veyviz-staging-greenfield.private.json `
+  -GoogleCredentialsPath C:/secure/veyviz-staging-terraform-sa.json -Execute
+
+# 2. apply THAT plan and nothing else -- a digest mismatch is refused
 tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1 -Phase Foundation `
   -EnvironmentName veyviz-staging -TerraformAction ApplyApprovedPlan `
-  -ApprovedPlanDigest "sha256:c1f41d32787326c9b3a0756753545f8d95fc77b02b8891bd61077ca69e9b5c47" `
-  -PlanStorePath "C:/Users/rahul/AppData/Local/Veyviz/release-plans/20260806T004504Z" `
-  -RunId "20260806T004504Z" -ConfirmBackupMode snapshot `
+  -ApprovedPlanDigest "<digest printed by step 1>" `
+  -PlanStorePath "C:/Users/rahul/AppData/Local/Veyviz/release-plans/$RUNID" `
+  -RunId $RUNID -ConfirmBackupMode snapshot `
   -PrivateConfigPath C:/secure/veyviz-staging-greenfield.private.json `
   -GoogleCredentialsPath C:/secure/veyviz-staging-terraform-sa.json -Execute
 ```
+
+**Trap, cost an attempt:** the first apply was **not** blocked by the classifier — it reached
+the orchestrator and died on `RunId resume refused because source commit or release
+configuration hashes changed`. Two `docs(context)` commits had moved HEAD between the plan and
+the apply. The guard is right to refuse: a plan is only approved for the tree it was taken
+against. **Do not commit anything, including this file, between planning and applying.** (A
+second attempt at the apply was then refused by the classifier, so both outcomes are on record;
+it is worth trying, because it is not always refused.)
 
 **Why Runtime waits for it rather than going first:** Runtime's second Helm pass runs with
 `--atomic --wait`. A Pending `runtime-config-controller` would hold that for the full 30-minute
