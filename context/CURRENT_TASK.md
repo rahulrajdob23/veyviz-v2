@@ -78,7 +78,48 @@ config gap. **Nothing to fix in the repo; the next Foundation apply converges it
 requires a full URL. Reverted in `89507d37`, with a narrow, dated, tested acceptance for the one
 bcprov CVE that KC 24 carries. The upgrade is its own project, not a side quest.
 
-### BUILDS: 37 OF 39 GREEN FIRST TIME. THE TWO FAILURES WERE SIGSTORE, NOT US
+### BUILDS IS DONE. Second run: exit 0, 39 of 39, zero failures
+
+**RunId `20260805T225623Z`, source `a121fb9d`.** First-party 25 images, external mirror 12, and
+**all 37 signing/scan builds SUCCESS** — scan, SBOM, cosign sign, both attestations, evidence
+export and verify, for every image. This is the first time the Builds phase has ever completed.
+Digests captured to `image-digests.values.yaml`, which is what Runtime consumes.
+
+The layer cache did its job: the rebuild produced **byte-identical digests** to the first run
+(e.g. `web@sha256:ce13adb7`), which is also a free reproducibility check.
+
+### THE ONE OWNER COMMAND, AND TERRAFORM AGREES IT IS ONE LINE
+
+Foundation plan run (`20260806T004504Z`) came back **1 to add, 0 to change, 0 to destroy**, and
+the single resource is exactly the missing permission diagnosed above — no other drift anywhere
+in Foundation:
+
+```
++ google_secret_manager_secret_iam_member.secret_accessor
+    member    = serviceAccount:veyviz-runtime-config-c-40eef6@veyviz-staging.iam.gserviceaccount.com
+    role      = roles/secretmanager.secretAccessor
+    secret_id = veyviz-staging-premium-cell-signaling-live-control-internal-service-token
+```
+
+`ApplyApprovedPlan` is refused by the permission classifier here, so the owner runs this. It
+applies that plan and nothing else — a digest mismatch is refused:
+
+```powershell
+tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1 -Phase Foundation `
+  -EnvironmentName veyviz-staging -TerraformAction ApplyApprovedPlan `
+  -ApprovedPlanDigest "sha256:c1f41d32787326c9b3a0756753545f8d95fc77b02b8891bd61077ca69e9b5c47" `
+  -PlanStorePath "C:/Users/rahul/AppData/Local/Veyviz/release-plans/20260806T004504Z" `
+  -RunId "20260806T004504Z" -ConfirmBackupMode snapshot `
+  -PrivateConfigPath C:/secure/veyviz-staging-greenfield.private.json `
+  -GoogleCredentialsPath C:/secure/veyviz-staging-terraform-sa.json -Execute
+```
+
+**Why Runtime waits for it rather than going first:** Runtime's second Helm pass runs with
+`--atomic --wait`. A Pending `runtime-config-controller` would hold that for the full 30-minute
+timeout and then roll the whole release back. Applying one IAM member first is cheaper than
+losing a 30-minute install.
+
+### BUILDS RUN 1: 37 OF 39 GREEN. THE TWO FAILURES WERE SIGSTORE, NOT US
 
 First-party build SUCCESS (all 25 images, including the reverted Keycloak and the fixed reports
 image). External mirror SUCCESS. **35 of 37 signing builds SUCCESS.** `web` and
@@ -102,8 +143,9 @@ I nearly diagnosed a sigstore outage from it.
 
 ### WHAT STANDS BETWEEN HERE AND THE INGEST IP
 
-1. **Builds** re-running now.
-2. **Foundation apply — owner only.** Adds the one missing IAM member above.
+1. ~~Builds~~ — **done, exit 0, 39/39.**
+2. **Foundation apply — owner only.** One IAM member. Command above, digest
+   `sha256:c1f41d32...`, plan store `20260806T004504Z`.
 3. **The Helm release must be cleared before Runtime.** `veyviz-staging` is `failed` at
    revision 1, so `helm upgrade --install` will refuse with _"has no deployed releases"_.
    `helm uninstall` is required first. **Checked before proposing it:** the MongoDB PV reclaim
