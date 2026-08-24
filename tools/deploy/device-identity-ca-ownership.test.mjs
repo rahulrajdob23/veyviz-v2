@@ -169,6 +169,16 @@ test('API Gateway runtime recognizes the strict mTLS ingest host', () => {
           /name: api-gateway-core-config(?:\r?\n|$)/u.test(document),
       );
     assert.ok(config, `${templatePath} must render api-gateway-core-config`);
-    assert.match(config, /INGEST_API_BASE: https:\/\/ingest\.veyviz\.com\/ingest-api/u);
+    assert.match(
+      config,
+      /INGEST_API_BASE: \{\{ printf "https:\/\/%s\/ingest-api" \.Values\.tenant\.domains\.ingest \| quote \}\}/u,
+    );
   }
+});
+
+test('staging pins its machine ingest hostname', () => {
+  const staging = read(
+    'deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml',
+  );
+  assert.match(staging, /^\s{4}ingest: ingest-staging\.veyviz\.com$/mu);
 });

@@ -15,6 +15,7 @@ tenant:
   namespace: veyviz-staging
   domains:
     hub: staging.veyviz.com
+    ingest: ingest-staging.veyviz.com
   resourceIsolation:
     namespaceMode: tenant-dedicated
     redisMode: tenant-dedicated

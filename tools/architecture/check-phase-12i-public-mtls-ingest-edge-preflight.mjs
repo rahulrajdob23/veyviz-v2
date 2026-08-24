@@ -210,8 +210,8 @@ for (const fragment of [
   includes(ingestService, fragment, INGEST_SERVICE_PATH);
 }
 for (const fragment of [
-  'INGEST_API_BASE: https://hubingest.veyviz.com/ingest-api',
-  'INGEST_BOOTSTRAP_BASE: https://hubingest.veyviz.com/ingest-bootstrap',
+  'INGEST_API_BASE: {{ printf "https://%s/ingest-api" .Values.tenant.domains.ingest | quote }}',
+  'INGEST_BOOTSTRAP_BASE: {{ printf "https://%s/ingest-bootstrap" .Values.tenant.domains.ingest | quote }}',
   'connectivity.veyviz.com/machine-routes: /ingest-api/api/lpr/recognitions-via-external-ingest',
 ]) {
   includes(runtimeBundle, fragment, RUNTIME_BUNDLE_PATH);

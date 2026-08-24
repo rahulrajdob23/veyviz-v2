@@ -438,8 +438,8 @@ requireContains(
 );
 requireContains(
   'deploy/helm/veyviz-hub/templates/runtime-bundle.yaml',
-  'INGEST_API_BASE: https://hubingest.veyviz.com/ingest-api',
-  'rendered Helm runtime bundle must carry alerts ingest external base',
+  'INGEST_API_BASE: {{ printf "https://%s/ingest-api" .Values.tenant.domains.ingest | quote }}',
+  'Helm runtime bundle must derive alerts ingest from the tenant domain',
 );
 requireContains(
   'services/api-gateway/src/api/live/live.service.ts',
