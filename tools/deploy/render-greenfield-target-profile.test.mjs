@@ -323,6 +323,8 @@ test('an environment is the production profile with its own names', async () => 
   const helm = files['deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml'];
   assert.match(helm, /^ {2}environment: staging$/mu);
   assert.match(helm, /imageRegistry: asia-south1-docker\.pkg\.dev\/veyviz-staging\/veyviz/u);
+  assert.match(helm, /^ {4}hub: staging\.veyviz\.com$/mu);
+  assert.match(helm, /^ {4}ingest: ingest-staging\.veyviz\.com$/mu);
   assert.doesNotMatch(helm, /veyviz-product/u);
   // Production third-party account identities must not ride along.
   assert.match(helm, /^ {2}alerts-smtp-user: ''$/mu);

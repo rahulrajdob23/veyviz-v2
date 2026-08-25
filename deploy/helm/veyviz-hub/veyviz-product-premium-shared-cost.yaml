@@ -15,6 +15,7 @@ tenant:
   namespace: veyviz-product
   domains:
     hub: hub.veyviz.com
+    ingest: hubingest.veyviz.com
   resourceIsolation:
     namespaceMode: tenant-dedicated
     redisMode: tenant-dedicated
