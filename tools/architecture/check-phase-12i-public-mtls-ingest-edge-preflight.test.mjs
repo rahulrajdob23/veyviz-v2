@@ -91,7 +91,7 @@ test('artifact records DNS/LB/source mismatch without fake readiness', () => {
   assert.equal(artifact.dnsLocalResolverStale, false);
   assert.equal(artifact.dnsOnlyAcceptedForCompletion, false);
   assert.equal(artifact.tlsHandshakeOnlyAcceptedForCompletion, false);
-  assert.deepEqual(artifact.liveAppIngressHostsObserved, ['hub.veyviz.com']);
+  assert.deepEqual(artifact.liveAppIngressHostsObserved, ['app.veyviz.com']);
   assert.equal(artifact.liveAppIngressHasIngestHostRule, false);
   assert.equal(artifact.liveManagedCertificateCoversIngestDomain, false);
   assert.equal(artifact.liveIngestApiServiceObserved, false);
@@ -134,8 +134,7 @@ test('checker rejects DNS-only or unsafe same-IP fake readiness', () => {
     'tlsHandshakeOnlyAcceptedForCompletion',
   );
   expectFailure(
-    (artifact) =>
-      (artifact.liveAppIngressHostsObserved = ['hub.veyviz.com', 'hubingest.veyviz.com']),
+    (artifact) => (artifact.liveAppIngressHostsObserved = ['app.veyviz.com', 'ingest.veyviz.com']),
     'liveAppIngressHostsObserved',
   );
   expectFailure(

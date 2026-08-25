@@ -72,7 +72,9 @@ exact(artifact.manualDriftRemaining, true, 'manualDriftRemaining');
 exact(artifact.durableBackportRequired, true, 'durableBackportRequired');
 exact(artifact.phase, '12I', 'phase');
 exact(artifact.objective, 'public-mtls-ingest-edge-preflight', 'objective');
-exact(artifact.domain, 'hubingest.veyviz.com', 'domain');
+// This artifact is dated observed evidence. Hostname migrations must not rewrite
+// what the QA environment actually exposed when the proof was captured.
+exact(artifact.domain, 'ingest.veyviz.com', 'domain');
 exact(artifact.expectedPublicIp, '34.128.157.9', 'expectedPublicIp');
 exact(artifact.reservedGlobalAddressName, 'veyviz-qa-ingest-ip', 'reservedGlobalAddressName');
 exact(artifact.reservedGlobalAddressObserved, true, 'reservedGlobalAddressObserved');
@@ -102,16 +104,16 @@ exact(artifact.liveAppIngressObserved, true, 'liveAppIngressObserved');
 exact(artifact.liveAppIngressIp, '8.233.159.30', 'liveAppIngressIp');
 arrayIncludes(
   artifact.liveAppIngressHostsObserved,
-  'hub.veyviz.com',
+  'app.veyviz.com',
   'liveAppIngressHostsObserved',
 );
-if (artifact.liveAppIngressHostsObserved?.includes('hubingest.veyviz.com')) {
-  errors.push('liveAppIngressHostsObserved must not include hubingest.veyviz.com until proven.');
+if (artifact.liveAppIngressHostsObserved?.includes('ingest.veyviz.com')) {
+  errors.push('liveAppIngressHostsObserved must not include ingest.veyviz.com until proven.');
 }
 exact(artifact.liveAppIngressHasIngestHostRule, false, 'liveAppIngressHasIngestHostRule');
 arrayIncludes(
   artifact.liveManagedCertificateDomainsObserved,
-  'hub.veyviz.com',
+  'app.veyviz.com',
   'liveManagedCertificateDomainsObserved',
 );
 exact(

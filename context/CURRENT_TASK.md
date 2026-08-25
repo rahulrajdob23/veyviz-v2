@@ -1,3 +1,30 @@
+## 2026-08-25 N100 staging alert ingest source is fixed; deployment remains externally blocked
+
+**Branch `codex/staging-n100-alert-ingest-fix`. Source and focused tests are green; the
+compatible listener is not deployed from this workstation.**
+
+- Runtime bundles now derive ingest and connector API bases from
+  `tenant.domains.ingest`; staging pins that domain to
+  `ingest-staging.veyviz.com`.
+- Device-identity and Phase 12I focused tests pass. The Phase 12I checker was
+  repaired to validate its dated QA evidence without rewriting historical
+  `app.veyviz.com` / `ingest.veyviz.com` observations.
+- Read-only live probing on 2026-08-25 found `staging.veyviz.com` responsive,
+  while `ingest-staging.veyviz.com` resolved but did not return an HTTP
+  response before timeout.
+- This workstation has no staging private deployment config or Terraform
+  credential file, no Helm or Terraform binary, and no visible staging GKE
+  cluster under the configured account. No canonical Cloud Build / Terraform /
+  Helm rollout was attempted and no production or cloud state was mutated.
+
+Next action: push the branch and run remote CI, then have an authorized staging
+operator deploy the exact pushed revision through the canonical rollout path.
+After convergence, prove the Product service-client mTLS positive path,
+wrong-tenant/certificate negatives, masked media upload, alert readback, and
+durable same-ID retry.
+
+---
+
 ## 2026-08-06 TWO CRASH-LOOPS ROOT-CAUSED BY EXPERIMENT, NOT BY READING. Builds is re-running; Runtime and Edge still not done
 
 **Commits `c1dd86af`, `a121fb9d` — pushed. `NOT_READY` unchanged. Nothing is serving. The
