@@ -56,7 +56,7 @@ export const GLOBAL_INPUT_PREFIXES = [
 ];
 
 // Default-deny needs an escape list or nothing is ever reused: a docs commit would rebuild
-// all 26. These trees are declared to affect no image, and the declaration is safe against
+// all 27. These trees are declared to affect no image, and the declaration is safe against
 // overlap because the classifier checks globals first, then image inputs, and only then
 // this list - so `keycloak/themes` (a real input under an ignored `keycloak/`) and
 // `tools/deploy` (a global under an ignored `tools/`) both still win.
@@ -87,7 +87,7 @@ function normalizePath(value) {
     .replace(/\\/gu, '/')
     .replace(/^\.\//u, '')
     .replace(/\/+$/u, '');
-  // The build context of 22 of the 26 images is literally `.`; left alone it would prefix
+  // The build context of 23 of the 27 images is literally `.`; left alone it would prefix
   // every derived path with `./` and stop `libs/shared/x.ts` matching `./libs/shared`.
   return normalized === '.' ? '' : normalized;
 }

@@ -347,6 +347,9 @@
       "services/topology/package.json",
       "tsconfig.base.json"
     ],
+    "vernemq": [
+      "docker/vernemq/Dockerfile"
+    ],
     "watchlist-service": [
       "docker/prune-node-runtime.sh",
       "docker/strip-package-managers.sh",

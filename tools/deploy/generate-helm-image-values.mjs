@@ -22,7 +22,6 @@ export const EXTERNAL_IMAGES = [
   'redis-publisher-gateway',
   'tailscale-operator',
   'tailscale-proxy',
-  'vernemq',
 ];
 export const EXPECTED_EXTERNAL_SOURCES = new Map([
   [
@@ -82,10 +81,6 @@ export const EXPECTED_EXTERNAL_SOURCES = new Map([
   [
     'tailscale-proxy',
     'docker.io/tailscale/tailscale:v1.102.2@sha256:321ce041508c19079b57a28b6666c8d81ab0b08accc0a2585b3ab663d557ac24',
-  ],
-  [
-    'vernemq',
-    'docker.io/vernemq/vernemq@sha256:8dd22d25b24d2876298b65ca5649e5c8410b0efc38d588df76b5ca9e948d34af',
   ],
 ]);
 const SHA256_DIGEST = /^sha256:[a-f0-9]{64}$/;

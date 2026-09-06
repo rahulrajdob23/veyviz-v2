@@ -33,6 +33,7 @@ export const EXPECTED_IMAGES = [
   'signaling',
   'tenancy-service',
   'topology-service',
+  'vernemq',
   'watchlist-service',
   'web',
 ];

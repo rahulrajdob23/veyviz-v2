@@ -129,6 +129,27 @@ test('Mobile Experience runtime pins fixed OpenSSL libraries and excludes npm to
   assert.doesNotMatch(dockerfile, /FROM node:(?:latest|\d|alpine)/u);
 });
 
+test('VerneMQ is rebuilt from the pinned vendor base with current TLS and Erlang packages', async () => {
+  const config = yaml.load(await fs.readFile('cloudbuild.images.yaml', 'utf8'));
+  const external = yaml.load(await fs.readFile('cloudbuild.external-images.yaml', 'utf8'));
+  const dockerfile = await fs.readFile('docker/vernemq/Dockerfile', 'utf8');
+  const signing = await fs.readFile('cloudbuild.sign-image.yaml', 'utf8');
+  const step = config.steps.find((entry) => entry.id === 'vernemq');
+
+  assert.ok(step, 'VerneMQ must be built as a release-owned image');
+  assert.match(dockerfile, /^ARG VERNEMQ_BASE_IMAGE=docker\.io\/vernemq\/vernemq@sha256:[a-f0-9]{64}$/mu);
+  assert.match(dockerfile, /RUN apk upgrade --no-cache libcrypto3 libssl3 erlang/u);
+  assert.match(dockerfile, /USER 10000:10000/u);
+  assert.equal(step.args[step.args.indexOf('-f') + 1], 'docker/vernemq/Dockerfile');
+  assert.ok(config.images.includes('${_REGISTRY}/vernemq:${_TAG}'));
+  assert.equal(external.images.includes('${_REGISTRY}/vernemq:${_MIRROR_TAG}'), false);
+  assert.doesNotMatch(
+    signing,
+    /"image":"vernemq"/u,
+    'the patched image must pass the critical scan without a dated exception',
+  );
+});
+
 // The package-manager removal used to be an inline `rm` list in each runner
 // stage. It is now one script every image runs, so this is the only place the
 // removal itself can be asserted -- and the script is what must keep npm and
