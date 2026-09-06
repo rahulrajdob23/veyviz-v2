@@ -39,6 +39,21 @@ export const EXPECTED_IMAGES = [
 ];
 
 const IMMUTABLE_IMAGE_REF = /@sha256:[a-f0-9]{64}$/u;
+const FIXED_NODE_OPENSSL_RUNTIME =
+  /RUN apk add --no-cache\s+\\\s*'libcrypto3=3\.5\.8-r0'\s+\\\s*'libssl3=3\.5\.8-r0'/gu;
+const DOCKERFILE_STAGE_HEADER = /^FROM[ \t]+[^\r\n]+$/gimu;
+const NODE_RUNNER_STAGE_HEADER =
+  /^FROM[ \t]+node@sha256:[a-f0-9]{64}[ \t]+AS[ \t]+runner[ \t]*(?:#.*)?$/imu;
+
+function nodeRunnerStages(dockerfile) {
+  const headers = [...dockerfile.matchAll(DOCKERFILE_STAGE_HEADER)];
+  return headers
+    .map((header, index) => ({
+      header: header[0],
+      source: dockerfile.slice(header.index, headers[index + 1]?.index ?? dockerfile.length),
+    }))
+    .filter((stage) => NODE_RUNNER_STAGE_HEADER.test(stage.header));
+}
 
 export function validateCloudBuildImages(config, dockerfiles = {}) {
   const issues = [];
@@ -85,6 +100,14 @@ export function validateCloudBuildImages(config, dockerfiles = {}) {
       issues.push(
         `Cloud Build step ${step.id} uses a mutable Node base image in ${dockerfilePath}`,
       );
+    }
+    for (const runnerStage of nodeRunnerStages(dockerfile)) {
+      const patchCount = runnerStage.source.match(FIXED_NODE_OPENSSL_RUNTIME)?.length ?? 0;
+      if (patchCount !== 1) {
+        issues.push(
+          `Cloud Build step ${step.id} must install the fixed Node runtime OpenSSL packages exactly once in the runner stage of ${dockerfilePath}; found ${patchCount}`,
+        );
+      }
     }
   }
 

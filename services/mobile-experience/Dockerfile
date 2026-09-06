@@ -28,14 +28,12 @@ RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-run
   && sh /prune-node-runtime.sh /out
 
 FROM node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 AS runner
-# This image is still on the older node base; api-gateway and signaling moved to a
-# newer one (node@sha256:16e22a55...) that already carries the OpenSSL fix. These
-# exact versions are pinned rather than floated so an unavailable package fails the
-# build loudly instead of quietly resolving to an unpatched one. Whether the newer
-# base can simply be adopted here is unverified — it needs a real build to settle.
+# The pinned Node image predates the Alpine OpenSSL security update. Keep the fixed
+# package versions explicit so a future repository change fails the build rather
+# than silently resolving to an older vulnerable package.
 RUN apk add --no-cache \
-      'libcrypto3=3.5.7-r0' \
-      'libssl3=3.5.7-r0'
+      'libcrypto3=3.5.8-r0' \
+      'libssl3=3.5.8-r0'
 
 WORKDIR /app
 ENV NODE_ENV=production

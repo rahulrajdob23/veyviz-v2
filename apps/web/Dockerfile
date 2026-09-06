@@ -161,6 +161,9 @@ RUN find /out -name '*.js.map' -delete
 RUN find /out -name '*.nft.json' -delete
 
 FROM node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 AS runner
+RUN apk add --no-cache \
+      'libcrypto3=3.5.8-r0' \
+      'libssl3=3.5.8-r0'
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000
