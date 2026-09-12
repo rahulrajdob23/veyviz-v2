@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { createServiceWorkerUpdateCoordinator } from '@/lib/pwa/service-worker-update';
 import { useSession } from 'next-auth/react';
 import { buildPwaScope } from '@/lib/pwa/scope';
 import {
@@ -95,6 +96,7 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
   const [deferredInstallPrompt, setDeferredInstallPrompt] =
     React.useState<BeforeInstallPromptEvent | null>(null);
   const registrationRef = React.useRef<ServiceWorkerRegistration | null>(null);
+  const updateCoordinatorRef = React.useRef(createServiceWorkerUpdateCoordinator());
 
   const refreshQueueState = React.useCallback(async () => {
     const [reportRecipientsQueueCount, polygonsQueueCount] = await Promise.all([
@@ -172,7 +174,7 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
 
     const handleControllerChange = () => {
-      window.location.reload();
+      updateCoordinatorRef.current.handleControllerChange(() => window.location.reload());
     };
 
     const register = async () => {
@@ -226,7 +228,7 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
   const reloadForUpdate = React.useCallback(() => {
     const waitingWorker = registrationRef.current?.waiting;
     if (waitingWorker) {
-      waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+      updateCoordinatorRef.current.requestActivation(waitingWorker);
       return;
     }
     window.location.reload();

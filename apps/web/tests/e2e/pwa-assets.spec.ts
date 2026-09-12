@@ -1,4 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+
+import { GET as getServiceWorker } from '../../app/sw.js/route';
 
 test('manifest exposes install metadata', async ({ request, baseURL }) => {
   const response = await request.get(`${baseURL}/manifest.webmanifest`);
@@ -107,4 +111,135 @@ test('offline shell is cached while auth entry stays network-only', async ({ pag
   expect(await readCachedAuthEntry()).toBeNull();
 
   await context.setOffline(false);
+});
+
+test('a waiting update preserves an ongoing login until explicit activation reloads once', async ({
+  browser,
+}) => {
+  test.setTimeout(60_000);
+  const serviceWorker = await getServiceWorker().text();
+  let workerVersion = 1;
+  let documentRequests = 0;
+  const server = createServer((request, response) => {
+    const url = new URL(request.url ?? '/', 'http://127.0.0.1');
+    if (url.pathname === '/sw.js') {
+      response.writeHead(200, {
+        'cache-control': 'no-store',
+        'content-type': 'application/javascript; charset=utf-8',
+        'service-worker-allowed': '/',
+      });
+      response.end(`${serviceWorker}\n// browser-update-fixture-v${workerVersion}`);
+      return;
+    }
+    if (url.pathname === '/csrf') {
+      response.writeHead(200, {
+        'content-type': 'application/json',
+        'set-cookie': 'fixture-csrf=paired; Path=/; SameSite=Lax',
+      });
+      response.end(JSON.stringify({ csrfToken: 'paired' }));
+      return;
+    }
+    if (url.pathname !== '/') {
+      response.writeHead(200, { 'content-type': 'text/plain' });
+      response.end('fixture asset');
+      return;
+    }
+
+    documentRequests += 1;
+    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    response.end(`<!doctype html>
+      <html><body>
+        <form id="login-form">
+          <label for="email">Work email</label>
+          <input id="email" name="email" type="email">
+          <button type="submit">Continue to Secure Sign In</button>
+        </form>
+        <script>
+          let acceptedUpdate = false;
+          navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (!acceptedUpdate) return;
+            acceptedUpdate = false;
+            sessionStorage.setItem(
+              'fixture-reloads',
+              String(Number(sessionStorage.getItem('fixture-reloads') || '0') + 1),
+            );
+            window.location.reload();
+          });
+          window.acceptWaitingUpdate = (worker) => {
+            acceptedUpdate = true;
+            worker.postMessage({ type: 'SKIP_WAITING' });
+          };
+          document.querySelector('#login-form').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const response = await fetch('/csrf');
+            const payload = await response.json();
+            document.body.dataset.authStarted = 'true';
+            document.body.dataset.csrfPaired = String(
+              payload.csrfToken === 'paired' && document.cookie.includes('fixture-csrf=paired'),
+            );
+          });
+        </script>
+      </body></html>`);
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+
+  const address = server.address() as AddressInfo;
+  const origin = `http://127.0.0.1:${address.port}`;
+  const context = await browser.newContext({ serviceWorkers: 'allow' });
+  const page = await context.newPage();
+  try {
+    await page.goto(origin);
+    const email = page.getByLabel('Work email');
+    await email.fill('Alice@Example.COM');
+    await page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.register('/sw.js');
+      await navigator.serviceWorker.ready;
+      if (!registration.active) {
+        throw new Error('Initial service worker did not activate.');
+      }
+    });
+    await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+
+    // A first install claims the page. It must not silently reload and discard the form.
+    expect(documentRequests).toBe(1);
+    await expect(email).toHaveValue('Alice@Example.COM');
+
+    await page.getByRole('button', { name: /continue/i }).click();
+    await expect.poll(() => page.locator('body').getAttribute('data-auth-started')).toBe('true');
+    await expect(page.locator('body')).toHaveAttribute('data-csrf-paired', 'true');
+
+    workerVersion = 2;
+    await page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.getRegistration();
+      if (!registration) throw new Error('Missing service worker registration.');
+      await registration.update();
+    });
+    await page.waitForFunction(async () =>
+      Boolean((await navigator.serviceWorker.getRegistration())?.waiting),
+    );
+
+    // Installing the changed worker leaves it waiting: login state and the paired CSRF state stay
+    // in the same document until the customer explicitly accepts the update.
+    expect(documentRequests).toBe(1);
+    await expect(email).toHaveValue('Alice@Example.COM');
+    await expect(page.locator('body')).toHaveAttribute('data-csrf-paired', 'true');
+
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+      page.evaluate(async () => {
+        const registration = await navigator.serviceWorker.getRegistration();
+        if (!registration?.waiting) throw new Error('Missing waiting service worker.');
+        (
+          window as typeof window & { acceptWaitingUpdate(worker: ServiceWorker): void }
+        ).acceptWaitingUpdate(registration.waiting);
+      }),
+    ]);
+    expect(documentRequests).toBe(2);
+    expect(await page.evaluate(() => sessionStorage.getItem('fixture-reloads'))).toBe('1');
+  } finally {
+    await context.close();
+    await new Promise<void>((resolve, reject) =>
+      server.close((error) => (error ? reject(error) : resolve())),
+    );
+  }
 });

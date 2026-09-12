@@ -18,12 +18,10 @@ const LOGIN_PATHS = ${JSON.stringify(LOGIN_PATHS)};
 const PRECACHE_URLS = ${JSON.stringify(precacheUrls, null, 2)};
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches
-      .open(SHELL_CACHE)
-      .then((cache) => cache.addAll(PRECACHE_URLS))
-      .then(() => self.skipWaiting()),
-  );
+  // Keep an update waiting until the operator chooses the existing Update action. Activating an
+  // update here triggers controllerchange while someone may be typing or signing in, and the
+  // resulting document reload can discard a form or split the CSRF token from its cookie.
+  event.waitUntil(caches.open(SHELL_CACHE).then((cache) => cache.addAll(PRECACHE_URLS)));
 });
 
 self.addEventListener('activate', (event) => {
