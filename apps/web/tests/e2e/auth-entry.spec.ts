@@ -113,6 +113,31 @@ test.describe('auth entry surfaces', () => {
     await expect(page.getByText('We could not find a workspace for that email.')).toHaveCount(0);
   });
 
+  test('discovery submits the displayed browser-autofilled email before a React change event', async ({
+    page,
+  }) => {
+    let submittedEmail: unknown;
+    await page.route('**/api/auth/discovery', async (route) => {
+      submittedEmail = route.request().postDataJSON().email;
+      await route.fulfill({
+        status: 503,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: 'discovery_unavailable' }),
+      });
+    });
+    await page.goto('/en/login', { waitUntil: 'domcontentloaded' });
+    const emailInput = page.getByLabel(/work email/i);
+    await expect(emailInput).toBeEnabled();
+    await emailInput.evaluate((node: HTMLInputElement) => {
+      node.value = 'alice@example.com';
+    });
+    await page.getByRole('button', { name: /continue/i }).click();
+    await expect(page.getByText('Secure sign-in could not be started.')).toBeVisible();
+    expect(submittedEmail).toBe('alice@example.com');
+    await expect(emailInput).toHaveValue('alice@example.com');
+    await expect(page.getByText('We could not find a workspace for that email.')).toHaveCount(0);
+  });
+
   test('remembered workspace email prepopulates, updates, and clears from the checkbox', async ({
     page,
   }) => {

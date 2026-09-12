@@ -213,7 +213,11 @@ export default function LoginRedirectClient({
   const submitDiscovery = useCallback(
     async (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
-      const normalizedEmail = normalizeDiscoveryEmail(email);
+      // Native autofill and a just-completed edit can precede React's state update.
+      // Submit the value the browser is actually displaying in this form.
+      const normalizedEmail = normalizeDiscoveryEmail(
+        new FormData(event.currentTarget).get('email'),
+      );
       if (!normalizedEmail) {
         setMessage(tLogin('emailInvalid'));
         setDiscoveryMatches([]);
@@ -221,6 +225,7 @@ export default function LoginRedirectClient({
         return;
       }
 
+      setEmail(normalizedEmail);
       setMessage(null);
       setDiscoveryMatches([]);
       setResolvedWorkspaceName(null);
@@ -275,7 +280,7 @@ export default function LoginRedirectClient({
         }
       }
     },
-    [email, persistIdentifierPreference, startRedirect, tLogin],
+    [persistIdentifierPreference, startRedirect, tLogin],
   );
 
   useEffect(() => {
