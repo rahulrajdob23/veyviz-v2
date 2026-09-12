@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 import { GET as getServiceWorker } from '../../app/sw.js/route';
+import { createServiceWorkerUpdateCoordinator } from '../../lib/pwa/service-worker-update';
 
 test('manifest exposes install metadata', async ({ request, baseURL }) => {
   const response = await request.get(`${baseURL}/manifest.webmanifest`);
@@ -118,6 +119,7 @@ test('a waiting update preserves an ongoing login until explicit activation relo
 }) => {
   test.setTimeout(60_000);
   const serviceWorker = await getServiceWorker().text();
+  const updateCoordinatorSource = createServiceWorkerUpdateCoordinator.toString();
   let workerVersion = 1;
   let documentRequests = 0;
   const server = createServer((request, response) => {
@@ -155,19 +157,18 @@ test('a waiting update preserves an ongoing login until explicit activation relo
           <button type="submit">Continue to Secure Sign In</button>
         </form>
         <script>
-          let acceptedUpdate = false;
+          const updateCoordinator = (${updateCoordinatorSource})();
           navigator.serviceWorker.addEventListener('controllerchange', () => {
-            if (!acceptedUpdate) return;
-            acceptedUpdate = false;
-            sessionStorage.setItem(
-              'fixture-reloads',
-              String(Number(sessionStorage.getItem('fixture-reloads') || '0') + 1),
-            );
-            window.location.reload();
+            updateCoordinator.handleControllerChange(() => {
+              sessionStorage.setItem(
+                'fixture-reloads',
+                String(Number(sessionStorage.getItem('fixture-reloads') || '0') + 1),
+              );
+              window.location.reload();
+            });
           });
           window.acceptWaitingUpdate = (worker) => {
-            acceptedUpdate = true;
-            worker.postMessage({ type: 'SKIP_WAITING' });
+            updateCoordinator.requestActivation(worker);
           };
           document.querySelector('#login-form').addEventListener('submit', async (event) => {
             event.preventDefault();
