@@ -1247,8 +1247,14 @@ export const TENANT_PURGE_OWNED_COLLECTIONS: Readonly<
     'serviceClientCertificates',
     'bootstrapTokens',
     'revocations',
+    'device_identity_ai_assignment_audit',
   ],
-  'forensics.tenant.purge': ['forensicsSearches', 'forensicsOutbox'],
+  'forensics.tenant.purge': [
+    'forensicsSearches',
+    'forensicsOutbox',
+    'forensicsAiJobs',
+    'forensicsAiNotices',
+  ],
   'iam.tenant.purge': [
     'iam_principal_bindings',
     'iam_roles',

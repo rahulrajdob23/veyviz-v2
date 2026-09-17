@@ -8,6 +8,8 @@ export const DEVICE_IDENTITY_SCHEMA_TABLES = [
   'device_identity_certificate_authorities',
   'device_identity_revocations',
   'device_identity_integration_subscriptions',
+  'device_identity_tenant_cutoffs',
+  'device_identity_ai_assignment_audit',
 ] as const;
 
 export interface DeviceIdentitySchemaExecutor {
@@ -28,7 +30,7 @@ export async function applyDeviceIdentitySchema(
   await executor.query(normalized);
   return {
     status: 'applied_and_verified' as const,
-    migration: '001_device_identity_authority',
+    migration: '002_service_client_ai_assignment_audit',
     tableCount: DEVICE_IDENTITY_SCHEMA_TABLES.length,
   };
 }

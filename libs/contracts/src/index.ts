@@ -25,3 +25,4 @@ export * from './billing-entitlements';
 export * from './billing-commands';
 export * from './measurement-v2-commands';
 export * from './operator-facts';
+export * from './ai-wakeup-v1';

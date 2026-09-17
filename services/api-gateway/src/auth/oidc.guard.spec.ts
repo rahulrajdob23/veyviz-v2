@@ -1145,6 +1145,83 @@ describe('OidcGuard', () => {
     ]);
   });
 
+  it.each([
+    'claim',
+    'job-a/accept',
+    'job-a/renew',
+    'job-a/result',
+    'job-a/reject',
+  ])('checks the current AI worker certificate at %s', async (suffix) => {
+    process.env.WS_TICKET_SECRET = 'test-ws-ticket-secret';
+    process.env.INGEST_API_BASE =
+      'https://ingest-staging.veyviz.com/ingest-api';
+    process.env.INGEST_EDGE_PROOF = 'edge-proof-test';
+    await stubCatalogRealms();
+    const { OidcGuard } = await import('./oidc.guard');
+    const certificateStatus = {
+      assertServiceClientCertificateActive: jest
+        .fn()
+        .mockResolvedValue(['ai.jobs.execute']),
+    };
+    const guard = new OidcGuard(
+      { isRevoked: jest.fn() } as never,
+      { recordAuditEvent: jest.fn() } as never,
+      { verifyAssertion: jest.fn() } as never,
+      certificateStatus as never,
+    );
+    const request: Record<string, any> = {
+      method: 'POST',
+      url: `/api/ai-jobs/${suffix}`,
+      headers: {
+        host: 'ingest-staging.veyviz.com',
+        'x-veyviz-ingest-edge-proof': 'edge-proof-test',
+        'x-client-cert-verified': 'SUCCESS',
+        'x-client-cert-fingerprint': 'AA:BB:CC',
+        'x-client-cert-tenant': 'tenant-a',
+        'x-client-cert-subject': 'CN=ai-worker,O=Veyviz',
+      },
+    };
+    await expect(
+      guard.canActivate(createContext(request) as never),
+    ).resolves.toBe(true);
+    expect(request.user).toMatchObject({
+      sub: 'ai-worker',
+      tenantId: 'tenant-a',
+      principalType: 'client',
+      authnMethod: 'service-client-mtls',
+      permissions: ['ai.jobs.execute'],
+    });
+    certificateStatus.assertServiceClientCertificateActive.mockRejectedValue(
+      new Error('revoked'),
+    );
+    delete request.user;
+    await expect(
+      guard.canActivate(createContext(request) as never),
+    ).rejects.toBeDefined();
+    expect(request.user).toBeUndefined();
+  });
+
+  it('rejects spoofed AI work certificate headers at the browser host', async () => {
+    process.env.INGEST_API_BASE =
+      'https://ingest-staging.veyviz.com/ingest-api';
+    process.env.INGEST_EDGE_PROOF = 'edge-proof-test';
+    const guard = await createGuard();
+    const request = {
+      method: 'POST',
+      url: '/api/ai-jobs/claim',
+      headers: {
+        host: 'staging.veyviz.com',
+        'x-client-cert-verified': 'SUCCESS',
+        'x-client-cert-fingerprint': 'AA:BB:CC',
+        'x-client-cert-tenant': 'tenant-a',
+        'x-client-cert-subject': 'CN=ai-worker,O=Veyviz',
+      },
+    };
+    await expect(
+      guard.canActivate(createContext(request) as never),
+    ).rejects.toBeDefined();
+  });
+
   it('rejects service-client ingest requests without verified mTLS headers', async () => {
     const guard = await createGuard();
     const request: Record<string, unknown> = {

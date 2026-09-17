@@ -1,9 +1,70 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- Test doubles deliberately accept malformed persisted and transport payloads. */
 import {
   buildRuntimeConfigDeviceSnapshot,
   loadAllRuntimeConfigDeviceRows,
+  readAiWakeRuntimeAssociations,
+  RuntimeConfigDeviceIdentitySource,
 } from './runtime-config-device-identity.source';
+import { of, throwError } from 'rxjs';
+import { DEVICE_IDENTITY_COMMANDS } from '@veyviz/contracts';
 
 describe('runtime-config device identity snapshot', () => {
+  const association = {
+    tenantId: 'v41_acl_a',
+    connectorDeviceId: 'v41_acl_device',
+    connectorAgentId: 'v41_acl_agent',
+    serviceClientId: 'v41_acl_ai',
+    associationVersion: 2,
+    enabled: true,
+  };
+  it('accepts only complete strict current-owner projection for the exact tenant', () => {
+    expect(
+      readAiWakeRuntimeAssociations('v41_acl_a', { aiWakeAssociations: [association] }),
+    ).toEqual([association]);
+    for (const raw of [
+      {},
+      { aiWakeAssociations: [{ ...association, tenantId: 'other' }] },
+      { aiWakeAssociations: [{ ...association, enabled: false }] },
+      { aiWakeAssociations: [{ ...association, connectorAgentId: '+' }] },
+      { aiWakeAssociations: [association, association] },
+      { aiWakeAssociations: Array(10001).fill(association) },
+      { aiWakeAssociations: [], hasMore: true },
+    ])
+      expect(() => readAiWakeRuntimeAssociations('v41_acl_a', raw)).toThrow();
+  });
+  it('uses current identity read port only when enabled, propagating owner failure without stale fallback', async () => {
+    const original = { ...process.env };
+    try {
+      process.env.FORENSICS_AI_INBOX_ENABLED = '1';
+      process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN = 'v41_acl_test';
+      delete process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE;
+      const source = Object.create(
+        RuntimeConfigDeviceIdentitySource.prototype,
+      ) as RuntimeConfigDeviceIdentitySource;
+      const send = jest
+        .fn()
+        .mockReturnValueOnce(of({ data: [] }))
+        .mockReturnValueOnce(of({ data: { aiWakeAssociations: [association] } }));
+      (source as any).client = { send };
+      expect((await source.loadTenantSnapshot('v41_acl_a')).aiWakeAssociations).toEqual([
+        association,
+      ]);
+      expect(send).toHaveBeenLastCalledWith(
+        { cmd: DEVICE_IDENTITY_COMMANDS.aiAssociationsRuntimeSnapshot },
+        { tenantId: 'v41_acl_a', internalToken: 'v41_acl_test' },
+      );
+      send
+        .mockReturnValueOnce(of({ data: [] }))
+        .mockReturnValueOnce(throwError(() => new Error('owner unavailable')));
+      await expect(source.loadTenantSnapshot('v41_acl_a')).rejects.toThrow('owner unavailable');
+      process.env.FORENSICS_AI_INBOX_ENABLED = '0';
+      send.mockClear().mockReturnValueOnce(of({ data: [] }));
+      expect((await source.loadTenantSnapshot('v41_acl_a')).aiWakeAssociations).toEqual([]);
+      expect(send).toHaveBeenCalledTimes(1);
+    } finally {
+      process.env = { ...original };
+    }
+  });
   it('builds complete device and binding facts for one tenant', () => {
     expect(
       buildRuntimeConfigDeviceSnapshot('tenant-a', [

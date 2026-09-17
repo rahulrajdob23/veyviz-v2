@@ -1,5 +1,8 @@
 import {
   BadRequestException,
+  ConflictException,
+  Inject,
+  Optional,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -17,6 +20,14 @@ import { IntegrationSubscriptionsService } from './integration-subscriptions.ser
 import { IamDeviceRuntimeClient } from './iam-device-runtime.client';
 import { buildStreamTicketJwks } from './stream-ticket-jwks';
 
+import {
+  AI_ASSIGNMENT_VALIDATOR,
+  type AiAssignmentValidator,
+  parseAssignmentChange,
+  prepareAssignment,
+  assignmentVersion,
+} from './service-client-ai-assignment';
+
 type Mapping = { cameraId: string; agentId?: string; siteId?: string };
 type RtspVariant = 'sd' | 'hd_hevc' | 'hd_ai' | 'hd_source';
 
@@ -29,6 +40,7 @@ const SERVICE_CLIENT_CAPABILITY_PERMISSIONS: Record<string, string> = {
   calibration_readiness: 'topology.calibration_readiness.write',
   ai_rule_measurements_ingest: 'topology.ai_rule_measurements.ingest',
   forensics_callbacks: 'forensics.callbacks.write',
+  ai_jobs: 'ai.jobs.execute',
   self_cert_rotation: 'service_identity.cert_rotation.execute',
 };
 
@@ -42,6 +54,9 @@ export class DeviceIdentityAuthorityService {
     private readonly topology: TopologyIdentityDependenciesClient,
     private readonly integrations: IntegrationSubscriptionsService,
     private readonly iam: IamDeviceRuntimeClient,
+    @Optional()
+    @Inject(AI_ASSIGNMENT_VALIDATOR)
+    private readonly assignmentValidator?: AiAssignmentValidator,
   ) {}
 
   async deviceEnroll(tenantId: string, body: JsonRecord, actorId: string) {
@@ -391,7 +406,18 @@ export class DeviceIdentityAuthorityService {
       createdAt: now,
       updatedAt: now,
     };
-    await this.store.createServiceClient(tenantId, clientId, document);
+    if (Object.prototype.hasOwnProperty.call(body, 'aiWorkerAssignment')) {
+      await this.saveAiAssignment(
+        tenantId,
+        clientId,
+        document,
+        body.aiWorkerAssignment,
+        actorId,
+        true,
+      );
+    } else {
+      await this.store.createServiceClient(tenantId, clientId, document);
+    }
     return this.serviceClientGet(tenantId, clientId);
   }
 
@@ -412,8 +438,56 @@ export class DeviceIdentityAuthorityService {
         : {}),
       updatedBy: actorId,
     };
-    await this.store.updateServiceClient(tenantId, clientId, patch);
+    if (Object.prototype.hasOwnProperty.call(body, 'aiWorkerAssignment')) {
+      await this.saveAiAssignment(
+        tenantId,
+        clientId,
+        patch,
+        body.aiWorkerAssignment,
+        actorId,
+        false,
+      );
+    } else {
+      await this.store.updateServiceClient(tenantId, clientId, patch);
+    }
     return this.serviceClientGet(tenantId, clientId);
+  }
+
+  private async saveAiAssignment(
+    tenantId: string,
+    clientId: string,
+    patch: JsonRecord,
+    input: unknown,
+    actorId: string,
+    create: boolean,
+  ) {
+    const change = parseAssignmentChange(input);
+    const current = create ? {} : await this.store.requireServiceClient(tenantId, clientId);
+    if (assignmentVersion(current.aiWorkerAssignment) !== change.expectedAssociationVersion)
+      throw new ConflictException('AI Connector assignment changed; reload before saving');
+    const assignment = await prepareAssignment(
+      tenantId,
+      clientId,
+      { ...current, ...patch },
+      change,
+      {
+        getDevice: (tenant, device) => this.store.getDevice(tenant, device),
+        getActiveCertificate: (tenant, kind, id) =>
+          this.store.getActiveCertificate(tenant, kind, id),
+        validateMappings: (tenant, agents, cameras) =>
+          this.topology.validateMappings(tenant, agents, cameras),
+        validator: this.assignmentValidator,
+      },
+    );
+    await this.store.saveServiceClientAssignment(
+      tenantId,
+      clientId,
+      patch,
+      change.expectedAssociationVersion,
+      assignment,
+      actorId,
+      create,
+    );
   }
 
   async issueServiceClientBootstrapToken(tenantId: string, body: JsonRecord, actorId: string) {

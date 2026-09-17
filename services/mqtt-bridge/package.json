@@ -11,11 +11,13 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/index.js",
     "start:dev": "tsx watch src/index.ts",
+    "test": "tsx src/ai-wake-publish.spec.ts",
     "lint": "eslint \"src/**/*.{ts,tsx}\"",
     "format": "prettier --check \"src/**/*.{ts,tsx}\"",
     "format:fix": "prettier --write \"src/**/*.{ts,tsx}\""
   },
   "dependencies": {
+    "@veyviz/contracts": "workspace:*",
     "@veyviz/shared": "workspace:*",
     "dotenv": "^16.4.5",
     "ioredis": "^5.4.1",

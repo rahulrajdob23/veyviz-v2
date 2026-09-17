@@ -1,9 +1,13 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
-import { DEVICE_IDENTITY_COMMANDS } from '@veyviz/contracts';
+import {
+  DEVICE_IDENTITY_COMMANDS,
+  AiWakeRuntimeSnapshotSchema,
+  type AiWakeRuntimeAssociation,
+} from '@veyviz/contracts';
 import { existsSync, readFileSync } from 'fs';
 import type { ConnectionOptions } from 'tls';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 
 type RuntimeConfigDeviceRow = {
   tenantId?: string;
@@ -41,6 +45,7 @@ export type RuntimeConfigCameraBinding = {
 };
 
 export type RuntimeConfigDeviceSnapshot = {
+  aiWakeAssociations?: AiWakeRuntimeAssociation[];
   devices: RuntimeConfigDeviceRecord[];
   agentBindings: RuntimeConfigAgentBinding[];
   cameraBindings: RuntimeConfigCameraBinding[];
@@ -81,7 +86,19 @@ export class RuntimeConfigDeviceIdentitySource implements OnModuleDestroy {
         ),
       )) as { data?: RuntimeConfigDeviceRow[]; page?: { hasMore?: boolean } };
     });
-    return buildRuntimeConfigDeviceSnapshot(tenantId, rows);
+    let aiWakeAssociations: AiWakeRuntimeAssociation[] = [];
+    if (['1', 'true'].includes(process.env.FORENSICS_AI_INBOX_ENABLED ?? '')) {
+      const response = (await firstValueFrom(
+        this.client
+          .send(
+            { cmd: DEVICE_IDENTITY_COMMANDS.aiAssociationsRuntimeSnapshot },
+            { tenantId, internalToken },
+          )
+          .pipe(timeout(10000)),
+      )) as { data?: unknown };
+      aiWakeAssociations = readAiWakeRuntimeAssociations(tenantId, response?.data);
+    }
+    return { ...buildRuntimeConfigDeviceSnapshot(tenantId, rows), aiWakeAssociations };
   }
 
   async onModuleDestroy() {
@@ -111,6 +128,16 @@ export class RuntimeConfigDeviceIdentitySource implements OnModuleDestroy {
       servername,
     };
   }
+}
+
+export function readAiWakeRuntimeAssociations(
+  tenantId: string,
+  raw: unknown,
+): AiWakeRuntimeAssociation[] {
+  const snapshot = AiWakeRuntimeSnapshotSchema.parse(raw);
+  if (snapshot.aiWakeAssociations.some((row) => row.tenantId !== tenantId))
+    throw new Error('runtime_config_ai_snapshot_tenant_mismatch');
+  return snapshot.aiWakeAssociations;
 }
 
 export async function loadAllRuntimeConfigDeviceRows(

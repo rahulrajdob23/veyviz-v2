@@ -113,6 +113,7 @@ const MTLS_DEVICE_PATHS = [
   '/api/device/publish-ticket',
 ];
 const MTLS_SERVICE_CLIENT_PATHS = [
+  '/api/ai-jobs',
   '/api/service-clients/rotate-cert',
   '/api/media/alerts',
   '/api/media/recordings',

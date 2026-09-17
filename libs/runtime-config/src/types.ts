@@ -46,10 +46,21 @@ export interface RuntimeConfigCamera {
 }
 
 export interface RuntimeConfigTopologySnapshot {
+  aiWakeAssociations?: RuntimeConfigAiWakeAssociation[];
   devices?: RuntimeConfigDevice[];
   agentBindings?: RuntimeConfigAgentBinding[];
   cameraBindings?: RuntimeConfigCameraBinding[];
   cameras?: RuntimeConfigCamera[];
+}
+
+/** Structural projection from the current Device Identity authority, with no secrets or job data. */
+export interface RuntimeConfigAiWakeAssociation {
+  tenantId: string;
+  connectorDeviceId: string;
+  connectorAgentId: string;
+  serviceClientId: string;
+  associationVersion: number;
+  enabled: true;
 }
 
 export interface MqttAclRule {

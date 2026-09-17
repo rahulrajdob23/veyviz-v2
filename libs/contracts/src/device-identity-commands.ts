@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { internalRpcEnvelopeSchema } from './rpc-envelope';
 
 export const DEVICE_IDENTITY_COMMANDS = {
+  aiAssociationsRuntimeSnapshot: 'device_identity.ai-associations.runtime_snapshot',
   enroll: 'device.enroll',
   list: 'device.list',
   get: 'device.get',
@@ -69,6 +70,7 @@ export const SERVICE_CLIENT_CAPABILITY_PURPOSES = [
   'calibration_readiness',
   'ai_rule_measurements_ingest',
   'forensics_callbacks',
+  'ai_jobs',
   'self_cert_rotation',
 ] as const;
 

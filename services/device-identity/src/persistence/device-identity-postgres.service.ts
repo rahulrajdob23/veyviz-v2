@@ -80,6 +80,8 @@ export class DeviceIdentityPostgresService
         'device_identity_certificate_authorities',
         'device_identity_revocations',
         'device_identity_integration_subscriptions',
+        'device_identity_tenant_cutoffs',
+        'device_identity_ai_assignment_audit',
       ];
       const result = await this.getPool().query<{ table_name: string }>(
         `select table_name from information_schema.tables

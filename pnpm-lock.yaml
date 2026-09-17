@@ -1234,6 +1234,9 @@ importers:
 
   services/mqtt-bridge:
     dependencies:
+      '@veyviz/contracts':
+        specifier: workspace:*
+        version: link:../../libs/contracts
       '@veyviz/shared':
         specifier: workspace:*
         version: link:../../libs/shared

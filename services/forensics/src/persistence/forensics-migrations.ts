@@ -310,6 +310,46 @@ export const FORENSICS_DB_MIGRATIONS: ForensicsMigration[] = [
   },
 ];
 
+// Generic requests live with the existing provider-job owner. Legacy person-search FKs remain intact.
+FORENSICS_DB_MIGRATIONS.push({
+  id: '20260911_forensics_ai_inbox_v1',
+  statements: [
+    `CREATE TABLE IF NOT EXISTS forensics_ai_tenant_fences (
+      tenant_hash TEXT PRIMARY KEY, fenced_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`,
+    `CREATE TABLE IF NOT EXISTS forensics_ai_jobs (
+      tenant_id TEXT NOT NULL, job_id TEXT NOT NULL, request_id TEXT NOT NULL,
+      service_client_id TEXT NOT NULL, connector_agent_id TEXT NOT NULL, association_version BIGINT NOT NULL,
+      capability TEXT NOT NULL, camera_ref TEXT NOT NULL, scope_ref TEXT NOT NULL, kind TEXT NOT NULL,
+      status TEXT NOT NULL CHECK (status IN ('queued','leased','accepted','running','completed','rejected','cancelled','expired')),
+      priority INTEGER NOT NULL, deadline_at TIMESTAMPTZ NOT NULL,
+      request_json JSONB NOT NULL, request_hash TEXT NOT NULL,
+      lease_hash TEXT, lease_epoch INTEGER NOT NULL DEFAULT 0, lease_until TIMESTAMPTZ,
+      installation_ref TEXT, session_epoch BIGINT, rejection_reason TEXT,
+      result_id TEXT, result_hash TEXT, result_json JSONB,
+      application_state TEXT CHECK(application_state IN ('pending','applied','unavailable')),
+      created_at TIMESTAMPTZ NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (tenant_id,job_id), UNIQUE (tenant_id,request_id), UNIQUE(tenant_id,result_id)
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_forensics_ai_jobs_ready ON forensics_ai_jobs
+      (tenant_id,service_client_id,association_version,capability,status,priority DESC,created_at)`,
+    `CREATE INDEX IF NOT EXISTS idx_forensics_ai_jobs_lease ON forensics_ai_jobs (status,lease_until,deadline_at)`,
+    `CREATE INDEX IF NOT EXISTS idx_forensics_ai_jobs_results ON forensics_ai_jobs (application_state,updated_at)
+      WHERE application_state='pending'`,
+    `CREATE TABLE IF NOT EXISTS forensics_ai_notices (
+      notice_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, service_client_id TEXT NOT NULL,
+      connector_agent_id TEXT NOT NULL, association_version BIGINT NOT NULL, notice_json JSONB NOT NULL,
+      status TEXT NOT NULL CHECK(status IN ('pending','retry','publishing','published','unavailable')),
+      attempts INTEGER NOT NULL DEFAULT 0, next_attempt_at TIMESTAMPTZ NOT NULL,
+      publication_token TEXT, publication_lease_until TIMESTAMPTZ, published_at TIMESTAMPTZ
+    )`,
+    `CREATE UNIQUE INDEX IF NOT EXISTS idx_forensics_ai_notices_coalesce ON forensics_ai_notices
+      (tenant_id,service_client_id,connector_agent_id,association_version) WHERE status='pending'`,
+    `CREATE INDEX IF NOT EXISTS idx_forensics_ai_notices_due ON forensics_ai_notices
+      (status,next_attempt_at,publication_lease_until)`,
+  ],
+});
+
 export const FORENSICS_MIGRATIONS = FORENSICS_DB_MIGRATIONS.map((migration) => ({
   id: migration.id,
   name: migration.id,

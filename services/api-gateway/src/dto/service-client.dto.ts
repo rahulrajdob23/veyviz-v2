@@ -47,12 +47,59 @@ export const ServiceClientRequestedPurposeSchema = z.enum([
   'calibration_readiness',
   'ai_rule_measurements_ingest',
   'forensics_callbacks',
+  'ai_jobs',
   'self_cert_rotation',
 ]);
 
 export const ServiceClientAdminStatusSchema = z.enum([
   'active',
   'bootstrap_blocked',
+]);
+
+const AiAssignmentId = z
+  .string()
+  .min(1)
+  .max(180)
+  .regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/);
+const AiAssignmentRefs = z
+  .array(AiAssignmentId)
+  .min(1)
+  .max(10000)
+  .refine((refs) => new Set(refs).size === refs.length);
+const AiAssignmentVersion = z
+  .number()
+  .int()
+  .min(0)
+  .max(Number.MAX_SAFE_INTEGER);
+export const ServiceClientAiAssignmentChangeSchema = z.union([
+  z
+    .object({
+      expectedAssociationVersion: AiAssignmentVersion,
+      action: z.literal('unlink'),
+    })
+    .strict(),
+  z
+    .object({
+      expectedAssociationVersion: AiAssignmentVersion,
+      action: z.enum(['save_disabled', 'enable']),
+      connectorDeviceId: AiAssignmentId,
+      connectorAgentId: AiAssignmentId,
+      cameraRefs: AiAssignmentRefs,
+      scopeRefs: AiAssignmentRefs,
+      requestedCapabilityVersions: z
+        .record(AiAssignmentId, AiAssignmentId)
+        .refine(
+          (entries) =>
+            Object.keys(entries).length > 0 &&
+            Object.keys(entries).length <= 64,
+        ),
+      kinds: z
+        .array(z.enum(['observation_analysis', 'read_investigation']))
+        .min(1)
+        .max(2)
+        .refine((kinds) => new Set(kinds).size === kinds.length),
+    })
+    .strict(),
 ]);
 
 export const ServiceClientRegistryCreateSchema = z.object({
@@ -68,6 +115,7 @@ export const ServiceClientRegistryCreateSchema = z.object({
   tailnetAddress: z.string().trim().max(64).optional(),
   requestedPurposes: z.array(ServiceClientRequestedPurposeSchema).default([]),
   adminStatus: ServiceClientAdminStatusSchema.default('active'),
+  aiWorkerAssignment: ServiceClientAiAssignmentChangeSchema.optional(),
 });
 
 export type ServiceClientRegistryCreateInput = z.infer<
@@ -85,6 +133,7 @@ export const ServiceClientRegistryUpdateSchema = z.object({
   tailnetAddress: z.string().trim().max(64).optional(),
   requestedPurposes: z.array(ServiceClientRequestedPurposeSchema).optional(),
   adminStatus: ServiceClientAdminStatusSchema.optional(),
+  aiWorkerAssignment: ServiceClientAiAssignmentChangeSchema.optional(),
 });
 
 export type ServiceClientRegistryUpdateInput = z.infer<

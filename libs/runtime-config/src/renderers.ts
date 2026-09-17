@@ -6,6 +6,7 @@ import type {
   RenderResult,
   RuntimeConfigRenderOptions,
   RuntimeConfigTopologySnapshot,
+  RuntimeConfigAiWakeAssociation,
 } from './types';
 
 const DEFAULT_INTERNAL_USERS = ['veyviz-bridge', 'veyviz-signaling', 'veyviz-processor'];
@@ -186,6 +187,7 @@ function policyRulesForInternalUser(
 
 export function renderMqttAclDocument(
   {
+    aiWakeAssociations = [],
     devices = [],
     agentBindings = [],
     cameraBindings = [],
@@ -196,6 +198,33 @@ export function renderMqttAclDocument(
   const internalUsers = unique(
     (options.internalUsers ?? DEFAULT_INTERNAL_USERS).map((entry) => clean(entry)),
   );
+  // Defend the render boundary even when called without the wire-schema parser.
+  const projected = validatedAiWakeAssociations(aiWakeAssociations);
+  const currentAiWakeAssociations = projected.filter((row) => {
+    const device = devices.find(
+      (device) =>
+        device.tenantId === row.tenantId &&
+        device.deviceId === row.connectorDeviceId &&
+        device.mqttIdentityEnabled === true,
+    );
+    if (!device) return false;
+    if (internalUsers.includes(row.connectorDeviceId))
+      throw new Error('AI Connector principal collides with internal MQTT principal');
+    return (
+      agentBindings.some(
+        (binding) =>
+          binding.tenantId === row.tenantId &&
+          binding.deviceId === row.connectorDeviceId &&
+          binding.agentId === row.connectorAgentId,
+      ) ||
+      cameraBindings.some(
+        (binding) =>
+          binding.tenantId === row.tenantId &&
+          binding.deviceId === row.connectorDeviceId &&
+          binding.agentId === row.connectorAgentId,
+      )
+    );
+  });
   const activeDeviceOwners = new Set(
     devices
       .filter((device) => device.mqttIdentityEnabled !== false)
@@ -309,7 +338,10 @@ export function renderMqttAclDocument(
       ];
     });
 
-    const rules = uniqueRules([...perAgentRules, ...perCameraRules]);
+    const aiWakeRules = currentAiWakeAssociations
+      .filter((row) => row.tenantId === tenantId && row.connectorDeviceId === deviceId)
+      .map((row) => ({ access: 'read' as const, topic: aiWakeTopic(row) }));
+    const rules = uniqueRules([...perAgentRules, ...perCameraRules, ...aiWakeRules]);
     lines.push('', `user ${mqttPrincipal}`);
     if (!rules.length) {
       lines.push('# no device topics generated for this identity');
@@ -336,6 +368,10 @@ export function renderMqttAclDocument(
       },
       options,
     );
+    if (username === clean(options.bridgeUser ?? 'veyviz-bridge')) {
+      for (const topic of unique(currentAiWakeAssociations.map(aiWakeTopic)))
+        rules.push({ access: 'write', topic });
+    }
     lines.push('', `user ${username}`);
     if (!rules.length) {
       lines.push('# no internal service topics generated for this identity');
@@ -355,6 +391,40 @@ export function renderMqttAclDocument(
     text: `${lines.join('\n')}\n`,
     summary,
   };
+}
+
+function aiWakeTopic(row: RuntimeConfigAiWakeAssociation) {
+  return `tenants/${row.tenantId}/agents/${row.connectorAgentId}/ai-notices/${row.serviceClientId}`;
+}
+
+function validatedAiWakeAssociations(
+  rows: RuntimeConfigAiWakeAssociation[],
+): RuntimeConfigAiWakeAssociation[] {
+  if (!Array.isArray(rows) || rows.length > 10000)
+    throw new Error('invalid AI runtime association list');
+  const ids = ['tenantId', 'connectorDeviceId', 'connectorAgentId', 'serviceClientId'] as const;
+  const seen = new Set<string>();
+  for (const row of rows) {
+    if (
+      !row ||
+      typeof row !== 'object' ||
+      Object.keys(row).some((key) => ![...ids, 'associationVersion', 'enabled'].includes(key)) ||
+      ids.some(
+        (key) =>
+          typeof row[key] !== 'string' ||
+          row[key].length > 180 ||
+          !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(row[key]),
+      ) ||
+      row.enabled !== true ||
+      !Number.isSafeInteger(row.associationVersion) ||
+      row.associationVersion < 1
+    )
+      throw new Error('invalid AI runtime association');
+    const key = `${row.tenantId}:${row.serviceClientId}`;
+    if (seen.has(key)) throw new Error('duplicate AI runtime association');
+    seen.add(key);
+  }
+  return rows;
 }
 
 export function renderProcessorCameraManifest(

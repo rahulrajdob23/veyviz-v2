@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { TenantPurgeResult } from '@veyviz/contracts';
+import { lockAiInboxTenant } from '../../services/ai-inbox.store';
 import { ForensicsDbService } from '../../persistence/forensics-db.service';
 
 /**
@@ -40,6 +41,18 @@ export class ForensicsTenantPurgeService {
 
     try {
       return await this.db.transaction(async (client) => {
+        const tenantHash = await lockAiInboxTenant(client, tenant);
+        await client.query(
+          'INSERT INTO forensics_ai_tenant_fences (tenant_hash) VALUES ($1) ON CONFLICT DO NOTHING',
+          [tenantHash],
+        );
+        const notices = await client.query(
+          'DELETE FROM forensics_ai_notices WHERE tenant_id = $1',
+          [tenant],
+        );
+        const jobs = await client.query('DELETE FROM forensics_ai_jobs WHERE tenant_id = $1', [
+          tenant,
+        ]);
         // Explicit and first: this row count is the one this command owes. The cascade below would
         // also remove any outbox rows still standing, but by then they are already gone and would
         // count as zero.
@@ -51,6 +64,8 @@ export class ForensicsTenantPurgeService {
           tenant,
         ]);
         const deleted: Record<string, number> = {
+          forensicsAiNotices: notices.rowCount ?? 0,
+          forensicsAiJobs: jobs.rowCount ?? 0,
           forensicsOutbox: outbox.rowCount ?? 0,
           forensicsSearches: searches.rowCount ?? 0,
         };

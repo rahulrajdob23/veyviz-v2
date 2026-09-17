@@ -27,6 +27,9 @@
  * now asserts the two files agree, so the next key added to a pack cannot be absent from here.
  */
 export const CANONICAL_PERMISSION_CATALOG = {
+  ai: {
+    jobs: ['execute'],
+  },
   alerts: {
     alerts: ['read', 'write', 'delete'],
     stats: ['read'],

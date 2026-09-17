@@ -195,6 +195,7 @@ export const SERVICE_DATABASE_AUTHORITIES = [
       'serviceClientCertificates',
       'bootstrapTokens',
       'revocations',
+      'device_identity_ai_assignment_audit',
     ],
     readsForeignDataThrough: ['topology inventory API for device bindings'],
     notes:
@@ -304,7 +305,12 @@ export const SERVICE_DATABASE_AUTHORITIES = [
     logicalUserName: 'forensics',
     clusterRef: 'forensics-postgresql',
     secretRefs: ['FORENSICS_DB_PASSWORD_FILE'],
-    ownsCollectionsOrTables: ['forensicsSearches', 'forensicsOutbox'],
+    ownsCollectionsOrTables: [
+      'forensicsSearches',
+      'forensicsOutbox',
+      'forensicsAiJobs',
+      'forensicsAiNotices',
+    ],
     readsForeignDataThrough: ['recordings signed URL API', 'external processor API'],
     notes: 'Current service already has stronger DB isolation than most services.',
   },

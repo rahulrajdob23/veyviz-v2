@@ -1,4 +1,7 @@
-import { of } from 'rxjs';
+/* eslint-disable @typescript-eslint/no-explicit-any -- Test doubles deliberately accept malformed persisted and transport payloads. */
+import { of, throwError } from 'rxjs';
+import { RpcException } from '@nestjs/microservices';
+import * as bridge from './ai-wake-bridge-publisher';
 import { issueForensicsDependencyJwt } from './dependency-auth';
 import { ForensicsDependencyFacadeService } from './dependency-facade.service';
 
@@ -11,7 +14,101 @@ describe('ForensicsDependencyFacadeService', () => {
   });
 
   afterEach(() => {
+    jest.restoreAllMocks();
     process.env = { ...originalEnv };
+  });
+
+  const identity = {
+    kind: 'service_client',
+    tenantId: 'tenant-a',
+    serviceClientId: 'client-a',
+    installationRef: 'install-a',
+    sessionEpoch: 1,
+  };
+  const notice = {
+    schemaVersion: 'veyviz.ai-wake.v1',
+    kind: 'ai.jobs.available',
+    noticeId: 'v41_publisher_notice',
+    tenantId: 'tenant-a',
+    connectorAgentId: 'agent-a',
+    serviceClientId: 'client-a',
+    associationVersion: 1,
+    createdAt: '2026-09-11T00:00:00Z',
+    expiresAt: '2026-09-11T00:01:00Z',
+  };
+  const aiSetup = () => {
+    const service = Object.create(
+      ForensicsDependencyFacadeService.prototype,
+    ) as ForensicsDependencyFacadeService;
+    const send = jest.fn<any, any>().mockReturnValue(of({ data: { authorized: true } }));
+    (service as any).deviceIdentity = { send };
+    process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN = 'v41_publisher_identity';
+    return { service, send };
+  };
+  const aiRequest = async (command: string, payload: Record<string, unknown>) => ({
+    tenantId: 'tenant-a',
+    command,
+    payload,
+    internalToken: await issueForensicsDependencyJwt(command, 'tenant-a'),
+  });
+  it('resolves the worker through current identity using the dedicated credential', async () => {
+    const { service, send } = aiSetup();
+    const command = 'device_identity.ai-worker.resolve';
+    await service.execute(await aiRequest(command, { tenantId: 'tenant-a', identity }));
+    expect(send).toHaveBeenCalledWith(
+      { cmd: command },
+      { tenantId: 'tenant-a', identity, internalToken: 'v41_publisher_identity' },
+    );
+    await expect(
+      service.execute(
+        await aiRequest(command, {
+          tenantId: 'tenant-b',
+          identity: { ...identity, tenantId: 'tenant-b' },
+        }),
+      ),
+    ).rejects.toThrow();
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+  it('rechecks current association before wake publication and refuses revoked grants', async () => {
+    const { service, send } = aiSetup();
+    const publish = jest
+      .spyOn(bridge, 'publishAiWakeToBridge')
+      .mockResolvedValue({ data: { accepted: true, noticeId: notice.noticeId } });
+    const payload = {
+      tenantId: 'tenant-a',
+      topic: 'tenants/tenant-a/agents/agent-a/ai-notices/client-a',
+      notice,
+    };
+    await service.execute(await aiRequest('mqtt.ai-notices.publish', payload));
+    expect(send).toHaveBeenCalledWith(
+      { cmd: 'device_identity.ai-notice.authorize' },
+      { tenantId: 'tenant-a', notice, internalToken: 'v41_publisher_identity' },
+    );
+    expect(publish).toHaveBeenCalledTimes(1);
+    send.mockReturnValueOnce(of({ data: { authorized: false } }));
+    await expect(
+      service.execute(await aiRequest('mqtt.ai-notices.publish', payload)),
+    ).rejects.toThrow();
+    expect(publish).toHaveBeenCalledTimes(1);
+  });
+  it('preserves safe remote refusal and converts unavailable identity without leaking details', async () => {
+    const { service, send } = aiSetup();
+    for (const [error, statusCode] of [
+      [{ statusCode: 403, message: 'private certificate' }, 403],
+      [new Error('private host'), 503],
+    ] as const) {
+      send.mockReturnValueOnce(throwError(() => error));
+      try {
+        await service.execute(
+          await aiRequest('device_identity.ai-worker.resolve', { tenantId: 'tenant-a', identity }),
+        );
+        throw new Error('expected refusal');
+      } catch (error) {
+        const reply = (error as RpcException).getError();
+        expect(reply).toMatchObject({ statusCode });
+        expect(JSON.stringify(reply)).not.toContain('private');
+      }
+    }
   });
 
   it('proxies only allowlisted commands and rewrites authority fields', async () => {

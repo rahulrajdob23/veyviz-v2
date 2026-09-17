@@ -1,10 +1,17 @@
-import { ForbiddenException, Injectable, OnModuleDestroy } from '@nestjs/common';
-import { ClientProxy } from '@nestjs/microservices';
+import { ForbiddenException, HttpException, Injectable, OnModuleDestroy } from '@nestjs/common';
+import { ClientProxy, RpcException } from '@nestjs/microservices';
+import { ZodError } from 'zod';
 import Redis from 'ioredis';
 import { existsSync, readFileSync } from 'node:fs';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
+import {
+  AiNoticeAuthorizeRequestSchema,
+  AiSourceRequestAuthorizeSchema,
+  AiWorkerResolveRequestSchema,
+} from '@veyviz/contracts';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { verifyForensicsDependencyJwt } from './dependency-auth';
+import { publishAiWakeToBridge } from './ai-wake-bridge-publisher';
 
 const ALLOWED_COMMANDS = new Set([
   'iam.allowed_cameras.resolve',
@@ -15,6 +22,10 @@ const ALLOWED_COMMANDS = new Set([
   'recordings.signed_url',
   'cameras.registry',
   'forensics.realtime.publish',
+  'device_identity.ai-worker.resolve',
+  'device_identity.ai-request.authorize',
+  'device_identity.ai-notice.authorize',
+  'mqtt.ai-notices.publish',
 ]);
 
 type DependencyRequest = {
@@ -81,6 +92,36 @@ export class ForensicsDependencyFacadeService implements OnModuleDestroy {
     if (command === 'forensics.realtime.publish') {
       return this.publishRealtime(tenantId, payload);
     }
+    if (command === 'mqtt.ai-notices.publish' || command.startsWith('device_identity.ai-')) {
+      try {
+        return await this.executeAi(command, tenantId, payload);
+      } catch (error) {
+        const remote =
+          error &&
+          typeof error === 'object' &&
+          'statusCode' in error &&
+          typeof error.statusCode === 'number'
+            ? error.statusCode
+            : 503;
+        const status =
+          error instanceof ZodError
+            ? 400
+            : error instanceof HttpException
+              ? error.getStatus()
+              : remote;
+        const messages: Record<number, string> = {
+          400: 'Invalid AI dependency request',
+          403: 'AI dependency access denied',
+          409: 'AI dependency state conflict',
+          429: 'AI dependency capacity unavailable',
+          503: 'AI dependency unavailable',
+        };
+        throw new RpcException({
+          statusCode: messages[status] ? status : 503,
+          message: messages[status] ?? messages[503],
+        });
+      }
+    }
     const sanitized = {
       ...payload,
       tenantId,
@@ -90,6 +131,40 @@ export class ForensicsDependencyFacadeService implements OnModuleDestroy {
           : readPlatformToken(),
     };
     return firstValueFrom(this.clientFor(command).send({ cmd: command }, sanitized));
+  }
+
+  private async executeAi(command: string, tenantId: string, payload: Record<string, unknown>) {
+    if (command === 'mqtt.ai-notices.publish') {
+      const bound = AiNoticeAuthorizeRequestSchema.parse({ tenantId, notice: payload.notice });
+      const current = await firstValueFrom(
+        this.deviceIdentity
+          .send(
+            { cmd: 'device_identity.ai-notice.authorize' },
+            { ...bound, internalToken: readDeviceIdentityToken() },
+          )
+          .pipe(timeout(5000)),
+      );
+      if (current?.data?.authorized !== true)
+        throw new ForbiddenException('AI wake association denied');
+      return publishAiWakeToBridge(tenantId, payload);
+    }
+    if (command.startsWith('device_identity.ai-')) {
+      // Parse original outer tenant too: silently replacing one must not hide a forged nested identity.
+      const schema =
+        command === 'device_identity.ai-worker.resolve'
+          ? AiWorkerResolveRequestSchema
+          : command === 'device_identity.ai-request.authorize'
+            ? AiSourceRequestAuthorizeSchema
+            : AiNoticeAuthorizeRequestSchema;
+      const validated = schema.parse(payload);
+      if (validated.tenantId !== tenantId)
+        throw new ForbiddenException('AI authority tenant mismatch');
+      return firstValueFrom(
+        this.deviceIdentity
+          .send({ cmd: command }, { ...validated, internalToken: readDeviceIdentityToken() })
+          .pipe(timeout(5000)),
+      );
+    }
   }
 
   private async publishRealtime(tenantId: string, payload: Record<string, unknown>) {

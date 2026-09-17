@@ -65,6 +65,7 @@ export type RuntimeConfigTopologySnapshotEnvelope = {
   sourceEventId: string;
   observedAt: string;
   snapshot: {
+    aiWakeAssociations?: Array<Record<string, unknown> & { tenantId: string }>;
     devices?: Array<Record<string, unknown> & { tenantId: string }>;
     agentBindings?: Array<Record<string, unknown> & { tenantId: string }>;
     cameraBindings?: Array<Record<string, unknown> & { tenantId: string }>;

@@ -14,12 +14,15 @@ import { DeviceIdentityPolicyController } from './device-identity-policy.control
 import { DeviceIdentityPolicyService } from './device-identity-policy.service';
 import { RuntimeProjectionOutboxWorker } from './domain/runtime-projection-outbox.worker';
 import { IamDeviceRuntimeClient } from './domain/iam-device-runtime.client';
+import { AiWorkerAuthorityService } from './domain/ai-worker-authority.service';
+import { AiWorkerController } from './domain/ai-worker.controller';
 
 @Module({
   controllers: [
     DeviceIdentityHealthController,
     DeviceIdentityController,
     DeviceIdentityPolicyController,
+    AiWorkerController,
   ],
   providers: [
     DeviceIdentityPostgresService,
@@ -34,6 +37,7 @@ import { IamDeviceRuntimeClient } from './domain/iam-device-runtime.client';
     DeviceIdentityPolicyService,
     RuntimeProjectionOutboxWorker,
     IamDeviceRuntimeClient,
+    AiWorkerAuthorityService,
   ],
 })
 export class DeviceIdentityModule {}
