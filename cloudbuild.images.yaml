@@ -23,6 +23,11 @@ substitutions:
 
 serviceAccount: '${_RELEASE_SERVICE_ACCOUNT}'
 
+# A complete release builds 29 first-party images serially. The measured staging
+# build exceeded Cloud Build's one-hour default after every image had succeeded,
+# so leave enough room for the final image publication and result recording.
+timeout: 7200s
+
 options:
   logging: CLOUD_LOGGING_ONLY
   requestedVerifyOption: VERIFIED
