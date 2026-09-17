@@ -129,6 +129,14 @@ test('Mobile Experience runtime pins fixed OpenSSL libraries and excludes npm to
   assert.doesNotMatch(dockerfile, /FROM node:(?:latest|\d|alpine)/u);
 });
 
+test('Cloud processor runtime pins the fixed OpenSSL libraries', async () => {
+  const dockerfile = await fs.readFile('services/cloud-processor/Dockerfile', 'utf8');
+
+  assert.match(dockerfile, /FROM cgr\.dev\/chainguard\/python@sha256:[a-f0-9]{64}/u);
+  assert.match(dockerfile, /libcrypto3=3\.5\.8-r0/u);
+  assert.match(dockerfile, /libssl3=3\.5\.8-r0/u);
+});
+
 test('Cloud Build validator rejects a Node runtime without the fixed OpenSSL packages', () => {
   const digest = 'a'.repeat(64);
   const result = validateCloudBuildImages(
@@ -223,7 +231,10 @@ test('VerneMQ is rebuilt from the pinned vendor base with current TLS and Erlang
   const step = config.steps.find((entry) => entry.id === 'vernemq');
 
   assert.ok(step, 'VerneMQ must be built as a release-owned image');
-  assert.match(dockerfile, /^ARG VERNEMQ_BASE_IMAGE=docker\.io\/vernemq\/vernemq@sha256:[a-f0-9]{64}$/mu);
+  assert.match(
+    dockerfile,
+    /^ARG VERNEMQ_BASE_IMAGE=docker\.io\/vernemq\/vernemq@sha256:[a-f0-9]{64}$/mu,
+  );
   assert.match(dockerfile, /RUN apk upgrade --no-cache libcrypto3 libssl3 erlang/u);
   assert.match(dockerfile, /USER 10000:10000/u);
   assert.equal(step.args[step.args.indexOf('-f') + 1], 'docker/vernemq/Dockerfile');

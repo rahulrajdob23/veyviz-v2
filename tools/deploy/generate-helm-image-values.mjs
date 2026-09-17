@@ -26,7 +26,7 @@ export const EXTERNAL_IMAGES = [
 export const EXPECTED_EXTERNAL_SOURCES = new Map([
   [
     'clamav',
-    'docker.io/clamav/clamav@sha256:d06c1d6a451d616e1dd79b42f44c8c8c291bba9cf4e75ebc4d0e43c1c6dd87bb',
+    'docker.io/clamav/clamav@sha256:1fdfd24c6f0a0fb60788481487459a6d4eda8a9b448641594e04db8410d34422',
   ],
   [
     'cloud-sdk',

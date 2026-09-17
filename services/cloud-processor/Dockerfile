@@ -13,7 +13,12 @@ USER root
 
 RUN python -m venv /opt/venv \
     && apk add --no-cache --virtual .build-deps build-base ffmpeg-8.1-dev libjpeg-dev pkgconf zlib-dev \
-    && apk add --no-cache ffmpeg-8.1 libjpeg-turbo zlib
+    && apk add --no-cache \
+        ffmpeg-8.1 \
+        libjpeg-turbo \
+        zlib \
+        'libcrypto3=3.5.8-r0' \
+        'libssl3=3.5.8-r0'
 
 COPY requirements.txt ./
 RUN pip install --no-cache-dir --prefer-binary --no-binary av -r requirements.txt \
