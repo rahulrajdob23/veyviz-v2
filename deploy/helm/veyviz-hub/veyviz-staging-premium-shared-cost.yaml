@@ -28,8 +28,6 @@ runtimeBundle:
   profile: cost-cell
   sourceOverlay: deploy/k8s/overlays/env/cost-cell
 
-# The staging release is rebuilt from an empty runtime state. The pre-install
-# hook clears only controller-owned ConfigMaps left behind by the prior release.
 cleanInstall:
   enabled: true
 

@@ -88,5 +88,6 @@
   "zonalCluster": true,
   "spotSurgePool": true,
   "publicMachineIngress": true,
-  "turnTcpProxy": true
+  "turnTcpProxy": true,
+  "cleanInstall": true
 }

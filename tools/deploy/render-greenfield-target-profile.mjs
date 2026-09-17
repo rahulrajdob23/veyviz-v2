@@ -749,6 +749,7 @@ const OPTIONAL_FIELDS = [
   'natEndpointIndependentMapping',
   'publicMachineIngress',
   'turnTcpProxy',
+  'cleanInstall',
   'smtpFromAddress',
   'infrastructureAlertEmail',
   'tenancyPlanCatalogue',
@@ -883,6 +884,7 @@ export function normalizeEnvironmentInput(input) {
     'natEndpointIndependentMapping',
     'publicMachineIngress',
     'turnTcpProxy',
+    'cleanInstall',
   ]) {
     if (input[key] != null && typeof input[key] !== 'boolean') {
       throw new Error(`${key} must be a boolean`);
@@ -941,6 +943,9 @@ export function normalizeEnvironmentInput(input) {
     // Explicit opt-in because consolidating TURN TCP changes public Service
     // ownership. Only the staging environment enables this quota remedy.
     turnTcpProxy: input.turnTcpProxy ?? false,
+    // A one-time staging rebuild clears retained controller-owned ConfigMaps
+    // before the next install seeds the empty runtime state.
+    cleanInstall: input.cleanInstall ?? false,
     // Tri-state on purpose: null means "say nothing", which is the only value
     // that leaves an existing NAT untouched. false is a real instruction to
     // turn endpoint-independent mapping off.
@@ -1224,6 +1229,21 @@ export async function renderEnvironmentProfile(input, { root = repositoryRoot } 
     ['  domains:', `    hub: ${config.hubDomain}`, `    ingest: ${config.ingestDomain}`].join('\n'),
     'tenant.domains',
   );
+  if (config.cleanInstall) {
+    helm = replaceLines(
+      helm,
+      /^runtimeBundle:\n  profile: cost-cell\n  sourceOverlay: deploy\/k8s\/overlays\/env\/cost-cell$/gmu,
+      [
+        'runtimeBundle:',
+        '  profile: cost-cell',
+        '  sourceOverlay: deploy/k8s/overlays/env/cost-cell',
+        '',
+        'cleanInstall:',
+        '  enabled: true',
+      ].join('\n'),
+      'cleanInstall.enabled',
+    );
+  }
   // Not nodeZones: a pool tainted against the critical workloads (the spot surge
   // pool is) adds a zone the scheduler will never place them in, and a minDomains
   // counting it would be unsatisfiable forever.
